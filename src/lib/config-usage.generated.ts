@@ -363,6 +363,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksTimeClock": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-staff-pay.ts"
+ ],
+ "booksStaffItemCost": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-staff-pay.ts"
+ ],
+ "booksCommissions": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-staff-pay.ts"
+ ],
+ "booksContractorSplit": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-staff-pay.ts"
+ ],
  "booksPdfAttach": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-doc-pdf.ts",

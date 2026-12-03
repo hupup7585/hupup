@@ -10,7 +10,7 @@ import { parseDays, parseLabelList, parseUnusualExpense } from "@/lib/books-list
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations", "booksDocPriceQty", "booksDocDescriptions", "booksDocEventInfo", "booksDocSender", "booksDocCustomFields", "booksDocLanguage", "booksDocWordsApproved", "booksUsageAlerts", "booksUsageAlertLevels", "booksCostPackets", "booksGiftCards", "booksTipSplit", "booksVendorContracts", "booksVendorEmails", "booksPdfAttach", "booksRptInventory", "booksDocItemPhotos"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations", "booksDocPriceQty", "booksDocDescriptions", "booksDocEventInfo", "booksDocSender", "booksDocCustomFields", "booksDocLanguage", "booksDocWordsApproved", "booksUsageAlerts", "booksUsageAlertLevels", "booksCostPackets", "booksGiftCards", "booksTipSplit", "booksVendorContracts", "booksVendorEmails", "booksPdfAttach", "booksRptInventory", "booksDocItemPhotos", "booksTimeClock", "booksStaffItemCost", "booksCommissions", "booksContractorSplit"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -39,6 +39,17 @@ const docApprovedProblem = (v: string) => {
 const usageLevelsProblem = (v: string) => {
   const parts = v.trim() ? v.trim().split(/[\s,%]+/).filter(Boolean) : [];
   return parts.length > 5 || parts.some((x) => !/^\d+$/.test(x) || Number(x) < 1 || Number(x) > 100) ? "Write up to 5 whole percents from 1 to 100, like 50, 75, 90." : null;
+};
+const staffRateProblem = (v: string, parts: 2 | 3) => {
+  const rows: string[] = v.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  if (rows.length > 30) return "Up to 30 lines.";
+  for (const line of rows) {
+    const bits = line.split(":").map((x) => x.trim());
+    const pct = Number((bits[bits.length - 1] ?? "").replace("%", ""));
+    if (bits.length !== parts || bits.slice(0, -1).some((b) => !b) || !Number.isFinite(pct) || pct < 0 || pct > 100)
+      return parts === 2 ? `Write each line like Sarah: 5%. Not understood: ${line.slice(0, 40)}` : `Write each line like Castle: Moshe: 30%. Not understood: ${line.slice(0, 40)}`;
+  }
+  return null;
 };
 const holidaysProblem = (v: string) => {
   for (const line of v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
@@ -1110,6 +1121,36 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "", label: "Not shown (today)" },
       { value: "shown", label: "Shown" },
     ],
+  },
+  {
+    key: "booksTimeClock",
+    label: "Time Clock",
+    help: "New plan A620. Off (today). On: Settings has a time clock for staff hours: clock in, breaks and clock out, each change kept in the log. Only the Owner fixes a shift, with a reason. Hours are a record only: they never become payroll by themselves and nobody is paid from here.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "on", label: "On" },
+    ],
+  },
+  {
+    key: "booksStaffItemCost",
+    label: "Staff Cost per Item",
+    help: "New plan A633. Off (today). On: Reports shows the Owner each day's clocked hours at each person's hourly rate, shared over the items on that day's bookings by their rental amount. Needs the Time Clock. A report only.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "on", label: "On" },
+    ],
+  },
+  {
+    key: "booksCommissions",
+    label: "Commissions",
+    help: "New plan A622. Empty (today): no commissions. Or one line per staff member, like Sarah: 5%. Reports then shows the Owner each person's commission on the bookings they took, before sales tax. A report only: nothing is paid.",
+    text: { rows: 3, placeholder: "Sarah: 5%", check: (v) => (v.trim() ? staffRateProblem(v, 2) : null) },
+  },
+  {
+    key: "booksContractorSplit",
+    label: "Contractor Split by Item",
+    help: "New plan A623. Empty (today): no split. Or one line per rule, like Castle: Moshe: 30%. Reports then shows the Owner each rule's share of that item's rentals. A report only: nothing is paid.",
+    text: { rows: 3, placeholder: "Castle: Moshe: 30%", check: (v) => (v.trim() ? staffRateProblem(v, 3) : null) },
   },
   {
     key: "booksLocations",

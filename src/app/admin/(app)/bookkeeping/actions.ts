@@ -1443,3 +1443,32 @@ export async function retireVendorTemplateAction(f: FormData) {
     return "Template retired.";
   });
 }
+
+/** CR-B122: the Owner records the new and changed entries of these dates as sent (sync log; nothing is sent). */
+export async function recordSyncSentAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    const n = await (await import("@/lib/books-accounting-sync")).recordSyncSent(s(f, "from"), s(f, "to"), { role: me?.role ?? "", userId });
+    return `Recorded ${n} ${n === 1 ? "entry" : "entries"} as sent.`;
+  });
+}
+
+/** A620: clock in, breaks and clock out (a record only; never payroll). */
+export async function clockAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const what = s(f, "what");
+    if (!["in", "breakStart", "breakEnd", "out"].includes(what)) throw new BooksError("Choose Clock In, Start Break, End Break or Clock Out.");
+    const r = await (await import("@/lib/books-staff-pay")).clock(Number(s(f, "staffId")), what as "in" | "breakStart" | "breakEnd" | "out", userId);
+    return `${r.title}: ${what === "in" ? "clocked in" : what === "out" ? "clocked out" : what === "breakStart" ? "break started" : "break ended"}.`;
+  });
+}
+
+/** A620: the Owner fixes a shift's times, with a reason. Times are New York times. */
+export async function fixShiftAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    const { nyLocalToIso } = await import("@/lib/books-staff-pay");
+    await (await import("@/lib/books-staff-pay")).fixShift(Number(s(f, "id")), { clockIn: nyLocalToIso(s(f, "clockIn")), clockOut: nyLocalToIso(s(f, "clockOut")), reason: s(f, "reason") }, { role: me?.role ?? "", userId });
+    return "Shift fixed. The old times are in the Activity log.";
+  });
+}

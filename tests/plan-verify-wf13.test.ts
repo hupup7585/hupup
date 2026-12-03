@@ -53,8 +53,11 @@ describe("WF-13: the second save says who changed the order and when, and nothin
   });
   it("On: I opened the order at 2:00 PM, Leah saved it at 3:04 PM; my save is refused with her name and the time", async () => {
     await saveSetting("orderEditConflictCheckOn" as never, true as never);
+    // the booking is made before "I" open it (1:00 PM New York time), whatever the hour the tests run
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-03T18:00:00.000Z") });
     try {
       const id = await paidBooking("2027-06-29");
+      vi.useRealTimers();
       const opened = (await editPrefill(id))!;
       const iOpened = "2026-12-03T19:00:00.000Z"; // 2:00 PM New York time
       const leahSaved = new Date("2026-12-03T20:04:00.000Z"); // 3:04 PM New York time
@@ -75,6 +78,7 @@ describe("WF-13: the second save says who changed the order and when, and nothin
       const linesAfter = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, id));
       expect(linesAfter.map((l) => [l.productId, l.qty])).toEqual(linesBefore.map((l) => [l.productId, l.qty]));
     } finally {
+      vi.useRealTimers();
       await saveSetting("orderEditConflictCheckOn" as never, false as never);
     }
   });

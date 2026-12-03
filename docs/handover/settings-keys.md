@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1436 keys.
+1440 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -75,7 +75,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksChargebackRemindDays | Bookkeeping: days before a chargeback deadline to remind | Bookkeeping | its own page |
 | booksChartLock | Bookkeeping: chart and opening cash after the accountant approves | Bookkeeping | its own page |
 | booksCloseChecklist | Bookkeeping: month close checklist | Bookkeeping | its own page |
+| booksCommissions | Bookkeeping: commissions | Bookkeeping | its own page |
 | booksConfirmAgain | Bookkeeping: confirm again before reopening | Bookkeeping | its own page |
+| booksContractorSplit | Bookkeeping: contractor split by item | Bookkeeping | its own page |
 | booksCorrectionDate | Bookkeeping: corrections may use the original date | Bookkeeping | its own page |
 | booksCostPackets | Bookkeeping: cost approval packets | Bookkeeping | its own page |
 | booksCountyTowns | Bookkeeping: towns added to the sales tax county list | Bookkeeping | its own page |
@@ -183,6 +185,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksSolaBatchDays | Bookkeeping: days a Sola batch can cover | Bookkeeping | its own page |
 | booksSolaFees | Bookkeeping: Sola fees in the books | Bookkeeping | its own page |
 | booksSolaMatchTolerance | Bookkeeping: Sola deposit match tolerance | Bookkeeping | its own page |
+| booksStaffItemCost | Bookkeeping: staff cost per item | Bookkeeping | its own page |
 | booksStatementStyles | Bookkeeping: statement styles | Bookkeeping | its own page |
 | booksSupplierCredits | Bookkeeping: supplier credits taken off their bill | Bookkeeping | its own page |
 | booksSupplies | Bookkeeping: supplies stock | Bookkeeping | its own page |
@@ -193,6 +196,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksTaxIds | Bookkeeping: keep tax ID numbers here | Bookkeeping | its own page |
 | booksTaxPeriodEdit | Bookkeeping: sales tax filing period can be changed | Bookkeeping | its own page |
 | booksTelecomTwilio | Bookkeeping: phone and text costs from Twilio | Bookkeeping | its own page |
+| booksTimeClock | Bookkeeping: time clock | Bookkeeping | its own page |
 | booksTipSplit | Bookkeeping: tip split | Bookkeeping | its own page |
 | booksTrackDeposits | Bookkeeping: track cash and checks until deposited | Bookkeeping | its own page |
 | booksUnitValues | Bookkeeping: equipment value and repairs report | Bookkeeping | its own page |

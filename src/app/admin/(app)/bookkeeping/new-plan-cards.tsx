@@ -251,3 +251,83 @@ export async function QuotesExpiring({ today }: { today: string }) {
     </Card>
   );
 }
+
+/* Register proof pass (Dec 3, 2026): A620, A622, A623, A633. Hours and reports only: nothing is paid, nothing goes to payroll. */
+const nyTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—");
+const hm = (min: number) => `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}m`;
+
+/** A620: the time clock (Settings), with this week's shifts; the Owner fixes a shift with a reason. */
+export async function TimeClock({ from, to }: { from: string; to: string }) {
+  const P = await import("@/lib/books-staff-pay");
+  if (!(await P.timeClockOn())) return null;
+  const { db, schema } = await import("@/lib/db");
+  const { eq } = await import("drizzle-orm");
+  const staff = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.active, true));
+  const list = await P.shifts(from, to);
+  const me = await (await import("@/lib/auth")).currentStaff();
+  return (
+    <Card title="Time Clock" note={`Staff hours, ${from} to ${to}. A record only: hours never become payroll by themselves and nobody is paid from here. Only the Owner fixes a shift, with a reason; every change is in the Activity log.`}>
+      <div data-time-clock className="space-y-3">
+        <form action={A.clockAction} className="flex flex-wrap items-center gap-2">
+          <select name="staffId" className="rounded border px-2 py-1 text-sm" aria-label="Staff Member">
+            {staff.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </select>
+          <button name="what" value="in" className="rounded border px-3 py-1 text-sm">Clock In</button>
+          <button name="what" value="breakStart" className="rounded border px-3 py-1 text-sm">Start Break</button>
+          <button name="what" value="breakEnd" className="rounded border px-3 py-1 text-sm">End Break</button>
+          <button name="what" value="out" className="rounded border px-3 py-1 text-sm">Clock Out</button>
+        </form>
+        <Table head={["Staff Member", "Clock In", "Clock Out", "Breaks", "Worked"]} empty="No shifts in these dates." minWidth={560} rows={list.map((x) => [x.name, nyTime(x.clockIn), x.open ? "Still in" : nyTime(x.clockOut), String(x.breaks.length), hm(x.minutes)])} />
+        {me?.role === "owner" && list.length > 0 && (
+          <form action={A.fixShiftAction} className="flex flex-wrap items-end gap-2 text-sm">
+            <label>
+              Shift
+              <select name="id" className="ml-1 rounded border px-2 py-1">
+                {list.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}, {nyTime(x.clockIn)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Clock In
+              <input type="datetime-local" name="clockIn" required className="ml-1 rounded border px-2 py-1" />
+            </label>
+            <label>
+              Clock Out
+              <input type="datetime-local" name="clockOut" required className="ml-1 rounded border px-2 py-1" />
+            </label>
+            <label>
+              Reason
+              <input name="reason" required maxLength={200} className="ml-1 rounded border px-2 py-1" />
+            </label>
+            <Save label="Fix Shift" />
+          </form>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** A622, A623, A633: the Owner's staff money reports (Reports tab). */
+export async function StaffPayReports({ from, to }: { from: string; to: string }) {
+  const me = await (await import("@/lib/auth")).currentStaff();
+  if (me?.role !== "owner") return null;
+  const P = await import("@/lib/books-staff-pay");
+  const [c, s, k] = await Promise.all([P.commissionsReport(from, to, true), P.contractorSplitReport(from, to, true), P.staffCostPerItem(from, to, true)]);
+  if (!c && !s && !k) return null;
+  return (
+    <Card title="Staff Money Reports" note={`From ${from} to ${to}, for the Owner only. Reports only: nothing is paid and nothing goes to payroll by itself.`}>
+      <div data-staff-pay-reports className="space-y-3">
+        {c && <Table head={["Commissions", "Rate", "Bookings", "Sales", "Commission"]} empty="" minWidth={480} rows={c.map((r) => [r.person, `${r.percent}%`, String(r.bookings), money(r.salesCents), money(r.commissionCents)])} />}
+        {s && <Table head={["Contractor Split", "Person", "Rate", "Rentals", "Rental Amount", "Share"]} empty="" minWidth={560} rows={s.map((r) => [r.item, r.person, `${r.percent}%`, String(r.rentals), money(r.rentalCents), money(r.shareCents)])} />}
+        {k && <Table head={["Staff Cost per Item", "Cost"]} empty="No clocked hours on days with bookings." minWidth={360} rows={[...k.rows.map((r) => [r.item, money(r.costCents)]), ...(k.unsharedCents ? [["Days with no bookings", money(k.unsharedCents)]] : []), [<b key="t">Total</b>, <b key="tc">{money(k.totalCents)}</b>]]} />}
+      </div>
+    </Card>
+  );
+}

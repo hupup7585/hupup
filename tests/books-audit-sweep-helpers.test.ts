@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 /* Books audit (Dec 3, 2026), O26 audit sweep: the Books helpers the sweep accepts as "writes its own record" really do
    write the Activity log (bookAudit) in their own body. If one ever stops, this fails and the sweep must drop it. */
 const HELPERS: [string, string][] = [
+  ["src/lib/books-accounting-sync.ts", "recordSyncSent"],
+  ["src/lib/books-staff-pay.ts", "clock"],
+  ["src/lib/books-staff-pay.ts", "fixShift"],
   ["src/lib/books-records.ts", "addRecord"],
   ["src/lib/books-records.ts", "decideRecord"],
   ["src/lib/books-cash-count.ts", "recordCashCount"],

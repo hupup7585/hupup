@@ -1615,9 +1615,9 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; nothing is sent from here.",
   },
   booksPdfAttach: {
-    what: "Link only (today): the invoice or quote email carries the link to the customer's page. Also a PDF: the email also carries the document as a PDF in the same words.",
+    what: "Link only (today): the invoice or quote email carries the link to the customer's page. Also attached: the email also carries the document as a printable file, in the same words.",
     where: "Customers: invoice and quote emails. Set in Bookkeeping, Settings, Books Options.",
-    ifChanged: "The next email sent carries the PDF; emails kept for after Shabbos go with the link only.",
+    ifChanged: "The next email sent carries the printable file; emails kept for after Shabbos go with the link only.",
   },
   booksRptInventory: {
     what: "Off (today). On: Reports has an inventory download with every item's category, units owned, price, size and image link.",
@@ -1628,6 +1628,26 @@ const OTHER: Record<string, Explanation> = {
     what: "Not shown (today). Shown: each item's photo shows beside its line on invoices and quotes.",
     where: "Customers: invoices and quotes they open and print. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Every document shows the photos at once; nothing in the books changes.",
+  },
+  booksTimeClock: {
+    what: "Off (today). On: Settings has a time clock for staff hours (clock in, breaks, clock out); only the Owner fixes a shift, with a reason. Never payroll by itself.",
+    where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The time clock shows at once; turning it off keeps the hours already kept.",
+  },
+  booksStaffItemCost: {
+    what: "Off (today). On: Reports shows the Owner each day's clocked hours at each person's rate, shared over that day's items.",
+    where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows at once; nothing in the books changes.",
+  },
+  booksCommissions: {
+    what: "Empty (today): none. Lines like Sarah: 5% show the Owner each person's commission on the bookings they took. A report only.",
+    where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows at once; nothing is paid.",
+  },
+  booksContractorSplit: {
+    what: "Empty (today): none. Lines like Castle: Moshe: 30% show the Owner each rule's share of that item's rentals. A report only.",
+    where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows at once; nothing is paid.",
   },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",

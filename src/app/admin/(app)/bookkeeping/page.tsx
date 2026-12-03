@@ -145,6 +145,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
       {tab === "reports" && <N.GiftCards to={to} />}
       {tab === "reports" && <N.TipSplit from={from} to={to} />}
+      {tab === "reports" && <N.StaffPayReports from={from} to={to} />}
       {tab === "reports" && <N.InventoryDownload />}
       {tab === "ledger" && <Ledger from={from} to={to} expcat={sp.expcat} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
@@ -153,6 +154,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "settings" && <RefundSwitches />}
       {tab === "settings" && <PaidServices />}
       {tab === "settings" && <N.ServiceCosts today={today} />}
+      {tab === "settings" && <N.TimeClock from={from} to={to} />}
       {tab === "settings" && <N.DocumentWords />}
       {tab === "settings" && <N.VendorContracts />}
       {tab === "settings" && <N.VendorTemplates use={sp.vtpl} vendor={sp.vname} to={sp.vto} today={today} />}
@@ -2297,7 +2299,26 @@ async function AccountingSyncPreview({ from, to }: { from: string; to: string })
   return (
     <Card title={`${label} Sync Preview`} note={`What would be sent for ${from} to ${to}: ${p.count} ${p.count === 1 ? "entry" : "entries"} (the first ${Math.min(p.count, p.items.length)} shown). Nothing is connected or sent. Connecting needs a paid subscription and Abraham's yes. ${p.cost}`}>
       <pre className="max-h-96 overflow-auto rounded bg-gray-50 p-3 text-xs" data-sync-preview>{JSON.stringify(p.items, null, 2)}</pre>
+      <SyncSafeguards from={from} to={to} />
     </Card>
+  );
+}
+
+/** CR-B122: the sync log and the exception list (new, unchanged and changed entries; reconciled ones never overwritten). */
+async function SyncSafeguards({ from, to }: { from: string; to: string }) {
+  const plan = (await (await import("@/lib/books-accounting-sync")).syncPlan(from, to)) ?? [];
+  const n = (a: string) => plan.filter((r) => r.action === a).length;
+  const exceptions = plan.filter((r) => r.action === "exception");
+  return (
+    <div className="mt-3 space-y-2" data-sync-safeguards>
+      <p className="text-sm">New: {n("new")}. Changed: {n("update")}. Sent already (skipped): {n("unchanged")}. Exception List: {exceptions.length}.</p>
+      {exceptions.length > 0 && <Table head={["Entry", "Why"]} empty="" minWidth={420} rows={exceptions.map((r) => [`B${r.id}`, r.why])} />}
+      <form action={A.recordSyncSentAction} className="flex items-center gap-2">
+        <input type="hidden" name="from" value={from} />
+        <input type="hidden" name="to" value={to} />
+        <button className="rounded border px-3 py-1 text-sm">Record as Sent</button>
+      </form>
+    </div>
   );
 }
 
