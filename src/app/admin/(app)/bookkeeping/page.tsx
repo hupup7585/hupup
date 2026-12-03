@@ -2889,9 +2889,9 @@ async function TaxIds({ show }: { show?: string }) {
       <form action={A.addTaxIdAction} className="mt-3 flex flex-wrap items-end gap-2" data-tax-id-form>
         <input name="name" placeholder="Business or person" aria-label="Whose number" className="input w-48" />
         <select name="type" aria-label="Type of number" className="input w-28" defaultValue="ein">
-          <option value="ein">EIN</option>
-          <option value="ssn">SSN</option>
-          <option value="itin">ITIN</option>
+          <option value="ein">Employer Number</option>
+          <option value="ssn">Social Security Number</option>
+          <option value="itin">Individual Taxpayer Number</option>
         </select>
         <input name="number" placeholder="12-3456789" aria-label="Tax ID number" autoComplete="off" className="input w-36" />
         <Save />

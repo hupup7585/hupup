@@ -10,7 +10,7 @@ import { BooksError, bookAudit } from "@/lib/books";
  * the Activity log. A number is retired, never deleted.
  */
 const KIND = "tax_id";
-export const TAX_ID_TYPES = { ein: "EIN", ssn: "SSN", itin: "ITIN" } as const;
+export const TAX_ID_TYPES = { ein: "Employer Number", ssn: "Social Security Number", itin: "Individual Taxpayer Number" } as const;
 export type TaxIdType = keyof typeof TAX_ID_TYPES;
 
 export async function taxIdsOn(): Promise<boolean> {
@@ -40,7 +40,7 @@ export async function addTaxId(o: { name: string; type: string; number: string; 
   const name = o.name.trim().replace(/\s+/g, " ").slice(0, 80);
   if (!name) throw new BooksError("Whose number is it? Write the business or the person's name.");
   const n = cleanTaxId(o.type, o.number);
-  if (!n) throw new BooksError("Enter the 9 digits, like 12-3456789 for an EIN or 123-45-6789 for an SSN or ITIN.");
+  if (!n) throw new BooksError("Enter the 9 digits, like 12-3456789 for an employer number or 123-45-6789 for a social security or individual taxpayer number.");
   const { encryptValue } = await import("@/lib/api-keys");
   const [r] = await db
     .insert(schema.bookRecords)

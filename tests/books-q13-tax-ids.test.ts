@@ -30,7 +30,7 @@ describe("Q13: tax ID numbers", () => {
     const raw = JSON.stringify((await db.select().from(schema.bookRecords))[0]);
     expect(raw).not.toContain("123456789");
     expect(raw).not.toContain("3456789");
-    expect(await listTaxIds()).toEqual([{ id: r.id, name: "Hup Up Attractions", type: "ein", typeLabel: "EIN", masked: "••-•••6789", retired: false }]);
+    expect(await listTaxIds()).toEqual([{ id: r.id, name: "Hup Up Attractions", type: "ein", typeLabel: "Employer Number", masked: "••-•••6789", retired: false }]);
     expect(await showTaxId(r.id, null)).toBe("12-3456789");
     const logs = (await db.select().from(schema.auditLog)).map((a) => a.action);
     expect(logs).toContain("books.tax_id_added");
