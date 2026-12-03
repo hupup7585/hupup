@@ -1962,8 +1962,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx"
  ],
  "settingScopes": [
-  "app/admin/(app)/config/scope-actions.ts",
-  "lib/setting-scope-save.ts",
   "lib/setting-scope.ts"
  ],
  "promoSecondNumber": [

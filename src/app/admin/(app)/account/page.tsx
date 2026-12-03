@@ -23,7 +23,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <p className="mb-5 text-muted">
         {me.name} · <span className="capitalize">{me.role}</span> · {formatPhone(me.phone)}{u?.username ? ` · username ${u.username}` : ""}
       </p>
-      <p className="mb-5 text-sm" data-my-switches-link><a className="text-navy underline" href="/admin/my-switches">My Switches</a>: the switches the Owner lets you change.</p>
       <p className="mb-4"><a className="text-navy underline" href="/admin/account/settings">Settings I May Change</a></p>
       <section className="card mb-5 p-5" data-signin-way>
         <h2 className="mb-1 text-lg font-bold">My Preferred Sign-in Way</h2>
