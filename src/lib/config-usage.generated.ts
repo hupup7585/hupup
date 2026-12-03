@@ -1625,6 +1625,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/connections.ts"
  ],
+ "consentEvidenceExport": [
+  "app/api/admin/consent-evidence/route.ts",
+  "lib/consent-evidence.ts"
+ ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
   "lib/notify.ts",

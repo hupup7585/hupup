@@ -574,6 +574,8 @@ export const SETTING_DEFAULTS = {
   usageDisplayOn: false,
   /** O21: System Status lists which outside services have their keys set (names only; off = today). */
   connectionsPanelOn: false,
+  /** O38: the Owner can download every texting consent record for a number as one file (off = today). */
+  consentEvidenceExport: false,
   /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
   duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",
