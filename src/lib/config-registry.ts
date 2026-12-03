@@ -625,6 +625,7 @@ const EXACT: Record<string, Spec> = {
   phoneCouponOn: { mode: "edit", label: "Coupon by Phone Keypad", group: "Phone: booking", type: "bool" }, // A175
   phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
   callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
+  onTheWayAutoTemplate: { mode: "edit", label: "Out for Delivery: Automatic Text Template", group: "Phone: call log", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // A46
   shiftReminderLines: { mode: "edit", label: "Shift Reminder Texts: Workers and Start Times", group: "Phone: call log", type: "text", rule: (v) => (v.trim() ? checkShiftLines(v) : null) }, // A47
   shiftReminderMinutes: { mode: "edit", label: "Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text)", group: "Phone: call log", type: "int", min: 0, max: 240 }, // A47
   scheduledTextsOn: { mode: "edit", label: "Messages: Send Later", group: "Phone: call log", type: "bool" }, // A39

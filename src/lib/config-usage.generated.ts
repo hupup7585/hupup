@@ -5361,6 +5361,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
  ],
+ "onTheWayAutoTemplate": [
+  "lib/on-the-way-text.ts"
+ ],
  "shiftReminderLines": [
   "lib/shift-reminders.ts"
  ],

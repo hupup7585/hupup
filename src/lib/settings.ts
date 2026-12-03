@@ -1564,6 +1564,7 @@ export const SETTING_DEFAULTS = {
   phoneCouponOn: false, // A175 (RS A-checklist p.29): a coupon code typed on the phone keypad in the cart; Off; also needs couponsOn and the approved lines
   phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callTranscriptionOn: false, // A24 (RS A-checklist p.23): type up call recordings with speech-to-text (needs call recording on); costs money per minute, Off
+  onTheWayAutoTemplate: "", // A46 (RS A-checklist p.24): the Owner's own template (custom.cN) texted once when a delivery is marked Out for Delivery; empty = by hand only (today)
   shiftReminderLines: "", // A47 (RS A-checklist p.24): "Name | phone | start time", one per worker
   shiftReminderMinutes: "0", // A47: minutes before the shift the reminder text goes; 0 = Off (today); costs money per text
   scheduledTextsOn: false, // A39 (RS A-checklist p.24): Send Later on the Owner's reply box in Messages; Off (today: texts go at once)

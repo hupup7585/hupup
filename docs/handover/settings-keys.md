@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1426 keys.
+1427 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -576,6 +576,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | offlineBankTransferOn | Bank Transfer as a Way to Record a Payment | Payments | All Settings |
 | offlineReferenceRequired | Reference Number for Offline Payments | Payments | All Settings |
 | oldSolaSalesMode | Sola Sales From Before Nov 29 Not on Their Order | Payments | All Settings |
+| onTheWayAutoTemplate | Out for Delivery: Automatic Text Template | Phone: call log | All Settings |
 | operatorAcceptPrompt | Operator Accept Prompt | Phone: ringing | its own page |
 | operatorAcceptText | Old staff accept words (not in use) | Phone: ringing | not changeable |
 | operatorMode | Operator Mode | Phone: ringing | its own page |
