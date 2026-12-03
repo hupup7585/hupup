@@ -473,6 +473,7 @@ const EXACT: Record<string, Spec> = {
   invoiceBadgeOn: { mode: "edit", label: "Paid or Unpaid Badge on Invoices", group: "Payments", type: "bool" },
   oldSolaSalesMode: { mode: "edit", label: "Sola Sales From Before Nov 29 Not on Their Order", group: "Payments", type: "choice", choices: ["list", "auto", "button"] },
   liveRefundsWho: { mode: "edit", label: "Live Refunds: Who May Refund", group: "Payments", type: "choice", choices: ["permitted", "owner"] },
+  everyVoidWaitsForOwner: { mode: "edit", label: "Every Void Waits for the Owner", group: "Payments", type: "bool" },
   payLinkQrOn: { mode: "edit", label: "Payment Link QR Code on the Order Page", group: "Payments", type: "bool" },
   refundOwnerAboveDollars: { mode: "edit", label: "Refunds Above This Amount: Owner Only", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || /^\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter a dollar amount like 250, or leave it empty for no limit.") },
   solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },

@@ -443,8 +443,8 @@ export async function lateSolaSaleAfterBackup(orderId: number, solaRef: string, 
   const g = await getPaymentGroup(orderId);
   if (!g || !g.paid) return false;
   if (!(await paidByBackup(g.orders.map((d) => d.order.id)))) return false;
-  const { solaVoid } = await import("@/lib/sola-phonepay");
-  const v = await solaVoid(solaRef, fetcher).catch((e: Error) => ({ ok: false, error: e.message }));
+  const { autoSolaVoid } = await import("@/lib/sola-phonepay");
+  const v = await autoSolaVoid(solaRef, fetcher, orderId).catch((e: Error) => ({ ok: false, error: e.message }));
   await db.insert(schema.auditLog).values({ action: v.ok ? "payment.sola_late_voided" : "payment.sola_late_void_failed", entityType: "order", entityId: String(orderId), after: { solaRef, cents, error: v.ok ? null : v.error } });
   await mailOwner(
     v.ok ? `Late Sola payment voided: order #${orderNumber(orderId)} was paid through the Stripe backup` : `Late Sola payment could not be voided: order #${orderNumber(orderId)}`,
