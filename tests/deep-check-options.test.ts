@@ -31,7 +31,9 @@ import { SETTING_DEFAULTS, getBaseSettings, getSettings, rawSetting, saveSetting
 import { configDef, configDefs } from "@/lib/config-registry";
 import { CHOICE_NOTES } from "@/lib/choice-notes";
 import { DEEP_CHECK_KEYS, NO_LAYER_KEYS, checkLayers, isMoneyKey, layerAllowed, layerNow, matches, mayChange, resolveValue, withLayerCtx, type LayerNow } from "@/lib/option-layers";
-import { addRuleAction, removeRuleAction, setRolesAction, staffChangeAction } from "@/app/admin/(app)/config/options-actions";
+import { copyWebsiteRulesAction } from "@/app/admin/(app)/config/options-actions";
+import { effectiveValueFrom, parseOptionRules } from "@/lib/setting-options";
+import { parseChangeRoles } from "@/lib/setting-change-roles";
 
 const N = (o: Partial<LayerNow> = {}): LayerNow => ({ date: "2026-12-03", day: 4, time: "12:00", shabbos: false, ...o });
 const form = (o: Record<string, string | string[]>) => {
@@ -153,45 +155,40 @@ describe("checks", () => {
   });
 });
 
-describe("saving and using (whole system)", () => {
-  it("default: no rules, the settings in force are the saved values", async () => {
+describe("saving and using (whole system): the website rules move onto Admin's one Options screen", () => {
+  it("default: no rules, the settings in force are the saved values, and nothing to copy", async () => {
     expect(await rawSetting("optionLayers")).toBe("");
     expect(await getSettings()).toEqual(await getBaseSettings());
+    expect(await redirected(copyWebsiteRulesAction())).toContain(encodeURIComponent("Copied 0 rules"));
   });
-  it("Add Rule saves through draft and publish; the rule applies only where it says; Remove takes it out", async () => {
-    const url = await redirected(addRuleAction(form({ key: "siteVisitsOn", value: "on", channels: "website", shabbos: "never" })));
-    expect(url).toContain("ok=published");
-    expect((await getBaseSettings()).siteVisitsOn).toBe(false); // the setting itself stays as it is
-    const atWeek = vi.spyOn(Date, "now"); // weekday: not Shabbos (the website's closed window decides)
-    atWeek.mockRestore();
-    const inWeb = await withLayerCtx({ channel: "website" }, () => getSettings());
-    const onPhone = await withLayerCtx({ channel: "phone" }, () => getSettings());
-    expect(onPhone.siteVisitsOn).toBe(false);
-    expect(typeof inWeb.siteVisitsOn).toBe("boolean");
-    expect(await redirected(removeRuleAction(form({ key: "siteVisitsOn", index: "0" })))).toContain("ok=published");
-    expect((await withLayerCtx({ channel: "website" }, () => getSettings())).siteVisitsOn).toBe(false);
+  it("a saved website rule keeps working until copied; the copy moves it (once), keeps the old rules, and carries who may change it", async () => {
+    const layers = { siteVisitsOn: { editRoles: ["owner", "secretary"], rules: [{ when: { start: "00:00", end: "23:59" }, value: true }] }, depositOn: { editRoles: ["owner", "secretary"] } };
+    await saveSetting("optionLayers" as never, JSON.stringify(layers) as never);
+    expect((await getSettings()).siteVisitsOn).toBe(true); // still the website's own layer (no channel: the test runner has no request context)
+    const url = await redirected(copyWebsiteRulesAction());
+    expect(decodeURIComponent(url)).toContain("Copied 1 rule to the Options screen.");
+    const copied = parseOptionRules(await rawSetting("optionRules"));
+    expect(copied).toHaveLength(1);
+    expect(copied[0]).toMatchObject({ id: "web-siteVisitsOn-1", key: "siteVisitsOn", value: true, on: true, hours: { from: "00:00", to: "23:59" } });
+    expect(copied[0].channels).toBeUndefined();
+    expect(JSON.parse(String(await rawSetting("optionLayers")))).toEqual(layers); // nothing deleted
+    const { db, schema } = await import("@/lib/db");
+    const logged = (await db.select().from(schema.auditLog)).filter((x) => x.action === "settings.website_rules_copied");
+    expect(logged.at(-1)?.after).toMatchObject({ added: 1, roles: ["siteVisitsOn"] });
+    expect(parseChangeRoles(await rawSetting("settingChangeRoles"))).toEqual({ siteVisitsOn: ["secretary"] }); // money stays Owner only
+    // applied once, by the Options screen now: the website's own layer skips the copied rule
+    expect((await getBaseSettings()).siteVisitsOn).toBe(true); // Admin's list applies its time-only rules in the saved values
+    expect(effectiveValueFrom(await rawSetting("optionRules"), "siteVisitsOn", false, { channel: "website", at: new Date("2026-12-08T12:00:00-05:00") })).toBe(true);
+    // copying again adds nothing
+    expect(decodeURIComponent(await redirected(copyWebsiteRulesAction()))).toContain("Copied 0 rules");
+    expect(parseOptionRules(await rawSetting("optionRules"))).toHaveLength(1);
+    await saveSetting("optionLayers" as never, "" as never);
+    await saveSetting("optionRules" as never, "[]" as never);
+    await saveSetting("settingChangeRoles" as never, "{}" as never);
   });
-  it("every kind of value saves: a choice, a number, words (words wait for approval)", async () => {
-    expect(await redirected(addRuleAction(form({ key: "websiteHoldMode", value: "admin", items: "5, 6" })))).toContain("ok=published");
-    expect(await redirected(addRuleAction(form({ key: "websiteHoldMinutes", value: "15", from: "2026-12-20", to: "2026-12-31", days: ["0", "5"], start: "08:00", end: "12:00" })))).toContain("ok=published");
-    expect(await redirected(addRuleAction(form({ key: "websiteHoldMinutes", value: "fifteen" })))).toMatch(/err/);
-    const before = String(await rawSetting("optionLayers"));
-    expect(await redirected(addRuleAction(form({ key: "siteReviewsTitle", value: "Happy Customers" })))).toContain("ok=published");
-    expect(String(await rawSetting("optionLayers"))).toBe(before); // a draft until the exact words are approved
-    expect(await redirected(addRuleAction(form({ key: "siteReviewsTitle", value: "Happy Customers", approveWords: "on" })))).toContain("ok=published");
-    expect(String(await rawSetting("optionLayers"))).toContain("Happy Customers");
-    expect(await redirected(addRuleAction(form({ key: "liveRefundsOn", value: "on" })))).toMatch(/err/);
-  });
-  it("who may change it: today, Owner only, or chosen roles; a chosen role changes it and money stays Owner only", async () => {
-    expect(await redirected(setRolesAction(form({ key: "siteVisitsOn", who: "roles", roles: "secretary" })))).toContain("ok=published");
-    h.role = "secretary";
-    expect(await redirected(staffChangeAction(form({ key: "siteVisitsOn", value: "on", reason: "Testing it" })))).toContain("ok=published");
-    expect((await getBaseSettings()).siteVisitsOn).toBe(true);
-    expect(await redirected(staffChangeAction(form({ key: "depositOn", value: "yes", reason: "Testing it" })))).toMatch(/err/);
-    h.role = "owner";
-    expect(await redirected(setRolesAction(form({ key: "depositOn", who: "roles", roles: "secretary" })))).toMatch(/err/);
-    expect(await redirected(setRolesAction(form({ key: "siteVisitsOn", who: "today" })))).toContain("ok=published");
-    await saveSetting("siteVisitsOn" as never, false as never);
+  it("the old staff page and its link go to My Settings", () => {
+    expect(readFileSync("next.config.ts", "utf8")).toContain('{ source: "/admin/account/settings", destination: "/admin/my-settings"');
+    expect(readFileSync("src/app/admin/(app)/account/page.tsx", "utf8")).not.toContain("/admin/account/settings");
   });
 });
 

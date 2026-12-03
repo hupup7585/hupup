@@ -13,7 +13,7 @@ vi.mock("@/lib/delivery-areas", async (orig) => ({ ...(await orig<typeof import(
 
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { refreshOrderTotals, reserveItem } from "@/lib/orders";
+import { editOrderItems, refreshOrderTotals, reserveItem } from "@/lib/orders";
 import { saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
 import { configDefs } from "@/lib/config-registry";
 
@@ -75,6 +75,20 @@ describe("WF-35: confirmed or paid orders keep their prices (switch, Off = today
     await refreshOrderTotals(id);
     expect(await lines(id)).toEqual([[2, 7000], [1, 5000]]);
     await prices(6000, 4500);
+    await saveSetting("lockLinePricesWhenConfirmed" as never, false as never);
+  });
+
+  it("audit D: On, an edit of a paid order's items keeps the paddle boat tiers (never one price for all)", async () => {
+    await saveSetting("lockLinePricesWhenConfirmed" as never, true as never);
+    await prices(6000, 4500);
+    const r = await reserveItem({ orderId: null, productId: boat, qty: 7, eventDate: "2027-07-12", channel: "PHONE", status: "HOLD", holdExpiresAt: new Date(Date.now() + 600_000) });
+    if (!r.ok) throw new Error("not booked");
+    const before = await order(r.orderId);
+    await db.update(schema.orders).set({ status: "CONFIRMED", paidCents: before.subtotalCents }).where(eq(schema.orders.id, r.orderId));
+    const e = await editOrderItems(r.orderId, { items: [{ productId: boat, qty: 7 }], eventDate: "2027-07-12", pickupDate: "2027-07-13" });
+    expect(e.ok).toBe(true);
+    expect(await lines(r.orderId)).toEqual([[2, 6000], [5, 4500]]);
+    expect((await order(r.orderId)).subtotalCents).toBe(before.subtotalCents);
     await saveSetting("lockLinePricesWhenConfirmed" as never, false as never);
   });
 });

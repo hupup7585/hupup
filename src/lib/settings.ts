@@ -542,6 +542,14 @@ export const SETTING_DEFAULTS = {
   rentalBuffersOn: false,
   /** CR-7: JSON, product id (or "c:<category id>") -> days after pickup, e.g. {"12": 1, "c:3": 2}. An item's own entry wins. Empty = none. */
   rentalBufferDays: "",
+  /** New plan CR-2 (Complete Rental p5 §4, p8 §5.4, plan item 9): packages are counted by their contents (two packages sharing the only maze never both go out). Off = today. */
+  packagesOn: false,
+  /** CR-2: JSON, package product id -> { item product id: units per package } (e.g. {"40": {"12": 1, "13": 2}}). Empty = no packages. */
+  packageContents: "",
+  /** New plan WF-12 (Website-First p6, plan item 13): one audit line per changed order field (who, from, to, how). Off = today (nothing new written). */
+  orderFieldHistoryOn: false,
+  /** New plan WF-17 (Website-First p6, plan item 14): status changes outside the allowed table (src/lib/order-status-rules.ts) are refused and logged. Off = today (any change accepted). */
+  orderStatusRulesOn: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -599,6 +607,26 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  posQuotesOn: false, // new plan WF-4.4-7 / WF-4.4-8: Save as Quote on New Booking, with versions; Off = no button
+  dashboardFiltersOn: false, // new plan WF-4.1-7: Dashboard filters (category, placed by, channel, status, area); Off = none
+  catalogHistoryOn: false, // new plan WF-3.3-4: Catalog change history with Put Back; Off = no list
+  customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
+  customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
+  vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown
+  amendmentPdfOn: false, // new plan WF-10-4: the order's changes record as a PDF for staff; Off = not shown
+  signedCopyPdfOn: false, // new plan WF-10-3: a PDF copy of each terms acceptance on the order page; Off = not shown
+  paidNeedsApprovalOn: false, // new plan WF-12-7: a paid feature needs its approval date before it is turned on; Off = as today
+  featureApprovals: "", // new plan WF-12-5: the Owner's approval dates, one "switch = date" a line
+  couponsOn: false, // new plan WF-6-8: coupon codes on Add Discount; Off = no coupon field
+  couponCodes: "", // new plan WF-6-8: the Owner's codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31)
+  freeDeliveryOverOn: false, // new plan WF-6-8: free delivery over an amount; Off = as today
+  freeDeliveryOverDollars: "", // new plan WF-6-8: the amount (the rentals' price), set by the Owner
+  minOrderOn: false, // new plan WF-6-8: a minimum order on New Booking; Off = as today
+  minOrderDollars: "", // new plan WF-6-8: the minimum (the rentals' price), set by the Owner
+  identityCheckOn: false, // new plan WF-4.2-8: an order opened from a call hides private details until Identity Confirmed; Off = as today
+  moreDriverStagesOn: false, // new plan WF-8-7: more driver steps (accepted, loaded, arrived, back, checked); Off = today's six
+  posAlternativesOn: false, // new plan WF-4.4-5: New Booking shows the nearest options when an item has none free; Off = as today
+  posReadBackOn: false, // new plan WF-4.4-9: New Booking reads the order back and needs the Confirmed tick; Off = as today
   packingListOn: false, // new plan WF-8-4: Deliveries shows the day's packing list; Off = as today
   stockViewOn: false, // new plan WF-5-9: Stock by Day grid on Equipment Units (read only); Off = as today
   taxConfirmOn: false, // new plan WF-6-10: Sales Tax shows who confirmed the rate, warning until confirmed; Off = as today
@@ -664,9 +692,6 @@ export const SETTING_DEFAULTS = {
   reviewDaysAfter: "1", // A-20: days after pickup
   reviewEveryMonths: "6", // A-20: at most once per customer in this many months
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
-  customerAccountOn: false, // A-21: the customer account page (/account)
-  customerAccountCodeWords: "", // A-21: the sign-in code text, with {code} (draft until approved)
-  customerAccountWordsApproved: false, // A-21: the Owner approved the page and code words
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
@@ -676,7 +701,6 @@ export const SETTING_DEFAULTS = {
   optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today
   settingChangeRoles: "{}", // deep check addendum (6): who may change a setting besides the Owner; none = the Owner only
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
-  websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
   deliveryPhotoDrivers: "", // AD-09 (d): names of the staff who need the photo; empty = everyone (today)
   latePaymentClaimMinutes: "4", // deep check A-14 (Dec 3, 2026): the short hold while a late payment is checked // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
@@ -935,6 +959,7 @@ export const SETTING_DEFAULTS = {
   achirdWholeLine: false,
   /** Google voice for the changing parts (option B): Owner-only, off. Needs GOOGLE_TTS_API_KEY; costs money. */
   googleLiveVoice: false,
+  ttsDraftWording: false, // TTS fallback (Abraham, Dec 2, 2026, 11:54 PM ET): true = draft (unapproved) wording also plays by TTS; off as he asked
   /** Texting test window (Abraham, Nov 16, 2026). Off since Nov 25, 2026 ("You can turn on the text messages."): every
    * customer gets texts (consent rules unchanged). The Owner can switch it in Admin > Phone settings. */
   smsTestOnly: false,
@@ -942,6 +967,10 @@ export const SETTING_DEFAULTS = {
   emailTestOnlyTo: "",
   /** O40: emergency pause: stop every text and email at once, sign-in codes excepted (off = today). */
   emergencyPauseSends: false,
+  requestRefOn: false,
+  privacyRequestLogOn: false,
+  privacyRequestDueDays: "45",
+  retentionReviewYears: "0",
   /** O18: a "Run Again" button on a failed timed job in System Status (off = today). */
   jobRerunButtons: false,
   /** O46: System Status checks the email domain's SPF, DKIM and DMARC records (off = today). */
@@ -1117,6 +1146,74 @@ export const SETTING_DEFAULTS = {
   /** 9C item 31 (Dec 2, 2026): system errors (src/lib/error-steps.ts); defaults today's */
   phoneErrorLine: "tech_error",
   phoneErrorAction: "hangup",
+  phoneStepDeadlineSeconds: "0", // deep check Dec 2 item 4: 0 = off (today)
+  closedGreetingSaysDate: false, // deep check Dec 2 item 10 (draft words)
+  reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
+  closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
+  callEventsKeepDays: "0", // deep check Dec 2 item 30: 0 = keep call events forever (today)
+  mainKey8Action: "catalog", // PH-01: "catalog" (today), "schools", "submenu" (both once their line is approved) or "operator"
+  cartKey4Mode: "now", // PH-02: "now" (today), "confirm", "confirm_timed" or "remove_list" (each once its line is approved)
+  cartClearConfirmSeconds: "5", // PH-02 (c): seconds with no key before the cart is kept
+  smsConsentWrongKeys: "0", // PH-03: wrong keys allowed on the order texts question (0 = no limit, today)
+  smsConsentWrongThen: "no_texts", // PH-03: then "no_texts", "operator" or "no_choice_once"
+  resumeTakenMeanwhile: "skip", // PH-04: "skip" (today), "name", "one_line" (once its line is approved) or "offer"
+  laserOfferMode: "name", // PH-05: "name" (today), "item_type", "per_item" or "warn"
+  laserOfferPerItem: "{}", // PH-05: {"item number": "key9" | "another" | "none"}
+  payEmailFailed: "today", // PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
+  retiredSlots: "", // PH-09: lines waiting for words that the Owner retired (never played; empty = none, today)
+  ringLine2Visible: false, // PH-09: key 2 instructions not ready ring the instructions line (2) instead of customer service
+  phoneStarHouseMode: "default", // PH-10: "default" (the item 44 switch, off = today), "pound", "star" or "star_clears"
+  phoneStarUnitMode: "default", // PH-10: the same for the unit screen
+  extraBalloonsMode: "list", // PH-11: "list" (today, item 47), "off", "describe" or "free_list"
+  phoneCatsMoreKey: "9", // PH-12: the categories menu key for more categories ("9" today, or "8")
+  phoneAddAnotherCats: "", // PH-12: category numbers whose items offer "To add another, press 1." (empty = none, today)
+  extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
+  extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)
+  checkoutOrderMode: "fixed", // PH-16: "fixed" (today), "movable" (Box 34 and Box 49) or "full" (also the Terms)
+  checkoutStepOrder: "directions, sms, terms", // PH-16: the Owner's order (used only with "movable" or "full")
+  phoneOfferTakenPerCategory: "", // PH-17: {"category id": "sizes" | "dates" | "days_only"}; blank = the order above (today)
+  phoneOfferTakenDaysOnlySingle: false, // PH-17: items with no other size get the nearest-days-only menu (off = today)
+  phoneThuSunOn: true, // PH-18: Thursday to Sunday on the phone follows the Offers switch (today); off = not by phone
+  unpaidExitGoodbye: "thanks_bye", // PH-19: "thanks_bye" (today), "silent", "disconnect" or "offer_link"
+  catalogGotKeys: "today", // PH-20: "today" (pound, 1, 2), "confirm_ending" (1, 2, 3 once approved) or "custom" (the words' keys)
+  wentWrongMode: "today", // PH-21: went_wrong with an error action other than the main menu: "today", "menu" or "plain"
+  vmAfterHoursLine: "today", // PH-21: after-hours greeting: "today", "after_hours" (vm_after_hours) or "closed" (vm_closed)
+  zeroDeliveryWords: "today", // PH-22: delivery of 0 dollars: "today" ("0 dollars"), "free" (draft) or "skip" (address saved line)
+  oceanTakenThen: "next", // PH-24: an ocean balls set taken a moment ago: "next" (today: just booked line, go on) or "offer"
+  staffHoldMusicLines: "all", // PH-25 (d): with hold music on, the lines that use it: "all" (today) or ring line keys, e.g. "4, 0"
+  staffWhisperCaller: "off", // PH-25 (b): staff hear who is calling before press 1: "off" (today), "number" or "name_number"
+  cutoffRules: "one", // PH-27: "one" (today: payments close with the closing line) or "both" (also the older cut-off before candle lighting)
+  lookupHallKey: "off", // PH-28: lookup screen 1 key 4 for a hall: "off" (today), "speech", "list", "letters" or "cs"
+  lookupHallIds: "", // PH-28: the Directory entry numbers that are halls (empty = entries with no first name and no phone)
+  dirSameAddress: "none", // PH-29: two households at the same address and unit: "none" (today: no match), "ask" or "newest"
+  dirUnitAsk: "today", // PH-29: the unit question for a house in the Directory: "today", "never" (no unit there) or "multi" (only 2+ units)
+  errorAfterPaid: "today", // PH-30: a technical error after the card was approved: "today" (error line, before-payment goodbye), "approved" or "own_words"
+  spokenDateYear: "never", // P14 (decided Nov 18: weekday, month, ordinal day): "never" (decided) or "next_year" (the year too for a date next year)
+  threeDigitDate: "mdd", // P17 (decided Nov 26: 105 = January 5th): "mdd" (decided) or "reject" (3 digits not taken; the caller tries again)
+  someoneHomeLineOn: true, // P62 (decided Nov 30): "Please make sure someone is home to receive it." at the end of a paid delivery call
+  receiptKnownEmail: "ask", // P80 (decided Nov 25: receipt by email offered): "ask" (decided) or "send" (an email on file gets it with no question)
+  lookupSayName: true, // P64 (decided Nov 23): the lookup reads the name it found with the address; off = the address only
+  phoneSetupOfferOn: true, // P67 (decided Dec 1): Box 34 offers setup (key 2) when a Setup service is priced
+  phoneSetupCats: "", // P67: the category numbers whose items get the setup offer (empty = every category, as decided)
+  smsConsentAsk: "not_opted", // P70 (decided Nov 25): Box 49 asks only callers not yet signed up: "not_opted", "always" or "never"
+  twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
+  ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
+  ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)
+  ttsFallbackVoice: "none", // deep check Dec 2 item 27: the voice for names when Google fails ("none" = the hotline voice)
+  slowStepAlertSeconds: "0", // deep check Dec 2 item 28: keep phone steps slower than this (0 = off, today)
+  ivrErrorLog: false, // deep check Dec 2 item 28: keep phone steps that ended in a caught error (off, today)
+  ivrLogKeepDays: "30", // deep check Dec 2 item 28: days the kept slow or failed steps stay
+  ivrProblemLog: "[]", // deep check Dec 2 item 28: the kept steps (the last 200)
+  stopInSentence: "promo", // deep check Dec 2 item 29: "promo" (today: promotional texts only) or "all" (a full STOP)
+  ownerPhoneFallback: "+18457777585", // deep check Dec 2 item 24: the Owner's phone when ADMIN_PHONE is missing (today's)
+  nameVoice: "en-US-Chirp3-HD-Puck", // deep check Dec 2 item 23: the Google voice for names and live lines (today Puck)
+  pricesFromCatalogInLines: false, // deep check Dec 2 item 17: delivery prices linked to the lines that say them (off, today)
+  hoursLineFromSchedule: false, // deep check Dec 2 item 18: the hours linked to the whole key 7 recording too (off, today)
+  textingNumber: "+18454157585", // deep check Dec 2 item 20: the texting number spoken in the opted-out line (today's)
+  allowLetsInPrompts: true, // deep check Dec 2 item 22: "Let's" may be saved (today); off refuses it like any contraction
+  addOfferSaysPrice: false, // deep check Dec 2 item 15: off (today); plays the priced drafts once approved
+  phoneCacheSeconds: "0", // deep check Dec 2 item 6: 0 = off (today); 30 recommended
+  payLegJoinMode: "poll", // deep check Dec 2 item 12: "poll" (today, checks every second) or "push"
   phoneUnknownStepLine: "went_wrong",
   phoneUnknownStepAction: "menu",
   /** 9C item 25 (Dec 2, 2026): checkout steps the Owner can switch off (src/lib/checkout-steps.ts); all on as today */
@@ -1255,6 +1352,25 @@ export const SETTING_DEFAULTS = {
   hoursWebsiteNote: "Please note that you can book at any time using our automated phone system.",
   /** Line 8 after payment (Abraham, Nov 26, 2026; his answer is still open): skip the question for a caller who already gets promotions. */
   paidPromoSkipOptedIn: true,
+  phonePromoJoinMode: "keypad", // New plan (Dec 3, 2026), WF9: "keypad" (today, Abraham Dec 1: key 1 signs up) or "yes_text" (key 1 texts the YES request; enrolled only on YES within 24 hours)
+  callbackVerify: "none", // New plan (WF p.5): call-back line identity check: "none" (today), "order" (last 4 digits of the order number) or "house" (house number)
+  callStatsMore: false, // New plan (RS 10.2, #26-28): dashboard Staff Calls card (answered, answer time, hung up while ringing, per staff); off
+  callerPopup: false, // New plan C2 (RS 10.2, #1): Admin > Phone > Calls on the Line, the live call with the matched customer ("identity not confirmed"); off
+  callerPopupMinutes: "15", // audit: Calls on the Line leaves out a call older than this many minutes (5 to 240)
+  callRecordingKeepDays: "0", // New plan C3 (RS 10.2): days call recordings are kept; 0 = kept (today; recording itself is off)
+  phoneCartLeftTemplate: "", // New plan F7 (RS #49): the Owner's own approved template texted once after a hang-up with items in the cart (order-text consent only); empty = no text (today)
+  assignedStaffRoute: "off", // New plan F9 (RS #2): a known caller's own staff member rings first: "off" (today), "last_staff" or "by_hand"
+  assignedStaffList: "", // New plan F9: "customer phone | staff phone", one per line (by_hand)
+  eventDayDriverRoute: "off", // New plan F10 (RS #3): on the delivery or pickup day, that stop's driver rings first: "off" (today), "delivery_key" (key 5) or "all_keys"
+  assignedRingSeconds: "20", // New plan F9/F10: seconds the assigned phone rings before the line's own list (when not already on it)
+  phoneSiteQuestions: false, // New plan F12 (RS 10.3): the surface and power questions before the total; off, and silent until Abraham approves the words
+  phonePayLinkMode: "send", // New plan F6 (WF p.1, RS p.3): "send" = the payment link (today); "staff_confirm" = staff call back first (draft line)
+  phoneSayChanukahDay: false, // P43 (decided Nov 21, never built): on = a Chanukah date is read with its day; off until Abraham confirms, since the slots approved word for word on Nov 25-26 read the date only
+  phoneBox18NoKeyBooks: false, // P18 alternative: no key on Box 18 (book, next day, other date) books the item for that date, as key 1; off = asks again
+  phoneKey9Mode: "voicemail", // P8 alternative: "voicemail" (today, the feedback box 24/7) or "ring_in_hours" (office open: rings customer service; closed: the feedback box)
+  transferLineSilentLines: "", // P22 alternative: line numbers (0, 4, 5, 6, 8 ...) that ring without the connecting line first; empty = every line says it (today)
+  staffDndPhones: "", // New plan (RS #9): Do Not Disturb, staff phones never rung (one per line); empty = today
+  staffDndWho: "owner", // New plan (RS #9): who may turn Do Not Disturb on: "owner" (Owner only) or "staff" (each staff member for their own phone)
   /** Disconnect ending (Abraham, Nov 26, 2026): minutes of silence with items in the cart before the disconnect check, and seconds to wait for a key. */
   /** How offers combine (Admin handoff Phase 4, Nov 26, 2026): "best" = only the biggest saving (as always); "add" = they add up. */
   offersStacking: "best",
@@ -1297,6 +1413,8 @@ export const SETTING_DEFAULTS = {
   siteCatalogLineMode: "mailto", // decided items
   signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
   signupYesPageLine: "", // decided item W18: the page line after it
+  siteFaqDatesOn: false, // new plan P1-15 follow-up: FAQ question dates not used (today: every question shows)
+  siteFooterHoursAreaOn: false, // new plan CF-3: footer is contact only (today, Abraham's decision)
   siteA11yStatementOn: false, // new plan P1-14: no accessibility page (today)
   siteA11yStatement: "", // new plan P1-14: draft words, preview only
   siteClosuresOn: false, // new plan P1-12: no holidays or closures on the website (Abraham: the phone handles them)
@@ -1332,6 +1450,9 @@ export const SETTING_DEFAULTS = {
   siteInquiryOrgFormOn: false, // new plan NP-W33: no organizations inquiry form (today)
   siteOrgCalloutOn: false, // new plan P1-6: no organizations line on the home page (today)
   siteInquiryWords: "", // new plan NP-W28: empty = the draft words, preview site only
+  signupCodesPerPhoneHour: "3", // long list C: 3 codes an hour per phone (today)
+  signupCodesPerIpHour: "10", // long list C: 10 codes an hour per internet address (today)
+  signupCodeWrongTries: "5", // long list C: 5 wrong tries end a code (today)
   siteInquiryPerPhoneHour: "3", // long list C: 3 forms an hour from one phone (today)
   siteInquiryDuplicateDays: "30", // long list C: same person within 30 days is linked (today)
   siteInquiryPerIpHour: "10", // new plan NP-W31: 10 forms an hour from one internet address
@@ -1424,11 +1545,33 @@ let settingsCache: { at: number; rows: { key: string; value: unknown }[] } | nul
 export function clearSettingsCache() {
   settingsCache = null;
 }
+/** Deep check Dec 2 item 5 (H): the last rows read well, used when a read fails (never the factory values mid-call). */
+let lastGoodRows: { key: string; value: unknown }[] | null = null;
+let lastFailAlert = 0;
 async function settingRows(): Promise<{ key: string; value: unknown }[]> {
   if (!process.env.VITEST && settingsCache && Date.now() - settingsCache.at < SETTINGS_TTL_MS) return settingsCache.rows;
-  const rows = await db.select({ key: schema.appSettings.key, value: schema.appSettings.value }).from(schema.appSettings);
-  settingsCache = { at: Date.now(), rows };
-  return rows;
+  try {
+    const rows = await db.select({ key: schema.appSettings.key, value: schema.appSettings.value }).from(schema.appSettings);
+    settingsCache = { at: Date.now(), rows };
+    lastGoodRows = rows;
+    return rows;
+  } catch (e) {
+    console.error(lastGoodRows ? "settings load failed, using the last values read" : "settings load failed, using defaults", e);
+    // at most one Owner alert an hour from each server instance (the database may be the problem, so no shared count)
+    if (Date.now() - lastFailAlert > 3600_000) {
+      lastFailAlert = Date.now();
+      void import("@/lib/ops-alerts")
+        .then((m) => m.alertOwner("Settings could not be read", `The Admin settings could not be read from the database (${(e as Error)?.message ?? e}). ${lastGoodRows ? "The phone and website went on with the last values read." : "No values had been read yet, so the starting values were used."} If this keeps happening, check the database in System status.`))
+        .catch(() => undefined);
+    }
+    if (lastGoodRows) return lastGoodRows;
+    throw e;
+  }
+}
+/** For tests: forget the last values read and the alert time. */
+export function _resetSettingsFallbackForTests() {
+  lastGoodRows = null;
+  lastFailAlert = 0;
 }
 
 /**
@@ -1441,7 +1584,10 @@ export async function getSettings(): Promise<Settings> {
   if (!raw || raw === "{}") return base;
   try {
     const L = await import("@/lib/option-layers");
-    const layers = L.parseLayers(raw);
+    // the move onto Admin's one list (Dec 3, 2026): rules already copied into optionRules are applied there, not twice
+    const { uncopiedLayers } = await import("@/lib/option-layers-convert");
+    const { parseOptionRules } = await import("@/lib/setting-options");
+    const layers = uncopiedLayers(L.parseLayers(raw), new Set(parseOptionRules((base as Record<string, unknown>).optionRules).map((r) => r.id)));
     if (!Object.keys(layers).length) return base;
     const at = new Date();
     let shabbos = false;
@@ -1568,16 +1714,10 @@ export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> 
 
 /**
  * Deep check AD-12 (Abraham, Dec 2, 2026, 8:40 PM ET): how long a website order would hold the rentals, if a website
- * checkout is built (none today, so nothing uses it yet). websiteHoldFrom: "phone" (default, what the code would give
- * today: the phone link hold), "admin" (New booking's hold) or "own" (websiteHoldMinutes, 2 to 240).
+ * checkout is built (none today). One setting since Dec 3, 2026: websiteHoldMode (Website's WB-41, src/lib/website-hold.ts:
+ * phone, admin, own or continue); the older websiteHoldFrom was removed.
  */
 export async function websiteHoldMinutes(): Promise<number> {
-  const s = (await getSettings()) as Record<string, unknown>;
-  const from = String(s.websiteHoldFrom ?? "phone");
-  if (from === "admin") return linkHoldMinutes("admin");
-  if (from === "own") {
-    const n = Math.floor(Number(s.websiteHoldMinutes));
-    if (Number.isFinite(n) && n >= MIN_LINK_HOLD_MINUTES && n <= 240) return n;
-  }
-  return linkHoldMinutes("phone");
+  const { websiteHold } = await import("@/lib/website-hold");
+  return websiteHold((await getSettings()) as unknown as Record<string, unknown>).minutes;
 }

@@ -18,6 +18,7 @@ export default function DiscountPanel(props: {
   discounts: DiscountRow[];
   creditCents: number;
   maxNote: string | null;
+  couponsOn?: boolean;
 }) {
   const router = useRouter();
   const [type, setType] = useState<"amount" | "percent">("amount");
@@ -25,6 +26,7 @@ export default function DiscountPanel(props: {
   const [lineId, setLineId] = useState("order");
   const [after, setAfter] = useState(false);
   const [reason, setReason] = useState("");
+  const [coupon, setCoupon] = useState("");
   const [msg, setMsg] = useState<DiscountResult | null>(null);
   const [pending, start] = useTransition();
   const done = (r: DiscountResult) => {
@@ -32,6 +34,7 @@ export default function DiscountPanel(props: {
     if (r.ok) {
       setValue("");
       setReason("");
+      setCoupon("");
       router.refresh();
     }
   };
@@ -66,6 +69,13 @@ export default function DiscountPanel(props: {
         <p className="text-sm text-muted" data-discount-not-allowed>{props.why}</p>
       ) : (
         <div className="grid gap-2" data-add-discount>
+          {props.couponsOn && (
+            <label className="block" data-coupon-field>
+              <span className="label">Coupon Code (Optional)</span>
+              <input className="input" maxLength={20} value={coupon} onChange={(e) => setCoupon(e.target.value)} name="discountCoupon" placeholder="For example SUMMER10" />
+              <span className="text-xs text-muted">With a code, the amount comes from the Owner&apos;s coupon list and the type and amount below are not used.</span>
+            </label>
+          )}
           <div className="grid gap-2 sm:grid-cols-4">
             <label className="block">
               <span className="label">Discount Type</span>
@@ -98,7 +108,7 @@ export default function DiscountPanel(props: {
           </label>
           {props.maxNote && <p className="text-xs text-muted">{props.maxNote}</p>}
           <div>
-            <button type="button" className="btn-dark" disabled={pending || !value.trim()} data-add-discount-button onClick={() => start(async () => done(await addDiscountAction(props.orderId, { type, value, lineId, afterDelivery: lineId === "order" && after, reason })))}>
+            <button type="button" className="btn-dark" disabled={pending || (!value.trim() && !coupon.trim())} data-add-discount-button onClick={() => start(async () => done(await addDiscountAction(props.orderId, { type, value, lineId, afterDelivery: lineId === "order" && after, reason, coupon })))}>
               {pending ? "Saving..." : "Add Discount"}
             </button>
           </div>

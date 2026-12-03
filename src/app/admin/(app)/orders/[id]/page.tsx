@@ -51,7 +51,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; call?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -68,6 +68,32 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     if (!r || r.result === "unavailable") console.warn(`[sola check] order ${orderNumber(full.order.id)} opened: Sola could not be checked (${r && "error" in r ? r.error : "error"})`);
   }
   const { order: o, items, customer, services: allServices } = full;
+  // New plan WF-4.2-8: opened from a call with the Owner's switch on, nothing private shows until the identity is confirmed
+  {
+    const idc = await import("@/lib/identity-check");
+    const gate = await idc.identityGate((await getSettings()) as unknown as Record<string, unknown>, o.id, ((await searchParams) ?? {}).call);
+    if (gate) {
+      const match = await idc.callerMatchesCustomer(gate.call, customer?.phone);
+      const { confirmIdentityAction } = await import("./identity-actions");
+      return (
+        <div className="w-full">
+          <Link href="/admin/calls" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← Calls</Link>
+          <div className="card mt-3 max-w-xl p-5" data-identity-gate>
+            <h1 className="text-2xl font-black">Order Number {orderNumber(o.id)}: Confirm Who Is Calling</h1>
+            <p className="mt-2 text-sm">This order was opened from a call. Ask the caller to confirm the order (for example the event date and the address) before anything private is shown.</p>
+            <p className="mt-2 text-sm font-semibold" data-identity-match={match === null ? "unknown" : match ? "yes" : "no"}>
+              {match === null ? "The caller's number could not be compared with the customer's phone." : match ? "The caller's number is the customer's phone." : "The caller's number is not the customer's phone."}
+            </p>
+            <form action={confirmIdentityAction} className="mt-4">
+              <input type="hidden" name="orderId" value={o.id} />
+              <input type="hidden" name="call" value={gate.call} />
+              <button className="btn">Identity Confirmed This Call</button>
+            </form>
+          </div>
+        </div>
+      );
+    }
+  }
   // Order discounts (Abraham, Dec 2, 2026): kept as their own lines; the Services box lists only the charges
   const services = allServices.filter((s) => s.amountCents >= 0);
   const discountLines = allServices.filter((s) => s.amountCents < 0);
@@ -343,6 +369,37 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}
           />
+          {/* New plan WF-10-3: a PDF copy of each terms acceptance (the Owner's switch, Off = not shown) */}
+          {(await getSettings()).signedCopyPdfOn === true && (await (async () => {
+            const { acceptancesFor, METHOD_WORDS } = await import("@/lib/signed-copy");
+            const list = await acceptancesFor(o.id);
+            const { nyStamp } = await import("@/lib/reports");
+            return (
+              <div className="card p-5" data-signed-copies>
+                <h2 className="font-bold">Signed Terms</h2>
+                {!list.length ? <p className="text-sm text-muted">No terms accepted on this order yet.</p> : (
+                  <ul className="mt-1 grid gap-1 text-sm">
+                    {list.map((a) => (
+                      <li key={a.id}>
+                        <a className="text-navy underline" href={`/api/admin/terms-copy/${a.id}`} target="_blank" rel="noopener noreferrer" data-signed-copy={a.id}>Download PDF</a>{" "}
+                        · {nyStamp(a.acceptedAt)} · {METHOD_WORDS[a.method] ?? a.method} · Version {a.termsVersion}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })())}
+          {/* New plan WF-10-4: the changes record (the Owner's switch, Off = not shown) */}
+          {(await getSettings()).amendmentPdfOn === true && (await (async () => {
+            const n = (await (await import("@/lib/signed-copy")).orderChanges(o.id)).length;
+            return (
+              <div className="card p-5" data-order-changes>
+                <h2 className="font-bold">Changes After Booking ({n})</h2>
+                {n ? <a className="text-sm text-navy underline" href={`/api/admin/order-changes/${o.id}`} target="_blank" rel="noopener noreferrer">Download PDF</a> : <p className="text-sm text-muted">No changes saved with Edit Order.</p>}
+              </div>
+            );
+          })())}
           {/* Order discounts (Abraham, Dec 2, 2026, URGENT): Owner; Secretary only when the Owner allows it; never Delivery */}
           {await (async () => {
             const props = await (await import("@/lib/order-discounts")).discountBoxProps(o.id, staff);
@@ -418,6 +475,41 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   {pick("delivery", o.deliveryDriverId)}
                   {pick("pickup", o.pickupDriverId)}
                 </div>
+                {/* New plan WF-8-2 / WF-8-6: vehicle and helper for each stop (the Owner's switch, Off = not shown) */}
+                {(await getSettings()).vehiclesOn === true && (await (async () => {
+                  const { listVehicles, crewWarnings } = await import("@/lib/vehicles");
+                  const all = await listVehicles();
+                  const staffList = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name, active: schema.adminUsers.active }).from(schema.adminUsers);
+                  const crewWarn = [...(await crewWarnings(o.id, "delivery")), ...(await crewWarnings(o.id, "pickup"))];
+                  const sel = (name: string, label: string, current: number | null, opts: { id: number; name: string; on: boolean }[]) => (
+                    <label className="block">
+                      <span className="label">{label}</span>
+                      <select name={name} defaultValue={current ?? ""} className="input">
+                        <option value="">None</option>
+                        {opts.filter((x) => x.on || x.id === current).map((x) => <option key={x.id} value={x.id}>{x.name}{x.on ? "" : " (not in use)"}</option>)}
+                      </select>
+                    </label>
+                  );
+                  const vOpts = all.map((v) => ({ id: v.id, name: v.capacity ? `${v.name} (${v.capacity} items)` : v.name, on: v.active }));
+                  const hOpts = staffList.map((u) => ({ id: u.id, name: u.name, on: u.active }));
+                  return (
+                    <div className="mt-3" data-crew>
+                      <input type="hidden" name="crew" value="1" />
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {sel("vehicle:delivery", "Delivery Vehicle", o.deliveryVehicleId, vOpts)}
+                        {sel("vehicle:pickup", "Pickup Vehicle", o.pickupVehicleId, vOpts)}
+                        {sel("helper:delivery", "Delivery Helper", o.deliveryHelperId, hOpts)}
+                        {sel("helper:pickup", "Pickup Helper", o.pickupHelperId, hOpts)}
+                      </div>
+                      {!all.length && <p className="mt-2 text-sm text-muted">No vehicles yet. <a className="font-semibold underline" href="/admin/delivery-settings#vehicles">Add Them in Delivery Settings</a>.</p>}
+                      {crewWarn.length > 0 && (
+                        <ul className="mt-3 rounded-lg bg-[#FFF8E1] px-3 py-2 text-sm font-semibold text-[#5C4600]" data-crew-warnings>
+                          {crewWarn.map((w) => <li key={w}>{w}</li>)}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })())}
                 {warn.length > 0 && (
                   <ul className="mt-3 rounded-lg bg-[#FFF8E1] px-3 py-2 text-sm font-semibold text-[#5C4600]" data-driver-overlap>
                     {warn.map((w) => <li key={w}>Overlap: {w}</li>)}

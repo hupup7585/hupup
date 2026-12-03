@@ -88,7 +88,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
       <details className="mb-5" data-offers-intro-edit>
         <summary className="cursor-pointer text-sm font-semibold text-navy">Edit the Line at the Top of This Page</summary>
         <form action={saveOffersIntroAction} className="mt-2 grid gap-2">
-          <textarea name="offersIntro" rows={2} maxLength={500} defaultValue={String(settings.offersIntro)} className="input" />
+          <textarea aria-label="Line at the Top of This Page" name="offersIntro" rows={2} maxLength={500} defaultValue={String(settings.offersIntro)} className="input" />
           <button className="btn-dark w-fit">Save the Line</button>
         </form>
       </details>

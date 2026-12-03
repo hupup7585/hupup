@@ -18,7 +18,7 @@ describe("speed for spoken names", () => {
   });
   it("only names use it: the address lookup says names through sayName; other live text does not", () => {
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow.match(/await sayName\(/g)?.length).toBe(2); // one family, and each family on a shared number
+    expect(flow.match(/await sayName\(/g)?.length).toBe(3); // one family, each family on a shared number, and PH-29's households at one address (off by default)
     expect(flow).not.toMatch(/say\(g, `\$\{name\(/);
   });
 });

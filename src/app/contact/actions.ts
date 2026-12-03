@@ -42,9 +42,14 @@ async function send(kind: InquiryKind, form: FormData): Promise<InquiryState> {
   return { error: r.error, field: r.field };
 }
 
+// long list A (Dec 3, 2026): a failure while saving shows the Owner's form failure line (WB-46; today = the error page)
+const guarded = async (kind: InquiryKind, form: FormData): Promise<InquiryState> => {
+  const { withDownLine } = await import("@/lib/form-down-line");
+  return withDownLine(() => send(kind, form), (line) => ({ error: line }));
+};
 export async function sendContactInquiry(_prev: InquiryState, form: FormData): Promise<InquiryState> {
-  return send("contact", form);
+  return guarded("contact", form);
 }
 export async function sendOrgInquiry(_prev: InquiryState, form: FormData): Promise<InquiryState> {
-  return send("organization", form);
+  return guarded("organization", form);
 }

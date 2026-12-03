@@ -42,7 +42,7 @@ export default async function MySettingsPage({ searchParams }: { searchParams: P
           {d.type === "bool" ? (
             <Segmented name="value" defaultOn={saved === true} ariaLabel={d.key} />
           ) : d.type === "choice" ? (
-            <select name="value" defaultValue={String(saved ?? "")} className="input w-auto">{lines.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
+            <select aria-label="Value" name="value" defaultValue={String(saved ?? "")} className="input w-auto">{lines.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
           ) : (
             <input name="value" defaultValue={String(saved ?? "")} className="input" />
           )}

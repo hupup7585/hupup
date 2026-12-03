@@ -506,7 +506,7 @@ export async function getSession() {
 export async function currentStaff(): Promise<(StaffUser & { sessionId: number }) | null> {
   const s = await getSession();
   if (!s) return null;
-  if (s.twoStepState) return null; // new plan WF-13-8: not signed in until the second step is done (/admin/two-step)
+  if (s.twoStepState && process.env.TWO_STEP_OFF !== "1") return null; // new plan WF-13-8: not signed in until the second step is done (/admin/two-step); TWO_STEP_OFF=1 is the emergency way back in
   if (!s.userId) return { userId: null, role: "owner", name: OWNER_FULL_NAME, phone: toE164(config.adminPhone()) ?? "", sessionId: s.id };
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.id, s.userId)).limit(1);
   if (!u?.active) return null;
@@ -574,7 +574,7 @@ export function homeFor(role: Role) {
 /** Where someone who is not fully signed in goes: the second step when their sign-in waits for it, else sign-in. */
 async function signInPage(): Promise<string> {
   const s = await getSession().catch(() => null);
-  return s?.twoStepState ? "/admin/two-step" : "/admin/login";
+  return s?.twoStepState && process.env.TWO_STEP_OFF !== "1" ? "/admin/two-step" : "/admin/login";
 }
 
 /** Owner or Secretary (booking tools). Delivery accounts are sent to their delivery screen. */

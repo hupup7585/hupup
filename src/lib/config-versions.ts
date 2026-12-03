@@ -124,7 +124,9 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
   }
   // Phone Line (Dec 3, 2026): next_working_day only once the phone's closing line for it is approved
   if (waiting && key === "payLinkReopenRule" && waiting.status === "draft") {
-    const bad = (await import("@/lib/pay-link-reopen-guard")).reopenRuleRefusal(unwrap(waiting.value));
+    // the phone's approved closing lines for it (prompts.ts approvedNwdLines: the same test the phone uses before playing)
+    const approved = unwrap(waiting.value) === "next_working_day" ? await (await import("@/lib/ivr/prompts")).approvedNwdLines() : undefined;
+    const bad = (await import("@/lib/pay-link-reopen-guard")).reopenRuleRefusal(unwrap(waiting.value), approved);
     if (bad) throw new ConfigError(bad);
   }
   // MN-08 (Dec 3, 2026): Achird everywhere only behind the paid Google voice switch (never turns it on)

@@ -27,15 +27,16 @@ export function previousPeriod(from: string, to: string): { prevFrom: string; pr
   return { prevFrom: addDays(from, -len), prevTo: addDays(from, -1) };
 }
 
-export async function kpis(from: string, to: string) {
+export async function kpis(from: string, to: string, f: import("@/lib/dashboard-filters").DashFilter = {}) {
+  const fx = (await import("@/lib/dashboard-filters")).filterSql(f); // WF-4.1-7 (empty = TRUE)
   const { prevFrom, prevTo } = previousPeriod(from, to);
   const len = daysBetween(from, to).length;
   const [cur] = await rows<{ revenue: number; orders: number; paid: number }>(sql`
     SELECT COALESCE(SUM(o.subtotal_cents),0)::int AS revenue, COUNT(*)::int AS orders, COALESCE(SUM(o.paid_cents),0)::int AS paid
-    FROM orders o WHERE ${BOOKED} AND o.event_date BETWEEN ${from}::date AND ${to}::date`);
+    FROM orders o WHERE ${BOOKED} AND ${fx} AND o.event_date BETWEEN ${from}::date AND ${to}::date`);
   const [prev] = await rows<{ revenue: number; orders: number }>(sql`
     SELECT COALESCE(SUM(o.subtotal_cents),0)::int AS revenue, COUNT(*)::int AS orders
-    FROM orders o WHERE ${BOOKED} AND o.event_date BETWEEN ${prevFrom}::date AND ${prevTo}::date`);
+    FROM orders o WHERE ${BOOKED} AND ${fx} AND o.event_date BETWEEN ${prevFrom}::date AND ${prevTo}::date`);
   const [pending] = await rows<{ n: number; cents: number }>(sql`
     SELECT COUNT(*)::int AS n, COALESCE(SUM(GREATEST(COALESCE(o.total_cents, o.subtotal_cents) + o.refund_due_again_cents - o.paid_cents, 0)),0)::int AS cents FROM orders o
     WHERE (o.status = 'PENDING_PAYMENT' AND (o.hold_expires_at IS NULL OR o.hold_expires_at > now() OR o.paid_cents > 0))
@@ -103,20 +104,22 @@ export async function weeklyRevenue(today: string, weeksBack = 4, weeksAhead = 3
   return out;
 }
 
-export async function leaderboard(from: string, to: string, limit = 6) {
+export async function leaderboard(from: string, to: string, limit = 6, f: import("@/lib/dashboard-filters").DashFilter = {}) {
+  const fx = (await import("@/lib/dashboard-filters")).filterSql(f, sql`p.category_id`); // WF-4.1-7
   return rows<{ id: number; name: string; category: string; bookings: number; units: number; cents: number }>(sql`
     SELECT p.id, p.name, c.name AS category, COUNT(DISTINCT o.id)::int AS bookings, SUM(oi.qty)::int AS units,
            SUM(oi.qty * oi.unit_price_cents)::int AS cents
     FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id
     JOIN categories c ON c.id = p.category_id
-    WHERE ${BOOKED} AND o.event_date BETWEEN ${from}::date AND ${to}::date
+    WHERE ${BOOKED} AND ${fx} AND o.event_date BETWEEN ${from}::date AND ${to}::date
     GROUP BY p.id, p.name, c.name ORDER BY cents DESC LIMIT ${limit}`);
 }
 
-export async function channelSplit(from: string, to: string) {
+export async function channelSplit(from: string, to: string, f: import("@/lib/dashboard-filters").DashFilter = {}) {
+  const fx = (await import("@/lib/dashboard-filters")).filterSql(f); // WF-4.1-7
   return rows<{ channel: Channel; n: number; cents: number }>(sql`
     SELECT o.channel, COUNT(*)::int AS n, SUM(o.subtotal_cents)::int AS cents FROM orders o
-    WHERE ${BOOKED} AND o.event_date BETWEEN ${from}::date AND ${to}::date GROUP BY 1`);
+    WHERE ${BOOKED} AND ${fx} AND o.event_date BETWEEN ${from}::date AND ${to}::date GROUP BY 1`);
 }
 
 export type OrderListRow = {
@@ -280,9 +283,11 @@ export async function recentCalls(limit = 100, q?: string) {
   return rows<Row & {
     call_sid: string; from_number: string | null; order_id: number | null; status: string; outcome: string;
     started_at: string; ended_at: string | null; customer_name: string | null; order_status: OrderStatus | null; subtotal_cents: number | null;
+    rang: { label: string; phone: string; line: string; at: number }[] | null; answered_by: string | null; answered_at: string | null; first_ring_at: string | null;
   }>(sql`
     SELECT s.call_sid, s.from_number, s.order_id, s.status, s.outcome, s.started_at::text, s.ended_at::text,
-           s.data->>'name' AS customer_name, o.status AS order_status, o.subtotal_cents
+           s.data->>'name' AS customer_name, o.status AS order_status, o.subtotal_cents,
+           s.data->'rang' AS rang, s.data->>'answeredBy' AS answered_by, s.data->>'answeredAt' AS answered_at, s.data->>'firstRingAt' AS first_ring_at
     FROM call_sessions s LEFT JOIN orders o ON o.id = s.order_id
     ${where}
     ORDER BY s.started_at DESC LIMIT ${limit}`);

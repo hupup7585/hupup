@@ -24,8 +24,10 @@ const call = (action: string) => handleVoice({ action, query: new URLSearchParam
 const timeoutOf = (xml: string) => xml.match(/<Gather [^>]*timeout="(\d+)"/)?.[1];
 
 describe("every phone wait is an Admin timer", () => {
-  it("no fixed number of seconds is left in the phone steps (except the payment line's one-second polling)", () => {
-    const allow = [/vr\.pause\(\{ length: 1 \}\);\n\s*return back\(vr, "pay-leg-wait"/]; // the hold line checks every second while the card line connects: not a wait the caller feels
+  it("no fixed number of seconds is left in the phone steps (except the step time limit's one-second beat)", () => {
+    // The step time limit's one-second beat before it asks again (deep check Dec 2 item 4): it only fills the silence of
+    // a slow step, not a wait the caller feels. The payment line's check (pay-leg-wait) now has no fixed number at all
+    const allow = [/vr\.pause\(\{ length: 1 \}\);\n\s*if \(NO_REPEAT\(input\.action\)\)/];
     for (const f of ["src/lib/ivr/flow.ts", "src/lib/ivr/vmail.ts"]) {
       let s = readFileSync(f, "utf8");
       for (const a of allow) s = s.replace(a, "");

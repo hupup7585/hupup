@@ -26,6 +26,14 @@ function done(msg: string, isError = false): never {
   redirect(`/admin/catalog?${isError ? "error" : "ok"}=${encodeURIComponent(msg)}`);
 }
 
+/** Deep check Dec 2 item 21: words the phone speaks are checked for contractions (tick = an approved exception). */
+async function spokenWordsCheck(fd: FormData, texts: string[], entityType: string, id: number) {
+  const { contractionGate } = await import("@/lib/no-contractions");
+  const owner = await requireOwner("/admin/catalog");
+  const refused = await contractionGate(texts, { exception: fd.get("allowContraction") === "on", userId: owner.userId ?? null, entityType, entityId: String(id || "new") });
+  if (refused) done(refused, true);
+}
+
 export async function saveCategoryAction(fd: FormData) {
   const me = await requireOwner("/admin/catalog");
   const id = Number(fd.get("id") || 0);
@@ -60,6 +68,7 @@ export async function saveCategoryAction(fd: FormData) {
     sortOrder: wholeSort(fd),
     active: fd.get("active") === "on",
   };
+  await spokenWordsCheck(fd, [values.spokenName], "category", id);
   // Extra check HQ7 (Nov 27, 2026): two saves at once with the same phone key: the second gets the usual message, not
   // an error page; a double "Add category" doesn't make the category twice
   // New plan WF-14 (Dec 3, 2026): category changes go in the activity log with the old and new values
@@ -111,6 +120,7 @@ export async function saveProductAction(fd: FormData) {
     // Item 41 (Abraham, Dec 2, 2026): items that share one unit, chosen in Admin (blank = its own stock, as before)
     ...(fd.has("stockGroup") ? { stockGroup: s(fd, "stockGroup").replace(/\s+/g, " ").slice(0, 40) || null } : {}),
   };
+  await spokenWordsCheck(fd, [name, values.spokenDescription], "product", id);
   const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, quantity: schema.products.quantity, active: schema.products.active, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId, stockGroup: schema.products.stockGroup }).from(schema.products).where(eq(schema.products.id, id)) : [];
   // deep check A-01 (Dec 3, 2026): a new item or a changed price needs the Change Prices tick (Staff > Roles)
   if (!was || was.priceCents !== priceCents) {
@@ -298,4 +308,29 @@ export async function cancelScheduledPriceAction(fd: FormData) {
   const me = await requireOwner("/admin/catalog");
   const ok = await (await import("@/lib/product-prices")).cancelScheduledPrice(Number(fd.get("scheduleId")), me.userId ?? null);
   done(ok ? "Scheduled price cancelled" : "That price was already applied or cancelled", !ok);
+}
+
+// New plan WF-3.3-4 (Dec 3, 2026): put back one logged Catalog change (Owner only, while catalogHistoryOn is on). A
+// price needs the Change Prices tick, as on Edit.
+export async function restoreCatalogChangeAction(fd: FormData) {
+  const me = await requireOwner("/admin/catalog");
+  const { getSettings } = await import("@/lib/settings");
+  const ch = await import("@/lib/catalog-history");
+  if (!ch.catalogHistoryOn((await getSettings()) as unknown as Record<string, unknown>)) done("Catalog change history is turned off in Settings.", true);
+  const auditId = Number(fd.get("changeId"));
+  if (!isDbId(auditId)) done("That change is not on the list.", true);
+  const [row] = await db.select({ before: schema.auditLog.before }).from(schema.auditLog).where(eq(schema.auditLog.id, auditId)).limit(1);
+  if (row && row.before && typeof row.before === "object" && "priceCents" in (row.before as object)) {
+    const noPrices = await (await import("@/lib/staff-perms")).actionRefusal(me, "action:prices");
+    if (noPrices) done(noPrices, true);
+  }
+  let msg = "";
+  try {
+    const r = await ch.restoreCatalogChange(auditId, me.userId ?? null);
+    msg = `Put back on ${r.name}: ${r.fields.join(", ")}.`;
+  } catch (e) {
+    if (e instanceof ch.HistoryError) done(`Not put back: ${e.message}`, true);
+    throw e;
+  }
+  done(msg);
 }

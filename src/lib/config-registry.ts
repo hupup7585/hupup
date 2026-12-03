@@ -1,3 +1,6 @@
+import { checkAssignedList } from "@/lib/assigned-list";
+import { checkTakenPerCategory } from "@/lib/phone-offers";
+import { checkCheckoutStepOrder } from "@/lib/checkout-steps";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { checkIpList } from "@/lib/ip-allow";
 import { PA_CHOICES } from "@/lib/pa-options";
@@ -24,6 +27,7 @@ import { checkCountiesSetting, checkMapUrlSetting, checkZoneListSetting } from "
 import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { accessoryNeedsRule } from "@/lib/accessory-needs";
 import { rentalBufferDaysRule } from "@/lib/rental-buffer-days";
+import { packageContentsRule } from "@/lib/package-contents";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
@@ -42,6 +46,8 @@ import { checkAlertsSetting } from "@/lib/owner-alert-routes";
 import { checkMessageDatesSetting } from "@/lib/message-dates";
 import { checkEmailLookSetting } from "@/lib/email-look";
 import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
+/** Deep check Dec 2 item 24 / 20: a US phone number with 10 digits (for example (845) 777-7585). */
+const usPhoneRule = (v: string) => (/^\+?1?\D*\d{3}\D*\d{3}\D*\d{4}\D*$/.test(v.trim()) && v.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10 ? null : "Type a US phone number with 10 digits, for example (845) 777-7585.");
 import { checkTrustedList } from "@/lib/email-auto-reply-trust";
 import { checkIdleDays } from "@/lib/kept-idle";
 import { checkQuietDays } from "@/lib/inbound-quiet";
@@ -49,6 +55,7 @@ import { checkKeepWeeks } from "@/lib/backup-store";
 import { checkOverrides } from "@/lib/code-switches";
 import { checkCodeWords } from "@/lib/sign-in-code-words";
 import { HELP_EMAIL } from "@/lib/help-email";
+import { RETIRABLE_SLOTS } from "@/lib/prompt-status";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { checkSlotVoices } from "@/lib/slot-voices";
 import { checkMenuPauses } from "@/lib/ivr/menu-pauses";
@@ -56,6 +63,44 @@ import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScre
 import { checkScopes } from "@/lib/setting-scope";
 import { checkJobEveryHours } from "@/lib/job-settings";
 import { checkSectionBreaks } from "@/lib/section-breaks";
+import { checkCoupons } from "@/lib/coupons";
+import { checkApprovals } from "@/lib/feature-approvals";
+
+/** PH-09: slot names from the retirable list, separated by commas or spaces. */
+function checkRetiredSlots(v: string): string | null {
+  const bad = v.split(/[\s,]+/).filter(Boolean).filter((k) => !(RETIRABLE_SLOTS as readonly string[]).includes(k));
+  return bad.length ? `Not a line that can be retired here: ${bad.join(", ")}. Use: ${RETIRABLE_SLOTS.join(", ")}.` : null;
+}
+
+/** PH-25: "all", or ring line keys (2, 4, 5, 6, 8, 0) separated by commas. */
+function checkRingLines(v: string): string | null {
+  const t = v.trim().toLowerCase();
+  if (t === "all") return null;
+  const keys = t.split(/[\s,]+/).filter(Boolean);
+  if (!keys.length) return "Type all, or the line keys separated by commas (for example 4, 0).";
+  const bad = keys.filter((k) => !["2", "4", "5", "6", "8", "0"].includes(k));
+  return bad.length ? `${bad.join(", ")} is not a ring line. The lines are 2, 4, 5, 6, 8 and 0.` : null;
+}
+
+/** PH-15: a main menu key no other choice uses (keys 0 to 9 and star all have a job today). */
+function checkExtMainKey(v: string): string | null {
+  const k = v.trim();
+  if (k === "#") return null;
+  if (/^[0-9*]$/.test(k)) return `Key ${k === "*" ? "star" : k} is already used by the main menu. Pound is the free key.`;
+  return "Use pound (#), the main menu key no other choice uses.";
+}
+
+/** PH-05: {"12": "key9", "15": "none"}: item numbers with key9, another or none. */
+function checkLaserOfferPerItem(v: string): string | null {
+  try {
+    const m = JSON.parse(v.trim() || "{}") as unknown;
+    if (!m || typeof m !== "object" || Array.isArray(m)) return "Use {\"item number\": \"key9\"}, with key9, another or none.";
+    for (const [k, x] of Object.entries(m)) if (!/^\d+$/.test(k) || !["key9", "another", "none"].includes(String(x))) return `Item ${k}: use key9, another or none.`;
+    return null;
+  } catch {
+    return "This is not a valid list. Use {\"item number\": \"key9\"}.";
+  }
+}
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
 const slotOrNone: Rule = (v) => (v.trim() === "none" || v.trim() in PROMPTS ? null : "Enter a recording slot name from Hotline prompts (for example no_choice), or none.");
@@ -134,9 +179,6 @@ const EXACT: Record<string, Spec> = {
   reviewDaysAfter: { mode: "edit", label: "Review request: days after pickup", group: "Texts and emails", type: "int", min: 0, max: 30 }, // A-20
   reviewEveryMonths: { mode: "edit", label: "Review request: at most once per customer in this many months", group: "Texts and emails", type: "int", min: 1, max: 60 }, // A-20
   reviewChannel: { mode: "edit", label: "Review request: by text, email or both", group: "Texts and emails", type: "choice", choices: ["text", "email", "both"] }, // A-20
-  customerAccountOn: { mode: "edit", label: "Website: customer account page (My Bookings, sign in by a texted code)", group: "Website: switches", type: "bool" }, // A-21
-  customerAccountCodeWords: { mode: "edit", label: "Customer account: the sign-in code text, with {code} (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-21
-  customerAccountWordsApproved: { mode: "edit", label: "Customer account: page and code words approved (only then does the page open)", group: "Customer words", type: "bool" }, // A-21
   privacyEraseOn: { mode: "edit", label: "Customers: Erase Personal Details button (Owner, typed confirmation)", group: "Customers", type: "bool" }, // A-33
   storagePlaces: { mode: "edit", label: "Deliveries: storage places, one per line as Name: address (two or more = Start From on Deliveries)", group: "Delivery", type: "text", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "One place per line, for example Garage: 1 Main St, Monroe NY.") }, // A-34
   staffSchedulesOn: { mode: "edit", label: "Staff: schedules (Calendar shows who works; a note when a stop goes to someone off)", group: "Bookings", type: "bool" }, // A-31
@@ -146,14 +188,32 @@ const EXACT: Record<string, Spec> = {
   optionRules: page("/admin/config/options", "Bookings", { label: "Option rules: where and when another value applies (each setting's Options screen)", type: "json" }), // deep check addendum
   settingChangeRoles: page("/admin/config/options", "Bookings", { label: "Who may change a setting besides the Owner (each setting's Options screen)", type: "json" }), // deep check addendum (6)
   closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
-  websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
-  websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12
   deliveryPhotoDrivers: { mode: "edit", label: "Deliveries: only these people need the photo (names as on the Staff page, comma separated; empty = everyone)", group: "Bookings", type: "text", rule: (v) => (v.length <= 500 && !/[<>{}]/.test(v) ? null : "Names separated by commas, for example Moshe, Yossi.") }, // AD-09 (d)
   deliveryPhotoStops: { mode: "edit", label: "Deliveries: which stops need the photo (when photos are needed)", group: "Bookings", type: "choice", choices: ["both", "delivery", "pickup"] }, // AD-09
   confirmUnpaidNeedsReason: { mode: "edit", label: "Reason needed to confirm an unpaid order", group: "Bookings", type: "bool" }, // deep check A-11
   taxExemptRulesOn: { mode: "edit", label: "Tax exempt: needs the Mark Orders Tax-Exempt tick and a certificate number", group: "Payments", type: "bool" }, // new plan WF-6
   ordersNoDeleteOn: { mode: "edit", label: "Orders can never be deleted (the database refuses; cancel instead)", group: "Bookings", type: "bool" }, // new plan, migration 0136
   stockBlocksOn: { mode: "edit", label: "Blocked dates take units out of stock (Equipment Units, Blocked Dates)", group: "Bookings", type: "bool" }, // new plan, migration 0137
+  posQuotesOn: { mode: "edit", label: "New Booking: Save as Quote, with a version for each save", group: "Bookings", type: "bool" }, // new plan WF-4.4-7 / WF-4.4-8
+  dashboardFiltersOn: { mode: "edit", label: "Dashboard: filters for item category, placed by, how it came in, status and area", group: "Orders", type: "bool" }, // new plan WF-4.1-7
+  catalogHistoryOn: { mode: "edit", label: "Catalog: change history with Put Back", group: "Catalog", type: "bool" }, // new plan WF-3.3-4
+  customerContactsOn: { mode: "edit", label: "Customers: more phones, emails, addresses and people, and a customer type", group: "Customers", type: "bool" }, // new plan WF-4.2-3 / WF-4.2-4
+  customerTypes: { mode: "edit", label: "Customer types staff choose from, one a line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 40 || /[<>]/.test(t)) ? "One type a line, up to 40 letters each, without < or >." : null) }, // new plan WF-4.2-4
+  vehiclesOn: { mode: "edit", label: "Vehicles and helpers on deliveries and pickups", group: "Delivery", type: "bool" }, // new plan WF-8-2 / WF-8-6
+  amendmentPdfOn: { mode: "edit", label: "Order page: Changes After Booking with a PDF of every Edit Order change", group: "Payments", type: "bool" }, // new plan WF-10-4
+  signedCopyPdfOn: { mode: "edit", label: "Order page: Signed Terms with a PDF copy of each acceptance", group: "Payments", type: "bool" }, // new plan WF-10-3
+  paidNeedsApprovalOn: { mode: "edit", label: "Paid features need an approval date before they are turned on", group: "Sign-in", type: "bool" }, // new plan WF-12-7
+  featureApprovals: { mode: "edit", label: "Paid features: approval dates, one a line (googleLiveVoice = 2026-12-10)", group: "Sign-in", type: "list", rule: (v) => checkApprovals(v) }, // new plan WF-12-5
+  couponsOn: { mode: "edit", label: "Coupon codes on Add Discount", group: "Payments", type: "bool" }, // new plan WF-6-8
+  couponCodes: { mode: "edit", label: "Coupon codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31)", group: "Payments", type: "list", rule: (v) => checkCoupons(v) }, // new plan WF-6-8
+  freeDeliveryOverOn: { mode: "edit", label: "Free delivery when the rentals come to at least the amount below", group: "Delivery", type: "bool" }, // new plan WF-6-8
+  freeDeliveryOverDollars: { mode: "edit", label: "Free delivery: the rentals amount, in dollars (empty = not used)", group: "Delivery", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // new plan WF-6-8
+  minOrderOn: { mode: "edit", label: "New Booking: a minimum order (the amount below)", group: "Payments", type: "bool" }, // new plan WF-6-8
+  minOrderDollars: { mode: "edit", label: "Minimum order: the rentals amount, in dollars (empty = not used)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // new plan WF-6-8
+  identityCheckOn: { mode: "edit", label: "Calls: an order opened from a call shows nothing private until staff tick Identity Confirmed", group: "Bookings", type: "bool" }, // new plan WF-4.2-8
+  moreDriverStagesOn: { mode: "edit", label: "Deliveries: more driver steps (accepted, loaded, arrived, back at the warehouse, checked)", group: "Delivery", type: "bool" }, // new plan WF-8-7
+  posAlternativesOn: { mode: "edit", label: "New Booking: show the nearest other sizes and days when an item has none free", group: "Bookings", type: "bool" }, // new plan WF-4.4-5
+  posReadBackOn: { mode: "edit", label: "New Booking: read the order back to the customer and tick Confirmed before booking", group: "Bookings", type: "bool" }, // new plan WF-4.4-9
   packingListOn: { mode: "edit", label: "Deliveries: the day's packing list (going out and coming back)", group: "Delivery", type: "bool" }, // new plan WF-8-4
   stockViewOn: { mode: "edit", label: "Equipment Units: Stock by Day grid (read only)", group: "Bookings", type: "bool" }, // new plan WF-5-9
   taxConfirmOn: { mode: "edit", label: "Sales tax rate: show who confirmed it, warn until confirmed", group: "Payments", type: "bool" }, // new plan WF-6-10
@@ -161,7 +221,7 @@ const EXACT: Record<string, Spec> = {
   supportAccessOn: { mode: "edit", label: "Time-limited staff access (Staff, Time-Limited Access)", group: "System", type: "bool" }, // new plan WF-13-6
   overrideReasonRequiredOn: { mode: "edit", label: "Every discount needs a reason", group: "Payments", type: "bool" }, // new plan WF-6-13
   priceHistoryOn: { mode: "edit", label: "Scheduled price changes (Catalog, Price History)", group: "Payments", type: "bool" }, // new plan WF-6-1
-  inspectOnReturnOn: { mode: "edit", label: "Inspect every unit after pickup before it is booked again", group: "Bookings", type: "bool" }, // new plan WF-5-12
+  inspectOnReturnOn: { mode: "edit", label: "Inspect every unit after pickup before it is booked again (waiting for Abraham's choice; keep Off)", group: "Bookings", type: "bool" }, // new plan WF-5-12
   stockBufferOn: { mode: "edit", label: "Keep spare units back (Equipment Units, Spare Units Kept Back)", group: "Bookings", type: "bool" }, // new plan WF-5-4
   orderEditConflictCheckOn: { mode: "edit", label: "Edit Order: refuse a save when someone else changed the order meanwhile", group: "Bookings", type: "bool" }, // new plan WF-4.4
   askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
@@ -192,7 +252,7 @@ const EXACT: Record<string, Spec> = {
   payBreakdownPickupWords: { mode: "edit", label: "Payment list: your words for the pickup date (used with custom; must have {date})", group: "Texts and emails", type: "text", wording: true, rule: (v) => (!v.trim() ? null : !v.includes("{date}") ? "Keep {date} in the words." : /\{(?!date\})[^}]*\}/.test(v) ? "Only {date} can be filled in." : v.length > 80 ? "Keep it to 80 characters or fewer." : null) },
   storageOldPhotoDays: { mode: "edit", label: "Storage list: catalog photos replaced more than this many days ago", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
   storageRawCopyDays: { mode: "edit", label: "Storage list: raw info@ copies older than this many days", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
-  settingScopes: page("/admin/config", "System", { label: "Where, when and who for the Other switches (dates, channels, Shabbos, roles)", type: "json", rule: (v) => checkScopes(v) }),
+  settingScopes: { mode: "edit", group: "System", label: "Older where, when and who list (new rules go in Option Rules; clear this once moved)", type: "json", rule: (v) => checkScopes(v) },
   promoSecondNumber: { mode: "edit", label: "Promotions: a second Twilio number (used only when its Owner switch is on; costs money)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^\+?1?\D*\d{3}\D*\d{3}\D*\d{4}$/.test(v.trim()) ? null : "Write a US phone number, or leave it blank.") },
   startJoinMode: { mode: "edit", label: "START and JOIN texts: sign up right away (instant = today) or ask YES first (yes_confirm)", group: "Texts and emails", type: "choice", choices: ["instant", "yes_confirm"] },
   joinConfirmWhen: { mode: "edit", label: "Sign-up confirmation text: the first time ever only (first_time = today) or on each new join (every_join)", group: "Texts and emails", type: "choice", choices: ["first_time", "every_join"] },
@@ -232,6 +292,10 @@ const EXACT: Record<string, Spec> = {
   consentEvidenceExport: { mode: "edit", label: "Texting consent: the Owner can download one number's consent records as a file", group: "Texts and emails", type: "bool" },
   connectionsPanelOn: { mode: "edit", label: "System Status: show which outside services are connected", group: "System", type: "bool" },
   usageDisplayOn: { mode: "edit", label: "System Status: show the database size and the largest tables", group: "System", type: "bool" },
+  requestRefOn: { mode: "edit", label: "Problems: add the request reference so it can be found in Vercel's logs", group: "System", type: "bool" },
+  privacyRequestLogOn: { mode: "edit", label: "Privacy requests: keep a log of requests (Owner only)", group: "System", type: "bool" },
+  privacyRequestDueDays: { mode: "edit", label: "Privacy requests: days to answer a request", group: "System", type: "int", min: 1, max: 90 },
+  retentionReviewYears: { mode: "edit", label: "System Status: count texts, calls and voicemails older than (years; 0 = off)", group: "System", type: "int", min: 0, max: 20 },
   emailDnsCheckOn: { mode: "edit", label: "System Status: check the email domain (SPF, DKIM and DMARC)", group: "System", type: "bool" },
   jobRerunButtons: { mode: "edit", label: "System Status: a Run Again button on a failed timed job", group: "System", type: "bool" },
   emergencyPauseSends: { mode: "edit", label: "Emergency pause: stop all texts and emails now (sign-in codes still go)", group: "Texts and emails", type: "bool" },
@@ -252,6 +316,10 @@ const EXACT: Record<string, Spec> = {
   accessoryNeeds: { mode: "edit", label: "Accessories Each Item Needs (Item Number: Accessory Item Number and How Many per Unit)", group: "Bookings", type: "text", rule: (v) => accessoryNeedsRule(v) }, // WF-16
   rentalBuffersOn: { mode: "edit", label: "Cleaning Days After Pickup Hold the Unit", group: "Bookings", type: "bool" }, // CR-7
   rentalBufferDays: { mode: "edit", label: "Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days)", group: "Bookings", type: "text", rule: (v) => rentalBufferDaysRule(v) }, // CR-7
+  packagesOn: { mode: "edit", label: "Packages Count the Items in Them (a Package Needs Every Item in It Free)", group: "Bookings", type: "bool" }, // CR-2
+  packageContents: { mode: "edit", label: "What Each Package Contains (Package Item Number: Item Numbers and How Many)", group: "Bookings", type: "text", rule: (v) => packageContentsRule(v) }, // CR-2
+  orderFieldHistoryOn: { mode: "edit", label: "Keep a Change History for Every Order Field", group: "Bookings", type: "bool" }, // WF-12
+  orderStatusRulesOn: { mode: "edit", label: "Refuse Order Status Changes That Skip a Step", group: "Bookings", type: "bool" }, // WF-17
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
@@ -379,6 +447,25 @@ const EXACT: Record<string, Spec> = {
   adminLinkHoldMinutes: { mode: "edit", label: "Payment link hold, Admin New booking (minutes)", group: "Payments", type: "int", min: 2, max: 240 },
   nameSpeakingRate: { mode: "edit", label: "Speaking rate for names", group: "Phone: voice", type: "number", min: 0.5, max: 2 },
   paidPromoSkipOptedIn: { mode: "edit", label: "After payment, Line 8: skip it for callers who already get promotions", group: "Phone: after payment", type: "bool" },
+  phonePromoJoinMode: { mode: "edit", label: "After Payment, Line 8: How Key 1 Signs Up", group: "Phone: after payment", type: "choice", choices: ["keypad", "yes_text"] }, // new plan WF9
+  callbackVerify: { mode: "edit", label: "Call-Back Line: Identity Check Before Using the Saved Order", group: "Phone: welcome", type: "choice", choices: ["none", "order", "house"] }, // new plan WF p.5
+  callStatsMore: { mode: "edit", label: "Dashboard: Staff Calls Card", group: "Phone: call log", type: "bool" }, // new plan RS 10.2
+  callerPopup: { mode: "edit", label: "Calls on the Line (Caller Pop-Up)", group: "Phone: call log", type: "bool" }, // new plan C2
+  callerPopupMinutes: { mode: "edit", label: "Calls on the Line: Longest Call Shown (Minutes)", group: "Phone: call log", type: "int", min: 5, max: 240 }, // audit
+  callRecordingKeepDays: { mode: "edit", label: "Call Recordings: Days Kept (0 = Keep)", group: "Phone: call log", type: "int", min: 0, max: 3650 }, // new plan C3
+  phoneCartLeftTemplate: { mode: "edit", label: "Text After a Hang-Up with Items in the Cart: Template", group: "Phone: checkout", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // new plan F7
+  assignedStaffRoute: { mode: "edit", label: "Known Caller: Their Own Staff Member Rings First", group: "Phone: ringing", type: "choice", choices: ["off", "last_staff", "by_hand"] }, // new plan F9
+  assignedStaffList: { mode: "edit", label: "Known Caller: Staff Member by Hand (Customer Phone | Staff Phone)", group: "Phone: ringing", type: "list", rule: (v) => checkAssignedList(v) }, // new plan F9
+  eventDayDriverRoute: { mode: "edit", label: "Event Day: The Driver Rings First", group: "Phone: ringing", type: "choice", choices: ["off", "delivery_key", "all_keys"] }, // new plan F10
+  assignedRingSeconds: { mode: "edit", label: "Known Caller: Seconds Their Phone Rings First", group: "Phone: ringing", type: "int", min: 5, max: 60 }, // new plan F9/F10
+  phoneSiteQuestions: { mode: "edit", label: "Site Questions Before the Total (Surface and Power)", group: "Phone: checkout", type: "bool" }, // new plan F12
+  phonePayLinkMode: { mode: "edit", label: "Phone Orders: Payment Link or Staff Call Back First", group: "Phone: checkout", type: "choice", choices: ["send", "staff_confirm"] }, // new plan F6
+  phoneSayChanukahDay: { mode: "edit", label: "Dates on Chanukah: Say the Day of Chanukah", group: "Phone: voice", type: "bool" }, // P43
+  phoneBox18NoKeyBooks: { mode: "edit", label: "Box 18: No Key Books the Date", group: "Phone: bookings", type: "bool" }, // P18
+  phoneKey9Mode: { mode: "edit", label: "Main Menu Key 9: Feedback and Comments", group: "Phone: menus", type: "choice", choices: ["voicemail", "ring_in_hours"] }, // P8
+  transferLineSilentLines: { mode: "edit", label: "Lines That Ring with No Connecting Line", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => /^\d{1,2}$/.test(x)) ? null : "One line number per line, for example 4.") }, // P22
+  staffDndPhones: { mode: "edit", label: "Do Not Disturb: Staff Phones Not Rung", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => x.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10) ? null : "One US phone number per line, for example (845) 555-1234.") }, // new plan RS #9
+  staffDndWho: { mode: "edit", label: "Do Not Disturb: Who May Turn It On", group: "Phone: ringing", type: "choice", choices: ["owner", "staff"] }, // new plan RS #9
   closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47
   editDeliveredOrders: { mode: "edit", label: "Edit Order on Delivered and Picked-up orders (yes = add items only, full = the Owner may also take items off and change the date and customer)", group: "Bookings", type: "choice", choices: ["yes", "no", "full", "owner"] }, // open question for Abraham, Message 82; "owner" = deep check AD-05 (c)
   closedDayHolidayTimes: { mode: "edit", label: "Closed day on Chanukah and Chol Hamoed: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 }, // item 47
@@ -697,9 +784,78 @@ const EXACT: Record<string, Spec> = {
   phoneCheckoutSmsFirst: page("/admin/phone/settings", "Phone: checkout", { label: "Order texts question before the delivery instructions", type: "bool" }),
   phoneErrorLine: page("/admin/phone/settings", "Phone: errors", { label: "Line on a system error", type: "text" }),
   phoneErrorAction: page("/admin/phone/settings", "Phone: errors", { label: "After a system error", type: "text" }),
+  closedGreetingSaysDate: { mode: "edit", label: "Closed greeting says the date too (draft words)", group: "Phone: errors", type: "bool" }, // deep check Dec 2 item 10
+  reopenNameAfterYomTov: { mode: "edit", label: "Closed greeting: the evening a weekday Yom Tov ends is called", group: "Phone: errors", type: "choice", choices: ["weekday", "mutzeYomTov"] },
+  closedGreetingFallback: { mode: "edit", label: "Shabbos or Yom Tov while the closed greeting waits for approval", group: "Phone: errors", type: "choice", choices: ["menu", "voicemail"] }, // deep check Dec 2 item 9
+  callEventsKeepDays: { mode: "edit", label: "Call Journey: Days to Keep Each Step (0 = Keep Forever)", group: "System", type: "int", min: 0, max: 3650 }, // deep check Dec 2 item 30
+  mainKey8Action: { mode: "edit", label: "Main Menu Key 8", group: "Phone: menus", type: "choice", choices: ["catalog", "schools", "submenu", "operator"] }, // PH-01
+  cartKey4Mode: { mode: "edit", label: "Cart Key 4 (Clear the Cart)", group: "Phone: menus", type: "choice", choices: ["now", "confirm", "confirm_timed", "remove_list"] }, // PH-02
+  cartClearConfirmSeconds: { mode: "edit", label: "Cart Key 4: Seconds to Wait Before Keeping the Cart", group: "Phone: menus", type: "int", min: 1, max: 15 }, // PH-02
+  smsConsentWrongKeys: { mode: "edit", label: "Order Texts Question: Wrong Keys Allowed (0 = No Limit)", group: "Phone: menus", type: "int", min: 0, max: 10 }, // PH-03
+  smsConsentWrongThen: { mode: "edit", label: "Order Texts Question: After Too Many Wrong Keys", group: "Phone: menus", type: "choice", choices: ["no_texts", "operator", "no_choice_once"] }, // PH-03
+  resumeTakenMeanwhile: { mode: "edit", label: "Welcome Back: Old Items Taken Meanwhile", group: "Phone: menus", type: "choice", choices: ["skip", "name", "one_line", "offer"] }, // PH-04
+  laserOfferMode: { mode: "edit", label: "Laser Sets With No Gun Count in the Name: Add-On Offer", group: "Phone: offers", type: "choice", choices: ["name", "item_type", "per_item", "warn"] }, // PH-05
+  laserOfferPerItem: { mode: "edit", label: "Laser Add-On Offer per Item (Item Number and key9, another or none)", group: "Phone: offers", type: "json", rule: (v) => checkLaserOfferPerItem(v) }, // PH-05
+  payEmailFailed: { mode: "edit", label: "Payment Link Email Failed: What the Caller Gets", group: "Phone: after payment", type: "choice", choices: ["today", "silent", "text", "operator", "retry"] }, // PH-06 / PH-07
+  retiredSlots: { mode: "edit", label: "Lines Retired by the Owner", group: "Phone: voice", type: "text", rule: (v) => checkRetiredSlots(v) }, // PH-09
+  ringLine2Visible: { mode: "edit", label: "Key 2 Instructions Not Ready: Ring the Instructions Line", group: "Phone: ringing", type: "bool" }, // PH-09
+  phoneStarHouseMode: { mode: "edit", label: "Star on the House Number Screen", group: "Phone: address", type: "choice", choices: ["default", "pound", "star", "star_clears"] }, // PH-10
+  phoneStarUnitMode: { mode: "edit", label: "Star on the Unit Screen", group: "Phone: address", type: "choice", choices: ["default", "pound", "star", "star_clears"] }, // PH-10
+  extraBalloonsMode: { mode: "edit", label: "Extra Balloons on the Phone (Past the 12 Recorded)", group: "Phone: booking", type: "choice", choices: ["list", "off", "describe", "free_list"] }, // PH-11
+  phoneCatsMoreKey: { mode: "edit", label: "More Categories Key on the Categories Menu", group: "Phone: booking", type: "choice", choices: ["9", "8"] }, // PH-12
+  phoneAddAnotherCats: { mode: "edit", label: "Categories That Offer Add Another After Each Item (Category Numbers)", group: "Phone: booking", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => /^\d+$/.test(x)) ? null : "Type category numbers separated by commas, or leave it empty.") }, // PH-12
+  extReachedBy: { mode: "edit", label: "Added Extensions: Reached By", group: "Phone: ringing", type: "choice", choices: ["none", "key", "operator", "submenu"] }, // PH-15
+  extMainKey: { mode: "edit", label: "Added Extensions: Main Menu Key", group: "Phone: ringing", type: "text", rule: (v) => checkExtMainKey(v) }, // PH-15
+  checkoutOrderMode: { mode: "edit", label: "Checkout Steps: Which May Change Order", group: "Phone: checkout", type: "choice", choices: ["fixed", "movable", "full"] }, // PH-16
+  checkoutStepOrder: { mode: "edit", label: "Checkout Steps: Order After the Address", group: "Phone: checkout", type: "text", rule: (v) => checkCheckoutStepOrder(v) }, // PH-16
+  phoneOfferTakenPerCategory: { mode: "edit", label: "Item Taken: Order per Category", group: "Phone: offers", type: "json", rule: (v) => checkTakenPerCategory(v) }, // PH-17
+  phoneOfferTakenDaysOnlySingle: { mode: "edit", label: "Item Taken: Nearest Days Only for Items With No Other Size", group: "Phone: offers", type: "bool" }, // PH-17
+  phoneThuSunOn: { mode: "edit", label: "Thursday to Sunday on the Phone", group: "Phone: offers", type: "bool" }, // PH-18
+  unpaidExitGoodbye: { mode: "edit", label: "Payment Ends Without Paying: The Goodbye", group: "Phone: after payment", type: "choice", choices: ["thanks_bye", "silent", "disconnect", "offer_link"] }, // PH-19
+  catalogGotKeys: { mode: "edit", label: "Catalog Email Read-Back: Keys", group: "Phone: menus", type: "choice", choices: ["today", "confirm_ending", "custom"] }, // PH-20
+  wentWrongMode: { mode: "edit", label: "Something Went Wrong: Words and Where the Call Goes", group: "Phone: errors", type: "choice", choices: ["today", "menu", "plain"] }, // PH-21
+  vmAfterHoursLine: { mode: "edit", label: "Voicemail After Hours: Which Greeting", group: "Phone: voicemail", type: "choice", choices: ["today", "after_hours", "closed"] }, // PH-21
+  zeroDeliveryWords: { mode: "edit", label: "Address Saved With No Delivery Charge: Words", group: "Phone: checkout", type: "choice", choices: ["today", "free", "skip"] }, // PH-22
+  oceanTakenThen: { mode: "edit", label: "Ocean Balls Taken a Moment Ago: Then", group: "Phone: offers", type: "choice", choices: ["next", "offer"] }, // PH-24
+  staffHoldMusicLines: { mode: "edit", label: "Hold Music: Which Lines Use It", group: "Phone: ringing", type: "text", rule: (v) => checkRingLines(v) }, // PH-25
+  staffWhisperCaller: { mode: "edit", label: "Staff Hear Who Is Calling", group: "Phone: ringing", type: "choice", choices: ["off", "number", "name_number"] }, // PH-25
+  cutoffRules: { mode: "edit", label: "Shabbos Cut-Off: One Rule or Two", group: "Phone: timing", type: "choice", choices: ["one", "both"] }, // PH-27
+  lookupHallKey: { mode: "edit", label: "Address Lookup: Key 4 for a Hall", group: "Phone: address", type: "choice", choices: ["off", "speech", "list", "letters", "cs"] }, // PH-28
+  lookupHallIds: { mode: "edit", label: "Address Lookup: Which Directory Entries Are Halls (Entry Numbers)", group: "Phone: address", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => /^\d+$/.test(x)) ? null : "Type Directory entry numbers separated by commas, or leave it empty.") }, // PH-28
+  dirSameAddress: { mode: "edit", label: "Directory: Two Households at the Same Address and Unit", group: "Phone: address", type: "choice", choices: ["none", "ask", "newest"] }, // PH-29
+  dirUnitAsk: { mode: "edit", label: "Directory: When to Ask for a Unit", group: "Phone: address", type: "choice", choices: ["today", "never", "multi"] }, // PH-29
+  errorAfterPaid: { mode: "edit", label: "Technical Error After a Payment Went Through", group: "Phone: errors", type: "choice", choices: ["today", "approved", "own_words"] }, // PH-30
+  spokenDateYear: { mode: "edit", label: "Spoken Dates: Say the Year", group: "Phone: dates", type: "choice", choices: ["never", "next_year"] }, // P14
+  threeDigitDate: { mode: "edit", label: "Typed Dates: Three Digits", group: "Phone: dates", type: "choice", choices: ["mdd", "reject"] }, // P17
+  someoneHomeLineOn: { mode: "edit", label: "Someone Home Line After a Paid Delivery Call", group: "Phone: after payment", type: "bool" }, // P62
+  receiptKnownEmail: { mode: "edit", label: "Receipt by Email: Customer With an Email on File", group: "Phone: after payment", type: "choice", choices: ["ask", "send"] }, // P80
+  lookupSayName: { mode: "edit", label: "Address Lookup: Say the Name Found", group: "Phone: address", type: "bool" }, // P64
+  phoneSetupOfferOn: { mode: "edit", label: "Setup Offer on the Phone (Box 34, Key 2)", group: "Phone: checkout", type: "bool" }, // P67
+  phoneSetupCats: { mode: "edit", label: "Setup Offer on the Phone: Only for These Categories (Category Numbers)", group: "Phone: checkout", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => /^\d+$/.test(x)) ? null : "Type category numbers separated by commas, or leave it empty.") }, // P67
+  smsConsentAsk: { mode: "edit", label: "Order Texts Question (Box 49): Who Is Asked", group: "Phone: checkout", type: "choice", choices: ["not_opted", "always", "never"] }, // P70
+  twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
+  ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
+  ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27
+  ttsFallbackVoice: { mode: "edit", label: "Voice for Names When Google Is Down", group: "Phone: voice", type: "choice", choices: ["none", "Polly.Matthew", "Polly.Joanna", "Google.en-US-Standard-D"] }, // item 27
+  slowStepAlertSeconds: { mode: "edit", label: "Keep Phone Steps Slower Than (Seconds, 0 = Off)", group: "System", type: "int", min: 0, max: 15 }, // deep check Dec 2 item 28
+  ivrErrorLog: { mode: "edit", label: "Keep Phone Steps That Ended in an Error", group: "System", type: "bool" }, // item 28
+  ivrLogKeepDays: { mode: "edit", label: "Days to Keep Slow or Failed Phone Steps", group: "System", type: "int", min: 1, max: 365 }, // item 28
+  ivrProblemLog: lock("Filled in by the phone line; shown on System status.", "System", { label: "Slow or Failed Phone Steps", page: "/admin/status" }), // item 28
+  stopInSentence: { mode: "edit", label: "STOP Inside a Sentence", group: "Texts and promotions", type: "choice", choices: ["promo", "all"] }, // deep check Dec 2 item 29
+  ownerPhoneFallback: { mode: "edit", label: "Owner's Phone for Payment Tests (When Not Set in Vercel)", group: "Payments", type: "text", rule: usPhoneRule }, // deep check Dec 2 item 24
+  nameVoice: { mode: "edit", label: "Google Voice for Names and Live Lines", group: "Phone: voice", type: "choice", choices: ["en-US-Chirp3-HD-Puck", "en-US-Chirp3-HD-Achird"] }, // deep check Dec 2 item 23
+  pricesFromCatalogInLines: { mode: "edit", label: "Delivery Prices Follow Admin in Recorded Lines", group: "Phone: voice", type: "bool" }, // deep check Dec 2 item 17
+  hoursLineFromSchedule: { mode: "edit", label: "Hours Follow the Hours Page in the Whole Key 7 Recording", group: "Phone: voice", type: "bool" }, // deep check Dec 2 item 18
+  textingNumber: { mode: "edit", label: "Texting Number Said in the Opted-Out Line", group: "Phone: voice", type: "text", rule: usPhoneRule }, // deep check Dec 2 item 20
+  allowLetsInPrompts: { mode: "edit", label: "Allow \"Let's\" in Phone Lines", group: "Phone: voice", type: "bool" }, // deep check Dec 2 item 22
+  addOfferSaysPrice: { mode: "edit", label: "Add Offers Say the Price", group: "Phone: booking", type: "bool" }, // deep check Dec 2 item 15
+  phoneCacheSeconds: { mode: "edit", label: "Phone Recordings: Seconds to Keep the Loaded List (0 = Off)", group: "Phone: timing", type: "int", min: 0, max: 300 }, // deep check Dec 2 item 6
+  payLegJoinMode: { mode: "edit", label: "Card Payment Line: How the Sola Call Learns the Hold Line Ended", group: "Payments", type: "choice", choices: ["poll", "push"] }, // deep check Dec 2 item 12
+  phoneStepDeadlineSeconds: { mode: "edit", label: "Phone step time limit: seconds before a slow step answers on its own (0 = off)", group: "Phone: errors", type: "int", min: 0, max: 14 }, // deep check Dec 2 item 4
   phoneUnknownStepLine: page("/admin/phone/settings", "Phone: errors", { label: "Line on an unknown step", type: "text" }),
   phoneUnknownStepAction: page("/admin/phone/settings", "Phone: errors", { label: "After an unknown step", type: "text" }),
   hotlineVoiceRate: page("/admin/phone/settings", "Phone: voice", { label: "Hotline voice speed", type: "text" }),
+  ttsDraftWording: { mode: "edit", label: "Play Draft Wording by TTS", group: "Phone: voice", type: "bool" }, // TTS fallback, Dec 2, 2026
   hotlineVoice: page("/admin/phone/settings", "Phone: voice", { label: "Hotline voice (lines with no recording)", type: "text" }),
   phoneBalloonList: page("/admin/phone/settings", "Phone: bookings", { label: "Jumping balloons on the phone (order and on/off)", type: "json" }),
   ringExtraLines: page("/admin/phone/settings", "Phone: ringing", { label: "Added extensions", type: "list" }),
@@ -922,6 +1078,8 @@ EXACT.sitePriceCallWords = { mode: "edit", label: "Prices: your words for Call f
 EXACT.sitePriceFromWord = { mode: "edit", label: "Prices: your word before a starting price, such as From (empty = the draft, shown on the preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => (/\bmiddletown\b/i.test(String(v)) ? "Middletown is served but never shown on the website: please leave it out." : String(v).length > 30 ? "Keep it under 30 letters." : /[<>]|\n/.test(String(v)) ? "One line of plain words." : null) };
 EXACT.siteAnnouncementsOn = { mode: "edit", label: "Seasonal announcements on the home page (each shows only between its dates)", group: "Website: pages", type: "bool" };
 EXACT.siteAnnouncements = { mode: "edit", label: "Seasonal announcements: one per line, start date | end date | words", group: "Website: pages", type: "text", wording: true, rule: (v) => checkAnnouncements(String(v)) };
+EXACT.siteFaqDatesOn = { mode: "edit", label: "FAQ: use each question's Dates line (show it only between its dates)", group: "Website: pages", type: "bool" };
+EXACT.siteFooterHoursAreaOn = { mode: "edit", label: "Footer: office hours and service area (CF-3)", group: "Website: pages", type: "bool" };
 EXACT.siteA11yStatementOn = { mode: "edit", label: "Accessibility statement page (/accessibility)", group: "Website: pages", type: "bool" };
 EXACT.siteA11yStatement = { mode: "edit", label: "Accessibility statement: your words (empty = the draft, shown on the preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkA11yStatement(String(v)) };
 EXACT.siteClosuresOn = { mode: "edit", label: "Hours section: holiday and temporary closure lines with dates, and an after-hours line (today: none, the phone handles holidays)", group: "Website: pages", type: "bool" };
@@ -953,6 +1111,9 @@ EXACT.siteInquiryWords = { mode: "edit", label: "Inquiry forms: your words, one 
 EXACT.siteOrgCalloutOn = { mode: "edit", label: "Home page: a short line for schools, camps and organizations with a button to their form (shows only while that form shows)", group: "Website: inquiry forms", type: "bool" };
 EXACT.siteInquiryPerPhoneHour = { mode: "edit", label: "Inquiry forms: most forms from one phone number in an hour", group: "Website: inquiry forms", type: "int", min: 1, max: 20 };
 EXACT.siteInquiryDuplicateDays = { mode: "edit", label: "Inquiry forms: a form from the same phone or email within this many days is linked to the first (no second alert)", group: "Website: inquiry forms", type: "int", min: 1, max: 365 };
+EXACT.signupCodesPerPhoneHour = { mode: "edit", label: "Text sign-up codes: most codes to one phone number in an hour", group: "Website: switches", type: "int", min: 1, max: 20 };
+EXACT.signupCodesPerIpHour = { mode: "edit", label: "Text sign-up codes: most codes from one internet address in an hour", group: "Website: switches", type: "int", min: 1, max: 100 };
+EXACT.signupCodeWrongTries = { mode: "edit", label: "Text sign-up codes: wrong tries before a code ends", group: "Website: switches", type: "int", min: 1, max: 20 };
 EXACT.siteInquiryPerIpHour = { mode: "edit", label: "Inquiry forms: most forms from one internet address in an hour", group: "Website: inquiry forms", type: "int", min: 1, max: 100 };
 EXACT.signupCodeMode = { mode: "edit", label: "Text sign-up code box: today (open sign-up on the live site), draft (code check with the draft words), own (code check with your own words), off (homepage sign-up box hidden)", group: "Website: text updates page", type: "choice", choices: ["today", "draft", "own", "off", "yes"] };
 EXACT.signupCodeOwnWords = { mode: "edit", label: "Text sign-up code box: your own words, one \"name: words\" per line (used with own; empty = today)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkOwnCodeWords(String(v)) };

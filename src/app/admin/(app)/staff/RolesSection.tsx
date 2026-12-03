@@ -142,7 +142,7 @@ function PersonEditor({ person, roles, all, canRoles, canStaff }: { person: Pers
 
 export function RolesSection({ roles, screens, actions, people, canRoles, canStaff }: { roles: RoleRow[]; screens: PermItem[]; actions: PermItem[]; people: PersonRow[]; canRoles: boolean; canStaff: boolean }) {
   const [name, setName] = useState("");
-  const [from, setFrom] = useState<"secretary" | "delivery" | "none">("none");
+  const [from, setFrom] = useState<"secretary" | "delivery" | "manager" | "bookkeeping" | "none">("none");
   const [msg, setMsg] = useState<RoleResult | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -160,6 +160,8 @@ export function RolesSection({ roles, screens, actions, people, canRoles, canSta
               <option value="none">Nothing Ticked</option>
               <option value="secretary">{roles.find((r) => r.preset === "secretary")?.name ?? "Secretary"}</option>
               <option value="delivery">{roles.find((r) => r.preset === "delivery")?.name ?? "Delivery"}</option>
+              <option value="manager">Manager (Starting Ticks)</option>
+              <option value="bookkeeping">Bookkeeping (Starting Ticks)</option>
             </select>
           </label>
           <button type="button" className="btn-dark" disabled={pending} onClick={() => start(async () => { const r = await createRoleAction(name, from); setMsg(r); if (r.ok) setName(""); })}>Add Role</button>

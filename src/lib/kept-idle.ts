@@ -26,7 +26,7 @@ export async function keptIdleCheck(s: { id: number; tokenHash: string; createdA
   try {
     if (!isKept(s)) return "ok";
     const { getSettings } = await import("@/lib/settings");
-    const days = idleDaysOf(await (await import("@/lib/setting-scope")).scopedValue("keptDeviceIdleDays"));
+    const days = idleDaysOf(await (await import("@/lib/setting-scope")).settingHere("keptDeviceIdleDays"));
     const last = lastUsedOf(s);
     if (days !== null && now.getTime() - last.getTime() > days * 86_400_000) {
       await db.update(schema.adminSessions).set({ expiresAt: now }).where(eq(schema.adminSessions.id, s.id));

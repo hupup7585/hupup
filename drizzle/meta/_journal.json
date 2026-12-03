@@ -997,17 +997,24 @@
       "breakpoints": true
     },
     {
-      "idx": 143,
+      "idx": 150,
       "version": "7",
-      "when": 1796271433460,
-      "tag": "0143_book_records",
+      "when": 1796271450460,
+      "tag": "0150_vehicles_and_helpers",
       "breakpoints": true
     },
     {
-      "idx": 144,
+      "idx": 151,
       "version": "7",
-      "when": 1796271434460,
-      "tag": "0144_book_supplies",
+      "when": 1796271451460,
+      "tag": "0151_customer_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796271452460,
+      "tag": "0152_pos_quote_versions",
       "breakpoints": true
     },
     {
@@ -1015,6 +1022,27 @@
       "version": "7",
       "when": 1796271455460,
       "tag": "0155_book_equipment_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1796271456460,
+      "tag": "0156_repair_skipped_0124_0125",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1796271457460,
+      "tag": "0157_book_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1796271458460,
+      "tag": "0158_book_supplies",
       "breakpoints": true
     }
   ]

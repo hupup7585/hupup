@@ -299,7 +299,15 @@ export function makeVmHandlers(h: VmHelpers): Record<string, (ctx: Ctx, vr: VR) 
       const b = num(ctx, "b");
       const m = (q(ctx, "m") ?? "new") as Mode;
       const list = await listMessages(b, m);
-      if (m === "deleted") h.sp(vr, ctx, "vm_deleted_count", { count: list.length });
+      if (m === "deleted") {
+        // Deep check Dec 2 item 20: the line says "30 days"; when Admin keeps deleted voicemails another number of days,
+        // its draft with the real number plays once Abraham approves it (until then today's line)
+        const { voicemailKeepDays, jobSettings } = await import("@/lib/job-settings");
+        const days = voicemailKeepDays(await jobSettings());
+        const { promptWaiting } = await import("./prompts");
+        if (days !== 30 && !promptWaiting(ctx.prompts, "vm_deleted_count_days")) h.sp(vr, ctx, "vm_deleted_count_days", { count: list.length, days });
+        else h.sp(vr, ctx, "vm_deleted_count", { count: list.length });
+      }
       if (!list.length) {
         if (m !== "deleted") h.sp(vr, ctx, "vm_no_more");
         return h.back(vr, boxMenu(ctx, b), { b, s: 1 });

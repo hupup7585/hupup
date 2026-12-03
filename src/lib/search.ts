@@ -23,11 +23,19 @@ export async function searchEverything(raw: string, opts: { owner: boolean }) {
 
   const c = schema.customers;
   const o = schema.orders;
+  // New plan WF-4.2-3 / WF-4.2-4: also the customer's other contacts and type, while the Owner's switch is on
+  const contactsOn = (await import("@/lib/customer-contacts")).contactsOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  const contactLike = contactsOn
+    ? or(
+        ilike(c.customerType, like),
+        sql`EXISTS (SELECT 1 FROM customer_contacts cx WHERE cx.customer_id = ${c.id} AND cx.removed_at IS NULL AND (cx.value ILIKE ${like} OR cx.label ILIKE ${like}${digits ? sql` OR (cx.kind = 'phone' AND ${phoneMatchSql(sql`cx.value`, digits)})` : sql``}))`,
+      )
+    : undefined;
   const [customers, orders, emails, voicemails, calls] = await Promise.all([
     db
       .select()
       .from(c)
-      .where(or(ilike(c.name, like), ilike(c.email, like), ilike(c.address, like), digits ? phoneMatchSql(c.phone, digits) : undefined, digits ? sql`EXISTS (SELECT 1 FROM orders ox WHERE ox.customer_id = ${c.id} AND ${phoneMatchSql(sql`ox.text_phone`, digits)})` : undefined))
+      .where(or(ilike(c.name, like), ilike(c.email, like), ilike(c.address, like), digits ? phoneMatchSql(c.phone, digits) : undefined, digits ? sql`EXISTS (SELECT 1 FROM orders ox WHERE ox.customer_id = ${c.id} AND ${phoneMatchSql(sql`ox.text_phone`, digits)})` : undefined, contactLike))
       .orderBy(...(digits ? [phoneRankSql(c.phone, digits)] : []), desc(c.createdAt))
       .limit(10),
     db

@@ -22,6 +22,7 @@ import DualDate, { HebrewDay } from "@/components/DualDate";
 import { dualDate } from "@/lib/dual-date";
 import { callAnalytics } from "@/lib/call-analytics";
 import CallsCard from "./CallsCard";
+import StaffCallsCard from "./StaffCallsCard";
 import JourneyCard from "./JourneyCard";
 import VisitsCard from "./VisitsCard";
 import { journeyStats } from "@/lib/call-journey";
@@ -47,9 +48,10 @@ function delta(cur: number, prev: number) {
 }
 
 import { word } from "@/lib/customer-words";
+import { titleCase } from "@/lib/title-case";
 import { getSettings } from "@/lib/settings";
 import { DASHBOARD_CARDS, OPT_IN_CARDS, dashboardCardsOff, dashboardCardsOptIn, type DashboardCard, type OptInCard } from "@/lib/dashboard-cards";
-import { InventoryProblemsCard, MoneyProblemsCard } from "./ProblemCards";
+import { InventoryProblemsCard, MoneyProblemsCard, OfficeQueueCard } from "./ProblemCards";
 import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
 /** WF-4.1: may this person see the Dashboard's sales and money figures? */
@@ -59,7 +61,7 @@ async function staffMoneyOk(staff: { userId: number | null; role: string }) {
 }
 const EMPTY_KPIS = { revenue: 0, prevRevenue: 0, orders: 0, prevOrders: 0 } as unknown as Awaited<ReturnType<typeof kpis>>;
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; cardsSaved?: string }> }) {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; cardsSaved?: string; category?: string; staff?: string; channel?: string; status?: string; zone?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names and Dashboard words in the Owner's words (Settings > Wording)
   const staff = await requireOwner("/admin"); // Owner only (finances, catalog, hotline prompts)
   await (await import("@/lib/sola-sweep")).sweepSoon("Dashboard opened"); // Abraham, Nov 29, 2026, 7:12 PM
@@ -67,12 +69,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const range: Range = (sp.range as Range) in RANGES ? (sp.range as Range) : "month";
   const today = todayISO();
   const [from, to] = rangeDates(range, today);
+  // New plan WF-4.1-7: the Owner's Dashboard filters, only while dashboardFiltersOn is on (Off = none, as today)
+  const dfl = await import("@/lib/dashboard-filters");
+  const filtersOn = dfl.dashboardFiltersOn((await getSettings()) as unknown as Record<string, unknown>);
+  const flt = filtersOn ? dfl.parseDashFilter(sp) : {};
+  const fq = dfl.filterQuery(flt);
+  const filterLists = filtersOn ? await dashFilterLists() : { cats: [], people: [] };
   const [k, runs, weeks, board, split, upcoming, calls, journey] = await Promise.all([
-    staffMoneyOk(staff).then((ok) => (ok ? kpis(from, to) : EMPTY_KPIS)),
+    staffMoneyOk(staff).then((ok) => (ok ? kpis(from, to, flt) : EMPTY_KPIS)),
     todaysRuns(today),
     staffMoneyOk(staff).then((ok) => (ok ? weeklyRevenue(today) : [])),
-    staffMoneyOk(staff).then((ok) => (ok ? leaderboard(from, to) : [])),
-    staffMoneyOk(staff).then((ok) => (ok ? channelSplit(from, to) : [])),
+    staffMoneyOk(staff).then((ok) => (ok ? leaderboard(from, to, 6, flt) : [])),
+    staffMoneyOk(staff).then((ok) => (ok ? channelSplit(from, to, flt) : [])),
     // Deep check Nov 30 17:58 D3: the next 8 open orders (soonest first), not the 8 furthest off
     listOrders({ status: "OPEN", from: today, limit: 8, soonestFirst: true }),
     safeSection("call analytics", callAnalytics(range === "week" ? 7 : range === "year" ? 365 : 30)),
@@ -91,6 +99,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const on = (c: DashboardCard) => !off.has(c);
   const optIn = dashboardCardsOptIn((await getSettings()).dashboardCardsOptIn); // new plan WF-4.1: off until ticked
   const onOpt = (c: OptInCard) => optIn.has(c) && (c !== "moneyProblems" || moneyOk);
+  const staffCalls = ((await getSettings()) as { callStatsMore?: unknown }).callStatsMore === true ? await safeSection("staff calls", (await import("@/lib/call-analytics")).staffCallStats(range === "week" ? 7 : range === "year" ? 365 : 30)) : null;
   const thisWeek = startOfWeek(today);
   const solaGaps = solaMissing();
   const maxWeek = Math.max(1, ...weeks.map((w) => Math.max(w.phone, w.pos)));
@@ -116,21 +125,59 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <StaffGreeting staff={staff} />
         <div className="flex flex-wrap gap-2">
           {(Object.keys(RANGES) as Range[]).map((r) => (
-            <Link key={r} href={`/admin?range=${r}`} className={`pill rounded-full border text-sm font-semibold ${r === range ? "border-transparent bg-[#D3E7F8] text-navy" : "border-line bg-white hover:bg-bg"}`} data-range-chip aria-current={r === range ? "page" : undefined}>
+            <Link key={r} href={`/admin?range=${r}${fq}`} className={`pill rounded-full border text-sm font-semibold ${r === range ? "border-transparent bg-[#D3E7F8] text-navy" : "border-line bg-white hover:bg-bg"}`} data-range-chip aria-current={r === range ? "page" : undefined}>
               {rangeName(r)}
             </Link>
           ))}
           {csvOk && <a href={`/api/admin/orders.csv?from=${from}&to=${to}`} className="btn-ghost" data-dashboard-csv><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>}
         </div>
       </div>
+      {filtersOn && (
+        <form method="get" action="/admin" className="mb-6 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-white p-3" data-dashboard-filters>
+          <input type="hidden" name="range" value={range} />
+          <label className="text-xs font-semibold text-muted">Item Category
+            <select name="category" aria-label="Item Category" defaultValue={flt.category ?? ""} className="input mt-1 block">
+              <option value="">All</option>
+              {filterLists.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-muted">Placed By
+            <select name="staff" aria-label="Placed By" defaultValue={flt.staff ?? ""} className="input mt-1 block">
+              <option value="">Anyone</option>
+              {filterLists.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-muted">How It Came In
+            <select name="channel" aria-label="How It Came In" defaultValue={flt.channel ?? ""} className="input mt-1 block">
+              <option value="">All</option>
+              {(Object.keys(dfl.CHANNEL_LABEL) as (keyof typeof dfl.CHANNEL_LABEL)[]).map((c) => <option key={c} value={c}>{dfl.CHANNEL_LABEL[c]}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-muted">Status
+            <select name="status" aria-label="Status" defaultValue={flt.status ?? ""} className="input mt-1 block">
+              <option value="">All Booked</option>
+              {dfl.FILTER_STATUSES.map((st) => <option key={st} value={st}>{titleCase(word(`status.${st}`))}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-muted">Delivery Area
+            <select name="zone" aria-label="Delivery Area" defaultValue={flt.zone ?? ""} className="input mt-1 block">
+              <option value="">All</option>
+              {dfl.FILTER_ZONES.map((z) => <option key={z} value={z}>{dfl.ZONE_LABEL[z]}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="btn-ghost">Apply Filters</button>
+          {dfl.isFiltered(flt) && <Link href={`/admin?range=${range}`} className="text-sm font-semibold underline" data-clear-filters>Clear Filters</Link>}
+        </form>
+      )}
 
       {on("tasks") && <MyTasksCard staff={staff} />}
       {on("inbox") && <InboxCard />}
       {on("failedTexts") && <FailedTextsCard />}
       {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
       {onOpt("moneyProblems") && <MoneyProblemsCard today={today} />}
-      {(await (await import("@/lib/setting-scope")).scopedValue("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}
+      {(await (await import("@/lib/setting-scope")).settingHere("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}
       <InboundQuietWarning />
+      {onOpt("officeQueue") && <OfficeQueueCard staff={staff} today={today} />}
       <NotActive k="sms" />
       <NotActive k="payments" />
 
@@ -209,6 +256,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>}
 
       {!on("calls") ? null : calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline Calls" reason={calls.reason} />}
+      {/* New plan (Rental spec 10.2, #26-28): staff call statistics, Admin "callStatsMore" (off by default) */}
+      {on("calls") && staffCalls?.ok ? <StaffCallsCard s={staffCalls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : null}
       <VisitsCard days={range === "week" ? 7 : range === "year" ? 365 : 30} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} />
       {!on("journey") ? null : journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What Callers Ask For" reason={journey.reason} />}
 
@@ -268,4 +317,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </details>
     </div>
   );
+}
+
+/** WF-4.1-7: the category and staff lists for the Dashboard filters (only read while the switch is on). */
+async function dashFilterLists() {
+  const { db, schema } = await import("@/lib/db");
+  const { asc } = await import("drizzle-orm");
+  const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name));
+  const people = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).orderBy(asc(schema.adminUsers.name));
+  return { cats, people };
 }

@@ -12,7 +12,13 @@ export const SUMMARY_ACTION = "error_log.summary_sent";
 
 export async function logProblem(where: string, e: unknown, orderId?: number | null): Promise<void> {
   try {
-    const message = (e instanceof Error ? e.message : String(e ?? "")).slice(0, 1000) || "(no message)";
+    let message = (e instanceof Error ? e.message : String(e ?? "")).slice(0, 1000) || "(no message)";
+    // O27: the request's reference (Vercel's id), only while requestRefOn is on
+    const { getSettings } = await import("@/lib/settings");
+    if ((await getSettings()).requestRefOn === true) {
+      const { currentRequestRef, withRef } = await import("@/lib/request-ref");
+      message = withRef(message, await currentRequestRef());
+    }
     await db.insert(schema.errorLog).values({ where: where.slice(0, 200), message, orderId: orderId ?? null });
   } catch {
     // the console line is still in the logs

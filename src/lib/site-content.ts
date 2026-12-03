@@ -24,6 +24,8 @@ export type SiteContent = {
   serviceArea: { mainLabel: string; main: string; mainSub: string; officialName: string; alsoTitle: string; also: readonly string[]; region: string; zips?: { label: string; zips: string[] } | null };
   /** WB-39: the line under the towns, when Admin chose other than today's ("All in {region}. Delivery fee applies...") */
   areaLine?: string;
+  /** New plan CF-3: footer also shows hours and service area (off = contact only, today). */
+  footerHoursAreaOn?: boolean;
   /** WB-38: the logo on light blue (header, footer, tab) and the Service Area card style */
   logoLook?: import("@/lib/site-logo-look").LogoLook;
   areaCardStyle?: import("@/lib/site-logo-look").AreaCardStyle;
@@ -131,6 +133,14 @@ export async function getSiteContent(): Promise<SiteContent> {
         return areaLineFor((await getSettings()) as unknown as Record<string, unknown>) ?? undefined;
       } catch {
         return undefined;
+      }
+    })(),
+    footerHoursAreaOn: await (async () => {
+      try {
+        const v = ((await getSettings()) as unknown as Record<string, unknown>).siteFooterHoursAreaOn;
+        return v === true || v === "on" || v === "true";
+      } catch {
+        return false;
       }
     })(),
     hours: str(settings.get(SITE_KEYS.hours)),

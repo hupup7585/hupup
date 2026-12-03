@@ -5,7 +5,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | Screen | Owner | Secretary | Delivery |
 | --- | --- | --- | --- |
 | /admin/account | yes | yes |  |
-| /admin/account/settings | yes | yes | yes |
 | /admin/activity | yes |  |  |
 | /admin/bookings-by-date | yes | yes |  |
 | /admin/bookkeeping/invoice/[id] | yes | if given Books |  |
@@ -17,6 +16,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/calls | yes | yes |  |
 | /admin/campaigns | yes | yes |  |
 | /admin/catalog | yes |  |  |
+| /admin/catalog/stock-rules | yes |  |  |
 | /admin/catalog/types | yes |  |  |
 | /admin/catalog-send | yes |  |  |
 | /admin/compliance | yes | yes |  |
@@ -41,7 +41,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/keys | yes |  |  |
 | /admin/message-triggers | yes |  |  |
 | /admin/messages | yes | yes |  |
-| /admin/my-switches | yes | yes | yes |
 | /admin/offers | yes |  |  |
 | /admin/orders/[id] | yes | yes |  |
 | /admin/orders | yes | yes |  |
@@ -58,7 +57,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/words | yes |  |  |
 | /admin | yes |  |  |
 | /admin/phone/card-blocks | yes | yes |  |
+| /admin/phone/dnd | yes | yes |  |
 | /admin/phone/library | yes |  |  |
+| /admin/phone/live | yes | yes |  |
 | /admin/phone/menu-names | yes | yes |  |
 | /admin/phone/menu-order | yes |  |  |
 | /admin/phone/music | yes |  |  |
@@ -77,6 +78,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/phone/settings/voicemail-boxes | yes |  |  |
 | /admin/phone/timing | yes |  |  |
 | /admin/pos | yes | yes |  |
+| /admin/privacy-requests | yes |  |  |
 | /admin/reports | yes | yes | yes |
 | /admin/search | yes | yes |  |
 | /admin/services | yes |  |  |

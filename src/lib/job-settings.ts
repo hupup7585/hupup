@@ -35,6 +35,10 @@ export const JOB_LIST = [
   { name: "Scheduled Books report emails", locked: "" }, // Books Spec P3-16 (nothing is sent until the Owner lists reports in Books Options)
   { name: "Time-limited staff access", locked: "Ends staff access on the last day the Owner set; turning it off would leave that access open." }, // new plan WF-13-6
   { name: "Scheduled prices", locked: "" }, // new plan WF-6-1 // audit Dec 2, 2026: it ran but could not be turned off
+  { name: "Erase old call events", locked: "" }, // deep check Dec 2 item 30 (does nothing while its days are 0)
+  { name: "Google voice check", locked: "" }, // deep check Dec 2 item 27 (does nothing while its switch is off)
+  { name: "Slow or failed phone steps email", locked: "" }, // deep check Dec 2 item 28
+  { name: "Old call recordings", locked: "" }, // new plan C3 (does nothing while its days are 0)
 ] as const;
 
 /** "Release ended holds (every 3 hours)" -> "Release ended holds". */

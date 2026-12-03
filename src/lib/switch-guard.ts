@@ -92,6 +92,14 @@ export async function checkSwitchCode(userId: number | null, sw: SensitiveSwitch
 
 /** For a switch being turned ON while the safety check is on: the reason it is refused, or null when allowed. */
 export async function sensitiveRefusal(userId: number | null, sw: SensitiveSwitch, turningOn: boolean, form: { get(k: string): unknown }): Promise<string | null> {
-  if (!turningOn || !(await guardOn())) return null;
+  if (!turningOn) return null;
+  // new plan WF-12-7: a paid feature also needs the Owner's approval date (switch, Off = as today)
+  {
+    const { getSettings } = await import("@/lib/settings");
+    const { paidApprovalRefusal } = await import("@/lib/feature-approvals");
+    const no = paidApprovalRefusal((await getSettings()) as unknown as Record<string, unknown>, sw, true);
+    if (no) return no;
+  }
+  if (!(await guardOn())) return null;
   return checkSwitchCode(userId, sw, String(form.get("switchCode") ?? ""), String(form.get("switchTyped") ?? ""));
 }

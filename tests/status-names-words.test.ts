@@ -178,7 +178,10 @@ describe("Delivery stage names on Settings > Wording", () => {
   it("start as Abraham's six names; a changed name shows; the driver buttons (a client screen) get them from the page", async () => {
     const { STAGE_LABEL } = await import("@/lib/delivery-stages");
     expect(WORD_SECTIONS.stages.staff).toBe(true);
-    expect({ ...STAGE_LABEL }).toEqual({ booked: "Booked", out_for_delivery: "Out for delivery", delivered: "Delivered", out_for_pickup: "Out for pickup", picked_up: "Picked up", problem: "Problem reported" });
+    const six = { booked: "Booked", out_for_delivery: "Out for delivery", delivered: "Delivered", out_for_pickup: "Out for pickup", picked_up: "Picked up", problem: "Problem reported" };
+    expect(Object.fromEntries(Object.entries(STAGE_LABEL).slice(0, 6))).toEqual(six);
+    // new plan WF-8-7: the five extra driver steps follow (used only with the Owner's switch on)
+    expect(Object.keys(STAGE_LABEL).slice(6)).toEqual(["accepted", "loaded", "arrived", "returned", "inspected"]);
     await saveSetting(WORD_KEY("stage.out_for_delivery") as never, "On the way" as never, null, "test");
     clearWordsCache();
     await loadWords();
