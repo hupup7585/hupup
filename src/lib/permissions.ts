@@ -77,6 +77,7 @@ export const ACTIONS: Perm[] = [
   { key: "action:approveWording", label: "Approve wording", group: "Approvals" },
   { key: "action:approveSettings", label: "Approve settings", group: "Approvals" },
   { key: "action:charge", label: "Money and charges (charge cards, record payments)", group: "Money" },
+  { key: "action:recordPayments", label: "Record Cash, Check and Other Payments (Not Card Charges)", group: "Money" }, // deep check AD-04 (b)
   { key: "refunds", label: "Can Refund", group: "Money" },
   { key: "action:correctPayment", label: "Correct a recorded payment amount", group: "Money" },
   { key: "action:prices", label: "Change prices", group: "Money" },

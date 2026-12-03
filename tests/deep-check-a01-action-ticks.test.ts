@@ -25,7 +25,7 @@ import { saveSetting } from "@/lib/settings";
 import { PRESET_PERMS } from "@/lib/permissions";
 import { actionRefusal } from "@/lib/staff-perms";
 import { canEditOrder, editRights } from "@/lib/edit-order";
-import { updateStatusAction } from "@/app/admin/(app)/orders/actions";
+import { recordPaymentAction, updateStatusAction } from "@/app/admin/(app)/orders/actions";
 import { addCatalogServiceAction } from "@/app/admin/(app)/services/actions";
 import { saveSalesTaxAction } from "@/app/admin/(app)/settings/pricing-actions";
 import { addServiceAction } from "@/app/admin/(app)/orders/[id]/services-actions";
@@ -37,6 +37,8 @@ const REFUSED = /^Only the Owner, or someone the Owner allowed \(Staff > Roles: 
 
 beforeAll(async () => {
   const [plain] = await db.insert(schema.staffRoles).values({ name: "Plain A01", perms: ["/admin/orders", "/admin/services", "/admin/owner-settings"] }).returning();
+  const [rec] = await db.insert(schema.staffRoles).values({ name: "Record A01", perms: ["/admin/orders", "action:recordPayments"] }).returning();
+  [{ id: ids.recorder }] = await db.insert(schema.adminUsers).values({ name: "recorder", phone: "+18455550799", role: "secretary", roleId: rec.id }).returning();
   const [rich] = await db.insert(schema.staffRoles).values({ name: "Rich A01", perms: ["/admin/orders", "/admin/services", "/admin/owner-settings", "action:approveOrders", "action:prices", "action:editOrderAdd", "action:editOrderFull"] }).returning();
   // the Secretary preset as the migration saved it (the same row live uses)
   const [sec] = await db.select().from(schema.staffRoles).where(eq(schema.staffRoles.preset, "secretary"));
@@ -137,5 +139,19 @@ describe("A-11: a reason to confirm an unpaid order", () => {
     const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
     expect(hist.map((x) => x.reason).join(" ")).toContain("Pays cash on delivery");
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain(">Confirmed Without Full Payment</span>");
+  });
+});
+
+describe("AD-04 (b): Record cash, check and other payments, not card charges", () => {
+  it("default: the Secretary preset has neither (as built); the tick records cash but never a card payment", async () => {
+    expect(PRESET_PERMS.secretary).not.toContain("action:recordPayments");
+    const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "POS", eventDate: "2030-08-27", pickupDate: "2030-08-27", subtotalCents: 5000, totalCents: 5000 }).returning();
+    as("plain");
+    expect((await recordPaymentAction(o.id, "10", "cash")).message).toMatch(/can record a payment\.$/);
+    as("recorder");
+    expect((await recordPaymentAction(o.id, "10", "sola", "123")).message).toMatch(/can record a card payment\.$/);
+    expect((await recordPaymentAction(o.id, "10", "cash")).ok).toBe(true);
+    asOwner();
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/OrderActions.tsx", "utf8")).toContain('.filter((m) => props.canChargeCard || m.value !== "sola")');
   });
 });

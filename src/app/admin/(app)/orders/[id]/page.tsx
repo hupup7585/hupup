@@ -594,6 +594,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           notes={o.notes ?? ""}
           holdExpiresAt={o.holdExpiresAt?.toISOString() ?? null}
           canChargeCard={await (await import("@/lib/staff-perms")).can(staff, "action:charge")}
+          canRecordPayments={await (await import("@/lib/staff-perms")).can(staff, "action:recordPayments")}
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
           canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}

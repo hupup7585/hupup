@@ -146,7 +146,10 @@ const RECORD_METHODS = ["cash", "check", "zelle", "sola", "other"] as const;
 
 export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string): Promise<ActionResult> {
   const staff = await requireAdmin();
-  if (!(await (await import("@/lib/staff-perms")).can(staff, "action:charge"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can record a payment." };
+  // deep check AD-04 (b): "Record cash, check and other payments" records anything but a card (Sola) payment
+  const perms = await import("@/lib/staff-perms");
+  const charge = await perms.can(staff, "action:charge");
+  if (!charge && !(await perms.can(staff, "action:recordPayments"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can record a payment." };
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
@@ -157,6 +160,7 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
   if (!as || !RECORD_METHODS.includes(as.method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid from the list." };
   const methodName = as.method === method ? null : as.name;
   method = as.method;
+  if (!charge && method === "sola") return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can record a card payment." };
   // U5 (05:58 deep check, Nov 29, 2026): a card payment recorded by hand had no Sola reference, so Sola's own notice for
   // the same charge was counted again. Card (Sola) now needs the Sola reference number (the transaction's "Ref #" in
   // Sola), so the notice is recognised as the same payment.
