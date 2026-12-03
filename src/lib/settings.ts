@@ -181,6 +181,8 @@ export const SETTING_DEFAULTS = {
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
   cardApprovedKeepMinutes: "60",
+  cardRetryNoKey: "end",
+  afterLastTry: "end",
   taxRounding: "perDay",
   payLinkAmountCheck: false,
   phonePayDeclinesBlockOn: false,

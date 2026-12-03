@@ -7222,23 +7222,33 @@ const handlers: Record<string, Handler> = {
       const to = config.adminEmail();
       if (to) await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("card_failed", to, subject, `${text}\n\n${config.baseUrl()}${orderPath(o)}`).catch(() => null);
     };
-    const max = phonePayLimits(await getSettings()).triesPerCall;
+    const rs = await getSettings();
+    const max = phonePayLimits(rs).triesPerCall;
+    // Payments deep check Dec 2 item 14: what happens after the last try, and after no key twice (Admin > Payments).
+    // "end" (the default) is today's behavior. A pay link is never offered when a charge may have gone through.
+    const afterLast = rs.afterLastTry === "paylink" ? "paylink" : "end";
+    const noKeyTwice = rs.cardRetryNoKey === "paylink" || rs.cardRetryNoKey === "operator" ? rs.cardRetryNoKey : "end";
     if (n >= max) {
       // Extra check (09:00 P13): when the last try could not be confirmed (unclear, or Sola could not be checked), a charge
       // may have gone through: the Owner email says so plainly instead of "it did not go through" (Owner email only)
       const maybeCharged = ctx.query.get("u") === "1";
+      const toLink = afterLast === "paylink" && !maybeCharged;
       // Deep check Nov 30 11:58 B35: every try clearly declined: the order goes back to the caller's cart, as when a caller
       // hangs up with a cart, so calling back as told ("call us back later to complete your order") offers it again
       // (welcome back) instead of "that item is not available" (the order's own payment hold blocked it)
-      const backToCart = !maybeCharged && (await declinedBackToCart(ctx, o));
+      const backToCart = !maybeCharged && !toLink && (await declinedBackToCart(ctx, o));
       // item 61: the plain "every try failed" email can be turned off in Admin; "could not be confirmed" always goes
       if (!asked && (maybeCharged || (await failEmailOnNow("allTriesFailed"))))
         await tellOwner(
           `Hup Up Attractions: phone card payment ${maybeCharged ? "could not be confirmed" : "failed"} ${max} times, order #${num}`,
           maybeCharged
             ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through. Please check Sola for this amount before calling the customer back. The call ended and the caller was asked to call back. The order is still Payment pending.`
-            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. ${backToCart ? "The items went back to the caller's cart: calling back from the same number offers them again." : "The order is still Payment pending."}`,
+            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. ${toLink ? "The caller was offered the payment link (Admin > Payments: after the last card try). The order is still Payment pending." : `The call ended and the caller was asked to call back. ${backToCart ? "The items went back to the caller's cart: calling back from the same number offers them again." : "The order is still Payment pending."}`}`,
         );
+      if (toLink) {
+        await track(ctx.callSid, "step", `Card try ${n} of ${max} did not go through: the payment link menu (after the last try: paylink)`).catch(() => undefined);
+        return back(vr, "paylink", { o });
+      }
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
       return vr;
@@ -7247,6 +7257,17 @@ const handlers: Record<string, Handler> = {
     if (n === max - 1 && max > 1 && !asked && !nc && (await failEmailOnNow("oneTryLeft")))
       await tellOwner(`Hup Up Attractions: phone card payment failed ${max - 1} times, order #${num}`, `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max - 1} times on the phone and it did not go through. They have one more try.`);
     if (asked >= 2) {
+      // Deep check item 14: no key twice: the payment link menu, or the operator, when chosen in Admin (default: end)
+      const sure = ctx.query.get("u") !== "1";
+      if (noKeyTwice === "paylink" && sure) {
+        await track(ctx.callSid, "step", "No key after the card retry line twice: the payment link menu (Admin choice)").catch(() => undefined);
+        return back(vr, "paylink", { o });
+      }
+      if (noKeyTwice === "operator") {
+        await track(ctx.callSid, "step", "No key after the card retry line twice: ring the operator (Admin choice)").catch(() => undefined);
+        vr.redirect({ method: "POST" }, url("ring", { k: "0" }));
+        return vr;
+      }
       // No key after the menu twice: the call ends with the same line as the sixth try
       if (ctx.query.get("u") !== "1" && !nc) await declinedBackToCart(ctx, o); // B35, as above (never after tries that never reached Sola)
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
