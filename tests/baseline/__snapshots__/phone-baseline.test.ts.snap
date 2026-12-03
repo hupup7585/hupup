@@ -344,6 +344,10 @@ exports[`baseline: every phone step as it plays today > pay-unconfirmed 1`] = `"
 
 exports[`baseline: every phone step as it plays today > pay-unconfirmed-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>"`;
 
+exports[`baseline: every phone step as it plays today > pay-wait 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > pay-wait-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > paylink 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/goodbye</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > paylink-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/goodbye</Redirect></Response>"`;

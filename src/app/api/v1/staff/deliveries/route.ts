@@ -3,9 +3,7 @@ import { db, schema } from "@/lib/db";
 import { addDays } from "@/lib/dates";
 import { bad, isISODate, ok, staffRoute } from "@/lib/api-v1";
 import { stopView } from "@/lib/api-v1-views";
-import { toDeliver } from "@/lib/delivery-stops";
-import { isMyStop } from "@/lib/drivers";
-import { stagesFor } from "@/lib/delivery-stages";
+import { isMyStop, stagesFor, toDeliver } from "@/lib/services/deliveries";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +15,7 @@ export const dynamic = "force-dynamic";
 const handler = staffRoute("deliveries:read", async (c, req) => {
   const asked = new URL(req.url).searchParams.get("date");
   if (asked !== null && asked !== "" && !isISODate(asked)) return bad("date must be YYYY-MM-DD");
-  const { staffDeliveryDay, staffToday } = await import("@/lib/mutze-night");
+  const { staffDeliveryDay, staffToday } = await import("@/lib/services/deliveries");
   const st = await (await import("@/lib/settings")).getSettings();
   const cutoff = st.mutzeNightCutoff;
   const crewOn = (st as unknown as Record<string, unknown>).vehiclesOn === true;

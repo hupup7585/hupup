@@ -104,6 +104,13 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         alternatives={(settings as unknown as Record<string, unknown>).posAlternativesOn === true}
         readBack={(settings as unknown as Record<string, unknown>).posReadBackOn === true}
         quotes={quotesOn ? { prefill: quotePrefill } : undefined}
+        // New plan A458 (surfaceAccessoriesOn, Off = no list, as today): the setup surface, staff only
+        surfaces={await (async () => {
+          if ((settings as unknown as Record<string, unknown>).surfaceAccessoriesOn !== true) return undefined;
+          const SR = await import("@/lib/surface-rules");
+          const [row] = editing ? await db.select({ d: schema.orders.eventDetails }).from(schema.orders).where(eq(schema.orders.id, editing.orderId)).limit(1) : [];
+          return { options: SR.SURFACES.map((v) => ({ value: v, label: SR.SURFACE_LABEL[v] })), initial: SR.surfaceOf(((row?.d ?? {}) as Record<string, unknown>).surfaceKey) ?? "" };
+        })()}
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
         monthView={(await import("@/lib/past-booking")).calendarMonthView(settings as unknown as Record<string, unknown>)}
         pastOk={(await import("@/lib/past-booking")).pastOkFor(staff.role, settings as unknown as Record<string, unknown>)}

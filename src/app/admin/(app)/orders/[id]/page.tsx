@@ -907,12 +907,23 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {m && <p className="text-sm font-semibold sm:col-span-2">{m}</p>}
               <input type="hidden" name="orderId" value={o.id} />
               {ev.EVENT_FIELDS.map((f) => (
-                <label key={f} className="block text-sm"><span className="label">{ev.EVENT_LABEL[f]}</span><input name={f} defaultValue={f === "contactPhone" && d[f] ? formatPhone(d[f]) : (d[f] ?? "")} maxLength={120} inputMode={f === "guests" ? "numeric" : f === "contactPhone" ? "tel" : undefined} disabled={!canSave} className="input" /></label>
+                <label key={f} className="block text-sm"><span className="label">{ev.EVENT_LABEL[f]}</span><input name={f} defaultValue={f === "contactPhone" && d[f] ? formatPhone(d[f]) : (d[f] ?? "")} maxLength={120} inputMode={f === "guests" ? "numeric" : f === "contactPhone" ? "tel" : undefined} disabled={!canSave || (f === "surface" && Boolean(d.surfaceKey)) /* A458: set on Edit Order */} className="input" /></label>
               ))}
               {canSave && <button className="btn-ghost sm:col-span-2 sm:w-fit">Save Event Details</button>}
             </form>
           );
         })())}
+        {await (async () => {
+          // New plan A458: the setup surface and its free accessories (names and counts only; set on New Booking or Edit Order)
+          const line = (await import("@/lib/surface-rules")).surfaceStopLine(o.eventDetails);
+          if (!line) return null;
+          return (
+            <div className="card mb-5 p-4 text-sm" data-order-surface-accessories>
+              <p className="font-semibold">{line}</p>
+              <p className="text-xs text-muted">Free equipment for the crew; not on the bill. Change the surface with Edit Order.</p>
+            </div>
+          );
+        })()}
         {await (async () => {
           // New plan CR-A-315 (Dec 3, 2026): a note the customer sees on the pay page, apart from the staff notes; customerNoteOn
           const cn = await import("@/lib/customer-note");

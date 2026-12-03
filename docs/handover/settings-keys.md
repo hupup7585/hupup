@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1409 keys.
+1415 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -395,6 +395,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | extraStopWords | Text rules: extra words that mean STOP | Texts and emails | All Settings |
 | extReachedBy | Added Extensions: Reached By | Phone: ringing | All Settings |
 | featureApprovals | Paid features: approval dates, one a line (googleLiveVoice = 2026-12-10) | Sign-in | All Settings |
+| featureRegisterPageOn | Feature Register Page (Owner Only, Read Only) | System | All Settings |
 | feeAddOncePerOrder | Added Fees: Staff Add Each Fee Only Once per Order | Payments | All Settings |
 | firstTextEndingMode | First text ending: short for new numbers and long after consent (today), long both times, or short both times | Texts and promotions | All Settings |
 | fourthSundayAfter | Free Sunday: after this many Sundays in a row | Offers and discounts | its own page |
@@ -517,6 +518,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | linkPayVoidPhoneCharges | After a Link Payment: Void Unconfirmed Phone Charges in Sola | Payments | All Settings |
 | liveRefundsOn | Live refunds (real money back to cards) | Payments | its own page |
 | liveRefundsWho | Live Refunds: Who May Refund | Payments | All Settings |
+| loadTestTargets | Load Test: Targets (Blank = the Proposed Defaults) | System | All Settings |
 | localStreets | Kiryas Joel $10 streets | Delivery | its own page |
 | lockLinePricesWhenConfirmed | Confirmed or Paid Orders Keep Their Prices When Prices Change Later | Payments | All Settings |
 | lookupHallIds | Address Lookup: Which Directory Entries Are Halls (Entry Numbers) | Phone: address | All Settings |
@@ -1274,6 +1276,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stripePayRetryWaitSeconds | Stripe Backup: Wait for Try Again Key (seconds) | Payments | All Settings |
 | supportAccessOn | Time-limited staff access (Staff, Time-Limited Access) | System | All Settings |
 | supportPhone | Support phone (not in use) | Texts and emails | not changeable |
+| surfaceAccessoriesOn | Setup Surface Adds Free Stakes, Sandbags and Other Accessories (Staff Pick the Surface) | Bookings | All Settings |
+| surfaceAccessoryRules | Accessories for Each Setup Surface (One Rule per Line) | Bookings | All Settings |
+| surfaceQuestionWords | Setup Surface Question for Customers (Approved) | Bookings | its own page |
+| surfaceQuestionWordsDraft | Setup Surface Question for Customers (Draft) | Bookings | its own page |
 | switchStyle | Switch Style in Admin | System | All Settings |
 | takenOldSlots | Item taken, key 2: the older nearest-day lines (as_today = they play, retire = never played and the newer lines play, fallback = the newer line when it has a recording) | Phone: voice | All Settings |
 | taxCategoriesOn | Tax Categories on Catalog Items | Payments | All Settings |
