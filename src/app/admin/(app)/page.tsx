@@ -48,6 +48,13 @@ import { getSettings } from "@/lib/settings";
 import { DASHBOARD_CARDS, dashboardCardsOff, type DashboardCard } from "@/lib/dashboard-cards";
 import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
+/** WF-4.1: may this person see the Dashboard's sales and money figures? */
+async function staffMoneyOk(staff: { userId: number | null; role: string }) {
+  if (staff.role === "owner") return true;
+  return (await import("@/lib/staff-perms")).can(staff as never, "action:dashboardMoney");
+}
+const EMPTY_KPIS = { revenue: 0, prevRevenue: 0, orders: 0, prevOrders: 0 } as unknown as Awaited<ReturnType<typeof kpis>>;
+
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; cardsSaved?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names and Dashboard words in the Owner's words (Settings > Wording)
   const staff = await requireOwner("/admin"); // Owner only (finances, catalog, hotline prompts)
@@ -57,17 +64,25 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const today = todayISO();
   const [from, to] = rangeDates(range, today);
   const [k, runs, weeks, board, split, upcoming, calls, journey] = await Promise.all([
-    kpis(from, to),
+    staffMoneyOk(staff).then((ok) => (ok ? kpis(from, to) : EMPTY_KPIS)),
     todaysRuns(today),
-    weeklyRevenue(today),
-    leaderboard(from, to),
-    channelSplit(from, to),
+    staffMoneyOk(staff).then((ok) => (ok ? weeklyRevenue(today) : [])),
+    staffMoneyOk(staff).then((ok) => (ok ? leaderboard(from, to) : [])),
+    staffMoneyOk(staff).then((ok) => (ok ? channelSplit(from, to) : [])),
     // Deep check Nov 30 17:58 D3: the next 8 open orders (soonest first), not the 8 furthest off
     listOrders({ status: "OPEN", from: today, limit: 8, soonestFirst: true }),
     safeSection("call analytics", callAnalytics(range === "week" ? 7 : range === "year" ? 365 : 30)),
     safeSection("caller journeys", journeyStats(range === "week" ? 7 : range === "year" ? 365 : 30)),
   ]);
+  // New plan WF-4.1 (Website-First p.5, Dec 3, 2026): "dashboard cards must respect each user's permissions". The Owner
+  // sees every card, as today. Someone else the Owner let open the Dashboard sees the sales and money cards only with the
+  // tick "Dashboard: Sales and Money Figures", and the CSV download only with Books; checked here on the server, so a
+  // hidden card's figures are never sent to the browser
+  const { can } = await import("@/lib/staff-perms");
+  const moneyOk = staff.role === "owner" || (await can(staff, "action:dashboardMoney"));
+  const csvOk = staff.role === "owner" || (await (await import("@/lib/books")).canUseBooks(staff));
   const off = dashboardCardsOff((await getSettings()).dashboardCardsOff);
+  if (!moneyOk) for (const c of ["numbers", "charts"] as DashboardCard[]) off.add(c);
   const cap = { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }; // Card statuses: Admin setting, Off by default // the cards the Owner switched off
   const on = (c: DashboardCard) => !off.has(c);
   const thisWeek = startOfWeek(today);
@@ -99,7 +114,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {rangeName(r)}
             </Link>
           ))}
-          <a href={`/api/admin/orders.csv?from=${from}&to=${to}`} className="btn-ghost"><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>
+          {csvOk && <a href={`/api/admin/orders.csv?from=${from}&to=${to}`} className="btn-ghost" data-dashboard-csv><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>}
         </div>
       </div>
 

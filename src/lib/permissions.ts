@@ -84,6 +84,8 @@ export const ACTIONS: Perm[] = [
   { key: "action:booksWrite", label: "Books: add and correct entries, lock months", group: "Bookkeeping" },
   { key: "action:booksExport", label: "Books: download reports", group: "Bookkeeping" },
   { key: "action:prices", label: "Change prices", group: "Money" },
+  // new plan WF-4.1 (Dec 3, 2026): dashboard cards follow each person's permissions; the sales and money cards need this
+  { key: "action:dashboardMoney", label: "Dashboard: Sales and Money Figures", group: "Money" },
   { key: "action:manageStaff", label: "Add and change staff (email, phone, username, PIN)", group: "Staff" },
   { key: "action:manageRoles", label: "Roles and permissions", group: "Staff" },
   { key: "action:liftLock", label: "Lift Sign-In Lock", group: "Staff" },
