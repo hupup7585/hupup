@@ -111,6 +111,8 @@ export const SHORT_STEP: Record<string, string> = {
   "closing-key": "Shabbos closing line key",
   callback: "Welcome back after Shabbos",
   "callback-choice": "Welcome back after Shabbos: key",
+  "callback-verify": "Welcome back: identity check",
+  "callback-verify-check": "Welcome back: identity answer",
   "email-failed-pay": "Pay now after email failed",
   "directions-setup-choice": "After setup: instructions",
   "directions-record": "Recording delivery instructions",

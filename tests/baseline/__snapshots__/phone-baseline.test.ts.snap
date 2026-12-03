@@ -126,6 +126,10 @@ exports[`baseline: every phone step as it plays today > callback 1`] = `"<?xml v
 
 exports[`baseline: every phone step as it plays today > callback-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/incoming?cb=1</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > callback-verify 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/incoming?cb=1</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > callback-verify-check 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/incoming?cb=1</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > cart 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Your shopping cart is empty right now. Let us start shopping!</Say><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > cart-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=cart</Redirect></Response>"`;
@@ -515,6 +519,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "call-recording",
   "callback",
   "callback-choice",
+  "callback-verify",
+  "callback-verify-check",
   "cart",
   "cart-choice",
   "cart-clear",

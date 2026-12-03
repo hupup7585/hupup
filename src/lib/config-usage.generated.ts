@@ -2733,6 +2733,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "WF9": [
   "lib/ivr/flow.ts"
  ],
+ "callbackVerify": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
  "offersStacking": [
   "app/admin/(app)/owner-settings/discount-combine/page.tsx",
   "lib/choice-labels.ts",

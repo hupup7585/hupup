@@ -341,6 +341,15 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "callback_shabbes": [
   "lib/ivr/flow.ts"
  ],
+ "callback_verify_fail": [
+  "lib/ivr/flow.ts"
+ ],
+ "callback_verify_house": [
+  "lib/ivr/flow.ts"
+ ],
+ "callback_verify_order": [
+  "lib/ivr/flow.ts"
+ ],
  "callback_yomtov": [
   "lib/ivr/flow.ts"
  ],

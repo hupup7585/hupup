@@ -215,6 +215,11 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     keypad: { label: "At Once", note: "Key 1 signs up the number calling, as decided." },
     yes_text: { label: "Reply Yes Within 24 Hours", note: "Key 1 texts the request to reply yes; signed up only on a yes reply, as the specification says." },
   },
+  callbackVerify: {
+    none: { label: "No Check", note: "The saved order is used at once, as today." },
+    order: { label: "Last Four Digits of the Order Number", note: "The caller types them first; plays once its words are approved." },
+    house: { label: "House Number", note: "The caller types the house number first; plays once its words are approved." },
+  },
   payYomTovIntoShabbosNotice: {
     yomtov: { label: "Yom Tov", note: "The notice names Yom Tov, as today." },
     shabbos: { label: "Shabbos", note: "The notice names Shabbos." },

@@ -288,6 +288,58 @@ describe("8. the call-back line after Shabbes", () => {
     }
   });
 
+  it("new plan WF p.5: identity check off (today), or on but its words not approved: press 1 goes straight on", async () => {
+    const from = newFrom();
+    await heldOver("CAcv1", from);
+    at(new Date(END.getTime() - 100 * 60_000));
+    expect(redirect(await call("CAcv1b", from, "callback-choice", { Digits: "1" }))).toBe("finalize");
+    await saveSetting("callbackVerify" as never, "order" as never);
+    try {
+      const from2 = newFrom();
+      await heldOver("CAcv2", from2);
+      at(new Date(END.getTime() - 100 * 60_000));
+      expect(redirect(await call("CAcv2b", from2, "callback-choice", { Digits: "1" }))).toBe("finalize"); // draft words: as today
+    } finally {
+      await saveSetting("callbackVerify" as never, "none" as never);
+    }
+  });
+
+  it("new plan WF p.5: identity check by order number or house number (approved words): a match goes on, no match goes to customer service", async () => {
+    h.ov = { callback_verify_order: { approvedAt: new Date().toISOString() }, callback_verify_house: { approvedAt: new Date().toISOString() }, callback_verify_fail: { approvedAt: new Date().toISOString() } };
+    try {
+      await saveSetting("callbackVerify" as never, "order" as never);
+      const from = newFrom();
+      const id = await heldOver("CAcv3", from);
+      at(new Date(END.getTime() - 100 * 60_000));
+      expect(redirect(await call("CAcv3b", from, "callback-choice", { Digits: "1" }))).toBe("callback-verify");
+      const ask = await call("CAcv3b", from, "callback-verify");
+      expect(said(ask)).toBe(PROMPTS.callback_verify_order.text);
+      const bad = await call("CAcv3b", from, "callback-verify-check", { Digits: "0000" });
+      expect(said(bad)).toBe(PROMPTS.callback_verify_fail.text);
+      expect(redirect(bad)).toBe("ring?k=4");
+      expect((await order(id)).status).toBe("HOLD"); // still held for staff
+      const last4 = String(1000 + id).slice(-4);
+      expect(redirect(await call("CAcv3b", from, "callback-verify-check", { Digits: last4 }))).toBe("finalize");
+
+      await saveSetting("callbackVerify" as never, "house" as never);
+      const from2 = newFrom();
+      await heldOver("CAcv4", from2);
+      at(new Date(END.getTime() - 100 * 60_000));
+      expect(said(await call("CAcv4b", from2, "callback-verify"))).toBe(PROMPTS.callback_verify_house.text);
+      expect(redirect(await call("CAcv4b", from2, "callback-verify-check", { Digits: "13" }))).toBe("ring?k=4");
+      expect(redirect(await call("CAcv4b", from2, "callback-verify-check", { Digits: "12" }))).toBe("finalize");
+    } finally {
+      h.ov = {};
+      await saveSetting("callbackVerify" as never, "none" as never);
+    }
+  });
+
+  it("new plan WF p.5: the check's lines are drafts and the setting is in Admin, off by default", async () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).callbackVerify).toBe("none");
+    for (const k of ["callback_verify_order", "callback_verify_house", "callback_verify_fail"] as const) expect((PROMPTS[k] as { pending?: boolean }).pending).toBe(true);
+    for (const k of ["callback_verify_order", "callback_verify_house", "callback_verify_fail"] as const) expect(PROMPTS[k].text).not.toMatch(/\b\w+'(s|t|re|ll|ve|d)\b/);
+  });
+
   it("another number, or after the end time: no call-back line", async () => {
     const from = newFrom();
     const id = await heldOver("CAcb3", from);

@@ -1527,6 +1527,35 @@ function closingLine(vr: VR, ctx: Ctx, reason: "Shabbes" | "Yom Tov", end: Date,
   vr.hangup();
 }
 
+/** The call-back line's key 1: this call takes over the held order (after the identity check, when one is on). */
+async function callbackTakeOver(ctx: Ctx, vr: VR, held: NonNullable<Awaited<ReturnType<typeof closingHeldOrders>>>) {
+  // this call takes over the held days (still held, so they never count as taken for this caller) and the details
+  // given on the call before; then the usual checkout: the order total read back and the payment
+  await db.update(orders).set({ status: "HOLD", updatedAt: new Date() }).where(and(inArray(orders.id, held.ids), eq(orders.paidCents, 0)));
+  const keep = ["name", "address", "street", "town", "email", "phone", "dirPhone", "dirPick", "dirArea", "unitUnverified", "termsAccepted", "smsConsent", "directions"] as const;
+  const copied = Object.fromEntries(keep.filter((k) => held.data[k] !== undefined).map((k) => [k, held.data[k]]));
+  await updateSession(ctx.callSid, { orderId: held.ids[0], data: { ...copied, dayOrderIds: held.ids, resumeAsked: 1, closingLine: { reason: held.reason, until: held.until.toISOString(), ids: held.ids } } }, ctx.session);
+  await track(ctx.callSid, "step", `${held.reason} call-back line: key 1, finishing the order held before ${held.reason} (order #${orderNumber(held.ids[0])})`, { orderIds: held.ids }).catch(() => undefined);
+  return back(vr, "finalize");
+}
+
+/**
+ * New plan (WF p.5, RS 10.2): the identity check on the call-back line. "none" (today), "order" (last four digits of
+ * the order number) or "house" (the house number of the delivery address). Its spoken line is a draft: until Abraham
+ * approves it, the call goes on as today.
+ */
+export function callbackVerifyMode(st: Record<string, unknown>, prompts: PromptOverrides): "none" | "order" | "house" {
+  const m = String(st.callbackVerify ?? "none");
+  if (m === "order" && !promptWaiting(prompts, "callback_verify_order")) return "order";
+  if (m === "house" && !promptWaiting(prompts, "callback_verify_house")) return "house";
+  return "none";
+}
+export function callbackVerifyMatch(how: "order" | "house", typed: string, orderNum: string, address: string): boolean {
+  if (how === "order") return typed === orderNum.replace(/\D/g, "").slice(-4);
+  const house = /^\s*(\d+)/.exec(address)?.[1];
+  return Boolean(house) && typed === house;
+}
+
 /** Item 10: the next working day closing line is used (Admin rule on, and its line approved for this reason). */
 async function closingNwd(ctx: Ctx, reason: "Shabbes" | "Yom Tov"): Promise<boolean> {
   if (String(((await getSettings()) as Record<string, unknown>).payLinkReopenRule ?? "q21").trim() !== "next_working_day") return false;
@@ -3854,14 +3883,35 @@ const handlers: Record<string, Handler> = {
   async "callback-choice"(ctx, vr) {
     const held = ctx.body.Digits === "1" ? await closingHeldOrders(ctx) : null;
     if (!held) return back(vr, "incoming", { cb: 1 });
-    // this call takes over the held days (still held, so they never count as taken for this caller) and the details
-    // given on the call before; then the usual checkout: the order total read back and the payment
-    await db.update(orders).set({ status: "HOLD", updatedAt: new Date() }).where(and(inArray(orders.id, held.ids), eq(orders.paidCents, 0)));
-    const keep = ["name", "address", "street", "town", "email", "phone", "dirPhone", "dirPick", "dirArea", "unitUnverified", "termsAccepted", "smsConsent", "directions"] as const;
-    const copied = Object.fromEntries(keep.filter((k) => held.data[k] !== undefined).map((k) => [k, held.data[k]]));
-    await updateSession(ctx.callSid, { orderId: held.ids[0], data: { ...copied, dayOrderIds: held.ids, resumeAsked: 1, closingLine: { reason: held.reason, until: held.until.toISOString(), ids: held.ids } } }, ctx.session);
-    await track(ctx.callSid, "step", `${held.reason} call-back line: key 1, finishing the order held before ${held.reason} (order #${orderNumber(held.ids[0])})`, { orderIds: held.ids }).catch(() => undefined);
-    return back(vr, "finalize");
+    // New plan (WF p.5, RS 10.2: confirm identity before private details): Admin "callbackVerify", "none" = today
+    const how = callbackVerifyMode(await getSettings(), ctx.prompts);
+    if (how !== "none") return back(vr, "callback-verify");
+    return callbackTakeOver(ctx, vr, held);
+  },
+  /* (the takeover itself is callbackTakeOver, below the steps) */
+
+  /** New plan WF p.5: the identity check before the held order's saved details are used (off by default). */
+  async "callback-verify"(ctx, vr) {
+    const how = callbackVerifyMode(await getSettings(), ctx.prompts);
+    if (how === "none") return back(vr, "incoming", { cb: 1 });
+    const g = keypad(vr, url("callback-verify-check"), { numDigits: 8, finishOnKey: "#", timeout: T(vr, "timerPhoneDigits") });
+    sp(g, ctx, how === "order" ? "callback_verify_order" : "callback_verify_house");
+    return back(vr, "incoming", { cb: 1 }); // nothing typed: the normal start of the call (the order stays held)
+  },
+
+  async "callback-verify-check"(ctx, vr) {
+    const held = await closingHeldOrders(ctx);
+    if (!held) return back(vr, "incoming", { cb: 1 });
+    const how = callbackVerifyMode(await getSettings(), ctx.prompts);
+    const typed = (ctx.body.Digits ?? "").replace(/\D/g, "");
+    const [o] = await db.select({ addr: orders.deliveryAddress }).from(orders).where(eq(orders.id, held.ids[0])).limit(1);
+    const ok = how === "none" || (typed.length > 0 && callbackVerifyMatch(how, typed, orderNumber(held.ids[0]), o?.addr ?? String(held.data.address ?? "")));
+    await track(ctx.callSid, "step", `Call-back line: identity check (${how}) ${ok ? "matched" : "did not match"}`);
+    if (!ok) {
+      sp(vr, ctx, "callback_verify_fail");
+      return back(vr, "ring", { k: 4 }); // customer service, as key 0 in the bookings menu
+    }
+    return callbackTakeOver(ctx, vr, held);
   },
 
   /** After the recording notice: start recording the call, then the main menu. */
