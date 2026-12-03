@@ -854,6 +854,8 @@ export const SETTING_DEFAULTS = {
   sitePageSeoOn: false, // new plan P1-17: pages indexed as today, the site sharing picture, no moves
   sitePageSeo: "",
   sitePageMoves: "",
+  siteMediaLibraryOn: false, // new plan P1-16: Admin > Website shows the photos as today
+  siteMediaDetails: "", // filled in by Upload Photo
   siteFaqOn: false, // new plan P1-11: no FAQ page (today)
   siteFaq: "", // new plan P1-11: no questions yet
   siteFaqWords: "", // new plan P1-11: draft page words, preview only

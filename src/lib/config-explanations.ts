@@ -2470,6 +2470,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Old page addresses (/p/name).",
     ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
   },
+  siteMediaLibraryOn: {
+    what: "A media library under Website Photos at Admin > Website: each uploaded picture with its title, type, size, width and height, upload date and where it is used (home page, logo, your pages). Pictures are never deleted: Remove takes a photo off the home page and it shows as Archived, and a page that uses it still shows it. Off (now): the photos show as today.",
+    where: "Admin > Website only; the website does not change.",
+    ifChanged: "Shows or hides the list at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteMediaDetails: {
+    what: "The details of each uploaded picture, written by Upload Photo: its address, type, size in bytes, width and height, upload date and title. You do not need to type here. Empty (now): no pictures uploaded since the library was added.",
+    where: "Admin > Website, the media library.",
+    ifChanged: "The library shows the new details. Every change is in the history and Undo puts back the list before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",

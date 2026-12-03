@@ -2809,6 +2809,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/page-seo.ts",
   "lib/website-preview.ts"
  ],
+ "siteMediaLibraryOn": [
+  "lib/choice-notes.ts",
+  "lib/media-library.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMediaDetails": [
+  "app/admin/(app)/website/logo-actions.ts",
+  "lib/media-library.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",
@@ -2889,6 +2899,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/page.tsx",
   "lib/decided-alternatives.ts",
   "lib/logo-upload.ts",
+  "lib/media-library.ts",
   "lib/website-preview.ts"
  ],
  "optionLayers": [
@@ -2918,6 +2929,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteLogoUploaded": [
   "app/admin/(app)/website/logo-actions.ts",
   "lib/logo-upload.ts",
+  "lib/media-library.ts",
   "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
@@ -3141,9 +3153,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-hold.ts"
  ],
  "sitePages": [
+  "app/admin/(app)/config/page.tsx",
   "app/p/[slug]/page.tsx",
   "app/sitemap.ts",
   "lib/config-versions.ts",
+  "lib/media-library.ts",
+  "lib/page-templates.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
   "lib/sitemap-dates.ts",

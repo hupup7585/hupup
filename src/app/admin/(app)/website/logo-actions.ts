@@ -52,6 +52,14 @@ export async function uploadPhotoAction(form: FormData) {
   const { getBaseSettings, saveSetting } = await import("@/lib/settings");
   const now = String(((await getBaseSettings()) as Record<string, unknown>).sitePhotos ?? "").trim();
   await saveSetting("sitePhotos" as never, `${now ? now + "\n" : ""}/api/catalog-photo/${key} | ${alt}` as never, owner.userId ?? null, "Website: photo added");
+  // New plan P1-16: the picture's details for the media library (kept whether or not the library is shown)
+  const { mediaLine, pictureSize } = await import("@/lib/media-library");
+  const { todayISO } = await import("@/lib/dates");
+  const size = pictureSize(data);
+  const title = String(form.get("title") ?? "").trim().slice(0, 80) || alt.slice(0, 80);
+  const details = String(((await getBaseSettings()) as Record<string, unknown>).siteMediaDetails ?? "").trim();
+  const line = mediaLine({ url: `/api/catalog-photo/${key}`, type: checked.type, bytes: data.length, width: size?.width ?? null, height: size?.height ?? null, uploaded: todayISO(), title });
+  await saveSetting("siteMediaDetails" as never, `${details ? details + "\n" : ""}${line}` as never, owner.userId ?? null, "Website: photo details");
   revalidatePath("/", "layout");
   back("Photo added.", true);
 }

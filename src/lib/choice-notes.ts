@@ -78,6 +78,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   siteCatalogApiOn: onOff("The app catalog address answers with the public catalog (read only).", "The app catalog address answers not available (today)."),
   sitePageScheduleOn: onOff("A page with dates shows only between its dates.", "Every page that is on shows (today)."),
   sitePageSeoOn: onOff("Each page follows its search line, and old addresses move to the new ones.", "Every page as today; old addresses show Page Not Found."),
+  siteMediaLibraryOn: onOff("Admin > Website shows every picture with its details and where it is used.", "Admin > Website shows the photos as today."),
   siteFaqOn: onOff("The questions and answers page shows (live site: with your own page words).", "No questions and answers page (today)."),
   siteAnnouncementsOn: onOff("The announcement whose dates include today shows at the top of the home page.", "No announcement (today)."),
   sitePriceDisplay: {
