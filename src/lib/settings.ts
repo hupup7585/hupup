@@ -236,6 +236,10 @@ export const SETTING_DEFAULTS = {
    *  suggested words in the computer voice until recorded (not approved words: off unless picked); "approved_only" =
    *  only once the menu line has a recording that says the list. */
   attractionMenuWordsMode: "as_today" as "as_today" | "none" | "draft_voice" | "approved_only",
+  /** MN-06 (owner options, Dec 3, 2026): the older item-taken lines on key 2. "as_today" = they play (today); "retire" =
+   *  never played, the newer approved lines play (refused until each has one); "fallback" = the newer line when it has a
+   *  recording, else the older one. See src/lib/taken-old-slots.ts. */
+  takenOldSlots: "as_today" as "as_today" | "retire" | "fallback",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

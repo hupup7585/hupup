@@ -119,6 +119,11 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     const bad = (await import("@/lib/pay-link-reopen-guard")).reopenRuleRefusal(unwrap(waiting.value));
     if (bad) throw new ConfigError(bad);
   }
+  // MN-06 (Dec 3, 2026): retire only once every older item-taken line on key 2 has an approved replacement
+  if (waiting && key === "takenOldSlots" && waiting.status === "draft") {
+    const bad = (await import("@/lib/taken-old-slots")).takenOldRefusal(unwrap(waiting.value));
+    if (bad) throw new ConfigError(bad);
+  }
   if (waiting && key === "deliveryMapUrl" && waiting.status === "draft") {
     const r = await (await import("@/lib/delivery-areas")).reloadDeliveryMap(fetch, String(unwrap(waiting.value) ?? ""));
     if (!r.ok) throw new ConfigError(`${r.message} The map link was not changed.`);

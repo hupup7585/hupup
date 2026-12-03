@@ -108,6 +108,7 @@ import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib
 import { takenKeys, phoneOffers } from "@/lib/phone-offers";
 import { attractionLines, attractionMenuGate, parseAttractionTypes } from "@/lib/attraction-lines";
 import { heardWords } from "@/lib/menu-words";
+import { takenOldModeOf, takenSlotToPlay, type TakenOldSlot } from "@/lib/taken-old-slots";
 import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
@@ -4962,12 +4963,18 @@ const handlers: Record<string, Handler> = {
       return bookNoInput(vr, ctx, "nearest-date", { p: p.id, d: date });
     }
     const g = keypad(vr, url("nearest-choice", { p: p.id, d: date, b: opts.before ?? undefined, a: opts.after ?? undefined }));
+    // MN-06: the Owner's answer for the older item-taken lines (as today by default)
+    const takenMode = takenOldModeOf((cal as Record<string, unknown>).takenOldSlots);
+    const takenLine = (old: TakenOldSlot, vars: Record<string, string>) => {
+      const slot = takenSlotToPlay(old, takenMode, (k) => Boolean(ctx.prompts[k as PromptKey]?.recordingId || ctx.prompts[k as PromptKey]?.audioUrl));
+      if (slot) heldLine(g, ctx, slot as PromptKey, vars);
+    };
     if (opts.near) {
-      if (opts.before) heldLine(g, ctx, "taken_day_before", { item: p.name, date: spokenDate(opts.before) });
-      if (opts.after) heldLine(g, ctx, opts.before ? "taken_day_after" : "taken_day_after_only", { item: p.name, date: spokenDate(opts.after) });
+      if (opts.before) takenLine("taken_day_before", { item: p.name, date: spokenDate(opts.before) });
+      if (opts.after) takenLine(opts.before ? "taken_day_after" : "taken_day_after_only", { item: p.name, date: spokenDate(opts.after) });
     } else {
-      if (opts.before) heldLine(g, ctx, "taken_nearest_before", { date: spokenDate(opts.before) });
-      if (opts.after) heldLine(g, ctx, "taken_nearest_after", { date: spokenDate(opts.after) });
+      if (opts.before) takenLine("taken_nearest_before", { date: spokenDate(opts.before) });
+      if (opts.after) takenLine("taken_nearest_after", { date: spokenDate(opts.after) });
     }
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
     return bookNoInput(vr, ctx, "nearest-date", { p: p.id, d: date });

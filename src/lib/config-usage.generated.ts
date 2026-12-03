@@ -639,6 +639,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/attraction-lines.ts",
   "lib/ivr/flow.ts"
  ],
+ "takenOldSlots": [
+  "app/admin/(app)/phone/library/page.tsx",
+  "lib/config-versions.ts",
+  "lib/ivr/flow.ts",
+  "lib/taken-old-slots.ts"
+ ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
   "app/admin/(app)/orders/page.tsx",
