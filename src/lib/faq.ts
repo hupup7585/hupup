@@ -55,6 +55,7 @@ export function checkFaqWords(text: string): string | null {
   const t = String(text ?? "").trim();
   if (!t) return null;
   if (/[<>]/.test(t)) return "Plain words only: no < or > signs.";
+  if (/\bmiddletown\b/i.test(t)) return "Middletown is served but never shown on the website: please leave it out.";
   for (const line of t.replace(/\r/g, "").split("\n").filter((l) => l.trim())) {
     const m = /^\s*([a-z]+)\s*:\s*(.*)$/.exec(line);
     if (!m || !(FAQ_WORD_NAMES as readonly string[]).includes(m[1])) return `"${line.slice(0, 40)}": write one of ${FAQ_WORD_NAMES.join(", ")}, a colon, then the words.`;

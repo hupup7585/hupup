@@ -12,6 +12,7 @@ export function checkA11yStatement(v: string): string | null {
   const t = String(v ?? "").trim();
   if (!t) return null;
   if (/[<>]/.test(t)) return "Plain words only: no < or > signs.";
+  if (/\bmiddletown\b/i.test(t)) return "Middletown is served but never shown on the website: please leave it out.";
   if (t.length > 3000) return "Keep it under 3,000 characters.";
   return null;
 }

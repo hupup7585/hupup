@@ -84,6 +84,7 @@ export function checkInquiryWords(text: string): string | null {
   const t = String(text ?? "").trim();
   if (!t) return null;
   if (/[<>]/.test(t)) return "Plain words only: no < or > signs.";
+  if (/\bmiddletown\b/i.test(t)) return "Middletown is served but never shown on the website: please leave it out.";
   for (const line of t.replace(/\r/g, "").split("\n").filter((l) => l.trim())) {
     const m = /^\s*([A-Za-z]+)\s*:\s*(.*)$/.exec(line);
     if (!m) return `"${line.slice(0, 40)}": write name: words.`;
