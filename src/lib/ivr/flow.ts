@@ -1716,6 +1716,20 @@ async function oneDayHasOffer(ctx: Ctx, p: { id: number; priceCents: number; cat
   return (await fourthSundayDiscount(db, { id: 0, customerId: cust.id, eventDate: date }, [{ id: 0, productId: p.id, qty: 1, unitPriceCents: p.priceCents, category: cat?.name ?? "" }])) > 0;
 }
 
+/** PH-05: how a laser item with no known set size is offered more (today = by its name, as before). */
+export function laserOfferChoice(st: Record<string, unknown>, productId: number): "today" | "key9" | "another" | "none" {
+  const mode = String(st.laserOfferMode ?? "name");
+  if (mode === "item_type") return "key9";
+  if (mode !== "per_item") return "today";
+  try {
+    const m = (typeof st.laserOfferPerItem === "string" ? JSON.parse(st.laserOfferPerItem || "{}") : st.laserOfferPerItem ?? {}) as Record<string, string>;
+    const v = m[String(productId)];
+    return v === "key9" || v === "another" || v === "none" ? v : "today";
+  } catch {
+    return "today";
+  }
+}
+
 /** Laser tag sets and paddle boat packages get a second one offered in box 25 (Abraham, Nov 22, 2026). */
 async function secondOneKind(categoryId: number): Promise<"laser" | "paddle" | null> {
   if (await isLaserBase(categoryId)) return "laser";
@@ -2380,14 +2394,20 @@ async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key
   if (!day) return null;
   let sets = 0;
   let maze = false;
+  const st = (await getSettings()) as Record<string, unknown>;
   for (const i of day.items) {
-    const x = await laserSetOf(i.productId);
+    // PH-05: a laser tag item with no known set size counts as a set when it gets the key 9 offer (Admin)
+    let x = await laserSetOf(i.productId);
+    if (!x && laserOfferChoice(st, i.productId) === "key9") {
+      const p = await getProduct(i.productId);
+      if (p && (await isLaserBase(p.categoryId))) x = { maze: /maze/i.test(p.name), size: null };
+    }
     if (!x) continue;
     sets += i.qty;
     if (x.maze) maze = true;
   }
   // 9C item 24: the offer on/off and the most sets (default 3) on Offers During the Call
-  const offers = phoneOffers((await getSettings()) as Record<string, unknown>);
+  const offers = phoneOffers(st);
   if (!offers.laserSet) return null;
   if (sets < 1 || sets >= offers.laserMaxSets) return null; // the cap: 3 sets
   const ord = sets === 1 ? "second" : "third";
@@ -5336,7 +5356,12 @@ const handlers: Record<string, Handler> = {
     // other laser set (Nov 26, 2026), never "To add another, press 1." or the old second / third set lines. A set whose
     // name gives no 6 / 4 size is offered the size that is free that day (six first), with the usual key 9 lines; none
     // free, or the 3-set cap reached: no offer
-    if (kind === "laser" && (await isGunsOnly(p))) {
+    // PH-05 (Dec 2, 2026): a laser set whose name gives no gun count. Admin "laserOfferMode": "name" (today, as
+    // below), "item_type" (every laser item gets the key 9 offer), "per_item" (Admin "laserOfferPerItem": key9,
+    // another or none for each item; an item not listed as today), "warn" (as today, listed on System status)
+    const lm = kind === "laser" ? laserOfferChoice((await getSettings()) as Record<string, unknown>, p.id) : "today";
+    if (lm === "none") return back(vr, "added-menu");
+    if (kind === "laser" && (lm === "key9" || (lm === "today" && (await isGunsOnly(p))))) {
       for (const size of [6, 4] as const) {
         const offer = await laserSetOffer(ctx, date, size);
         if (offer && !/_no[64]$/.test(offer.key)) return back(vr, "added-menu", { z: `${date}:${size}` });

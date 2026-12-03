@@ -158,6 +158,27 @@ export function poolerTile(env: Record<string, string | undefined> = process.env
   }
 }
 
+/** PH-05 (d): laser tag items whose name gives no gun count (shown only with laserOfferMode "warn"). */
+export async function laserNamesTile(): Promise<Tile | null> {
+  const s = (await getSettings()) as Record<string, unknown>;
+  if (s.laserOfferMode !== "warn") return null;
+  const title = "Laser Items With No Gun Count in the Name";
+  try {
+    const rows = await db
+      .select({ id: schema.products.id, name: schema.products.name, cat: schema.categories.name })
+      .from(schema.products)
+      .innerJoin(schema.categories, eq(schema.products.categoryId, schema.categories.id))
+      .where(eq(schema.products.active, true));
+    const bad = rows.filter((r) => /laser/i.test(r.cat) && !/\b[64]\b/.test(r.name) && !/pack/i.test(r.name));
+    return bad.length
+      ? { state: "red", title, detail: `${bad.map((b) => `${b.name} (item ${b.id})`).join(", ")}: callers hear "To add another, press 1." after these. Add the gun count to the name in Catalog, or choose the offer per item.` }
+      : { state: "green", title, detail: "Every laser tag item names its gun count." };
+  } catch (e) {
+    return { state: "unknown", title, detail: `Could not be read (${(e as Error).message}).` };
+  }
+}
+
 export async function phoneHealthTiles(): Promise<Tile[]> {
-  return Promise.all([twilioFallbackTile(), ttsHealthTile(), callsNowTile(), Promise.resolve(poolerTile())]);
+  const tiles = await Promise.all([twilioFallbackTile(), ttsHealthTile(), callsNowTile(), Promise.resolve(poolerTile()), laserNamesTile()]);
+  return tiles.filter((t): t is Tile => t !== null);
 }

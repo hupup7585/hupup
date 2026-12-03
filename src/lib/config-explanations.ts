@@ -246,6 +246,16 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The welcome back screens on the hotline.",
     ifChanged: "Callers hear which old items could not be kept.",
   },
+  laserOfferMode: {
+    what: "After a laser tag set is added on the phone, what more is offered when its name gives no gun count (no 6 or 4). \"name\" (today): a guns-only set gets the key 9 offer; any other gets \"To add another, press 1.\" \"item_type\": every laser tag item gets the key 9 offer (the free size that day, six first). \"per_item\": each item as chosen in the list below (items not listed stay as today). \"warn\": as today, and System status lists the laser items with no gun count in their name.",
+    where: "The added screen on the hotline, right after a laser tag item is added.",
+    ifChanged: "Callers hear the key 9 offer, the old another line, or nothing, for those items.",
+  },
+  laserOfferPerItem: {
+    what: "With \"per_item\" above: the item number (from Catalog) and key9, another or none. For example {\"12\": \"key9\"}. Items not listed stay as today.",
+    where: "The added screen on the hotline.",
+    ifChanged: "That item's offer after it is added changes.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

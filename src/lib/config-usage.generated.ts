@@ -1864,6 +1864,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "resumeTakenMeanwhile": [
   "lib/ivr/flow.ts"
  ],
+ "laserOfferMode": [
+  "lib/ivr/flow.ts",
+  "lib/phone-health.ts"
+ ],
+ "laserOfferPerItem": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],
