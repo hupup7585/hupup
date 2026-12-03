@@ -1,4 +1,5 @@
 import { paymentResultLabel } from "@/lib/payment-result";
+import OrderExtrasBox from "./OrderExtrasBox";
 import CertificateMissing from "@/components/CertificateMissing";
 import { itemDisplayName } from "@/lib/item-name";
 import { extraLineLabel, secondDayItemLines } from "@/lib/second-day";
@@ -864,6 +865,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </form>
           );
         })())}
+        {/* new plan (Abraham's list, Dec 3, 2026): coordinator, lost, checklist, files, team notes; each switch Off */}
+        <OrderExtrasBox orderId={o.id} customerId={o.customerId ?? null} role={staff.role} st={(await getSettings()) as unknown as Record<string, unknown>} />
         {await (async () => {
           // New plan CR-8-2 (Dec 3, 2026): a QR code of this order's pay link while something is still due; payQrOn (Off)
           const pq = await import("@/lib/pay-qr");

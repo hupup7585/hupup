@@ -61,12 +61,15 @@ export async function r2Used(): Promise<number> {
   const inCatalog = like(schema.products.imageUrl, "/api/catalog-photo/%");
   const [prod] = await db.select({ n: count() }).from(schema.products).where(inCatalog);
   const [cats] = await db.select({ n: count() }).from(schema.categories).where(like(schema.categories.imageUrl, "/api/catalog-photo/%"));
+  // new plan A318/A477 (Dec 3, 2026): files kept on an order or a customer (removed ones too: the file stays in R2)
+  const [rec] = await db.select({ n: sum(schema.recordFiles.sizeBytes) }).from(schema.recordFiles);
   return (
     Number(row?.n ?? 0) +
     Number(files?.n ?? 0) +
     Number(music?.orig ?? 0) +
     Number(music?.pieces ?? 0) * MUSIC_PIECE_MAX_BYTES +
     Number(inbox?.n ?? 0) +
+    Number(rec?.n ?? 0) +
     Number(vm?.n ?? 0) * VM_PIECE_MAX_BYTES +
     (Number(prod?.n ?? 0) + Number(cats?.n ?? 0)) * PHOTO_MAX_BYTES
   );

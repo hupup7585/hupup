@@ -64,6 +64,11 @@ export const SETTING_DEFAULTS = {
   problemTypesOn: false, // new plan CR-2-9 + EA-12: drivers pick the kind of problem; office list; injury words Owner only; Off = free text only
   payQrOn: false, // new plan CR-8-2: a QR code of the pay link on the Admin order page; Off = no QR
   returnChecklistOn: false, // new plan CR-12-7: pickup return checklist per unit (Returned, Damaged, Missing); Off = no checklist
+  orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
+  orderLostOn: false, // new plan A331 mark an order lost with a reason
+  orderChecklistOn: false, // new plan A324 color-coded checklist on each order
+  recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer
+  orderThreadOn: false, // new plan A317 / A522 team notes thread on each order
   unitConflictsOn: false, // new plan CR-A-253: a Conflicts list on Equipment Units (bookings short of a unit); Off = not shown
   quoteSendOn: false, // decided item A19: the Quote tab is read only (the decision); emailing it is the alternative
   quoteSubjectDraft: "", // decided item A19: the quote email subject (customer words, draft until approved)

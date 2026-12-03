@@ -30,3 +30,26 @@ export async function saveProfileAction(form: FormData) {
   revalidatePath(`/admin/customers/${id}`);
   back(message);
 }
+
+/** New plan A477 (recordFilesOn, Off): a file kept on the customer; "show on every order" puts it on their orders too. */
+export async function addCustomerFileAction(form: FormData) {
+  const me = await requireStaff(["owner", "secretary"]);
+  const id = Number(form.get("customerId"));
+  if (!isDbId(id)) redirect("/admin/customers");
+  const lib = await import("@/lib/order-extras");
+  const back = (m: string) => redirect(`/admin/customers/${id}?${msgQuery(m)}#customer-files`);
+  if (!lib.recordFilesOn((await getSettings()) as unknown as Record<string, unknown>)) back("Files are turned off in Settings.");
+  const f = form.get("file");
+  if (!(f instanceof File)) back("Choose a file first.");
+  const file = f as File;
+  let message = "File added.";
+  try {
+    // record: addRecordFile writes the auditLog row "customer.file_added"
+    await lib.addRecordFile({ type: "customer", id }, { name: file.name, type: file.type, data: new Uint8Array(await file.arrayBuffer()) }, { userId: me.userId ?? null }, { reuse: form.get("reuse") === "1" });
+  } catch (e) {
+    if (!(e instanceof lib.ExtrasError)) throw e;
+    message = `Not saved: ${e.message}`;
+  }
+  revalidatePath(`/admin/customers/${id}`);
+  back(message);
+}

@@ -712,6 +712,11 @@ const EXACT: Record<string, Spec> = {
   problemTypesOn: { mode: "edit", label: "Deliveries: Kinds of Problems (Not Ready for Pickup, Damage, No Access, Injury, Other)", group: "Delivery", type: "bool" }, // new plan CR-2-9
   payQrOn: { mode: "edit", label: "Orders: Pay Link QR Code on the Order Page", group: "Orders", type: "bool" }, // new plan CR-8-2
   returnChecklistOn: { mode: "edit", label: "Deliveries: Return Checklist at Pickup (Returned, Damaged, Missing)", group: "Delivery", type: "bool" }, // new plan CR-12-7
+  orderCoordinatorOn: { mode: "edit", label: "Orders: Project Name and Coordinator Across Many Orders", group: "Orders", type: "bool", }, // new plan A314
+  orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
+  orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
+  recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318
+  orderThreadOn: { mode: "edit", label: "Orders: Team Notes Thread on Each Order", group: "Orders", type: "bool", }, // new plan A317
   unitConflictsOn: { mode: "edit", label: "Equipment Units: Conflicts List (Bookings Short of a Unit)", group: "Delivery", type: "bool" }, // new plan CR-A-253
   quoteSendOn: { mode: "edit", label: "Calculator Quote: Send Quotes to Customers by Email", group: "Bookings", type: "bool" }, // decided item A19
   quoteSubjectDraft: { mode: "edit", label: "Quote email subject (draft words)", group: "Customer words", type: "text", rule: (v) => (v.length <= 150 && !/[<>]/.test(v) ? null : "Up to 150 characters, without < or >.") }, // decided item A19

@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 115 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 120 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -589,6 +589,21 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | turned_off_at | timestamp with time zone |  |  |  |
 
+## customer_profiles
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| customer_id (key) | integer | yes |  |  |
+| tags | jsonb | yes | '[]' |  |
+| custom | jsonb | yes | '{}' |  |
+| referred_by | text |  |  |  |
+| blocked_at | timestamp with time zone |  |  |  |
+| blocked_reason | text |  |  |  |
+| blocked_by | integer |  |  |  |
+| id_on_file | text |  |  |  |
+| checklist | jsonb | yes | '{}' |  |
+| updated_at | timestamp with time zone | yes | now() |  |
+
 ## customers
 
 | Column | Type | Required | Default | Links to |
@@ -1025,6 +1040,22 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | updated_at | timestamp with time zone | yes | now() |  |
 
+## order_extras
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| order_id (key) | integer | yes |  |  |
+| coordinator_id | integer |  |  |  |
+| project | text |  |  |  |
+| lost_at | timestamp with time zone |  |  |  |
+| lost_reason | text |  |  |  |
+| checklist | jsonb | yes | '[]' |  |
+| archived_at | timestamp with time zone |  |  |  |
+| archived_by | integer |  |  |  |
+| off_invoice_lines | jsonb | yes | '[]' |  |
+| hide_group | jsonb | yes | '{}' |  |
+| updated_at | timestamp with time zone | yes | now() |  |
+
 ## order_items
 
 | Column | Type | Required | Default | Links to |
@@ -1034,6 +1065,16 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | product_id | integer | yes |  | products.id |
 | qty | integer | yes |  |  |
 | unit_price_cents | integer | yes |  |  |
+
+## order_notes_thread
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('order_notes_thread_id_seq') |  |
+| order_id | integer | yes |  |  |
+| user_id | integer |  |  |  |
+| body | text | yes |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
 
 ## order_refunds
 
@@ -1324,6 +1365,24 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | approved_by | integer |  |  |  |
 | approved_at | timestamp with time zone |  |  |  |
 
+## record_files
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('record_files_id_seq') |  |
+| entity_type | text | yes |  |  |
+| entity_id | integer | yes |  |  |
+| r2_key | text | yes |  |  |
+| name | text | yes |  |  |
+| content_type | text |  |  |  |
+| size_bytes | integer |  |  |  |
+| reuse | boolean | yes | false |  |
+| source | text | yes | 'upload' |  |
+| uploaded_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| removed_at | timestamp with time zone |  |  |  |
+| removed_by | integer |  |  |  |
+
 ## recording_slots
 
 | Column | Type | Required | Default | Links to |
@@ -1517,6 +1576,20 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | error | text |  |  |  |
 | order_id | integer |  |  |  |
 | customer_id | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## staff_entries
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('staff_entries_id_seq') |  |
+| kind | text | yes |  |  |
+| user_id | integer |  |  |  |
+| order_id | integer |  |  |  |
+| data | jsonb | yes | '{}' |  |
+| status | text | yes | 'open' |  |
+| decided_by | integer |  |  |  |
+| decided_at | timestamp with time zone |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
 
 ## staff_rates

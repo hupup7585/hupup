@@ -157,5 +157,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 160 | 0160_product_details |
 | 162 | 0162_order_event_details |
 | 171 | 0171_order_customer_note |
-| 172 | 0172_driver_action_ids |
-| 173 | 0173_delivery_photo_type |
+| 178 | 0178_driver_action_ids |
+| 179 | 0179_delivery_photo_type |
+| 180 | 0180_customer_order_records |
+| 181 | 0181_staff_entries |

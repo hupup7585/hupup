@@ -200,6 +200,34 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/return-checklist.ts"
  ],
+ "orderCoordinatorOn": [
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "lib/order-extras.ts"
+ ],
+ "orderLostOn": [
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "lib/order-extras.ts"
+ ],
+ "orderChecklistOn": [
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "lib/order-extras.ts"
+ ],
+ "recordFilesOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "app/admin/(app)/customers/[id]/profile-actions.ts",
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "app/api/admin/record-files/[id]/route.ts",
+  "lib/order-extras.ts"
+ ],
+ "orderThreadOn": [
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "lib/order-extras.ts"
+ ],
  "unitConflictsOn": [
   "app/admin/(app)/units/page.tsx",
   "lib/unit-conflicts.ts"

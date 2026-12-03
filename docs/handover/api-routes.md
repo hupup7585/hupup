@@ -26,6 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/orders.csv | GET | staff sign-in |
 | /api/admin/photos/[id] | GET | staff sign-in |
 | /api/admin/promo-pictures/[id]/original | GET | staff sign-in |
+| /api/admin/record-files/[id] | GET | staff sign-in |
 | /api/admin/sola/transactions | GET | API key header |
 | /api/admin/sola/void | POST | API key header |
 | /api/admin/spoken/[id] | GET | staff sign-in |

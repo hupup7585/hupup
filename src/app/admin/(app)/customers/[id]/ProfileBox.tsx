@@ -1,11 +1,13 @@
 import * as P from "@/lib/customer-profile";
 import DualDate from "@/components/DualDate";
-import { saveProfileAction } from "./profile-actions";
+import { addCustomerFileAction, saveProfileAction } from "./profile-actions";
+import * as X from "@/lib/order-extras";
 
 /** New plan (Abraham's list, Dec 3, 2026): customer extras, each part only while its switch is on. */
 export default async function ProfileBox({ customerId, role, st }: { customerId: number; role: string; st: Record<string, unknown> }) {
   const last = P.customerLastContactOn(st) ? await P.lastContact(customerId) : null;
-  if (!P.anyProfileOn(st) && !last) return null;
+  const files = X.recordFilesOn(st) ? await X.filesForCustomer(customerId) : null;
+  if (!P.anyProfileOn(st) && !last && !files) return null;
   const p = await P.profileOf(customerId);
   const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
   return (
@@ -52,6 +54,21 @@ export default async function ProfileBox({ customerId, role, st }: { customerId:
           )}
           <button className="btn-ghost sm:col-span-2 sm:w-fit">Save Profile</button>
         </form>
+      )}
+      {files && (
+        <div id="customer-files" className="mt-3" data-customer-files>
+          <h3 className="font-bold">Files</h3>
+          <ul>
+            {files.map((f) => <li key={f.id}><a className="underline" href={`/api/admin/record-files/${f.id}`}>{f.name}</a>{f.reuse && <span className="text-muted"> (shown on every order)</span>}</li>)}
+            {!files.length && <li className="text-muted">No files yet.</li>}
+          </ul>
+          <form action={addCustomerFileAction} className="mt-1 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="customerId" value={customerId} />
+            <input type="file" name="file" aria-label="File to add" />
+            <label className="inline-flex items-center gap-1"><input type="checkbox" name="reuse" value="1" /> Show on Every Order</label>
+            <button className="btn-ghost">Add File</button>
+          </form>
+        </div>
       )}
     </section>
   );

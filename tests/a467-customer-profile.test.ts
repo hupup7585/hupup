@@ -68,6 +68,6 @@ describe("customer profile (A467-A483)", () => {
     expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toMatch(/blockedBookingRefusal\(phone, session\.role/);
     const list = readFileSync("src/app/admin/(app)/customers/page.tsx", "utf8");
     expect(list).toMatch(/const tagF = tagOn && tag/);
-    expect(readFileSync("src/app/admin/(app)/customers/[id]/ProfileBox.tsx", "utf8")).toMatch(/if \(!P\.anyProfileOn\(st\) && !last\) return null/);
+    expect(readFileSync("src/app/admin/(app)/customers/[id]/ProfileBox.tsx", "utf8")).toMatch(/if \(!P\.anyProfileOn\(st\) && !last && !files\) return null/);
   });
 });
