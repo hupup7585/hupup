@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1372 keys.
+1377 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -580,6 +580,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paidPromoSkipOptedIn | After payment, Line 8: skip it for callers who already get promotions | Phone: after payment | All Settings |
 | paidReceiptPdfLabel | Paid page: the receipt PDF link's words | Payments | All Settings |
 | paidReceiptPdfOn | Paid page and receipt email: receipt PDF | Payments | All Settings |
+| pauseCalendarSync | Pause: Google Calendar sync | System | All Settings |
+| pauseEmails | Pause: all emails (Resend); sign-in codes still go | System | All Settings |
+| pausesOn | Pauses: pause automatic messages for one order or one customer | System | All Settings |
+| pauseTexts | Pause: all texts (Twilio); sign-in codes still go | System | All Settings |
+| pauseWeather | Pause: weather and wind alerts | System | All Settings |
 | payAddButtonOn | Payment link: show the "add more time" button | Payments | All Settings |
 | payAddMaxUses | Payment link: how many times the button can be used | Payments | All Settings |
 | payAddMinutes | Payment link: minutes the "add more time" button adds | Payments | All Settings |

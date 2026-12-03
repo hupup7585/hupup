@@ -42,7 +42,7 @@ export function alertDays(a: WeatherAlert, now = new Date(), ahead = 3): string[
 export async function runWeatherAlerts(deps: { fetcher?: typeof fetch; now?: Date } = {}): Promise<{ checked: number; emailed: number } | null> {
   const { getSettings } = await import("@/lib/settings");
   const s = (await getSettings()) as unknown as Record<string, unknown>;
-  if (s.weatherAlertsOn !== true) return null;
+  if (s.weatherAlertsOn !== true || s.pauseWeather === true) return null; // CR-B19: pauseWeather
   const now = deps.now ?? new Date();
   const lat = Number(s.calendarLatitude), lon = Number(s.calendarLongitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
@@ -118,7 +118,7 @@ export async function runWindAlerts(deps: { fetcher?: typeof fetch; now?: Date }
   const { getSettings } = await import("@/lib/settings");
   const s = (await getSettings()) as unknown as Record<string, unknown>;
   const limit = windMphOf(s.weatherWindMph);
-  if (s.weatherAlertsOn !== true || limit === null) return null;
+  if (s.weatherAlertsOn !== true || limit === null || s.pauseWeather === true) return null; // CR-B19: pauseWeather
   const now = deps.now ?? new Date();
   const lat = Number(s.calendarLatitude), lon = Number(s.calendarLongitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;

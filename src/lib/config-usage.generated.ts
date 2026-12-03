@@ -2850,6 +2850,32 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/calendar-sync/page.tsx",
   "lib/google-calendar.ts"
  ],
+ "pausesOn": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/notify.ts",
+  "lib/sms.ts"
+ ],
+ "pauseTexts": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/sms.ts"
+ ],
+ "pauseEmails": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/notify.ts"
+ ],
+ "pauseCalendarSync": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/google-calendar.ts"
+ ],
+ "pauseWeather": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/weather-alerts.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

@@ -62,6 +62,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/stripe-backup | yes |  |  |
 | /admin/owner-settings/words | yes |  |  |
 | /admin | yes |  |  |
+| /admin/pauses | yes |  |  |
 | /admin/payments/exceptions | yes |  |  |
 | /admin/phone/card-blocks | yes | yes |  |
 | /admin/phone/dnd | yes | yes |  |

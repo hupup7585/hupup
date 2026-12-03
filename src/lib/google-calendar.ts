@@ -109,6 +109,7 @@ export type SyncRun = { skipped?: string; put: number; removed: number; failed: 
 export async function runCalendarSync(opts: { now?: Date; fetcher?: Fetch; saJson?: string } = {}): Promise<SyncRun> {
   const st = (await getSettings()) as unknown as Record<string, unknown>;
   if (st.calendarSyncOn !== true) return { skipped: "switch off", put: 0, removed: 0, failed: 0 };
+  if (st.pauseCalendarSync === true) return { skipped: "paused (All Settings)", put: 0, removed: 0, failed: 0 }; // CR-B19
   const company = String(st.calendarCompanyId ?? "").trim();
   const sa = opts.saJson ?? process.env.GOOGLE_CALENDAR_SA_JSON ?? "";
   if (!company || !sa) return { skipped: "not set up (calendar id or service account key missing)", put: 0, removed: 0, failed: 0 };

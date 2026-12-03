@@ -12,7 +12,7 @@ export type ActionFinding = { file: string; action: string; changes: boolean; re
 const CHANGES = /\.(insert|update|delete)\(|db\.execute\(|saveSetting|set[A-Z]\w*\(|record\w*\(|send\w*\(|revoke|remove\w*\(|create\w*\(|cancel\w*\(|refund\w*\(|charge\w*\(/;
 const RECORDS = /auditLog|audit\(|\baudit[A-Z]\w*\(|saveSetting|logAudit|writeAudit|settingHistory|signOutEverywhere|recordConsent|clearEmailAddress|rerunJob|history|\bbookAudit\(|\b(addRecord|decideRecord|recordCashCount|setEquipmentDetails|createOpeningEntry|setChargebackStatus|createJournal|createDoc|setManualStatus)\(/; // Books helpers that write the Activity log themselves (bookAudit; proved in their tests)
 // Other section (O26, Dec 3, 2026): helpers that write the audit log themselves, proved in tests/o26-other-helpers.test.ts
-const OTHER_RECORDS = /\btaskAudit\(|\bsetOwnPassword\(|\bsendLoginCode\(|\bsendLoginEmailCode\(|\brecordOldSolaSale\(|\bsetHidden\(|\bsetShortLinkOff\(|\baddShortLink\(|\bsetExcluded\(/; // A516 and A539 helpers write the Activity log themselves (proved in a516-inbox-hide and a539-campaign-links)
+const OTHER_RECORDS = /\btaskAudit\(|\bsetOwnPassword\(|\bsendLoginCode\(|\bsendLoginEmailCode\(|\brecordOldSolaSale\(|\bsetHidden\(|\bsetShortLinkOff\(|\baddShortLink\(|\bsetExcluded\(|\bsetPaused\(/; // A516 and A539 helpers write the Activity log themselves (proved in a516-inbox-hide and a539-campaign-links)
 /** Not a change to anything shared (a cookie on this one device, a read-only search): nothing to record. */
 export const NOT_A_CHANGE = new Set(["account/actions.ts setSignInWayAction", "pos/actions.ts directorySuggestAction"]);
 

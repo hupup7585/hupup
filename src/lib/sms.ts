@@ -157,7 +157,7 @@ export async function paymentTextHold(mode: unknown, now = new Date()): Promise<
 }
 
 /** Staff and Owner alert texts wait out Shabbes and Yom Tov (Abraham, Nov 27, 2026); sign-in codes never wait. */
-export const STAFF_ALERTS_HELD = new Set(["owner_alert", "owner_forward", "compliance_alert", "info_email_alert"]);
+export const STAFF_ALERTS_HELD = new Set(["owner_alert", "owner_forward", "compliance_alert", "info_email_alert", "shift_reminder"]);
 
 /** Every promotional text begins with "Hup Up Attractions: Reply STOP to opt out." and then the offer. */
 export function marketingBody(body: string, v2 = smsTermsV2Active()): string {
@@ -378,6 +378,7 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   owner_forward: { afterStop: false }, // copy of an incoming text to the owner
   owner_alert: { afterStop: false }, // "new paid order" to the owner
   info_email_alert: { afterStop: false }, // every info@ email, texted to the owner (Abraham, Nov 17, 2026)
+  shift_reminder: { afterStop: false }, // A47 (Dec 3, 2026): the evening reminder to a driver or helper (staff only; shiftRemindersOn, Off)
   compliance_alert: { afterStop: false }, // compliance report to the owner
   consent_confirmation: { afterStop: false }, // confirmation right after a customer opts in
   signup_code: { afterStop: false }, // Nov 30, 2026: the 6-digit code a website text sign-up must type back (src/lib/signup-code.ts); never after STOP
@@ -512,6 +513,14 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   if (await (await import("@/lib/emergency-pause")).sendsPaused({ event: input.event }).catch(() => false)) {
     await db.insert(schema.auditLog).values({ action: "sms.paused", entityType: "order", entityId: input.orderId ? String(input.orderId) : null, after: { phoneLast4: to.slice(-4), event: input.event ?? null } }).catch(() => null);
     return { sent: false, error: (await import("@/lib/emergency-pause")).PAUSED_NOTE };
+  }
+  // CR-B151 / CR-B19 (pausesOn, pauseTexts; Off = today): one order, one customer or all texts paused
+  {
+    const why = await (await import("@/lib/automation-pause")).textPaused(input).catch(() => null);
+    if (why) {
+      await db.insert(schema.auditLog).values({ action: "sms.paused", entityType: "order", entityId: input.orderId ? String(input.orderId) : null, after: { phoneLast4: to.slice(-4), event: input.event ?? null, why } }).catch(() => null);
+      return { sent: false, error: why };
+    }
   }
   // O42 (duplicateGuardMinutes, 0 = off): the same words to this number a few minutes ago are not sent again
   if (!input.mmsResend) {
@@ -996,7 +1005,7 @@ export const NO_TEXT_CONSENT = "No text consent; call or email.";
 /** SMS v3: the exact note on every texting screen until Twilio approves texting. */
 export const TEXTING_NOT_ACTIVE = "Not active yet: waiting for Twilio A2P approval";
 /** Texts to our own staff (not customers): allowed before A2P approval. */
-const STAFF_EVENTS = new Set(["owner_alert", "owner_forward", "compliance_alert", "login_code", "switch_code", "info_email_alert"]);
+const STAFF_EVENTS = new Set(["owner_alert", "owner_forward", "compliance_alert", "login_code", "switch_code", "info_email_alert", "shift_reminder"]);
 const REQUESTED_EVENTS = new Set(["catalog_request", "catalog_reply", "menu_key_request", "seasonal_join_confirm"]); // + a text the caller asked for with a key set in Admin (Nov 26, 2026)
 
 const BLOCK_REASON: Record<Blocked, string> = {
