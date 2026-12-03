@@ -13,5 +13,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
   const r = await r2Get(key).catch((e: unknown) => (console.error("catalog photo: storage not reachable", e), null));
   if (!r || !r.ok || !r.body) return new Response("Not found", { status: 404 });
   const type = key.endsWith(".png") ? "image/png" : key.endsWith(".webp") ? "image/webp" : "image/jpeg";
-  return new Response(r.body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });
+  // Deep check W-16: every upload gets a new address (a random name), so phones may keep a photo for a year
+  return new Response(r.body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" } });
 }
