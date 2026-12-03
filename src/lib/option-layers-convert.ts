@@ -7,7 +7,7 @@ import { isMoneyKey, type Layers } from "@/lib/option-layers";
  *
  * Differences it takes care of:
  * - order: on the website list the first matching rule wins; on Admin's list the lower one wins, so the order is reversed;
- * - a daily time window (start and end time) has no place on Admin's list: that rule is copied Off, with a note;
+ * - a daily time window (start and end time) goes into the rule's hours (a window with only a start or an end is copied Off);
  * - a rule with customer words: Admin's rules never change customer words, so it is copied Off, with a note;
  * - who may change it: Owner only (or nothing saved) = nothing on Admin's list; money settings stay the Owner's alone.
  * Each copied rule gets an id from the setting and its place, so copying twice never makes two of the same rule.
@@ -26,6 +26,7 @@ export type CopiedRule = {
   from?: string;
   to?: string;
   weekdays?: number[];
+  hours?: { from: string; to: string };
   shabbos: "any" | "only" | "never";
   note?: string;
 };
@@ -42,7 +43,8 @@ export function layersToAdminRules(layers: Layers, isWords: (key: string) => boo
     own.forEach((r, i) => {
       const w = r.when ?? {};
       const why: string[] = [];
-      if (w.start || w.end) why.push(`time of day ${w.start ?? ""} to ${w.end ?? ""} is not on this list`);
+      const hours = w.start && w.end && w.start !== w.end ? { from: w.start, to: w.end } : undefined;
+      if ((w.start || w.end) && !hours) why.push(`time of day ${w.start ?? ""} to ${w.end ?? ""} needs both a start and an end`);
       if (isWords(key)) why.push("customer words are never changed by a rule");
       const value: boolean | string = typeOf(key) === "bool" ? r.value === true || r.value === "on" || r.value === "true" : String(r.value ?? "");
       const from = why.length ? `copied from the website rules, kept Off: ${why.join("; ")}` : "copied from the website rules";
@@ -61,6 +63,7 @@ export function layersToAdminRules(layers: Layers, isWords: (key: string) => boo
         from: w.from,
         to: w.to,
         weekdays: list(w.days),
+        hours,
         shabbos: w.shabbos ?? "any",
         note: note.slice(0, 200),
       });

@@ -31,10 +31,15 @@ describe("website option rules copied onto Admin's one list (nothing deleted)", 
     expect(r.keptOff).toEqual([]);
   });
 
-  it("a daily time window or customer words are copied Off, with a note", () => {
+  it("a daily time window goes into the rule's hours", () => {
+    const r = layersToAdminRules({ siteTextsPerDayMax: { rules: [{ when: { start: "20:00", end: "06:00" }, value: 2 }] } }, words, typeOf);
+    expect(r.rules[0]).toMatchObject({ on: true, value: "2", hours: { from: "20:00", to: "06:00" } });
+  });
+
+  it("a half time window or customer words are copied Off, with a note", () => {
     const r = layersToAdminRules(
       {
-        siteTextsPerDayMax: { rules: [{ when: { start: "20:00", end: "06:00" }, value: 2 }] },
+        siteTextsPerDayMax: { rules: [{ when: { start: "20:00" }, value: 2 }] },
         siteFormDownLineOwn: { rules: [{ when: { channels: ["website"] }, value: "Please call us." }] },
       },
       words,
@@ -42,7 +47,7 @@ describe("website option rules copied onto Admin's one list (nothing deleted)", 
     );
     expect(r.rules.every((x) => x.on === false)).toBe(true);
     expect(r.rules[0]).toMatchObject({ value: "2" });
-    expect(r.rules[0].note).toMatch(/time of day 20:00 to 06:00/);
+    expect(r.rules[0].note).toMatch(/needs both a start and an end/);
     expect(r.rules[1].note).toMatch(/customer words/);
     expect(r.keptOff).toEqual(["siteTextsPerDayMax #1", "siteFormDownLineOwn #1"]);
   });
