@@ -2743,6 +2743,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/call-analytics.ts"
  ],
+ "staffDndPhones": [
+  "app/admin/(app)/phone/dnd/actions.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "staffDndWho": [
+  "app/admin/(app)/phone/dnd/actions.ts",
+  "app/admin/(app)/phone/dnd/page.tsx",
+  "lib/choice-labels.ts"
+ ],
  "offersStacking": [
   "app/admin/(app)/owner-settings/discount-combine/page.tsx",
   "lib/choice-labels.ts",

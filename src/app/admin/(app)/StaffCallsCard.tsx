@@ -12,7 +12,7 @@ export default function StaffCallsCard({ s, periodLabel }: { s: StaffCallStats; 
       <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Rang Staff" value={s.rung} />
         <Stat label="Answered" value={s.answered} />
-        <Stat label="Hung Up While Ringing" value={s.hungUpWhileRinging} />
+        <Stat label="Left While Ringing" value={s.hungUpWhileRinging} />
         <Stat label="Average Answer Time" value={secs(s.avgAnswerSeconds)} />
       </div>
       {s.perStaff.length === 0 ? (

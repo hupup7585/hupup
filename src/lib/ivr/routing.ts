@@ -177,10 +177,23 @@ type RingSettings = Pick<Settings, "operatorTargets" | "operatorMode" | "operato
   Partial<Record<`ringAccept${"2" | "4" | "5" | "6" | "8"}`, boolean>> &
   Partial<Record<`ringOn${RingKey}` | `ringShowHotline${RingKey}`, boolean>> &
   Partial<Record<`ringFallback${RingKey}`, string>> &
-  Partial<Record<"mainKey8Action", string>>;
+  Partial<Record<"mainKey8Action" | "staffDndPhones", string>>;
+
+/**
+ * New plan (Rental spec 10.2, checklist #9, Dec 3, 2026): Do Not Disturb. The staff phones on Admin "staffDndPhones"
+ * (empty = today) are never rung; a list left with no phone sends the caller on as an empty list does (voicemail).
+ */
+export function dndPhones(s: { staffDndPhones?: unknown }): Set<string> {
+  return new Set(String(s.staffDndPhones ?? "").split(/[\n,]+/).map((x) => toE164(x.trim())).filter((x): x is string => Boolean(x)));
+}
 
 /** The list a key rings. An empty list for 2, 4, 5, 6 or 8 falls back to the operator list (0). */
 export function ringListFor(s: RingSettings, key: RingKey): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
+  const list = ringListBase(s, key);
+  const dnd = dndPhones(s);
+  return dnd.size ? { ...list, targets: list.targets.filter((t) => !dnd.has(toE164(t.phone) ?? t.phone)) } : list;
+}
+function ringListBase(s: RingSettings, key: RingKey): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
   // New plan 9C item 21 (Abraham, Dec 2, 2026), Phone settings, each default today's: a line switched off rings no one
   // (callers go to its voicemail); an empty list rings the operator list, or (fallback "voicemail") no one; staff phones
   // show the caller's number, or the hotline number

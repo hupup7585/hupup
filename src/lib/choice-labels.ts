@@ -220,6 +220,10 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     order: { label: "Last Four Digits of the Order Number", note: "The caller types them first; plays once its words are approved." },
     house: { label: "House Number", note: "The caller types the house number first; plays once its words are approved." },
   },
+  staffDndWho: {
+    owner: { label: "Owner Only", note: "Only the Owner changes the list." },
+    staff: { label: "Each Staff Member", note: "Staff can turn it on and off for their own phone." },
+  },
   payYomTovIntoShabbosNotice: {
     yomtov: { label: "Yom Tov", note: "The notice names Yom Tov, as today." },
     shabbos: { label: "Shabbos", note: "The notice names Shabbos." },
