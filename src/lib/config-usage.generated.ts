@@ -726,6 +726,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "setupPriceMode": [
   "lib/setup-addon.ts"
  ],
+ "mergeConsentRecords": [
+  "lib/duplicate-customers.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],

@@ -264,6 +264,7 @@ export const SETTING_DEFAULTS = {
   setupTempPrice: "", // AD-01: a Setup price for everyone (e.g. "150"); empty = the Services price (today)
   setupTempUntil: "", // AD-01: until when (Eastern date or date and time); empty = until changed back
   setupPriceMode: "tiered", // AD-01: "tiered" first + each additional (today) or "flat" one price whatever the item count
+  mergeConsentRecords: "keep", // AD-06: keep (today), show (read-only copy on the kept record) or refuse the merge
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"

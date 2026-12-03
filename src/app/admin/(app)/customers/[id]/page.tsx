@@ -73,6 +73,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const showMoney = staff.role === "owner";
   const { mergeLinks } = await import("@/lib/duplicate-customers");
   const merges = await mergeLinks(c.id).catch(() => ({ mergedIn: [] as number[], mergedInto: null as number | null }));
+  // Deep check AD-06 (b): a read-only copy of the merged records' consent and Terms records, when the Owner turned it on
+  const legalCopy = merges.mergedIn.length && (await (await import("@/lib/duplicate-customers")).mergeConsentChoice()) === "show" ? await (await import("@/lib/duplicate-customers")).mergedLegalRecords(merges.mergedIn).catch(() => []) : [];
 
   return (
     <div className="w-full">
@@ -91,6 +93,18 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                 <span key={m}>{i ? ", " : ""}<Link className="font-semibold text-navy underline" href={`/admin/customers/${m}`}>customer number {m}</Link></span>
               ))}{" "}
               (their consent and terms records stay on those pages as written).
+            </div>
+          )}
+          {legalCopy.length > 0 && (
+            <div className="mt-2" data-legal-copy>
+              <div className="font-semibold">Consent and Terms Records on the Merged Records (Read Only)</div>
+              <ul className="mt-1 list-disc pl-5">
+                {legalCopy.map((r) => (
+                  <li key={`${r.kind}-${r.id}`}>
+                    {r.kind}: {r.detail}{r.phone ? `, phone ${r.phone}` : ""}, {new Date(r.at).toLocaleString("en-US", { timeZone: "America/New_York" })} (customer number {r.customerId})
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>
