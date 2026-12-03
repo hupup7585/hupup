@@ -1428,7 +1428,7 @@ async function BooksOptionsCard() {
   // the town list shows the original list until the Owner changes it (B-08)
   if (!initial.booksCountyTownsAll) initial.booksCountyTownsAll = (await import("@/lib/books-settings")).formatCountyTowns((await import("@/lib/books")).COUNTY_TOWNS);
   return (
-    <Card title="Books Options" note="Each choice starts at today's. A choice that changes how tax is counted works only after you tick that the accountant said OK.">
+    <Card title="Books Options" note="Owner only. Every choice is listed; each starts at today's (marked Default), and the one in use is marked On Now. A choice that changes how tax is counted works only after you tick that the accountant said OK.">
       <BooksOptionsForm options={optionsForForm()} initial={initial} accountant={[...accountantOkKeys(st)]} />
       {/* Books deep check B-14: the Books files (receipts, certificates) as one zip, any time (Owner only) */}
       <a className="mt-3 inline-block text-sm font-bold text-navy underline" href="/api/admin/books/files-backup" data-books-files-backup>Download All Books Files (Zip)</a>

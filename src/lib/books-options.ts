@@ -12,7 +12,8 @@ export type BooksOption = {
   label: string;
   help: string;
   /** a choice list (the first is today's), or a text box (empty is today's) checked by `check` */
-  choices?: { value: string; label: string }[];
+  /** The first is the default (today's); `note`: one line on what it does (shown under it). */
+  choices?: { value: string; label: string; note?: string }[];
   text?: { rows: number; placeholder: string; check: (v: string) => string | null };
   accountant?: boolean;
   /** shown only when this other option is set to this value */
