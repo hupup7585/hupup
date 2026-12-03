@@ -715,6 +715,11 @@ const EXACT: Record<string, Spec> = {
   orderCoordinatorOn: { mode: "edit", label: "Orders: Project Name and Coordinator Across Many Orders", group: "Orders", type: "bool", }, // new plan A314
   orderDuplicateOn: { mode: "edit", label: "Duplicate Order", group: "Orders", type: "bool", }, // new plan A293
   orderTemplatesOn: { mode: "edit", label: "Order Templates", group: "Orders", type: "bool", }, // new plan A294
+  ordersColumnsPickOn: { mode: "edit", label: "Orders List: Choose Columns", group: "Orders", type: "bool", }, // new plan A346
+  ordersSavedViewsOn: { mode: "edit", label: "Orders List: Saved Views", group: "Orders", type: "bool", }, // new plan A347
+  ordersTermsFilterOn: { mode: "edit", label: "Orders List: Terms Filter", group: "Orders", type: "bool", }, // new plan A351
+  ordersDueColumnOn: { mode: "edit", label: "Orders List: Amount Due Column", group: "Orders", type: "bool", }, // new plan A765
+  ordersBulkOn: { mode: "edit", label: "Orders List: Bulk Actions", group: "Orders", type: "bool", }, // new plan A349
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318

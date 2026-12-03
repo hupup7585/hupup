@@ -67,6 +67,11 @@ export const SETTING_DEFAULTS = {
   orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
   orderDuplicateOn: false, // new plan A293 Duplicate Order: New Booking filled from an old order's chosen parts
   orderTemplatesOn: false, // new plan A294 order templates: a named set of items loaded on New Booking
+  ordersColumnsPickOn: false, // new plan A346 choose which columns the Orders list shows
+  ordersSavedViewsOn: false, // new plan A347 saved views of the Orders list per staff member
+  ordersTermsFilterOn: false, // new plan A351 filter the Orders list by Terms signed or not
+  ordersDueColumnOn: false, // new plan A765 Amount Due column on the Orders list
+  ordersBulkOn: false, // new plan A349 bulk team note or to-do on ticked orders, show only ticked
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer

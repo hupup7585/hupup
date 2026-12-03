@@ -146,6 +146,8 @@ export type OrderListRow = {
   paid_cents: number;
   payment_result: string | null;
   refunded_cents: number;
+  /** A765: a refund added back to the balance (owed again) */
+  refund_due_again_cents?: number | null;
   payment_result_at: string | null;
   unit_not_verified: boolean;
   card_last4: string | null;
@@ -210,7 +212,7 @@ export async function listOrders(filters: { q?: string; status?: string; /** Q70
   const limit = f.limit ?? 200;
   const list = await rows<OrderListRow>(sql`
     SELECT o.id, o.status, o.channel, o.event_date::text, o.pickup_date::text, o.subtotal_cents, o.total_cents, o.paid_cents,
-           o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes, o.offer_discount_cents, o.offer_note, o.tax_exempt, o.exempt_file_id,
+           o.payment_result, o.payment_result_at::text, o.card_last4, o.stripe_payment_id, o.sola_ref_num, o.refunded_cents, o.refund_due_again_cents, o.delivery_address, o.unit_not_verified, o.created_at::text, o.hold_expires_at::text, o.notes, o.offer_discount_cents, o.offer_note, o.tax_exempt, o.exempt_file_id,
            o.created_by_staff_id, o.created_by_role, o.created_by_name, o.delivery_time,
            (SELECT s.from_number FROM call_sessions s WHERE s.call_sid = o.call_sid LIMIT 1) AS caller_phone,
            c.name AS customer_name, c.phone AS customer_phone,

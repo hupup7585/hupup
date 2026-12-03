@@ -217,6 +217,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/order-copy.ts"
  ],
+ "ordersColumnsPickOn": [
+  "app/admin/(app)/orders/page.tsx",
+  "lib/orders-list-views.ts"
+ ],
+ "ordersSavedViewsOn": [
+  "app/admin/(app)/orders/list-actions.ts",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/orders-list-views.ts"
+ ],
+ "ordersTermsFilterOn": [
+  "app/admin/(app)/orders/page.tsx",
+  "lib/orders-list-views.ts"
+ ],
+ "ordersDueColumnOn": [
+  "lib/orders-list-views.ts"
+ ],
+ "ordersBulkOn": [
+  "app/admin/(app)/orders/list-actions.ts",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/orders-list-views.ts"
+ ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
@@ -225,6 +246,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderChecklistOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "app/admin/(app)/orders/list-actions.ts",
   "lib/order-extras.ts"
  ],
  "recordFilesOn": [
@@ -238,6 +260,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderThreadOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "app/admin/(app)/orders/list-actions.ts",
   "lib/order-extras.ts"
  ],
  "unitConflictsOn": [
