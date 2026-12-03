@@ -260,6 +260,18 @@ export const SETTING_DEFAULTS = {
   refundReasonRequired: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",
+  chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)
+  chargeCardOwnerOnly: false, // Y42: Charge Card Now follows Money and charges (today)
+  storeCreditOn: false, // Y43: no store credit (today: refunds only)
+  payMethodChangeOwnerOnly: false, // Y45: Owner and Secretary may change a recorded payment method
+  correctPaymentAskOwner: false, // Y46: only the Owner corrects a payment amount (today)
+  setupAdminOn: true, // Y47: Setup offered in Admin New booking (today)
+  setupWebsiteOn: true, // Y47: Setup offered on the pay page (today)
+  setupPhoneOn: true, // Y47: Setup offered on the phone (today)
+  officeSendsInvoices: false, // Y48: Books invoices only with Books access (today)
+  invoiceAfterChangeStyle: "today", // Y49: one invoice, Paid lines then Total due (today)
+  invoiceCreditNoteWords: "", // Y49: draft words for the credit note line (empty = today)
+  invoiceBadgeOn: true, // Y50: Paid or Unpaid badge on invoices (today)
   oldSolaSalesMode: "list",
   cardApprovedShowPaidWho: "everyone",
   declinedLineStyle: "today",

@@ -359,10 +359,15 @@ export type CardResult = ActionResult & { cardUrl?: string; cardCents?: number }
  * delivered or Needs attention order with a balance due can be charged too. Sola's notice then records the payment
  * (Card (Sola)) once, with the usual paid text; a partial payment leaves the rest due.
  */
-export async function chargeCardNowAction(orderId: number, amount: string, billing?: import("@/lib/billing-address").BillingInput | null): Promise<CardResult> {
+export async function chargeCardNowAction(orderId: number, amount: string, billing?: import("@/lib/billing-address").BillingInput | null, confirmAmount?: string | null): Promise<CardResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const session = await requireAdmin();
   if (!(await (await import("@/lib/staff-perms")).can(session, "action:charge"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can charge a card." };
+  // Payments decision Y42 alternatives (both Off to start = today): "Owner only" and "any amount" (Owner only, typed twice)
+  const alt = await import("@/lib/money-alternatives");
+  const altSettings = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  if (!alt.chargeCardNowRoleOk(altSettings, session.role)) return { ok: false, message: "Only the Owner can use Charge Card Now (Admin setting: Charge Card Now: Owner Only)." };
+  const anyAmount = alt.chargeAnyAmountAllowed(altSettings, session.role);
   // Shabbes and Yom Tov: the same rule as the card page in New booking
   {
     const { bookingLock } = await import("@/lib/jewish-calendar");
@@ -379,10 +384,11 @@ export async function chargeCardNowAction(orderId: number, amount: string, billi
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found" };
   const due = balanceDueCents(full.order); // decision 88: a refund added back to the balance is owed again
-  if (due <= 0) return { ok: false, message: "Nothing left to pay" };
+  if (due <= 0 && !anyAmount) return { ok: false, message: "Nothing left to pay" };
   const cents = parseMoneyToCents(String(amount ?? ""));
   if (cents === null || cents <= 0) return { ok: false, message: "Enter an amount more than $0.00." };
-  if (cents > due) return { ok: false, message: `The amount can't be more than the balance due ($${(due / 100).toFixed(2)}).` };
+  const amountOk = alt.chargeAmountCheck({ cents, due, anyAmount, confirm: confirmAmount, parse: parseMoneyToCents });
+  if (!amountOk.ok) return { ok: false, message: amountOk.message };
   const s = full.order.status;
   if (s === "HOLD") return { ok: false, message: "This order is still being booked (a phone or website cart). Wait until it is booked, then charge the card." };
   if (s === "HOLD_EXPIRED") return { ok: false, message: "The hold on this order has ended. Put it on hold again (or book it) before charging the card." };
@@ -416,7 +422,8 @@ export async function chargeCardNowAction(orderId: number, amount: string, billi
   const link = sola.paymentLink({ orderId, amountCents: cents, prefill: prefillFor(full, [full], `#${orderNumber(orderId)}`), billing: bill.fields });
   if (!link) return { ok: false, message: "Card page not available: SOLA_PAYMENTSITE_NAME is missing in Vercel." };
   const at = new Date().toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-  await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.staff_card_started", entityType: "order", entityId: String(orderId), after: { cents, due, partial: cents < due, at: `${at} ET`, role: session.role, billingChoice: bill.choice, billing: bill.fields } });
+  await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.staff_card_started", entityType: "order", entityId: String(orderId), after: { cents, due, partial: cents < due, at: `${at} ET`, role: session.role, billingChoice: bill.choice, billing: bill.fields, ...(amountOk.over ? { overDue: true } : {}) } });
+  if (amountOk.over) await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.staff_card_any_amount", entityType: "order", entityId: String(orderId), after: { cents, due, overCents: cents - Math.max(0, due), confirmed: true, role: session.role, at: `${at} ET` } });
   revalidatePath("/admin", "layout");
   return { ok: true, message: `Open the secure card page and enter the card ($${(cents / 100).toFixed(2)}). The order shows Paid as soon as Sola approves it.`, cardUrl: link, cardCents: cents };
 }

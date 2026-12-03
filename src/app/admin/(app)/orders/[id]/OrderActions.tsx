@@ -32,6 +32,10 @@ export default function OrderActions(props: {
   unitNotVerified?: boolean;
   /** Charge card now: Owner and Secretary only (never Delivery) */
   canChargeCard?: boolean;
+  /** Y42 "Owner only" (Off = today): Charge card now itself; missing = canChargeCard */
+  canChargeCardNow?: boolean;
+  /** Y42 "any amount" (Off = today): the Owner may charge over the balance due after typing the amount again */
+  chargeAnyAmount?: boolean;
   /** What was paid on the order when the page opened (the card page watcher shows the new payment) */
   paidCents?: number;
   /** The customer's saved home address (the billing box "... the home address") */
@@ -44,6 +48,8 @@ export default function OrderActions(props: {
   const [refundAsk, setRefundAsk] = useState<RefundOffer | null>(null);
   const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [card, setCard] = useState<CardResult | null>(null);
+  const [cardConfirm, setCardConfirm] = useState("");
+  const overDue = Boolean(props.chargeAnyAmount) && Math.round(Number(cardAmount.replace(/[$,\s]/g, "")) * 100) > props.due;
   const [billing, setBilling] = useState<BillingInput | null>(null);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<ActionResult | null>(null);
@@ -96,7 +102,7 @@ export default function OrderActions(props: {
         <button className="btn-dark mb-4 w-full" disabled={pending} onClick={() => (!props.hasPhone ? setMsg({ ok: false, message: "This customer has no mobile number. Add it on the customer, then send the link." }) : props.due <= 0 ? setMsg({ ok: false, message: "Nothing is left to pay on this order." }) : run(() => sendPayLinkAction(props.orderId)))}>
           Send Payment Link by Text
         </button>
-        {props.canChargeCard && (
+        {(props.canChargeCardNow ?? props.canChargeCard) && (
           <div className="mb-4 rounded-lg border border-black/10 p-3" data-charge-card>
             <div className="mb-2">
               <BillingAddressBoxes deliveryAddress={props.deliveryAddress || null} homeAddress={props.homeAddress ?? null} value={billing} onChange={setBilling} />
@@ -109,7 +115,7 @@ export default function OrderActions(props: {
                 onClick={() =>
                   start(async () => {
                     setCard(null);
-                    const r = await chargeCardNowAction(props.orderId, cardAmount, billing);
+                    const r = overDue ? await chargeCardNowAction(props.orderId, cardAmount, billing, cardConfirm) : await chargeCardNowAction(props.orderId, cardAmount, billing);
                     setMsg({ ok: r.ok, message: r.message });
                     if (r.ok && r.cardUrl) setCard(r);
                   })
@@ -118,6 +124,12 @@ export default function OrderActions(props: {
                 Charge Card Now
               </button>
             </div>
+            {overDue && (
+              <label className="mt-2 block" data-charge-any-amount>
+                <span className="text-xs font-semibold text-coral-dark">More than the balance due (Owner only): type the amount again to confirm.</span>
+                <input className="input mt-1" value={cardConfirm} onChange={(e) => setCardConfirm(e.target.value)} inputMode="decimal" aria-label="Type the Amount Again to Confirm" />
+              </label>
+            )}
             <p className="mt-2 text-xs text-slate-500">Opens Sola&apos;s secure card page for this order. Type the customer&apos;s card there. The order shows Paid as soon as Sola approves it.</p>
             {card?.cardUrl && (
               <a href={card.cardUrl} target="_blank" rel="noopener noreferrer" className="btn mt-3 block w-full py-3 text-center" data-order-card-page>

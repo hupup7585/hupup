@@ -803,6 +803,42 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "liveRefundsWho": [
   "lib/refunds.ts"
  ],
+ "chargeCardAnyAmountOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "chargeCardOwnerOnly": [
+  "lib/money-alternatives.ts"
+ ],
+ "storeCreditOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "payMethodChangeOwnerOnly": [
+  "lib/money-alternatives.ts"
+ ],
+ "correctPaymentAskOwner": [
+  "lib/money-alternatives.ts"
+ ],
+ "setupAdminOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "setupWebsiteOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "setupPhoneOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "officeSendsInvoices": [
+  "lib/money-alternatives.ts"
+ ],
+ "invoiceAfterChangeStyle": [
+  "lib/money-alternatives.ts"
+ ],
+ "invoiceCreditNoteWords": [
+  "lib/money-alternatives.ts"
+ ],
+ "invoiceBadgeOn": [
+  "lib/money-alternatives.ts"
+ ],
  "oldSolaSalesMode": [
   "lib/sola-sweep.ts"
  ],

@@ -220,6 +220,23 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <div className={`text-sm ${payState(o).declined ? "font-bold text-coral-dark" : "text-muted"}`} data-pay-state>{o.paidCents > 0 ? `Paid ${formatMoney(o.paidCents)}` : payState(o, (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role)).state}{o.paymentMethod ? ` (${paymentSourceLabel(o.paymentMethod)})` : ""}{o.solaRefNum ? ` · Sola ref ${o.solaRefNum}` : ""}</div>
               {/* Correct (Q57, Abraham, Dec 1, 2026): Owner only; fixes the recorded amount, never charges or refunds */}
               {(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment")) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} />}
+              {await (async () => {
+                // Payments decisions Y43, Y45, Y46 (each Off to start, except Y45's own button for the Owner and Secretary)
+                const alt = await import("@/lib/money-alternatives");
+                const P = await import("./MoneyAltPanels");
+                const s = (await getSettings()) as unknown as Record<string, unknown>;
+                const canCorrect = await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment");
+                const pm = await import("@/lib/payment-methods");
+                const methods = pm.recordOptions(pm.parseMethods(s.paymentMethodList as never)).filter((m) => (alt.CHANGE_METHODS as readonly string[]).includes(m.value));
+                return (
+                  <>
+                    {!canCorrect && alt.secretaryMayAskCorrection(s, staff.role) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} ask />}
+                    {staff.role === "owner" && <P.CorrectionRequests orderId={o.id} requests={await alt.pendingCorrections(o.id)} />}
+                    {o.paidCents > 0 && alt.payMethodChangeAllowed(s, staff.role) && <P.ChangePaymentMethodPanel orderId={o.id} current={o.paymentMethod ?? null} methods={methods} />}
+                    {o.paidCents > 0 && alt.storeCreditAllowed(s, staff.role) && o.customerId && <P.StoreCreditPanel orderId={o.id} givenCents={(await alt.orderStoreCredits(o.id)).reduce((n, c) => n + c.cents, 0)} customerCreditCents={await alt.customerStoreCreditCents(o.customerId)} />}
+                  </>
+                );
+              })()}
               {o.paymentResult && (
                 <div data-payment-result className={`text-sm ${o.paymentResult === "declined" ? "font-bold text-coral-dark" : "text-[#13895C] font-semibold"}`}>
                   {paymentResultLabel(o)}
@@ -603,6 +620,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           notes={o.notes ?? ""}
           holdExpiresAt={o.holdExpiresAt?.toISOString() ?? null}
           canChargeCard={await (await import("@/lib/staff-perms")).can(staff, "action:charge")}
+          canChargeCardNow={(await (await import("@/lib/staff-perms")).can(staff, "action:charge")) && (await import("@/lib/money-alternatives")).chargeCardNowRoleOk((await getSettings()) as unknown as Record<string, unknown>, staff.role)}
+          chargeAnyAmount={(await import("@/lib/money-alternatives")).chargeAnyAmountAllowed((await getSettings()) as unknown as Record<string, unknown>, staff.role)}
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
           canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}
