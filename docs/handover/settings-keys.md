@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1459 keys.
+1457 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1026,8 +1026,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | shabbesSaveMinutes | Shabbes Save Minutes | Hours and calendar | its own page |
 | shabbosTimesByCategory | Closed Day Kept From the Day Before: Times by Category | Offers | All Settings |
 | sharedNumbers | Business numbers: shared numbers | Phone | its own page |
-| shiftReminderHour | Staff reminder text: hour it goes (0 to 23, New York time) | Texts and emails | All Settings |
-| shiftRemindersOn | Staff: reminder text the evening before a work day (costs texts) | Texts and emails | All Settings |
 | shortNoticeHours | Owner alerts: hours before an order's day that make it a short-notice order | Texts and emails | All Settings |
 | signatureAtDelivery | Deliveries: customer signature on the driver's phone (off, optional, required before Delivered) | Delivery | All Settings |
 | signatureWordsApproved | Deliveries: signature words approved (only then is the signature box shown) | Customer words | All Settings |

@@ -9,7 +9,7 @@ describe("launch checklist", () => {
     for (const a of ["Phone prompts (IVR)", "Sales tax", "Paid services", "Launch date"]) expect(t).toContain(a);
     expect(t).toContain("- [ ] upsellWordsApproved");
     expect(t).toContain("- [ ] calendarSyncOn");
-    expect(t).toMatch(/- \[ \] shiftRemindersOn \(money or costs\)/);
+    expect(t).toMatch(/- \[ \] bulkOrderTextsOn \(money or costs\)/);
   });
   it("the file in the repo is current", async () => {
     expect(readFileSync("docs/handover/launch-checklist.md", "utf8")).toBe(await launchChecklist());

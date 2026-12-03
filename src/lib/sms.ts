@@ -157,7 +157,7 @@ export async function paymentTextHold(mode: unknown, now = new Date()): Promise<
 }
 
 /** Staff and Owner alert texts wait out Shabbes and Yom Tov (Abraham, Nov 27, 2026); sign-in codes never wait. */
-export const STAFF_ALERTS_HELD = new Set(["owner_alert", "owner_forward", "compliance_alert", "info_email_alert", "shift_reminder"]);
+export const STAFF_ALERTS_HELD = new Set(["owner_alert", "owner_forward", "compliance_alert", "info_email_alert"]);
 
 /** Every promotional text begins with "Hup Up Attractions: Reply STOP to opt out." and then the offer. */
 export function marketingBody(body: string, v2 = smsTermsV2Active()): string {
@@ -378,7 +378,6 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   owner_forward: { afterStop: false }, // copy of an incoming text to the owner
   owner_alert: { afterStop: false }, // "new paid order" to the owner
   info_email_alert: { afterStop: false }, // every info@ email, texted to the owner (Abraham, Nov 17, 2026)
-  shift_reminder: { afterStop: false }, // A47 (Dec 3, 2026): the evening reminder to a driver or helper (staff only; shiftRemindersOn, Off)
   compliance_alert: { afterStop: false }, // compliance report to the owner
   consent_confirmation: { afterStop: false }, // confirmation right after a customer opts in
   signup_code: { afterStop: false }, // Nov 30, 2026: the 6-digit code a website text sign-up must type back (src/lib/signup-code.ts); never after STOP
@@ -1005,7 +1004,7 @@ export const NO_TEXT_CONSENT = "No text consent; call or email.";
 /** SMS v3: the exact note on every texting screen until Twilio approves texting. */
 export const TEXTING_NOT_ACTIVE = "Not active yet: waiting for Twilio A2P approval";
 /** Texts to our own staff (not customers): allowed before A2P approval. */
-const STAFF_EVENTS = new Set(["owner_alert", "owner_forward", "compliance_alert", "login_code", "switch_code", "info_email_alert", "shift_reminder"]);
+const STAFF_EVENTS = new Set(["owner_alert", "owner_forward", "compliance_alert", "login_code", "switch_code", "info_email_alert"]);
 const REQUESTED_EVENTS = new Set(["catalog_request", "catalog_reply", "menu_key_request", "seasonal_join_confirm"]); // + a text the caller asked for with a key set in Admin (Nov 26, 2026)
 
 const BLOCK_REASON: Record<Blocked, string> = {

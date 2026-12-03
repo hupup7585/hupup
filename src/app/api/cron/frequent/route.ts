@@ -113,8 +113,6 @@ export async function GET(req: Request) {
   await runJob("Wind alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWindAlerts());
   // plan O60: budget emails at 50/75/90% (switch budgetAlertsOn, off = today)
   await runJob("Budget alerts (every 3 hours)", async () => (await import("@/lib/budget-alerts")).runBudgetAlerts());
-  // A47: the evening reminder text to drivers and helpers for tomorrow (switch shiftRemindersOn, off = nothing)
-  await runJob("Staff shift reminders (every 3 hours)", async () => (await import("@/lib/shift-reminders")).runShiftReminders());
   // A530, A533, A538: survey, add-on suggestion and referral invitation after a sale (each Off; words draft until approved)
   await runJob("After-sale messages (every 3 hours)", async () => (await import("@/lib/after-sale")).runAfterSale());
   // CR-B133, A786-A788: deliveries and pickups to Google Calendar (switch calendarSyncOn, off = nothing)

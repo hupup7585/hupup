@@ -322,8 +322,6 @@ const EXACT: Record<string, Spec> = {
   scheduledTextsOn: { mode: "edit", label: "Messages: the Owner can choose when a typed text goes out (Send At)", group: "Texts and emails", type: "bool" },
   inboxHideOn: { mode: "edit", label: "Inbox: the Owner can hide one email from other staff", group: "Texts and emails", type: "bool" },
   campaignLinksOn: { mode: "edit", label: "Campaigns: link builder with UTM tags, QR codes and short links", group: "Texts and emails", type: "bool" },
-  shiftRemindersOn: { mode: "edit", label: "Staff: reminder text the evening before a work day (costs texts)", group: "Texts and emails", type: "bool" },
-  shiftReminderHour: { mode: "edit", label: "Staff reminder text: hour it goes (0 to 23, New York time)", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 23, "an hour") },
   surveyOn: { mode: "edit", label: "Survey after the event: on", group: "Texts and emails", type: "bool" }, // A533
   surveyWordsDraft: { mode: "edit", label: "Survey after the event: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A533
   surveyWordsApproved: { mode: "edit", label: "Survey after the event: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A533

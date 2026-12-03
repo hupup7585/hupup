@@ -17,7 +17,7 @@ import { db, schema } from "@/lib/db";
 import { addDays, todayISO } from "@/lib/dates";
 import { orderNumber } from "@/lib/order-number";
 import { getSettings } from "@/lib/settings";
-import { minutesOf } from "@/lib/shift-reminders";
+import { minutesOf } from "@/lib/clock-time";
 
 export const EXCLUDED_KEY = "calendar_excluded_orders";
 export const STATE_KEY = "calendar_sync_state";

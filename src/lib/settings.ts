@@ -958,8 +958,6 @@ export const SETTING_DEFAULTS = {
   scheduledTextsOn: false,
   inboxHideOn: false,
   campaignLinksOn: false,
-  shiftRemindersOn: false,
-  shiftReminderHour: "18",
   surveyOn: false, // A533
   surveyWordsDraft: "", // A533: draft until approved
   surveyWordsApproved: false, // A533
