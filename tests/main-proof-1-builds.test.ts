@@ -11,7 +11,7 @@ vi.mock("@/lib/db", async () => {
 });
 vi.mock("@/lib/delivery-areas", async (orig) => ({ ...(await orig<typeof import("@/lib/delivery-areas")>()), deliveryQuote: async () => ({ ok: true, zone: "Monroe", feeCents: 0, kind: "area" }) }));
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { reserveItem } from "@/lib/services/orders";
@@ -235,5 +235,30 @@ describe("CR-B31: each order line keeps its tax category, rate, taxable amount a
     await saveSetting("taxCategoriesOn" as never, false as never);
     await db.update(schema.products).set({ details: {} }).where(eq(schema.products.id, slide));
     await saveSetting("lineTaxSnapshotOn" as never, false as never);
+  });
+});
+
+describe("WF-224: one written list of exclusions and deferred features; every outside account listed", () => {
+  it("docs/exclusions-and-deferred.md is written from the register and is up to date", async () => {
+    const fr = await import("@/lib/feature-register");
+    expect(readFileSync(fr.EXCLUSIONS_DOC, "utf8"), "run npx tsx scripts/feature-register.ts").toBe(fr.exclusionsMarkdown());
+    const rows = fr.registerRows();
+    const doc = readFileSync(fr.EXCLUSIONS_DOC, "utf8");
+    for (const r of rows.filter((x) => (fr.EXCLUDED_STATUSES as readonly string[]).includes(x.status))) expect(doc).toContain(`| ${r.id} | ${r.section} |`);
+    for (const m of fr.MAIN_PLAN_EXCLUSIONS) expect(doc).toContain(`| ${m.id} | ${m.kind} |`);
+    expect(doc).toContain("docs/handover/services-and-costs.md");
+    expect(readFileSync("docs/handover/services-and-costs.md", "utf8")).toMatch(/\| Vercel \|[\s\S]*\| Neon \|/);
+  });
+});
+
+describe("WF-216: milestones 0 to 8 with owner acceptance", () => {
+  it("all nine, in order, each with its files (which exist) and an acceptance column nobody has filled for Abraham", () => {
+    const doc = readFileSync("docs/milestones.md", "utf8");
+    const rows = doc.split("\n").filter((l) => /^\| M\d \|/.test(l));
+    expect(rows.map((r) => r.slice(2, 4))).toEqual(["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"]);
+    for (const r of rows) {
+      for (const f of r.matchAll(/`([^`]+\.md)`/g)) expect(existsSync(f[1]), f[1]).toBe(true);
+      expect(r.trim().endsWith("| Not yet |"), r).toBe(true);
+    }
   });
 });
