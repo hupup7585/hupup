@@ -26,6 +26,14 @@ const int = (v: unknown, max: number) => {
 export function careRules(st: Record<string, unknown>): CareRules {
   return { on: st.careRemindersOn === true, everyRentals: int(st.careInspectEveryRentals, 1000), everyDays: int(st.careInspectEveryDays, 3650), block: st.careRemindersOn === true && st.careBlockOverdue === true };
 }
+/** The settings (with the time-only rules) for the booking block, read before any transaction. */
+export async function loadCareSettings(): Promise<Record<string, unknown> | undefined> {
+  try {
+    return (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
 export async function loadCareRules(): Promise<CareRules> {
   try {
     return careRules((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
@@ -81,11 +89,25 @@ export async function careStates(units: { id: number; createdAt: Date }[], rules
 }
 
 /** Units whose inspection is overdue, for the booking block (empty unless the reminders and the block are both on). */
-export async function overdueUnitIds(rules: CareRules): Promise<Set<number>> {
-  if (!rules.block) return new Set();
-  const units = await db.select({ id: schema.equipmentUnits.id, createdAt: schema.equipmentUnits.createdAt }).from(schema.equipmentUnits);
-  const st = await careStates(units, rules);
-  return new Set([...st.values()].filter((s) => s.due).map((s) => s.unitId));
+export async function overdueUnitIds(rules: CareRules, st?: Record<string, unknown>): Promise<Set<number>> {
+  const units = await db.select({ id: schema.equipmentUnits.id, createdAt: schema.equipmentUnits.createdAt, productId: schema.equipmentUnits.productId }).from(schema.equipmentUnits);
+  // deep check addendum: the Owner's option rules can turn the block on or off for an item or a category
+  const hasRules = Boolean(st && typeof st.optionRules === "string" && st.optionRules.trim() && st.optionRules.trim() !== "[]");
+  if (!hasRules || !st) {
+    if (!rules.block) return new Set();
+    const s = await careStates(units, rules);
+    return new Set([...s.values()].filter((x) => x.due).map((x) => x.unitId));
+  }
+  const so = await import("@/lib/setting-options");
+  const out = new Set<number>();
+  const byProduct = new Map<number, typeof units>();
+  for (const u of units) byProduct.set(u.productId, [...(byProduct.get(u.productId) ?? []), u]);
+  for (const [productId, list] of byProduct) {
+    const r = careRules(so.applyOptionRules(st, { channel: "admin", productIds: [productId], categoryIds: await so.categoriesOf([productId]) }));
+    if (!r.block) continue;
+    for (const x of (await careStates(list, r)).values()) if (x.due) out.add(x.unitId);
+  }
+  return out;
 }
 
 /**

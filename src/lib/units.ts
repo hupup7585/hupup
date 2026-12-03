@@ -182,7 +182,8 @@ export async function assignUnits(orderId: number, opts: { quiet?: boolean } = {
   // order is locked while its units are counted and booked, so the second sees the first one's units.
   // A-17: units whose inspection is overdue are skipped when the Owner turned the block on (read before the transaction)
   const care = await import("@/lib/unit-care");
-  const skip = await care.overdueUnitIds(await care.loadCareRules()).catch(() => new Set<number>());
+  const careSt = await care.loadCareSettings();
+  const skip = await care.overdueUnitIds(careSt ? care.careRules(careSt) : await care.loadCareRules(), careSt).catch(() => new Set<number>());
   // New plan WF-5-12: returned units waiting for "Inspected" are skipped too, while the switch is on (default Off)
   for (const id of (await care.awaitingInspection().catch(() => new Map<number, Date>())).keys()) skip.add(id);
   const r = await db.transaction(async (tx) => {

@@ -707,13 +707,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phoneSmsConsentNoKey": [
-  "lib/ivr/no-key.ts"
+  "lib/ivr/no-key.ts",
+  "lib/setting-choices.ts"
  ],
  "phoneCardOptionNoKey": [
-  "lib/ivr/no-key.ts"
+  "lib/ivr/no-key.ts",
+  "lib/setting-choices.ts"
  ],
  "phonePayChoiceNoKey": [
-  "lib/ivr/no-key.ts"
+  "lib/ivr/no-key.ts",
+  "lib/setting-choices.ts"
  ],
  "phoneWaitOutLines": [
   "lib/ivr/flow.ts"
@@ -723,7 +726,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "closingLinkZman": [
   "lib/closing-line.ts",
-  "lib/payments-closed.ts"
+  "lib/payments-closed.ts",
+  "lib/setting-choices.ts"
  ],
  "payYomTovIntoShabbosNotice": [
   "lib/payments-closed.ts"
@@ -811,7 +815,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/dashboard-cards.ts"
  ],
  "packingListOn": [
-  "app/admin/deliveries/page.tsx"
+  "app/admin/deliveries/page.tsx",
+  "lib/packing-list.ts"
  ],
  "stockViewOn": [
   "app/admin/(app)/units/page.tsx",
@@ -898,7 +903,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "posAvailableSize": [
   "app/admin/(app)/pos/PosForm.tsx",
-  "app/admin/(app)/pos/page.tsx"
+  "app/admin/(app)/pos/page.tsx",
+  "lib/setting-choices.ts"
  ],
  "deliveryPhotoRequired": [
   "app/admin/deliveries/actions.ts"
@@ -925,13 +931,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/actions.ts"
  ],
  "deliveryBalanceDueOk": [
-  "app/admin/deliveries/actions.ts"
+  "app/admin/deliveries/actions.ts",
+  "lib/setting-choices.ts"
  ],
  "deliveryMarkDaysAhead": [
   "app/admin/deliveries/actions.ts"
  ],
  "deliveryPhotoStops": [
-  "app/admin/deliveries/actions.ts"
+  "app/admin/deliveries/actions.ts",
+  "lib/setting-choices.ts"
  ],
  "setupTempPrice": [
   "lib/setup-addon.ts"
@@ -940,12 +948,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/setup-addon.ts"
  ],
  "setupPriceMode": [
+  "lib/setting-choices.ts",
   "lib/setup-addon.ts"
  ],
  "mergeConsentRecords": [
-  "lib/duplicate-customers.ts"
+  "lib/duplicate-customers.ts",
+  "lib/setting-choices.ts"
  ],
  "staffPageVersion": [
+  "lib/setting-choices.ts",
   "lib/staff-page-choice.ts"
  ],
  "staffPageSimpleFor": [
@@ -981,7 +992,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/weather-day.ts"
  ],
  "signatureAtDelivery": [
-  "lib/delivery-signature.ts"
+  "lib/delivery-signature.ts",
+  "lib/setting-choices.ts"
  ],
  "signatureWordsDraft": [
   "lib/delivery-signature.ts"
@@ -1008,7 +1020,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/review-requests.ts"
  ],
  "reviewChannel": [
-  "lib/review-requests.ts"
+  "lib/review-requests.ts",
+  "lib/setting-choices.ts"
  ],
  "customerAccountOn": [
   "lib/customer-account.ts"
@@ -1045,10 +1058,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/actions.ts",
   "lib/order-discounts.ts"
  ],
- "closeAreasField": [
-  "app/admin/(app)/holidays/page.tsx"
+ "optionRules": [
+  "app/admin/(app)/config/options/actions.ts",
+  "app/admin/(app)/config/options/page.tsx",
+  "lib/setting-change-roles.ts",
+  "lib/setting-options.ts",
+  "lib/unit-care.ts"
  ],
- "websiteHoldFrom": [],
+ "settingChangeRoles": [
+  "app/admin/(app)/config/options/actions.ts",
+  "app/admin/(app)/config/options/page.tsx",
+  "lib/setting-change-roles.ts",
+  "lib/setting-options.ts"
+ ],
+ "closeAreasField": [
+  "app/admin/(app)/holidays/page.tsx",
+  "lib/setting-choices.ts"
+ ],
+ "websiteHoldFrom": [
+  "lib/setting-choices.ts"
+ ],
  "websiteHoldMinutes": [],
  "deliveryPhotoDrivers": [
   "app/admin/deliveries/actions.ts"
@@ -1114,7 +1143,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/phone-booking-window.ts"
  ],
  "orderPrefixShow": [
-  "lib/order-number.ts"
+  "lib/order-number.ts",
+  "lib/setting-choices.ts"
  ],
  "orderStopGapDays": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
@@ -1260,6 +1290,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/feature-switches.ts",
+  "lib/setting-options.ts",
   "lib/sola-phonepay.ts",
   "lib/stripe-pay-voice.ts",
   "lib/switch-guard.ts"
@@ -1348,11 +1379,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/offers.ts"
  ],
  "closedDayOfferOn": [
-  "lib/holiday-rentals.ts"
+  "lib/holiday-rentals.ts",
+  "lib/setting-choices.ts"
  ],
  "editDeliveredOrders": [
   "app/admin/(app)/pos/edit-actions.ts",
-  "lib/edit-order.ts"
+  "lib/edit-order.ts",
+  "lib/setting-choices.ts"
  ],
  "closedDayHolidayTimes": [
   "lib/holiday-rentals.ts"
@@ -1644,6 +1677,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
   "lib/phone-pay.ts",
+  "lib/setting-choices.ts",
+  "lib/setting-options-check.ts",
+  "lib/setting-options.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "deliveryAreas": [
@@ -1669,6 +1705,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/config-versions.ts",
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
+  "lib/setting-options.ts",
   "lib/switch-guard.ts"
  ],
  "smsTestOnly": [
@@ -2476,6 +2513,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/recording-actions.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
+  "lib/setting-options.ts",
   "lib/switch-guard.ts",
   "lib/system-status.ts"
  ],
@@ -2485,6 +2523,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/feature-switches.ts",
+  "lib/setting-change-roles.ts",
+  "lib/setting-options.ts",
   "lib/switch-guard.ts"
  ],
  "liveRefundsOn": [
@@ -2493,6 +2533,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/feature-switches.ts",
   "lib/refunds.ts",
+  "lib/setting-options.ts",
   "lib/switch-guard.ts"
  ],
  "invoiceEmailOn": [
@@ -2506,7 +2547,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "staffPromoMode": [
   "app/admin/(app)/orders/[id]/page.tsx",
-  "lib/feature-switches.ts"
+  "lib/feature-switches.ts",
+  "lib/setting-choices.ts"
  ],
  "seasonalJoinConfirmOn": [
   "lib/feature-switches.ts",
@@ -2682,7 +2724,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "offersStacking": [
   "app/admin/(app)/owner-settings/discount-combine/page.tsx",
-  "lib/offers.ts"
+  "lib/offers.ts",
+  "lib/setting-choices.ts"
  ],
  "siteCatalogCardOn": [
   "app/page.tsx",

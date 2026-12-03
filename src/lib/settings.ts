@@ -373,6 +373,8 @@ export const SETTING_DEFAULTS = {
   staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
   officeDiscountsOn: false, // order discounts (Dec 2, 2026): Off = only the Owner adds or removes a discount
   officeDiscountMax: "", // order discounts: the biggest discount the Secretary may give, in dollars; empty = no limit
+  optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today
+  settingChangeRoles: "{}", // deep check addendum (6): who may change a setting besides the Owner; none = the Owner only
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
@@ -935,6 +937,17 @@ export async function getSettings(): Promise<Settings> {
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
   rememberLocation(out); // Books item 55: one zmanim location everywhere
+  // Deep check addendum (Dec 2, 2026): the Owner's option rules that depend only on the time (a date range, weekdays,
+  // Shabbos and Yom Tov). Rules for a channel, category, item, customer or order apply where that is known
+  // (settingsFor). Nothing saved (the default) = nothing changes.
+  if (typeof out.optionRules === "string" && out.optionRules.trim() && out.optionRules.trim() !== "[]") {
+    try {
+      const { applyOptionRules } = await import("@/lib/setting-options");
+      return applyOptionRules(out as unknown as Record<string, unknown>, {}, new Date(), true) as unknown as Settings;
+    } catch (e) {
+      console.error("option rules not applied", e);
+    }
+  }
   return out;
 }
 

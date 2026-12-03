@@ -58,7 +58,7 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
     if (no) return { ok: false, message: no };
     // Deep check A-11 (Dec 3, 2026): with the Owner's switch on, confirming while money is still owed needs a reason,
     // kept in Status History (Off by default, as today)
-    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const st = (await (await import("@/lib/setting-options")).settingsForOrder(orderId, "admin")) as unknown as Record<string, unknown>;
     const due = (await import("@/lib/balance-due")).balanceDueCents(full.order);
     if ((st.confirmUnpaidNeedsReason === true || st.confirmUnpaidNeedsReason === "true") && due > 0 && !why) return { ok: false, message: "Why is it confirmed without payment? Write the reason first." };
   }

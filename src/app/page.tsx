@@ -14,7 +14,7 @@ import StayInformed from "@/components/site/StayInformed";
 import { smsSignupNotActive, smsTermsV2Active, webConsentCopy } from "@/lib/sms-terms-v2";
 import { smsNumberDisplay } from "@/lib/sms-number";
 import { signUpsDisabledReason } from "@/app/text-alerts/actions";
-import { getSettings } from "@/lib/settings";
+import { websiteSettings as getSettings } from "@/lib/setting-options"; // deep check addendum: Website channel rules
 import CatalogRequest from "@/components/site/CatalogRequest";
 
 /** Rental icon tiles all light blue (preview first; live after Abraham OKs the screenshot). */

@@ -29,9 +29,10 @@ const fromForm = (f: FormData): ServiceInput => ({
  * customServicePricesTick on, it needs the Change Prices tick (Staff > Roles); off (default) = as today, any office staff.
  * Picking a service from the Services list at its set price is never blocked.
  */
-async function amountRefusal(s: { userId: number | null; role: "owner" | "secretary" | "delivery" }): Promise<string | null> {
+async function amountRefusal(s: { userId: number | null; role: "owner" | "secretary" | "delivery" }, orderId?: number): Promise<string | null> {
   if (s.role === "owner") return null;
-  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const so = await import("@/lib/setting-options");
+  const st = (Number.isInteger(orderId) && Number(orderId) > 0 ? await so.settingsForOrder(Number(orderId), "admin") : await so.settingsFor({ channel: "admin" })) as unknown as Record<string, unknown>;
   if (!(st.customServicePricesTick === true || st.customServicePricesTick === "true")) return null;
   return (await import("@/lib/staff-perms")).actionRefusal(s, "action:prices");
 }
@@ -51,7 +52,7 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<ServiceRes
 export async function addServiceAction(orderId: number, form: FormData): Promise<ServiceResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
-  const noPrices = await amountRefusal(s);
+  const noPrices = await amountRefusal(s, orderId);
   if (noPrices) return { ok: false, message: noPrices };
   return run(() => addService(orderId, fromForm(form), s.userId ?? null), "Service added. The total and sales tax are updated.");
 }
@@ -59,7 +60,7 @@ export async function addServiceAction(orderId: number, form: FormData): Promise
 export async function updateServiceAction(orderId: number, serviceId: number, form: FormData): Promise<ServiceResult> {
   if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
-  const noPrices = await amountRefusal(s);
+  const noPrices = await amountRefusal(s, orderId);
   if (noPrices) return { ok: false, message: noPrices };
   return run(() => updateService(orderId, serviceId, fromForm(form), s.userId ?? null), "Service saved. The total and sales tax are updated.");
 }
@@ -67,7 +68,7 @@ export async function updateServiceAction(orderId: number, serviceId: number, fo
 export async function removeServiceAction(orderId: number, serviceId: number): Promise<ServiceResult> {
   if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
-  const noPrices = await amountRefusal(s);
+  const noPrices = await amountRefusal(s, orderId);
   if (noPrices) return { ok: false, message: noPrices };
   const r = await run(() => removeService(orderId, serviceId, s.userId ?? null), "Service removed. The total and sales tax are updated.");
   if (!r.ok) return r;
@@ -104,7 +105,7 @@ export async function addCatalogServiceAction(orderId: number, catalogId: number
   // first item at the price, each additional item of this order at that price
   // and outside Kiryas Joel the first item's "Outside KJ extra" (Abraham, Dec 1, 2026, 3:53 PM ET), by the delivery check
   const { orderAddress, orderItemCount, setupInKj, setupPriceFor, withSetupOptions } = await import("@/lib/setup-addon");
-  const st = (await (await import("@/lib/settings")).getSettings()) as never; // AD-01: temporary or flat Setup price
+  const st = (await (await import("@/lib/setting-options")).settingsForOrder(orderId, "admin")) as never; // AD-01: temporary or flat Setup price (and the Owner's option rules for this order)
   const cents = setupPriceFor(withSetupOptions({ name: c.name, priceCents: c.priceCents, additionalCents: c.additionalPriceCents && c.additionalPriceCents > 0 ? c.additionalPriceCents : null, outsideKjExtraCents: c.outsideKjExtraCents && c.outsideKjExtraCents > 0 ? c.outsideKjExtraCents : null }, st), await orderItemCount(orderId), c.outsideKjExtraCents ? await setupInKj(await orderAddress(orderId)) : true);
   return run(() => addService(orderId, { name: c.name, amount: (cents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
 }

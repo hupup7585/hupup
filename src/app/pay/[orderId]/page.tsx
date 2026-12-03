@@ -12,7 +12,8 @@ import { termsActive, verifyPayToken } from "@/lib/rental-terms";
 import PayForm from "./PayForm";
 import SetupChoice from "./SetupChoice";
 import AddTimeButton from "./AddTimeButton";
-import { getSettings, linkHoldMinutes } from "@/lib/settings";
+import { linkHoldMinutes } from "@/lib/settings";
+import { websiteSettings as getSettings } from "@/lib/setting-options"; // deep check addendum: Website channel rules
 import { webConsentCopy } from "@/lib/sms-terms-v2";
 import { smsNumberDisplay } from "@/lib/sms-number";
 import DualDate from "@/components/DualDate";

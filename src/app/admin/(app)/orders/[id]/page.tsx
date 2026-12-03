@@ -334,7 +334,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               const items = full.items.reduce((n, i) => n + i.qty, 0);
               const list = await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true });
               const inKj = list.some((c) => c.outsideKjExtraCents) ? await m.setupInKj(full.order.deliveryAddress ?? full.customer?.address ?? null) : true;
-              const st = await getSettings(); // AD-01: a temporary or flat Setup price, when the Owner turned one on
+              const st = await (await import("@/lib/setting-options")).settingsForOrder(o.id, "admin"); // AD-01 (and the Owner's option rules for this order)
               return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor(m.withSetupOptions({ name: c.name, priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, st as never), items, inKj), taxable: c.taxable }));
             })()}
             fees={(await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees).filter((f) => f.on && f.when === "manual").map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed }))}
@@ -624,8 +624,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 }
 
 /** Deep check A-11 (Dec 3, 2026): with the Owner's switch on, a Confirmed order with money still owed says so. */
-async function unpaidConfirmedBadge(o: { status: string; totalCents: number | null; subtotalCents: number; paidCents: number; refundDueAgainCents?: number | null }) {
-  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+async function unpaidConfirmedBadge(o: { id: number; status: string; totalCents: number | null; subtotalCents: number; paidCents: number; refundDueAgainCents?: number | null }) {
+  const st = (await (await import("@/lib/setting-options")).settingsForOrder(o.id, "admin")) as unknown as Record<string, unknown>;
   if (!(st.confirmUnpaidNeedsReason === true || st.confirmUnpaidNeedsReason === "true") || o.status !== "CONFIRMED") return null;
   if ((await import("@/lib/balance-due")).balanceDueCents(o) <= 0) return null;
   return <span className="ml-2 inline-block rounded-full bg-yellow-100 px-3 py-1 text-xs font-bold text-yellow-900" data-unpaid-confirmed>Confirmed Without Full Payment</span>;

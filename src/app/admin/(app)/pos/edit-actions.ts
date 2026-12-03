@@ -85,7 +85,7 @@ export async function editOrderAction(
   const session = await requireAdmin();
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return { ok: false, message: "Order not found." };
-  const editSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const editSt = (await (await import("@/lib/setting-options")).settingsForOrder(orderId, "admin")) as unknown as Record<string, unknown>;
   const rights = await editRights(session, editSt);
   if (!canEditOrder(session.role, o.status, editSt, rights)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? addOnly(o.status) ? editSt.editDeliveredOrders === "no" ? "Editing Delivered and Picked-up orders is turned off (All Settings, Bookings)." : "Only the Owner, or someone the Owner allowed (Staff > Roles: Edit Order on Delivered or Picked-up orders), can do this." : o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
   if (editSt.orderEditConflictCheckOn === true || editSt.orderEditConflictCheckOn === "true") {
@@ -133,7 +133,7 @@ export async function editOrderAction(
   // Deep check A-10 (Dec 3, 2026): with the Owner's switch on, a phone that belongs to another customer is asked about
   // first (move the booking to that customer, or keep it and change only the phone on the order); Off = today (moves)
   let keepCustomer = false;
-  if (!onlyAdd && phone && o.customerId && (s as Record<string, unknown>).askBeforeMoveCustomer !== undefined && ((s as Record<string, unknown>).askBeforeMoveCustomer === true || (s as Record<string, unknown>).askBeforeMoveCustomer === "true")) {
+  if (!onlyAdd && phone && o.customerId && (editSt.askBeforeMoveCustomer === true || editSt.askBeforeMoveCustomer === "true")) {
     const [other] = await db.select({ id: schema.customers.id, name: schema.customers.name }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
     if (other && other.id !== o.customerId) {
       if (input.customerChoice === "keep") keepCustomer = true;
