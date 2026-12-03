@@ -608,6 +608,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/closing-line.ts",
   "lib/payments-closed.ts"
  ],
+ "payYomTovIntoShabbosNotice": [
+  "lib/payments-closed.ts"
+ ],
  "closingLinkOpenAfterMinutes": [
   "lib/closing-line.ts"
  ],

@@ -99,7 +99,10 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
     const until = new Date(reopens.getTime() + window * 60_000);
     if (at.getTime() >= reopens.getTime()) return null; // the link is open again
     const etWeekday = (d: Date) => new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay();
-    if (etWeekday(reopens) === 6 && cut.reason !== "Yom Tov") {
+    // U24 / V36 (open question for Abraham): a Yom Tov whose last day is Shabbos (or Yom Kippur on Shabbos) shows the Yom
+    // Tov notice (today's rule, "yomtov") unless the Owner picks Abraham's Shabbos notice with its times ("shabbos")
+    const yomTovIntoShabbos = String(st.payYomTovIntoShabbosNotice ?? "yomtov") === "shabbos";
+    if (etWeekday(reopens) === 6 && (cut.reason !== "Yom Tov" || yomTovIntoShabbos)) {
       // Erev Shabbos and Shabbos, ending on Saturday night: Abraham's Shabbos notice (Nov 29, 2026), {start} and {end}
       // filled in (a Yom Tov day before it keeps the Yom Tov notice; its words are not approved yet)
       // Abraham, Dec 1, 2026, 11:05 PM ET: "stay open for two hours" (it said one hour); a notice saved before keeps its

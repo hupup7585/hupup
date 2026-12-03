@@ -211,6 +211,7 @@ export const SETTING_DEFAULTS = {
   /** ...the zman the closing line's payment link opens after: "rabbeinu_tam" (Admin's reopen time) or "tzeis" (nightfall,
    *  regular Mutze Shabbos). Not decided yet (item 7): Rabbeinu Tam until Abraham decides */
   closingLinkZman: "rabbeinu_tam",
+  payYomTovIntoShabbosNotice: "yomtov",
   /** ...minutes after that zman the link opens (1); it stays open for payReopenWindowMinutes (two hours), and the hold and
    *  the spoken {end time} are the end of that window (zman + 2 hours 1 minute) */
   closingLinkOpenAfterMinutes: "1",
