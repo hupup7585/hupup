@@ -145,6 +145,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const start = places.routeStart(placeSt, sp.from);
   const placeList = places.placesOn(placeSt) ? places.parsePlaces(placeSt.storagePlaces) : [];
   const stockAddress = start.address;
+  const startsAt = places.routeStartLabel(placeSt); // decided item A43 (empty = not shown)
   // Deep check A-31: staff schedules (off by default): "Off This Day" beside a driver who is off
   const sched = await import("@/lib/staff-schedules");
   const schedList = sched.schedulesOn(placeSt) ? sched.parseSchedules(placeSt.staffSchedules) : null;
@@ -196,6 +197,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
             </>
           }
         />
+        {startsAt && <p className="mb-3 text-base font-bold text-navy" data-route-start>Route Starts at {startsAt}</p>}
         <MyTasksCard staff={staff} />
         {/* New plan WF-8-4 / WF-10-1 (Website-First p.8, Dec 3, 2026): the day's packing list, while the switch is on */}
         {packingOn && packing.out.length + packing.back.length > 0 && (

@@ -50,6 +50,7 @@ export const SETTING_DEFAULTS = {
   infoAlertPhone: "",
   callbackCallerId: "",
   sharedNumbers: "[]",
+  orderWatchNumbers: "", // decided item A34: the Owner's watch list of numbers (empty = Off)
   /** Item 64 (Abraham, Dec 2, 2026): sign-in numbers and ways for each role (src/lib/sign-in-rules.ts). Blank = today. */
   signInLockMinutes: "15",
   signInCodeMinutes: "10",
@@ -798,6 +799,7 @@ export const SETTING_DEFAULTS = {
   reviewEveryMonths: "6", // A-20: at most once per customer in this many months
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
+  routeStartTime: "", // decided item A43: empty = no start time shown (deliveries start 9 AM until done, as decided)
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
   staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"

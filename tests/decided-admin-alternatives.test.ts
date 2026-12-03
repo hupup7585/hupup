@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
  */
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { recordingAlertEmailOn } from "@/lib/recording-flags";
+import { routeStartLabel } from "@/lib/storage-places";
+import { configDef, validateConfig } from "@/lib/config-registry";
 
 const D = SETTING_DEFAULTS as unknown as Record<string, unknown>;
 
@@ -31,5 +33,27 @@ describe("A47: names in alerts", () => {
 describe("A32: cash in full on an automatically cancelled order", () => {
   it("revives it by default (the decision); Ask Before Reviving is Off (behavior tested in tests/audit-m1-m6.test.ts)", () => {
     expect(D.askBeforeRevive).toBe(false);
+  });
+});
+
+describe("A43: route start time", () => {
+  it("empty by default (nothing shown, as today); a time shows \"Route Starts at\" on Deliveries", () => {
+    expect(D.routeStartTime).toBe("");
+    expect(routeStartLabel(D)).toBeNull();
+    expect(routeStartLabel({ routeStartTime: "09:00" })).toBe("9:00 AM");
+    expect(routeStartLabel({ routeStartTime: "16:05" })).toBe("4:05 PM");
+    expect(routeStartLabel({ routeStartTime: "9am" })).toBeNull();
+    const def = configDef("routeStartTime")!;
+    expect([validateConfig(def, "").ok, validateConfig(def, "09:00").ok, validateConfig(def, "25:00").ok]).toEqual([true, true, false]);
+    expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("Route Starts at {startsAt}");
+  });
+});
+
+describe("A34: alerts on orders from a number", () => {
+  it("the shared number by default; the Owner's watch list is empty (Off) (behavior in tests/nov22-address-rules.test.ts)", async () => {
+    expect(D.orderWatchNumbers).toBe("");
+    const { watchedNumbers } = await import("@/lib/shared-phones");
+    expect(watchedNumbers(D)).toEqual([]);
+    expect(watchedNumbers({ orderWatchNumbers: "845-555-1234\nnot a number\n(845) 555-9999" })).toEqual(["+18455551234", "+18455559999"]);
   });
 });

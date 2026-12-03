@@ -78,6 +78,21 @@ describe("the shared number alert", () => {
     const pos = readFile("src/app/admin/(app)/pos/actions.ts");
     expect(flow).toContain("alertSharedPhoneOrder(");
     expect(pos).toContain("alertSharedPhoneOrder(");
+    // decided item A34: the Owner's watch list (empty by default = only the shared numbers alert)
+    const { saveSetting } = await import("@/lib/settings");
+    sent.emails.length = 0;
+    sent.texts.length = 0;
+    await saveSetting("orderWatchNumbers", "845-555-1234\n(845) 555-9999");
+    try {
+      const w = await alertSharedPhoneOrder({ phone: "+18455551234", name: "Someone Watched", address: "1 Main Street", orderIds: [o.id], source: "phone" });
+      expect(w.sent).toBe(2);
+      expect(sent.emails[0].subject).toContain("Order from a watched number (845) 555-1234");
+      expect(sent.emails[0].body).toContain("a number on your watch list");
+      expect(sent.texts[0].body).toContain("order from a watched number (845) 555-1234");
+      expect((await alertSharedPhoneOrder({ phone: "+18455557777", name: "Not Watched", address: "2 Main Street", orderIds: [o.id], source: "phone" })).sent).toBe(0);
+    } finally {
+      await saveSetting("orderWatchNumbers", "");
+    }
   });
 });
 
