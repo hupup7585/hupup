@@ -116,6 +116,8 @@ export async function savedCardFor(orderId: number): Promise<{ last4: string | n
  * only if it is still exactly the balance due for the added items. Recorded like a Sola payment.
  */
 export async function chargeSavedCard(orderId: number, cents: number, ownerId: number | null, fetcher: typeof fetch = fetch): Promise<{ ok: boolean; message: string }> {
+  const pm = await import("@/lib/preview-money");
+  if (await pm.previewBlocksMoney()) return { ok: false, message: pm.PREVIEW_MONEY_MESSAGE };
   if (!(await savedCardOn())) return { ok: false, message: "Charging a saved card is turned off (Settings > Payments)." };
   const [r] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, keyFor(orderId))).limit(1);
   const v = r?.value as Stored | null;
@@ -141,6 +143,12 @@ export async function chargeSavedCard(orderId: number, cents: number, ownerId: n
       const seen = await refsSeen(refs);
       if (refs.some((r) => !seen.has(r))) return { ok: false, message: "Not charged. An earlier saved-card charge is waiting for Sola's records (Card Approved); open the order again in a few minutes." };
     }
+  }
+  // Books Spec P0-1 (Dec 3, 2026): Books' Money Guard, right before Sola is asked (Off = today: does nothing)
+  try {
+    await (await import("@/lib/money-approval")).requireMoneyApproval("charge", { orderId, amountCents: cents, userId: ownerId });
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Stopped by the Money Guard. Nothing was charged." };
   }
   await db.insert(schema.auditLog).values({ userId: ownerId, action: "order.saved_card_charge_try", entityType: "order", entityId: String(orderId), after: { cents, last4: v.last4 } });
   let j: { xResult?: string; xRefNum?: string; xError?: string; xStatus?: string; xMaskedCardNumber?: string };

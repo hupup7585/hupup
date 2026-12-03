@@ -13,6 +13,12 @@ vi.mock("@/lib/notify", async (orig) => ({
   sendEmail: async (to: string, subject: string, _t: string, att: { filename: string }[] = []) => (mail.fail ? { sent: false } : (mail.sent.push({ to, subject, files: att.map((a) => a.filename) }), { sent: true })),
 }));
 
+const bad = vi.hoisted(() => ({ report: "" }));
+vi.mock("@/lib/books-reports", async (orig) => {
+  const real = await orig<typeof import("@/lib/books-reports")>();
+  return { ...real, buildBookReport: async (r: string, f: string, t: string) => { if (r === bad.report) throw new Error("broken report"); return real.buildBookReport(r as never, f, t); } };
+});
+
 import { saveSetting } from "@/lib/settings";
 import { BOOK_REPORTS } from "@/lib/books-reports";
 import { EMAIL_REPORTS, parseReportEmails } from "@/lib/books-report-emails-parse";
@@ -50,6 +56,15 @@ describe("Books Spec P3-16: scheduled report emails", () => {
     ]);
     expect((await sendScheduledReports(at("2027-03-09"))).sent).toEqual([]);
     expect((await sendScheduledReports(at("2027-03-14"))).sent).toEqual(["sales-tax:week-2027-03-07"]);
+  });
+  it("one report that fails to build does not stop the others; it is tried again next run", async () => {
+    await saveSetting("booksReportEmails", "pnl, monthly\nexpenses, monthly");
+    bad.report = "pnl";
+    const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect((await sendScheduledReports(at("2027-04-05"))).sent).toEqual(["expenses:month-2027-03"]);
+    err.mockRestore();
+    bad.report = "";
+    expect((await sendScheduledReports(at("2027-04-06"))).sent).toEqual(["pnl:month-2027-03"]);
   });
   it("is one line in the daily job", () => {
     expect(readFileSync("src/app/api/cron/release-holds/route.ts", "utf8")).toMatch(/runJob\("Scheduled Books report emails"/);

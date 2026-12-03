@@ -118,7 +118,8 @@ async function quoteCore(input: { date: string; items: Record<string, number>; p
   // tax on rentals + delivery + Setup when the service is taxable)
   if (!input.setup) return q;
   const { setupService, quoteWithSetup } = await import("@/lib/setup-addon");
-  const svc = await setupService();
+  // Payments decision Y47 (On to start = today): Setup offered in Admin New booking
+  const svc = (await (await import("@/lib/money-alternatives")).setupOfferedOn("admin")) ? await setupService() : null;
   const count = Object.values(input.items).reduce((n, v) => n + Math.max(0, Number(v) || 0), 0);
   // inside or outside Kiryas Joel (Abraham, Dec 1, 2026, 3:53 PM ET): the delivery check for the address typed; none yet = KJ
   return svc ? quoteWithSetup(q, svc, count, await (await import("@/lib/setup-addon")).setupInKj(input.address)) : q;
@@ -223,6 +224,7 @@ export async function createBookingAction(input: {
   }
   const paidCents = input.payment === "cash" || input.payment === "check" ? parseMoneyToCents(input.amountPaid) ?? 0 : 0;
   // Setup (Abraham, Dec 1, 2026): only with the Owner's Setup service (a price in Admin > Services); checked before saving
+  if (input.setup && !(await (await import("@/lib/money-alternatives")).setupOfferedOn("admin"))) return { ok: false, message: "Not booked. Setup is turned off for Admin bookings (Admin setting: Setup Offered in Admin New Booking). Take Setup off and book again." };
   const setupSvc = input.setup ? await (await import("@/lib/setup-addon")).setupService() : null;
   if (input.setup && !setupSvc) return { ok: false, message: "Not booked. Setup has no price yet: the Owner adds a Setup service with its price in Admin > Services." };
   // Add Discount (Abraham, Dec 2, 2026): checked before anything is saved (who may, and the amount or percent)
@@ -399,11 +401,17 @@ export async function createBookingAction(input: {
       const { paymentLink } = await import("@/lib/sola");
       const full = await getOrderWithItems(r.orderId);
       const { prefillFor } = await import("@/lib/pay-prefill");
-      const link = paymentLink({ orderId: r.orderId, amountCents: full!.order.totalCents ?? full!.order.subtotalCents, prefill: prefillFor(full!, [full!], `#${orderNumber(r.orderId)}`), billing: bill?.fields ?? null });
+      // Books request B-20 (Dec 3, 2026): with deposits active the card page asks the deposit (worked out here), else the total
+      const total = full!.order.totalCents ?? full!.order.subtotalCents;
+      const DR = await import("@/lib/deposit-rules");
+      const depSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+      const charge = DR.cardOfferCents(full!.order, total, depSt);
+      const link = paymentLink({ orderId: r.orderId, amountCents: charge, prefill: prefillFor(full!, [full!], `#${orderNumber(r.orderId)}`), billing: bill?.fields ?? null });
       if (link) {
         cardUrl = link;
-        await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.card_billing", entityType: "order", entityId: String(r.orderId), after: { billingChoice: bill?.choice ?? null, billing: bill?.fields ?? null, at: "new booking" } });
-        cardCents = full!.order.totalCents ?? full!.order.subtotalCents;
+        await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.card_billing", entityType: "order", entityId: String(r.orderId), after: { billingChoice: bill?.choice ?? null, billing: bill?.fields ?? null, at: "new booking", ...(charge < total ? { depositCents: charge } : {}) } });
+        cardCents = charge;
+        if (charge < total) message += ` The card page asks the deposit, $${(charge / 100).toFixed(2)}; the rest, $${((total - charge) / 100).toFixed(2)}, is due by ${DR.writtenDay(DR.balanceDueDate(full!.order.eventDate, depSt))}.`;
         message += ` Open the secure card page and enter the card. The order shows Paid as soon as Sola approves it (held for ${holdMin} minutes).`;
       } else message += " Card page not available: SOLA_PAYMENTSITE_NAME is missing in Vercel.";
     }

@@ -132,3 +132,11 @@ export async function settingHere(key: string, ctx: { now?: Date; channel?: Chan
   const { effectiveValue } = await import("@/lib/setting-options");
   return effectiveValue(key, base, { channel: ctx.channel, role: ctx.role ?? null, at: ctx.now });
 }
+
+/** The switches the older list still holds a rule for (empty = it can be removed). Read-only, for System Status. */
+export function oldScopesLeft(s: Record<string, unknown>): { key: string; label: string; scope: Scope }[] {
+  const sc = parseScopes(s.settingScopes);
+  return Object.entries(sc)
+    .filter(([, v]) => Object.keys(v).length > 0)
+    .map(([key, scope]) => ({ key, label: SCOPABLE.find((x) => x.key === key)?.label ?? key, scope }));
+}

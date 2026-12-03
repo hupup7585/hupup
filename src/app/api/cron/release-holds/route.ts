@@ -106,7 +106,11 @@ export async function GET(req: Request) {
   const dailyMoney = await runJob("Daily money summary", async () => (await import("@/lib/books-daily-summary")).sendDailySummaries());
   // Books deep check BK-09: the weekly list of orders missing from the books (Off until chosen in Books Options)
   const missingOrders = await runJob("Orders missing from the books", async () => (await import("@/lib/books-missing-orders")).weeklyMissingOrdersEmail());
+  // Books request B-20 (Dec 3, 2026): balances due after a deposit, to the Owner only (does nothing while deposits are off)
+  const depositBalances = await runJob("Balance due after a deposit", async () => (await import("@/lib/deposit-balance")).depositBalanceReminders());
+  // Complete Rental System #75-#79: the customer's payment reminder emails (messages only; nothing while the switch is Off)
+  const paymentReminders = await runJob("Payment reminders", async () => (await import("@/lib/payment-reminders")).paymentReminders());
   // Books Spec P3-16 (Dec 3, 2026): the reports the Owner chose in Books Options, weekly or monthly (none until set)
   const reportEmails = await runJob("Scheduled Books report emails", async () => (await import("@/lib/books-report-emails")).sendScheduledReports());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, reportEmails });
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, depositBalances, paymentReminders, reportEmails });
 }

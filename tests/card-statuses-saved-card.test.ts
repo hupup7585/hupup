@@ -100,3 +100,18 @@ describe("Q3: a saved card charge and Sola's records (Admin setting, Off by defa
     await saveSetting("savedCardWaitsForSola" as never, false as never);
   });
 });
+
+describe("Books Spec P0-1: the Money Guard on a saved card charge (Off = today)", () => {
+  it("On: a job or a non-Owner is stopped before Sola is asked; nothing is charged or counted", async () => {
+    await saveSetting("savedCardWaitsForSola" as never, false as never);
+    const id = await booking();
+    const before = h.sales.length;
+    await saveSetting("booksMoneyGuard" as never, "on" as never);
+    const r = await sc.chargeSavedCard(id, 5000, null);
+    expect(r).toEqual({ ok: false, message: "Stopped: only the Owner can approve this, and no person approved it. Nothing was charged." });
+    expect(h.sales.length).toBe(before);
+    expect((await get(id)).paidCents).toBe(15000);
+    await saveSetting("booksMoneyGuard" as never, "" as never);
+    expect((await sc.chargeSavedCard(id, 5000, null)).ok).toBe(true); // Off again: as today
+  });
+});

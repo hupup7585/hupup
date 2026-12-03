@@ -40,7 +40,8 @@ describe("/pay: Billing address is the same as the delivery address", () => {
     expect(BILLING_SAME_AS_DELIVERY).toBe("Billing address is the same as the delivery address");
     const form = readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8");
     expect(form).toContain("{BILLING_SAME_AS_DELIVERY}");
-    expect(form).toContain("const [billingSame, setBillingSame] = useState(false);");
+    expect(form).toContain('const [billingSame, setBillingSame] = useState(billingBox === "prechecked");'); // Y33: unticked unless the Owner picks prechecked
+    expect(form).toContain('billingBox = "unchecked"');
     expect(form).toContain("{deliveryAddress && (");
     // no other new customer words (no typed billing fields until Abraham gives them, decision 52)
     expect(form).not.toMatch(/Billing street|Billing ZIP|billing address first/i);

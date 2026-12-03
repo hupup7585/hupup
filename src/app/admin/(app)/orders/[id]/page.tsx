@@ -15,6 +15,7 @@ import OrderActions from "./OrderActions";
 import OrderPaidRefresh from "@/components/staff/OrderPaidRefresh";
 import TaxExemptPanel from "./TaxExemptPanel";
 import HandPricePanel from "./HandPricePanel";
+import DeliveryOverridePanel from "./DeliveryOverridePanel";
 import DiscountPanel from "./DiscountPanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
 import ChangedTimePanel from "./ChangedTimePanel";
@@ -51,7 +52,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; call?: string; m?: string; ms?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -256,6 +257,22 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <div className={`text-sm ${payState(o).declined ? "font-bold text-coral-dark" : "text-muted"}`} data-pay-state>{o.paidCents > 0 ? `Paid ${formatMoney(o.paidCents)}` : payState(o, (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role)).state}{o.paymentMethod ? ` (${paymentSourceLabel(o.paymentMethod)})` : ""}{o.solaRefNum ? ` · Sola ref ${o.solaRefNum}` : ""}</div>
               {/* Correct (Q57, Abraham, Dec 1, 2026): Owner only; fixes the recorded amount, never charges or refunds */}
               {(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment")) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} />}
+              {await (async () => {
+                // Payments decisions Y43, Y45, Y46 (each Off to start, except Y45's own button for the Owner and Secretary)
+                const alt = await import("@/lib/money-alternatives");
+                const P = await import("./MoneyAltPanels");
+                const s = (await getSettings()) as unknown as Record<string, unknown>;
+                const canCorrect = await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment");
+                const pm = await import("@/lib/payment-methods");
+                const methods = pm.recordOptions(pm.parseMethods(s.paymentMethodList as never), { bank: (await import("@/lib/offline-payments")).bankTransferOn(s) }).filter((m) => (alt.CHANGE_METHODS as readonly string[]).includes(m.value));
+                return (
+                  <>
+                    {!canCorrect && alt.secretaryMayAskCorrection(s, staff.role) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} ask />}
+                    {staff.role === "owner" && <P.CorrectionRequests orderId={o.id} requests={await alt.pendingCorrections(o.id)} />}
+                    {o.paidCents > 0 && alt.payMethodChangeAllowed(s, staff.role) && <P.ChangePaymentMethodPanel orderId={o.id} current={o.paymentMethod ?? null} methods={methods} />}
+                  </>
+                );
+              })()}
               {o.paymentResult && (
                 <div data-payment-result className={`text-sm ${o.paymentResult === "declined" ? "font-bold text-coral-dark" : "text-[#13895C] font-semibold"}`}>
                   {paymentResultLabel(o)}
@@ -298,6 +315,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   </div>
                 );
               })())}
+              {staff.role === "owner" && (await (async () => {
+                // Website-First p5 (Dec 3, 2026, switch offlineAwaitingReview): payments recorded by hand by staff that
+                // wait for the Owner's check; Mark Checked is logged with who and when (no money moves)
+                const waiting = await (await import("@/lib/offline-payments")).offlineAwaitingReview(o.id);
+                if (!waiting.length) return null;
+                const { OfflineReviewPanel } = await import("./OfflineReviewPanel");
+                return <OfflineReviewPanel orderId={o.id} rows={waiting.map((w) => ({ id: w.id, text: `${inboxWhen(w.at)} · ${formatMoney(w.cents)} · ${w.methodName ?? paymentSourceLabel(w.method)}${w.reference ? ` · Ref # ${w.reference}` : ""}${w.by ? ` · Recorded by ${w.by}` : ""}` }))} />;
+              })())}
               {(await (async () => {
                 // Every phone card try on this order: time and result, never card numbers (Abraham, Nov 15, 2026)
                 const tries = await db.select().from(schema.phonepayAttempts).where((await import("drizzle-orm")).eq(schema.phonepayAttempts.orderId, o.id)).orderBy(schema.phonepayAttempts.startedAt);
@@ -326,7 +351,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 // Each payment on its own line (Nov 30, 10:35 PM ET): amount, how, date and time, and the card reference
                 // Sola or Stripe gave (saved with the payment in Bookkeeping); corrected (undone) entries are left out
                 const { sql: sqlP } = await import("drizzle-orm");
-                const pays = (await db.execute(sqlP`SELECT e.id, e.amount_cents, e.method, e.ref, e.created_at FROM book_entries e WHERE e.order_id = ${o.id} AND e.kind = 'income' AND e.source = 'auto' AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id) ORDER BY e.created_at, e.id`)).rows as { id: number; amount_cents: number; method: string | null; ref: string | null; created_at: string | Date }[];
+                const pays = (await db.execute(sqlP`SELECT e.id, e.amount_cents, e.method, e.ref, e.check_no, e.created_at FROM book_entries e WHERE e.order_id = ${o.id} AND e.kind = 'income' AND e.source = 'auto' AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id) ORDER BY e.created_at, e.id`)).rows as { id: number; amount_cents: number; method: string | null; ref: string | null; check_no: string | null; created_at: string | Date }[];
                 if (!pays.length) return null;
                 return (
                   <table className="mt-2 w-full text-xs" data-payments>
@@ -340,7 +365,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                           <td className="td">{formatMoney(Number(p.amount_cents))}</td>
                           <td className="td">{paymentSourceLabel(p.method)}</td>
                           <td className="td">{inboxWhen(new Date(p.created_at))}</td>
-                          <td className="td">{p.ref && !/^(manual|cash|check|zelle|other)/i.test(p.ref) ? p.ref : "—"}</td>
+                          <td className="td">{p.ref && !/^(manual|cash|check|zelle|other)/i.test(p.ref) ? p.ref : p.check_no || "—"}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -685,6 +710,75 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </div>
           );
         })())}
+        {(staff.role === "owner" || staff.role === "secretary") && (await (async () => {
+          // Payment reminder emails (Complete Rental System #75-#79): only while the switch is On and the words are
+          // approved (otherwise nothing shows, as today). Owner and Secretary; messages only, never a charge
+          const PR = await import("@/lib/payment-reminders");
+          const line = await PR.reminderLine(o);
+          if (!line) return null;
+          const { sendPaymentReminderAction, setPaymentRemindersOffAction } = await import("./reminder-actions");
+          const { trustedMsg } = await import("@/lib/url-message");
+          const { writtenDay } = await import("@/lib/deposit-rules");
+          const sp = (await searchParams) ?? {};
+          const m = trustedMsg(sp.reminder, sp.reminders);
+          return (
+            <section className="card mb-5 p-5" data-payment-reminders>
+              <h2 className="mb-1 font-bold">Payment Reminders</h2>
+              {m && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold text-navy" data-payment-reminder-msg>{m}</p>}
+              <p className="text-sm" data-payment-reminder-line>
+                {line.off ? "Off for this order." : line.next.length ? `Next: ${line.next.map(writtenDay).join("; ")}.` : "No more reminders planned."}
+                {" "}Sent: {line.sent.length ? line.sent.map((x) => `${writtenDay(x.day)}${x.manual ? ` (by hand${x.by ? `, ${x.by}` : ""})` : ""}${x.held ? " (held for Shabbos or Yom Tov)" : ""}`).join("; ") : "none"}.
+                {" "}Most sent by the daily job: {line.max}.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <form action={sendPaymentReminderAction.bind(null, o.id)}>
+                  <ConfirmSubmit message={`Email a payment reminder to ${customer?.email || "the customer"}? Nothing is charged.`} className="btn-dark">Send Payment Reminder</ConfirmSubmit>
+                </form>
+                <form action={setPaymentRemindersOffAction.bind(null, o.id, !line.off)}>
+                  <button className="text-sm font-bold underline" data-payment-reminders-toggle>{line.off ? "Turn On Payment Reminders" : "Turn Off Payment Reminders"}</button>
+                </form>
+              </div>
+              <p className="mt-2 text-xs text-muted">An email only: a reminder never charges a card or cancels the order.</p>
+            </section>
+          );
+        })())}
+        {staff.role === "owner" && (await (async () => {
+          // Payment plans in parts (NEW PLAN Phase 1): Owner only, only while the switch is On (otherwise nothing shows,
+          // as today). The plan never charges; payments recorded on the order pay the parts in date order
+          const PP = await import("@/lib/payment-plan");
+          const { getSettings: gs } = await import("@/lib/settings");
+          if (!PP.paymentPlanOn((await gs()) as unknown as Record<string, unknown>)) return null;
+          const parts = await PP.planFor(o.id);
+          const problem = PP.planProblem(parts, PP.planTotal(o));
+          const status = PP.partsStatus(parts, PP.planPaid(o));
+          const { savePaymentPlanAction } = await import("./reminder-actions");
+          const { trustedMsg } = await import("@/lib/url-message");
+          const { writtenDay } = await import("@/lib/deposit-rules");
+          const { formatMoney } = await import("@/lib/money");
+          const sp = (await searchParams) ?? {};
+          const m = trustedMsg(sp.plan, sp.plans);
+          return (
+            <section className="card mb-5 p-5" data-payment-plan>
+              <h2 className="mb-1 font-bold">Payment Plan</h2>
+              {m && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold text-navy" data-payment-plan-msg>{m}</p>}
+              {parts.length > 0 && (
+                <ul className="mb-3 text-sm" data-payment-plan-parts>
+                  {status.map((p) => (
+                    <li key={p.date}>{writtenDay(p.date)}: {formatMoney(p.cents)} · {p.leftCents === 0 ? "Paid" : p.paidCents > 0 ? `${formatMoney(p.paidCents)} paid, ${formatMoney(p.leftCents)} left` : "Not paid yet"}</li>
+                  ))}
+                </ul>
+              )}
+              {problem && <p className="mb-3 text-sm font-semibold text-red-700" data-payment-plan-problem>{problem}</p>}
+              <form action={savePaymentPlanAction.bind(null, o.id)}>
+                <label className="block"><span className="label">Parts (One per Line: Date = Amount)</span>
+                  <textarea name="plan" className="input font-mono" rows={4} defaultValue={PP.planText(parts)} placeholder="2026-12-10 = 150.00" />
+                </label>
+                <button className="btn-dark mt-2">Save Payment Plan</button>
+              </form>
+              <p className="mt-2 text-xs text-muted">The parts must add up to the order total ({formatMoney(PP.planTotal(o))}). Leave the box empty to remove the plan. A plan never charges a card. The payment link still asks for the whole balance due, not one part.</p>
+            </section>
+          );
+        })())}
         {staff.role !== "delivery" && (await (async () => {
           // Staff hold (Abraham, Nov 26, 2026, 11:19 PM): Admin only
           const H = await import("@/lib/staff-hold");
@@ -731,6 +825,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </form>
           );
         })())}
+        {staff.role === "owner" && (await (async () => {
+          // Payments decision Y2: delivery price by hand, Owner only, while the switch in All settings is on (off to start)
+          const DO = await import("@/lib/delivery-override");
+          if (!(await DO.deliveryOverrideOn())) return null;
+          const hand = await DO.deliveryOverrideEntry(o.id);
+          const blocked = o.status === "CANCELLED" ? "This order is cancelled." : o.paidCents > 0 ? "A payment was made on this order: nothing is charged or refunded here." : null;
+          return <DeliveryOverridePanel orderId={o.id} deliveryCents={o.deliveryFeeCents} hand={hand ? { cents: hand.cents, reason: hand.reason } : null} blocked={blocked} />;
+        })())}
         {await (async () => {
           // Delivery info (decision 13 part 4, Nov 30, 2026, 10:44 PM ET): every order, any office staff member
           const { lastDeliveryInfoEdit } = await import("@/lib/delivery-info");
@@ -743,6 +845,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           orderId={o.id}
           status={o.status}
           due={due}
+          cardOffer={await (async () => {
+            // Books request B-20 (Dec 3, 2026): Charge Card Now offers the deposit while deposits are active (else the balance, as today)
+            const DR = await import("@/lib/deposit-rules");
+            const st = (await getSettings()) as unknown as Record<string, unknown>;
+            const cents = DR.cardOfferCents(o, due, st);
+            return cents < due ? { cents, dueDate: DR.writtenDay(DR.balanceDueDate(o.eventDate, st)) } : null;
+          })()}
           hasPhone={Boolean(customer?.phone)}
           deliveryAddress={o.deliveryAddress ?? ""}
           unitNotVerified={o.unitNotVerified}
@@ -750,11 +859,18 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           notes={o.notes ?? ""}
           holdExpiresAt={o.holdExpiresAt?.toISOString() ?? null}
           canChargeCard={await (await import("@/lib/staff-perms")).can(staff, "action:charge")}
+          canChargeCardNow={(await (await import("@/lib/staff-perms")).can(staff, "action:charge")) && (await import("@/lib/money-alternatives")).chargeCardNowRoleOk((await getSettings()) as unknown as Record<string, unknown>, staff.role)}
+          chargeAnyAmount={(await import("@/lib/money-alternatives")).chargeAnyAmountAllowed((await getSettings()) as unknown as Record<string, unknown>, staff.role)}
           canRecordPayments={await (await import("@/lib/staff-perms")).can(staff, "action:recordPayments")}
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
           canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}
-          recordMethods={(await import("@/lib/payment-methods")).recordOptions((await import("@/lib/payment-methods")).parseMethods((await getSettings()).paymentMethodList))}
+          recordMethods={(await import("@/lib/payment-methods")).recordOptions((await import("@/lib/payment-methods")).parseMethods((await getSettings()).paymentMethodList), { bank: (await import("@/lib/offline-payments")).bankTransferOn((await getSettings()) as unknown as Record<string, unknown>) })}
+          referenceMethods={await (async () => {
+            const off = await import("@/lib/offline-payments");
+            const st = (await getSettings()) as unknown as Record<string, unknown>;
+            return off.OFFLINE_METHODS.filter((m) => off.referenceNeeded(st, m));
+          })()}
         />
       </div>
     </div>

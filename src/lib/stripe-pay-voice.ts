@@ -87,7 +87,12 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
     vr.hangup();
     return vr;
   }
-  const due = (await getPaymentGroup(orderId))!.due;
+  // B-20 phone: the deposit still missing while the phone deposit is live (Admin switch, deposits on, spoken deposit line
+  // approved); otherwise the whole amount due, as today. The result records the signed amount charged here
+  const fresh = (await getPaymentGroup(orderId))!;
+  const { phoneChargeCents } = await import("@/lib/phone-deposit");
+  const { getSettings } = await import("@/lib/settings");
+  const due = fresh.due <= 0 ? fresh.due : phoneChargeCents(fresh, (await getSettings()) as unknown as Record<string, unknown>, prompts);
   if (due <= 0) {
     vr.hangup();
     return vr;

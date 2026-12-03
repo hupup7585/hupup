@@ -85,6 +85,18 @@ export async function saveGlSetupAction(f: FormData) {
   }, true);
 }
 
+/** Books deep audit (rule R6): undo the last Ledger Setup change (fiscal year start, method, second-approver amount).
+ * Owner only. The accountant's recorded approval is a fact, so it is not undone here (Withdraw Approval does that). */
+export async function undoGlSetupAction() {
+  return run(async (userId) => {
+    const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+    const r = await undoLastSettingsChange(["glFiscalYearStartMonth", "glAccountingMethod", "glApprovalThresholdCents"] as never, userId, "Bookkeeping: Ledger Setup");
+    if (!r.restored.length && !r.skipped.length) return "Nothing to undo.";
+    if (!r.restored.length) throw new BooksError("Not undone: it was changed again since. Change it by hand.");
+    return "The last Ledger Setup change was undone.";
+  }, true);
+}
+
 function linesFrom(f: FormData): JournalLineInput[] {
   const out: JournalLineInput[] = [];
   for (let i = 0; i < 8; i++) {

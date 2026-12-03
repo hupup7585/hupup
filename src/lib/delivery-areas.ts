@@ -125,6 +125,15 @@ export function areaAt(lng: number, lat: number, areas: DeliveryArea[], meters: 
   return hits.find(isLocalArea) ?? hits[0] ?? null;
 }
 
+/**
+ * Payments decision Y2 alternative: a house on the line between zones pays the higher price (Owner choice
+ * zoneLinePrice "higher"; "lower" = areaAt, today). A zone outside the Kiryas Joel line wins, then the higher zone price.
+ */
+export function areaAtHigher(lng: number, lat: number, areas: DeliveryArea[], meters: number = ON_LINE_METERS, s: ZonePrices = {}, now: Date | string = new Date()): DeliveryArea | null {
+  const hits = areasAt(lng, lat, areas, meters);
+  return hits.slice().sort((x, y) => Number(isLocalArea(x)) - Number(isLocalArea(y)) || priceFor(y, s, now) - priceFor(x, s, now))[0] ?? null;
+}
+
 export function priceFor(a: DeliveryArea | null, s: ZonePrices = {}, now: Date | string = new Date()): number {
   return zoneFee(zoneKind(a), s, now);
 }
@@ -417,7 +426,8 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
     const t = fallbackQuote(address, s, now);
     return t ?? { ok: false, reason: "not_found" };
   }
-  const a = areaAt(at.lng, at.lat, areas, lineMetersOf(extra.zoneLineMeters));
+  const higher = String((s as { zoneLinePrice?: unknown }).zoneLinePrice ?? "lower") === "higher"; // Y2 ("lower" = today)
+  const a = higher ? areaAtHigher(at.lng, at.lat, areas, lineMetersOf(extra.zoneLineMeters), s, now) : areaAt(at.lng, at.lat, areas, lineMetersOf(extra.zoneLineMeters));
   // Outside every colored area: Orange County, NY only (Abraham, Nov 17, 2026); since new plan item 57 the counties set
   // on Delivery settings (empty = Orange County, NY only)
   if (!a) {

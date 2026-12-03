@@ -26,6 +26,8 @@ export async function sendCartLeftText(input: { callSid: string; from: string | 
   if (input.booked || !input.cartLeft.length) return "skipped";
   const to = usPhone(input.from ?? "");
   if (!to) return "skipped";
+  // audit: never on Shabbes or Yom Tov (a call that started before candle lighting); not urgent, so not sent later either
+  if ((await import("@/lib/sms")).restNow(input.now ?? new Date())) return "skipped";
   const words = await cartLeftTemplateWords();
   if (!words) return "skipped";
   const since = new Date((input.now ?? new Date()).getTime() - 24 * 3_600_000);

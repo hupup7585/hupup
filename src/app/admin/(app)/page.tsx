@@ -1,6 +1,7 @@
 import InboxCard from "./InboxCard";
 import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
+import PaymentExceptionsCard from "./PaymentExceptionsCard";
 import JobHealthCard from "./JobHealthCard";
 import InboundQuietWarning from "./InboundQuietWarning";
 import SearchBar from "@/components/SearchBar";
@@ -129,7 +130,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {rangeName(r)}
             </Link>
           ))}
-          {csvOk && <a href={`/api/admin/orders.csv?from=${from}&to=${to}`} className="btn-ghost" data-dashboard-csv><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>}
+          {csvOk && <a href={`/api/admin/orders.csv?from=${from}&to=${to}${dfl.isFiltered(flt) ? `&dash=1${fq}` : ""}`} className="btn-ghost" data-dashboard-csv><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>}
         </div>
       </div>
       {filtersOn && (
@@ -173,6 +174,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("tasks") && <MyTasksCard staff={staff} />}
       {on("inbox") && <InboxCard />}
       {on("failedTexts") && <FailedTextsCard />}
+      <PaymentExceptionsCard />{/* Website-First p5: only with Payment Exceptions List On (Off = nothing shows or runs) */}
       {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
       {onOpt("moneyProblems") && <MoneyProblemsCard today={today} />}
       {(await (await import("@/lib/setting-scope")).settingHere("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}

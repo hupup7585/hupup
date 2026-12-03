@@ -2,6 +2,8 @@ import { sql } from "drizzle-orm";
 import { OCEAN_SECOND_DAY_LIVE } from "@/lib/second-day";
 import { db } from "@/lib/db";
 import { addDays } from "@/lib/dates";
+import { guessCategoryKind as guessKind } from "@/lib/item-types";
+import { byCategoryName, fourthSundayCents, fourthSundayInRange, oceanExtraTimes, parseTimesMap, timesForType, yChoice } from "@/lib/y-options";
 
 /**
  * Offers (Abraham, Nov 17, 2026). Each is an Owner on/off switch, off until he turns it on; they never combine (the
@@ -18,7 +20,7 @@ const on = (v: unknown) => v === true || v === "true";
 
 /** The three switches, read inside the same database transaction as the booking (all off when never set). */
 export async function offerSwitches(exec: Exec): Promise<OfferSettings> {
-  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine', 'thuSunTimes', 'fourthSundayAfter', 'customOffers', 'discountRules', 'laserPackMultiDay', 'mutzeOverHundredScope')`);
+  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine', 'thuSunTimes', 'fourthSundayAfter', 'customOffers', 'discountRules', 'laserPackMultiDay', 'mutzeOverHundredScope', 'fourthSundayReward', 'fourthSundayPercent', 'fourthSundayFrom', 'fourthSundayTo', 'dollarDiscountDays', 'oceanSecondDay', 'twoDayAddons', 'shabbosTimesByCategory', 'closedDayTimesByType', 'friMutzeDates')`);
   const out: Record<string, unknown> = {};
   for (const x of r.rows as { key: string; value: unknown }[]) out[x.key] = x.value;
   return out as OfferSettings;
@@ -70,14 +72,17 @@ export const isHalfDayLine = (l: Line, ocean = OCEAN_SECOND_DAY_LIVE) => isRenta
 export const halfOf = (ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE) => ls.filter((l) => isHalfDayLine(l, ocean)).reduce((t, l) => t + Math.round((l.qty * l.unitPriceCents) / 2), 0);
 
 /** Q26: every line's own day price times the extra days (each line rounded on its own, so the receipt's lines add up). */
-export const extraDays = (ls: Line[], days: number) => ls.reduce((t, l) => t + Math.round(l.qty * l.unitPriceCents * (days - 1)), 0);
+// Payments decision Y12: the ocean balls' extra day by the Owner's choice ("halfOff" = days minus one, as today)
+export const extraDays = (ls: Line[], days: number, s?: Record<string, unknown>) => ls.reduce((t, l) => t + Math.round(l.qty * l.unitPriceCents * (isOcean(l) ? oceanExtraTimes(days, s) : days - 1)), 0);
 
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay(); // 0 Sunday ... 4 Thursday
 
 export const isThuSun = (o: { eventDate: string; pickupDate: string }) => weekday(o.eventDate) === 4 && o.pickupDate === addDays(o.eventDate, 4);
 
 /** Thursday to Sunday: 1.5 times the rental, so the extra is half the rental items (a negative discount). */
-export function thuSunAdjustment(ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE, times = 1.5): number {
+export function thuSunAdjustment(ls: Line[], ocean = OCEAN_SECOND_DAY_LIVE, times = 1.5, s?: Record<string, unknown>): number {
+  // Payments decision Y12: ocean balls at full price or one day only (Owner choice; "halfOff" = the lines below, today)
+  if (yChoice("oceanSecondDay", s) !== "halfOff") return -ls.filter((l) => isHalfDayLine(l, ocean)).reduce((t, l) => t + Math.round(l.qty * l.unitPriceCents * (isOcean(l) ? oceanExtraTimes(times, s) : times - 1)), 0);
   if (times === 1.5) return -halfOf(ls, ocean); // the rentals (and the ocean balls once decision 29 is approved)
   // Item 49 (Abraham, Dec 2, 2026): Admin > Offers sets the times (thuSunTimes); each line rounded on its own
   return -ls.filter((l) => isHalfDayLine(l, ocean)).reduce((t, l) => t + Math.round(l.qty * l.unitPriceCents * (times - 1)), 0);
@@ -222,8 +227,8 @@ async function offerChoiceToday(
     multiDays = days;
     // Decision 47 (Abraham, Nov 29, 2026, 10:21 PM) and Q26 (Dec 2, 2026, 12:07 AM): every item and add-on (ocean
     // balls and laser sets too) is charged its own day price times the days, no exceptions
-    if (days !== 1.5) return plain(-extraDays(ls, days), OFFER_NOTES.friMutze, laserKeys);
-    price = { key: "secondDay", adj: (lines) => -extraDays(lines, days), note: OFFER_NOTES.friMutze };
+    if (days !== 1.5) return plain(-extraDays(ls, days, s as Record<string, unknown>), OFFER_NOTES.friMutze, laserKeys);
+    price = { key: "secondDay", adj: (lines) => -extraDays(lines, days, s as Record<string, unknown>), note: OFFER_NOTES.friMutze };
   }
   // Mutze Shabbes price (Abraham, Nov 28, 2026, 10:38 PM): a Shabbes Saturday picked up that Sunday is priced by the
   // Owner's setting for its week (Chanukah, Chol Hamoed or regular weeks). At 100 percent nothing changes.
@@ -247,26 +252,33 @@ async function offerChoiceToday(
     // made with (1.5 to start, Admin: closedDayPriceTimes), ocean balls and laser tag included
     const note = `Closed day: ${span === 1.5 ? "one and a half" : span} days`;
     if (span > 1) multiDays = span;
-    if (span > 1 && span !== 1.5) return plain(-extraDays(ls, span), note, laserKeys);
-    if (span === 1.5) price = { key: "secondDay", adj: (lines) => -extraDays(lines, span), note };
+    // Payments decisions Y13, Y14 and Y17 (Owner options, blank or "fullDays" to start = every line at the span, today)
+    const { holidayWeek } = await import("@/lib/holiday-rentals");
+    const inHoliday = Boolean(holidayWeek(o.eventDate) || holidayWeek(o.pickupDate));
+    const extra = (lines: Line[]) => closedDayExtra(lines, span, { eventDate: o.eventDate, holiday: inHoliday }, s as Record<string, unknown>);
+    if (span > 1 && span !== 1.5) return plain(-extra(ls), note, laserKeys);
+    if (span === 1.5) price = { key: "secondDay", adj: (lines) => -extra(lines), note };
   }
   // Q28 (Abraham, Dec 2, 2026, 12:08 AM): a booking already made as Thursday to Sunday keeps its price when the Owner
   // later turns the option off (or a later setting would block it); only new bookings follow the switch
-  if (!price && o.offerNote === OFFER_NOTES.thuSun && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate })) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines, OCEAN_SECOND_DAY_LIVE, thuSunTimesOf(s)), note: OFFER_NOTES.thuSun };
+  if (!price && o.offerNote === OFFER_NOTES.thuSun && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate })) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines, OCEAN_SECOND_DAY_LIVE, thuSunTimesOf(s), s as Record<string, unknown>), note: OFFER_NOTES.thuSun };
   // Chanukah and Chol Hamoed: no other discounts; the laser every 3rd pack stays on (Q30 rule 2)
   if (!price && noPromosOn(o.eventDate, s as never)) return plain(0, null, laserKeys);
   // Thursday to Sunday is its own price (1.5 times)
-  if (!price && on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }) && !(await thuSunStops(o.eventDate))) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines, OCEAN_SECOND_DAY_LIVE, thuSunTimesOf(s)), note: OFFER_NOTES.thuSun };
+  if (!price && on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }) && !(await thuSunStops(o.eventDate))) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines, OCEAN_SECOND_DAY_LIVE, thuSunTimesOf(s), s as Record<string, unknown>), note: OFFER_NOTES.thuSun };
   if (price?.key === "thuSun") multiDays = thuSunTimesOf(s);
 
   // The money-off discounts, each worked out on the full catalog prices (Abraham, Nov 26, 2026)
   const { discountCents, discountNote } = await import("@/lib/customer-discounts");
-  const cd = await customerDiscount();
+  // Payments decision Y7: "perBooking" takes a dollar discount once, on the booking's first day ("perDay" = today)
+  const cd0 = await customerDiscount();
+  const cd = cd0 && cd0.kind !== "percent" && yChoice("dollarDiscountDays", s as Record<string, unknown>) === "perBooking" && !(await firstDayOfBooking(exec, o.id)) ? null : cd0;
   // Extra check K3 / deep check 06:00 M49: the personal discount is off the rental lines only, never extras
   const rentalsFull = full.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
   const money: Partial<Record<DiscountKey, { cents: number; note: string }>> = {};
   if (cd) money.personal = { cents: discountCents(cd, full.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0)), note: discountNote(cd) };
-  if (on(s.offerFourthSundayOn)) money.fourthSunday = { cents: await fourthSundayDiscount(exec, { id: o.id, customerId: o.customerId, eventDate: o.eventDate }, full, fourthSundayAfterOf(s as never)), note: OFFER_NOTES.fourthSunday };
+  // Payments decision Y4: the Owner's dates and percent off (blank dates and "free" = today)
+  if (on(s.offerFourthSundayOn) && fourthSundayInRange(o.eventDate, s as Record<string, unknown>)) money.fourthSunday = { cents: fourthSundayCents(await fourthSundayDiscount(exec, { id: o.id, customerId: o.customerId, eventDate: o.eventDate }, full, fourthSundayAfterOf(s as never)), full.filter(isRental).reduce((t, l) => t + l.qty * l.unitPriceCents, 0), s as Record<string, unknown>), note: OFFER_NOTES.fourthSunday };
   const { parseCombine, bestGroup } = await import("@/lib/discount-combine");
   const cfg = parseCombine((s as { discountCombine?: unknown }).discountCombine, s.offersStacking);
   // the order of the choices decides a tie: the laser price stays (as before), then the personal discount, then the 4th Sunday
@@ -314,6 +326,42 @@ async function offerChoiceToday(
   }
   const notes = [price?.note, ...moneyKeys.map((k) => money[k]!.note), ...own].filter((x): x is string => Boolean(x));
   return { discountCents: discount, note: notes.length ? notes.join(" + ") : null, applied: [...(price ? [price.key] : []), ...best.keys.filter((k) => k === "laserPack" || moneyKeys.includes(k as never))], leftOut, days: multiDays, laserCents: half.cents };
+}
+
+/** Payments decision Y7: is this order the first live day of its booking (an order not in a booking of several days is)? */
+async function firstDayOfBooking(exec: Exec, id: number): Promise<boolean> {
+  if (!id) return true;
+  const r = await exec.execute(sql`
+    SELECT g.id FROM orders o JOIN orders g ON g.payment_group_id = o.payment_group_id
+    WHERE o.id = ${id} AND o.payment_group_id IS NOT NULL AND g.status <> 'CANCELLED'
+    ORDER BY g.event_date, g.id LIMIT 1`);
+  const first = (r.rows[0] as { id?: number } | undefined)?.id;
+  return first === undefined || Number(first) === id;
+}
+
+const ADDON = (l: Line) => (l.kind ? l.kind === "ocean_balls" || l.kind === "laser_addons" : /ocean/i.test(l.category) || ADDONS.test(l.category));
+/**
+ * The extra a closed day booked from the day before adds, line by line: each line's own day price times its days minus
+ * one. Payments decisions (Owner options; blank lists and "fullDays" = every line at `span`, exactly as today):
+ *  - Y13: a two-full-day booking in Chanukah or Chol Hamoed charges ocean balls and laser add-on packs one and a half;
+ *  - Y14: on a regular Friday to Sunday, a listed category has its own times;
+ *  - Y17: on a regular closed day, a listed item type has its own times;
+ *  - Y12: ocean balls' extra day by the Owner's choice.
+ */
+export function closedDayExtra(ls: Line[], span: number, o: { eventDate: string; holiday: boolean }, s: Record<string, unknown>): number {
+  const holiday = o.holiday;
+  const byCat = holiday || weekday(o.eventDate) !== 5 ? new Map<string, number>() : parseTimesMap(s.shabbosTimesByCategory);
+  const byType = holiday ? new Map<string, number>() : parseTimesMap(s.closedDayTimesByType);
+  const half = holiday && span === 2 && yChoice("twoDayAddons", s) === "addonsHalf";
+  return ls.reduce((t, l) => {
+    let times = span;
+    if (half && ADDON(l)) times = 1.5;
+    else {
+      const own = byCategoryName(byCat, l.category) ?? (byType.size ? timesForType(byType, l.kind ?? guessKind(l.category)) : undefined);
+      if (own !== undefined) times = own;
+    }
+    return t + Math.round(l.qty * l.unitPriceCents * (isOcean(l) ? oceanExtraTimes(times, s) : times - 1));
+  }, 0);
 }
 
 /** Item 50: is this the customer's first booking, and their phone (for a school or organization's discount). */

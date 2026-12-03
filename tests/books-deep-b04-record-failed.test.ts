@@ -50,6 +50,9 @@ describe("the books could not record a payment", () => {
     const { recordMissingInBooksAction } = await import("@/app/admin/(app)/bookkeeping/actions");
     expect((await reconcileOrders()).filter((m) => m.id === o.id).map((m) => m.check)).toEqual(["books"]);
     expect(await call(recordMissingInBooksAction, { orderId: String(o.id) })).toContain("Recorded $108.13 in the books for this booking.");
+    // Books audit (Dec 3, 2026): it is in the Activity log, with the amount in the books before and after
+    const [log] = await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "books.missing_payment_recorded"), eq(schema.auditLog.entityId, String(o.id))));
+    expect(log.after).toMatchObject({ recordedCents: 10813 });
     const lines = await db.select().from(schema.bookEntries).where(eq(schema.bookEntries.orderId, o.id));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ amountCents: 10_813, taxCents: 813, method: "cash" });

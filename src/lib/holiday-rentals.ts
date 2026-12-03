@@ -1,5 +1,6 @@
 import { kinds } from "@/lib/jewish-calendar";
 import { addDays } from "@/lib/dates";
+import { friMutzeDateList } from "@/lib/y-options";
 
 /**
  * Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved; the same rules for both):
@@ -75,6 +76,10 @@ export const pickupAfterShabbesMin = (s: HolidaySettings) => {
  *  on, before a plain Shabbes. Never in Chanukah (decision 38, Abraham, Nov 29, 2026, 3:18 PM: the phone does not offer
  *  extra days during Chanukah; a Friday to Sunday the customer picks is two full days, chanukahFriSun). */
 export function friMutzeOffered(iso: string, s: HolidaySettings): boolean {
+  // Payments decision Y15: the Owner's list of Fridays (blank = the rule below, today): only those Fridays, each before
+  // a plain Shabbos (not also Yom Tov)
+  const list = friMutzeDateList(s as Record<string, unknown>);
+  if (list.length) return list.includes(iso) && weekday(iso) === 5 && !kinds(addDays(iso, 1)).kinds.has("yomtov");
   return Boolean(holidayFridayPickup(iso, s)) && holidayWeek(iso) !== "chanukah";
 }
 

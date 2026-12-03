@@ -107,7 +107,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}
         consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }}
         // Setup (Abraham, Dec 1, 2026): the Owner's Setup service, new bookings only; none with a price = no box
-        setup={editing ? null : await (async () => { const m = await import("@/lib/setup-addon"); const s = await m.setupService(); return s ? { name: s.name, firstCents: s.priceCents, additionalCents: s.additionalCents } : null; /* the KJ price until the address is checked: then the live total's price */ })()}
+        setup={editing ? null : await (async () => { const m = await import("@/lib/setup-addon"); const s = await m.setupService(); return s ? { name: s.name, firstCents: s.priceCents, additionalCents: s.additionalCents } : null; /* the KJ price until the address is checked: then the live total's price */ })().then(async (x) => ((await (await import("@/lib/money-alternatives")).setupOfferedOn("admin")) ? x : null) /* Y47: Setup off in Admin */)}
       />
       {quoteId && !quotePrefill && <p className="card mt-4 p-3 text-sm font-semibold" data-pos-quote-missing>That quote is not on the list.</p>}
       {quotesOn && savedQuotes.length > 0 && (

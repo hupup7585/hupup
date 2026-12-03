@@ -50,8 +50,11 @@ export function paymentTestList(s: Partial<PhonePaySettings>, env: Record<string
 /** Is PhonePay offered to this caller right now? Off by default; Owner-test only by default. */
 export function phonePayOffered(caller: string | null | undefined, s: Partial<PhonePaySettings>, env: Record<string, string | undefined> = process.env): boolean {
   if (!s.solaPhonePayOn) return false;
+  // Website-First rule 4 (Admin switch, Off): never on a preview site
+  if (env.VERCEL_ENV === "preview" && (s as Record<string, unknown>).previewNoMoney === true) return false;
   // Payments deep check item 20 (Admin switch, Off): Sola marked down by the health check = the payment link instead
-  if (s.solaDownAutoLinkOnly === true && s.solaHealthDown === true) return false;
+  // (review fix, Dec 3, 2026: only while the health check is on; with it off nothing can clear the mark)
+  if (s.solaDownAutoLinkOnly === true && s.solaHealthDown === true && (s as Record<string, unknown>).solaHealthCheck === true) return false;
   // The hotline dials PhonePay itself (Abraham, Nov 17, 2026): only the PIN is needed, no payment subaccount
   if (!env.SOLA_PHONEPAY_PIN) return false;
   // Payments open question PA-28 (Dec 2, 2026), option (c): the Owner's own number only (not the test numbers). Off by
@@ -306,7 +309,7 @@ export const PHONEPAY_METHOD = "sola_phonepay";
 export const isSolaMethod = (m: string | null | undefined) => m === "sola" || m === PHONEPAY_METHOD || m === "sola_phonepay_custom";
 export const PHONEPAY_CUSTOM_METHOD = "sola_phonepay_custom";
 export const paymentSourceLabel = (m: string | null | undefined) =>
-  m === PHONEPAY_CUSTOM_METHOD ? "Phone, custom charge (owner)" : m === PHONEPAY_METHOD ? "Phone (Sola PhonePay)" : m === "sola" ? "Sola payment link" : m === "stripe" ? "Phone (Stripe keypad)" : m ? m.charAt(0).toUpperCase() + m.slice(1) : "";
+  m === PHONEPAY_CUSTOM_METHOD ? "Phone, custom charge (owner)" : m === PHONEPAY_METHOD ? "Phone (Sola PhonePay)" : m === "sola" ? "Sola payment link" : m === "stripe" ? "Phone (Stripe keypad)" : m === "bank" ? "Bank Transfer" : m ? m.charAt(0).toUpperCase() + m.slice(1) : "";
 
 // Payments deep check Dec 2 item 11: the old matchPhonePay (no callers since the card retry flow) was taken out.
 
@@ -361,8 +364,10 @@ export function classifyTry(
 export function invoiceIsOrderNumber(invoice: string | null | undefined, orderNumber: string | null | undefined): boolean {
   const n = String(orderNumber ?? "").replace(/\D/g, "");
   const inv = String(invoice ?? "").trim();
-  // just the number (1438), or a short prefix and the number (HU-1438), never a phone number that ends in it
-  return Boolean(n) && (inv === n || new RegExp(`^[A-Z]{1,6}-?${n}$`, "i").test(inv));
+  // just the number (1438), as PhonePay's order digits send it. Review fix (Dec 3, 2026): never HU-1438, the invoice
+  // of the website payment link and the staff POS, so a link or POS sale is never taken for the caller's phone charge
+  // (and never voided as a wrong amount); never a phone number that ends in it
+  return Boolean(n) && inv === n;
 }
 
 export function isPhonePayInvoice(invoice: string | null | undefined): boolean {
@@ -372,6 +377,8 @@ export function isPhonePayInvoice(invoice: string | null | undefined): boolean {
 
 /** Void a Sola charge (Sola gateway, cc:void). Only used for a PhonePay charge that is not the order total. */
 export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env, timeoutMs = paymentTiming("payVoidTimeoutMs")): Promise<{ ok: boolean; error: string | null }> {
+  const pm = await import("@/lib/preview-money");
+  if (await pm.previewBlocksMoney(env)) return { ok: false, error: pm.PREVIEW_MONEY_MESSAGE };
   const key = env.SOLA_API_KEY;
   if (!key) return { ok: false, error: "SOLA_API_KEY isn't in Vercel." };
   try {
