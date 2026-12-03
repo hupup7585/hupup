@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
-import { parseSharedNumbers, usNumber } from "@/lib/business-numbers";
+import { BUSINESS_NUMBER_DEFAULTS, parseSharedNumbers, twilioHasNumber, usNumber } from "@/lib/business-numbers";
 
 // Audit Dec 2, 2026: infoAlertPhone moved to Owner Alerts (item 37) and has no field here, so this page no longer
 // checks or saves it (an old bad value used to block every save with no field to fix it).
@@ -22,6 +22,13 @@ export async function saveBusinessNumbersAction(v: { hotline: string; infoAlertP
   const hotline = one("Hotline", v.hotline);
   const callback = one("Call-back number", v.callbackCallerId);
   for (const x of [hotline, callback]) if (typeof x !== "string") return x;
+  // deep check A-24: the phone now shows the call-back number, so it must be one of the Twilio account's own numbers
+  const was = String(((await getSettings()) as unknown as Record<string, unknown>).callbackCallerId ?? "");
+  if (callback && callback !== was && callback !== BUSINESS_NUMBER_DEFAULTS.callbackCallerId) {
+    const has = await twilioHasNumber(callback as string);
+    if (has === "no") return { ok: false, message: "Call-back number: that number is not on the Twilio account, so a call cannot show it. Use one of the account's numbers, or blank." };
+    if (has === "unknown") return { ok: false, message: "Call-back number: Twilio's number list could not be checked just now, so it was not saved. Please try again." };
+  }
   const rows = (v.shared ?? []).filter((r) => String(r?.label ?? "").trim() || String(r?.number ?? "").trim());
   const shared = parseSharedNumbers(rows);
   if (shared.length !== rows.length) return { ok: false, message: "Each shared number needs a name and a 10-digit US number." };

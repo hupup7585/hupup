@@ -427,8 +427,8 @@ const OTHER: Record<string, Explanation> = {
   },
   callbackCallerId: {
     what: "The number customers see when they are called back from the voicemail menu. Blank uses (845) 777-7585.",
-    where: "Call-backs from the voicemail menu (off until approved). Waits for Claude to connect it.",
-    ifChanged: "Customers see the new number on those calls.",
+    where: "Calls made from the voicemail menu by phone (call out and call-back). Connected: a new number is saved only if it is one of the Twilio account's numbers.",
+    ifChanged: "Customers see the new number on those calls. Blank: (845) 777-7585, as before.",
   },
   sharedNumbers: {
     what: "Other numbers the team shares, each with a name, kept in one list.",

@@ -7944,8 +7944,17 @@ const handlers: Record<string, Handler> = {
       return back(vr, "vma-out");
     }
     await track(ctx.callSid, "vm_access", `Called out to ${to} from voicemail by phone`, { to });
-    // Shows (845) 777-7585; after the call, back to the box menu
-    vr.dial({ callerId: CALLBACK_CALLER_ID, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
+    // Shows (845) 777-7585, or the call-back number set in Admin (deep check A-24: Business Numbers, checked on the
+    // Twilio account when saved); after the call, back to the box menu
+    const shown = await (async () => {
+      try {
+        const { businessNumber } = await import("@/lib/business-numbers");
+        return businessNumber((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "callbackCallerId");
+      } catch {
+        return CALLBACK_CALLER_ID;
+      }
+    })();
+    vr.dial({ callerId: shown, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
     return vr;
   },
 
