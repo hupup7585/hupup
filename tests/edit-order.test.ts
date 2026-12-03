@@ -474,6 +474,46 @@ describe("Deep check A-09 (Dec 3, 2026): a failure in the middle of an edit chan
     expect(await lines()).toEqual(linesBefore);
     for (const k of ["totalCents", "notes", "deliveryAddress", "customerId", "deliveryFeeCents", "taxCents", "eventDate", "status"] as const) expect(after[k], k).toEqual(before[k]);
   });
+  it("CR-11: a payment recorded while the edit was failing is kept when the order is put back", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-30");
+    const before = await get(id);
+    const pricing = await import("@/lib/order-pricing");
+    const spy = vi.spyOn(pricing, "ensurePriced").mockImplementationOnce(async () => {
+      await db.update(schema.orders).set({ paidCents: before.paidCents + 1234 }).where(eq(schema.orders.id, id));
+      throw new Error("pricing down");
+    });
+    const r = await editOrderAction(id, await input(id, { date: "2027-12-07" }));
+    spy.mockRestore();
+    expect(r).toEqual({ ok: false, message: "Not saved. Nothing was changed." });
+    const after = await get(id);
+    expect([after.eventDate, after.paidCents, after.status]).toEqual(["2027-11-30", before.paidCents + 1234, "CONFIRMED"]);
+  });
+  it("CR-11: the old day was booked in the gap: the order stays on the new day (never two bookings on one unit), Needs Attention", async () => {
+    const OLD = "2027-12-14";
+    const NEW = "2027-12-21";
+    const id = await paidBooking([{ productId: castle, qty: 1 }], OLD); // the only castle
+    const before = await get(id);
+    const pricing = await import("@/lib/order-pricing");
+    let other = 0;
+    const spy = vi.spyOn(pricing, "ensurePriced").mockImplementationOnce(async () => {
+      const b = await createOrderWithItems({ items: [{ productId: castle, qty: 1 }], eventDate: OLD, channel: "POS", status: "CONFIRMED", customer: { name: "Gap Customer", phone: "+18455559988", address: ADDRESS } });
+      if (!b.ok) throw new Error(`setup: ${JSON.stringify(b)}`);
+      other = b.orderId;
+      throw new Error("pricing down");
+    });
+    const r = await editOrderAction(id, await input(id, { date: NEW }));
+    spy.mockRestore();
+    expect(other).toBeGreaterThan(0);
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/^Not saved, and the order could not be put back on .* because that day is no longer free\. It stays on .* with the new items\./);
+    const after = await get(id);
+    expect([after.eventDate, after.status, after.paidCents]).toEqual([NEW, "NEEDS_ATTENTION", before.paidCents]);
+    expect(after.notes).toMatch(/could not be put back on 2027-12-14: Edit Castle is no longer free on that day/);
+    const onOld = await db.select({ orderId: schema.orderItems.orderId }).from(schema.orderItems).innerJoin(schema.orders, eq(schema.orders.id, schema.orderItems.orderId)).where(eq(schema.orders.eventDate, OLD));
+    expect(onOld.map((x) => x.orderId)).toEqual([other]);
+    const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
+    expect(hist.some((h) => h.toStatus === "NEEDS_ATTENTION" && /could not be put back/.test(h.reason ?? ""))).toBe(true);
+  });
 });
 
 describe("audit (Dec 3, 2026): a save that changes no item, day or address", () => {
