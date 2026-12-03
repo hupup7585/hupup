@@ -741,6 +741,7 @@ export const SETTING_DEFAULTS = {
   siteAreaCardStyle: "today", // WB-38: Service Area cards in today's hero style (Option C)
   adminExportExcelOn: false, // WB-38: All Orders Excel button (off = today, CSV only)
   adminExportSheetsOn: false, // WB-38: Reports Google Sheets buttons (off = today)
+  optionLayers: "", // DEEP CHECK addendum: extra option rules per DEEP CHECK setting (none = today)
   signupCodeMode: "today", // WB-34: the code box (today = open sign-up on the live site until the words are approved)
   signupCodeOwnWords: "", // WB-34: own code box words (name: words per line)
   siteLogoSource: "url", // WB-51: the logo link field (today)
@@ -835,7 +836,30 @@ async function settingRows(): Promise<{ key: string; value: unknown }[]> {
   return rows;
 }
 
+/**
+ * The settings in force now: the saved values, with the DEEP CHECK option rules on top (option-layers.ts: channel,
+ * category, item, customer, order, dates, weekdays and times, Shabbos/Yom Tov). No rules (the default) = the saved values.
+ */
 export async function getSettings(): Promise<Settings> {
+  const base = await getBaseSettings();
+  const raw = (base as Record<string, unknown>).optionLayers;
+  if (!raw || raw === "{}") return base;
+  try {
+    const L = await import("@/lib/option-layers");
+    const layers = L.parseLayers(raw);
+    if (!Object.keys(layers).length) return base;
+    const at = new Date();
+    let shabbos = false;
+    if (L.usesShabbos(layers)) shabbos = (await import("@/lib/website-checkout-window")).websiteCheckoutWindow(at, base as never).closed;
+    return L.applyLayers(base as Record<string, unknown>, layers, L.currentLayerCtx(), L.layerNow(at, shabbos)) as Settings;
+  } catch (e) {
+    console.error("option rules not applied", e);
+    return base;
+  }
+}
+
+/** The saved values only, without option rules (Admin editors show and change these). */
+export async function getBaseSettings(): Promise<Settings> {
   const out = { ...SETTING_DEFAULTS } as Settings;
   try {
     const rows = await settingRows();

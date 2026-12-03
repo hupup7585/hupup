@@ -2165,6 +2165,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff who can see Reports.",
     ifChanged: "The buttons show or hide right away. Every change is in the history and Undo puts back the switch before.",
   },
+  optionLayers: {
+    what: "Extra options for every setting: rules that give a setting another value only on one channel (website, phone line, staff and Admin), for some categories, items, customers or orders, between two dates, on some weekdays and hours, or only or never on Shabbos and Yom Tov; and who besides the Owner may change it. Each setting's own box has an Extra Options part to add or remove rules. None (now) = every setting works as today.",
+    where: "Wherever the setting with a rule is used.",
+    ifChanged: "A new rule takes effect within about a minute. Every change is in the history and Undo puts back the rules before. Rules with customer words wait until you approve the exact words; money settings stay Owner only.",
+  },
   signupCodeMode: {
     what: "The website text sign-up code box. today (now): the live site keeps the open sign-up with no code until the code box words are approved; the preview checks the phone with a code. draft: the live site checks the phone with a 6-digit code, with the draft words. own: the same, with your own words (Text sign-up code box: your own words). off: the homepage Stay Informed sign-up box is hidden on the live site (the Text Updates page, catalog and order texts stay as they are).",
     where: "Website visitors who sign up for texts: the homepage and the Text Updates page.",

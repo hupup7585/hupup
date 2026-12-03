@@ -33,8 +33,8 @@ async function refuseSeoClash(key: string, value: string) {
   // Website audit (Dec 2, 2026): the Owner's own pages (item 67) and the search listing's titles never share a title,
   // checked against the titles as published now (not only the starting ones)
   if (key === "sitePages") {
-    const { getSettings } = await import("@/lib/settings");
-    const s = (await getSettings()) as unknown as Record<string, unknown>;
+    const { getBaseSettings } = await import("@/lib/settings");
+    const s = (await getBaseSettings()) as unknown as Record<string, unknown>;
     const { sitePages } = await import("@/lib/site-pages");
     const taken = new Map(Object.keys(SEO_PAGES).map((p) => [seoFor(p as never, s).title.toLowerCase(), SEO_PAGES[p as keyof typeof SEO_PAGES].name]));
     for (const pg of sitePages(value)) {
@@ -44,8 +44,8 @@ async function refuseSeoClash(key: string, value: string) {
     return;
   }
   if (!SEO_KEYS.includes(key)) return;
-  const { getSettings } = await import("@/lib/settings");
-  const s = (await getSettings()) as unknown as Record<string, unknown>;
+  const { getBaseSettings } = await import("@/lib/settings");
+  const s = (await getBaseSettings()) as unknown as Record<string, unknown>;
   const clash = seoClash(key, value, s);
   if (clash) throw new ConfigError(clash);
   if (key.endsWith("Title") && seoPageOf(key)) {

@@ -1,5 +1,6 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { checkOwnCodeWords } from "@/lib/signup-code-mode";
+import { checkLayers, layerAllowed } from "@/lib/option-layers";
 import { checkAreaLine } from "@/lib/area-line";
 import { checkPageDescription } from "@/lib/page-meta";
 import { checkReviews } from "@/lib/site-reviews";
@@ -514,6 +515,7 @@ EXACT.siteLogoSkyTab = { mode: "edit", label: "Logo on light blue: as the browse
 EXACT.siteAreaCardStyle = { mode: "edit", label: "Service Area: card style (today = hero style C, A = soft white, B = yellow top accent)", group: "Website: switches", type: "choice", choices: ["today", "A", "B"] };
 EXACT.adminExportExcelOn = { mode: "edit", label: "Admin downloads: Download Excel button on All Orders", group: "Admin", type: "bool" };
 EXACT.adminExportSheetsOn = { mode: "edit", label: "Admin downloads: Google Sheets buttons on Reports", group: "Admin", type: "bool" };
+EXACT.optionLayers = { mode: "edit", label: "Extra options for the deep check settings (rules by channel, item, customer, order, dates, times, Shabbos and Yom Tov; who may change each). Edited on the Options page.", group: "Owner: extra options", type: "json", wording: true, rule: (v) => checkLayers(String(v), (key, value) => { const d = configDef(key); if (!d) return "unknown setting"; if (d.mode === "page") return typeof value === "boolean" ? null : "choose On or Off."; const r = validateConfig(d, typeof value === "boolean" ? String(value) : String(value ?? "")); return r.ok ? null : r.error; }, (key) => layerAllowed(key, configDef(key))) };
 EXACT.signupCodeMode = { mode: "edit", label: "Text sign-up code box: today (open sign-up on the live site), draft (code check with the draft words), own (code check with your own words), off (homepage sign-up box hidden)", group: "Website: text updates page", type: "choice", choices: ["today", "draft", "own", "off"] };
 EXACT.signupCodeOwnWords = { mode: "edit", label: "Text sign-up code box: your own words, one \"name: words\" per line (used with own; empty = today)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkOwnCodeWords(String(v)) };
 EXACT.siteLogoSource = { mode: "edit", label: "Website logo: by link (today), by upload, or both (upload first)", group: "Website: business details", type: "choice", choices: ["url", "upload", "both"] };

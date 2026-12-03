@@ -2,7 +2,7 @@ import { trustedMsg } from "@/lib/url-message";
 import Link from "next/link";
 import { desc, inArray, lte, sql } from "drizzle-orm";
 import { requireOwner } from "@/lib/auth";
-import { getSettings } from "@/lib/settings";
+import { getBaseSettings as getSettings } from "@/lib/settings"; // the saved values, without option rules
 import { configDefs } from "@/lib/config-registry";
 import { ACCOUNTANT_NOTE } from "@/lib/config-explanations";
 import { db, schema } from "@/lib/db";
@@ -14,6 +14,8 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { OK_MESSAGES } from "./messages";
 import Segmented from "@/components/Segmented";
+import { ChoiceList, OptionsPanel } from "./SettingOptions";
+import { layerAllowed, parseLayers } from "@/lib/option-layers";
 import { SMS_TERMS_CONFIRM, SMS_TERMS_KEYS } from "@/lib/sms-terms-lock";
 
 export const metadata = { title: "All settings | Hup Up Attractions" };
@@ -32,6 +34,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };
   const live = (await getSettings()) as Record<string, unknown>;
+  const layers = parseLayers(live.optionLayers); // DEEP CHECK addenda: extra options per setting
   const smsTermsConfirm = (await import("@/lib/sms-terms-lock")).smsTermsLock(live) === "confirm"; // WB-50
   // "Shabbes" and "Shabbos" find the same settings (Admin is written "Shabbos", Abraham, Nov 30, 2026, 12:42 AM)
   const spell = (t: string) => t.toLowerCase().replace(/shabbes/g, "shabbos");
@@ -100,6 +103,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                       {d.max !== undefined ? ` · highest ${d.max}` : ""}
                       {d.usedBy.length ? ` · used in ${d.usedBy.length} place${d.usedBy.length === 1 ? "" : "s"}: ${d.usedBy.slice(0, 4).join(", ")}${d.usedBy.length > 4 ? "…" : ""}` : ""}
                     </p>
+                    {d.type === "bool" || d.mode !== "edit" ? <ChoiceList d={d} live={live[d.key]} /> : null}
                     {d.mode === "locked" ? (
                       <p className="mt-2 text-sm font-semibold text-[#5C4600]" data-config-locked>Locked: {d.locked}{d.page ? <> <Link className="text-navy underline" href={d.page}>Open its page</Link></> : null}</p>
                     ) : d.mode === "page" ? (
@@ -113,7 +117,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         {d.type === "bool" ? (
                           <div className="flex items-center gap-2 text-sm"><Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel={d.key} /></div>
                         ) : d.type === "choice" ? (
-                          <select name="value" defaultValue={current} className="input w-auto">{d.choices?.map((c) => <option key={c}>{c}</option>)}</select>
+                          <ChoiceList d={d} live={live[d.key]} draft={draft ? unwrap(draft.value) : undefined} name="value" />
                         ) : d.type === "list" || d.type === "text" ? (
                           <textarea name="value" rows={3} defaultValue={current} className="input min-w-[18rem] flex-1" />
                         ) : (
@@ -123,6 +127,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         <SubmitButton>Save Draft</SubmitButton>
                       </form>
                     )}
+                    {layerAllowed(d.key, d) && <OptionsPanel d={d} layer={layers[d.key]} />}
                     {draft && d.mode !== "edit" && (
                       // Hark's review item 15: a draft saved here before this setting moved to its own page can never be
                       // published from here; only Discard is offered, with the reason
