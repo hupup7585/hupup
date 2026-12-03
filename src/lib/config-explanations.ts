@@ -3767,6 +3767,16 @@ const OTHER: Record<string, Explanation> = {
     where: "The item pages, while the box is on.",
     ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
   },
+  siteTranslateOn: {
+    what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
+    where: "Every public page (never Admin or a customer's private links).",
+    ifChanged: "The button shows on the next page load. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteWeglotCode: {
+    what: "The project code from your own Weglot account (it starts with wg_). Empty (now): nothing loads. Languages and translations are chosen in Weglot.",
+    where: "Website translation, while it is on.",
+    ifChanged: "The new code is used on the next page load. Every change is in the history and Undo puts back the code before.",
+  },
   siteInquiryPhotosOn: {
     what: "Lets customers add up to 3 photos to the contact form (for example of the yard), 4 MB together. Only staff who may open Website Inquiries can see them. They are kept in the photo storage already in use, under the same stop as every other upload (new uploads stop at 9 GB of the free 10 GB), so nothing is ever charged. Off (now): the form takes no files, as today. On the live site it shows only once every one of its words is yours.",
     where: "The contact form (Ask Us About a Rental), and Open Photo links in Website Inquiries.",

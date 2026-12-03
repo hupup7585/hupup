@@ -259,6 +259,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   termsLiveOn: onOff("The Terms and Conditions show on the live website.", "Not on the live website yet (today)."),
   // decided items, website section (Dec 2, 2026, 10:57 PM ET)
   sitePhotosOn: { on: { label: "On", note: "Your uploaded photos show on the home page." }, off: { label: "Off", note: "No photos on the website (Abraham's decision)." } },
+  siteTranslateOn: onOff("The website shows Weglot's language button (a paid service).", "English only (today)."),
   siteInquiryPhotosOn: onOff("Customers may add up to 3 photos to the contact form (staff only see them).", "The contact form takes no files (today)."),
   siteApiPartnersOn: onOff("Partners with a key may ask whether an item is free on a date.", "The partner address answers not available (today)."),
   siteAvailabilityInfoOn: onOff("Item pages have a Check a Date box (a guide only).", "Availability never shown (today)."),

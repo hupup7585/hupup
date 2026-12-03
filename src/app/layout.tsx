@@ -3,6 +3,7 @@ import "./globals.css";
 import PhoneAutoFormat from "@/components/PhoneAutoFormat";
 import VisitBeacon from "@/components/site/VisitBeacon";
 import CookieConsent from "@/components/site/CookieConsent";
+import TranslateLoader from "@/components/site/TranslateLoader";
 import { isLiveSite } from "@/lib/seo";
 import { config } from "@/lib/config";
 
@@ -47,6 +48,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       return null;
     }
   })();
+  // New plan (switch siteTranslateOn, Off; Weglot is a paid service waiting on Abraham's yes): the language button
+  const translate = await (async () => {
+    try {
+      return (await import("@/lib/site-translate")).translateSetup((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    } catch {
+      return null;
+    }
+  })();
   return (
     <html lang="en" className={`${poppins.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
@@ -58,6 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <PhoneAutoFormat />
         {visits && <VisitBeacon />}
         {analytics && <CookieConsent words={analytics.words} ga4={analytics.ga4} ads={analytics.ads} pixel={analytics.pixel} />}
+        {translate && <TranslateLoader code={translate} />}
         {children}
       </body>
     </html>

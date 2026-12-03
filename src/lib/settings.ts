@@ -1599,6 +1599,8 @@ export const SETTING_DEFAULTS = {
   siteSloganCapsOn: false, // new plan CF-1: Title Case (today, capitals style guide)
   siteAvailabilityInfoOn: false, // new plan difference 3: availability never shown (today)
   siteAvailabilityWords: "", // empty = the draft words (preview site only)
+  siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
+  siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)
   siteInquiryPhotoWords: "", // empty = the draft words (preview site only)
   siteApiPartnersOn: false, // new plan difference 6: no outside system reads our data (today)

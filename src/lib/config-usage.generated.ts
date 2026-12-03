@@ -5533,6 +5533,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/availability-info.ts",
   "lib/website-preview.ts"
  ],
+ "siteTranslateOn": [
+  "app/layout.tsx",
+  "components/site/TranslateLoader.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-translate.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteWeglotCode": [
+  "lib/site-translate.ts",
+  "lib/website-preview.ts"
+ ],
  "siteInquiryPhotosOn": [
   "app/api/admin/inquiry-photo/route.ts",
   "app/contact/InquiryForm.tsx",
