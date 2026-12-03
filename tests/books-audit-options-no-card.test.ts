@@ -46,3 +46,27 @@ describe("Books free text: never a card number (milestones, cash count, supplies
     await expect(saveMilestones(inv.id, `2026-12-10, 50.00, ${card}\nrest, 2026-12-20`, null)).rejects.toThrow(/card number/);
   });
 });
+
+describe("every Books form field: never a card number", () => {
+  it("a card number in any field of a Books action is refused (mileage notes, a category name)", async () => {
+    const A = await import("@/app/admin/(app)/bookkeeping/actions");
+    const f = new FormData();
+    f.set("name", "Card 4111 1111 1111 1111");
+    let msg = "";
+    try {
+      await A.addCategoryAction(f);
+    } catch (e) {
+      msg = String((e as Error).message);
+    }
+    expect(msg).toMatch(/card number/);
+    const { db, schema } = await import("@/lib/db");
+    expect((await db.select().from(schema.bookCategories)).some((c) => /4111/.test(c.name))).toBe(false);
+  });
+  it("the three Books action files read every field through the checked reader", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const n of ["actions", "gl-actions", "invoice-actions"]) {
+      const src = readFileSync(`src/app/admin/(app)/bookkeeping/${n}.ts`, "utf8");
+      expect(src, n).toMatch(/const s = \(f: FormData, k: string\) => \{\n\s+const v = String\(f\.get\(k\) \?\? ""\)\.trim\(\);\n\s+assertNoCardNumber\(v\);/);
+    }
+  });
+});
