@@ -11,7 +11,7 @@ import { msgQuery } from "@/lib/url-message";
  * steps (kept in the history, Undo works). A rule whose value is customer words stays a draft until the Owner ticks the
  * approval of the exact words.
  */
-const ANCHOR = "#";
+const ANCHOR = "\u0023";
 const back = (key: string, ok: boolean, msg: string, page = "/admin/config"): never =>
   redirect(ok ? `${page}?ok=published&k=${encodeURIComponent(key)}${ANCHOR}${encodeURIComponent(key)}` : `${page}?${msgQuery(`Not saved: ${msg}`, "err")}&k=${encodeURIComponent(key)}${ANCHOR}${encodeURIComponent(key)}`);
 
@@ -22,7 +22,7 @@ const nums = (v: FormDataEntryValue | null) => {
 };
 
 /** The rule typed in the form (conditions left empty match everything). */
-export async function ruleFromForm(f: FormData) {
+async function ruleFromForm(f: FormData) {
   const L = await import("@/lib/option-layers");
   const when: import("@/lib/option-layers").LayerWhen = {};
   const channels = f.getAll("channels").map(String).filter((c) => (L.CHANNELS as readonly string[]).includes(c)) as import("@/lib/option-layers").Channel[];
