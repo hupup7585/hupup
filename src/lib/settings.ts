@@ -435,6 +435,10 @@ export const SETTING_DEFAULTS = {
   rentalBuffersOn: false,
   /** CR-7: JSON, product id (or "c:<category id>") -> days after pickup, e.g. {"12": 1, "c:3": 2}. An item's own entry wins. Empty = none. */
   rentalBufferDays: "",
+  /** New plan WF-12 (Website-First p6, plan item 13): one audit line per changed order field (who, from, to, how). Off = today (nothing new written). */
+  orderFieldHistoryOn: false,
+  /** New plan WF-17 (Website-First p6, plan item 14): status changes outside the allowed table (src/lib/order-status-rules.ts) are refused and logged. Off = today (any change accepted). */
+  orderStatusRulesOn: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */

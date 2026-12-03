@@ -252,6 +252,8 @@ const EXACT: Record<string, Spec> = {
   accessoryNeeds: { mode: "edit", label: "Accessories Each Item Needs (Item Number: Accessory Item Number and How Many per Unit)", group: "Bookings", type: "text", rule: (v) => accessoryNeedsRule(v) }, // WF-16
   rentalBuffersOn: { mode: "edit", label: "Cleaning Days After Pickup Hold the Unit", group: "Bookings", type: "bool" }, // CR-7
   rentalBufferDays: { mode: "edit", label: "Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days)", group: "Bookings", type: "text", rule: (v) => rentalBufferDaysRule(v) }, // CR-7
+  orderFieldHistoryOn: { mode: "edit", label: "Keep a Change History for Every Order Field", group: "Bookings", type: "bool" }, // WF-12
+  orderStatusRulesOn: { mode: "edit", label: "Refuse Order Status Changes That Skip a Step", group: "Bookings", type: "bool" }, // WF-17
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },

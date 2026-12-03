@@ -1363,6 +1363,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/rental-buffer-days.ts",
   "lib/rental-buffers.ts"
  ],
+ "orderFieldHistoryOn": [
+  "app/admin/(app)/orders/[id]/customer-card-actions.ts",
+  "app/admin/(app)/orders/[id]/services-actions.ts",
+  "app/admin/(app)/pos/edit-actions.ts",
+  "lib/order-field-history.ts",
+  "lib/orders.ts"
+ ],
+ "orderStatusRulesOn": [
+  "app/admin/(app)/orders/actions.ts",
+  "app/admin/deliveries/actions.ts",
+  "lib/order-status-rules.ts",
+  "lib/orders.ts"
+ ],
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/choice-notes.ts",

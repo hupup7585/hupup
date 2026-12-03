@@ -593,9 +593,25 @@ export async function createOrderWithItems(opts: {
  * enough stock (or a gun pack without a maze) rolls the whole edit back, so the order stays exactly as it was. Items
  * that were already on the order keep the price they were booked at; added items take the Catalog price.
  */
-export async function editOrderItems(orderId: number, opts: { items: { productId: number; qty: number }[]; eventDate: string; pickupDate: string }): Promise<ReserveResult> {
+export async function editOrderItems(
+  orderId: number,
+  opts: {
+    items: { productId: number; qty: number }[];
+    eventDate: string;
+    pickupDate: string;
+    /** New plan WF-12: who made the change, for the field history (orderFieldHistoryOn); `skip` = fields the caller's own log keeps. Edit Order keeps its own. */
+    history?: { by: number | null; via: import("@/lib/order-field-history").FieldVia; skip?: readonly import("@/lib/order-field-history").OrderField[] };
+  },
+): Promise<ReserveResult> {
   const items = [...opts.items].filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId);
   if (!items.length) return { ok: false, reason: "not_found" };
+  const fieldTrack = opts.history ? await (await import("@/lib/order-field-history")).trackOrderFields(orderId, opts.history) : null;
+  const r = await editOrderItemsInTx(orderId, items, opts);
+  if (r.ok) await fieldTrack?.done();
+  return r;
+}
+
+async function editOrderItemsInTx(orderId: number, items: { productId: number; qty: number }[], opts: { eventDate: string; pickupDate: string }): Promise<ReserveResult> {
   {
     let addon = false;
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
@@ -689,7 +705,10 @@ export async function getOrderWithItems(orderId: number) {
   return { order: o, items, customer, services };
 }
 
-export async function setOrderStatus(orderId: number, status: OrderStatus, extra: Partial<typeof orders.$inferInsert> = {}, why?: { reason: string; userId?: number | null }) {
+export async function setOrderStatus(orderId: number, status: OrderStatus, extra: Partial<typeof orders.$inferInsert> = {}, why?: { reason: string; userId?: number | null }): Promise<{ ok: true } | { ok: false; message: string }> {
+  // New plan WF-17 (orderStatusRulesOn, Off = today): a change outside the allowed table is refused and logged
+  const refused = await (await import("@/lib/order-status-rules")).checkStatusChange(orderId, status, { by: why?.userId ?? null, via: why?.userId ? "admin" : "system" });
+  if (refused) return { ok: false, message: refused };
   await db
     .update(orders)
     .set({ status, updatedAt: new Date(), ...extra })
@@ -705,6 +724,7 @@ export async function setOrderStatus(orderId: number, status: OrderStatus, extra
     if (o && u.holdsUnits(o)) await u.assignUnits(orderId, { quiet: true });
   }
   if (status === "CANCELLED") await (await import("@/lib/units")).releaseUnits(orderId);
+  return { ok: true };
 }
 
 /** Empty a held cart (keeps the order row as CANCELLED for the call log). */

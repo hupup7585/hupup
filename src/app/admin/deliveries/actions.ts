@@ -102,6 +102,9 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
   // AD-08 (c): 999 = any time
   const ahead = Number.isInteger(Number(dst.deliveryMarkDaysAhead)) ? Math.min(999, Math.max(0, Number(dst.deliveryMarkDaysAhead))) : 1;
   if (ahead < 999 && day > addDays(todayISO(), ahead)) return { ok: false, message: `This ${stop} is for ${day}. It can be marked ${stop === "delivery" ? "delivered" : "picked up"} ${ahead === 0 ? "on that day" : ahead === 1 ? "from the day before" : `from ${ahead} days before`}.` };
+  // New plan WF-17 (orderStatusRulesOn, Off = today): checked like every other status change
+  const refused = await (await import("@/lib/order-status-rules")).checkStatusChange(orderId, to, { from, by: staff.userId ?? null, via: "admin" });
+  if (refused) return { ok: false, message: refused };
   const { and, eq } = await import("drizzle-orm");
   const [changed] = await db.update(schema.orders).set({ status: to, updatedAt: new Date() }).where(and(eq(schema.orders.id, orderId), eq(schema.orders.status, from))).returning({ id: schema.orders.id });
   if (!changed) return { ok: false, message: `Already marked ${stop === "delivery" ? "delivered" : "picked up"}.` };
