@@ -1677,6 +1677,7 @@ async function CloseYear() {
   const Y = await import("@/lib/books-year-close");
   const year = Number(todayISO().slice(0, 4)) - 1;
   const st = await Y.yearCloseStatus(year);
+  const steps = await Y.yearCloseSteps(); // the five, then the Owner's own (Books Options)
   const fact: Record<string, string> = {
     months: `${st.lockedMonths} of 12 locked now.`,
     bank: st.unmatchedBankLines ? `${st.unmatchedBankLines} line${st.unmatchedBankLines === 1 ? "" : "s"} of ${year} not matched.` : "All matched.",
@@ -1685,16 +1686,16 @@ async function CloseYear() {
     opening: `Cash in the books on ${year}-12-31: ${money(st.closingCashCents)}. Opening balance set: ${st.nextOpening.date ? `${money(st.nextOpening.cents)} on ${st.nextOpening.date}` : "not set"}.`,
   };
   return (
-    <Card title={`Close the Year ${year}`} note="Tick each step when it is done. When all five are ticked, Close the Year locks every month of the year; corrections are then dated in an open month.">
+    <Card title={`Close the Year ${year}`} note="Tick each step when it is done. When every step is ticked, Close the Year locks every month of the year; corrections are then dated in an open month.">
       {st.allLocked ? (
         <p className="text-sm font-bold text-[#1F7A3D]" data-year-closed>{year} is closed: all twelve months are locked.</p>
       ) : (
         <form action={A.closeYearAction} className="space-y-2" data-close-year>
           <input type="hidden" name="year" value={year} />
-          {Y.YEAR_CLOSE_STEPS.map((x) => (
+          {steps.map((x) => (
             <label key={x.key} className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="step" value={x.key} className="mt-1" />
-              <span>{x.label}. <span className="text-muted">{fact[x.key]}</span></span>
+              <span>{x.label}{x.own ? "" : "."} {fact[x.key] && <span className="text-muted">{fact[x.key]}</span>}</span>
             </label>
           ))}
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="confirm" value="yes" /> Yes, Close the Year</label>

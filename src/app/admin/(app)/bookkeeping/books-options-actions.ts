@@ -88,6 +88,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksExemptRemindDays: true,
   booksRenewRemindDays: true,
   booksAlertsDays: true,
+  booksYearCloseExtra: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
