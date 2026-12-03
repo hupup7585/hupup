@@ -1317,6 +1317,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "shabbes_cutoff_part1": [],
  "shabbes_cutoff_part2": [],
  "shabbes_cutoff_saved": [],
+ "site_power": [
+  "lib/ivr/flow.ts"
+ ],
+ "site_surface": [
+  "lib/ivr/flow.ts"
+ ],
  "skip_pound": [
   "lib/ivr/flow.ts"
  ],

@@ -1243,7 +1243,23 @@ async function stepAfter(vr: VR, ctx: Ctx, step: MovableStep) {
   const o = await orderInUse(ctx, { keepAccepted: true });
   const i = o.indexOf(step);
   const next = i < 0 ? undefined : o.slice(i + 1).find((x) => x !== "terms" || !ctx.session?.data.termsAccepted);
+  // New plan F12 (RS 10.3): the site questions (surface, power) before the total, once a call (off; draft words)
+  if (!next && !ctx.session?.data.siteAsked && (await siteQuestionsOn(ctx))) return back(vr, "site-surface");
   return goStep(vr, ctx, next);
+}
+/** New plan F12: Admin "phoneSiteQuestions" on and both questions' words approved (or drafts played by TTS). */
+async function siteQuestionsOn(ctx: Ctx) {
+  if (((await getSettings()) as Record<string, unknown>).phoneSiteQuestions !== true) return false;
+  return DRAFT_TTS.has(ctx.prompts) || (!promptWaiting(ctx.prompts, "site_surface") && !promptWaiting(ctx.prompts, "site_power"));
+}
+const SITE_SURFACE: Record<string, string> = { "1": "grass", "2": "concrete, asphalt or pavers", "3": "indoors", "4": "not sure" };
+const SITE_POWER: Record<string, string> = { "1": "yes", "2": "no", "3": "not sure" };
+/** New plan F12: the caller's site answers on each held order of this call (the order's notes, for staff). */
+async function saveSiteNotes(ctx: Ctx, surface: string | undefined, power: string | undefined) {
+  const line = `Site (phone): surface ${surface ?? "no answer"}; power nearby ${power ?? "no answer"}.`;
+  for (const o of await callOrders(ctx)) {
+    await db.update(orders).set({ notes: o.order.notes ? `${o.order.notes}\n${line}` : line }).where(eq(orders.id, o.order.id));
+  }
 }
 /** Star: the step before "step" in the order in use (the address read-back before the first). */
 async function stepBefore(vr: VR, ctx: Ctx, step: MovableStep) {
@@ -6379,6 +6395,45 @@ const handlers: Record<string, Handler> = {
     if (setup) sp(g, ctx, "box34_setup_menu", { price: spokenMoney(setup.cents) });
     else sp(g, ctx, "box34_menu");
     return afterDirections(vr, ctx); // silence: skip; Box 49 next, then "Almost done!" and box 56 (Abraham, Nov 27, 2026, 1:06 AM)
+  },
+
+  /** New plan F12 (RS 10.3, off; draft words): where the rental is set up. No key: skipped, as Box 34. */
+  async "site-surface"(ctx, vr) {
+    await updateSession(ctx.callSid, { data: { siteAsked: true } }, ctx.session);
+    const g = keypad(vr, url("site-surface-choice"), { timeout: T(vr, "timerNoKey") });
+    sp(g, ctx, "site_surface");
+    return back(vr, "site-power");
+  },
+  async "site-surface-choice"(ctx, vr) {
+    const d = ctx.body.Digits ?? "";
+    if (!SITE_SURFACE[d]) {
+      if (d && d !== "#") sp(vr, ctx, "not_valid");
+      return back(vr, d && d !== "#" ? "site-surface" : "site-power");
+    }
+    await updateSession(ctx.callSid, { data: { siteSurface: SITE_SURFACE[d] } }, ctx.session);
+    return back(vr, "site-power");
+  },
+  /** New plan F12: power near the setup spot; then the answers go on the order notes and the total follows. */
+  async "site-power"(ctx, vr) {
+    const g = keypad(vr, url("site-power-choice"), { timeout: T(vr, "timerNoKey") });
+    sp(g, ctx, "site_power");
+    return back(vr, "site-done"); // no key: the surface answer alone goes on the notes
+  },
+  async "site-done"(ctx, vr) {
+    await saveSiteNotes(ctx, ctx.session?.data.siteSurface, undefined).catch(() => undefined);
+    return toFinalize(vr, ctx);
+  },
+  async "site-power-choice"(ctx, vr) {
+    const d = ctx.body.Digits ?? "";
+    if (!SITE_POWER[d]) {
+      if (d && d !== "#") {
+        sp(vr, ctx, "not_valid");
+        return back(vr, "site-power");
+      }
+      return back(vr, "site-done");
+    }
+    await saveSiteNotes(ctx, ctx.session?.data.siteSurface, SITE_POWER[d]).catch(() => undefined);
+    return toFinalize(vr, ctx);
   },
 
   /** After key 2 on the setup menu: the setup line is on the order; Box 34 again without the setup option. */

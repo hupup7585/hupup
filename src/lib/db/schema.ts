@@ -328,6 +328,9 @@ export type CallData = {
   /** New plan F9/F10: the phone that rings first for this caller (assigned staff or event-day driver); "" = none found */
   ringFirst?: string;
   ringFirstKey?: string;
+  /** New plan F12 (RS 10.3): the site questions were asked on this call, and the surface answer */
+  siteAsked?: boolean;
+  siteSurface?: string;
   /** Key 1 booking: the rental day being shopped for now (date first, then items) */
   day?: string;
   /** Key 1 booking: every held order on this call, one per rental day (paid together with one charge) */

@@ -687,6 +687,8 @@ export const PROMPTS = {
   // Abraham, Nov 15, 2026: optional directions for the driver after the address (drafts for his OK)
   // Box 34 (Abraham, Nov 21, 2026, 23:26 and 23:27; Nov 24, 20:51): delivery instructions as a recorded message
   box34_menu: { group: "Checkout", label: "Box 34: delivery instructions menu", text: "To add any special delivery instructions, press 1. To skip, press pound. To go back, press star." },
+  site_surface: { group: "Checkout", pending: true, label: "Site question: the setup surface (new plan RS 10.3; draft, waiting for Abraham)", text: "Where will the rental be set up? For grass, press 1. For concrete, asphalt, or pavers, press 2. For indoors, press 3. If you are not sure, press 4." },
+  site_power: { group: "Checkout", pending: true, label: "Site question: power near the setup spot (new plan RS 10.3; draft, waiting for Abraham)", text: "Is there a power outlet near the setup spot? For yes, press 1. For no, press 2. If you are not sure, press 3." },
   // Setup on the phone (Abraham, Tue Dec 1, 2026, 4:38-4:44 PM ET; corrected 4:46 PM ET, approved word for word):
   // replaces box34_menu when the Owner's Setup service is active (Admin > Services); {price} = Setup's price for this
   // order (first item + each additional item, Outside KJ extra outside Kiryas Joel), recorded in two pieces around it

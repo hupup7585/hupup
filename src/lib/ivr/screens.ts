@@ -934,6 +934,8 @@ export const LOCKED_KEY_STEPS: Record<string, string> = {
   "closing-key": "The Shabbos and Yom Tov closing line (orders held until after Shabbos or Yom Tov).",
   "callback-choice": "The call-back line after Shabbos or Yom Tov, to finish an order held before it.",
   "callback-verify-check": "The call-back line's identity check (new plan, off by default).",
+  "site-surface-choice": "The site question about the setup surface (new plan, off by default; draft words).",
+  "site-power-choice": "The site question about power near the setup spot (new plan, off by default; draft words).",
 };
 
 /** The screen that receives a key at this step (its key-choice step), if any. */
