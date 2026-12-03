@@ -496,6 +496,8 @@ export async function currentStaff(): Promise<(StaffUser & { sessionId: number }
   if (!s.userId) return { userId: null, role: "owner", name: OWNER_FULL_NAME, phone: toE164(config.adminPhone()) ?? "", sessionId: s.id };
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.id, s.userId)).limit(1);
   if (!u?.active) return null;
+  // O3: "last active" for the Staff page (switch staffLastActiveOn, off by default); at most one write per 5 minutes
+  await (await import("@/lib/last-active")).touchLastActive(u.id, u.lastActiveAt ?? null).catch(() => undefined);
   return { userId: u.id, role: await workingRole(u.id, u.role), name: u.name, phone: u.phone, sessionId: s.id };
 }
 

@@ -127,6 +127,8 @@ const EXACT: Record<string, Spec> = {
   keptDeviceIdleDays: { mode: "edit", label: "Sign-in: sign out a kept device after this many days unused (blank = never)", group: "Sign-in", type: "text", rule: (v) => checkIdleDays(v) },
   ownerCodeEmail: { mode: "edit", label: "Sign-in: email for the Owner's sign-in codes (blank = today's address)", group: "Sign-in", type: "text", rule: (v) => (!v.trim() || /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v.trim()) ? null : "Write one email address, or leave it blank.") },
   fullJobsEveryHours: page("/admin/status", "System", { label: "Full jobs every (hours)", type: "choice" }),
+  staffLastActiveOn: { mode: "edit", label: "Staff page: show when each person last used Admin", group: "System", type: "bool" },
+  newDeviceEmailToStaff: { mode: "edit", label: "Sign-in: also email staff when their account signs in on a new device", group: "System", type: "bool" },
   backupCheckOn: { mode: "edit", label: "Backups: check each backup right after it is made", group: "System", type: "bool" },
   backupHowOften: { mode: "edit", label: "Backups: how often (weekly = today, daily)", group: "System", type: "choice", choices: ["weekly", "daily"] },
   emailSkipBadAddresses: { mode: "edit", label: "Emails: skip addresses that bounced or marked us as spam", group: "Texts and emails", type: "bool" },

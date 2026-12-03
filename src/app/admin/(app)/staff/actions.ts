@@ -335,6 +335,24 @@ export async function removeDeviceAction(form: FormData) {
   revalidatePath("/admin/staff");
 }
 
+/** O5: sign out every sign-in of one person (the Owner's own current sign-in stays). */
+export async function signOutPersonAction(form: FormData) {
+  const me = await requireOwner();
+  if (me.role !== "owner") return;
+  const id = Number(form.get("userId"));
+  const { isDbId } = await import("@/lib/db-id");
+  if (isDbId(id)) await (await import("@/lib/known-devices")).signOutEverywhere({ userId: id }, me.userId, me.sessionId);
+  revalidatePath("/admin/staff");
+}
+
+/** O5: sign out everyone except the Owner's own current sign-in (a lost phone, a staff member leaving). */
+export async function signOutEveryoneAction() {
+  const me = await requireOwner();
+  if (me.role !== "owner") return;
+  await (await import("@/lib/known-devices")).signOutEverywhere("everyone", me.userId, me.sessionId);
+  revalidatePath("/admin/staff");
+}
+
 /** "Keep this device signed in" per role, and the new-device alert. */
 export async function saveLoginSettingsAction(form: FormData) {
   const me = await requireOwner();

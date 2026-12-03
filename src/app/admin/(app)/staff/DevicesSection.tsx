@@ -2,7 +2,7 @@ import { Badge, Section } from "@/components/staff/ui";
 import { getSettings } from "@/lib/settings";
 import { rememberedDevices, signInReport } from "@/lib/known-devices";
 import { alertDateTime } from "@/lib/voicemail";
-import { removeDeviceAction, saveLoginSettingsAction, signOutSignInAction } from "./actions";
+import { removeDeviceAction, saveLoginSettingsAction, signOutEveryoneAction, signOutPersonAction, signOutSignInAction } from "./actions";
 import Segmented from "@/components/Segmented";
 
 /**
@@ -33,6 +33,19 @@ export async function DevicesSection() {
 
       <Section title={`Signed in now (${active.length})`}>
         <p className="mb-2 text-sm text-muted">Every browser signed in to Admin right now. Sign out ends that sign-in at once.</p>
+        {active.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" data-sign-out-everywhere>
+            {[...new Map(active.filter((r) => r.userId).map((r) => [r.userId, r.name])).entries()].map(([userId, name]) => (
+              <form key={String(userId)} action={signOutPersonAction}>
+                <input type="hidden" name="userId" value={String(userId)} />
+                <button className="btn-ghost text-sm">Sign Out {name} Everywhere</button>
+              </form>
+            ))}
+            <form action={signOutEveryoneAction}>
+              <button className="btn-ghost text-sm" data-sign-out-everyone>Sign Out Everyone Else</button>
+            </form>
+          </div>
+        )}
         {!active.length && <p className="text-muted">Nobody is signed in.</p>}
         <ul className="divide-y divide-line" data-signed-in-now>
           {active.map((r) => (

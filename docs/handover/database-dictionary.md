@@ -53,6 +53,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | google_email | text |  |  |  |
 | role_id | integer |  |  |  |
 | pin_hash | text |  |  |  |
+| last_active_at | timestamp with time zone |  |  |  |
 
 ## api_keys
 

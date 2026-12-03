@@ -515,6 +515,8 @@ export const adminUsers = pgTable("admin_users", {
   username: text("username"),
   /** Admin sign-in with Google (Abraham, Nov 16, 2026): only this Google account can sign in as this person. */
   googleEmail: text("google_email"),
+  /** O3: when this staff member last used Admin (only while staffLastActiveOn is on; at most one write per 5 minutes). */
+  lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
   role: text("role").$type<Role>().notNull(),
   active: boolean("active").notNull().default(true),
   passwordHash: text("password_hash"),

@@ -117,6 +117,11 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
               <div>
                 <div className="font-bold">{u.name}</div>
                 <div className="text-sm text-muted">{u.username ? `Username ${u.username} · ` : ""}{formatPhone(u.phone)}{u.email ? ` · ${u.email}` : ""}</div>
+                {settings.staffLastActiveOn === true && (
+                  <div className="text-xs text-muted" data-last-active>
+                    Last used Admin: {u.lastActiveAt ? u.lastActiveAt.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) : "not since this was turned on"}
+                  </div>
+                )}
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   <Badge tone={u.role === "owner" ? "done" : u.role === "secretary" ? "scheduled" : "pending"}>{n[u.role as keyof typeof n] ?? u.role}</Badge>
                   {!u.active && <Badge tone="muted">Deactivated</Badge>}

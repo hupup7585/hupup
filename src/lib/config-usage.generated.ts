@@ -879,6 +879,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "backupCheckOn": [
   "lib/backup-check.ts"
  ],
+ "newDeviceEmailToStaff": [
+  "lib/known-devices.ts"
+ ],
+ "staffLastActiveOn": [
+  "app/admin/(app)/staff/page.tsx",
+  "lib/auth.ts",
+  "lib/db/schema.ts",
+  "lib/last-active.ts"
+ ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",

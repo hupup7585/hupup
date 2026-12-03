@@ -336,6 +336,10 @@ export const SETTING_DEFAULTS = {
   backupHowOften: "weekly",
   /** O24: read each backup back right after it is made and check every table's rows (off = today). */
   backupCheckOn: false,
+  /** O6: the new-device email also goes to the staff member who signed in (off = only the Owner's alert, as today). */
+  newDeviceEmailToStaff: false,
+  /** O3: keep when each staff member last used Admin and show it on the Staff page (off = not kept, as today). */
+  staffLastActiveOn: false,
   // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
   fullJobsEveryHours: "3",
   // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address
