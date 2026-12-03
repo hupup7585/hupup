@@ -92,8 +92,9 @@ export function libraryReconciliation() {
 export type LibraryStatus = "waiting" | "uploaded" | "live" | "unused";
 export const STATUS_LABEL: Record<LibraryStatus, string> = { waiting: "Waiting for a Recording", uploaded: "Uploaded, Not in Use", live: "Live and Playing", unused: "Not Used" };
 
-export function libraryStatus(e: LibraryEntry, chosen: ReadonlySet<string>, uploaded: ReadonlySet<string>): LibraryStatus {
-  if (e.unused || e.kind === "legacy") return "unused";
+export function libraryStatus(e: LibraryEntry, chosen: ReadonlySet<string>, uploaded: ReadonlySet<string>, notUsed: ReadonlySet<string> = new Set()): LibraryStatus {
+  // MN-06: lines the Owner retired in settings (the older item-taken lines under "retire") are not used
+  if (e.unused || e.kind === "legacy" || notUsed.has(e.key)) return "unused";
   if (!e.slotKeys.length) return "waiting";
   if (e.slotKeys.every((k) => chosen.has(k))) return "live";
   if (e.slotKeys.some((k) => uploaded.has(k) || chosen.has(k))) return "uploaded";

@@ -1,4 +1,4 @@
-import { menuSaysInOrder } from "@/lib/menu-words";
+import { heardWords, menuSaysInOrder } from "@/lib/menu-words";
 /**
  * New plan 9C item 23 (Abraham, Dec 2, 2026): main-menu key 2 (instructions) and key 6 (learn about our rentals): which
  * recordings play for each attraction type, set on Phone settings (setting phoneAttractionLines, JSON by type key).
@@ -76,4 +76,43 @@ export function attractionMenuKeys(settings: Record<string, unknown> | undefined
   const live = same(list, ATTRACTION_DEFAULT) || (heard != null && menuSaysInOrder(heard, list.map((k, i) => phrase(k, i, m, names)), phrase(list[list.length - 1], list.length - 1, m, names), list.length));
   const use = live ? list : ATTRACTION_DEFAULT;
   return { list, live, keys: Object.fromEntries(use.map((k, i) => [String(i + 1), k])) as Record<string, string> };
+}
+
+/*
+ * MN-04 (owner options, Dec 3, 2026): how key 2 and key 6 treat an attraction list the Owner changed (setting
+ * attractionMenuWordsMode). Every answer keeps today's three keys while the Owner's list is today's 1, 2, 3.
+ *  - "as_today" (the starting value): the Owner's list once the menu line's words say it (its approved words in the
+ *    computer voice, or a recording whose words are known), exactly as above.
+ *  - "none": an attraction the Owner added (c<category id>) is never offered; the built-in ones follow today's rule.
+ *  - "draft_voice": a list with an added attraction and no recording on the menu line: the suggested words (today's
+ *    pattern) are read in the computer voice and the keys follow the list, until a recording is chosen. These words
+ *    are not approved: off unless the Owner picks this answer.
+ *  - "approved_only": the Owner's list only once the menu line has a recording whose words say it (approved and
+ *    recorded); approved words in the computer voice alone keep today's three keys.
+ */
+export const ATTRACTION_WORDS_MODES = ["as_today", "none", "draft_voice", "approved_only"] as const;
+export type AttractionWordsMode = (typeof ATTRACTION_WORDS_MODES)[number];
+export const attractionWordsModeOf = (v: unknown): AttractionWordsMode => ((ATTRACTION_WORDS_MODES as readonly string[]).includes(String(v)) ? (v as AttractionWordsMode) : "as_today");
+const isAdded = (k: string) => /^c\d+$/.test(k);
+type MenuLine = { recordingId?: number | null; audioUrl?: string | null; recordedWords?: string | null } | undefined;
+
+export function attractionMenuGate(settings: Record<string, unknown> | undefined, m: "i" | "l", line: MenuLine, text: string, names: Record<string, string>) {
+  const mode = attractionWordsModeOf(settings?.attractionMenuWordsMode);
+  const recorded = Boolean(line?.recordingId || line?.audioUrl);
+  const today = attractionMenuKeys(settings, m, heardWords(line, text), names);
+  if (mode === "as_today" || same(today.list, ATTRACTION_DEFAULT)) return { ...today, mode, draftWords: null as string | null };
+  if (mode === "none") {
+    const builtIn = today.list.filter((k) => !isAdded(k));
+    const r = attractionMenuKeys({ ...settings, phoneAttractionTypes: builtIn.join("\n") }, m, heardWords(line, text), names);
+    return { ...r, mode, draftWords: null as string | null };
+  }
+  if (mode === "approved_only") {
+    const r = attractionMenuKeys(settings, m, recorded ? line?.recordedWords?.trim() || null : null, names);
+    return { ...r, mode, draftWords: null as string | null };
+  }
+  // draft_voice: only for a list the Owner added to, and only until the menu line has a recording
+  if (!today.live && !recorded && today.list.some(isAdded)) {
+    return { list: today.list, live: true, keys: Object.fromEntries(today.list.map((k, i) => [String(i + 1), k])) as Record<string, string>, mode, draftWords: attractionMenuWords(today.list, m, names) as string | null };
+  }
+  return { ...today, mode, draftWords: null as string | null };
 }

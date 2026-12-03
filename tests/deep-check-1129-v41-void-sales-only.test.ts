@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* Deep check Nov 29, 2026, 14:58, V41 (the 14:58 and 08:58 fixes together on live 2312a9d): after the link payment, D30
    also voids charges found in the time of a phone try that kept none; that search took every row of Sola's report, so a
@@ -17,6 +17,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { invoiceFor } from "@/lib/sola";
 import { POST as solaWebhook } from "@/app/api/sola/webhook/route";
+import { saveSetting } from "@/lib/settings";
 
 process.env.SOLA_WEBHOOK_PIN = "pin";
 process.env.SOLA_API_KEY = "test";
@@ -58,6 +59,8 @@ beforeEach(() => {
 });
 
 describe("V41 the time-window search voids only real sales", () => {
+  // the void after a link payment runs only with the Owner's switch On (long list item 8, Off by default)
+  beforeAll(async () => saveSetting("linkPayVoidPhoneCharges" as never, true as never));
   it("a refund and a voided sale of the same amount in the try's time are left alone; the phone sale is voided", async () => {
     const { o } = await booking("+18455550341");
     h.report = [

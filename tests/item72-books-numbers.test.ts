@@ -77,7 +77,7 @@ describe("Item 72: sales tax filing", () => {
     expect(salesTaxFrequency({})).toBe("quarterly");
     expect(salesTaxFrequency({ booksSalesTaxFrequency: "annual" })).toBe("quarterly");
     expect(salesTaxFrequency({ booksSalesTaxFrequency: "annual", booksTaxAccountantOk: "yes" })).toBe("annual");
-    expect(salesTaxPeriods(2028, "annual")).toEqual([{ label: "Mar 2027 - Feb 2028", from: "2027-03-01", to: "2028-02-29", due: "2028-03-20" }]);
+    expect(salesTaxPeriods(2028, "annual")).toEqual([{ label: "Mar 2027 - Feb 2028", from: "2027-03-01", to: "2028-02-29", due: "2028-03-20", kind: "annual" }]);
     expect(salesTaxPeriods(2026)).toHaveLength(4);
   });
 

@@ -109,7 +109,13 @@ export async function confirmFromSola(orderId: number, opts: { source: string; t
         // Deep check Nov 30 03:00 Z8: when the booking was paid through Sola (every paid day carries a Sola reference, so
         // this is not the order 1094 "recorded by hand" case), this sale is a second real charge: the Owner gets the same
         // "please refund" email as when Sola's own notice reports it (it was only in the activity log)
-        const paidBySola = group.orders.filter((d) => d.order.paidCents > 0).every((d) => Boolean(d.order.solaRefNum));
+        // Payments audit Dec 2: a booking paid through the Stripe backup gets the same step as Sola's own notice (the late
+        // Sola sale voided in Sola, Owner emailed); a booking paid by Stripe gets the "please refund" email too (only a
+        // payment recorded by hand, order 1094, stays a note)
+        const ids = group.orders.map((d) => d.order.id);
+        const sb = await import("@/lib/stripe-backup");
+        if ((await sb.paidByBackup(ids).catch(() => false)) && (await sb.lateSolaSaleAfterBackup(orderOf(t), t.refNum, t.amountCents, opts.fetcher).catch(() => false))) continue;
+        const paidBySola = group.orders.filter((d) => d.order.paidCents > 0).every((d) => Boolean(d.order.solaRefNum || d.order.stripePaymentId));
         if (paidBySola) {
           const { overpaidAlert } = await import("@/lib/orders");
           await overpaidAlert(orderOf(t), t.amountCents, "sola", t.refNum).catch((e) => console.error("[sola check] overpaid alert", (e as Error).message));

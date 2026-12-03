@@ -27,6 +27,8 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "delivery_problem", label: "Delivery problem (a driver marked a problem)", today: "Email to the Owner" },
   { id: "equipment_conflict", label: "Equipment conflict (no unit free)", today: "Email to the Owner" },
   { id: "job_failed", label: "A scheduled job failed (at most once a day per job), and system warnings", today: "Email to the Owner" },
+  // Books deep check B-04 (Dec 3, 2026)
+  { id: "books_failed", label: "Books could not record a payment (once per order)", today: "Email to the Owner" },
   { id: "photo_storage", label: "Photo storage at 8 GB", today: "Email to the Owner" },
   { id: "locked", label: "API keys or a voicemail box locked", today: "Email to the Owner" },
   { id: "info_email_text", label: "Every info@ email, texted (MORE sends the full email, up to 6 texts)", today: "Text to (845) 777-7585 (the number is set below)", textOnly: true },

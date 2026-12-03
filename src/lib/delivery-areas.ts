@@ -158,7 +158,7 @@ export type GeoHit = { lng: number; lat: number; source: string; county?: string
 /** Google result types that place a house or a street; anything else (locality, postal_code, county...) is rough. */
 const GOOGLE_PRECISE = ["street_address", "premise", "subpremise", "route", "intersection", "establishment", "point_of_interest"];
 /** OpenStreetMap kinds that are a whole place, not a house or a street. */
-const OSM_ROUGH = /^(city|town|village|hamlet|municipality|county|state|state_district|country|postcode|suburb|neighbourhood|quarter|borough|city_district|region|isolated_dwelling|locality|administrative)$/;
+const OSM_ROUGH = /^(city|town|village|hamlet|municipality|county|state|state_district|country|postcode|suburb|neighbourhood|quarter|borough|city_district|region|locality|administrative)$/;
 export type GeoLookup = { found: GeoHit | null; allAnswered: boolean; tried: string[] };
 export type GeoOptions = { census?: boolean; osm?: boolean; fresh?: boolean; /** OT-15: Google Maps first only when the Owner turned it on (costs money past the free credit) */ google?: boolean; /** Decided item O20: the order the services are asked ("google_census_osm" = today) */ order?: string };
 

@@ -15,6 +15,13 @@ describe("Item 41: required add-ons", () => {
     expect(missingRequiredAddOns([balloons, ocean], types)).toEqual([]);
     expect(missingRequiredAddOns([], types)).toEqual([]);
   });
+  it("audit Dec 3: a required type that is turned off or removed is never asked for", () => {
+    const def = { id: "jumping_balloon", name: "Jumping balloons", worksLike: "jumping_balloon", spokenOne: "", spokenMany: "", clip: "jumping_balloon", offers: true, on: true };
+    const off = parseItemTypes(JSON.stringify({ defs: [{ ...def, addOns: ["ocean_balls"], required: ["ocean_balls"] }, { id: "ocean_balls", name: "Ocean balls", worksLike: "ocean_balls", spokenOne: "", spokenMany: "", clip: "", offers: true, on: false }] }));
+    expect(missingRequiredAddOns([balloons], off)).toEqual([]);
+    const gone = parseItemTypes(JSON.stringify({ defs: [{ ...def, addOns: ["no_such_type"], required: ["no_such_type"] }] }));
+    expect(missingRequiredAddOns([balloons], gone)).toEqual([]);
+  });
   it("New Booking shows it as a staff note", () => {
     const form = readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8");
     expect(form).toContain("data-pos-required-addons");
