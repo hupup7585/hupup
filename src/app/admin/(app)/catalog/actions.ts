@@ -159,6 +159,17 @@ export async function uploadCatalogPhotoAction(fd: FormData): Promise<{ ok: bool
     return { ok: false, message: (e as Error).message };
   }
   const imageUrl = `/api/catalog-photo/${key}`;
+  // OT-11: the photo being replaced is logged, so the Storage dry-run list can show it later (nothing is deleted)
+  {
+    const { logReplacedPhoto } = await import("@/lib/storage-cleanup");
+    let old: string | null = null;
+    if (kind === "text") old = String((await (await import("@/lib/settings")).getSettings())[id === 1 ? "catalogTextPicture1" : "catalogTextPicture2"] ?? "") || null;
+    else {
+      const table = kind === "categories" ? schema.categories : schema.products;
+      old = (await db.select({ u: table.imageUrl }).from(table).where(eq(table.id, id)).limit(1))[0]?.u ?? null;
+    }
+    await logReplacedPhoto(old, `${kind}:${id}`).catch(() => undefined);
+  }
   if (kind === "text") {
     // Catalog by text, picture 1 or 2 (Abraham, Nov 17, 2026; checked above)
     const { saveSetting } = await import("@/lib/settings");
