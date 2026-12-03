@@ -282,3 +282,131 @@ Each phase is pushed as soon as its tests pass, and goes live with main's next m
 | P5-42 | R1 | Customer sees the exact amount and approves; gets a receipt. | Exists | Regression test. |
 | P5-43 | R1 | Duplicate charges prevented. | Exists | Regression test. |
 | P5-44 | D17 | Drivers see only their own job and expense information. | Exists | Regression test. |
+
+---
+
+# New Plan: Four System Documents (Dec 3, 2026)
+
+Source: four documents Abraham sent on Dec 3, 2026, read in full:
+- (1) Complete Rental System Developer Specification, 52 pages, with the 849-item checklist in Appendix A (marked **C**,
+  checklist items as **A** plus their number).
+- (2) Website-First Master Developer Specification, Phase 1, 12 pages (marked **W**). **This is the controlling document;
+  where the documents disagree, it wins.**
+- (3) Future Customer App Specification and (4) Future Employee/Driver App Specification (marked **AP**). These apps are
+  not built now. Only the backend is kept clean for them.
+
+This section lists only the items that belong to Books (accounting, bookkeeping, expenses, profitability, financial
+reports). Other sections take their own items from the same files. Where an item repeats one from tonight's Books Spec
+above, its plan ID (P...) is given, and the two are counted once.
+
+Rules: the same as above. Today's setting stays on as the default; the document's version is an Admin switch, Off to
+start. Money, refund and payroll features stay Off and Owner only. Nothing that costs money is signed up for. New
+customer words stay draft. Building pauses on Shabbos (15 minutes before candle lighting to 10 minutes after havdalah).
+
+## Counts (new documents)
+
+| | Items |
+|---|---|
+| Books items taken from the four documents | 66 |
+| Already exist | 19 |
+| Partly built | 28 |
+| New | 19 |
+| Conflicts with decided or live items | 3 |
+| Questions for Abraham | 5 |
+| Costs needing Abraham's yes | 3 new (Xero, TaxCloud, and the current vendor accounts' prices to enter); QuickBooks Online already listed |
+
+## Conflicts (logged)
+
+| # | Document item | Decision that stays on (default) | Document's version |
+|---|---|---|---|
+| Y1 | W7 and C8: "high-value refunds can require owner approval" (only above an amount). | Rule 4 of tonight's BOOKS SPEC message (mandatory): the Owner approves every refund, any amount. | Not built as a switch, because a lower bar would break a mandatory money rule. Question Q7. |
+| Y2 | C15 and A774: QuickBooks Online sync is the preferred accounting integration. | The current decided way: QuickBooks files (CSV, Desktop IIF, Online journal) downloaded by hand; no subscription. | Sync built behind Books Options, Off; no Intuit sign-up (Costs). |
+| Y3 | A621 to A623: payroll report, sales rep commission, contractor pay split. | The BOOKS SPEC rule: time tracking never becomes payroll by itself; nothing is paid from the system. | Reports only, Off, Owner only; they never pay anyone and never send anything to a payroll provider. |
+
+## Questions for Abraham (all options built behind switches meanwhile)
+
+- Q7: Rule 4 (you approve every refund) stays, even though the Website-First document allows approval only above an amount. Confirm?
+- Q8: Accounting software: QuickBooks Online, Xero, or downloaded files only (today)?
+- Q9: Sales rep commission and contractor pay split: should these reports exist at all? If so, what percent or amount per item?
+- Q10: Replacement value for the insurance report: who enters it? (A field is added per item; it is empty until filled in.)
+- Q11: Phone and text usage costs: show Twilio's usage from its billing page by hand, or read it from Twilio's usage API (free API; it reads only)?
+
+## Costs (added to the Paid Services register, none signed up for)
+
+| Service | What for | Price |
+|---|---|---|
+| Xero | Accounting sync (A782) | Xero subscription at Xero's current price; the free fallback is a Xero-format CSV download. |
+| TaxCloud | Outside sales tax calculation or filing (A783) | TaxCloud's current price; the free fallback is the built-in sales tax report. |
+| Current vendor accounts (W17, W18) | Vercel, Neon, Twilio, Resend, Sola, Cloudflare, Google Maps | The price from each account's billing page, entered by the Owner. Listed so every paid service is in one place. |
+| QuickBooks Online | Already listed above. | |
+
+## Items (in build order: Website-First first, highest risk first)
+
+| ID | Source | Item | Status | Work |
+|---|---|---|---|---|
+| N1 | W7, C8 | Refunds: staff action, reason, permission, confirm; Owner approval. | Exists | P2-1 (tonight); rule 4 is stricter (Y1). |
+| N2 | W7, C8, AP | No automatic charge, refund, credit, saved-card charge or gift-card movement. | Exists | P0-1 money guard and P2-1; regression test. |
+| N3 | W7, C8.1 | Daily reconciliation report: provider transactions, system payments, bank payouts, invoices. | Partly | payoutReconciliation exists; add a daily view (switch, Off). |
+| N4 | W7, C8.1 | Exception list: failed payments, duplicates, mismatches, orphan transactions, chargebacks, unmatched deposits. | Partly | Books shows the list from what Payments records (switch, Off). |
+| N5 | W4.1, C16 | Money dashboard: paid, partly paid, balances due, deposits, refunds waiting for approval, offline payments waiting for review, payout exceptions. | Partly | Overview card (switch, Off). |
+| N6 | W12, C14 | Every paid service with cost estimate, approval date and usage. | Exists | Paid Services register (P0-6); add the current vendor accounts and Xero and TaxCloud as listed rows. |
+| N7 | W17, W18 | List of all paid services and monthly or usage costs; vendor account list. | Partly | Same register. |
+| N8 | W13 | Bookkeeping role: invoices, payments, expenses, reconciliation, reports; nothing more. | Partly | A ready-made Bookkeeper role choice in Staff (switch, Off). |
+| N9 | W14, C17 | Audit log for exports, downloads, refunds. | Partly | Log each Books export and download. |
+| N10 | W20 | Tax setup and accounting treatment reviewed by the tax professional. | Exists | The accountant tick on Books Options. |
+| N11 | W11, C15 | Income, deposits, balances, refunds, credits, taxes, discounts, delivery fees, tips, provider fees, expenses, bills, payouts kept apart. | Exists | Regression test. |
+| N12 | W11, C15 | Expense categories: equipment, repair, cleaning, fuel, vehicle, labor or payroll or contractor, supplies, software, telecom, advertising, insurance, rent, and the Owner's own. | Partly | Add the missing names to the category list (switch, Off: today's list stays). |
+| N13 | W11, C15, A768 | Item cost and replacement value per unit; repair history. | Partly | Replacement value field; repair history read from the unit status history. |
+| N14 | W11, C14 | Reports: sales, outstanding balances, tax collected, reconciliation, expenses, utilization, repeat customers, quote conversion, profitability. | Partly | Repeat customers and quote conversion are new. |
+| N15 | W11, C16 | Export to CSV, XLSX and PDF with permissions. | Partly | PDF by print view where missing. |
+| N16 | W11, C15 | Accounting integration optional, after Owner approval only. | Exists | Y2. |
+| N17 | C15 | Vendor records, purchase orders, vendor invoices, recurring expenses, files, due dates. | Partly | P2-36, P2-43 (tonight's plan). |
+| N18 | C15 | Profit by order, item and category (gross, net collected, tax, refunds, discounts, delivery, fees, labor, route, repair). | Partly | P4-3. |
+| N19 | C15, A774 | QuickBooks Online sync with stable IDs, sync log, exception list; never overwrite a reconciled record. | New | P3-11, P3-12; Off; no subscription. |
+| N20 | C15, A782 | Xero: invoices sent to Xero. | New | Xero-format CSV download (free), behind a switch; sync only after the Owner approves the cost. |
+| N21 | C15, A783 | TaxCloud. | New | Listed under Costs only; switch shows "not connected". |
+| N22 | C15 | Exports for the accountant and tax filing. | Exists | Year-end package. |
+| N23 | C8.1 | Accounting-ready export with stable IDs, tax lines, discount lines, refunds, credits, fees, payout references. | Partly | Add discount and payout reference columns. |
+| N24 | C16 | Business performance: revenue trends, booking count, average order value, quote conversion, repeat rate, utilization, ROI. | Partly | KPI card (switch, Off). |
+| N25 | C16 | Report filters: category and item, customer type, sales rep, location, payment status, order status, town, delivery method. | Partly | P5-2. |
+| N26 | C17 | Financial records kept by the accountant's retention guidance; nothing deleted by itself. | New | P5-22 (setting only). |
+| N27 | A741 | Sales report with filters. | Exists | Regression test. |
+| N28 | A742 | Daily revenue report. | Exists | Payments by day. |
+| N29 | A743 | Status report: overdue payments, revenue per rental and per customer. | New | Report (switch, Off). |
+| N30 | A744 | Custom report builder. | Exists | Custom Reports. |
+| N31 | A745, A377 | Year against year and month against month charts. | New | Chart on Reports (switch, Off). |
+| N32 | A746 | Items rented in a period. | Partly | Report. |
+| N33 | A747 | Best-selling items chart. | Partly | Chart on income by item. |
+| N34 | A748, A752 | Product performance; revenue by item and category. | Exists | Income by item and category. |
+| N35 | A749 | Least-rented items. | New | Report. |
+| N36 | A750 | Item utilization. | Partly | P4-4. |
+| N37 | A751, A772 | ROI and simple profit per item. | Partly | P4-5. |
+| N38 | A753 | Company KPIs over time. | Partly | N24. |
+| N39 | A754 | Customer report: revenue, order count, average order. | New | Report (switch, Off). |
+| N40 | A755 | Top towns report. | New | Report (switch, Off); Admin only (Middletown is never shown on the public website). |
+| N41 | A756 | Coupon report: uses and discounts per code. | Partly | discountsGiven; group by code. |
+| N42 | A757, A381 | Sales by staff member (who placed the order). | New | Report (switch, Off). |
+| N43 | A758 | Delivery fees and tips report. | Partly | Totals exist in P&L; own report. |
+| N44 | A759 | Sales tax report. | Exists | Regression test. |
+| N45 | A760 | Tax by area. | Exists | County report. |
+| N46 | A761 | Payments forecast: money expected by date. | New | Balances due by due date (switch, Off). |
+| N47 | A762 | Expected revenue for a quarter (booked ahead). | New | Report (switch, Off). |
+| N48 | A763 | Client activity report (payments with status). | Partly | Customer statement exists; list view. |
+| N49 | A764 | Accounting reports built in. | Exists | P&L, balance sheet, cash flow, trial balance. |
+| N50 | A766 | Overpaid orders list. | Partly | Overpayment entries exist; list. |
+| N51 | A767 | Lost quotes left out of sales. | Exists | Quotes are never income. |
+| N52 | A768 | Insurance report: equipment and replacement costs. | New | Report (switch, Off); uses N13. |
+| N53 | A770 | Export orders, customers, inventory, reports. | Exists | Regression test. |
+| N54 | A773 | Expense tracking and job costing per event. | New | Expenses linked to an order; profit per event (switch, Off). |
+| N55 | A775 | QuickBooks Desktop. | Exists | IIF download. |
+| N56 | A776 | Each item posts to a chosen income account. | Partly | Account names exist per part; add per item (switch, Off). |
+| N57 | A777, A778 | Deposits, offline payments and discounts in the accounting files. | Partly | Discount lines in the QuickBooks files. |
+| N58 | A779, A780 | Purchase orders and vendor expenses to accounting. | New | With N17 and N19. |
+| N59 | A781 | Tax overrides in the sync. | New | With N19. |
+| N60 | A784 | Sales tax rounding rules. | Exists | taxRoundPerBooking. |
+| N61 | A785, A54 | Phone and text usage costs and telecom taxes view. | New | Owner-entered monthly bill lines (switch, Off); Q11. |
+| N62 | A550 | Fuel and worker cost per route. | Partly | P4-10. |
+| N63 | A621, A622, A623 | Payroll report, commissions, contractor pay split. | New | Reports only, Off, Owner only (Y3); never pays. |
+| N64 | A633 | Staff costs per item. | New | Report from approved hours (switch, Off). |
+| N65 | A829 | Location reports separate or combined. | Partly | P5-29. |
+| N66 | AP (3, 4) | Future apps: the same server-side money rules; drivers never see revenue, balances, payment methods or owner reports; no refunds or charges from an app. | Exists | Server-side libraries; driver role test. Apps not built now. |
