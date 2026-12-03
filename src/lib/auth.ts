@@ -325,8 +325,10 @@ async function startSession(staffIn: StaffUser, method: "sms_code" | "email_code
   // Owner allows it for this role (Admin settings); otherwise the normal 12 hours
   const { getSettings } = await import("@/lib/settings");
   const st = await getSettings();
-  // keepSignedInOffice = the Secretary, keepSignedInDriver = delivery drivers
-  const allowed = staff.role === "owner" ? st.keepSignedInOwner : staff.role === "secretary" ? st.keepSignedInOffice : st.keepSignedInDriver;
+  // keepSignedInOffice = the Secretary, keepSignedInDriver = delivery drivers; deep check A-07: a role made in
+  // Staff > Roles may have its own choice (keepSignedInRoles), otherwise it follows its base switch as before
+  const roleId = staff.userId && staff.role !== "owner" ? ((await db.select({ roleId: adminUsers.roleId }).from(adminUsers).where(eq(adminUsers.id, staff.userId)).limit(1))[0]?.roleId ?? null) : null;
+  const allowed = (await import("@/lib/keep-signed-in")).keepAllowed(st as never, staff.role, roleId);
   const kept = trustDevice && Boolean(allowed);
   const kd = await import("@/lib/known-devices");
   const expiresAt = kept ? new Date(Date.now() + KEPT_YEARS * 365 * 86_400_000) : new Date(Date.now() + signInNumbers(st as unknown as Record<string, unknown>).sessionHours * 3_600_000);
@@ -646,6 +648,16 @@ export async function setOwnPassword(current: string, next: string): Promise<{ o
  */
 export async function shortenKeptSessions(role: Role, now = new Date()): Promise<number> {
   const users = (await db.select({ id: schema.adminUsers.id }).from(schema.adminUsers).where(eq(schema.adminUsers.role, role))).map((u) => u.id);
+  return shortenKeptSessionsOf(users, now);
+}
+
+/** Deep check A-07: the same for the people of one role made in Staff > Roles. */
+export async function shortenKeptSessionsOfRole(roleId: number, now = new Date()): Promise<number> {
+  const users = (await db.select({ id: schema.adminUsers.id }).from(schema.adminUsers).where(eq(schema.adminUsers.roleId, roleId))).map((u) => u.id);
+  return shortenKeptSessionsOf(users, now);
+}
+
+async function shortenKeptSessionsOf(users: number[], now: Date): Promise<number> {
   if (!users.length) return 0;
   const hours = sql.raw(`interval '${Math.trunc(signInNumbers(await signInSettings()).sessionHours)} hours'`);
   const at = now.toISOString();

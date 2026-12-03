@@ -21,6 +21,8 @@ export const SETTING_DEFAULTS = {
   keepSignedInOwner: true,
   keepSignedInOffice: true,
   keepSignedInDriver: true,
+  /** Deep check A-07 (Dec 2, 2026): own choice per role made in Staff > Roles ("5:yes,7:no"); empty = base switch */
+  keepSignedInRoles: "",
   /** Q55 (Abraham, Dec 1, 2026): wrong passwords in a row before the password sign-in locks (15 minutes) */
   signInPassTries: "5",
   /** Q55 (Abraham, Dec 1, 2026): wrong texted or emailed codes in 24 hours before the code sign-in locks (24 hours) */

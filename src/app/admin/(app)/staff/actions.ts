@@ -346,5 +346,24 @@ export async function saveLoginSettingsAction(form: FormData) {
   const { shortenKeptSessions } = await import("@/lib/auth");
   for (const [k, role] of [["keepSignedInOwner", "owner"], ["keepSignedInOffice", "secretary"], ["keepSignedInDriver", "delivery"]] as const)
     if (before[k] && form.get(k) !== "on") await shortenKeptSessions(role);
+  // Deep check A-07: own choice per role made in Staff > Roles ("same" = follow its base switch, as before)
+  const kk = await import("@/lib/keep-signed-in");
+  const was = kk.parseRoleKeep(before.keepSignedInRoles);
+  const next: Record<number, "yes" | "no"> = {};
+  for (const [k, v] of form.entries()) {
+    const m = k.match(/^keepRole_(\d+)$/);
+    if (m && (v === "yes" || v === "no")) next[Number(m[1])] = v;
+  }
+  const saved = kk.formatRoleKeep(next);
+  if (saved !== String(before.keepSignedInRoles ?? "")) await saveSetting("keepSignedInRoles", saved as never, me.userId);
+  const { shortenKeptSessionsOfRole } = await import("@/lib/auth");
+  const roles = await db.select({ id: schema.staffRoles.id, preset: schema.staffRoles.preset }).from(schema.staffRoles);
+  const st = { ...before, keepSignedInRoles: saved, keepSignedInOffice: form.get("keepSignedInOffice") === "on", keepSignedInDriver: form.get("keepSignedInDriver") === "on" };
+  const old = { ...before, keepSignedInRoles: kk.formatRoleKeep(was) };
+  for (const r of roles) {
+    if (r.preset) continue;
+    // a custom role's people are secretary or delivery underneath: if it lost "keep" for either, end its kept sign-ins
+    for (const base of ["secretary", "delivery"]) if (kk.keepAllowed(old, base, r.id) && !kk.keepAllowed(st, base, r.id)) { await shortenKeptSessionsOfRole(r.id); break; }
+  }
   revalidatePath("/admin/staff");
 }

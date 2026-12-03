@@ -600,6 +600,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-In Rules.",
     ifChanged: "A way taken from a role stops working for it at the next sign-in. People already signed in stay signed in.",
   },
+  keepSignedInRoles: {
+    what: "For a role the Owner made in Staff > Roles: may its people keep a device signed in (Yes or No), instead of following the Secretary or delivery driver switch.",
+    where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",
+    ifChanged: "Empty (the default): every role follows its base switch, as before. No ends that role's kept sign-ins (12 hours from when each started).",
+  },
   keepSignedInDriver: {
     what: "Lets delivery drivers tick \"Keep this device signed in\" when signing in, so their phone stays signed in until it is signed out or removed.",
     where: "Staff only: the Admin sign-in screen, and Staff > Sign-ins and devices.",

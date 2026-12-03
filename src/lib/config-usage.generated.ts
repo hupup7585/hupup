@@ -27,17 +27,25 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "keepSignedInOwner": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
-  "lib/auth.ts"
+  "lib/keep-signed-in.ts"
  ],
  "keepSignedInOffice": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
-  "lib/auth.ts"
+  "lib/auth.ts",
+  "lib/keep-signed-in.ts"
  ],
  "keepSignedInDriver": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
-  "lib/auth.ts"
+  "lib/auth.ts",
+  "lib/keep-signed-in.ts"
+ ],
+ "keepSignedInRoles": [
+  "app/admin/(app)/staff/DevicesSection.tsx",
+  "app/admin/(app)/staff/actions.ts",
+  "lib/auth.ts",
+  "lib/keep-signed-in.ts"
  ],
  "signInPassTries": [
   "app/admin/(app)/staff/sign-in-actions.ts",

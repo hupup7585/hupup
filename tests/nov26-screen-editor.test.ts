@@ -135,7 +135,7 @@ describe("Admin", () => {
     const { readFileSync } = await import("node:fs");
     for (const f of ["src/app/admin/(app)/phone/screens/page.tsx", "src/app/admin/(app)/phone/screens/[id]/page.tsx", "src/app/admin/(app)/phone/screens/recordings/page.tsx"]) expect(readFileSync(f, "utf8")).toContain("await requireOwner(");
     const actions = readFileSync("src/app/admin/(app)/phone/screens/actions.ts", "utf8");
-    expect(actions.match(/await requireOwner\("[^"]+"\)/g)?.length).toBe(13); // 6 edits + publish, discard and undo (draft first, Phase 3) + undo one change, the pause and when a line plays (new plan 3A6, 3B1g/h) + add and change own screens (9C item 19, Dec 2, 2026) + a screen's own timing (3G)
+    expect(actions.match(/await requireOwner\("[^"]+"\)/g)?.length).toBe(14); // deep check A-01: + the Approve wording tick on publish; 6 edits + publish, discard and undo (draft first, Phase 3) + undo one change, the pause and when a line plays (new plan 3A6, 3B1g/h) + add and change own screens (9C item 19, Dec 2, 2026) + a screen's own timing (3G)
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('"Phone screens", O]');
     void db;
     void schema;
