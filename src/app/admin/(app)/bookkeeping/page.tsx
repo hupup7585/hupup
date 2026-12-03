@@ -1308,6 +1308,7 @@ async function MoneyExceptions({ today }: { today: string }) {
   return (
     <>
       <Card title={`Money Exceptions (${list.length})`} note="Money a person must look at. Read only: nothing here is retried, refunded or charged. Open each one to decide.">
+        <PlanDownloads report="money-exceptions" from={today} to={today} />
         <div data-money-exceptions>
           <Table
             head={["Date", "What", "Amount", "Booking", "Open"]}
@@ -1318,6 +1319,7 @@ async function MoneyExceptions({ today }: { today: string }) {
         </div>
       </Card>
       <Card title="Daily Reconciliation" note="The last 14 days: payments in the books (less refunds), card payouts expected, and bank deposits uploaded. A payout not found in the bank is listed under Money Exceptions.">
+        <PlanDownloads report="daily-reconciliation" from={addDaysISO(today, -13)} to={today} />
         <div data-daily-reconciliation>
           <Table
             head={["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits"]}
@@ -1331,6 +1333,17 @@ async function MoneyExceptions({ today }: { today: string }) {
   );
 }
 
+/** Books plan B10 (Website-First p8): Excel and CSV downloads for the plan reports (printing gives a PDF). */
+function PlanDownloads({ report, from, to }: { report: string; from: string; to: string }) {
+  const q = (f: string) => `/api/admin/books/export?report=${report}${from ? `&from=${from}&to=${to}` : ""}&format=${f}`;
+  return (
+    <div className="mb-2 flex gap-3 text-sm" data-plan-downloads={report}>
+      <a className="font-bold text-navy underline" href={q("xlsx")}>Excel</a>
+      <a className="font-bold text-navy underline" href={q("csv")}>CSV</a>
+    </div>
+  );
+}
+
 /** Website-First p8 to p9 (Books plan B9, N14; Dec 3, 2026): repeat customers, quote conversion, item utilization. */
 async function BusinessReports({ from, to }: { from: string; to: string }) {
   const R = await import("@/lib/books-business-reports");
@@ -1339,6 +1352,7 @@ async function BusinessReports({ from, to }: { from: string; to: string }) {
   return (
     <>
       <Card title="Repeat Customers" note={`Customers with an event from ${from} to ${to}. A repeat customer booked before, or more than once in these dates. Paid is after refunds.`}>
+        <PlanDownloads report="repeat-customers" from={from} to={to} />
         <div data-repeat-customers className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Customers" value={String(rc.customers)} />
           <Stat label="Repeat Customers" value={`${rc.repeat} (${rc.ratePct}%)`} />
@@ -1347,6 +1361,7 @@ async function BusinessReports({ from, to }: { from: string; to: string }) {
         </div>
       </Card>
       <Card title="Quote Conversion" note={`Bookings made from ${from} to ${to}: booked (confirmed, delivered, picked up or paid) against lost (hold ran out, or cancelled unpaid). Lost ones are never counted as sales.`}>
+        <PlanDownloads report="quote-conversion" from={from} to={to} />
         <div data-quote-conversion className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Bookings Made" value={String(qc.bookingsMade)} />
           <Stat label="Booked" value={`${qc.booked} (${qc.bookedPct}%)`} note={money(qc.bookedValueCents)} />
@@ -1355,6 +1370,7 @@ async function BusinessReports({ from, to }: { from: string; to: string }) {
         </div>
       </Card>
       <Card title="Item Utilization" note={`Unit-days rented from ${from} to ${to} against the unit-days each item could have been rented (its units, or its quantity, times the days). Cancelled and expired bookings are left out.`}>
+        <PlanDownloads report="utilization" from={from} to={to} />
         <div data-item-utilization>
           <Table
             head={["Item", "Units", "Rented Unit-Days", "Possible Unit-Days", "Used"]}
@@ -1376,6 +1392,7 @@ async function UnitValues() {
   const c = (x: number | null) => (x == null ? "Not entered" : money(x));
   return (
     <Card title="Equipment Value and Repairs" note={`Cost ${money(v.costCents)}; replacement value ${money(v.replacementCents)}${v.missingValues ? `; ${v.missingValues} unit${v.missingValues === 1 ? "" : "s"} with no replacement value yet (enter it in Equipment Units)` : ""}. Never shown on the website.`}>
+      <PlanDownloads report="unit-values" from="" to="" />
       <div data-unit-values>
         <Table
           head={["Item", "Unit", "Bought", "Cost", "Replacement Value", "Condition", "Repairs"]}

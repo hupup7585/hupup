@@ -1,0 +1,39 @@
+import type { Sheet } from "@/lib/xlsx";
+
+/**
+ * Website-First p8 (Books plan B10, N15; Dec 3, 2026): the new Books plan reports download as Excel or CSV (and print
+ * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
+ * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
+ */
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization"] as const;
+export type PlanReport = (typeof PLAN_REPORTS)[number];
+export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
+
+const $ = (c: number | null | undefined) => (c == null ? null : c / 100);
+
+/** The sheets, or null when the report's switch is off. */
+export async function planReport(report: PlanReport, from: string, to: string, today: string): Promise<Sheet[] | null> {
+  if (report === "money-exceptions" || report === "daily-reconciliation") {
+    const X = await import("@/lib/money-exceptions");
+    if (!(await X.exceptionsOn())) return null;
+    if (report === "money-exceptions") return [{ name: "Money Exceptions", header: ["Date", "Kind", "What", "Amount", "Booking"], rows: (await X.moneyExceptions(today)).map((e) => [e.date, e.kind, e.label, $(e.cents), e.orderId]) }];
+    return [{ name: "Daily Reconciliation", header: ["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits"], rows: (await X.dailyReconciliation(from, to)).map((d) => [d.day, $(d.bookedCents), $(d.payoutsCents), d.payoutsUnmatched, $(d.bankDepositsCents)]) }];
+  }
+  if (report === "unit-values") {
+    const U = await import("@/lib/books-unit-values");
+    if (!(await U.unitValuesOn())) return null;
+    const v = await U.unitValues();
+    return [{ name: "Equipment Value", header: ["Item", "Unit", "Bought", "Cost", "Replacement Value", "Condition", "Status", "Repairs"], rows: v.rows.map((r) => [r.item, r.code, r.purchaseDate, $(r.costCents), $(r.replacementCents), r.condition, r.status, r.repairs.map((x) => `${x.day} ${x.status}${x.reason ? `: ${x.reason}` : ""}`).join("; ")]) }];
+  }
+  const R = await import("@/lib/books-business-reports");
+  if (!(await R.businessReportsOn())) return null;
+  if (report === "repeat-customers") {
+    const r = await R.repeatCustomers(from, to);
+    return [{ name: "Repeat Customers", header: ["Customers", "Repeat", "New", "Repeat %", "Paid by Repeat", "Paid by New"], rows: [[r.customers, r.repeat, r.newCustomers, r.ratePct, $(r.repeatPaidCents), $(r.newPaidCents)]] }];
+  }
+  if (report === "quote-conversion") {
+    const q = await R.quoteConversion(from, to);
+    return [{ name: "Quote Conversion", header: ["Bookings Made", "Booked", "Lost", "Still Open", "Booked %", "Booked Value", "Books Quotes", "Turned Into Invoices", "Quotes %"], rows: [[q.bookingsMade, q.booked, q.lost, q.stillOpen, q.bookedPct, $(q.bookedValueCents), q.quotes, q.quotesTurned, q.quotesPct]] }];
+  }
+  return [{ name: "Item Utilization", header: ["Item", "Units", "Rented Unit-Days", "Possible Unit-Days", "Used %"], rows: (await R.itemUtilization(from, to)).map((r) => [r.name, r.units, r.rentedUnitDays, r.possibleUnitDays, r.pct]) }];
+}
