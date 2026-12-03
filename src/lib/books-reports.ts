@@ -419,7 +419,7 @@ export function datePresets(today: string, start = 1): { key: string; label: str
 
 const $ = (c: number) => Math.round(c) / 100;
 
-export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage"] as const;
+export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method"] as const;
 export type BookReport = (typeof BOOK_REPORTS)[number];
 export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   ledger: "All entries (ledger)",
@@ -434,7 +434,55 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   equipment: "Equipment depreciation list",
   "1099": "Staff and contractor totals (1099)",
   mileage: "Mileage log",
+  "payments-received": "Payments received",
+  "by-method": "Payments by method",
 };
+
+/**
+ * Books deep check B-06 and B-32 (Dec 3, 2026): money by the day it was received and by each payment's own method
+ * (an order paid $100 cash and $50 card shows both), from the books' own lines. A refund is minus.
+ */
+export const METHOD_LABEL: Record<string, string> = { cash: "Cash", check: "Check", zelle: "Zelle", card: "Card", sola: "Card (Sola)", sola_phonepay: "Sola (phone)", stripe: "Stripe", bank: "Bank", other: "Other" };
+
+/** The method's name: the Owner's own method by its name ("Paid by Venmo."), else the books' name. */
+export function methodLabel(e: Pick<Entry, "method" | "notes">): string {
+  const own = (e.method ?? "") === "other" ? /Paid by ([^.]+)\./.exec(e.notes ?? "")?.[1]?.trim() : null;
+  return own || METHOD_LABEL[e.method ?? ""] || e.method || "Other";
+}
+
+const RECEIVED = ["income", "deposit", "cancellation_fee", "refund"];
+/** A line that is money a customer paid (or got back): moved money (Kept as cancellation fee) is not counted twice. */
+const isReceived = (e: Entry) => RECEIVED.includes(e.kind) && e.category !== "Kept as cancellation fee" && !(e.kind === "cancellation_fee" && (e.ref ?? "").startsWith("cancel-fee:"));
+
+export function paymentsReceived(entries: Entry[]) {
+  return entries.filter(isReceived).map((e) => {
+    const sign = e.kind === "refund" ? -1 : 1;
+    return { id: e.id, date: e.entryDate, kind: e.kind, orderId: e.orderId, party: e.party, method: methodLabel(e), checkNo: e.checkNo, cents: sign * e.amountCents, rentalCents: sign * e.rentalCents, deliveryCents: sign * e.deliveryCents, servicesCents: sign * e.servicesCents, taxCents: sign * e.taxCents, tipCents: sign * e.tipCents, ref: e.ref, createdBy: e.createdBy ?? null };
+  });
+}
+
+export function paymentsByMethod(entries: Entry[], group: "day" | "week" | "month" | "year" = "day") {
+  const key = (d: string) => {
+    if (group === "day") return d;
+    if (group === "month") return d.slice(0, 7);
+    if (group === "year") return d.slice(0, 4);
+    const at = new Date(`${d}T12:00:00Z`);
+    at.setUTCDate(at.getUTCDate() - at.getUTCDay()); // the week starts on Sunday
+    return `Week of ${at.toISOString().slice(0, 10)}`;
+  };
+  const rows = new Map<string, { period: string; byMethod: Record<string, number>; refundsCents: number; netCents: number }>();
+  for (const p of paymentsReceived(entries)) {
+    const k = key(p.date);
+    const r = rows.get(k) ?? { period: k, byMethod: {}, refundsCents: 0, netCents: 0 };
+    if (p.kind === "refund") r.refundsCents += p.cents;
+    else r.byMethod[p.method] = (r.byMethod[p.method] ?? 0) + p.cents;
+    r.netCents += p.cents;
+    rows.set(k, r);
+  }
+  const list = [...rows.values()].sort((a, b) => a.period.localeCompare(b.period));
+  const methods = [...new Set(list.flatMap((r) => Object.keys(r.byMethod)))].sort((a, b) => (Object.values(METHOD_LABEL).indexOf(a) + 1 || 99) - (Object.values(METHOD_LABEL).indexOf(b) + 1 || 99) || a.localeCompare(b));
+  return { methods, rows: list };
+}
 
 export async function buildBookReport(report: BookReport, from: string, to: string, group: "month" | "quarter" | "year" = "month"): Promise<Sheet[]> {
   const entries = await entriesBetween(from, to);
@@ -485,6 +533,19 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
       return [{ name: "Cash flow", header: ["Month", "Money in", "Money out", "Net", "Running total"], rows: cashFlow(entries).map((r) => [r.month, $(r.moneyIn), $(r.moneyOut), $(r.net), $(r.running)]) }];
     case "by-item":
       return [{ name: "By item", header: ["Item", "Rentals", "List price total", "Second day (50% off)", "Discounts given", "Income", "Repairs", "Purchase cost", "Profit"], rows: (await incomeByItem(entries)).map((r) => [r.name, r.rentals, $(r.listCents), $(r.secondDayCents), $(r.discountCents), $(r.incomeCents), $(r.repairsCents), $(r.costCents), $(r.profitCents)]) }];
+    case "payments-received":
+      return [
+        {
+          name: "Payments received",
+          header: ["Date received", "Entry", "Type", "Booking", "Customer or party", "Method", "Check #", "Amount", "Rental", "Delivery", "Services", "Sales tax", "Tip", "Reference"],
+          rows: paymentsReceived(entries).map((p) => [p.date, p.id, KIND_LABEL[p.kind as EntryKind] ?? p.kind, p.orderId, p.party, p.method, p.checkNo, $(p.cents), $(p.rentalCents), $(p.deliveryCents), $(p.servicesCents), $(p.taxCents), $(p.tipCents), p.ref]),
+        },
+      ];
+    case "by-method": {
+      const g = group === "quarter" ? "month" : group;
+      const b = paymentsByMethod(entries, g === "month" || g === "year" ? g : "day");
+      return [{ name: "Payments by method", header: ["Period", ...b.methods, "Refunds", "Net"], rows: b.rows.map((r) => [r.period, ...b.methods.map((m) => $(r.byMethod[m] ?? 0)), $(r.refundsCents), $(r.netCents)]) }];
+    }
     case "by-channel":
       return [{ name: "By channel", header: ["Channel", "Income (before sales tax)"], rows: (await incomeByChannel(entries)).map((r) => [r.channel, $(r.cents)]) }];
     case "expenses":

@@ -20,6 +20,7 @@ import {
   expensesByCategory,
   incomeByChannel,
   incomeByItem,
+  paymentsByMethod,
   mileageSummary,
   payablesAging,
   people1099,
@@ -782,6 +783,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
   const byCat = expensesByCategory(entries);
   const byCh = await incomeByChannel(entries);
   const byItem = await incomeByItem(entries);
+  // Books deep check B-32 (Dec 3, 2026): money received by method, by day (or month or year), refunds minus
+  const byMethod = paymentsByMethod(entries, group === "year" ? "year" : group === "quarter" ? "month" : "day");
   // Deep check Nov 30 15:00 C16: a past period shows the invoices open on its last day, as the balance sheet does
   const ar = await receivablesAging(to, to < todayISO() ? to : undefined);
   const q = (r: string, f = "xlsx") => `/api/admin/books/export?report=${r}&from=${from}&to=${to}&group=${group}&format=${f}`;
@@ -820,6 +823,11 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           minWidth={800}
           rows={rows.map((r) => [r.period, money(r.totalIncome), ...cats.map((c) => money(r.expenses[c] ?? 0)), money(r.processorFees), money(r.contractors), money(r.totalExpenses), <b>{money(r.net)}</b>, money(r.taxCollected)])}
         />
+      </Card>
+      <Card title="Payments by Method" note="Money received on each day by how it was paid (each payment by its own method), refunds as minus. Payments Received under Download lists each one.">
+        <div data-payments-by-method>
+          <Table head={["Period", ...byMethod.methods, "Refunds", "Net"]} empty="No payments in this range." minWidth={560} rows={byMethod.rows.map((r) => [r.period, ...byMethod.methods.map((m) => money(r.byMethod[m] ?? 0)), money(r.refundsCents), <b key="n">{money(r.netCents)}</b>])} />
+        </div>
       </Card>
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Cash Flow"><Table head={["Month", "Money In", "Money Out", "Difference", "Running Total"]} empty="—" minWidth={420} rows={flow.map((r) => [r.month, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
