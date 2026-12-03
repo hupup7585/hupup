@@ -51,7 +51,7 @@ describe("W-07: online booking, phase 1", () => {
   });
   it("the page is for the Owner alone and has no way to save or pay", () => {
     const src = readFileSync("src/app/admin/(app)/website/online-booking/page.tsx", "utf8");
-    expect(src).toContain("requireOwner()");
+    expect(src).toContain("requireOwner(\"/admin/website/online-booking\")");
     expect(src).toContain('me.role !== "owner"');
     expect(src).not.toMatch(/createOrder|createBookingAction|insert\(|stripe|sola/i);
     expect(src.match(/<h1/g)?.length).toBe(2); // one per view (off view, preview view)
