@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -102,6 +102,15 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     help: "One county per line: the county, its percent, and the New York reporting code if you want it, like Rockland: 8.375: 4331.",
     text: { rows: 3, placeholder: "Rockland: 8.375", check: (v) => (parseCountyRatesText(v) ? null : "Write each line like Rockland: 8.375 (a percent up to 20).") },
     showWhen: ["salesTaxByCounty", "on"],
+  },
+  {
+    key: "booksFilesBackup",
+    label: "Back Up the Books Files",
+    help: "Receipts, bills and tax-exempt certificates. Off: they are not in the weekly backup (today); you can still download them any time below. Weekly: the backup email carries a zip of them (8 MB or less attached, else a copy in the file storage and a link).",
+    choices: [
+      { value: "", label: "Off: download only (today)" },
+      { value: "weekly", label: "Weekly: with the backup email" },
+    ],
   },
 ];
 
