@@ -173,6 +173,12 @@ export async function addDiscount(orderId: number, input: DiscountInput, userId:
     if (!o) throw new DiscountError("Order not found.");
     if (o.status === "CANCELLED") throw new DiscountError("This order is cancelled. A discount cannot be added.");
     const basis = { subtotalCents: Number(o.subtotal_cents), deliveryFeeCents: Number(o.delivery_fee_cents) };
+    // audit (Dec 3, 2026): a coupon is used once on an order (a removed one can be added again)
+    if (spec.coupon) {
+      const specs = await discountSpecs(orderId, tx as never);
+      const live = await tx.select({ id: schema.orderServices.id }).from(schema.orderServices).where(and(eq(schema.orderServices.orderId, orderId), sql`${schema.orderServices.amountCents} < 0`));
+      if (live.some((d) => specs.get(d.id)?.coupon === spec.coupon)) throw new DiscountError(`The coupon ${spec.coupon} is already on this order.`);
+    }
     if (spec.lineId) {
       const [l] = await tx.select({ orderId: schema.orderItems.orderId, productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.id, spec.lineId)).limit(1);
       if (!l || l.orderId !== orderId) throw new DiscountError("That line is not on this order.");

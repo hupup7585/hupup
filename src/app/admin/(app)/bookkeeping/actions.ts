@@ -32,7 +32,12 @@ import {
 
 /** Bookkeeping actions (Abraham T): Owner only (or a user given the bookkeeping permission). Every change is audited. */
 
-const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+// Books audit (Dec 3, 2026): every text a Books form sends is checked once here, so no field can store a full card number
+const s = (f: FormData, k: string) => {
+  const v = String(f.get(k) ?? "").trim();
+  assertNoCardNumber(v);
+  return v;
+};
 const n = (f: FormData, k: string) => (s(f, k) ? Number(s(f, k)) : null);
 /** Deep check Nov 29 T6: the booking number people type (1234 = id 234), never saved as the database id. */
 const bookingId = (f: FormData) => (s(f, "orderId") ? orderIdFromParam(s(f, "orderId")) || null : null);
@@ -650,7 +655,7 @@ const UNDO_GROUPS: Record<string, { tab: string; source: string; keys: string[] 
 const OPENING_KEYS = ["bookOpeningCashCents", "bookOpeningDate"];
 
 export async function undoBooksSettingsAction(f: FormData) {
-  const page = s(f, "page");
+  const page = String(f.get("page") ?? "").trim(); // a fixed hidden value, read before run()
   const group = Object.prototype.hasOwnProperty.call(UNDO_GROUPS, page) ? UNDO_GROUPS[page] : null;
   return run(group?.tab ?? "settings", async (userId) => {
     if (!group) throw new BooksError("Choose what to undo.");

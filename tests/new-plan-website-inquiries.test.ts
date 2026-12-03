@@ -147,6 +147,14 @@ describe("staff side", () => {
     expect((after.history as { what: string }[]).at(-1)?.what).toMatch(/status new to contacted; note added/);
     expect(await changeInquiry(row.id, "Owner", {})).toMatchObject({ message: "Nothing changed." });
   });
+  it("audit: two notes saved at once are both kept", async () => {
+    const [row] = await db.select().from(schema.websiteInquiries).where(eq(schema.websiteInquiries.phone, "+18455550221"));
+    await Promise.all([changeInquiry(row.id, "Owner", { note: "Note one at once" }), changeInquiry(row.id, "Secretary", { note: "Note two at once" })]);
+    const [after] = await db.select().from(schema.websiteInquiries).where(eq(schema.websiteInquiries.id, row.id));
+    expect(after.staffNotes).toContain("Note one at once");
+    expect(after.staffNotes).toContain("Note two at once");
+    expect((after.history as unknown[]).length).toBe(((row.history as unknown[]) ?? []).length + 2);
+  });
   it("only the Owner and Secretary open the list and change a lead (never Delivery)", () => {
     for (const f of ["src/app/admin/(app)/inquiries/page.tsx", "src/app/admin/(app)/inquiries/actions.ts"]) expect(readFileSync(f, "utf8")).toContain('requireStaff(["owner", "secretary"])');
   });

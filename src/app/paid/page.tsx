@@ -60,6 +60,13 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
     const marked = await (await import("@/lib/card-status")).markCardApproved(orderId, { ref, cents: parseMoneyToCents(sp.xAuthAmount || sp.xAmount || ""), source: "back from Sola's card page", ip, userAgent: hd.get("user-agent") }).catch(() => []);
     if (marked.length) group = await getPaymentGroup(orderId).catch(() => group);
   }
+  // Sola auto-match (Abraham, Dec 3, 2026): an order Card Approved is matched by Sola's reference right away (at most
+  // 5 seconds here; the order page and the scheduler keep trying)
+  if (signed && orderId && group && !group.paid && group.orders.some((d) => d.order.paymentResult === "card_approved")) {
+    const { autoMatchOrder } = await import("@/lib/sola-automatch");
+    const m = await Promise.race([autoMatchOrder(orderId, { source: "card return page" }), new Promise<null>((r) => setTimeout(() => r(null), 5000))]).catch(() => null);
+    if (m?.result === "recorded" || m?.result === "ambiguous") group = await getPaymentGroup(orderId).catch(() => group);
+  }
   // "Confirmed" only when the Sola approval is recorded on the order (Sola's notice or Sola's own report): paid, with
   // Sola's reference saved; never for an unrecorded payment
   const live = group ? group.orders.filter((d) => !(d.order.status === "CANCELLED" && d.order.paidCents === 0)) : [];

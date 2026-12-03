@@ -29,7 +29,9 @@ function startFor(created: Date[], now: Date) {
 
 export async function solaSalesSince(since: Date, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date; timeoutMs?: number } = {}): Promise<SolaTxn[]> {
   const { solaApprovedBetween } = await import("@/lib/sola-phonepay");
-  return solaApprovedBetween(since, new Date((deps.now ?? new Date()).getTime() + 60_000), deps.fetcher ?? fetch, deps.env ?? process.env, deps.timeoutMs ?? 5_000);
+  // Sola auto-match (Dec 3, 2026, orders 11001 and 11004): the window's end is 6 hours past now, so a sale made minutes
+  // ago is in it however Sola reads the times (Eastern, as sent, or UTC); a later end lists nothing extra
+  return solaApprovedBetween(since, new Date((deps.now ?? new Date()).getTime() + 6 * 3600_000), deps.fetcher ?? fetch, deps.env ?? process.env, deps.timeoutMs ?? 5_000);
 }
 
 /** Every Sola reference already counted: on an order, in the books, in an approved notice, or a phone payment. */
@@ -155,6 +157,7 @@ export async function confirmFromSola(orderId: number, opts: { source: string; t
     for (const t of toRecord) {
       const fields: Record<string, string> = { xResult: "A", xStatus: "Approved", xCommand: "cc:sale", xInvoice: t.invoice ?? "", xAuthAmount: (t.amountCents / 100).toFixed(2), xRefNum: t.refNum };
       if (t.last4) fields.xMaskedCardNumber = `xxxxxxxxxxxx${t.last4}`;
+      if (t.cardType) fields.xCardType = t.cardType; // Sola auto-match (Dec 3, 2026): the card type is kept with the payment
       if (t.at && !Number.isNaN(t.at.getTime())) fields.hupBookDate = t.at.toLocaleDateString("en-CA", { timeZone: "America/New_York" }); // deep check Nov 30 W: the day it was charged
       // Deep check Nov 30 (06:15 merge, decision 14): the sale's own time, Eastern, as Sola's report gives it, so "paid after the
       // Shabbes / Yom Tov cut-off" is decided by when the card was charged, never by when this check found the sale

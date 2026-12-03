@@ -26,9 +26,13 @@ export async function recordPaymentResult(orderIds: number[], result: "approved"
   });
 }
 
+const paidInFull = (o: { paidCents?: number | null; totalCents?: number | null }) => (o.paidCents ?? 0) > 0 && o.totalCents != null && (o.paidCents ?? 0) >= o.totalCents;
+
 /** "Paid Nov 12, 2026, 3:05 PM, card ending 1111" / "Declined ..." for Admin and the orders sheet. */
-export function paymentResultLabel(o: { paymentResult: string | null; paymentResultAt: Date | string | null; cardLast4: string | null }): string {
+export function paymentResultLabel(o: { paymentResult: string | null; paymentResultAt: Date | string | null; cardLast4: string | null; paidCents?: number | null; totalCents?: number | null }): string {
   if (!o.paymentResult || !o.paymentResultAt) return "";
+  // Sola auto-match Fix 2 (Abraham, Dec 3, 2026): paid in full = no "waiting for Sola's records" banner, however it was paid
+  if (o.paymentResult === "card_approved" && paidInFull(o)) return paymentResultLabel({ ...o, paymentResult: "approved" });
   const at = new Date(o.paymentResultAt).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
   // Card statuses (Dec 2, 2026): Sola returned approved, not found in Sola's records yet
   const what = o.paymentResult === "approved" ? "Paid" : o.paymentResult === "card_approved" ? "Card Approved, waiting for Sola's records," : "Declined";

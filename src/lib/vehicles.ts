@@ -126,8 +126,8 @@ export async function vehicleLoad(vehicleId: number, day: string): Promise<{ ite
     .from(schema.orders)
     .where(
       and(
-        // audit (Dec 3, 2026): booked orders and holds still running; not cancelled or expired holds
-        sql`(${schema.orders.status} IN ('CONFIRMED','DELIVERED','PICKED_UP','NEEDS_ATTENTION','ON_HOLD') OR (${schema.orders.status} = 'PENDING_PAYMENT' AND (${schema.orders.holdExpiresAt} IS NULL OR ${schema.orders.holdExpiresAt} > now() OR ${schema.orders.paidCents} > 0)))`,
+        // audit (Dec 3, 2026): booked orders and holds still running (a staff hold too); not cancelled or expired holds
+        sql`(${schema.orders.status} IN ('CONFIRMED','DELIVERED','PICKED_UP','NEEDS_ATTENTION') OR (${schema.orders.status} IN ('PENDING_PAYMENT','ON_HOLD') AND (${schema.orders.holdExpiresAt} IS NULL OR ${schema.orders.holdExpiresAt} > now() OR ${schema.orders.paidCents} > 0)))`,
         or(and(eq(schema.orders.deliveryVehicleId, vehicleId), eq(schema.orders.eventDate, day)), and(eq(schema.orders.pickupVehicleId, vehicleId), eq(schema.orders.pickupDate, day))),
       ),
     );

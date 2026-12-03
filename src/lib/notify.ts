@@ -43,6 +43,11 @@ export type EmailAttachment = { filename: string; content: string /* base64 */ }
 export type SentKind = "code" | "catalog" | "auto" | "backup";
 
 export async function sendEmail(to: string, subject: string, text: string, attachments: EmailAttachment[] = [], opts: { headers?: Record<string, string>; record?: boolean; promo?: boolean; noThanks?: boolean; bodyHtml?: string | null; kind?: SentKind; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null; hold?: import("@/lib/held-emails").HoldKind } = {}): Promise<SendResult> {
+  // WF-4 (PREVIEW_WRITE_GUARD "on", off by default): the preview site sends no email and saves no copy
+  {
+    const g = await import("@/lib/preview-write-guard");
+    if (g.previewRefuses(`email "${subject}"`)) return { sent: false, error: g.PREVIEW_SEND_REFUSED };
+  }
   // Item 7 (Nov 25, 2026): never the dev domain or a test link in a customer email
   {
     const { customerSafe } = await import("@/lib/sms");

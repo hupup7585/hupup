@@ -187,6 +187,11 @@ describe("the phone line after the address (no extras: one price; extra boats: t
     expect(flatDelivery(n({ laser: 1 }), true, ON).cents).toBe(1000);
     expect(flatDelivery(n({ laser: 2, paddle: 3, bounce: 1 }), false, ON)).toEqual({ cents: 1500, baseCents: 1500, extras: 0, extraCents: 0, itemExtrasCents: 0 });
     expect(flatDelivery(n({ ocean: 1 }), true, ON).cents).toBe(1000);
+    // open question for Abraham, built as a choice (Off = the zone fee): ocean balls only stays free
+    expect(SETTING_DEFAULTS.deliveryTwoZoneOceanFree).toBe(false);
+    expect(flatDelivery(n({ ocean: 2 }), false, { ...ON, deliveryTwoZoneOceanFree: true }).cents).toBe(0);
+    expect(flatDelivery(n({ ocean: 1, bounce: 1 }), false, { ...ON, deliveryTwoZoneOceanFree: true }).cents).toBe(1500);
+    expect(flatDelivery(n({ ocean: 1 }), true, { deliveryTwoZoneOceanFree: true }).cents).toBe(0); // two-zone off: today
     expect(flatDelivery(n({ laser: 1 }), true, { ...ON, deliveryFeeKjCents: "1200" }).cents).toBe(1200); // the Admin zone price
     await saveSetting("deliveryTwoZoneOnly" as never, true as never);
     try {
@@ -199,8 +204,17 @@ describe("the phone line after the address (no extras: one price; extra boats: t
     } finally {
       await saveSetting("deliveryTwoZoneOnly" as never, false as never);
     }
-    // POS and saved orders price through the same order-pricing path (bookingDeliveryCents -> bookingFlatDelivery)
     const { readFileSync } = await import("node:fs");
+    // the website: the per-item list while Off; while On, the Owner's own words ({kj} {area}) or no list at all
+    const { twoZoneChargeLines, deliveryChargeLines } = await import("@/lib/site-copy");
+    expect(twoZoneChargeLines("", 1000, 1500)).toEqual({ title: "", lines: [] });
+    expect(twoZoneChargeLines("Delivery:\nKiryas Joel {kj}, nearby towns {area}.\n", 1000, 1250)).toEqual({ title: "Delivery:", lines: ["Kiryas Joel $10, nearby towns $12.50."] });
+    expect(deliveryChargeLines({ bounce: { kj: 1000, out: 1500 }, laser: { kj: 1500, out: 2000 }, paddle: { kj: 1000, out: 1500 }, extraBoat: 500 }).lines[1]).toContain("Laser tag: $15");
+    const site = readFileSync("src/lib/site-content.ts", "utf8");
+    expect(site).toContain("twoZoneChargeLines(ds.deliveryTwoZoneSiteWords");
+    // Admin > Delivery settings tells staff the per-item prices are not used while it is on
+    expect(readFileSync("src/app/admin/(app)/delivery-settings/page.tsx", "utf8")).toContain("data-two-zone-note");
+    // POS and saved orders price through the same order-pricing path (bookingDeliveryCents -> bookingFlatDelivery)
     expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toContain("ensurePriced");
     expect(readFileSync("src/lib/order-pricing.ts", "utf8")).toContain("bookingFlatDelivery(lines");
   });

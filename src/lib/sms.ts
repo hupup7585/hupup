@@ -465,6 +465,11 @@ export function nextPromoWindow(to: string, from: Date, customerTimeZone?: strin
 export async function sendMessage(input: SendInput): Promise<SendResult> {
   const to = toE164(input.to);
   if (!to) return { sent: false, error: "Invalid phone number" };
+  // WF-4 (PREVIEW_WRITE_GUARD "on", off by default): the preview site sends no text and saves no message row
+  {
+    const g = await import("@/lib/preview-write-guard");
+    if (g.previewRefuses(`text to ...${to.slice(-4)} (${input.event ?? input.kind ?? "transactional"})`)) return { sent: false, error: g.PREVIEW_SEND_REFUSED };
+  }
   await refreshSmsCalendar();
   const kind = input.kind ?? "transactional";
   const log = input.log !== false;
