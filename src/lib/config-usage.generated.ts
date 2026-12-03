@@ -113,7 +113,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/business-numbers/page.tsx",
   "lib/business-numbers.ts",
   "lib/click-to-call.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/softphone.ts"
  ],
  "sharedNumbers": [
   "app/admin/(app)/owner-settings/business-numbers/actions.ts",
@@ -138,6 +139,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/roles-actions.ts",
   "app/api/admin/activity/export/route.ts",
   "app/api/admin/backup/route.ts",
+  "app/api/admin/books/disaster-export/route.ts",
+  "app/api/admin/books/export/route.ts",
+  "app/api/admin/books/files-backup/route.ts",
+  "app/api/admin/books/month-end/route.ts",
+  "app/api/admin/books/year-end/route.ts",
   "app/api/admin/export/[report]/route.ts",
   "app/api/admin/orders.csv/route.ts",
   "lib/reauth.ts"
@@ -357,6 +363,212 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
+ ],
+ "booksOrderListDue": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/books-options.ts"
+ ],
+ "booksRptFulfillment": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksIncomeByCategory": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-accounting-extras.ts",
+  "lib/books-options.ts"
+ ],
+ "booksPoExport": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-accounting-extras.ts",
+  "lib/books-options.ts"
+ ],
+ "booksTaxOverrideFlag": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-accounting-extras.ts",
+  "lib/books-options.ts"
+ ],
+ "booksTimeClock": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-staff-pay.ts"
+ ],
+ "booksStaffItemCost": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-staff-pay.ts"
+ ],
+ "booksCommissions": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-staff-pay.ts"
+ ],
+ "booksContractorSplit": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-staff-pay.ts"
+ ],
+ "booksPdfAttach": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-doc-pdf.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptInventory": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksDocItemPhotos": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocPriceQty": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocDescriptions": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocEventInfo": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocSender": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocCustomFields": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocLanguage": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocWordsApproved": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksUsageAlerts": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-service-costs.ts"
+ ],
+ "booksUsageAlertLevels": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-service-costs.ts"
+ ],
+ "booksCostPackets": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-service-costs.ts"
+ ],
+ "booksGiftCards": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-gift-cards.ts",
+  "lib/books-options.ts"
+ ],
+ "booksTipSplit": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-tips.ts"
+ ],
+ "booksVendorContracts": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-vendors.ts"
+ ],
+ "booksVendorEmails": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-vendors.ts"
+ ],
+ "booksLocations": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-locations.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBankFeed": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksAccountingSync": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-accounting-sync.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptPay": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRetentionRemove": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-retention.ts"
+ ],
+ "booksTaxIds": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-tax-ids.ts"
+ ],
+ "booksTelecomTwilio": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts"
+ ],
+ "booksSupplierCredits": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-bill-credits.ts",
+  "lib/books-options.ts"
+ ],
+ "booksUnitValuesWho": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-unit-values.ts"
+ ],
+ "booksAlertsEmail": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-alerts-email.ts",
+  "lib/books-options.ts"
+ ],
+ "booksQbDiscountLines": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-reports.ts"
+ ],
+ "booksDailyReconInvoices": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts",
+  "lib/money-exceptions.ts"
+ ],
+ "booksSettingsWho": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
  ],
  "booksDuplicateDays": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
@@ -953,6 +1165,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "booksQuickbooksAccounts": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "app/api/admin/books/export/route.ts",
+  "lib/books-accounting-extras.ts",
+  "lib/books-accounting-sync.ts",
   "lib/books-options.ts",
   "lib/books-year-end.ts"
  ],
@@ -1847,6 +2061,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/refunds.ts"
  ],
+ "everyVoidWaitsForOwner": [
+  "lib/sola-phonepay.ts"
+ ],
  "payLinkQrOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/pay-link-qr.ts"
@@ -2685,6 +2902,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "couponsOn": [
   "app/admin/(app)/orders/[id]/DiscountPanel.tsx",
   "lib/coupons.ts",
+  "lib/ivr/flow.ts",
   "lib/order-discounts.ts"
  ],
  "couponCodes": [
@@ -4681,36 +4899,42 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringOn0": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn2": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn4": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn5": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn6": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn8": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
@@ -4897,6 +5121,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "extReachedBy": [
+  "app/admin/(app)/settings/routing-actions.ts",
   "lib/choice-info.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/routing.ts"
@@ -5316,6 +5541,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",
   "app/admin/(app)/settings/recording-actions.ts",
+  "lib/call-recording.ts",
   "lib/feature-approvals.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
@@ -5599,7 +5825,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/StaffCallsCard.tsx",
   "app/admin/(app)/calls/page.tsx",
   "app/admin/(app)/page.tsx",
-  "lib/call-analytics.ts"
+  "lib/call-analytics.ts",
+  "lib/outgoing-calls.ts"
  ],
  "callerPopup": [
   "app/admin/(app)/calls/page.tsx",
@@ -5613,7 +5840,34 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/click-to-call.ts"
  ],
  "clickToCallRingSeconds": [
+  "lib/click-to-call.ts",
+  "lib/softphone.ts"
+ ],
+ "clickToCallWho": [
+  "lib/choice-info.ts",
   "lib/click-to-call.ts"
+ ],
+ "phoneCouponOn": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "phoneCouponKey": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "callTranscriptionOn": [
+  "lib/call-recording.ts",
+  "lib/db/schema.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "adminCallTransferOn": [
+  "lib/call-transfer.ts"
+ ],
+ "softphoneOn": [
+  "app/admin/(app)/phone/live/page.tsx",
+  "app/api/admin/softphone-token/route.ts",
+  "app/api/voice-softphone/route.ts",
+  "lib/softphone.ts"
  ],
  "callRecordingKeepDays": [
   "lib/call-recording.ts"
@@ -5933,6 +6187,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteCategoryPagesOn": [
   "lib/category-pages.ts",
   "lib/choice-notes.ts",
+  "lib/site-browse.ts",
   "lib/website-preview.ts"
  ],
  "siteCategorySeo": [
@@ -6224,6 +6479,312 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-visits.ts",
   "lib/website-preview.ts"
  ],
+ "siteSloganCapsOn": [
+  "lib/choice-notes.ts",
+  "lib/slogan-caps.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAvailabilityInfoOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/availability-info.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAvailabilityWords": [
+  "lib/availability-info.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemVideosOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-videos.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemVideos": [
+  "lib/site-videos.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSubCategoriesOn": [
+  "app/categories/[category]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSubCategories": [
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCollectionsOn": [
+  "app/collections/[slug]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCollections": [
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "catalogPhotoBgRemoveOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/photo-bg-remove.ts"
+ ],
+ "siteHiddenItems": [
+  "lib/website-hidden-items.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteHoverPreviewOn": [
+  "app/categories/[category]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePortfolioOn": [
+  "app/past-events/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-portfolio.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePortfolio": [
+  "lib/site-portfolio.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePortfolioWords": [
+  "app/sitemap.ts",
+  "lib/site-portfolio.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteVisitorCityOn": [
+  "app/api/visitor-city/route.ts",
+  "app/page.tsx",
+  "components/site/VisitorCityLine.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-visitor-city.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteVisitorCityWords": [
+  "lib/site-visitor-city.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemQuantityOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/item-quantity.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemQuantityWords": [
+  "lib/item-quantity.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemFiltersOn": [
+  "lib/choice-notes.ts",
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemFilters": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemFilterAllLabel": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSoldOutOn": [
+  "lib/choice-notes.ts",
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSoldOutItems": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSoldOutLabel": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMegaMenuOn": [
+  "lib/choice-notes.ts",
+  "lib/site-browse.ts",
+  "lib/site-content.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMegaMenuLabel": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "inquiryTasksOn": [
+  "app/admin/(app)/inquiries/actions.ts",
+  "app/admin/(app)/inquiries/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/inquiry-tasks.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteVisitDetailOn": [
+  "app/admin/(app)/VisitsCard.tsx",
+  "app/api/visit/route.ts",
+  "app/layout.tsx",
+  "components/site/VisitBeacon.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-visit-detail.ts",
+  "lib/site-visits.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLeadPagesOn": [
+  "app/contact/actions.ts",
+  "app/layout.tsx",
+  "components/site/LeadPagesCounter.tsx",
+  "lib/choice-notes.ts",
+  "lib/lead-pages.ts",
+  "lib/website-preview.ts"
+ ],
+ "catalogPhotoCrop": [
+  "app/admin/(app)/catalog/PhotoUpload.tsx",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/choice-info.ts",
+  "lib/photo-crop.ts",
+  "lib/setting-choices.ts"
+ ],
+ "siteTranslateOn": [
+  "app/layout.tsx",
+  "components/site/TranslateLoader.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-translate.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteWeglotCode": [
+  "lib/site-translate.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryPhotosOn": [
+  "app/api/admin/inquiry-photo/route.ts",
+  "app/contact/InquiryForm.tsx",
+  "app/contact/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/inquiry-photos-save.ts",
+  "lib/inquiry-photos.ts",
+  "lib/r2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryPhotoWords": [
+  "lib/inquiry-photos.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteApiPartnersOn": [
+  "app/api/v1/availability/route.ts",
+  "lib/choice-notes.ts",
+  "lib/partner-api.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteApiPartners": [
+  "lib/partner-api.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteApiPartnerPerHour": [
+  "lib/partner-api.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryExtraOn": [
+  "app/contact/InquiryForm.tsx",
+  "app/contact/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/inquiry-extra.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryExtraWords": [
+  "lib/inquiry-extra.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBlogOn": [
+  "app/blog/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-blog.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBlogPosts": [
+  "lib/site-blog.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBlogWords": [
+  "app/blog/page.tsx",
+  "app/sitemap.ts",
+  "lib/site-blog.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAnalyticsOn": [
+  "app/layout.tsx",
+  "components/site/CookieConsent.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGa4Id": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAdsId": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMetaPixelId": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCookieWords": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAnnouncementStyle": [
+  "app/page.tsx",
+  "components/site/AnnouncementPopup.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-widgets.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteContactButtonOn": [
+  "components/site/SiteFooter.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-content.ts",
+  "lib/site-widgets.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteWidgetWords": [
+  "lib/site-widgets.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteIconColor": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteUtmOn": [
+  "app/contact/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/lead-insights.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFunnelOn": [
+  "lib/choice-notes.ts",
+  "lib/lead-insights.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLeadScoreOn": [
+  "lib/choice-notes.ts",
+  "lib/lead-insights.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogToolsOn": [
+  "lib/catalog-tools.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogToolsWords": [
+  "lib/catalog-tools.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemBadges": [
+  "app/categories/[category]/page.tsx",
+  "lib/catalog-tools.ts",
+  "lib/website-preview.ts"
+ ],
  "siteVisitsPerIpHour": [
   "lib/site-visits.ts",
   "lib/website-preview.ts"
@@ -6317,6 +6878,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/media-library.ts",
   "lib/nav-off-pages.ts",
   "lib/page-templates.ts",
+  "lib/site-blog.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
   "lib/sitemap-dates.ts",

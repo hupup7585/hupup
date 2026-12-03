@@ -136,6 +136,7 @@ export async function addEntryAction(f: FormData) {
         personName: s(f, "personName") || null,
         orderId: bookingId(f),
         invoiceId: n(f, "invoiceId"),
+        location: await (await import("@/lib/books-locations")).locationFromForm(s(f, "location")), // Q18
         billId: n(f, "billId"),
         productId: n(f, "productId"),
         projectId: n(f, "projectId"),
@@ -389,6 +390,52 @@ export async function payBillAction(f: FormData) {
   });
 }
 
+/** Q13 (built, Abraham's choice): tax ID numbers kept encrypted (Books Options, Off to start; Owner only). The number is
+ * read straight from the form (not through the card-number check, which would refuse a 9-digit number). */
+export async function addTaxIdAction(f: FormData) {
+  const number = String(f.get("number") ?? "");
+  return run("settings", async (userId) => {
+    const r = await (await import("@/lib/books-tax-ids")).addTaxId({ name: s(f, "name"), type: s(f, "type"), number, userId });
+    return `Kept for ${r.title}, ending ${r.details.last4}.`;
+  });
+}
+
+export async function retireTaxIdAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const r = await (await import("@/lib/books-tax-ids")).retireTaxId(Number(s(f, "id")), userId);
+    return `The number for ${r.title} is retired.`;
+  });
+}
+
+/** Q14 (built, Abraham's choice): the Owner removes one old file after review (Books Options, Off to start). */
+export async function removeOldFileAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    const r = await (await import("@/lib/books-retention")).removeOldFile({ fileId: Number(s(f, "fileId")), typed: s(f, "typed"), today: (await import("@/lib/dates")).todayISO(), userId, role: me?.role });
+    return `${r.name} was removed. Its record stays in the Activity log.`;
+  });
+}
+
+/** Q15 (built, Abraham's choice): a supplier credit taken off its bill (Books Options, Off to start). */
+export async function addBillCreditAction(f: FormData) {
+  return run("bills", async (userId) => {
+    const cents = money(f, "amount");
+    const billId = Number(s(f, "billId"));
+    // Books audit Dec 3, 2026: a double press must not take the same credit off twice (the same 15-second rule as payments)
+    const { claimKey, releaseClaim } = await import("@/lib/action-claims");
+    const claimed = await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`bill-credit:${billId}`}))`);
+      return claimKey(tx, `books.bill_credit:${billId}:${cents}`, 15);
+    });
+    if (!claimed) throw new BooksError("This credit was just recorded (the button was pressed twice). If there really was a second credit of the same amount, wait 15 seconds and add it again.");
+    const r = await (await import("@/lib/books-bill-credits")).addBillCredit({ billId, cents, date: date(f, "date"), note: s(f, "note"), userId }).catch(async (e) => {
+      await releaseClaim(claimed);
+      throw e;
+    });
+    return `Credit of ${formatMoney(cents)} taken off bill number ${String(r.details.billId)}.`;
+  });
+}
+
 /** Books Spec P2-22, P2-45, P2-57 to P2-60: Books Records (Books Options, off to start). */
 export async function addRecordAction(f: FormData) {
   return run("settings", async (userId) => {
@@ -586,8 +633,25 @@ export async function toggleCategoryAction(f: FormData) {
   });
 }
 
+/** Q10 (built, Abraham's choice): equipment values pasted as a list, by the people Books Options allows. */
+export async function saveUnitValuesAction(f: FormData) {
+  const text = String(f.get("values") ?? "");
+  return run("reports", async (userId) => {
+    const U = await import("@/lib/books-unit-values");
+    const who = await U.unitValuesWho();
+    if (!who) throw new BooksError("Values are entered in Equipment Units when a unit is added. Books Options, Who Enters Equipment Values, can allow it here.");
+    if (who === "owner" && (await (await import("@/lib/auth")).currentStaff())?.role !== "owner") throw new BooksError("Only the Owner can enter equipment values here.");
+    assertNoCardNumber(text);
+    const n = await U.setUnitValues(text, userId);
+    return n ? `${n} unit${n === 1 ? "" : "s"} saved.` : "Nothing changed.";
+  });
+}
+
 export async function saveBookSettingsAction(f: FormData) {
   return run("settings", async (userId) => {
+    // Q19 (built, Abraham's choice): Books Options "Who May Change Sola Rate and Reminders"; empty = any Books staff (today)
+    if ((await (await import("@/lib/books-options")).booksOptionNow("booksSettingsWho")) === "owner" && (await (await import("@/lib/auth")).currentStaff())?.role !== "owner")
+      throw new BooksError("Only the Owner can change these settings.");
     const pct = s(f, "solaFeePercent");
     const fixed = parseMoney(s(f, "solaFeeFixed") || "0");
     const days = Number(s(f, "bookReminderDays"));
@@ -835,7 +899,11 @@ export async function importStatementAction(f: FormData) {
     const ofx = O.looksLikeOfx(file.name, text);
     if (ofx && (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileTypes")) !== "csvOfx") throw new BooksError("OFX and QFX files are off. Turn them on in Books Options (Bank File Types), or download a CSV from the bank.");
     const details = (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileDetails")) === "on";
-    const read = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text, details);
+    // Q5 (built as far as it is free): a Plaid transactions file, when Books Options "Bank Feed" allows it
+    const PL = await import("@/lib/bank-plaid");
+    const plaid = !ofx && PL.looksLikePlaid(file.name, text);
+    if (plaid && (await (await import("@/lib/books-options")).booksOptionNow("booksBankFeed")) !== "plaidFile") throw new BooksError("Plaid files are off. Books Options, Bank Feed, can allow them; or download a CSV from the bank.");
+    const read = ofx ? O.parseStatementOfx(text) : plaid ? PL.parsePlaidJson(text) : parseStatementCsv(text, details);
     const pending = "pendingSkipped" in read ? (read.pendingSkipped ?? 0) : 0;
     // Books Spec P3-4: account numbers in the lines are kept as their last four digits
     const { maskAccountNumbers } = await import("@/lib/books");
@@ -1303,5 +1371,104 @@ export async function reopenReconciliationAction(f: FormData) {
     }
     await (await import("@/lib/books-reconcile")).reopenReconciliation(Number(s(f, "id")), s(f, "reason"), { role: st?.role ?? "", userId: st?.userId ?? null });
     return "Reconciliation reopened. Its record stays.";
+  });
+}
+
+/* New plan items approved Dec 3, 2026, 2:52 PM ET (each behind a Books Option, Off to start) */
+
+/** A442: a document's own custom field lines. */
+export async function saveDocFieldsAction(f: FormData) {
+  return run("invoices", async (userId) => {
+    const lines = await (await import("@/lib/books-documents")).saveDocFields(Number(s(f, "invoiceId")), String(f.get("lines") ?? ""), userId);
+    return `Saved ${lines.length} ${lines.length === 1 ? "line" : "lines"} on the document.`;
+  });
+}
+
+/** CR-B161, CR-B164, CR-B165: a paid service's limit and costs (Owner only). */
+export async function saveServiceMeterAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    const cents = (k: string) => (s(f, k) ? (parseMoney(s(f, k)) ?? -1) : 0);
+    await (await import("@/lib/books-service-costs")).saveMeter(
+      { serviceId: Number(s(f, "serviceId")), unit: s(f, "unit"), limit: Number(s(f, "limit") || 0), baseCents: cents("base"), perOrderCents: cents("perOrder"), freeOrders: Number(s(f, "freeOrders") || 0), billedFor: s(f, "billedFor") as never, privacy: s(f, "privacy") },
+      { role: me?.role ?? "", userId },
+    );
+    return "Saved the limit and costs.";
+  });
+}
+
+export async function recordServiceUsageAction(f: FormData) {
+  return run("settings", async (userId) => {
+    await (await import("@/lib/books-service-costs")).recordUsage({ serviceId: Number(s(f, "serviceId")), month: s(f, "month"), used: Number(s(f, "used").replace(/,/g, "")), userId });
+    return "Usage saved.";
+  });
+}
+
+export async function markUsageReviewedAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    await (await import("@/lib/books-service-costs")).markReviewed(s(f, "month"), { role: me?.role ?? "", userId });
+    return `The usage review for ${s(f, "month")} is marked done.`;
+  });
+}
+
+/** A833: vendor contracts. */
+export async function addVendorContractAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const amount = s(f, "amount") ? parseMoney(s(f, "amount")) : null;
+    if (s(f, "amount") && amount === null) throw new BooksError("Enter the amount like 1200.00.");
+    const r = await (await import("@/lib/books-vendors")).addContract({ vendor: s(f, "vendor"), covers: s(f, "covers"), startsOn: s(f, "startsOn"), endsOn: s(f, "endsOn"), cents: amount, renewal: s(f, "renewal"), notes: s(f, "notes") }, userId);
+    return `Contract with ${r.title} saved.`;
+  });
+}
+
+export async function endVendorContractAction(f: FormData) {
+  return run("settings", async (userId) => {
+    await (await import("@/lib/books-vendors")).endContract(Number(s(f, "id")), userId);
+    return "Contract marked ended. It stays on the list.";
+  });
+}
+
+/** A835: vendor email templates (the Owner's own words; nothing is sent from here). */
+export async function saveVendorTemplateAction(f: FormData) {
+  return run("settings", async (userId) => {
+    await (await import("@/lib/books-vendors")).saveTemplate({ id: Number(s(f, "id")) || null, name: s(f, "name"), subject: s(f, "subject"), body: String(f.get("body") ?? "") }, userId);
+    return "Template saved.";
+  });
+}
+
+export async function retireVendorTemplateAction(f: FormData) {
+  return run("settings", async (userId) => {
+    await (await import("@/lib/books-vendors")).retireTemplate(Number(s(f, "id")), userId);
+    return "Template retired.";
+  });
+}
+
+/** CR-B122: the Owner records the new and changed entries of these dates as sent (sync log; nothing is sent). */
+export async function recordSyncSentAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    const n = await (await import("@/lib/books-accounting-sync")).recordSyncSent(s(f, "from"), s(f, "to"), { role: me?.role ?? "", userId });
+    return `Recorded ${n} ${n === 1 ? "entry" : "entries"} as sent.`;
+  });
+}
+
+/** A620: clock in, breaks and clock out (a record only; never payroll). */
+export async function clockAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const what = s(f, "what");
+    if (!["in", "breakStart", "breakEnd", "out"].includes(what)) throw new BooksError("Choose Clock In, Start Break, End Break or Clock Out.");
+    const r = await (await import("@/lib/books-staff-pay")).clock(Number(s(f, "staffId")), what as "in" | "breakStart" | "breakEnd" | "out", userId);
+    return `${r.title}: ${what === "in" ? "clocked in" : what === "out" ? "clocked out" : what === "breakStart" ? "break started" : "break ended"}.`;
+  });
+}
+
+/** A620: the Owner fixes a shift's times, with a reason. Times are New York times. */
+export async function fixShiftAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    const { nyLocalToIso } = await import("@/lib/books-staff-pay");
+    await (await import("@/lib/books-staff-pay")).fixShift(Number(s(f, "id")), { clockIn: nyLocalToIso(s(f, "clockIn")), clockOut: nyLocalToIso(s(f, "clockOut")), reason: s(f, "reason") }, { role: me?.role ?? "", userId });
+    return "Shift fixed. The old times are in the Activity log.";
   });
 }

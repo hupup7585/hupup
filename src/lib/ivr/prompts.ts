@@ -875,6 +875,11 @@ export const PROMPTS = {
   // PH-01 (Dec 2, 2026): main menu key 8 options (Admin "mainKey8Action"); drafts, waiting for Abraham's exact words
   main_key8_schools: { group: "Welcome & main menu", pending: true, label: "Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham)", text: "For schools, corporate events and organizations, press 8." },
   ext_main_key: { group: "Welcome & main menu", pending: true, label: "Main menu: pound for the added extensions (draft, waiting for Abraham)", text: "If you know your party's extension, press pound." },
+  // A175 (Complete Rental System checklist p.29): coupon by phone keypad, drafts waiting for Abraham (Admin phoneCouponOn, Off)
+  phone_coupon_offer: { group: "Cart", pending: true, label: "Cart: the coupon line (draft, waiting for Abraham)", text: "To enter a coupon code, press {key}.", vars: ["key"] },
+  phone_coupon_enter: { group: "Cart", pending: true, label: "Coupon: type the code (draft, waiting for Abraham)", text: "Please enter your coupon code on the keypad, then press the pound key." },
+  phone_coupon_added: { group: "Cart", pending: true, label: "Coupon: added (draft, waiting for Abraham)", text: "Thank you. Your coupon was added to your order." },
+  phone_coupon_not_found: { group: "Cart", pending: true, label: "Coupon: not found (draft, waiting for Abraham)", text: "Sorry, we could not find that coupon code." },
   ext_enter_number: { group: "Welcome & main menu", pending: true, label: "Added extensions: type the extension number (draft, waiting for Abraham)", text: "Please enter the extension number, then press pound." },
   ext_submenu_entry: { group: "Welcome & main menu", pending: true, label: "Added extensions small menu: one line for each extension (draft, waiting for Abraham)", text: "For {name}, press {key}.", vars: ["name", "key"] },
   main_key8_submenu: { group: "Welcome & main menu", pending: true, label: "Main menu key 8 as a small menu (draft, waiting for Abraham)", text: "For our catalog, press 1. For schools, corporate events and organizations, press 2." },

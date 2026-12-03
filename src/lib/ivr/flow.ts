@@ -109,7 +109,7 @@ import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, ringStepPhones, ringStepsPerRound, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -1389,7 +1389,7 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   const list = ringListFor(settings, k, s?.data?.ringFirst);
   const targets = ringableTargets(list, s?.fromNumber);
   if (!targets.length) return false;
-  const ring = list.mode === "simultaneous" ? targets : [targets[i % targets.length]];
+  const ring = ringStepPhones(list.mode, targets, i, false);
   const legs: string[] = [];
   for (const t of ring) {
     try {
@@ -2427,6 +2427,17 @@ async function cartLines(ctx: Ctx): Promise<CartLine[]> {
 const listOf = (ctx: Ctx) => ({ c: ctx.query.get("c") ?? undefined, f: ctx.query.get("f") ?? undefined, ra: ctx.query.get("ra") ?? undefined }); // ra: PH-02 (d)
 
 /** PH-02: what cart key 4 does (Admin "cartKey4Mode"); a choice whose line still waits for approval = today ("now"). */
+/**
+ * A175 (Complete Rental System checklist p.29): the cart key for a coupon by phone keypad, or null when it is not
+ * offered: Admin phoneCouponOn (Off) and couponsOn on, and the four new lines approved (drafts never play).
+ */
+function couponPhoneKey(ctx: Ctx, st: Record<string, unknown>): string | null {
+  if (st.phoneCouponOn !== true || st.couponsOn !== true) return null;
+  if ((["phone_coupon_offer", "phone_coupon_enter", "phone_coupon_added", "phone_coupon_not_found"] as const).some((k) => promptWaiting(ctx.prompts, k))) return null;
+  const k = String(st.phoneCouponKey ?? "7");
+  return ["5", "6", "7", "8", "0"].includes(k) ? k : null;
+}
+
 function cartKey4Mode(ctx: Ctx, st: Record<string, unknown>): "now" | "confirm" | "confirm_timed" | "remove_list" {
   const m = String(st.cartKey4Mode ?? "now");
   if ((m === "confirm" || m === "confirm_timed") && !promptWaiting(ctx.prompts, "clear_cart_press1")) return m;
@@ -3045,17 +3056,17 @@ function ringableTargets(list: ReturnType<typeof ringListFor>, from?: string | n
  *  rounds. */
 function ringSteps(settings: Awaited<ReturnType<typeof getSettings>>, k: RingKey, from?: string | null, first?: string | null) {
   const list = ringListFor(settings, k, first);
-  return (list.mode === "simultaneous" ? 1 : ringableTargets(list, from).length) * ringAttempts(settings, k);
+  return ringStepsPerRound(list.mode, ringableTargets(list, from).length) * ringAttempts(settings, k);
 }
 
 /** Ring one step of a key's list (one after another) or everyone at once. */
 function dialTargets(vr: VR, list: ReturnType<typeof ringListFor>, k: RingKey, i: number, from?: string | null): VR {
-  const simultaneous = list.mode === "simultaneous";
   // Hark's bug 12 (Nov 26, 2026): a staff phone calling in is never rung itself (it would be busy and waste a step)
   const targets = ringableTargets(list, from);
   // Abraham (Phone Menu v3): the list rings several times over (3 by default); step i goes round the list
   // item 21: everyone at once rings at most 10 numbers in one call (Twilio's limit)
-  const ring = simultaneous ? targets.slice(0, RING_AT_ONCE_MAX) : [targets[i % targets.length]];
+  // A6: "staggered" adds one more phone each step (the earlier ones keep ringing); RING_AT_ONCE_MAX applies
+  const ring = ringStepPhones(list.mode, targets, i);
   const dial = vr.dial({
     // Abraham: staff phones show the customer's own number (hotline if blocked or unknown); item 21: or always the
     // hotline number, per line (Phone settings)
@@ -4060,6 +4071,12 @@ const handlers: Record<string, Handler> = {
   async "call-recording"(ctx, vr) {
     if (ctx.body.RecordingStatus === "completed" && ctx.body.RecordingSid) {
       await updateSession(ctx.callSid, { data: { recordingSid: ctx.body.RecordingSid, recordingUrl: ctx.body.RecordingUrl ?? null } }, ctx.session);
+      // A24: typed up afterwards when Admin "callTranscriptionOn" is on (Off; costs money per minute)
+      const { callTranscriptionOn, transcribeCallRecording } = await import("@/lib/call-recording");
+      if (callTranscriptionOn((await getSettings()) as Record<string, unknown>)) {
+        const { runLater } = await import("@/lib/speech-to-text");
+        runLater(() => transcribeCallRecording(ctx.callSid));
+      }
     }
     return vr;
   },
@@ -6146,6 +6163,9 @@ const handlers: Record<string, Handler> = {
     for (const o of days) sp(g, ctx, "cart_day", { date: spokenDate(o.order.eventDate), items: itemsPhrase(o.items) });
     sp(g, ctx, "cart_total", { total: spokenMoney(days.reduce((t, o) => t + o.order.subtotalCents, 0)) });
     sp(g, ctx, "cart_options");
+    // A175: coupon by phone keypad (Admin phoneCouponOn, Off; also Coupons on and the four lines approved)
+    const cKey = couponPhoneKey(ctx, (await getSettings()) as Record<string, unknown>);
+    if (cKey) sp(g, ctx, "phone_coupon_offer", { key: cKey });
     // Ocean balls from the cart (Abraham, Nov 25, 2026, 14:08): while a jumping balloon is in the cart, even after balls
     const balDay = await cartBalloonDay(ctx);
     if (balDay && (await oceanOnOffer(ctx, balDay))) await addOfferLine(g, ctx, "cart_ocean", "cart_ocean_price", () => oceanFromCents(ctx, balDay)); // E14: only while a set is left
@@ -6169,6 +6189,7 @@ const handlers: Record<string, Handler> = {
       if (addrStepsActive(ctx) && (await lookupOn())) return back(vr, "addr-lookup");
       return back(vr, "ask", { f: "name" });
     }
+    if (d && d === couponPhoneKey(ctx, (await getSettings()) as Record<string, unknown>)) return back(vr, "coupon-enter", { c, f }); // A175
     if (d === "2") return c ? back(vr, "category", { c, f }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
     if (d === "3") return back(vr, "remove", { c, f }); // remove an item (box 29b); HU8: the list and its filter kept
     if (d === "9") {
@@ -6188,6 +6209,42 @@ const handlers: Record<string, Handler> = {
       return back(vr, "cart", { c, f }); // A20: the "free that date" filter is kept (P21)
     }
     return c ? back(vr, "category", { c, f }) : noInput(vr, ctx, "cart");
+  },
+
+  /** A175: the caller types a coupon code (numbers only) and pound; no key goes back to the cart. */
+  async "coupon-enter"(ctx, vr) {
+    const g = keypad(vr, url("coupon-entered", { ...listOf(ctx), r: ctx.query.get("r") || undefined }), { numDigits: 20, finishOnKey: "#", timeout: T(vr, "timerMenuWait") + 4 });
+    sp(g, ctx, "phone_coupon_enter");
+    return back(vr, "cart", listOf(ctx));
+  },
+
+  /** A175: the code is checked against the Owner's coupon list and added to every day in the cart (once per order). */
+  async "coupon-entered"(ctx, vr) {
+    const st = (await getSettings()) as Record<string, unknown>;
+    const typed = (ctx.body.Digits ?? "").replace(/#$/, "");
+    if (!typed || typed === "*" || !couponPhoneKey(ctx, st)) return back(vr, "cart", listOf(ctx));
+    const { findCoupon } = await import("@/lib/coupons");
+    const f = /^\d{3,20}$/.test(typed) ? findCoupon(st, typed, todayISO()) : null;
+    let added = 0;
+    if (f?.ok) {
+      const { addDiscount } = await import("@/lib/order-discounts");
+      for (const o of await callOrders(ctx)) {
+        try {
+          await addDiscount(o.order.id, { type: f.coupon.type, value: f.coupon.value, coupon: typed, reason: "Coupon by phone keypad" }, null);
+          added++;
+        } catch (e) {
+          console.warn("[phone coupon] not added", o.order.id, (e as Error).message); // already on that order, or $0.00 left
+        }
+      }
+    }
+    await track(ctx.callSid, "step", added ? `Coupon ${typed} added to ${added} ${added === 1 ? "order" : "orders"}` : `Coupon ${typed} not added`, { key: typed }, "coupon-entered");
+    if (added) {
+      sp(vr, ctx, "phone_coupon_added");
+      return back(vr, "cart", { ...listOf(ctx), u: 1 });
+    }
+    sp(vr, ctx, "phone_coupon_not_found");
+    if (Number(ctx.query.get("r") || 0) >= 1) return back(vr, "cart", listOf(ctx)); // a second wrong code: back to the cart
+    return back(vr, "coupon-enter", { ...listOf(ctx), r: 1 });
   },
 
   /** PH-02 (b)/(c): the warning, then 1 clears the cart; star, no key or any other key keeps it (back to the cart). */
@@ -9011,7 +9068,7 @@ const handlers: Record<string, Handler> = {
     // New plan 9A item 9: the lines that wait out a short call are chosen in Admin (customer service, ring key 4, today)
     if (waitOutLines(settings).includes(k) && ctx.query.get("w") !== "1" && i >= 0 && list.targets.length) {
       const can = ringableTargets(list, ctx.from);
-      const ring = list.mode === "simultaneous" ? can : [can[i % can.length]];
+      const ring = ringStepPhones(list.mode, can, i, false);
       const perCall = Math.max(...ring.map((t) => t.ringSeconds));
       const started = Number(ctx.session?.data.ringStart ?? 0);
       const elapsed = started ? Math.floor((Date.now() - started) / 1000) : perCall;

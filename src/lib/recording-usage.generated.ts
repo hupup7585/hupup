@@ -5,6 +5,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/data-import/DataImportForm.tsx",
   "app/admin/(app)/settings/fees-actions.ts",
   "app/admin/(app)/settings/payment-methods-actions.ts",
+  "lib/bank-plaid.ts",
   "lib/books.ts",
   "lib/config-registry.ts",
   "lib/data-import.ts",
@@ -1185,6 +1186,18 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "phone_confirm": [
+  "lib/ivr/flow.ts"
+ ],
+ "phone_coupon_added": [
+  "lib/ivr/flow.ts"
+ ],
+ "phone_coupon_enter": [
+  "lib/ivr/flow.ts"
+ ],
+ "phone_coupon_not_found": [
+  "lib/ivr/flow.ts"
+ ],
+ "phone_coupon_offer": [
   "lib/ivr/flow.ts"
  ],
  "phone_enter": [

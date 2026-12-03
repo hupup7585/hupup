@@ -65,7 +65,7 @@ export function IconTile({ icon: Icon, tone = "sky", size = "md" }: { icon: Luci
   const dims = size === "lg" ? "h-20 w-20 rounded-3xl" : size === "sm" ? "h-9 w-9 rounded-xl" : "h-12 w-12 rounded-2xl";
   const icon = size === "lg" ? "h-10 w-10" : size === "sm" ? "h-5 w-5" : "h-6 w-6";
   return (
-    <span className={`grid shrink-0 place-items-center border-2 border-hu-deep text-hu-deep ${bg} ${dims}`} aria-hidden>
+    <span className={`grid shrink-0 place-items-center border-2 border-hu-deep text-hu-deep ${bg} ${dims}`} aria-hidden data-icon-tile>
       <Icon className={icon} strokeWidth={ICON_STROKE} />
     </span>
   );

@@ -257,6 +257,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | project_id | integer |  |  |  |
 | services_cents | integer | yes | 0 |  |
 | tax_period | text |  |  |  |
+| location | text |  |  |  |
 
 ## book_equipment
 

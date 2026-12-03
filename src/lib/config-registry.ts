@@ -22,6 +22,22 @@ import { checkMediaDetails } from "@/lib/media-library";
 import { checkPageMoves, checkPageSeo } from "@/lib/page-seo";
 import { checkItemDetailLabels, checkItemDetails } from "@/lib/item-details";
 import { checkFaq, checkFaqWords } from "@/lib/faq";
+import { checkBadges, checkToolWords } from "@/lib/catalog-tools";
+import { checkWidgetWords } from "@/lib/site-widgets";
+import { checkAds, checkCookieWords, checkGa4, checkPixel } from "@/lib/site-analytics";
+import { checkBlogPosts, checkBlogWords } from "@/lib/site-blog";
+import { checkExtraWords as checkInquiryExtraWords } from "@/lib/inquiry-extra";
+import { checkAvailWords } from "@/lib/availability-info";
+import { checkPartners } from "@/lib/partner-api";
+import { checkPhotoWords } from "@/lib/inquiry-photos";
+import { checkWeglotCode } from "@/lib/site-translate";
+import { checkItemFilters, checkShortLabel, checkSoldOutItems } from "@/lib/site-browse";
+import { checkQuantityLabel } from "@/lib/item-quantity";
+import { checkCityWords } from "@/lib/site-visitor-city";
+import { checkPortfolio, checkPortfolioWords } from "@/lib/site-portfolio";
+import { checkHiddenItems } from "@/lib/website-hidden-items";
+import { checkCollections, checkSubCategories } from "@/lib/site-groups";
+import { checkItemVideos } from "@/lib/site-videos";
 import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
 import { checkLayers, layerAllowed } from "@/lib/option-layers";
@@ -549,6 +565,7 @@ const EXACT: Record<string, Spec> = {
   invoiceBadgeOn: { mode: "edit", label: "Paid or Unpaid Badge on Invoices", group: "Payments", type: "bool" },
   oldSolaSalesMode: { mode: "edit", label: "Sola Sales From Before Nov 29 Not on Their Order", group: "Payments", type: "choice", choices: ["list", "auto", "button"] },
   liveRefundsWho: { mode: "edit", label: "Live Refunds: Who May Refund", group: "Payments", type: "choice", choices: ["permitted", "owner"] },
+  everyVoidWaitsForOwner: { mode: "edit", label: "Every Void Waits for the Owner", group: "Payments", type: "bool" },
   payLinkQrOn: { mode: "edit", label: "Payment Link QR Code on the Order Page", group: "Payments", type: "bool" },
   refundOwnerAboveDollars: { mode: "edit", label: "Refunds Above This Amount: Owner Only", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || /^\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter a dollar amount like 250, or leave it empty for no limit.") },
   solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },
@@ -696,6 +713,12 @@ const EXACT: Record<string, Spec> = {
   callerPopupMinutes: { mode: "edit", label: "Calls on the Line: Longest Call Shown (Minutes)", group: "Phone: call log", type: "int", min: 5, max: 240 }, // audit
   clickToCallOn: { mode: "edit", label: "Click-to-Call (Owner Only; Costs Money per Call)", group: "Phone: call log", type: "bool" }, // new plan F8
   clickToCallRingSeconds: { mode: "edit", label: "Click-to-Call: Seconds the Customer's Phone Rings", group: "Phone: call log", type: "int", min: 10, max: 60 }, // new plan F8
+  clickToCallWho: { mode: "edit", label: "Click-to-Call: Who May Call", group: "Phone: call log", type: "choice", choices: ["owner", "owner_secretary"] }, // A32
+  phoneCouponOn: { mode: "edit", label: "Coupon by Phone Keypad", group: "Phone: booking", type: "bool" }, // A175
+  phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
+  callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
+  adminCallTransferOn: { mode: "edit", label: "Move a Call to Another Line (Calls on the Line)", group: "Phone: call log", type: "bool" }, // A12
+  softphoneOn: { mode: "edit", label: "Phone Bar in Admin (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A30
   callRecordingKeepDays: { mode: "edit", label: "Call Recordings: Days Kept (0 = Keep)", group: "Phone: call log", type: "int", min: 0, max: 3650 }, // new plan C3
   phoneCartLeftTemplate: { mode: "edit", label: "Text After a Hang-Up with Items in the Cart: Template", group: "Phone: checkout", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // new plan F7
   assignedStaffRoute: { mode: "edit", label: "Known Caller: Their Own Staff Member Rings First", group: "Phone: ringing", type: "choice", choices: ["off", "last_staff", "by_hand"] }, // new plan F9
@@ -858,6 +881,45 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksOrderListDue: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: amount due on the order list" }),
+  booksRptFulfillment: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: fulfillment download" }),
+  booksIncomeByCategory: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: income account by category" }),
+  booksPoExport: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: purchase orders in accounting downloads" }),
+  booksTaxOverrideFlag: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: flag tax overrides" }),
+  booksTimeClock: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: time clock" }),
+  booksStaffItemCost: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: staff cost per item" }),
+  booksCommissions: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: commissions" }),
+  booksContractorSplit: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: contractor split by item" }),
+  booksPdfAttach: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: attach the document as a PDF" }),
+  booksRptInventory: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: inventory download" }),
+  booksDocItemPhotos: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: item photos on documents" }),
+  booksDocPriceQty: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document prices and quantities" }),
+  booksDocDescriptions: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document line details" }),
+  booksDocEventInfo: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: guest count and event type on documents" }),
+  booksDocSender: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: who made the document" }),
+  booksDocCustomFields: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document custom fields" }),
+  booksDocLanguage: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document language" }),
+  booksDocWordsApproved: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document words approved by Abraham" }),
+  booksUsageAlerts: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: usage alerts for paid services" }),
+  booksUsageAlertLevels: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: usage alert levels" }),
+  booksCostPackets: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: cost approval packets" }),
+  booksGiftCards: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: gift cards and sales tax" }),
+  booksTipSplit: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: tip split" }),
+  booksVendorContracts: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: vendor contracts" }),
+  booksVendorEmails: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: vendor email templates" }),
+  booksLocations: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: business locations" }),
+  booksBankFeed: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank feed" }),
+  booksAccountingSync: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: accounting sync preview" }),
+  booksRptPay: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: pay by person report" }),
+  booksRetentionRemove: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: remove old Books files after review" }),
+  booksTaxIds: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: keep tax ID numbers here" }),
+  booksTelecomTwilio: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: phone and text costs from Twilio" }),
+  booksSupplierCredits: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: supplier credits taken off their bill" }),
+  booksUnitValuesWho: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: who enters equipment values" }),
+  booksAlertsEmail: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: email the Owner's Books alerts" }),
+  booksQbDiscountLines: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: discounts as their own line in the QuickBooks files" }),
+  booksDailyReconInvoices: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: invoices in the daily reconciliation" }),
+  booksSettingsWho: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: who may change the Sola rate and reminders" }),
   booksDuplicateDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days apart for a possible duplicate bill or invoice" }),
   booksDuplicatePayDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days apart for a possible duplicate payment" }),
   booksUnusualExpense: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: when an expense is unusual" }),
@@ -1287,6 +1349,13 @@ EXACT.siteReviewsOn = { mode: "edit", label: "Reviews: show the What Customers S
 EXACT.siteReviews = { mode: "edit", label: "Reviews: one per line (Name | stars | review | date | source | on or off)", group: "Website: reviews", type: "list", wording: true, rule: (v) => checkReviews(String(v)) };
 EXACT.siteReviewsTitle = { mode: "edit", label: "Reviews: the section's title", group: "Website: reviews", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 60 ? "3 to 60 characters" : /[<>]/.test(String(v)) ? "Plain words only" : null) };
 // Deep check W-09 (Dec 2, 2026): website visit numbers (cookie-free daily totals), Off
+EXACT.siteCatalogToolsOn = { mode: "edit", label: "Category pages: search, sort, list or grid view, badges and featured items (Off = the plain list, today)", group: "Website: pages", type: "bool" };
+EXACT.siteCatalogToolsWords = { mode: "edit", label: "Category page tools: your words (search, searchButton, sort, sortOrder, sortName, sortPrice, view, grid, list, none, featured), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkToolWords(String(v)) };
+EXACT.siteItemBadges = { mode: "edit", label: "Category pages: badges and featured items, one per line: item name | badge words | featured (both optional)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkBadges(String(v)) };
+EXACT.siteUtmOn = { mode: "edit", label: "Website Inquiries: keep the campaign codes (utm_source, utm_medium, utm_campaign) of the page a form was sent from", group: "Website: inquiry forms", type: "bool" };
+EXACT.siteFunnelOn = { mode: "edit", label: "Website Inquiries: show the website funnel (visits, inquiries, orders, sources; last 30 days)", group: "Website: inquiry forms", type: "bool" };
+EXACT.siteLeadScoreOn = { mode: "edit", label: "Website Inquiries: show a lead score (Hot, Warm, Cool) on each inquiry", group: "Website: inquiry forms", type: "bool" };
+EXACT.siteSloganCapsOn = { mode: "edit", label: "Slogan: show it in capitals (the documents' version; Off = Title Case, today)", group: "Website: look", type: "bool" };
 EXACT.siteVisitsOn = { mode: "edit", label: "Count website visits (daily totals, no cookies)", group: "Website: switches", type: "bool" };
 EXACT.siteVisitsPerIpHour = { mode: "edit", label: "Visit counter: most counts from one internet address in an hour", group: "Website: switches", type: "int", min: 1, max: 1000 };
 // Deep check W-08 (Dec 2, 2026): item pages and town pages, Off; their titles and descriptions are drafts
@@ -1319,6 +1388,57 @@ EXACT.siteAreaCardStyle = { mode: "edit", label: "Service Area: card style (toda
 EXACT.adminExportExcelOn = { mode: "edit", label: "Admin downloads: Download Excel button on All Orders", group: "Admin", type: "bool" };
 EXACT.adminExportSheetsOn = { mode: "edit", label: "Admin downloads: Google Sheets buttons on Reports", group: "Admin", type: "bool" };
 EXACT.optionLayers = { mode: "edit", label: "Extra options for the deep check settings (rules by channel, item, customer, order, dates, times, Shabbos and Yom Tov; who may change each). Edited on the Options page.", group: "Owner: extra options", type: "json", wording: true, rule: (v) => checkLayers(String(v), (key, value) => { const d = configDef(key); if (!d) return "unknown setting"; if (d.mode === "page") return typeof value === "boolean" ? null : "choose On or Off."; const r = validateConfig(d, typeof value === "boolean" ? String(value) : String(value ?? "")); return r.ok ? null : r.error; }, (key) => layerAllowed(key, configDef(key))) };
+EXACT.siteAvailabilityInfoOn = { mode: "edit", label: "Item pages: a Check a Date box that says likely free or likely booked, only as a guide (Off = availability never shown, today)", group: "Website: pages", type: "bool" };
+EXACT.siteAvailabilityWords = { mode: "edit", label: "Check a Date box: your words (label, button, free, booked, note, badDate), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkAvailWords(String(v)) };
+EXACT.siteApiPartnersOn = { mode: "edit", label: "Partner access: partners with a key may ask whether an item is free on a date (/api/v1/availability; Off = not available, today)", group: "Website: pages", type: "bool" };
+EXACT.siteApiPartners = { mode: "edit", label: "Partner access: one partner per line as partner name | key (key 24 to 100 letters, digits, - or _)", group: "Website: pages", type: "text", rule: (v) => checkPartners(String(v)) };
+EXACT.siteApiPartnerPerHour = { mode: "edit", label: "Partner access: questions per partner key per hour", group: "Website: pages", type: "int", min: 1, max: 10000 };
+EXACT.siteInquiryPhotosOn = { mode: "edit", label: "Contact form: customers may add up to 3 photos, seen only by staff (kept in the free photo storage; Off = no files, today)", group: "Website: pages", type: "bool" };
+EXACT.siteInquiryPhotoWords = { mode: "edit", label: "Contact form photos: your words (label, help, tooBig, notPhoto), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkPhotoWords(String(v)) };
+EXACT.siteItemVideosOn = { mode: "edit", label: "Item pages: show the video listed for an item (YouTube or Vimeo; Off = photos only, today)", group: "Website: pages", type: "bool" };
+EXACT.siteItemVideos = { mode: "edit", label: "Item videos: one per line as item name | YouTube or Vimeo link", group: "Website: pages", type: "text", rule: (v) => checkItemVideos(String(v)) };
+EXACT.siteSubCategoriesOn = { mode: "edit", label: "Category pages: sub-categories under a parent category (Off = every category stands alone, today)", group: "Website: pages", type: "bool" };
+EXACT.siteSubCategories = { mode: "edit", label: "Sub-categories: one line per parent as Parent category: Sub-category, Sub-category", group: "Website: pages", type: "text", rule: (v) => checkSubCategories(String(v)) };
+EXACT.siteCollectionsOn = { mode: "edit", label: "Collections: pages for hand-picked groups of rentals (Off = no collection pages, today)", group: "Website: pages", type: "bool" };
+EXACT.siteCollections = { mode: "edit", label: "Collections: one per line as Collection name | address-word | item, item, item", group: "Website: pages", type: "text", rule: (v) => checkCollections(String(v)) };
+EXACT.catalogPhotoBgRemoveOn = { mode: "edit", label: "Catalog photos: remove the background with remove.bg (a paid service: about $9 a month for 40 photos; Off = photos kept as uploaded, today)", group: "Catalog", type: "bool" };
+EXACT.siteHiddenItems = { mode: "edit", label: "Items kept off the website (one item name per line; still in the catalog and on the phone; empty = every active item shows, today)", group: "Website: pages", type: "text", rule: (v) => checkHiddenItems(String(v)) };
+EXACT.siteHoverPreviewOn = { mode: "edit", label: "Category pages: show an item's description when the mouse is over it or it is selected (Off = names, photos and prices only, today)", group: "Website: pages", type: "bool" };
+EXACT.sitePortfolioOn = { mode: "edit", label: "Past events page: your photos of past events with captions (/past-events; Off = no page, today)", group: "Website: pages", type: "bool" };
+EXACT.sitePortfolio = { mode: "edit", label: "Past events photos: one per line as photo link | caption", group: "Website: pages", type: "text", rule: (v) => checkPortfolio(String(v)) };
+EXACT.sitePortfolioWords = { mode: "edit", label: "Past events page: your words (heading, intro), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkPortfolioWords(String(v)) };
+EXACT.siteVisitorCityOn = { mode: "edit", label: "Home page: a line for the visitor's town (we deliver there, or where we deliver; Off = nothing shown, today)", group: "Website: pages", type: "bool" };
+EXACT.siteVisitorCityWords = { mode: "edit", label: "Visitor's town line: your words (inArea with {town}, outArea), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkCityWords(String(v)) };
+EXACT.siteItemQuantityOn = { mode: "edit", label: "Item pages: show how many of the rental you own (never how many are free; Off = hidden, today)", group: "Website: pages", type: "bool" };
+EXACT.siteItemQuantityWords = { mode: "edit", label: "Item count label: your words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkQuantityLabel(String(v)) };
+EXACT.siteItemFiltersOn = { mode: "edit", label: "Category pages: filter pills from your item tags (Off = no filters, today)", group: "Website: pages", type: "bool" };
+EXACT.siteItemFilters = { mode: "edit", label: "Item tags for the filters: one \"Item name | Tag, Tag\" per line", group: "Website: pages", type: "text", wording: true, rule: (v) => checkItemFilters(String(v)) };
+EXACT.siteItemFilterAllLabel = { mode: "edit", label: "Filters: the show-all pill, your words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkShortLabel(String(v)) };
+EXACT.siteSoldOutOn = { mode: "edit", label: "Category pages: a badge on items you mark as booked up (Off = no badge, today)", group: "Website: pages", type: "bool" };
+EXACT.siteSoldOutItems = { mode: "edit", label: "Booked up items: one item name per line", group: "Website: pages", type: "text", rule: (v) => checkSoldOutItems(String(v)) };
+EXACT.siteSoldOutLabel = { mode: "edit", label: "Booked up badge: your words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkShortLabel(String(v)) };
+EXACT.siteMegaMenuOn = { mode: "edit", label: "Menu: a list of your category pages (Off = today's menu)", group: "Website: pages", type: "bool" };
+EXACT.siteMegaMenuLabel = { mode: "edit", label: "Categories menu entry: your words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkShortLabel(String(v)) };
+EXACT.inquiryTasksOn = { mode: "edit", label: "Website Inquiries: add follow-up tasks and appointments to an inquiry (Off = today)", group: "Website: inquiry forms", type: "bool" };
+EXACT.siteVisitDetailOn = { mode: "edit", label: "Website visits: also count each page's views and which links are tapped (Off = the four daily totals only, today)", group: "Website: switches", type: "bool" };
+EXACT.siteLeadPagesOn = { mode: "edit", label: "Website Inquiries: note how many website pages the visitor saw before asking (Off = today)", group: "Website: inquiry forms", type: "bool" };
+EXACT.catalogPhotoCrop = { mode: "edit", label: "Catalog photos: cut each new photo to one shape from its middle (off = kept as uploaded, today)", group: "Catalog", type: "choice", choices: ["off", "4:3", "1:1", "16:9"] };
+EXACT.siteTranslateOn = { mode: "edit", label: "Website translation with Weglot (a paid service: free up to 2,000 words, then from $17 a month; Off = English only, today)", group: "Website: pages", type: "bool" };
+EXACT.siteWeglotCode = { mode: "edit", label: "Weglot project code (wg_ and 32 letters or digits; from your own Weglot account)", group: "Website: pages", type: "text", rule: (v) => checkWeglotCode(String(v)) };
+EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };
+EXACT.siteInquiryExtraWords = { mode: "edit", label: "Contact form extra questions: your words, one per line as name: words (empty = the draft, preview site only)", group: "Website: inquiry forms", type: "text", wording: true, rule: (v) => checkInquiryExtraWords(String(v)) };
+EXACT.siteBlogOn = { mode: "edit", label: "Blog: a Party Ideas and News page (/blog) listing your pages marked as posts (Off = no page, today)", group: "Website: pages", type: "bool" };
+EXACT.siteBlogPosts = { mode: "edit", label: "Blog posts: one per line, the page's address from Your pages | its date (for example summer-party-ideas | 2026-12-03)", group: "Website: pages", type: "text", rule: (v) => checkBlogPosts(String(v)) };
+EXACT.siteBlogWords = { mode: "edit", label: "Blog page: your words (heading, intro, more), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkBlogWords(String(v)) };
+EXACT.siteAnalyticsOn = { mode: "edit", label: "Google Analytics, Google Ads or Meta pixel, after a cookie notice (free; live site only; Off = none, today)", group: "Website: switches", type: "bool" };
+EXACT.siteGa4Id = { mode: "edit", label: "Google Analytics 4 code (G-...), empty = none", group: "Website: switches", type: "text", rule: (v) => checkGa4(String(v)) };
+EXACT.siteAdsId = { mode: "edit", label: "Google Ads code (AW-...), empty = none", group: "Website: switches", type: "text", rule: (v) => checkAds(String(v)) };
+EXACT.siteMetaPixelId = { mode: "edit", label: "Meta (Facebook) pixel code (numbers), empty = none", group: "Website: switches", type: "text", rule: (v) => checkPixel(String(v)) };
+EXACT.siteCookieWords = { mode: "edit", label: "Cookie notice: your words (text, accept, decline), one per line as name: words (empty = nothing shows or loads)", group: "Website: switches", type: "text", wording: true, rule: (v) => checkCookieWords(String(v)) };
+EXACT.siteAnnouncementStyle = { mode: "edit", label: "Announcements: a banner at the top (today) or a popup window once per visit", group: "Website: pages", type: "choice", choices: ["banner", "popup"] };
+EXACT.siteContactButtonOn = { mode: "edit", label: "A Text Us and Call Us button in the corner of every page (opens the phone's own text or call screen)", group: "Website: pages", type: "bool" };
+EXACT.siteWidgetWords = { mode: "edit", label: "Popup and corner button: your words (close, text, call), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkWidgetWords(String(v)) };
+EXACT.siteIconColor = { mode: "edit", label: "Website icons: color (today) or black and white (the rental system document's version)", group: "Website: look", type: "choice", choices: ["color", "mono"] };
 EXACT.siteIconStyle = { mode: "edit", label: "Website icons: line weight (regular = today, bold, thin)", group: "Website: look", type: "choice", choices: ["regular", "bold", "thin"] };
 EXACT.siteLogoSizePct = { mode: "edit", label: "Website logo: size in percent (100 = today)", group: "Website: look", type: "int", min: 60, max: 160 };
 EXACT.siteShowMiddletown = { mode: "edit", label: "Service Area: show Middletown on the website (off = never shown, the standing rule)", group: "Website: look", type: "bool" };

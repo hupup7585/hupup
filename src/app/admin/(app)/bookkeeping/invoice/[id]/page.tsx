@@ -5,6 +5,7 @@ import { canUseBooks, invoiceSender, requireBooks } from "@/lib/books";
 import { docDetail } from "@/lib/invoices";
 import { formatMoney } from "@/lib/money";
 import PrintButton from "../../print/PrintButton";
+import { DocFieldsForm } from "../../new-plan-cards";
 import InvoiceDocument from "@/components/InvoiceDocument";
 import CopyLink from "@/components/CopyLink";
 import { currentInvoiceLink } from "@/lib/invoice-link";
@@ -69,6 +70,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
       </div>
 
       <InvoiceDocument d={d} />
+      <DocFieldsForm invoiceId={doc.id} />
 
       {!(await invoiceEmailOn()) && doc.customerEmail && doc.status !== "draft" && (
         <p className="no-print mt-3 text-xs text-muted" data-invoice-email-draft>

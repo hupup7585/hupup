@@ -143,7 +143,7 @@ export async function emailDocAction(f: FormData) {
     const num = d.doc.number ?? String(d.doc.id);
     // Deep check Nov 30 15:00 C5: on Shabbos / Yom Tov kept and sent by itself right after, as the order page's Send invoice
     const { sendOrHoldInvoiceEmail } = await import("@/lib/invoice-send");
-    const r = await sendOrHoldInvoiceEmail({ to: d.doc.customerEmail, subject: INVOICE_EMAIL_DRAFT.subject(num), body: INVOICE_EMAIL_DRAFT.body(num, await currentInvoiceLink(d.doc.id)), userId });
+    const r = await sendOrHoldInvoiceEmail({ to: d.doc.customerEmail, subject: INVOICE_EMAIL_DRAFT.subject(num), body: INVOICE_EMAIL_DRAFT.body(num, await currentInvoiceLink(d.doc.id)), userId, invoiceId: d.doc.id });
     const { db, schema } = await import("@/lib/db");
     await db.insert(schema.auditLog).values({ userId, action: "invoice.emailed", entityType: "book_invoice", entityId: String(id), after: { to: d.doc.customerEmail, sent: r.sent, held: r.held?.toISOString() ?? null } });
     const when = r.held?.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit" });

@@ -112,5 +112,7 @@ export async function GET(req: Request) {
   const paymentReminders = await runJob("Payment reminders", async () => (await import("@/lib/payment-reminders")).paymentReminders());
   // Books Spec P3-16 (Dec 3, 2026): the reports the Owner chose in Books Options, weekly or monthly (none until set)
   const reportEmails = await runJob("Scheduled Books report emails", async () => (await import("@/lib/books-report-emails")).sendScheduledReports());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, depositBalances, paymentReminders, reportEmails });
+  // Q17 (built, Off): the Owner's Books alerts by email once a day (nothing until chosen in Books Options)
+  const alertsEmail = await runJob("Books alerts email", async () => (await import("@/lib/books-alerts-email")).sendAlertsEmail());
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, depositBalances, paymentReminders, reportEmails, alertsEmail });
 }
