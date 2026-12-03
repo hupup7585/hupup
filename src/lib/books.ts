@@ -745,6 +745,28 @@ export function parseCsv(text: string): string[][] {
   return out;
 }
 
+/** Books deep check B-16 (Dec 3, 2026): no Sola rate set (both 0) = every estimated fee shows $0. */
+export const solaRateMissing = (s: { solaFeePercent?: unknown; solaFeeCents?: unknown }) => !(Number(s.solaFeePercent) || 0) && !(Number(s.solaFeeCents) || 0);
+export const SOLA_RATE_MISSING = "Sola fee rate not set: card fees show $0. Set the percent and the per-payment amount under Settings, or add each month's fees from the Sola statement.";
+
+/** The last day of a month ("2027-02" -> "2027-02-28"). */
+export const monthEnd = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+/**
+ * Books deep check B-16: one month's Sola fees from the statement, as one processor fee dated the month's last day
+ * (ref sola-fees:YYYY-MM). Once a month: a second one is refused until the first is corrected (cancelled out).
+ */
+export async function addMonthlySolaFees(month: string, cents: number, fileId: number | null, userId: number | null) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BooksError("Choose the month of the statement.");
+  if (!Number.isInteger(cents) || cents <= 0) throw new BooksError("Enter the total fees on the statement, for example 84.37.");
+  const ref = `sola-fees:${month}`;
+  const same = await db.select({ id: schema.bookEntries.id, correctsId: schema.bookEntries.correctsId }).from(schema.bookEntries).where(eq(schema.bookEntries.ref, ref));
+  const corrected = new Set(same.map((e) => e.correctsId).filter((x): x is number => x != null));
+  const live = same.find((e) => e.correctsId == null && !corrected.has(e.id));
+  if (live) throw new BooksError(`The Sola fees for ${month} are already in the books (entry number ${live.id}). Correct that entry first to enter them again.`);
+  return addEntry({ entryDate: monthEnd(month), kind: "processor_fee", category: "Sola fees", amountCents: cents, method: "sola", ref, notes: "Sola monthly statement", fileId, source: "manual" }, userId);
+}
+
 /** Estimated Sola fee for a card payment, from the Owner's rate in Settings. */
 export function solaFee(cents: number, percent: string, fixedCents: string) {
   const p = Number(percent) || 0;

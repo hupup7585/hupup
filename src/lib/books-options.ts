@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -122,6 +122,15 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "customer", label: "Any: the customer's latest certificate" },
     ],
     accountant: true,
+  },
+  {
+    key: "booksSolaFees",
+    label: "Sola Fees in the Books",
+    help: "Estimate only: the Sola fees tab estimates each fee from your rate; real fees are typed as a Processor fee expense (today). Monthly: the Sola fees tab adds a form for each month's total from the statement, once a month.",
+    choices: [
+      { value: "", label: "Estimate only (today)" },
+      { value: "monthly", label: "Monthly total from the statement" },
+    ],
   },
 ];
 

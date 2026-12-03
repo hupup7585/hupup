@@ -198,6 +198,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksSolaFees": [
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-options.ts"
+ ],
  "booksReuseExemptCert": [
   "lib/books-options.ts",
   "lib/tax-exempt.ts"
@@ -2217,11 +2221,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "solaFeePercent": [
   "app/admin/(app)/bookkeeping/actions.ts",
-  "app/admin/(app)/bookkeeping/page.tsx"
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books.ts"
  ],
  "solaFeeCents": [
   "app/admin/(app)/bookkeeping/actions.ts",
-  "app/admin/(app)/bookkeeping/page.tsx"
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books.ts"
  ],
  "bookReminderDays": [
   "app/admin/(app)/bookkeeping/actions.ts",

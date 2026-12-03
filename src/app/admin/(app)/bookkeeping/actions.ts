@@ -765,3 +765,14 @@ export async function placeTownAction(f: FormData) {
     return `${town.replace(/\b\w/g, (c) => c.toUpperCase())} is now in ${key} County for sales tax.`;
   });
 }
+
+/** Books deep check B-16 (Dec 3, 2026): this month's Sola fees from the statement (amount and the statement file). */
+export async function addSolaFeesAction(f: FormData) {
+  return run("processor", async (userId) => {
+    const cents = money(f, "amount", "total fees on the statement");
+    const month = s(f, "month");
+    const fileId = await saveFile(f, "file", userId);
+    const row = await (await import("@/lib/books")).addMonthlySolaFees(month, cents, fileId, userId);
+    return `Saved: Sola fees for ${month}, entry number ${row.id}.`;
+  });
+}

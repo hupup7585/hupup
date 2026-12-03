@@ -590,6 +590,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Only bookings marked tax exempt after the change.",
     askAccountant: true,
   },
+  booksSolaFees: {
+    what: "Estimate only (today): Sola fees are estimated from the rate; real fees typed by hand. Monthly: a form on the Sola fees tab adds each month's total from the statement, once a month.",
+    where: "Staff only: Bookkeeping, Sola fees tab. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The monthly form shows or hides; entries already made stay.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

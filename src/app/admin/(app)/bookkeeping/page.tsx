@@ -151,6 +151,7 @@ async function Overview({ today, days }: { today: string; days: number }) {
   const ap = (await openBills()).reduce((s, b) => s + Math.max(0, b.balanceCents), 0);
   return (
     <>
+      <SolaRateWarning />
       <Steps steps={["Check the numbers for this year at a glance.", "Look at Reminders: anything red is overdue and should be paid or followed up today.", "Use the side menu to record money in (Income, Invoices) or money out (Expenses, Bills I owe).", "At the end of each month, upload the bank statement under Bank & card so everything matches."]} />
       <Card title={`${year} so far`} note={`From ${startName} 1 until today. Income is shown before sales tax.`}>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
@@ -486,6 +487,37 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
   );
 }
 
+/** Books deep check B-16 (Dec 3, 2026): no Sola rate = every estimated fee is $0; said on the Overview and here. */
+async function SolaRateWarning() {
+  const { SOLA_RATE_MISSING, solaRateMissing } = await import("@/lib/books");
+  if (!solaRateMissing(await getSettings())) return null;
+  return (
+    <p className="card mb-4 border-l-4 border-sun p-4 text-sm" data-sola-rate-missing>
+      {SOLA_RATE_MISSING}
+    </p>
+  );
+}
+
+/** B-16: with "Sola fees in the books" set to the monthly statement (Books Options), the month's real fees in one step. */
+async function SolaMonthlyFees() {
+  const { booksOption } = await import("@/lib/books-options");
+  if (booksOption((await getSettings()) as unknown as Record<string, unknown>, "booksSolaFees") !== "monthly") return null;
+  const last = todayISO().slice(0, 7);
+  const prev = new Date(Date.UTC(Number(last.slice(0, 4)), Number(last.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  return (
+    <Card title="Add This Month's Sola Fees From the Statement" note="One entry for the month, dated its last day, with the statement attached. Each month can be entered once.">
+      <form action={A.addSolaFeesAction} className="space-y-3" data-sola-monthly>
+        <Grid>
+          <Field label="Month" hint="The month on the Sola statement."><input type="month" name="month" defaultValue={prev} className="input" required /></Field>
+          <Field label="Total Fees ($)" hint="The total fees on the statement, for example 84.37."><input name="amount" inputMode="decimal" placeholder="0.00" className="input" required /></Field>
+          <Field label="Statement" hint="The Sola statement, PDF or photo."><FileInput /></Field>
+        </Grid>
+        <Save label="Add Sola Fees" />
+      </form>
+    </Card>
+  );
+}
+
 async function Processor({ from, to, pct, fixed }: { from: string; to: string; pct: string; fixed: string }) {
   const v = processorView(await entriesBetween(from, to), pct, fixed);
   return (
@@ -493,6 +525,8 @@ async function Processor({ from, to, pct, fixed }: { from: string; to: string; p
       <Steps steps={["Pick the dates to check.", "Card payments made through Sola are listed with the estimated fee and the amount expected at the bank.", "When the Sola monthly statement comes, add the real fee as an expense with the type Processor fee.", "Compare Expected deposits with the bank statement."]} />
       <RangeForm tab="processor" from={from} to={to} />
       <NotActive k="payments" />
+      <SolaRateWarning />
+      <SolaMonthlyFees />
       <Card title="Sola Payments, Fees and Net Deposits" note={`Estimated with your Sola rate (${pct}% + ${money(Number(fixed) || 0)} per payment; change it under Settings). Enter the actual monthly fees from the Sola statement as a "Processor fee" expense so the books match the bank.`}>
         <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Stat label="Card Payments" value={money(v.grossCents)} />
