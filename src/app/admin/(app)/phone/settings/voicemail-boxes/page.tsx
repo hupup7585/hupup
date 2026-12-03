@@ -95,7 +95,7 @@ export default async function VoicemailBoxesPage({ searchParams }: { searchParam
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex items-center gap-2 text-sm font-semibold"><Segmented name="mp3Email" defaultOn={r.mp3Email !== false} ariaLabel={`${b.name} MP3 on alert emails`} /> MP3 attached to alert emails (default on)</div>
               <div className="text-sm">
-                <div className="flex items-center gap-2 font-semibold"><Segmented name="review" defaultOn={r.review !== false} ariaLabel={`${b.name} review before sending`} /> Review Before Sending (Default On)</div>
+                <div className="flex items-center gap-2 font-semibold"><input type="hidden" name="reviewShown" value="1" /><Segmented name="review" defaultOn={r.review !== false} ariaLabel={`${b.name} review before sending`} /> Review Before Sending (Default On)</div>
                 <p className="text-gray-600">On, as decided: after pound the caller can send, listen or record again. Off: pound sends the message right away.</p>
               </div>
               <label className="block text-sm">

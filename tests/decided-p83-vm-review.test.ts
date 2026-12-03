@@ -51,3 +51,14 @@ describe("P83: review before sending", () => {
     expect(parseVmBoxRules(JSON.stringify({ boxes: { "1": { review: true } } })).boxes["1"]).toBeUndefined();
   });
 });
+
+describe("P83: the Voicemail Boxes page saves the switch", () => {
+  it("the form marks the field, so a form without it keeps the decision", async () => {
+    const { readFileSync } = await import("node:fs");
+    const act = readFileSync("src/app/admin/(app)/phone/settings/voicemail-boxes/actions.ts", "utf8");
+    expect(act).toContain('form.get("reviewShown") === "1" && form.get("review") !== "on"');
+    const page = readFileSync("src/app/admin/(app)/phone/settings/voicemail-boxes/page.tsx", "utf8");
+    expect(page).toContain('name="reviewShown" value="1"');
+    expect(page).toContain("Review Before Sending (Default On)");
+  });
+});
