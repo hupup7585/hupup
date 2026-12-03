@@ -1563,10 +1563,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/setting-choices.ts"
  ],
- "websiteHoldFrom": [
-  "lib/choice-info.ts",
-  "lib/setting-choices.ts"
- ],
  "websiteHoldMinutes": [
   "lib/website-hold.ts"
  ],

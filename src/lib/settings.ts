@@ -532,7 +532,6 @@ export const SETTING_DEFAULTS = {
   optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today
   settingChangeRoles: "{}", // deep check addendum (6): who may change a setting besides the Owner; none = the Owner only
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
-  websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
   deliveryPhotoDrivers: "", // AD-09 (d): names of the staff who need the photo; empty = everyone (today)
   latePaymentClaimMinutes: "4", // deep check A-14 (Dec 3, 2026): the short hold while a late payment is checked // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
@@ -1256,16 +1255,10 @@ export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> 
 
 /**
  * Deep check AD-12 (Abraham, Dec 2, 2026, 8:40 PM ET): how long a website order would hold the rentals, if a website
- * checkout is built (none today, so nothing uses it yet). websiteHoldFrom: "phone" (default, what the code would give
- * today: the phone link hold), "admin" (New booking's hold) or "own" (websiteHoldMinutes, 2 to 240).
+ * checkout is built (none today). One setting since Dec 3, 2026: websiteHoldMode (Website's WB-41, src/lib/website-hold.ts:
+ * phone, admin, own or continue); the older websiteHoldFrom was removed.
  */
 export async function websiteHoldMinutes(): Promise<number> {
-  const s = (await getSettings()) as Record<string, unknown>;
-  const from = String(s.websiteHoldFrom ?? "phone");
-  if (from === "admin") return linkHoldMinutes("admin");
-  if (from === "own") {
-    const n = Math.floor(Number(s.websiteHoldMinutes));
-    if (Number.isFinite(n) && n >= MIN_LINK_HOLD_MINUTES && n <= 240) return n;
-  }
-  return linkHoldMinutes("phone");
+  const { websiteHold } = await import("@/lib/website-hold");
+  return websiteHold((await getSettings()) as unknown as Record<string, unknown>).minutes;
 }

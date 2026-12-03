@@ -1,5 +1,6 @@
 import type { ConfigDef } from "@/lib/config-registry";
 import { ALWAYS_OWNER_GROUPS } from "@/lib/setting-change-roles";
+import { CHOICE_INFO } from "@/lib/choice-info";
 
 /**
  * Every choice of a setting shown in plain English (deep check addenda 2 and 3, Abraham, Dec 2, 2026, 10:49-10:50 PM
@@ -16,7 +17,6 @@ const N: Record<string, Record<string, [string, string]>> = {
   signatureAtDelivery: { off: ["Off", "No signature is asked for (today)."], optional: ["Optional", "The driver can take a signature; Delivered works without one."], required: ["Required", "A signature is needed before Delivered (only once the words are approved)."] },
   reviewChannel: { text: ["Text", "The review request goes by text."], email: ["Email", "The review request goes by email."], both: ["Text and Email", "The review request goes by both."] },
   closeAreasField: { show: ["Show", "The unused Close-by Areas box shows, labelled Not Used Now (today)."], hide: ["Hide", "The box is not shown."] },
-  websiteHoldFrom: { phone: ["Like the Phone", "A website order is held like a phone order (today's code)."], admin: ["Like New Booking", "A website order is held like a booking made in Admin."], own: ["Own Minutes", "A website order is held for the minutes set below."] },
   deliveryPhotoStops: { both: ["Both Stops", "When photos are needed, both the delivery and the pickup need one (today)."], delivery: ["Delivery Only", "Only the delivery needs a photo."], pickup: ["Pickup Only", "Only the pickup needs a photo."] },
   posAvailableSize: { large: ["Large", "Large Available Now cards on New Booking."], medium: ["Medium", "Medium cards."], small: ["Small", "Small cards."] },
   orderPrefixShow: { none: ["Nowhere", "Order numbers show without a prefix (today)."], admin: ["Admin Only", "The prefix shows on Admin's order page and Orders list; customers keep the plain number."] },
@@ -43,7 +43,13 @@ export function choiceLines(def: Pick<ConfigDef, "key" | "type" | "choices" | "e
     ];
   }
   if (def.type === "choice" && def.choices) {
-    return def.choices.map((c) => ({ value: c, label: own?.[c]?.[0] ?? human(c), note: own?.[c]?.[1] ?? `Uses "${human(c)}" for ${def.label.replace(/:.*$/, "").toLowerCase()}.` }));
+    // the shared wording (choice-info.ts) when this list has none for a choice (Main, Dec 3, 2026: one list later)
+    const shared = CHOICE_INFO[def.key] ?? {};
+    return def.choices.map((c) => ({
+      value: c,
+      label: own?.[c]?.[0] ?? shared[c]?.label ?? (human(c) || "None"),
+      note: own?.[c]?.[1] ?? shared[c]?.note ?? `Uses "${human(c) || "None"}" for ${def.label.replace(/:.*$/, "").toLowerCase()}.`,
+    }));
   }
   return [];
 }
