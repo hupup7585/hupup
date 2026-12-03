@@ -37,13 +37,12 @@ export async function availabilityFor(date: string, thuSun = false) {
   if (!isValidISO(date)) return {};
   // Main proof 4, A259 (overbookingMode "never" = no extras, the numbers as today): the Owner's listed sub-rent units
   const extras = (await import("@/lib/overbooking")).overbookExtras((await getSettings()) as unknown as Record<string, unknown>, me.role);
-  const counts = await availabilityCounts(date, thuSun);
-  if (!extras.size) return counts;
-  return Object.fromEntries(Object.entries(counts).map(([id, n]) => [id, Number(n) + (extras.get(Number(id)) ?? 0)]));
+  // counted as the save counts it: the item's units plus its extra units (never more than the save allows)
+  return availabilityCounts(date, thuSun, extras);
 }
 
-async function availabilityCounts(date: string, thuSun: boolean): Promise<Record<string, number>> {
-  const prods = await db.select().from(schema.products).where(eq(schema.products.active, true)).orderBy(asc(schema.products.id));
+async function availabilityCounts(date: string, thuSun: boolean, extras: Map<number, number>): Promise<Record<string, number>> {
+  const prods = (await db.select().from(schema.products).where(eq(schema.products.active, true)).orderBy(asc(schema.products.id))).map((p) => ({ ...p, quantity: p.quantity + (extras.get(p.id) ?? 0) }));
   const s = await getSettings();
   const mutze = checkEventDate(date, s).ok ? null : staffMutze(date, s as never);
   const thursday = new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
