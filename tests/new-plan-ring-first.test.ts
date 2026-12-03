@@ -40,7 +40,9 @@ describe("known caller rings their own staff member or driver first", () => {
   });
   it("event day: the driver rings first on the delivery key (5) only, or every line; not on another day", async () => {
     const st = { ...S, eventDayDriverRoute: "delivery_key", assignedStaffRoute: "last_staff" };
-    expect(await ringFirstFor(st, "+18455550111", "5", NOW)).toBe("+18455559300");
+    // main menu key 5 (delivery and pickup) rings line 6; line 5 is "issues during your rental" (audit fix)
+    expect(await ringFirstFor(st, "+18455550111", "6", NOW)).toBe("+18455559300");
+    expect(await ringFirstFor(st, "+18455550111", "5", NOW)).not.toBe("+18455559300");
     expect(await ringFirstFor(st, "+18455550111", "4", NOW)).toBe("+18455559202");
     expect(await ringFirstFor({ ...S, eventDayDriverRoute: "all_keys" }, "+18455550111", "4", NOW)).toBe("+18455559300");
     expect(await ringFirstFor({ ...S, eventDayDriverRoute: "all_keys" }, "+18455550111", "4", new Date("2027-01-20T17:00:00Z"))).toBeNull();
