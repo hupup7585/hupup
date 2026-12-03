@@ -7,8 +7,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/activity/export | GET | staff sign-in |
 | /api/admin/backup | GET | staff sign-in |
 | /api/admin/backup/stored | GET | staff sign-in |
+| /api/admin/books/disaster-export | GET | staff sign-in |
 | /api/admin/books/export | GET | staff sign-in |
 | /api/admin/books/files-backup | GET | staff sign-in |
+| /api/admin/books/month-end | GET | staff sign-in |
 | /api/admin/books/year-end | GET | staff sign-in |
 | /api/admin/catalog-pdf/[id] | GET | staff sign-in |
 | /api/admin/catalog-photo/[id] | GET | staff sign-in |

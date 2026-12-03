@@ -33,7 +33,7 @@ describe("OT-15 Google Maps", () => {
     expect(urls.some((u) => u.includes("googleapis"))).toBe(false);
   });
   it("the settings-driven lookups pass the switch", () => {
-    expect(readFileSync("src/lib/address-checks.ts", "utf8")).toMatch(/geoGoogleOn ===? true|scopedValue\("geoGoogleOn"[^)]*\)\) === true/);
-    expect(readFileSync("src/lib/delivery-areas.ts", "utf8")).toMatch(/geoGoogleOn ===? true|scopedValue\("geoGoogleOn"[^)]*\)\) === true/);
+    expect(readFileSync("src/lib/address-checks.ts", "utf8")).toMatch(/geoGoogleOn ===? true|(?:scopedValue|settingHere)\("geoGoogleOn"[^)]*\)\) === true/);
+    expect(readFileSync("src/lib/delivery-areas.ts", "utf8")).toMatch(/geoGoogleOn ===? true|(?:scopedValue|settingHere)\("geoGoogleOn"[^)]*\)\) === true/);
   });
 });

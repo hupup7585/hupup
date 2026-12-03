@@ -65,7 +65,7 @@ export async function receiptGrouping(orderId: number, paidNowCents: number): Pr
   const { payBreakdown, payBreakdownText, pickupSentenceFor } = await import("@/lib/pay-breakdown");
   const { getSettings } = await import("@/lib/settings");
   const live = group.orders.filter((d) => d.order.status !== "CANCELLED");
-  const text0 = payBreakdownText(payBreakdown(group.orders, { paidNowCents }), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String((await (await import("@/lib/setting-scope")).scopedValue("payBreakdownPickupLine")) ?? "kept"), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupWords ?? ""));
+  const text0 = payBreakdownText(payBreakdown(group.orders, { paidNowCents }), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String((await (await import("@/lib/setting-scope")).settingHere("payBreakdownPickupLine")) ?? "kept"), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupWords ?? ""));
   // WB-48 (Dec 2, 2026): the receipt's last line, Admin "receiptLastLine" (due = today's "Total due")
   const fullyPaid = live.length > 0 && live.every((d) => d.order.paidCents >= (d.order.totalCents ?? d.order.subtotalCents));
   const text = receiptLastLine(text0, String(((await getSettings()) as Record<string, unknown>).receiptLastLine ?? "due"), fullyPaid, (await import("@/lib/pay-breakdown")).BREAKDOWN_LABELS.totalDue);

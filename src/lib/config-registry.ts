@@ -201,6 +201,8 @@ const EXACT: Record<string, Spec> = {
   ordersNoDeleteOn: { mode: "edit", label: "Orders can never be deleted (the database refuses; cancel instead)", group: "Bookings", type: "bool" }, // new plan, migration 0136
   stockBlocksOn: { mode: "edit", label: "Blocked dates take units out of stock (Equipment Units, Blocked Dates)", group: "Bookings", type: "bool" }, // new plan, migration 0137
   posQuotesOn: { mode: "edit", label: "New Booking: Save as Quote, with a version for each save", group: "Bookings", type: "bool" }, // new plan WF-4.4-7 / WF-4.4-8
+  dashboardFiltersOn: { mode: "edit", label: "Dashboard: filters for item category, placed by, how it came in, status and area", group: "Orders", type: "bool" }, // new plan WF-4.1-7
+  catalogHistoryOn: { mode: "edit", label: "Catalog: change history with Put Back", group: "Catalog", type: "bool" }, // new plan WF-3.3-4
   customerContactsOn: { mode: "edit", label: "Customers: more phones, emails, addresses and people, and a customer type", group: "Customers", type: "bool" }, // new plan WF-4.2-3 / WF-4.2-4
   customerTypes: { mode: "edit", label: "Customer types staff choose from, one a line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 40 || /[<>]/.test(t)) ? "One type a line, up to 40 letters each, without < or >." : null) }, // new plan WF-4.2-4
   vehiclesOn: { mode: "edit", label: "Vehicles and helpers on deliveries and pickups", group: "Delivery", type: "bool" }, // new plan WF-8-2 / WF-8-6
@@ -256,7 +258,7 @@ const EXACT: Record<string, Spec> = {
   payBreakdownPickupWords: { mode: "edit", label: "Payment list: your words for the pickup date (used with custom; must have {date})", group: "Texts and emails", type: "text", wording: true, rule: (v) => (!v.trim() ? null : !v.includes("{date}") ? "Keep {date} in the words." : /\{(?!date\})[^}]*\}/.test(v) ? "Only {date} can be filled in." : v.length > 80 ? "Keep it to 80 characters or fewer." : null) },
   storageOldPhotoDays: { mode: "edit", label: "Storage list: catalog photos replaced more than this many days ago", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
   storageRawCopyDays: { mode: "edit", label: "Storage list: raw info@ copies older than this many days", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
-  settingScopes: page("/admin/config", "System", { label: "Where, when and who for the Other switches (dates, channels, Shabbos, roles)", type: "json", rule: (v) => checkScopes(v) }),
+  settingScopes: { mode: "edit", group: "System", label: "Older where, when and who list (new rules go in Option Rules; clear this once moved)", type: "json", rule: (v) => checkScopes(v) },
   promoSecondNumber: { mode: "edit", label: "Promotions: a second Twilio number (used only when its Owner switch is on; costs money)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^\+?1?\D*\d{3}\D*\d{3}\D*\d{4}$/.test(v.trim()) ? null : "Write a US phone number, or leave it blank.") },
   startJoinMode: { mode: "edit", label: "START and JOIN texts: sign up right away (instant = today) or ask YES first (yes_confirm)", group: "Texts and emails", type: "choice", choices: ["instant", "yes_confirm"] },
   joinConfirmWhen: { mode: "edit", label: "Sign-up confirmation text: the first time ever only (first_time = today) or on each new join (every_join)", group: "Texts and emails", type: "choice", choices: ["first_time", "every_join"] },
@@ -296,7 +298,6 @@ const EXACT: Record<string, Spec> = {
   consentEvidenceExport: { mode: "edit", label: "Texting consent: the Owner can download one number's consent records as a file", group: "Texts and emails", type: "bool" },
   connectionsPanelOn: { mode: "edit", label: "System Status: show which outside services are connected", group: "System", type: "bool" },
   usageDisplayOn: { mode: "edit", label: "System Status: show the database size and the largest tables", group: "System", type: "bool" },
-  featureDetailsOn: { mode: "edit", label: "Feature Switches: show Beta, depends on, last switched and roll back", group: "System", type: "bool" },
   requestRefOn: { mode: "edit", label: "Problems: add the request reference so it can be found in Vercel's logs", group: "System", type: "bool" },
   privacyRequestLogOn: { mode: "edit", label: "Privacy requests: keep a log of requests (Owner only)", group: "System", type: "bool" },
   privacyRequestDueDays: { mode: "edit", label: "Privacy requests: days to answer a request", group: "System", type: "int", min: 1, max: 90 },
@@ -532,6 +533,7 @@ const EXACT: Record<string, Spec> = {
   callbackVerify: { mode: "edit", label: "Call-Back Line: Identity Check Before Using the Saved Order", group: "Phone: welcome", type: "choice", choices: ["none", "order", "house"] }, // new plan WF p.5
   callStatsMore: { mode: "edit", label: "Dashboard: Staff Calls Card", group: "Phone: call log", type: "bool" }, // new plan RS 10.2
   callerPopup: { mode: "edit", label: "Calls on the Line (Caller Pop-Up)", group: "Phone: call log", type: "bool" }, // new plan C2
+  callerPopupMinutes: { mode: "edit", label: "Calls on the Line: Longest Call Shown (Minutes)", group: "Phone: call log", type: "int", min: 5, max: 240 }, // audit
   callRecordingKeepDays: { mode: "edit", label: "Call Recordings: Days Kept (0 = Keep)", group: "Phone: call log", type: "int", min: 0, max: 3650 }, // new plan C3
   phoneCartLeftTemplate: { mode: "edit", label: "Text After a Hang-Up with Items in the Cart: Template", group: "Phone: checkout", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // new plan F7
   assignedStaffRoute: { mode: "edit", label: "Known Caller: Their Own Staff Member Rings First", group: "Phone: ringing", type: "choice", choices: ["off", "last_staff", "by_hand"] }, // new plan F9
@@ -674,6 +676,66 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksYearCloseExtra: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: extra year-end close steps" }),
+  booksRenewRemindDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days before a policy or permit ends to remind" }),
+  booksAlertsDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days back the Owner's alerts look" }),
+  booksChargebackRemindDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days before a chargeback deadline to remind" }),
+  booksExemptRemindDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days ahead to check exempt certificates" }),
+  booksChargebackEvidence: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: chargeback proof checklist" }),
+  booksEquipmentConditions: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: equipment condition choices" }),
+  booksProfitBy: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: profit by customer, channel, staff, offer, season or category" }),
+  booksReportEmails: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: scheduled report emails" }),
+  booksReceiptText: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: paste receipt text suggestion" }),
+  booksMilestones: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: payment milestones on an invoice" }),
+  booksGoals: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: monthly goals" }),
+  booksAlertsOver: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: alert amount" }),
+  booksMonthEndPackage: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: month-end package" }),
+  booksVehicleCategories: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: vehicle expense categories" }),
+  booksSeasonReport: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: income by season" }),
+  booksPayback: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: item payback" }),
+  booksEquipmentDetails: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: equipment details" }),
+  booksImportUndo: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: undo a statement upload" }),
+  booksWorkerRecords: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: worker records" }),
+  booksReview1099: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: 1099 review" }),
+  booksBillLines: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bill lines" }),
+  booksAccountPanel: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: customer account panel" }),
+  booksChargebackCases: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: chargeback cases" }),
+  booksStatementStyles: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: statement styles" }),
+  booksExemptReview: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: exempt certificate check" }),
+  booksInvoiceTracking: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: invoice tracking" }),
+  booksQuoteExpiry: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: quotes expire" }),
+  booksCustomerGroups: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: customer groups" }),
+  booksRetentionYears: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: keep books files for" }),
+  booksHealthCheck: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: books check" }),
+  booksUseTaxCategories: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: use tax categories" }),
+  booksUseTaxRate: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: use tax rate" }),
+  booksTaxFilingDetails: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: sales tax filing details" }),
+  booksSupplies: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: supplies stock" }),
+  booksCashCount: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: end-of-day cash count" }),
+  booksDisasterExport: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: full books export" }),
+  booksPlanning: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: budget and cash forecast" }),
+  booksBudget: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: monthly budget" }),
+  booksCashCushion: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: cash cushion" }),
+  booksTaxChecklist: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: sales tax pre-filing checklist" }),
+  booksRecords: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: books records" }),
+  booksDuplicateBills: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: duplicate bill check" }),
+  booksBillApprovalOver: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bills needing the Owner's OK" }),
+  booksBankLineTools: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank line tools" }),
+  booksBankFileDetails: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank file details" }),
+  booksSetupHelper: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: books setup helper" }),
+  booksProtectAccounts: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: protect accounts in use" }),
+  booksLegalName: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: business legal name" }),
+  booksDba: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: doing business as" }),
+  booksBusinessAddress: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: business address for reports" }),
+  booksEntryStatus: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: entry status column" }),
+  booksConfirmAgain: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: confirm again before reopening" }),
+  booksCloseChecklist: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: month close checklist" }),
+  booksRestoreTest: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: backup restore test reminder" }),
+  booksRestoreTestedOn: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: last backup restore test day" }),
+  booksBackupPlan: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: backup plan (RPO and RTO)" }),
+  booksRptRouteCost: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: delivery day costs report" }),
+  booksRptKpi: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: business kpis by month" }),
+  booksRptTelecom: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: phone and text costs report" }),
   booksRptJobCost: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: profit per event report" }),
   booksRptOverdue: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: overdue balances report" }),
   booksRptFeesTips: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: delivery fees and tips report" }),

@@ -155,3 +155,14 @@ export async function newInvoiceLinkAction(f: FormData) {
     return { msg: "A new customer link was made. The links sent before no longer open this invoice.", to: `/admin/bookkeeping/invoice/${id}` };
   });
 }
+
+/** Books Spec P2-12: an issued invoice's payment milestones (Admin only; empty clears them). */
+export async function saveMilestonesAction(f: FormData) {
+  return run(async (userId) => {
+    const M = await import("@/lib/books-milestones");
+    if (!(await M.milestonesOn())) throw new BooksError("Payment Milestones is off in Books Options.");
+    const id = Number(s(f, "id"));
+    const list = await M.saveMilestones(id, s(f, "milestones"), userId);
+    return { msg: list.length ? `Milestones saved: ${list.length} dates.` : "Milestones cleared.", to: `/admin/bookkeeping/invoice/${id}` };
+  });
+}

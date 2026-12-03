@@ -15,7 +15,7 @@ describe("Dashboard cards follow permissions (WF-4.1)", () => {
     expect(presets.match(/action:dashboardMoney/g)?.length).toBe(1); // only declared, never given by a preset
   });
   it("the sales figures are only worked out for the Owner or a person with the tick", () => {
-    for (const q of ["kpis(from, to)", "weeklyRevenue(today)", "leaderboard(from, to)", "channelSplit(from, to)"]) expect(page).toContain(`(ok ? ${q} :`);
+    for (const q of ["kpis(from, to, flt)", "weeklyRevenue(today)", "leaderboard(from, to, 6, flt)", "channelSplit(from, to, flt)"]) expect(page).toContain(`(ok ? ${q} :`);
     expect(page).toMatch(/if \(staff\.role === "owner"\) return true;\s*return \(await import\("@\/lib\/staff-perms"\)\)\.can\(staff as never, "action:dashboardMoney"\)/);
   });
   it("without the tick the figures and charts cards are off; the CSV button shows only with Books", () => {

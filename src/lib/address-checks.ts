@@ -176,7 +176,7 @@ async function checkOne(row: CheckRow, deps: CheckDeps) {
   }
   const on = (v: unknown) => v !== false && v !== "false";
   const { geocodeDetail, deliveryQuote } = await import("@/lib/delivery-areas");
-  const look = await geocodeDetail(o.deliveryAddress, deps.fetcher ?? fetch, { census: on(s.geoBackupCensusOn), osm: on(s.geoBackupOsmOn), google: (await (await import("@/lib/setting-scope")).scopedValue("geoGoogleOn", { channel: "admin" })) === true, order: String((s as { geoOrder?: unknown }).geoOrder ?? ""), fresh: true });
+  const look = await geocodeDetail(o.deliveryAddress, deps.fetcher ?? fetch, { census: on(s.geoBackupCensusOn), osm: on(s.geoBackupOsmOn), google: (await (await import("@/lib/setting-scope")).settingHere("geoGoogleOn", { channel: "admin" })) === true, order: String((s as { geoOrder?: unknown }).geoOrder ?? ""), fresh: true });
   const tries = row.tries + 1;
   let patch: Partial<CheckRow> = { tries, lastAt: now, updatedAt: now, nextAt: nextCheckAt(row.firstAt, now, s) };
   const paid = row.paidZone || o.deliveryZone || (row.paidKind ? KIND_NAME[row.paidKind as Kind] : "the zone on the order");
@@ -198,7 +198,7 @@ async function checkOne(row: CheckRow, deps: CheckDeps) {
     const key = `zone:${q.ok ? q.kind : "outside_county"}`;
     // OT-06 (deep check, Dec 2, 2026): "skip" = no Owner email when the right charge is the same as what was charged
     // (still marked on the order); "send" (today) = the email as before
-    const sameCharge = q.ok && q.feeCents === o.deliveryFeeCents && (await (await import("@/lib/setting-scope")).scopedValue("zoneSameChargeEmail")) === "skip";
+    const sameCharge = q.ok && q.feeCents === o.deliveryFeeCents && (await (await import("@/lib/setting-scope")).settingHere("zoneSameChargeEmail")) === "skip";
     patch = { ...patch, status: "problem", problemKind: "zone", problem, source: look.found.source, alerts: sameCharge ? (row.alerts ?? []) : await alertOnce(row, o, key, problem, deps) };
   } else if (look.allAnswered && !look.found) {
     const problem = "Address does not exist";

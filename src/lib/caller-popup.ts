@@ -17,7 +17,11 @@ export type LiveCaller = {
  * match never confirms who is calling: staff still confirm identity before giving private details.
  */
 export async function liveCallers(now = new Date()): Promise<LiveCaller[]> {
-  const since = new Date(now.getTime() - 15 * 60_000);
+  // Audit: Admin "callerPopupMinutes" (15, as built): a call still marked on the line longer than this is left out (a call
+  // whose end Twilio never reported would otherwise stay forever); raise it so long calls on hold stay listed
+  const { getSettings } = await import("@/lib/settings");
+  const mins = Math.min(240, Math.max(5, Number(((await getSettings()) as Record<string, unknown>).callerPopupMinutes ?? 15) || 15));
+  const since = new Date(now.getTime() - mins * 60_000);
   const calls = await db
     .select({ callSid: schema.callSessions.callSid, from: schema.callSessions.fromNumber, startedAt: schema.callSessions.startedAt })
     .from(schema.callSessions)

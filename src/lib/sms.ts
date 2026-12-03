@@ -363,7 +363,7 @@ export async function testWindowBlocks(to: string, event: string | undefined): P
   if (!s.smsTestOnly) return false;
   // OT-05 (deep check, Dec 2, 2026): the Owner's text auto-replies, while the test window is on: "test" (today, only the
   // test numbers get them) or "send" (they go out like a catalog the person asked for)
-  if ((event ?? "").startsWith("auto_reply:") && (await (await import("@/lib/setting-scope")).scopedValue("autoReplyTestWindow", { channel: "text" })) === "send") return false;
+  if ((event ?? "").startsWith("auto_reply:") && (await (await import("@/lib/setting-scope")).settingHere("autoReplyTestWindow", { channel: "text" })) === "send") return false;
   const list = String(s.smsTestNumbers).split(/[\n,;]+/).map((x) => x.replace(/\D/g, "").slice(-10)).filter(Boolean);
   return !list.includes(to.replace(/\D/g, "").slice(-10));
 }
