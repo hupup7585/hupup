@@ -1488,6 +1488,8 @@ const OTHER: Record<string, Explanation> = {
   closeTishaBav: { what: "Closes on Tisha B'Av.", where: "Callers and customers on Tisha B'Av.", ifChanged: "No: open on Tisha B'Av." },
   closeMinorFasts: { what: "Closes on the minor fast days.", where: "Callers and customers on fast days.", ifChanged: "Yes: closed on those days." },
   closeLagBaomer: { what: "Closes on Lag Ba'omer.", where: "Callers and customers on Lag Ba'omer.", ifChanged: "Yes: closed that day." },
+  holidayEveBefore: { what: "The evening before a closed Purim or Tisha B'Av (the day starts the evening before). As today: the normal evening hours, closed from midnight. Or closed from sunset, or the own hours below.", where: "Every ringing line (Hours page, Always-Closed Days).", ifChanged: "At once for those evenings only." },
+  holidayEveHours: { what: "Own hours for the evening before Purim or Tisha B'Av, one per line, like Purim: 19:00-21:00 or Tisha B'Av: closed. Used when the choice above is own hours.", where: "Every ringing line (Hours page, Always-Closed Days).", ifChanged: "At once for those evenings only." },
   closeMutzeShabbos: { what: "Closes every phone line on Mutze Shabbos and the evening after Yom Tov.", where: "Every ringing line (Hours page).", ifChanged: "Yes: those evenings go to the after-hours message; No: each line's own Mutze Shabbos hours." },
   calendarDayExtras: {
     what: "A name for each of your own days, and which phone lines its Open, Closed or hours entry is for.",

@@ -533,6 +533,12 @@ export const SETTING_DEFAULTS = {
   /** Books item 53 (Abraham, Dec 2, 2026): "yes" closes every phone line on Mutze Shabbos and on the evening after a
    * Yom Tov ends (switch on the Hours page). "no" (the starting value): each line follows its own Mutze Shabbos hours. */
   closeMutzeShabbos: "no",
+  /** BK-10 (Dec 3, 2026): the evening before a closed Purim or Tisha B'Av (the day starts the evening before). "" (as
+   *  today): the normal evening hours, closed from midnight. "closedAtSunset": closed from sunset. "ownHours": the
+   *  hours in holidayEveHours. */
+  holidayEveBefore: "",
+  /** BK-10: own hours for those evenings, one per line: "Purim: 19:00-21:00" or "Tisha B'Av: closed". */
+  holidayEveHours: "",
   /** Owner overrides, one per line: "2027-01-01 closed" or "2027-04-25 open" (optionally followed by a note) */
   calendarOverrides: "",
   /** Books item 54 (Abraham, Dec 2, 2026): the business's own days on Business hours & holidays: a name, and which

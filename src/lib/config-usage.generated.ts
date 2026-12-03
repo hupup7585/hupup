@@ -1558,6 +1558,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/hours-schedule.ts",
   "lib/jewish-calendar.ts"
  ],
+ "holidayEveBefore": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
+  "lib/hours-schedule.ts",
+  "lib/jewish-calendar.ts"
+ ],
+ "holidayEveHours": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
+  "lib/hours-schedule.ts",
+  "lib/jewish-calendar.ts"
+ ],
  "calendarOverrides": [
   "app/admin/(app)/holidays/actions.ts",
   "app/admin/(app)/holidays/data.ts",

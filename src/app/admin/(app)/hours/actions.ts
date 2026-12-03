@@ -100,6 +100,18 @@ export async function saveAlwaysClosedAction(fd: FormData) {
     await saveSetting(k, after, owner.userId, "Hours page: always-closed days");
     changed[k] = { before, after };
   }
+  // BK-10: the evening before Purim or Tisha B'Av (as today, closed from sunset, or own hours)
+  const eve = String(fd.get("holidayEveBefore") ?? "");
+  if (!["", "closedAtSunset", "ownHours"].includes(eve)) back("err=Choose how the evening before is handled.");
+  const eveHours = String(fd.get("holidayEveHours") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join("\n");
+  const { parseHolidayEveHours } = await import("@/lib/hours-schedule");
+  if (!parseHolidayEveHours(eveHours)) back(`err=${encodeURIComponent("Own hours: one per line, like Purim: 19:00-21:00 or Tisha B'Av: closed.")}`);
+  for (const [k, after] of [["holidayEveBefore", eve], ["holidayEveHours", eveHours]] as const) {
+    const before = String(s[k] ?? "");
+    if (before === after) continue;
+    await saveSetting(k, after, owner.userId, "Hours page: always-closed days");
+    changed[k] = { before, after };
+  }
   if (!Object.keys(changed).length) back("ok=1");
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.always_closed_changed", entityType: "settings", entityId: "hours", after: changed });
   revalidatePath("/", "layout");
@@ -110,7 +122,7 @@ export async function saveAlwaysClosedAction(fd: FormData) {
 export async function undoAlwaysClosedAction() {
   const owner = await requireOwner();
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
-  const r = await undoLastSettingsChange(ALWAYS_CLOSED_SWITCHES, owner.userId, "Hours page: always-closed days");
+  const r = await undoLastSettingsChange([...ALWAYS_CLOSED_SWITCHES, "holidayEveBefore", "holidayEveHours"], owner.userId, "Hours page: always-closed days");
   revalidatePath("/", "layout");
   if (!r.restored.length) back(`err=${encodeURIComponent(r.skipped.length ? "That switch was changed again since. Nothing changed." : "Nothing has been changed here yet.")}`);
   back("ok=1");

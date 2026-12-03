@@ -34,6 +34,8 @@ export type CalendarSettings = Pick<
   | "closeMinorFasts"
   | "closeLagBaomer"
   | "closeMutzeShabbos"
+  | "holidayEveBefore"
+  | "holidayEveHours"
   | "calendarOverrides"
   | "calendarDayExtras"
 >;
