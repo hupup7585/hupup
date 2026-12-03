@@ -85,6 +85,20 @@ describe("A150-A152, A164, A165, A189: automatic fees (feeRulesOn)", () => {
   });
 });
 
+describe("A155, A156: a staffing or attendant charge, taxed or not (the Services list, built Nov 30)", () => {
+  it("the Owner adds an Attendant service with its price and taxed choice; added to an order it keeps them", async () => {
+    const { addCatalogService, listCatalog } = await import("@/lib/service-catalog");
+    const { addService } = await import("@/lib/order-services");
+    await addCatalogService({ name: "Attendant", price: "40.00", taxable: false }, null);
+    const svc = (await listCatalog({ activeOnly: true })).find((c) => c.name === "Attendant")!;
+    expect([svc.priceCents, svc.taxable]).toEqual([4000, false]);
+    const p = await product(20000, "Bounce Houses", "Attendant Castle");
+    const id = await book([{ productId: p.id, qty: 1 }]);
+    await addService(id, { name: svc.name, amount: (svc.priceCents / 100).toFixed(2), taxable: svc.taxable }, null);
+    expect(await lines(id)).toEqual([["Attendant", 4000, false]]);
+  });
+});
+
 describe("A108, A158, A159, A160: damage waiver choices", () => {
   it("A160 the waiver counts the item lines only (never delivery or services); A159 items left out", async () => {
     const a = await product(20000, "Bounce Houses", "Waiver Castle");
