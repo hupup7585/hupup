@@ -309,6 +309,7 @@ const EXACT: Record<string, Spec> = {
   uptimeAlertsOn: { mode: "edit", label: "Email me when the website stops answering (and when it is back)", group: "System", type: "bool" },
   duplicateGuardMinutes: { mode: "edit", label: "Texts and emails: do not send the same message to the same person again within (minutes; 0 = today)", group: "Texts and emails", type: "int", min: 0, max: 1440 },
   weatherAlertsOn: { mode: "edit", label: "Email me a serious weather alert that covers a booked day", group: "System", type: "bool" },
+  pageLoadTargetSeconds: { mode: "edit", label: "Website speed: target seconds for a page to load on a phone (blank = no target)", group: "System", type: "text", rule: (v) => (!v.trim() || /^(?:[1-9]|10)$/.test(v.trim()) ? null : "Write a whole number of seconds from 1 to 10, or leave it blank (no target).") },
   weatherAlertDays: { mode: "edit", label: "Weather alerts: how many days ahead to look for booked days", group: "System", type: "int", min: 1, max: 7 },
   adminIpAllowList: { mode: "edit", label: "Admin: the Secretary may use Admin only from these internet addresses (one per line; blank = anywhere)", group: "System", type: "list", rule: (v) => checkIpList(v) },
   consentEvidenceExport: { mode: "edit", label: "Texting consent: the Owner can download one number's consent records as a file", group: "Texts and emails", type: "bool" },

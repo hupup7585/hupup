@@ -1092,6 +1092,8 @@ export const SETTING_DEFAULTS = {
   /** O52: email the Owner when a serious weather alert covers a booked day in the next 3 days (off = today). */
   weatherAlertsOn: false,
   weatherAlertDays: "3",
+  /** Plan O68 (Dec 3, 2026): target seconds for a public page to load on a phone ("" = no target, as today; Abraham: 2 or 3?). */
+  pageLoadTargetSeconds: "",
   /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
   duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",

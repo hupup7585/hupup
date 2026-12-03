@@ -3539,6 +3539,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "weatherAlertDays": [
   "lib/weather-alerts.ts"
  ],
+ "pageLoadTargetSeconds": [
+  "lib/page-speed.ts"
+ ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
   "lib/notify.ts",

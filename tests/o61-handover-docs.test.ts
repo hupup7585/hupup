@@ -19,6 +19,7 @@ describe("handover documents", () => {
     expect(keys).toMatch(/\| inboundQuietDays \| Owner alerts: days without an info@ email/);
     expect(keys).toMatch(/\| weatherAlertDays \| .* \| System \| All Settings \|/);
     expect(keys).not.toMatch(/SECRET|_KEY \|/);
+    expect(docs["docs/handover/test-evidence.md"]).toMatch(/## Open Defects/); // plan O66
     expect(docs["docs/handover/roles-and-screens.md"]).toMatch(/\| \/admin\/settings \| yes \|/);
   }, 120_000);
 });

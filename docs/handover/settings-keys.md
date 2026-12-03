@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1334 keys.
+1335 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -555,6 +555,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paddleBoatPriceMode | Paddle Boats: Price of the First Boats | Offers | All Settings |
 | paddlePriceMismatchWarn | Paddle Boats: Warn When the Catalog Price Is Not the Price Charged | Offers | All Settings |
 | paddleTierTable | Paddle Boat Price Table (Blank Is the Two Prices) | Offers | All Settings |
+| pageLoadTargetSeconds | Website speed: target seconds for a page to load on a phone (blank = no target) | System | All Settings |
 | paidCalendarLabel | Paid page: the Add to Calendar link's words | Payments | All Settings |
 | paidCalendarOn | Paid page and receipt email: Add to Calendar file | Payments | All Settings |
 | paidConfirmedLine | After paying: the confirmed line over the order | Texts and emails | All Settings |

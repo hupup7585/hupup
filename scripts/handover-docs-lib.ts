@@ -159,6 +159,24 @@ export async function settingsKeys(): Promise<string> {
   return out;
 }
 
+/** Plan O66 (Dec 3, 2026): how to produce the test evidence, and the open defects (every skipped or to-do test). */
+export function testEvidence(root = "."): string {
+  let out = HEAD(
+    "Test Evidence and Open Defects",
+    "Every change is tested before it goes live: `npm run typecheck`, `npx vitest run` (the whole suite, in shards on a small machine: `npx vitest run --shard=1/4` up to `4/4`) and `npm run build`. The test results are the evidence for each merge; the problems found live are in Admin > System Status (the problems log).",
+  );
+  const open: string[] = [];
+  for (const f of files(join(root, "tests"), /\.test\.tsx?$/)) {
+    readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+      const m = line.match(/\b(it|test|describe)\.(skip|todo)\(\s*(["'`])(.*?)\3/);
+      if (m) open.push(`| ${relative(root, f)}:${i + 1} | ${m[2]} | ${m[4].replace(/\|/g, "\\|")} |`);
+    });
+  }
+  out += "\n## Open Defects\n\nTests switched off (skip) or written down to do (todo). Each is a known gap until it runs again.\n\n";
+  out += open.length ? `| Where | Kind | Test |\n| --- | --- | --- |\n${open.join("\n")}\n` : "None.\n";
+  return out;
+}
+
 export async function allHandoverDocs(q: Q, root = "."): Promise<Record<string, string>> {
   return {
     "docs/handover/database-dictionary.md": await databaseDictionary(q),
@@ -168,5 +186,6 @@ export async function allHandoverDocs(q: Q, root = "."): Promise<Record<string, 
     "docs/handover/roles-and-screens.md": rolesAndScreens(root),
     "docs/handover/api-routes.md": apiRoutes(root),
     "docs/handover/settings-keys.md": await settingsKeys(),
+    "docs/handover/test-evidence.md": testEvidence(root),
   };
 }
