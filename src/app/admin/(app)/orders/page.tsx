@@ -69,6 +69,9 @@ export default async function OrdersPage({
   const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
   const { exportButtons } = await import("@/lib/export-buttons");
   const excelOn = exportButtons((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).excel;
+  // New plan A323 / A352 / A461 (Dec 3, 2026): attention flags, Incomplete Checkouts and Check-in links; each switch Off
+  const OM = await import("@/lib/order-more");
+  const orderFlags = OM.leadFlagsOn(editSt) ? await OM.flagsFor("order", list.map((o) => o.id)) : new Map<number, import("@/lib/order-more").Flag>();
   return (
     <div className="w-full">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -77,6 +80,8 @@ export default async function OrdersPage({
           <a className="btn-ghost" href={`/api/admin/orders.csv?${csv}`}><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>
           {/* WB-38: an Excel button too, when the Owner turns it on (off = today) */}
           {excelOn && <a className="btn-ghost" href={`/api/admin/orders.csv?${csv}${csv ? "&" : ""}format=xlsx`} data-orders-xlsx><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download Excel</a>}
+          {OM.incompleteOrdersOn(editSt) && <Link className="btn-ghost" href="/admin/orders/incomplete" data-incomplete-link>Incomplete Checkouts</Link>}
+          {OM.autoCheckInOn(editSt) && staff.role === "owner" && <Link className="btn-ghost" href="/admin/orders/check-in" data-check-in-link>Check-in After the Event</Link>}
           <Link className="btn" href="/admin/pos">+ New Booking</Link>
         </div>
       </div>
@@ -186,7 +191,7 @@ export default async function OrdersPage({
             {list.map((o) => {
               const cell: Record<string, import("react").ReactNode> = {
                 number: (
-                <td key="number" className="td font-bold"><Link className="text-navy underline-offset-2 hover:underline" href={orderPath(o.id)}>{adminOrderNumber(o.id, editSt)}</Link></td>
+                <td key="number" className="td font-bold"><Link className="text-navy underline-offset-2 hover:underline" href={orderPath(o.id)}>{adminOrderNumber(o.id, editSt)}</Link>{orderFlags.get(o.id) && <div className="mt-1 inline-block rounded px-1.5 text-xs font-bold text-white" style={{ background: OM.FLAG_COLORS[orderFlags.get(o.id)!.color] }} data-order-flag-chip>{orderFlags.get(o.id)!.name}</div>}</td>
                 ),
                 customer: (
                 <td key="customer" className="td">

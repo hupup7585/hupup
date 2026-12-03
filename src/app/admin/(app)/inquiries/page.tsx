@@ -32,6 +32,12 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   // A427 (quoteHoldsInquiryOn, Off = nothing shown): the quotes holding each inquiry
   const X = await import("@/lib/quote-extras");
   const heldBy = X.quoteHoldsInquiryOn(s) ? await X.quotesHoldingInquiries(rows.map((r) => r.id)) : null;
+  // New plan A323 (leadFlagsOn, Off): an attention flag on each inquiry
+  const OM = await import("@/lib/order-more");
+  const flagsOn = OM.leadFlagsOn(s);
+  const flagList = OM.parseFlags(s.leadFlagList);
+  const inqFlags = flagsOn ? await OM.flagsFor("inquiry", rows.map((r) => r.id)) : new Map<number, import("@/lib/order-more").Flag>();
+  const { setInquiryFlagAction } = await import("./flag-actions");
   const matches = await Promise.all(rows.map((r) => (r.customerId ? Promise.resolve([]) : possibleCustomers(r))));
 
   return (
@@ -59,7 +65,10 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                 {r.kind === "organization" ? `${r.orgName} (${r.name})` : r.name}
                 <span className="ml-2 rounded bg-gray-100 px-2 py-0.5 text-xs font-normal">{r.kind === "organization" ? "Organization" : "Contact"}</span>
               </h2>
-              <span className="text-sm text-gray-600">Inquiry {r.id}, {fmt(r.createdAt)}</span>
+              <span className="text-sm text-gray-600">
+                {inqFlags.get(r.id) && <span className="mr-2 rounded px-2 py-0.5 text-xs font-bold text-white" style={{ background: OM.FLAG_COLORS[inqFlags.get(r.id)!.color] }} data-inquiry-flag-chip>{inqFlags.get(r.id)!.name}</span>}
+                Inquiry {r.id}, {fmt(r.createdAt)}
+              </span>
             </div>
             {r.duplicateOf && <p data-inquiry-duplicate className="mt-1 text-sm text-amber-700">Same phone or email as inquiry {r.duplicateOf} (kept; no second alert).</p>}
             <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
@@ -118,6 +127,18 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
               </label>
               <button type="submit" className="rounded bg-gray-900 px-4 py-1.5 font-semibold text-white">Save</button>
             </form>
+            {flagsOn && (
+              <form action={setInquiryFlagAction} className="mt-2 flex flex-wrap items-end gap-2 text-sm" data-inquiry-flag>
+                <input type="hidden" name="id" value={r.id} />
+                <label className="flex flex-col">Attention Flag
+                  <select name="flag" defaultValue={inqFlags.get(r.id)?.name ?? ""} className="rounded border px-2 py-1">
+                    <option value="">No Flag</option>
+                    {flagList.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
+                  </select>
+                </label>
+                <button type="submit" className="rounded border px-3 py-1">Save Flag</button>
+              </form>
+            )}
             <details className="mt-2 text-xs text-gray-600">
               <summary>History</summary>
               <ul className="mt-1 space-y-0.5">
