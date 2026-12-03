@@ -71,8 +71,11 @@ export function townsShown(towns0: readonly string[], s: Record<string, unknown>
   const towns = towns0
     .map((t) => t.split(" and ").map((x) => x.trim()).filter((x) => x && !isUnsupported(x, s)).join(" and "))
     .filter((t) => t && !isUnsupported(t, s));
-  if (!on(s.siteShowMiddletown) || towns.some((t) => /middletown/i.test(t))) return towns;
-  return [...towns, "Middletown"];
+  // CLAUDE.md: Middletown is never shown, also when an older saved town list still has it (deep check 12:50 PM ET):
+  // switch Off = left out (also from a line like "Monroe and Middletown"); On = shown once.
+  const without = towns.map((t) => t.split(" and ").map((x) => x.trim()).filter((x) => !/\bmiddletown\b/i.test(x)).join(" and ")).filter(Boolean);
+  if (!on(s.siteShowMiddletown)) return without;
+  return towns.some((t) => /\bmiddletown\b/i.test(t)) ? towns : [...towns, "Middletown"];
 }
 
 /** W9: the hours lines, without the ones the Owner hid (by the name before the colon). */
