@@ -142,8 +142,8 @@ export default function ReplyForm(props: { emailId?: number; to?: string; active
           <label className="mt-3 block"><span className="label">To</span><input className="input" type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="customer@example.com" disabled={!props.active} data-new-to /></label>
           {props.ccOn && (
             <>
-              <label className="mt-2 block"><span className="label">CC</span><input className="input" value={cc} onChange={(e) => setCc(e.target.value)} placeholder="Optional, separate with commas" disabled={!props.active} data-new-cc /></label>
-              <label className="mt-2 block"><span className="label">BCC</span><input className="input" value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="Optional, separate with commas" disabled={!props.active} data-new-bcc /></label>
+              <label className="mt-2 block"><span className="label">Cc</span><input className="input" value={cc} onChange={(e) => setCc(e.target.value)} placeholder="Optional, separate with commas" disabled={!props.active} data-new-cc /></label>
+              <label className="mt-2 block"><span className="label">Bcc</span><input className="input" value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="Optional, separate with commas" disabled={!props.active} data-new-bcc /></label>
             </>
           )}
           <label className="mt-2 block"><span className="label">Subject</span><input className="input" value={subject} onChange={(e) => setSubject(e.target.value)} disabled={!props.active} data-new-subject /></label>
