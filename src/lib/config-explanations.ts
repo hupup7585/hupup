@@ -202,7 +202,7 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     ifChanged: "Callers hear the date too, which helps over a long Yom Tov.",
   },
   reopenNameAfterYomTov: {
-    what: "How the closed greeting names the evening a weekday Yom Tov ends: \"weekday\" (today, for example \"Tuesday\") or \"mutzeYomTov\" (\"Mutze Yom Tov\"). The evening after Shabbos is always \"Mutze Shabbes\".",
+    what: "How the closed greeting names the evening a weekday Yom Tov ends: by the weekday (today, for example \"Tuesday\") or as \"Mutze Yom Tov\". The evening after Shabbos is always \"Mutze Shabbes\".",
     where: "Callers on a weekday Yom Tov.",
     ifChanged: "Callers hear \"Mutze Yom Tov\" instead of the weekday.",
   },
@@ -210,6 +210,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     what: "On Shabbos and Yom Tov the phone plays the closed greeting, but only once Abraham has approved its words. Until then: \"menu\" (today) lets the call go on to the menus (nothing rings and no booking can be finished); \"voicemail\" sends the caller to the general voicemail with its own approved greeting and the tone.",
     where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",
     ifChanged: "With voicemail, callers leave a message instead of browsing the menus.",
+  },
+  payLegJoinMode: {
+    what: "How the call to Sola learns that the caller's hold line has finished. \"poll\" (today): it checks every second, one request to our server each second. \"push\": our server tells the Sola call right away when the line ends, and the Sola call only checks every 5 seconds in case that message is lost.",
+    where: "Card payments by phone with music for the payment line.",
+    ifChanged: "\"push\" uses far fewer requests while a caller pays by card. If telling the Sola call fails, the caller hears at most 5 more seconds of music before the join.",
   },
   phoneStepDeadlineSeconds: {
     what: "Twilio waits 15 seconds for each phone step. With a number here (11 is a good choice), a step that is still working after that many seconds answers on its own: a one-second pause, then the same step once more (a cart or payment step goes to the cart instead, so nothing is added twice); a second slow answer plays the system error lines. 0 = off, as today.",
