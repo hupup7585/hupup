@@ -12,6 +12,7 @@ import { agingDays, booksSettings, fiscalStart, law1099Cents, threshold1099For }
 type Entry = typeof schema.bookEntries.$inferSelect;
 
 export async function entriesBetween(from: string, to: string): Promise<Entry[]> {
+  await loadPhoneCardWord();
   const rows = await db
     .select()
     .from(schema.bookEntries)
@@ -836,7 +837,17 @@ export const METHOD_LABEL: Record<string, string> = { cash: "Cash", check: "Chec
 export function methodLabel(e: Pick<Entry, "method" | "notes">): string {
   const own = (e.method ?? "") === "other" ? /Paid by ([^.]+)\./.exec(e.notes ?? "")?.[1]?.trim() : null;
   // B-26: the Owner's name for the method (Settings, Wording, Bookkeeping words)
+  if (e.method === "sola_phonepay" && phoneCardReportWord) return phoneCardReportWord; // BK-04
   return own || (METHOD_LABEL[e.method ?? ""] ? bookMethodName(e.method) : "") || e.method || "Other";
+}
+/** BK-04: the Owner's name for card payments by phone in the reports (Books Options), read with the report's lines. */
+let phoneCardReportWord = "";
+export async function loadPhoneCardWord() {
+  try {
+    phoneCardReportWord = await (await import("@/lib/books-options")).phoneCardWordNow();
+  } catch {
+    phoneCardReportWord = "";
+  }
 }
 
 const RECEIVED = ["income", "deposit", "cancellation_fee", "refund"];

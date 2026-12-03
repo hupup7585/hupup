@@ -472,12 +472,14 @@ async function quoteToInvoiceOnce(id: number, userId: number | null) {
  */
 export const STATEMENT_PHONE_CARD_APPROVED = false;
 export const STATEMENT_PHONE_CARD_DRAFT = "Card by phone";
-export function statementMethod(m: string, approved = STATEMENT_PHONE_CARD_APPROVED): string {
-  if (m === "sola_phonepay") return approved ? STATEMENT_PHONE_CARD_DRAFT : m;
+export function statementMethod(m: string, approved = STATEMENT_PHONE_CARD_APPROVED, word = STATEMENT_PHONE_CARD_DRAFT): string {
+  // BK-04: the word picked under Books Options, Name for Card Payments by Phone ("" = the code, as today)
+  if (m === "sola_phonepay") return approved && word ? word : m;
   return /^[a-z]+$/.test(m) ? m[0].toUpperCase() + m.slice(1) : m;
 }
 
-export async function statement(customerName: string, approved = CANCELLED_INVOICE_APPROVED) {
+export async function statement(customerName: string, approved = CANCELLED_INVOICE_APPROVED, phoneWordApproved = STATEMENT_PHONE_CARD_APPROVED) {
+  const phoneWord = await (await import("@/lib/books-options")).phoneCardWordNow();
   // Books audit Dec 3, 2026: the customer's invoices by name in any capitals and spacing ("Cohen Family", "cohen  family "
   // were two statements, each with part of the balance)
   const wanted = customerName.trim().replace(/\s+/g, " ").toLowerCase();
@@ -524,7 +526,7 @@ export async function statement(customerName: string, approved = CANCELLED_INVOI
     : [];
   const rows = [
     ...docs.map((d) => ({ date: d.issueDate, ref: d.number ?? `#${d.id}`, what: d.kind === "invoice" ? "Invoice" : "Credit note", cents: d.kind === "invoice" ? (owedNow.get(d.id) ?? d.amountCents) : -d.amountCents })),
-    ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${statementMethod(p.method)}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),
+    ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${statementMethod(p.method, phoneWordApproved, phoneWord)}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.ref.localeCompare(b.ref));
   let bal = 0;
   return rows.map((r) => ((bal += r.cents), { ...r, balanceCents: bal }));

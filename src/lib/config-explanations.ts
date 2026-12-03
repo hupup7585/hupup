@@ -669,6 +669,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing in the books changes.",
   },
+  booksPhoneCardWord: {
+    what: "Empty (today): the stored code on statements and Sola (phone) in reports. Otherwise the chosen name (statements only once Abraham approves the word).",
+    where: "Bookkeeping reports and the customer statement. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once in reports; statements only once the word is approved. Nothing in the books changes.",
+  },
+  booksPhoneCardCustom: {
+    what: "Empty (today): not used. The name used when the choice above is My own name.",
+    where: "Bookkeeping reports and the customer statement. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once in reports; statements only once the word is approved. Nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -220,6 +220,24 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     ],
   },
   {
+    key: "booksPhoneCardWord",
+    label: "Name for Card Payments by Phone",
+    help: "What a card payment taken by phone (Sola PhonePay) is called in the books reports and, once Abraham approves the word, on customer statements. Today: the stored code (sola_phonepay) on statements and Sola (phone) in reports.",
+    choices: [
+      { value: "", label: "As today" },
+      { value: "cardByPhone", label: "Card by phone" },
+      { value: "cardPhone", label: "Card (phone)" },
+      { value: "solaPhonePay", label: "Sola PhonePay" },
+      { value: "custom", label: "My own name (below)" },
+    ],
+  },
+  {
+    key: "booksPhoneCardCustom",
+    label: "My Own Name for Card Payments by Phone",
+    help: "Used when Name for Card Payments by Phone is set to My own name. Up to 30 letters, like Card over the phone.",
+    text: { rows: 1, placeholder: "Card over the phone", check: (v) => (v.trim().length <= 30 && !/[<>]/.test(v) ? null : "Up to 30 letters, no < or >.") },
+  },
+  {
     key: "booksTrackDeposits",
     label: "Track Cash and Checks Until Deposited",
     help: "Empty: off (today). Write the first day to track, like 2027-01-01: cash and checks received from that day show as Not Deposited until you record the bank deposit under Money In, Payments; Overview shows what is not deposited yet, and the bank matcher matches the deposit's total.",
@@ -288,3 +306,11 @@ export function optionsForForm() {
   return BOOKS_OPTIONS.map(({ text, ...o }) => ({ ...o, ...(text ? { text: { rows: text.rows, placeholder: text.placeholder } } : {}) }));
 }
 export type FormOption = ReturnType<typeof optionsForForm>[number];
+
+/** BK-04: the name chosen for a card payment by phone ("" = as today). */
+export const PHONE_CARD_WORDS: Record<string, string> = { cardByPhone: "Card by phone", cardPhone: "Card (phone)", solaPhonePay: "Sola PhonePay" };
+export const phoneCardWord = (v: string, custom = ""): string => (v === "custom" ? custom.trim() : PHONE_CARD_WORDS[v] ?? "");
+/** BK-04: the name in force ("" = as today). */
+export async function phoneCardWordNow(): Promise<string> {
+  return phoneCardWord(await booksOptionNow("booksPhoneCardWord"), await booksOptionNow("booksPhoneCardCustom"));
+}
