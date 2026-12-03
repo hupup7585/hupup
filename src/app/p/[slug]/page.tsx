@@ -9,7 +9,7 @@ import SiteFooter from "@/components/site/SiteFooter";
 import { faqJsonLd, type PageBlock } from "@/lib/site-page-blocks";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { TEXTING_NUMBER_E164 } from "@/lib/sms-number";
-import { formatMoney } from "@/lib/money";
+import { priceLine } from "@/lib/price-display";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ slug: st
   if (!p) notFound();
   const c = await getSiteContent();
   const faq = faqJsonLd(p.blocks);
-  const prices = (await getSettings())["sitePageItemPricesOn" as never] === (true as never); // W-06: Off = no prices, as on the site today
+  const prices = (await getSettings()) as unknown as Record<string, unknown>; // W-06 / new plan P1-9: the price display setting (today: as the prices switch)
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
@@ -62,7 +62,7 @@ async function categoryItems(name: string) {
   }
 }
 
-async function block(b: PageBlock, i: number, phoneE164: string, prices: boolean) {
+async function block(b: PageBlock, i: number, phoneE164: string, prices: Record<string, unknown>) {
   const btn = "inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90";
   switch (b.kind) {
     case "h2":
@@ -94,7 +94,7 @@ async function block(b: PageBlock, i: number, phoneE164: string, prices: boolean
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {x.imageUrl && <img src={x.imageUrl} alt={x.name} loading="lazy" decoding="async" className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
               <h3 className="text-lg font-bold">{titleCase(x.name)}</h3>
-              {prices && <p className="font-semibold" data-item-price>{formatMoney(x.priceCents)}</p>}
+              {priceLine(prices, x.priceCents) !== null && <p className="font-semibold" data-item-price>{priceLine(prices, x.priceCents)}</p>}
             </li>
           ))}
         </ul>

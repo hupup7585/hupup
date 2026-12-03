@@ -2385,6 +2385,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  sitePriceDisplay: {
+    what: "How prices show on the item pages and in the Items block of your pages. As the switch (now): the Your pages show prices switch decides (off = no price, on = the exact price). None: never a price. Call for pricing: those words instead of a price. From: the word From and the item's price. Exact: the exact price. The price always comes from the catalog.",
+    where: "The website's item pages and the Items block on your own pages.",
+    ifChanged: "Shows at once. Call for pricing and From are draft words: the live site shows them only once you save your own words below. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePriceCallWords: {
+    what: "Your words shown instead of a price when Prices is set to Call for pricing. Empty (now): the draft words Call for pricing, on the preview site only; the live site shows no price.",
+    where: "The website's item pages and Items blocks.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
+  sitePriceFromWord: {
+    what: "Your word shown before the price when Prices is set to From. Empty (now): the draft word From, on the preview site only; the live site shows no price.",
+    where: "The website's item pages and Items blocks.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the word before.",
+  },
   sitePhase1Lock: {
     what: "The Website-First plan keeps the website to information and inquiries in Phase 1: no online booking, cart or checkout. On: online booking (today only a try-out page for the Owner in Admin) and its pickup option are off, whatever their own switches say. Off (now): each switch works as it is set.",
     where: "Admin, Website (the online booking preview) and the website's booking addresses.",

@@ -837,6 +837,9 @@ export const SETTING_DEFAULTS = {
   siteCatalogLineMode: "mailto", // decided items
   signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
   signupYesPageLine: "", // decided item W18: the page line after it
+  sitePriceDisplay: "switch", // new plan P1-9: as the prices switch (today)
+  sitePriceCallWords: "", // new plan P1-9: draft "Call for pricing", preview only
+  sitePriceFromWord: "", // new plan P1-9: draft "From", preview only
   sitePhase1Lock: false, // new plan NP-W09: each switch works as today
   siteInquiryFormOn: false, // new plan NP-W28: no contact inquiry form (today)
   siteInquiryOrgFormOn: false, // new plan NP-W33: no organizations inquiry form (today)

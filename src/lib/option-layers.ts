@@ -49,7 +49,7 @@ export const layerAllowed = (key: string, def: { mode: string; type: string } | 
 /** Money-moving or payment settings: rules and editors stay Owner only, whatever the roles list says. */
 const MONEY_WORDS = /pay|price|deposit|refund|charge|discount|offer|promo|sola|stripe|card|fee|tax|amount|cost|invoice|hold|delivery(Extra|Promo)|hand|stacking|holiday|laser|catalogSend|cash/i;
 export const isMoneyKey = (key: string) => MONEY_KEYS.has(key) || MONEY_WORDS.test(key);
-export const MONEY_KEYS = new Set<string>(["siteOnlineBooking", "websiteHoldMode", "websiteHoldMinutes", "payReviewPageMode", "termsLivePayOn", "payLinkRealOpenOnly", "payLinkPreviewBots", "invoiceLinkDays", "sitePageItemPricesOn"]);
+export const MONEY_KEYS = new Set<string>(["siteOnlineBooking", "websiteHoldMode", "websiteHoldMinutes", "payReviewPageMode", "termsLivePayOn", "payLinkRealOpenOnly", "payLinkPreviewBots", "invoiceLinkDays", "sitePageItemPricesOn", "sitePriceDisplay"]);
 
 export type LayerWhen = {
   channels?: Channel[];

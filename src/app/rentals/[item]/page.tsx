@@ -4,7 +4,7 @@ import { getSiteContent } from "@/lib/site-content";
 import { getSettings } from "@/lib/settings";
 import { itemDescription, itemPagesOn, itemTitle, landingItems } from "@/lib/seo-landing";
 import { titleCase } from "@/lib/title-case";
-import { formatMoney } from "@/lib/money";
+import { priceLine } from "@/lib/price-display";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 
@@ -30,7 +30,7 @@ export default async function ItemPage({ params }: { params: Promise<{ item: str
   if (!f) notFound();
   const { s, item } = f;
   const c = await getSiteContent();
-  const prices = s.sitePageItemPricesOn === true;
+  const price = priceLine(s as Record<string, unknown>, item.priceCents); // new plan P1-9 (today: as the prices switch)
   const size = s.siteItemPageSizeOn === true;
   return (
     <div className="font-display text-hu-deep">
@@ -42,7 +42,7 @@ export default async function ItemPage({ params }: { params: Promise<{ item: str
         <div className="mt-6 space-y-4 text-lg leading-relaxed">
           <p>{item.description.trim() || itemDescription(s, item.name)}</p>
           {size && item.dimensions.trim() && <p data-item-size>{item.dimensions}</p>}
-          {prices && <p className="font-bold" data-item-price>{formatMoney(item.priceCents)}</p>}
+          {price !== null && <p className="font-bold" data-item-price>{price}</p>}
         </div>
         <p className="mt-8">
           <a href={`tel:${c.phoneE164}`} className="inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90">{titleCase(c.words.labels.callCard)}</a>

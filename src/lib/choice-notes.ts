@@ -72,6 +72,13 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   siteItemPagesOn: onOff("Each rental has its own page.", "No item pages (today)."),
   siteTownPagesOn: onOff("Each town has its own page.", "No town pages (today)."),
   siteItemPageSizeOn: onOff("Item pages show the size.", "No sizes on the website (today)."),
+  sitePriceDisplay: {
+    switch: { label: "As the Prices Switch", note: "The Your pages show prices switch decides: no price or the exact price (today)." },
+    none: { label: "None", note: "Never a price on the website." },
+    call: { label: "Call for Pricing", note: "Those words instead of a price (draft words: preview site until approved)." },
+    from: { label: "From and the Price", note: "The word From and the item's price (draft word: preview site until approved)." },
+    exact: { label: "Exact Price", note: "The item's exact price." },
+  },
   sitePhase1Lock: onOff("Online booking and its pickup option are forced off: information and inquiries only.", "Each switch works as it is set (today)."),
   siteInquiryFormOn: onOff("The contact inquiry form shows (preview site with the draft words; live site only with your approved words). Each form is a lead only.", "No contact inquiry form (today)."),
   siteInquiryOrgFormOn: onOff("The schools, corporate and organizations form shows (as the contact form). Each form is a lead only.", "No organizations form (today)."),

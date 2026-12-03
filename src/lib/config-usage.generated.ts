@@ -2735,6 +2735,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/signup-yes.ts",
   "lib/website-preview.ts"
  ],
+ "sitePriceDisplay": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
+  "lib/price-display.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePriceCallWords": [
+  "lib/price-display.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePriceFromWord": [
+  "lib/price-display.ts",
+  "lib/website-preview.ts"
+ ],
  "sitePhase1Lock": [
   "lib/choice-notes.ts",
   "lib/decided-alternatives.ts",
@@ -2962,10 +2976,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "sitePageItemPricesOn": [
-  "app/p/[slug]/page.tsx",
-  "app/rentals/[item]/page.tsx",
   "lib/choice-notes.ts",
   "lib/option-layers.ts",
+  "lib/price-display.ts",
   "lib/website-preview.ts"
  ],
  "helpReplyUsesSiteContact": [
