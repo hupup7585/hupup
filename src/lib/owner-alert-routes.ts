@@ -35,6 +35,8 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "cancel_text", label: "A customer with an upcoming booking texted CANCEL (they are unsubscribed from texts; the booking is not changed)", today: "Off", offByDefault: true },
   // O-13 (deep check, Dec 2, 2026): no email reached info@ for the days set (inboundQuietDays); also a Dashboard warning
   { id: "no_inbound_email", label: "No email received at info@ for the days set in All Settings (inboundQuietDays, 3 to start); also a Dashboard warning", today: "Off", offByDefault: true },
+  // O-21 (deep check, Dec 2, 2026): once a day, the new problems in the error log (System status)
+  { id: "problems_summary", label: "Daily problems summary (new entries in the error log, at most once a day)", today: "Off", offByDefault: true },
 ];
 export type AlertId = (typeof OWNER_ALERT_LIST)[number]["id"];
 

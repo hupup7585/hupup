@@ -50,6 +50,27 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         })()}
       </section>
       {await (async () => {
+        // O-21: problems the code hit in the last 7 days (kept 60 days), in plain words
+        const rows = await (await import("@/lib/error-log")).recentProblems(7).catch(() => []);
+        return (
+          <section className="card mb-5 p-5" id="problems" data-problems>
+            <h2 className="mb-1 text-lg font-bold">Problems in the Last 7 Days</h2>
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted">None. Problems are kept here for 60 days; the daily summary by email is an Owner alert (off until turned on).</p>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {rows.map((p) => (
+                  <li key={p.id} data-problem>
+                    <b>{p.where}</b>{p.orderId ? <> · <Link className="text-navy underline" href={`/admin/orders/${p.orderId}`}>Order</Link></> : null} · <span className="text-muted">{p.at.toLocaleString("en-US", { timeZone: "America/New_York" })}</span>
+                    <span className="block text-xs text-muted">{p.message.slice(0, 300)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
+      {await (async () => {
         const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
         return (
           <section className="card mb-5 p-5" id="jobs" data-job-settings>

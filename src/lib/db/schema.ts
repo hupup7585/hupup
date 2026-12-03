@@ -1986,3 +1986,16 @@ export const configVersions = pgTable(
   },
   (t) => [index("config_versions_key_idx").on(t.key, t.createdAt), uniqueIndex("config_versions_one_draft").on(t.key).where(sql`${t.status} = 'draft'`)],
 );
+
+/** O-21 (deep check, Dec 2, 2026): problems the code hit, kept 60 days, shown in System status (migration 0122). */
+export const errorLog = pgTable(
+  "error_log",
+  {
+    id: serial("id").primaryKey(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    where: text("where_").notNull(),
+    message: text("message").notNull(),
+    orderId: integer("order_id"),
+  },
+  (t) => [index("error_log_at_idx").on(t.at)],
+);

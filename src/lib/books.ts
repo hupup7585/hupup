@@ -328,6 +328,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     });
   } catch (e) {
     console.error("books: could not record booking payment", orderId, e);
+    await (await import("@/lib/error-log")).logProblem("Books: a payment could not be booked", e, orderId); // O-21
   }
 }
 const nextOpenDate = (d: string) => `${addDays(`${d.slice(0, 7)}-28`, 5).slice(0, 7)}-01`;

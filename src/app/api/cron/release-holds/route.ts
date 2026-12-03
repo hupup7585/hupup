@@ -75,6 +75,8 @@ export async function GET(req: Request) {
   const joinInvites = await runJob("JOIN invitations", () => sendJoinInvites());
   const backup = await runJob("Weekly backup by email", () => weeklyBackupEmail());
   // Gap review (Nov 26, 2026): texts and emails that failed in the last 24 hours, to the Owner when there are any
+  // O-21: the error log (kept 60 days) and the Owner's daily problems summary (off by default)
+  await runJob("Problems summary and error log clean-up", async () => (await import("@/lib/error-log")).dailyProblems());
   const failedSends = await runJob("Failed texts and emails report", async () => (await import("@/lib/ops-alerts")).failedSendsReport());
   return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends });
 }

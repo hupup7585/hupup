@@ -45,6 +45,7 @@ export async function runJob<T>(name: string, fn: () => Promise<T>, opts: { trie
   }
   const failed = await ensureRow();
   await db.update(schema.jobRuns).set({ ok: false, attempts: tries, finishedAt: new Date(), error: lastError }).where(eq(schema.jobRuns.id, failed.id));
+  await (await import("@/lib/error-log")).logProblem(`Scheduled job: ${name}`, lastError); // O-21
   // Extra check G5 (Nov 27, 2026): at most one failure email per job a day (a job checked every 5 minutes that keeps
   // failing used to email every time); every failure is still in Admin > System status
   const earlier = await db
