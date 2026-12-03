@@ -832,24 +832,41 @@ export async function otherCallPaying(attempt: { id: number; callSid: string; st
 }
 
 /** cents = null: no amount entered on our line, the charge is matched by the time of the call to Sola (pickWindowMatch). */
-export async function matchCustomCharge(attemptId: number, cents: number | null, orderId: number | null, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; madeBy?: string } = {}): Promise<{ found: boolean; reason: string; orderId?: number | null }> {
+export async function matchCustomCharge(attemptId: number, cents: number | null, orderId: number | null, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; madeBy?: string; budgetMs?: number; onLater?: (r: { found: boolean; reason: string; orderId?: number | null }) => Promise<void> } = {}): Promise<{ found: boolean; reason: string; orderId?: number | null; later?: boolean }> {
   const { orderNumber, markGroupPaid } = await import("@/lib/orders");
   const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
   const from = attempt?.startedAt ?? new Date(Date.now() - 15 * 60_000);
   const num = orderId ? orderNumber(orderId) : "";
   let reason = "not_found";
   let found: SolaTxn | null = null;
+  // Payments deep check Dec 2 item 4: during the call (budgetMs) the looks stay inside Twilio's 15 seconds, like a
+  // customer's card try (CHECK_BUDGET_MS); not found in time = finished after the reply (runLater), Owner emailed
+  const start = Date.now();
+  const budget = deps.budgetMs;
   for (let i = 0; i < 3 && !found; i++) {
-    if (i) await new Promise((r) => setTimeout(r, deps.waitMs ?? 3000));
+    const left = budget ? budget - (Date.now() - start) : Infinity;
+    if (i && budget && left < 2_500) break;
+    if (i) await new Promise((r) => setTimeout(r, budget ? Math.min(deps.waitMs ?? 2000, Math.max(0, left - 2_000)) : (deps.waitMs ?? 3000)));
     try {
       const now = deps.now?.() ?? new Date();
-      const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher);
+      const lookMs = budget ? Math.max(1_500, Math.min(5_000, budget - (Date.now() - start))) : 5_000;
+      const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
       const r = cents === null ? pickWindowMatch(txns, { from, to: now, phone: attempt?.callerPhone, othersPaying: await otherCallPaying(attempt, now) }, await usedSolaRefs()) : pickMatch(txns, { amountCents: cents, orderNumber: num || "none", from, to: now }, await usedSolaRefs());
       reason = r.reason;
       found = r.match;
     } catch (e) {
       reason = `lookup_failed: ${(e as Error).message}`.slice(0, 200);
     }
+  }
+  if (!found && budget) {
+    // not found inside the call's time: the full check (3 looks, no time limit) runs after the reply
+    const rest = { fetcher: deps.fetcher, waitMs: deps.waitMs, now: deps.now, madeBy: deps.madeBy };
+    const job = matchCustomCharge(attemptId, cents, orderId, rest)
+      .then((r) => deps.onLater?.(r))
+      .catch((e) => console.error("[custom charge later]", (e as Error).message));
+    const { runLater } = await import("@/lib/speech-to-text");
+    runLater(() => job);
+    return { found: false, reason, later: true };
   }
   if (!found) {
     await finishAttempt(attemptId, { matched: false, note: reason });
