@@ -2385,6 +2385,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  siteA11yStatementOn: {
+    what: "An accessibility page at /accessibility saying how to reach us for help with anything on the website that is hard to read or use, with the phone number. Off (now): no page. On: the preview site shows the draft words; the live site shows the page only with your own words below.",
+    where: "The website (/accessibility).",
+    ifChanged: "The page shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteA11yStatement: {
+    what: "Your own words for the accessibility page (a blank line starts a new paragraph). The phone number is added under them by the page. Empty (now): the draft words, on the preview site only.",
+    where: "The accessibility page.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",

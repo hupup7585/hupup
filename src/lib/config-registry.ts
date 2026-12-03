@@ -2,6 +2,7 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { checkOwnCodeWords } from "@/lib/signup-code-mode";
 import { checkSitePhotos } from "@/lib/logo-upload";
 import { checkYesAsk } from "@/lib/signup-yes";
+import { checkA11yStatement } from "@/lib/a11y-statement";
 import { checkFaq, checkFaqWords } from "@/lib/faq";
 import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
@@ -594,6 +595,8 @@ EXACT.sitePriceCallWords = { mode: "edit", label: "Prices: your words for Call f
 EXACT.sitePriceFromWord = { mode: "edit", label: "Prices: your word before a starting price, such as From (empty = the draft, shown on the preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => (String(v).length > 30 ? "Keep it under 30 letters." : /[<>]|\n/.test(String(v)) ? "One line of plain words." : null) };
 EXACT.siteAnnouncementsOn = { mode: "edit", label: "Seasonal announcements on the home page (each shows only between its dates)", group: "Website: pages", type: "bool" };
 EXACT.siteAnnouncements = { mode: "edit", label: "Seasonal announcements: one per line, start date | end date | words", group: "Website: pages", type: "text", wording: true, rule: (v) => checkAnnouncements(String(v)) };
+EXACT.siteA11yStatementOn = { mode: "edit", label: "Accessibility statement page (/accessibility)", group: "Website: pages", type: "bool" };
+EXACT.siteA11yStatement = { mode: "edit", label: "Accessibility statement: your words (empty = the draft, shown on the preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkA11yStatement(String(v)) };
 EXACT.siteFaqOn = { mode: "edit", label: "Questions and answers page (/faq), with search when there are more than 10", group: "Website: pages", type: "bool" };
 EXACT.siteFaq = { mode: "edit", label: "Questions and answers: Q: question, then A: answer on the next line, a blank line between them", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaq(String(v)) };
 EXACT.siteFaqWords = { mode: "edit", label: "Questions and answers page: your words (heading, intro, search, none, call), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaqWords(String(v)) };

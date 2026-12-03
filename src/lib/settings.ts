@@ -837,6 +837,8 @@ export const SETTING_DEFAULTS = {
   siteCatalogLineMode: "mailto", // decided items
   signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
   signupYesPageLine: "", // decided item W18: the page line after it
+  siteA11yStatementOn: false, // new plan P1-14: no accessibility page (today)
+  siteA11yStatement: "", // new plan P1-14: draft words, preview only
   siteFaqOn: false, // new plan P1-11: no FAQ page (today)
   siteFaq: "", // new plan P1-11: no questions yet
   siteFaqWords: "", // new plan P1-11: draft page words, preview only

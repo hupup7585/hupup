@@ -1,0 +1,44 @@
+import { notFound } from "next/navigation";
+import { getSiteContent } from "@/lib/site-content";
+import SiteHeader from "@/components/site/SiteHeader";
+import SiteFooter from "@/components/site/SiteFooter";
+import { a11yStatementPage } from "@/lib/a11y-statement";
+
+export const dynamic = "force-dynamic";
+
+async function load() {
+  const { getSettings } = await import("@/lib/settings");
+  return a11yStatementPage((await getSettings()) as Record<string, unknown>);
+}
+
+export async function generateMetadata() {
+  const p = await load();
+  return {
+    title: "Accessibility | Hup Up Attractions",
+    description: "How to reach Hup Up Attractions for help with anything on our website that is hard to read or use.",
+    alternates: { canonical: "/accessibility" },
+    ...(p?.approved ? {} : { robots: { index: false, follow: false } }),
+  };
+}
+
+/** New plan P1-14: the accessibility statement (off by default; no page while off). */
+export default async function Accessibility() {
+  const p = await load();
+  if (!p) notFound();
+  const c = await getSiteContent();
+  return (
+    <div className="font-display text-hu-deep">
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-12 sm:px-6" data-a11y-page>
+        <h1 className="text-4xl font-extrabold">{p.heading}</h1>
+        <div className="mt-6 space-y-4 text-lg leading-relaxed">
+          {p.paragraphs.map((t, i) => <p key={i}>{t}</p>)}
+        </div>
+        <p className="mt-8 text-lg">
+          <a href={`tel:${c.phoneE164}`} className="font-bold underline">{c.phoneDisplay}</a>
+        </p>
+      </main>
+      <SiteFooter c={c} />
+    </div>
+  );
+}
