@@ -328,3 +328,11 @@ describe("A45 reminder texts, A86 hide cash, A74 invoice line (Off = today; word
     expect(poInvoiceLine({ poNumberOn: true, invoicePoLabel: "PO number: {po}" }, "4471")).toBe("PO number: 4471");
   });
 });
+
+describe("audit: the statement CSV", () => {
+  it("a value a spreadsheet would run as a formula is made plain text", () => {
+    const csv = statementCsv({ customerId: 1, customerName: "X", month: null, totalCents: 100, paidCents: 0, dueCents: 100, lines: [{ orderId: 5, eventDate: "2026-12-16", status: "CONFIRMED", totalCents: 100, paidCents: 0, dueCents: 100, invoiceNumber: "=HYPERLINK(\"x\")" }] });
+    expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
+    expect(csv).toContain(`"1.00"`);
+  });
+});
