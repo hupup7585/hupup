@@ -277,6 +277,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "pullSheetImageSize": [
   "app/admin/(app)/pull-sheet/page.tsx",
+  "lib/choice-info.ts",
   "lib/item-tools.ts",
   "lib/pull-sheet.ts"
  ],
@@ -416,6 +417,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "quoteExpiryFrom": [
   "app/admin/(app)/quote-tools/page.tsx",
+  "lib/choice-info.ts",
   "lib/quote-tools.ts"
  ],
  "quoteReminderDays": [
@@ -3097,6 +3099,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "privacyEraseOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-privacy.ts"
+ ],
+ "customerImportOn": [
+  "app/admin/(app)/customers/import/actions.ts",
+  "app/admin/(app)/customers/import/page.tsx",
+  "app/admin/(app)/customers/page.tsx",
+  "lib/customer-import.ts"
  ],
  "bookingsRangeOn": [
   "lib/bookings-by-date.ts"

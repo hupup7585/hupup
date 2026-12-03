@@ -67,6 +67,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             <Link href="/admin/customers/directory" className="text-sm font-bold text-navy" data-directory-link>
               Directory List
             </Link>
+            {cpSt.customerImportOn === true && (
+              <Link href="/admin/customers/import" className="text-sm font-bold text-navy" data-customer-import-link>
+                Import Customers
+              </Link>
+            )}
           </div>
         )}
       </div>

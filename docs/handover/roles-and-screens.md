@@ -28,6 +28,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/customers/directory | yes |  |  |
 | /admin/customers/duplicates | yes |  |  |
 | /admin/customers/give-discount | yes | yes |  |
+| /admin/customers/import | yes | yes |  |
 | /admin/customers | yes | yes |  |
 | /admin/delivery-settings | yes |  |  |
 | /admin/design | yes | yes |  |
