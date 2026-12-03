@@ -78,6 +78,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const staff = await requireStaff(["owner", "secretary"]);
   const { q } = await searchParams;
   const calls = await recentCalls(100, q);
+  const identityOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).identityCheckOn === true; // new plan WF-4.2-8
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
   const tz = BUSINESS_TZ;
@@ -137,7 +138,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
                   <td className="td"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${cls}`}>{label}</span></td>
                   <td className="td">
                     {c.order_id ? (
-                      <Link href={orderPath(c.order_id)} className="flex items-center gap-2">
+                      <Link href={identityOn ? `${orderPath(c.order_id)}?call=${encodeURIComponent(c.call_sid)}` : orderPath(c.order_id)} className="flex items-center gap-2">
                         <b className="text-navy underline-offset-2 hover:underline">Order Number {orderNumber(c.order_id)}</b>
                         {c.order_status && <StatusBadge status={c.order_status} />}
                         {c.subtotal_cents ? <span className="text-muted">{formatMoney(c.subtotal_cents)}</span> : null}

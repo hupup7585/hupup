@@ -51,7 +51,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; call?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -68,6 +68,32 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     if (!r || r.result === "unavailable") console.warn(`[sola check] order ${orderNumber(full.order.id)} opened: Sola could not be checked (${r && "error" in r ? r.error : "error"})`);
   }
   const { order: o, items, customer, services: allServices } = full;
+  // New plan WF-4.2-8: opened from a call with the Owner's switch on, nothing private shows until the identity is confirmed
+  {
+    const idc = await import("@/lib/identity-check");
+    const gate = await idc.identityGate((await getSettings()) as unknown as Record<string, unknown>, o.id, ((await searchParams) ?? {}).call);
+    if (gate) {
+      const match = await idc.callerMatchesCustomer(gate.call, customer?.phone);
+      const { confirmIdentityAction } = await import("./identity-actions");
+      return (
+        <div className="w-full">
+          <Link href="/admin/calls" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← Calls</Link>
+          <div className="card mt-3 max-w-xl p-5" data-identity-gate>
+            <h1 className="text-2xl font-black">Order Number {orderNumber(o.id)}: Confirm Who Is Calling</h1>
+            <p className="mt-2 text-sm">This order was opened from a call. Ask the caller to confirm the order (for example the event date and the address) before anything private is shown.</p>
+            <p className="mt-2 text-sm font-semibold" data-identity-match={match === null ? "unknown" : match ? "yes" : "no"}>
+              {match === null ? "The caller's number could not be compared with the customer's phone." : match ? "The caller's number is the customer's phone." : "The caller's number is not the customer's phone."}
+            </p>
+            <form action={confirmIdentityAction} className="mt-4">
+              <input type="hidden" name="orderId" value={o.id} />
+              <input type="hidden" name="call" value={gate.call} />
+              <button className="btn">Identity Confirmed This Call</button>
+            </form>
+          </div>
+        </div>
+      );
+    }
+  }
   // Order discounts (Abraham, Dec 2, 2026): kept as their own lines; the Services box lists only the charges
   const services = allServices.filter((s) => s.amountCents >= 0);
   const discountLines = allServices.filter((s) => s.amountCents < 0);
