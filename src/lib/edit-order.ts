@@ -30,6 +30,8 @@ export const editDeliveredOn = (st?: Record<string, unknown> | null) => String(s
 export type EditRights = { add: boolean; full: boolean };
 export async function editRights(s: { userId: number | null; role: string }, st?: Record<string, unknown> | null): Promise<EditRights> {
   if (s.role === "owner") return { add: true, full: String(st?.editDeliveredOrders ?? "yes") === "full" };
+  // deep check AD-05 (c): "owner" = only the Owner adds items to Delivered and Picked-up orders
+  if (String(st?.editDeliveredOrders ?? "yes") === "owner") return { add: false, full: false };
   const { can } = await import("@/lib/staff-perms");
   const who = { userId: s.userId, role: s.role as "secretary" };
   return { add: await can(who, "action:editOrderAdd"), full: await can(who, "action:editOrderFull") };

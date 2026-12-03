@@ -68,6 +68,15 @@ describe("A-01: the ticks are checked on the server", () => {
     expect(canEditOrder("secretary", "DELIVERED", st, await editRights({ userId: ids.rich, role: "secretary" }, st))).toBe(true);
     expect(canEditOrder("secretary", "DELIVERED", { editDeliveredOrders: "no" }, await editRights({ userId: ids.rich, role: "secretary" }, st))).toBe(false);
   });
+  it("AD-05 (c) owner: only the Owner adds items on Delivered; other statuses as before", async () => {
+    const st = { editDeliveredOrders: "owner" };
+    expect(await editRights({ userId: null, role: "owner" }, st)).toEqual({ add: true, full: false });
+    const rich = await editRights({ userId: ids.rich, role: "secretary" }, st);
+    expect(rich).toEqual({ add: false, full: false });
+    expect(canEditOrder("secretary", "DELIVERED", st, rich)).toBe(false);
+    expect(canEditOrder("secretary", "CONFIRMED", st, rich)).toBe(true);
+    expect(canEditOrder("owner", "DELIVERED", st, await editRights({ userId: null, role: "owner" }, st))).toBe(true);
+  });
   it("Change prices: services list and sales tax refuse without the tick", async () => {
     as("plain");
     expect((await addCatalogServiceAction({ name: "Setup", price: "150", taxable: true })).message).toMatch(REFUSED);
