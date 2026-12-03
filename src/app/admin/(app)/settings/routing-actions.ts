@@ -47,10 +47,11 @@ export async function saveRoutingAction(_prev: { ok?: boolean; message?: string 
   };
   const afterFrom = time(form.get("afterFrom"));
   const afterTo = time(form.get("afterTo"));
-  // Extra check I4 (Nov 27, 2026): a window that ends before it starts would never ring, so it is not saved
+  // Extra check I4 (Nov 27, 2026), updated by the Phone Line audit (Dec 3, 2026): since Hotline A item 24 a window that
+  // crosses midnight (8:00 PM until 2:00 AM) rings, so it is saved; only the same time for both (never rings) is refused
   const minutes = (t: string) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]);
-  if (afterFrom && afterTo && minutes(afterTo) <= minutes(afterFrom))
-    return { ok: false, message: "Not saved: the after-hours Until time must be later than From on the same day (the window cannot go past midnight)." };
+  if (afterFrom && afterTo && minutes(afterTo) === minutes(afterFrom))
+    return { ok: false, message: "Not saved: the after-hours From and Until times are the same, so the line would never ring. A window may go past midnight, for example 8:00 PM until 2:00 AM." };
   const erevTo = time(form.get("erevTo"));
   const erevToSummer = time(form.get("erevToSummer"));
   const erevBefore = String(Math.min(240, Math.max(0, Math.round(Number(form.get("erevBefore")) || 0))));
