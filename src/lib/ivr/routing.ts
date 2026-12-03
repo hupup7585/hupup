@@ -259,7 +259,8 @@ export function lineRingsNow(k: RingKey, at: Date, s: AfterHoursSettings, cal: {
   const w = afterHoursWindow(k, s);
   const now = nyMinutes(at);
   const from = hhmm(w.from) ?? 0;
-  let end = hhmm(w.to) ?? 24 * 60;
+  const to = hhmm(w.to) ?? 24 * 60;
+  let end = to;
   if (cal.candleLighting) {
     // Abraham, Nov 26, 2026: stop at whichever comes FIRST, the season's Friday time or the minutes before candle
     // lighting; never past candle lighting itself (checked above). No summer time set: the winter one all year.
@@ -271,7 +272,11 @@ export function lineRingsNow(k: RingKey, at: Date, s: AfterHoursSettings, cal: {
   }
   // Hotline A item 24: a window that crosses midnight (8 PM to 2 AM) rings from "from" to midnight and from midnight
   // to "to" (it never rang: no moment is both after 8 PM and before 2 AM)
-  if (from > end) return now >= from || now < end;
+  // Deep check Dec 2 item 8: on Erev, an overnight window keeps its two parts: the early part (midnight to "to", the
+  // night before) as set, and the Friday cut only ends the evening part (before, the cut replaced "to", so 8 PM to 2 AM
+  // became 8 PM to 3 PM and rang from midnight through Friday morning)
+  if (from > to) return now < to || (now >= from && (!cal.candleLighting || now < end));
+  if (from > end) return false; // the Friday cut comes before the window starts: nothing rings that evening
   return now >= from && now < end;
 }
 
