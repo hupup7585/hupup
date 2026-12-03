@@ -20,6 +20,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/directory/export | GET | staff sign-in |
 | /api/admin/export/[report] | GET | staff sign-in |
 | /api/admin/inbox/file/[id] | GET | staff sign-in |
+| /api/admin/inquiry-photo | GET | staff sign-in |
 | /api/admin/message-files/[id] | GET | staff sign-in |
 | /api/admin/music/[id] | GET | staff sign-in |
 | /api/admin/order-changes/[id] | GET | staff sign-in |
@@ -56,6 +57,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/stripe/backup-return | GET | signed link |
 | /api/stripe/webhook | POST | Stripe signature |
 | /api/unsubscribe | POST | signed link |
+| /api/v1/availability | GET | open (public) |
 | /api/v1/catalog | GET | open (public) |
 | /api/v1/staff/availability | GET | open (public) |
 | /api/v1/staff/customers/[id] | GET | open (public) |
@@ -66,6 +68,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/v1/staff/quotes/[id] | GET | open (public) |
 | /api/v1/staff/quotes | GET | open (public) |
 | /api/visit | POST | open (public) |
+| /api/visitor-city | GET | open (public) |
 | /api/voice-audio/live | GET | signed link |
 | /api/voice-audio/name | GET | signed link |
 | /api/voice-audio/prompt/[id] | GET | signed link |

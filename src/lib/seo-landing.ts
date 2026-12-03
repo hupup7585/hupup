@@ -57,6 +57,9 @@ export async function landingItems(): Promise<LandingItem[]> {
     .where(and(eq(schema.products.active, true), isNull(schema.products.trashedAt), eq(schema.categories.active, true)))
     .orderBy(asc(schema.categories.sortOrder), asc(schema.products.sortOrder), asc(schema.products.id));
   const used = new Set<string>();
+  // Coverage A238: items the Owner keeps off the website (after the addresses are made, so other addresses never change)
+  const { hiddenItemNames } = await import("@/lib/website-hidden-items");
+  const hidden = hiddenItemNames((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   return rows
     .filter((r) => !/\bmiddletown\b/i.test(`${r.p.name} ${r.p.description} ${r.p.dimensions ?? ""} ${r.c.name} ${r.c.description ?? ""}`)) // audit Dec 3: size and category too
     .map((r) => {
@@ -64,7 +67,8 @@ export async function landingItems(): Promise<LandingItem[]> {
       if (used.has(slug)) slug = `${slug}-${r.p.id}`;
       used.add(slug);
       return { id: r.p.id, name: r.p.name, slug, description: r.p.description, dimensions: r.p.dimensions, priceCents: r.p.priceCents, imageUrl: r.p.imageUrl, category: r.c.name, categoryId: r.c.id };
-    });
+    })
+    .filter((i) => !hidden.has(i.name.trim().toLowerCase()));
 }
 
 /** The addresses for the sitemap (only what is switched on). */

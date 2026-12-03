@@ -5902,6 +5902,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteCategoryPagesOn": [
   "lib/category-pages.ts",
   "lib/choice-notes.ts",
+  "lib/site-browse.ts",
   "lib/website-preview.ts"
  ],
  "siteCategorySeo": [
@@ -6193,6 +6194,310 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-visits.ts",
   "lib/website-preview.ts"
  ],
+ "siteSloganCapsOn": [
+  "lib/choice-notes.ts",
+  "lib/slogan-caps.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAvailabilityInfoOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/availability-info.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAvailabilityWords": [
+  "lib/availability-info.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemVideosOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-videos.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemVideos": [
+  "lib/site-videos.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSubCategoriesOn": [
+  "app/categories/[category]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSubCategories": [
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCollectionsOn": [
+  "app/collections/[slug]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCollections": [
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "catalogPhotoBgRemoveOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/photo-bg-remove.ts"
+ ],
+ "siteHiddenItems": [
+  "lib/website-hidden-items.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteHoverPreviewOn": [
+  "app/categories/[category]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePortfolioOn": [
+  "app/past-events/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-portfolio.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePortfolio": [
+  "lib/site-portfolio.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePortfolioWords": [
+  "app/sitemap.ts",
+  "lib/site-portfolio.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteVisitorCityOn": [
+  "app/api/visitor-city/route.ts",
+  "app/page.tsx",
+  "components/site/VisitorCityLine.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-visitor-city.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteVisitorCityWords": [
+  "lib/site-visitor-city.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemQuantityOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/item-quantity.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemQuantityWords": [
+  "lib/item-quantity.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemFiltersOn": [
+  "lib/choice-notes.ts",
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemFilters": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemFilterAllLabel": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSoldOutOn": [
+  "lib/choice-notes.ts",
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSoldOutItems": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSoldOutLabel": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMegaMenuOn": [
+  "lib/choice-notes.ts",
+  "lib/site-browse.ts",
+  "lib/site-content.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMegaMenuLabel": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "inquiryTasksOn": [
+  "app/admin/(app)/inquiries/actions.ts",
+  "app/admin/(app)/inquiries/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/inquiry-tasks.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteVisitDetailOn": [
+  "app/admin/(app)/VisitsCard.tsx",
+  "app/api/visit/route.ts",
+  "app/layout.tsx",
+  "components/site/VisitBeacon.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-visit-detail.ts",
+  "lib/site-visits.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLeadPagesOn": [
+  "app/contact/actions.ts",
+  "app/layout.tsx",
+  "components/site/LeadPagesCounter.tsx",
+  "lib/choice-notes.ts",
+  "lib/lead-pages.ts",
+  "lib/website-preview.ts"
+ ],
+ "catalogPhotoCrop": [
+  "app/admin/(app)/catalog/PhotoUpload.tsx",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/photo-crop.ts"
+ ],
+ "siteTranslateOn": [
+  "app/layout.tsx",
+  "components/site/TranslateLoader.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-translate.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteWeglotCode": [
+  "lib/site-translate.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryPhotosOn": [
+  "app/api/admin/inquiry-photo/route.ts",
+  "app/contact/InquiryForm.tsx",
+  "app/contact/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/inquiry-photos-save.ts",
+  "lib/inquiry-photos.ts",
+  "lib/r2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryPhotoWords": [
+  "lib/inquiry-photos.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteApiPartnersOn": [
+  "app/api/v1/availability/route.ts",
+  "lib/choice-notes.ts",
+  "lib/partner-api.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteApiPartners": [
+  "lib/partner-api.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteApiPartnerPerHour": [
+  "lib/partner-api.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryExtraOn": [
+  "app/contact/InquiryForm.tsx",
+  "app/contact/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/inquiry-extra.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryExtraWords": [
+  "lib/inquiry-extra.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBlogOn": [
+  "app/blog/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-blog.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBlogPosts": [
+  "lib/site-blog.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBlogWords": [
+  "app/blog/page.tsx",
+  "app/sitemap.ts",
+  "lib/site-blog.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAnalyticsOn": [
+  "app/layout.tsx",
+  "components/site/CookieConsent.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGa4Id": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAdsId": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMetaPixelId": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCookieWords": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAnnouncementStyle": [
+  "app/page.tsx",
+  "components/site/AnnouncementPopup.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-widgets.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteContactButtonOn": [
+  "components/site/SiteFooter.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-content.ts",
+  "lib/site-widgets.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteWidgetWords": [
+  "lib/site-widgets.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteIconColor": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteUtmOn": [
+  "app/contact/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/lead-insights.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFunnelOn": [
+  "lib/choice-notes.ts",
+  "lib/lead-insights.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLeadScoreOn": [
+  "lib/choice-notes.ts",
+  "lib/lead-insights.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogToolsOn": [
+  "lib/catalog-tools.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogToolsWords": [
+  "lib/catalog-tools.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemBadges": [
+  "app/categories/[category]/page.tsx",
+  "lib/catalog-tools.ts",
+  "lib/website-preview.ts"
+ ],
  "siteVisitsPerIpHour": [
   "lib/site-visits.ts",
   "lib/website-preview.ts"
@@ -6286,6 +6591,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/media-library.ts",
   "lib/nav-off-pages.ts",
   "lib/page-templates.ts",
+  "lib/site-blog.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
   "lib/sitemap-dates.ts",

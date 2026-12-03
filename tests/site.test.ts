@@ -525,7 +525,8 @@ describe("website Hours (Abraham's simple list)", () => {
     expect(WEBSITE_HOURS).toHaveLength(3); // no Motzei Shabbos line: closed then (Abraham, Nov 25, 2026, 3:44 PM)
     const page = readFileSync("src/app/page.tsx", "utf8");
     const hours = page.slice(page.indexOf('id="hours"'), page.indexOf('id="contact"'));
-    expect(hours).toContain("hoursShownLines(websiteHoursLines(settings), settings as never)"); // decided item W9: lines can be hidden in Admin (none = all, today)
+    // Abraham, Dec 3, 2026: the card shows only the customer service hours (websiteHoursLines stays for the phone)
+    expect(hours).toContain("hoursShownLines(websiteCsHoursLines(settings), settings as never)"); // decided item W9: lines can be hidden in Admin (none = all, today)
     expect(readFileSync("src/lib/site-copy.ts", "utf8")).not.toMatch(/AM - 7:00 PM|Chatzos"/); // no fixed hours text left
     expect(readFileSync("src/app/admin/(app)/settings/calendar-actions.ts", "utf8")).toContain('revalidatePath("/", "layout")');
     // phones: a time and its range never split across lines; the words stay exactly the same

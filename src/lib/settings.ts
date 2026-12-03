@@ -1762,6 +1762,64 @@ export const SETTING_DEFAULTS = {
   siteReviews: "", // deep check W-10: none until Abraham pastes them in
   siteReviewsTitle: "What Customers Say", // deep check W-10: draft
   siteVisitsOn: false, // deep check W-09: no counting (today)
+  siteSloganCapsOn: false, // new plan CF-1: Title Case (today, capitals style guide)
+  siteAvailabilityInfoOn: false, // new plan difference 3: availability never shown (today)
+  siteAvailabilityWords: "", // empty = the draft words (preview site only)
+  siteItemVideosOn: false, // coverage A218: item pages show photos only (today)
+  siteItemVideos: "", // item name | link lines
+  siteSubCategoriesOn: false, // coverage A191: every category stands alone (today)
+  siteSubCategories: "", // Parent: Child, Child lines
+  siteCollectionsOn: false, // coverage A194: no collection pages (today)
+  siteCollections: "", // name | slug | items lines
+  catalogPhotoBgRemoveOn: false, // coverage A219: photos kept as uploaded (today); remove.bg is paid, waiting on Abraham's yes
+  siteHiddenItems: "", // coverage A238: every active item shows (today)
+  siteHoverPreviewOn: false, // coverage A686: no hover preview (today)
+  sitePortfolioOn: false, // coverage A693: no past events page (today)
+  sitePortfolio: "", // photo | caption lines
+  sitePortfolioWords: "", // empty = the draft words (preview site only)
+  siteVisitorCityOn: false, // coverage A716/A710: nothing about the visitor's town (today)
+  siteVisitorCityWords: "", // empty = the draft words (preview site only)
+  siteItemQuantityOn: false, // coverage A692 (conflict): counts never shown (today)
+  siteItemQuantityWords: "", // empty = the draft label (preview site only)
+  siteItemFiltersOn: false, // coverage A690: no filters (today)
+  siteItemFilters: "", // empty = no tags
+  siteItemFilterAllLabel: "", // empty = the draft (preview only)
+  siteSoldOutOn: false, // coverage A683: no badge (today)
+  siteSoldOutItems: "", // empty = none
+  siteSoldOutLabel: "", // empty = the draft (preview only)
+  siteMegaMenuOn: false, // coverage A691: today's menu
+  siteMegaMenuLabel: "", // empty = the draft (preview only)
+  inquiryTasksOn: false, // coverage A495/A496: today's page
+  siteVisitDetailOn: false, // coverage A492/A383: totals only (today)
+  siteLeadPagesOn: false, // coverage A493: nothing kept (today)
+  catalogPhotoCrop: "off", // coverage A220: kept as uploaded (today)
+  siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
+  siteWeglotCode: "",
+  siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)
+  siteInquiryPhotoWords: "", // empty = the draft words (preview site only)
+  siteApiPartnersOn: false, // new plan difference 6: no outside system reads our data (today)
+  siteApiPartners: "", // partner name | key lines
+  siteApiPartnerPerHour: "120", // new plan difference 6: questions per partner key per hour
+  siteInquiryExtraOn: false, // new plan difference 5: the short form (today)
+  siteInquiryExtraWords: "", // empty = the draft words (preview site only)
+  siteBlogOn: false, // new plan future phase: no blog page (today)
+  siteBlogPosts: "",
+  siteBlogWords: "", // empty = the draft words (preview site only)
+  siteAnalyticsOn: false, // new plan difference 8: no third-party analytics (today)
+  siteGa4Id: "",
+  siteAdsId: "",
+  siteMetaPixelId: "",
+  siteCookieWords: "", // empty = the notice and analytics never show or load
+  siteAnnouncementStyle: "banner", // new plan future phase: today's banner
+  siteContactButtonOn: false, // new plan future phase: no corner button (today)
+  siteWidgetWords: "", // empty = the draft words (preview site only)
+  siteIconColor: "color", // new plan difference 4: today's colored icon tiles
+  siteUtmOn: false, // new plan future phase: campaign codes kept with an inquiry (Off, today)
+  siteFunnelOn: false, // new plan future phase: website funnel on Website Inquiries (Off, today)
+  siteLeadScoreOn: false, // new plan future phase: lead scores on Website Inquiries (Off, today)
+  siteCatalogToolsOn: false, // new plan future phase: category page search, sort, view, badges (Off = plain list, today)
+  siteCatalogToolsWords: "", // empty = the draft words (preview site only)
+  siteItemBadges: "", // no badges or featured items (today)
   siteVisitsPerIpHour: "60", // Main CR-19 (Dec 3, 2026): at most 60 counts an hour from one internet address
   siteItemPagesOn: false, // deep check W-08: no item pages (today)
   siteTownPagesOn: false, // deep check W-08: no town pages (today)

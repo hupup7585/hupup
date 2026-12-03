@@ -11,6 +11,7 @@ export type ChoiceLine = { value: string; label: string; note: string };
 
 const N: Record<string, Record<string, [string, string]>> = {
   deliveryBalanceDueOk: { yes: ["Yes", "Drivers may mark a stop Delivered while money is still owed (today)."], no: ["No", "The stop says Collect $X First; only the Owner can still mark it Delivered."] },
+  catalogPhotoCrop: { off: ["Off", "New photos keep their own shape (today)."], "4:3": ["4:3", "Cut to the website card shape, from the middle."], "1:1": ["1:1 Square", "Cut to a square, from the middle."], "16:9": ["16:9 Wide", "Cut to a wide shape, from the middle."] },
   setupPriceMode: { tiered: ["Tiered", "The first item at the Setup price and each additional item at its own price (today)."], flat: ["Flat", "One Setup price whatever the number of items."] },
   mergeConsentRecords: { keep: ["Keep Where Written", "Consent and Terms records stay on the customer they were written for (today)."], show: ["Keep and Show a Copy", "They stay where written and a read-only copy shows on the kept customer."], refuse: ["Refuse the Merge", "Customers with such records are not merged."] },
   staffPageVersion: { full: ["Full Page", "Everyone sees the full Staff page (today)."], simple: ["Simpler Page", "Everyone sees the simpler page with Lift Sign-In Lock and Can Refund."], per_person: ["Per Person", "Only the people listed get the simpler page; everyone else the full page."] },

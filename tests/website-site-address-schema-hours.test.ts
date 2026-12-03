@@ -79,7 +79,7 @@ describe("LocalBusiness schema hours match the Our Hours list (Hours page schedu
 
   it("the home page builds its schema hours from it", () => {
     const page = read("src/app/page.tsx");
-    expect(page).toContain("const base = websiteOpeningHoursSpec(settings);"); // WB-53: Friday added only when Admin chose so
+    expect(page).toContain('const base = websiteOpeningHoursSpec(settings, "cs");'); // Abraham, Dec 3, 2026: customer service hours // WB-53: Friday added only when Admin chose so
     expect(page).not.toMatch(/settings\.hoursMonThu|settings\.hoursSunday/);
   });
 });

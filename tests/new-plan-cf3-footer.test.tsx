@@ -17,7 +17,7 @@ describe("new plan CF-3: footer hours and service area (switch, Off)", () => {
     expect(html).not.toContain("data-footer-area");
   });
   it("on: the same hours lines and towns as their sections (the Service Area list, already without Middletown)", () => {
-    const extra = footerExtra({ ...(base as object), footerHoursAreaOn: true } as never)!;
+    const extra = footerExtra({ ...(base as object), footerHoursAreaOn: true, hoursShown: ["Sunday to Thursday: 9 AM to 6 PM"] } as never)!;
     expect(extra.towns).toEqual(["Kiryas Joel", "Monroe", "Chester"]);
     const html = renderToStaticMarkup(<SiteFooterView c={c} termsLink={false} extra={extra} />);
     expect(html).toContain("Sunday to Thursday: 9 AM to 6 PM");
@@ -31,6 +31,6 @@ describe("new plan CF-3: footer hours and service area (switch, Off)", () => {
     const extra = footerExtra({ ...(base as object), footerHoursAreaOn: true, hoursShown: shown } as never)!;
     expect(extra.hours).toEqual(["Monday to Thursday: 9 AM - 6 PM"]);
     const { readFileSync } = await import("node:fs");
-    expect(readFileSync("src/lib/site-content.ts", "utf8")).toContain("d.hoursShown(websiteHoursLines(st)");
+    expect(readFileSync("src/lib/site-content.ts", "utf8")).toContain("d.hoursShown(websiteCsHoursLines(st)");
   });
 });
