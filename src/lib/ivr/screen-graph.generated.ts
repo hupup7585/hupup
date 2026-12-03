@@ -16,6 +16,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "learn",
    "nearest-date",
    "product",
+   "qty-ask",
    "resume",
    "taken-size"
   ],
@@ -257,16 +258,47 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "balloons",
    "cart",
    "category",
+   "cats-more",
    "closed-offer",
    "date-ask",
    "nearest-date",
+   "qty-ask",
    "resume-added",
    "taken-size"
   ],
   "next": [
    "book",
    "cart",
-   "category"
+   "category",
+   "cats-more"
+  ]
+ },
+ "cats-more": {
+  "from": [
+   "cats"
+  ],
+  "next": [
+   "cart",
+   "category",
+   "cats"
+  ]
+ },
+ "qty-ask": {
+  "from": [
+   "closed-offer",
+   "date-ask",
+   "nearest-date",
+   "taken-size"
+  ],
+  "next": [
+   "added-menu",
+   "added-second",
+   "balloons",
+   "booked",
+   "cart",
+   "category",
+   "cats",
+   "menu"
   ]
  },
  "category": {
@@ -274,11 +306,11 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "book",
    "cart",
    "cats",
-   "closed-offer",
+   "cats-more",
    "date",
-   "date-ask",
    "nearest-date",
    "product",
+   "qty-ask",
    "taken-size"
   ],
   "next": [
@@ -294,10 +326,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "balloon",
    "balloon-key",
    "category",
-   "closed-offer",
-   "date-ask",
-   "nearest-date",
-   "taken-size"
+   "qty-ask"
   ],
   "next": [
    "balloon",
@@ -370,13 +399,12 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "next": [
    "added-menu",
    "added-second",
-   "balloons",
    "booked",
    "cart",
-   "category",
    "cats",
    "date",
-   "menu"
+   "menu",
+   "qty-ask"
   ]
  },
  "date-ask": {
@@ -387,13 +415,12 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "next": [
    "added-menu",
    "added-second",
-   "balloons",
    "booked",
    "cart",
-   "category",
    "cats",
    "date",
-   "menu"
+   "menu",
+   "qty-ask"
   ]
  },
  "booked": {
@@ -404,6 +431,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "date",
    "date-ask",
    "nearest-date",
+   "qty-ask",
    "resume",
    "resume-added",
    "taken-size",
@@ -423,13 +451,13 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "next": [
    "added-menu",
    "added-second",
-   "balloons",
    "book",
    "booked",
    "cart",
    "category",
    "cats",
-   "menu"
+   "menu",
+   "qty-ask"
   ]
  },
  "nearest-date": {
@@ -439,7 +467,6 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "next": [
    "added-menu",
    "added-second",
-   "balloons",
    "book",
    "booked",
    "cart",
@@ -448,7 +475,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "closed-offer",
    "date",
    "date-ask",
-   "menu"
+   "menu",
+   "qty-ask"
   ]
  },
  "added-second": {
@@ -457,6 +485,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "closed-offer",
    "date-ask",
    "nearest-date",
+   "qty-ask",
    "taken-size"
   ],
   "next": [
@@ -476,6 +505,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "date-ask",
    "nearest-date",
    "ocean",
+   "qty-ask",
    "taken-size"
   ],
   "next": [
@@ -512,12 +542,14 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "booked",
    "category",
    "cats",
+   "cats-more",
    "closed-offer",
    "date-ask",
    "nearest-date",
    "ocean",
    "phone",
    "product",
+   "qty-ask",
    "remove",
    "remove-qty",
    "resume-added",

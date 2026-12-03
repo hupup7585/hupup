@@ -63,6 +63,9 @@ describe("switched on", () => {
     expect([o.subtotalCents, o.deliveryFeeCents, o.taxCents, o.totalCents]).toEqual([15000, 1000, taxOn(16000, "8.125"), 16000 + taxOn(16000, "8.125")]);
     expect([o.handPriceCents, o.handPriceReason, o.handPriceBy]).toEqual([15000, "Regular customer, agreed price", "Abraham"]);
     expect(o.paidCents).toBe(0); // nothing charged
+    // the order's Status History shows it too (Dec 2 audit)
+    const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
+    expect(hist.at(-1)?.reason).toBe("Rentals set by hand to $150.00 (was $200.00) by Abraham: Regular customer, agreed price");
     const [a] = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "order.hand_price_set"));
     expect(a).toMatchObject({ entityId: String(id), before: { rentalsCents: 20000 }, after: { rentalsCents: 15000, reason: "Regular customer, agreed price" } });
   });

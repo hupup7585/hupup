@@ -6,11 +6,13 @@ import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
 import { parseSharedNumbers, usNumber } from "@/lib/business-numbers";
 
-const KEYS = ["businessHotline", "infoAlertPhone", "callbackCallerId", "sharedNumbers"] as const;
+// Audit Dec 2, 2026: infoAlertPhone moved to Owner Alerts (item 37) and has no field here, so this page no longer
+// checks or saves it (an old bad value used to block every save with no field to fix it).
+const KEYS = ["businessHotline", "callbackCallerId", "sharedNumbers"] as const;
 export type NumbersResult = { ok: boolean; message: string };
 
 /** Item 65 (new plan, Abraham, Dec 2, 2026): the business numbers. Owner only, checked, logged; undo below. */
-export async function saveBusinessNumbersAction(v: { hotline: string; infoAlertPhone: string; callbackCallerId: string; shared: { label: string; number: string }[] }): Promise<NumbersResult> {
+export async function saveBusinessNumbersAction(v: { hotline: string; infoAlertPhone?: string; callbackCallerId: string; shared: { label: string; number: string }[] }): Promise<NumbersResult> {
   const me = await requireOwner();
   const one = (label: string, raw: string): string | NumbersResult => {
     const t = String(raw ?? "").trim();
@@ -18,13 +20,12 @@ export async function saveBusinessNumbersAction(v: { hotline: string; infoAlertP
     return usNumber(t) ?? { ok: false, message: `${label}: a 10-digit US number like (845) 777-7585, or blank.` };
   };
   const hotline = one("Hotline", v.hotline);
-  const alert = one("Email alerts", v.infoAlertPhone);
   const callback = one("Call-back number", v.callbackCallerId);
-  for (const x of [hotline, alert, callback]) if (typeof x !== "string") return x;
+  for (const x of [hotline, callback]) if (typeof x !== "string") return x;
   const rows = (v.shared ?? []).filter((r) => String(r?.label ?? "").trim() || String(r?.number ?? "").trim());
   const shared = parseSharedNumbers(rows);
   if (shared.length !== rows.length) return { ok: false, message: "Each shared number needs a name and a 10-digit US number." };
-  const next: Record<(typeof KEYS)[number], string> = { businessHotline: hotline as string, infoAlertPhone: alert as string, callbackCallerId: callback as string, sharedNumbers: JSON.stringify(shared) };
+  const next: Record<(typeof KEYS)[number], string> = { businessHotline: hotline as string, callbackCallerId: callback as string, sharedNumbers: JSON.stringify(shared) };
   const before = (await getSettings()) as unknown as Record<string, unknown>;
   const changed: Record<string, [string, string]> = {};
   for (const k of KEYS) {

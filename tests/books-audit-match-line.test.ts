@@ -143,3 +143,21 @@ describe("automatic bank matching", () => {
     expect((await status(l.id)).matchedEntryIds).toEqual([real.id]);
   });
 });
+
+describe("mileage in a locked month", () => {
+  it("a trip dated in a locked month is refused; an open month is saved", async () => {
+    const { addMileageAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    await db.insert(schema.bookLocks).values({ month: "2026-01" } as never);
+    expect(await call(addMileageAction, { miles: "12", tripDate: "2026-01-15" })).toContain("2026-01 is locked. Date the trip in an open month.");
+    expect(await call(addMileageAction, { miles: "12", tripDate: "2026-02-15" })).toContain("Trip saved (12 miles).");
+  });
+});
+
+describe("equipment in a locked month", () => {
+  it("a purchase dated in a locked month is refused; an open month is saved", async () => {
+    const { addEquipmentAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    await db.insert(schema.bookLocks).values({ month: "2025-11" } as never);
+    expect(await call(addEquipmentAction, { name: "Slide", purchaseDate: "2025-11-20", cost: "500", qty: "1", lifeYears: "5" })).toContain("2025-11 is locked. Use a purchase date in an open month.");
+    expect(await call(addEquipmentAction, { name: "Slide", purchaseDate: "2025-12-20", cost: "500", qty: "1", lifeYears: "5" })).toContain("Slide added to equipment.");
+  });
+});
