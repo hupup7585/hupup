@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 106 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 107 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -1661,3 +1661,37 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | audio_of | integer |  |  |  |
 | note_key | text |  |  |  |
 | order_id | integer |  |  |  |
+
+## website_inquiries
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('website_inquiries_id_seq') |  |
+| kind | text | yes |  |  |
+| status | text | yes | 'new' |  |
+| name | text | yes |  |  |
+| phone | text | yes |  |  |
+| email | text |  |  |  |
+| event_date | date |  |  |  |
+| town | text |  |  |  |
+| address | text |  |  |  |
+| interest | text |  |  |  |
+| message | text |  |  |  |
+| callback_time | text |  |  |  |
+| org_name | text |  |  |  |
+| attendance | integer |  |  |  |
+| po_required | boolean | yes | false |  |
+| location | text |  |  |  |
+| order_texts_asked | boolean | yes | false |  |
+| promo_texts_asked | boolean | yes | false |  |
+| consent_words | text |  |  |  |
+| source_page | text |  |  |  |
+| ip | text |  |  |  |
+| user_agent | text |  |  |  |
+| duplicate_of | integer |  |  |  |
+| customer_id | integer |  |  |  |
+| assigned_to | integer |  |  |  |
+| staff_notes | text | yes | '' |  |
+| history | jsonb | yes | '[]' |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| updated_at | timestamp with time zone | yes | now() |  |

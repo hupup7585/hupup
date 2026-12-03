@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { inArray } from "drizzle-orm";
 
 /**
@@ -14,8 +14,13 @@ describe.skipIf(!hasDb)("accessory stock races (Postgres)", async () => {
   const { saveSetting, rawSetting } = await import("@/lib/settings");
   const created: number[] = [];
   const products: number[] = [];
-  const wasOn = await rawSetting("accessoryStockCheck");
-  const wasNeeds = await rawSetting("accessoryNeeds");
+  // read in beforeAll, never while the tests are listed (the file is listed even when skipped without a database)
+  let wasOn: unknown;
+  let wasNeeds: unknown;
+  beforeAll(async () => {
+    wasOn = await rawSetting("accessoryStockCheck");
+    wasNeeds = await rawSetting("accessoryNeeds");
+  });
 
   afterAll(async () => {
     await saveSetting("accessoryStockCheck" as never, wasOn as never);
