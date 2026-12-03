@@ -2384,7 +2384,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/order-recalc.ts"
  ],
  "pastOrderImportOn": [
+  "lib/data-import.ts",
   "lib/outage-import.ts"
+ ],
+ "dataImportOn": [
+  "app/admin/(app)/owner-settings/data-import/actions.ts",
+  "app/admin/(app)/owner-settings/data-import/page.tsx",
+  "lib/data-import.ts"
  ],
  "overbookingMode": [
   "app/admin/(app)/pos/PosForm.tsx",
@@ -2685,6 +2691,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "outageImportOn": [
   "app/admin/(app)/owner-settings/outage-import/actions.ts",
   "app/admin/(app)/owner-settings/outage-import/page.tsx",
+  "lib/data-import.ts",
   "lib/outage-import.ts"
  ],
  "taxConfirmOn": [

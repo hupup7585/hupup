@@ -715,6 +715,8 @@ export const SETTING_DEFAULTS = {
   recalcTotalsOn: false,
   /** Main proof 4, A333: the paper order import also takes past dates, recorded as finished (Picked Up) orders for history (src/lib/outage-import.ts). Off = today (a past date is refused). */
   pastOrderImportOn: false,
+  /** Main proof 4, A836: Settings > Data Import (Owner only): customers and Catalog items from another system, with a dry run first; existing ones are never changed, new items are saved turned off (src/lib/data-import.ts). Off = today (no page). */
+  dataImportOn: false,
   /** Main proof 4, A259 (question Q-3 / D-3), every option built: "never" = a booking never goes beyond stock (today); "owner" = the Owner on New Booking may book the listed items beyond stock up to their extra units, to sub-rent; "staff" = the Owner or the Secretary may (src/lib/overbooking.ts). */
   overbookingMode: "never",
   /** Main proof 4, A259: the items that may be booked beyond stock and how many extra units, one "item number: extra units" per line. Empty = none. Read only when overbookingMode is not "never". */

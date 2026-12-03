@@ -398,6 +398,7 @@ const EXACT: Record<string, Spec> = {
   orderBufferDaysOn: { mode: "edit", label: "Buffer Days on One Order (Days Held Before Delivery and After Pickup)", group: "Bookings", type: "bool" }, // Main proof 4, A257
   editLockOn: { mode: "edit", label: "Edit Order Locks the Order for the First Person Who Opens It (15 Minutes or Until They Save)", group: "Bookings", type: "bool" }, // Main proof 4, A325 (D-6 lock)
   recalcTotalsOn: { mode: "edit", label: "Recalculate Totals Button on Unpaid Orders (Owner Only)", group: "Payments", type: "bool" }, // Main proof 4, A328
+  dataImportOn: { mode: "edit", label: "Import Customers and Items from Another System (Owner Only)", group: "System", type: "bool" }, // Main proof 4, A836
   pastOrderImportOn: { mode: "edit", label: "Paper Order Import Also Records Past Orders from Before the System", group: "Bookings", type: "bool" }, // Main proof 4, A333
   overbookingMode: { mode: "edit", label: "Booking Beyond Stock to Sub-Rent", group: "Bookings", type: "choice", choices: ["never", "owner", "staff"] }, // Main proof 4, A259 (Q-3)
   overbookItems: { mode: "edit", label: "Items That May Be Booked Beyond Stock (Item Number: Extra Units, One per Line)", group: "Bookings", type: "text", rule: (v) => overbookItemsRule(v) }, // Main proof 4, A259

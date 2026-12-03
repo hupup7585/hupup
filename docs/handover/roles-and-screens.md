@@ -49,6 +49,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/orders | yes | yes |  |
 | /admin/owner-settings/auto-replies | yes |  |  |
 | /admin/owner-settings/business-numbers | yes |  |  |
+| /admin/owner-settings/data-import | yes |  |  |
 | /admin/owner-settings/deposit | yes |  |  |
 | /admin/owner-settings/discount-combine | yes |  |  |
 | /admin/owner-settings/feature-register | yes |  |  |

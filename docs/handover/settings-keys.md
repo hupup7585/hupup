@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1420 keys.
+1421 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -284,6 +284,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dashboardFiltersOn | Dashboard: filters for item category, placed by, how it came in, status and area | Orders | All Settings |
 | dashboardJobHealth | Dashboard: show the Scheduled Jobs card (each job's last run, failures first) | System | All Settings |
 | dashboardPerUser | Dashboard: Each Person Keeps Their Own Cards Shown | System | All Settings |
+| dataImportOn | Import Customers and Items from Another System (Owner Only) | System | All Settings |
 | declinedLineStyle | Card Declined: Payment Line | Payments | All Settings |
 | deliveryAreas | Delivery map areas | Delivery | its own page |
 | deliveryAreasLoadedAt | Delivery map last loaded | Delivery | not changeable |

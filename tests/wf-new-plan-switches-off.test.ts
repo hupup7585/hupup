@@ -70,6 +70,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   editLockOn: "Main proof 4, A325 Edit Order lock (D-6 lock side)",
   recalcTotalsOn: "Main proof 4, A328 Recalculate Totals (Owner, unpaid orders)",
   pastOrderImportOn: "Main proof 4, A333 past orders from before the system",
+  dataImportOn: "Main proof 4, A836 customers and items from another system",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
