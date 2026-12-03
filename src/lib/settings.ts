@@ -694,6 +694,8 @@ export const SETTING_DEFAULTS = {
   fractionalSpanOn: false,
   /** New plan WF-26 (Website-First p6 §5, plan item 36): equipment details the Owner marks Public on an item show on its website page; every other detail stays internal. Off = today (no equipment detail on the website). */
   equipmentDetailsPublicOn: false,
+  /** Main WF-215 / CR-B112 / CR-B157 (Dec 3, 2026): the Owner's read-only Feature Register page (/admin/owner-settings/feature-register): every one of the 849 checklist items with its status, filtered by section and status. Off = no page, as today. */
+  featureRegisterPageOn: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */

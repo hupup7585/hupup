@@ -2323,6 +2323,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/equipment-details-public.ts"
  ],
+ "featureRegisterPageOn": [
+  "app/admin/(app)/owner-settings/feature-register/page.tsx",
+  "lib/feature-register.ts"
+ ],
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/choice-notes.ts",
