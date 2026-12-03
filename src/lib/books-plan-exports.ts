@@ -5,7 +5,7 @@ import type { Sheet } from "@/lib/xlsx";
  * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
  * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
  */
-export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by", "pay", "inventory", "income-accounts", "purchase-orders", "tax-overrides"] as const;
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by", "pay", "inventory", "income-accounts", "purchase-orders", "tax-overrides", "fulfillment"] as const;
 export type PlanReport = (typeof PLAN_REPORTS)[number];
 export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
 
@@ -69,7 +69,16 @@ export async function planReport(report: PlanReport, from: string, to: string, t
   if (report === "inventory") {
     // New plan A236 (Books Options "Inventory Download", Off to start): every item with its units, price and image link
     if ((await (await import("@/lib/books-options")).booksOptionNow("booksRptInventory")) !== "on") return null;
-    return [{ name: "Inventory", header: ["Category", "Item", "Units Owned", "Price", "Active", "Size", "Image Link"], rows: (await inventoryRows()).map((r) => [r.category, r.item, r.units, $(r.priceCents), r.active ? "Yes" : "No", r.size, r.image]) }];
+    const inv = await inventoryRows();
+    // A771: a totals row (units owned, and the price of every unit owned)
+    const totals = [["Total", `${inv.length} items`, inv.reduce((t, r) => t + (Number(r.units) || 0), 0), $(inv.reduce((t, r) => t + (Number(r.units) || 0) * (r.priceCents ?? 0), 0)), "", "", ""]];
+    return [{ name: "Inventory", header: ["Category", "Item", "Units Owned", "Price", "Active", "Size", "Image Link"], rows: [...inv.map((r) => [r.category, r.item, r.units, $(r.priceCents), r.active ? "Yes" : "No", r.size, r.image]), ...totals] }];
+  }
+  if (report === "fulfillment") {
+    // A769 (Books Options "Fulfillment Download", Off to start): what goes out and comes back each day, by item
+    if ((await (await import("@/lib/books-options")).booksOptionNow("booksRptFulfillment")) !== "on") return null;
+    const r = await (await import("@/lib/books-accounting-extras")).fulfillmentRows(from, to);
+    return [{ name: "Fulfillment", header: ["Day", "Going Out or Coming Back", "Item", "Quantity", "Bookings"], rows: r.map((x) => [x.day, x.move, x.item, x.qty, x.bookings]) }];
   }
   if (report === "pay") {
     // Y3: Owner only, read only

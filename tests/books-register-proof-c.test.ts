@@ -44,3 +44,30 @@ describe("A776, A779, A781", () => {
     expect(t[0].why).toContain("Tax-exempt booking (EX-123456)");
   });
 });
+
+import { planReport } from "@/lib/books-plan-exports";
+import { readFileSync } from "node:fs";
+
+describe("A765, A769, A771", () => {
+  it("A769 fulfillment: off null; on: items going out on the event day and coming back on the pickup day", async () => {
+    const [c] = await db.insert(schema.categories).values({ name: "Fulfil Cat", slug: "pc-fulfil" } as never).returning();
+    const [p] = await db.insert(schema.products).values({ name: "Slide", slug: "pc-slide", categoryId: c.id, priceCents: 15000, quantity: 3 } as never).returning();
+    const [o] = await db.insert(schema.orders).values({ customerName: "Levy", customerPhone: "+18455550431", eventDate: "2026-12-06", pickupDate: "2026-12-07", channel: "phone", status: "CONFIRMED", subtotalCents: 30000, totalCents: 30000 } as never).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: p.id, qty: 2, unitPriceCents: 15000 } as never);
+    expect(await planReport("fulfillment", "2026-12-01", "2026-12-31", "2026-12-03")).toBeNull();
+    await set("booksRptFulfillment", "on");
+    const r = (await planReport("fulfillment", "2026-12-01", "2026-12-31", "2026-12-03"))!;
+    expect(r[0].rows).toEqual([["2026-12-06", "Going out", "Slide", 2, 1], ["2026-12-07", "Coming back", "Slide", 2, 1]]);
+  });
+  it("A771 inventory totals row; A765 amount due line only while its option is on", async () => {
+    await set("booksRptInventory", "on");
+    const r = (await planReport("inventory", "2026-12-01", "2026-12-31", "2026-12-03"))!;
+    const last = r[0].rows[r[0].rows.length - 1];
+    expect(last[0]).toBe("Total");
+    const units = r[0].rows.slice(0, -1).reduce((t, x) => t + (Number(x[2]) || 0), 0);
+    expect(last[2]).toBe(units);
+    const src = readFileSync("src/app/admin/(app)/orders/page.tsx", "utf8");
+    expect(src).toMatch(/booksOptionNow\("booksOrderListDue"\)\) === "on"/);
+    expect(src).toMatch(/\{dueLineOn && [^\n]*\n\s*<div data-amount-due/);
+  });
+});

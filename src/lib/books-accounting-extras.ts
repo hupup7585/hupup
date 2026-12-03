@@ -84,3 +84,29 @@ export async function taxOverrides(from: string, to: string) {
   }
   return out;
 }
+
+/** A769: items going out (event date) and coming back (pickup date) each day, for bookings that are on. */
+export async function fulfillmentRows(from: string, to: string) {
+  const ACTIVE: string[] = ["PENDING_PAYMENT", "CONFIRMED", "DELIVERED", "PICKED_UP"];
+  const { or } = await import("drizzle-orm");
+  const orders = await db.select({ id: schema.orders.id, out: schema.orders.eventDate, back: schema.orders.pickupDate, status: schema.orders.status }).from(schema.orders).where(or(and(gte(schema.orders.eventDate, from), lte(schema.orders.eventDate, to)), and(gte(schema.orders.pickupDate, from), lte(schema.orders.pickupDate, to))));
+  const live = orders.filter((o) => ACTIVE.includes(o.status));
+  const ids = live.map((o) => o.id);
+  const items = ids.length ? await db.select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, name: schema.products.name }).from(schema.orderItems).innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).where(inArray(schema.orderItems.orderId, ids)) : [];
+  const acc = new Map<string, { day: string; move: string; item: string; qty: number; bookings: Set<number> }>();
+  const add = (day: string | null, move: string, i: { orderId: number; qty: number; name: string }) => {
+    if (!day || day < from || day > to) return;
+    const k = `${day}|${move}|${i.name}`;
+    const a = acc.get(k) ?? { day, move, item: i.name, qty: 0, bookings: new Set<number>() };
+    a.qty += i.qty;
+    a.bookings.add(i.orderId);
+    acc.set(k, a);
+  };
+  const byId = new Map(live.map((o) => [o.id, o]));
+  for (const i of items) {
+    const o = byId.get(i.orderId)!;
+    add(o.out, "Going out", i);
+    add(o.back, "Coming back", i);
+  }
+  return [...acc.values()].map((a) => ({ day: a.day, move: a.move, item: a.item, qty: a.qty, bookings: a.bookings.size })).sort((a, b) => a.day.localeCompare(b.day) || b.move.localeCompare(a.move) || a.item.localeCompare(b.item));
+}

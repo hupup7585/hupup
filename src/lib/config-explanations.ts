@@ -1666,6 +1666,16 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "The download shows at once; nothing in the books changes.",
     askAccountant: true,
   },
+  booksOrderListDue: {
+    what: "Off (today). On: the Orders list shows what is still due under each booking's payment status.",
+    where: "Staff only: Admin, Orders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The Orders list shows it at once; nothing in the books changes.",
+  },
+  booksRptFulfillment: {
+    what: "Off (today). On: Reports has a download of the items going out and coming back each day.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

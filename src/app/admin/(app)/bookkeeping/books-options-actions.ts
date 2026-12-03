@@ -130,6 +130,8 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksIncomeByCategory: true,
   booksPoExport: true,
   booksTaxOverrideFlag: true,
+  booksOrderListDue: true,
+  booksRptFulfillment: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

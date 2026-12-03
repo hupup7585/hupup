@@ -339,6 +339,7 @@ export async function AccountingExtrasDownloads({ from, to }: { from: string; to
     (await booksOptionNow("booksIncomeByCategory")).trim() && { report: "income-accounts", label: "Income by Account" },
     (await booksOptionNow("booksPoExport")) === "on" && { report: "purchase-orders", label: "Purchase Orders" },
     (await booksOptionNow("booksTaxOverrideFlag")) === "on" && { report: "tax-overrides", label: "Tax Overrides" },
+    (await booksOptionNow("booksRptFulfillment")) === "on" && { report: "fulfillment", label: "Fulfillment" },
   ].filter(Boolean) as { report: string; label: string }[];
   if (!list.length) return null;
   const q = (r: string, f: string) => `/api/admin/books/export?report=${r}&from=${from}&to=${to}&format=${f}`;
