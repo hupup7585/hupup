@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1457 keys.
+1461 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -264,6 +264,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | confirmUnpaidNeedsReason | Reason needed to confirm an unpaid order | Bookings | All Settings |
 | connectionsPanelOn | System Status: show which outside services are connected | System | All Settings |
 | consentEvidenceExport | Texting consent: the Owner can download one number's consent records as a file | Texts and emails | All Settings |
+| contractEmailOn | Rental agreement email: button on the order page | Texts and emails | All Settings |
+| contractEmailSubjectDraft | Rental agreement email: subject (draft) | Customer words | All Settings |
+| contractEmailWordsApproved | Rental agreement email: words approved (only then can it be sent) | Customer words | All Settings |
+| contractEmailWordsDraft | Rental agreement email: the words (draft, must include {link}) | Customer words | All Settings |
 | correctPaymentAskOwner | Secretary May Correct a Payment with the Owner's Approval | Payments | All Settings |
 | couponCodes | Coupon codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31) | Payments | All Settings |
 | couponsOn | Coupon codes on Add Discount | Payments | All Settings |

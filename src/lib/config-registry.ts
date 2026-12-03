@@ -325,6 +325,10 @@ const EXACT: Record<string, Spec> = {
   surveyOn: { mode: "edit", label: "Survey after the event: on", group: "Texts and emails", type: "bool" }, // A533
   surveyWordsDraft: { mode: "edit", label: "Survey after the event: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A533
   surveyWordsApproved: { mode: "edit", label: "Survey after the event: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A533
+  contractEmailOn: { mode: "edit", label: "Rental agreement email: button on the order page", group: "Texts and emails", type: "bool" }, // WF-166 / CR-B94
+  contractEmailSubjectDraft: { mode: "edit", label: "Rental agreement email: subject (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 150 && !/[<>]/.test(v) ? null : "Up to 150 characters, without < or >.") }, // WF-166
+  contractEmailWordsDraft: { mode: "edit", label: "Rental agreement email: the words (draft, must include {link})", group: "Customer words", type: "text", rule: (v) => (!v.trim() || (v.length <= 2000 && !/[<>]/.test(v) && v.includes("{link}")) ? null : "Up to 2000 characters, without < or >, with {link} where the agreement link goes.") }, // WF-166
+  contractEmailWordsApproved: { mode: "edit", label: "Rental agreement email: words approved (only then can it be sent)", group: "Customer words", type: "bool" }, // WF-166
   surveyDaysAfter: { mode: "edit", label: "Survey after the event: days after the pickup", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 60, "a number of days") }, // A533
   surveyChannel: { mode: "edit", label: "Survey after the event: email, text or both", group: "Texts and emails", type: "text", rule: rules.oneOf(["email", "text", "both"]) }, // A533
   upsellOn: { mode: "edit", label: "Add-on suggestion after a sale: on", group: "Texts and emails", type: "bool" }, // A530

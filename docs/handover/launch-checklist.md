@@ -14,8 +14,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] Feature switches (below)
 - [ ] Launch date
 
-## Customer Words Waiting for a Yes (8)
+## Customer Words Waiting for a Yes (9)
 
+- [ ] contractEmailWordsApproved: WF-166: the Owner approved the subject and words above.
 - [ ] damageWaiverWordsApproved: A848: the Owner approved the waiver words.
 - [ ] quoteWordsApproved: Tick once you approve the quote email subject and words above; only then can a quote be emailed.
 - [ ] referralWordsApproved: A538: the Owner approved the words above.
@@ -25,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] upsellWordsApproved: A530: the Owner approved the words above.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (294; money or costs: 8)
+## Switches That Start Off (295; money or costs: 8)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -75,6 +76,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] confirmUnpaidNeedsReason: Whether marking a waiting order Confirmed while money is still owed needs a written reason (kept in Status History), and the order then shows a yellow "Confirmed Without Full Payment" badge until it is paid.
 - [ ] connectionsPanelOn: System Status lists each outside service (Twilio, Resend, Sola, Stripe, Google, Cloudflare and others), what it is used for, and how many of its keys are set in Vercel, naming any missing key. A key itself is never shown
 - [ ] consentEvidenceExport: A download of every texting consent record for one phone number, oldest first, as one file: when, how (phone, website, keyword, staff), the exact words shown or spoken, the answer, the call or web details, and any correc
+- [ ] contractEmailOn: WF-166 / CR-B94: a Send Rental Agreement button on the order page (Owner and Secretary). It emails the customer the link to their order's review-and-pay page, where the rental terms are read and accepted. If they already
 - [ ] correctPaymentAskOwner: Payments decision Y46 alternative. Whether the Secretary may correct a recorded payment amount once the Owner approves it.
 - [ ] couponsOn: Whether Add Discount on an order (the order page and Edit Order) shows a Coupon Code field. Staff type a code from your list below, and the discount amount comes from the list, so it is the same for everyone.
 - [ ] customServicePricesTick: Whether typing a service amount on an order (Add Service with your own amount, or changing or removing one) needs the Change Prices tick on Staff > Roles.

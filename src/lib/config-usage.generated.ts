@@ -3159,6 +3159,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "surveyLink": [
   "lib/after-sale.ts"
  ],
+ "contractEmailOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/contract-email.ts"
+ ],
+ "contractEmailSubjectDraft": [
+  "lib/contract-email.ts"
+ ],
+ "contractEmailWordsDraft": [
+  "lib/contract-email.ts"
+ ],
+ "contractEmailWordsApproved": [
+  "lib/contract-email.ts"
+ ],
  "damageWaiverCoverDollars": [
   "lib/damage-waiver.ts"
  ],

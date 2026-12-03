@@ -974,6 +974,10 @@ export const SETTING_DEFAULTS = {
   referralDaysAfter: "3", // A538
   referralChannel: "email", // A538: email, text or both
   surveyLink: "", // A533: the survey form link (for example a free Google Form), put where the words say {link}
+  contractEmailOn: false, // WF-166 / CR-B94: the rental agreement email from the order page (Off)
+  contractEmailSubjectDraft: "", // WF-166: its subject (draft until approved)
+  contractEmailWordsDraft: "", // WF-166: its words, with {link} (draft until approved)
+  contractEmailWordsApproved: false, // WF-166: only then can it be sent
   damageWaiverCoverDollars: "", // A848: damage covered up to this amount (blank = not set)
   damageWaiverWordsDraft: "", // A848: the words customers would see (draft)
   damageWaiverWordsApproved: false, // A848
