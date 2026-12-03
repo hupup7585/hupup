@@ -3811,6 +3811,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Catalog photo uploads (items and categories), and so the website and catalog pictures.",
     ifChanged: "The next uploaded photo follows it. Photos already saved do not change. Every change is in the history and Undo puts back the setting before.",
   },
+  siteHiddenItems: {
+    what: "Items to keep off the website, for example wholesale or private items, one item name per line as in the catalog (capitals do not matter). They stay in the catalog, on the phone and bookable by staff; they are only left off the website pages, the sitemap and the app and partner addresses. Empty (now): every active item shows, as today.",
+    where: "The item, category, collection and town pages, the sitemap, and the catalog and partner addresses.",
+    ifChanged: "The website follows at once. Every change is in the history and Undo puts back the list before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

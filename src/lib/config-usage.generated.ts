@@ -5594,6 +5594,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-notes.ts",
   "lib/photo-bg-remove.ts"
  ],
+ "siteHiddenItems": [
+  "lib/website-hidden-items.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

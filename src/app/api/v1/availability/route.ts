@@ -27,6 +27,6 @@ export async function GET(req: Request) {
     .from(schema.products)
     .where(and(eq(schema.products.id, item), eq(schema.products.active, true), isNull(schema.products.trashedAt)))
     .limit(1);
-  if (!p || /\bmiddletown\b/i.test(p.name)) return Response.json({ error: "item not found" }, { status: 404, headers });
+  if (!p || /\bmiddletown\b/i.test(p.name) || !(await import("@/lib/website-hidden-items")).shownOnWebsite(s, p.name)) return Response.json({ error: "item not found" }, { status: 404, headers });
   return Response.json({ version: 1, item, date, status: await availabilityFor(item, date) }, { headers });
 }
