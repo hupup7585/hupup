@@ -1831,6 +1831,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
  ],
+ "nameVoice": [
+  "app/api/voice-audio/live/route.ts",
+  "lib/name-voice.ts"
+ ],
  "pricesFromCatalogInLines": [
   "lib/recording-flags.ts"
  ],

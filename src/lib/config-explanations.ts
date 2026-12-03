@@ -211,6 +211,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",
     ifChanged: "With voicemail, callers leave a message instead of browsing the menus.",
   },
+  nameVoice: {
+    what: "The Google voice that says household names and the lines made while a call is on (Puck today). Choose the same voice as the hotline recordings, so one sentence never has two voices.",
+    where: "The phone line: names read back to callers, and live lines when the Google live voice is on.",
+    ifChanged: "Names and live lines are made again in the new voice the first time each is needed (a few seconds once); audio made in the old voice is not used.",
+  },
   pricesFromCatalogInLines: {
     what: "Whether a change to a delivery charge in Admin is caught in the phone lines that say the delivery prices (the delivery charges line and the whole key 7 recording). Off (today): those lines keep their words.",
     where: "The Recordings page (the warning) and the phone line, key 7.",
