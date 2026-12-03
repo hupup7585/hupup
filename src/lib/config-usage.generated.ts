@@ -138,6 +138,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/roles-actions.ts",
   "app/api/admin/activity/export/route.ts",
   "app/api/admin/backup/route.ts",
+  "app/api/admin/books/disaster-export/route.ts",
+  "app/api/admin/books/export/route.ts",
+  "app/api/admin/books/files-backup/route.ts",
+  "app/api/admin/books/month-end/route.ts",
+  "app/api/admin/books/year-end/route.ts",
   "app/api/admin/export/[report]/route.ts",
   "app/api/admin/orders.csv/route.ts",
   "lib/reauth.ts"

@@ -13,6 +13,9 @@ const iso = (v: string | null, d: string) => (v && isValidISO(v) ? v : d);
 /** GET /api/admin/books/export?report=&from=&to=&group=&format=xlsx|csv|qbo|iif (Owner only). */
 export async function GET(req: Request) {
   const s = await currentStaff();
+  // new plan EA-3 (reauthOn, Off): Books downloads ask for the password again when the last proof is too old
+  const reauth = s ? await (await import("@/lib/reauth")).reauthRedirect(s, req) : null;
+  if (reauth) return reauth;
   // Books deep check B-01: downloads need "Books: download reports" (the Owner always)
   if (!s || !(await canUseBooks(s)) || !(await canExportBooks(s))) return new Response("Not allowed", { status: 403 });
   const u = new URL(req.url);

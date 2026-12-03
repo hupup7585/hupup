@@ -17,9 +17,9 @@ import { GET } from "@/app/api/admin/books/disaster-export/route";
 describe("Books Spec P5-30: full Books export", () => {
   it("off to start: 404; not the Owner: 403", async () => {
     expect(await disasterExportOn()).toBe(false);
-    expect((await GET()).status).toBe(404);
+    expect((await GET(new Request("http://x/api/admin/books/disaster-export"))).status).toBe(404);
     me.role = "manager";
-    expect((await GET()).status).toBe(403);
+    expect((await GET(new Request("http://x/api/admin/books/disaster-export"))).status).toBe(403);
     me.role = "owner";
   });
   it("every Books table as CSV, a data dictionary and a file list; no file contents", async () => {
@@ -34,7 +34,7 @@ describe("Books Spec P5-30: full Books export", () => {
   });
   it("on: the Owner downloads it and it is logged", async () => {
     await saveSetting("booksDisasterExport", "on");
-    const r = await GET();
+    const r = await GET(new Request("http://x/api/admin/books/disaster-export"));
     expect(r.status).toBe(200);
     expect(r.headers.get("Content-Type")).toBe("application/zip");
     const log = (await db.select().from(schema.auditLog)).filter((a) => a.action === "books.export" && a.entityId === "disaster-export");
