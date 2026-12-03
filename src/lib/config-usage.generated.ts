@@ -794,6 +794,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/preview-money.ts",
   "lib/sola-phonepay.ts"
  ],
+ "refundReasonRequired": [
+  "app/admin/(app)/orders/[id]/stripe-actions.ts"
+ ],
  "payWindowEndRule": [
   "lib/late-payment.ts"
  ],

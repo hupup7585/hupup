@@ -257,6 +257,7 @@ export const SETTING_DEFAULTS = {
   latePayClaimHoldMinutes: "4",
   solaSweepLookbackDays: "45",
   previewNoMoney: false,
+  refundReasonRequired: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",
   oldSolaSalesMode: "list",
