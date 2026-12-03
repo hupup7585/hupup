@@ -10,6 +10,8 @@ import type { OrderStatus } from "@/lib/db/schema";
 import { clickToCallOn, mayClickToCall } from "@/lib/click-to-call";
 import ClickToCallForm from "./ClickToCallForm";
 import { softphoneEnvReady, softphoneOn } from "@/lib/softphone";
+import { adminTransferOn, transferLines } from "@/lib/call-transfer";
+import TransferCallForm from "./TransferCallForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Calls on the Line · Hup Up Attractions", robots: { index: false } };
@@ -43,6 +45,8 @@ export default async function LiveCallsPage() {
     );
   }
   const calls = await liveCallers();
+  // A12: move a live call to another line (Settings "Move a Call to Another Line", Off)
+  const moveLines = mayClickToCall(st, me.role) && adminTransferOn(st) ? transferLines(st) : null;
   const time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
   return (
     <div className="w-full max-w-3xl">
@@ -80,6 +84,7 @@ export default async function LiveCallsPage() {
               ) : (
                 <p className="mt-1 text-sm text-muted">No saved customer with this number.</p>
               )}
+              {moveLines ? <TransferCallForm callSid={c.callSid} lines={moveLines} /> : null}
             </li>
           ))}
         </ul>

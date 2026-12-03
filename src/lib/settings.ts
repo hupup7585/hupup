@@ -1553,6 +1553,7 @@ export const SETTING_DEFAULTS = {
   phoneCouponOn: false, // A175 (RS A-checklist p.29): a coupon code typed on the phone keypad in the cart; Off; also needs couponsOn and the approved lines
   phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callTranscriptionOn: false, // A24 (RS A-checklist p.23): type up call recordings with speech-to-text (needs call recording on); costs money per minute, Off
+  adminCallTransferOn: false, // A12 (RS A-checklist p.23): move a live call to another ring line from Calls on the Line; Off (today: the keypad only)
   softphoneOn: false, // A30 (RS A-checklist p.24): the in-Admin phone bar (browser calls showing the business number); costs money per minute, Off
   callRecordingKeepDays: "0", // New plan C3 (RS 10.2): days call recordings are kept; 0 = kept (today; recording itself is off)
   phoneCartLeftTemplate: "", // New plan F7 (RS #49): the Owner's own approved template texted once after a hang-up with items in the cart (order-text consent only); empty = no text (today)

@@ -4364,36 +4364,42 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringOn0": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn2": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn4": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn5": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn6": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn8": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
@@ -5317,6 +5323,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/call-recording.ts",
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
+ ],
+ "adminCallTransferOn": [
+  "lib/call-transfer.ts"
  ],
  "softphoneOn": [
   "app/admin/(app)/phone/live/page.tsx",
