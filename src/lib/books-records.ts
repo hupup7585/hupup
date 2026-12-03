@@ -16,6 +16,8 @@ import { BooksError, bookAudit } from "@/lib/books";
  *    the accountant: tax IDs are not stored here, question Q13), and whether the vendor gets a 1099.
  *  - P2-43 purchase orders: vendor, items, number, amount; open until received; the bill is entered in Bills by a
  *    person after checking what came (nothing becomes a bill by itself).
+ *  - P2-53 1099 filings: tax year, who filed (the accountant files; nothing is filed from here), confirmation number,
+ *    accepted date, corrections, and the day the copies went to the people paid.
  *  - P2-23 disputed charges (a customer disputes a charge with us, not with the card company): the booking, items,
  *    the customer's reason, the proof we have, where the agreement, delivery record and photos are, and the decision.
  *    Closing it records the decision only: no refund, credit, settlement or write-off is made by it (those go through
@@ -27,8 +29,9 @@ export const RECORD_KINDS = {
   insurance: { label: "Insurance Policy", fields: ["company", "agent", "number", "coverage", "limits", "deductible", "premium"] },
   claim: { label: "Insurance Claim", fields: ["incident", "number", "policy"] },
   permit: { label: "Permit, Inspection, Certificate or Registration", fields: ["type", "number", "issuer"] },
-  vendor: { label: "Vendor", fields: ["terms", "account", "w9", "is1099"] },
+  vendor: { label: "Vendor", fields: ["terms", "account", "w9", "is1099", "classification"] },
   purchase_order: { label: "Purchase Order", fields: ["vendorName", "items", "number"] },
+  filing1099: { label: "1099 Filing", fields: ["taxYear", "filedBy", "confirmation", "accepted", "corrected", "copiesSent"] },
   dispute: { label: "Disputed Charge", fields: ["disputedItems", "reason", "proof", "agreement", "deliveryRecord", "photos", "decision"] },
 } as const;
 export type RecordKind = keyof typeof RECORD_KINDS;
@@ -53,6 +56,7 @@ export const FIELD_LABEL: Record<string, string> = {
   account: "Default Expense Category",
   w9: "W-9 on File (Date)",
   is1099: "Gets a 1099 (Yes or No)",
+  classification: "Business Type (Person, LLC, Partnership, Corporation)",
   vendorName: "Vendor",
   items: "Items Ordered",
   disputedItems: "Items Disputed",
@@ -62,6 +66,12 @@ export const FIELD_LABEL: Record<string, string> = {
   deliveryRecord: "Delivery Record (Where Kept)",
   photos: "Photos (Where Kept)",
   decision: "Decision",
+  taxYear: "Tax Year",
+  filedBy: "Filed By (the Accountant or the Owner)",
+  confirmation: "Confirmation Number",
+  accepted: "Accepted On",
+  corrected: "Corrected (What and When)",
+  copiesSent: "Copies Sent to the People On",
 };
 
 export async function recordsOn(): Promise<boolean> {
@@ -82,6 +92,7 @@ export async function addRecord(input: { kind: string; title: string; details: R
   if (input.kind === "reimbursement" && !(input.amountCents && input.amountCents > 0)) throw new BooksError("Enter the amount to pay back.");
   if (details.is1099 && !/^(yes|no)$/i.test(details.is1099)) throw new BooksError("Gets a 1099: write Yes or No.");
   if (details.w9 && !/^\d{4}-\d{2}-\d{2}$/.test(details.w9)) throw new BooksError("W-9 on file: write the date like 2026-12-03.");
+  if (details.taxYear && !/^20\d{2}$/.test(details.taxYear)) throw new BooksError("Tax year: write the year like 2026.");
   if (/\b\d{2}-\d{7}\b|\b\d{3}-\d{2}-\d{4}\b/.test(Object.values(details).join(" ") + " " + title)) throw new BooksError("Tax ID numbers are not stored here. Keep them with the accountant.");
   const s = iso(input.startsOn), e = iso(input.endsOn);
   if (s && e && e < s) throw new BooksError("The end date can't be before the start date.");

@@ -1078,6 +1078,12 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; lines already saved are kept when it is turned off.",
     askAccountant: true,
   },
+  booksReview1099: {
+    what: "Empty (today): the yearly totals per person only. On: payments by way of paying, card payments apart, the reportable part and the year-end checks.",
+    where: "Bookkeeping, People. Set in Bookkeeping, Settings, Books Options, with the accountant's tick.",
+    ifChanged: "Takes effect at once; it is a view and changes nothing in the books.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
