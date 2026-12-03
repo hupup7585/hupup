@@ -18,8 +18,18 @@ import { db, schema } from "@/lib/db";
 const SHIFT = "time_shift";
 const ACTIVE = ["CONFIRMED", "DELIVERED", "PICKED_UP"] as const; // as the business reports (books-business-reports LIVE)
 
-const opt = async (k: "booksTimeClock" | "booksStaffItemCost" | "booksCommissions" | "booksContractorSplit") => (await import("@/lib/books-options")).booksOptionNow(k);
+const opt = async (k: "booksTimeClock" | "booksStaffItemCost" | "booksCommissions" | "booksContractorSplit" | "booksTimeClockSelf") => (await import("@/lib/books-options")).booksOptionNow(k);
 export const timeClockOn = async () => (await opt("booksTimeClock")) === "on";
+/** Every staff member clocks themselves (only themselves) on My Time Clock, while the time clock is on. Off: Books staff only. */
+export const selfClockOn = async () => (await timeClockOn()) && (await opt("booksTimeClockSelf")) === "on";
+
+/** A staff member's own shift today (open or the last one), for My Time Clock. */
+export async function myShiftNow(staffId: number, now = new Date()) {
+  const mine = (await shifts(nyDate(now), nyDate(now), now)).filter((x) => x.staffId === staffId);
+  const open = mine.find((x) => x.open) ?? null;
+  const onBreak = !!open && open.breaks.length > 0 && open.breaks[open.breaks.length - 1].to === null;
+  return { open, onBreak, today: mine };
+}
 
 type Break = { from: string; to: string | null };
 type ShiftDetails = { staffId: string; clockIn: string; clockOut?: string; breaks?: string };

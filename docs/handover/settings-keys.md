@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1453 keys.
+1454 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -204,6 +204,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksTaxPeriodEdit | Bookkeeping: sales tax filing period can be changed | Bookkeeping | its own page |
 | booksTelecomTwilio | Bookkeeping: phone and text costs from Twilio | Bookkeeping | its own page |
 | booksTimeClock | Bookkeeping: time clock | Bookkeeping | its own page |
+| booksTimeClockSelf | Bookkeeping: staff clock themselves | Bookkeeping | its own page |
 | booksTipSplit | Bookkeeping: tip split | Bookkeeping | its own page |
 | booksTrackDeposits | Bookkeeping: track cash and checks until deposited | Bookkeeping | its own page |
 | booksUnitValues | Bookkeeping: equipment value and repairs report | Bookkeeping | its own page |

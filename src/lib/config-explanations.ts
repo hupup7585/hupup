@@ -1686,6 +1686,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The cost packets show the new counts at once; nothing is bought.",
   },
+  booksTimeClockSelf: {
+    what: "Books staff only (today). Every staff member: drivers, helpers and the office clock only themselves in and out on the My Time Clock page. Never payroll by itself.",
+    where: "Staff: the My Time Clock page. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The page opens to every staff member at once; turning it off keeps the hours already kept.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

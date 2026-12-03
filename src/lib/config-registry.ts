@@ -782,6 +782,7 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksTimeClockSelf: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: staff clock themselves" }),
   booksContractRemindDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days before a vendor contract ends to show it" }),
   booksCostScenarios: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: cost packet order counts" }),
   booksOrderListDue: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: amount due on the order list" }),
