@@ -125,6 +125,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
       {tab === "reports" && <MissingOrders sp={sp as Record<string, string | undefined>} />}
       {tab === "reports" && <DepositsHeld from={from} to={to} />}
+      {tab === "reports" && <Planning today={today} month={/^\d{4}-\d{2}$/.test((sp as Record<string, string | undefined>).budgetMonth ?? "") ? (sp as Record<string, string>).budgetMonth : today.slice(0, 7)} />}
       {tab === "reports" && <UnitValues />}
       {tab === "reports" && <BusinessReports from={from} to={to} />}
       {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
@@ -843,6 +844,42 @@ async function TaxExemptList({ year }: { year: number }) {
         <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/api/admin/books/export?report=tax-exempt&from=${from}&to=${to}&format=xlsx`}>Excel</a>
       </div>
     </Card>
+  );
+}
+
+/** Books Spec P5-6, P5-7, P5-9: budget, 90-day cash forecast and free to spend (only with the option on). */
+async function Planning({ today, month }: { today: string; month: string }) {
+  const P = await import("@/lib/books-planning");
+  if (!(await P.planningOn())) return null;
+  const [b, f, fr] = await Promise.all([P.budgetVsActual(month), P.cashForecast(today), P.freeToSpend(today)]);
+  return (
+    <>
+      <Card title="Free to Spend (Estimate)" note={fr.warning}>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" data-free-to-spend>
+          <Stat label="Cash in the Books" value={money(fr.cashCents)} />
+          <Stat label="Bills Due in 30 Days" value={money(fr.billsCents)} />
+          <Stat label="Sales Tax Not Paid" value={money(fr.taxCents)} />
+          <Stat label="Deposits Held" value={money(fr.heldCents)} />
+          <Stat label="Cushion" value={money(fr.cushionCents)} />
+          <Stat label="Free to Spend" value={money(fr.freeCents)} />
+        </div>
+      </Card>
+      <Card title="Cash Forecast, 90 Days" note={`Lowest point: ${money(f.lowCents)}. ${f.assumptions.join(" ")}`}>
+        <div data-cash-forecast>
+          <Table head={["Week", "Money In", "Money Out", "Cash at Week End"]} empty="" minWidth={520} rows={f.weeks.map((w) => [`${w.from} to ${w.to}`, money(w.inCents), money(w.outCents), <b key="e" className={w.endCents < 0 ? "text-[#C83A2F]" : ""}>{money(w.endCents)}</b>])} />
+        </div>
+      </Card>
+      <Card title={`Budget, ${month}`} note="Each category's budget for the month (Books Options, Monthly Budget) against what the books show was spent.">
+        <form method="get" className="mb-3 flex items-end gap-2">
+          <input type="hidden" name="tab" value="reports" />
+          <Field label="Month"><input type="month" name="budgetMonth" defaultValue={month} className="input" /></Field>
+          <button className="btn-dark">Show</button>
+        </form>
+        <div data-budget>
+          <Table head={["Category", "Budget", "Spent", "Left"]} empty="No budget lines yet (Books Options, Monthly Budget)." minWidth={480} rows={[...b.rows.map((r) => [r.category, money(r.budgetCents), money(r.actualCents), <span key="l" className={r.leftCents < 0 ? "font-bold text-[#C83A2F]" : ""}>{money(r.leftCents)}</span>]), ...(b.rows.length ? [[<b key="t">Total</b>, money(b.budgetCents), money(b.actualCents), money(b.budgetCents - b.actualCents)]] : [])]} />
+        </div>
+      </Card>
+    </>
   );
 }
 

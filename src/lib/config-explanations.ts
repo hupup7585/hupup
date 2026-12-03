@@ -974,6 +974,21 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "At once; nothing is filed or paid.",
     askAccountant: true,
   },
+  booksPlanning: {
+    what: "Empty (today): not shown. On: Reports shows budget against actual, a 90-day cash forecast by week and a free-to-spend estimate, with assumptions. Read only; never the bank balance.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing is paid or booked.",
+  },
+  booksBudget: {
+    what: "Empty (today): no budget. Lines of Category = amount: the month's budget per expense category, compared with actual spending on Reports.",
+    where: "Bookkeeping, Reports, Budget. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once.",
+  },
+  booksCashCushion: {
+    what: "Empty (today): none. An amount: kept aside and taken off the free-to-spend estimate.",
+    where: "Bookkeeping, Reports, Free to Spend. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
