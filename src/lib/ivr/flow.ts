@@ -136,18 +136,22 @@ export type Ctx = {
 /* ------------------------------------------------------------------ helpers */
 
 
-/** 9C item 30: the hotline voice the Owner chose on Phone settings for this request (blank: IVR_VOICE, today Puck). One
- *  value for every call (a setting), so two calls at once always agree. */
-let VOICE_NOW: string | null = null;
-/** 9C item 30: the speaking speed for lines with no recording (Phone settings; 1 = normal, today). */
-let RATE_NOW = 1;
+/**
+ * 9C item 30: the hotline voice the Owner chose on Phone settings (blank: IVR_VOICE, today Puck) and the speaking speed
+ * for lines with no recording (1 = normal). Deep check Dec 2 item 7: kept per reply (keyed by its TwiML response), not
+ * in one shared variable, so two calls answered at the same moment never take each other's voice or speed.
+ */
+const VOICE_OF = new WeakMap<object, { voice: string | null; rate: number }>();
+function voiceSet(target: VR | Gather): { voice: string | null; rate: number } {
+  return VOICE_OF.get(target) ?? VOICE_OF.get(GATHER_OF.get(target) ?? {}) ?? { voice: null, rate: 1 };
+}
 /** 0.75 to 1.5 in steps of 0.05; anything else is normal speed (1). */
 export function voiceRate(v: unknown): number {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0.75 && n <= 1.5 ? Math.round(n * 20) / 20 : 1;
 }
-function voice() {
-  return { voice: (VOICE_NOW ?? config.voice()) as never, language: "en-US" as never };
+function voice(target: VR | Gather) {
+  return { voice: (voiceSet(target).voice ?? config.voice()) as never, language: "en-US" as never };
 }
 
 export function url(action: string, params: Record<string, string | number | undefined> = {}) {
@@ -163,8 +167,9 @@ export const spokenSpelling = (text: string) => text.replace(/Chanukah/g, "Hanuk
 function say(target: VR | Gather, text: string) {
   const t = text.replace(/[ \t]{2,}/g, " ").trim(); // an empty part (box 155 with no description, an add-on with no count) leaves no gap
   if (!t) return;
-  if (RATE_NOW === 1) target.say(voice(), spokenSpelling(t));
-  else target.say(voice(), "").prosody({ rate: `${Math.round(RATE_NOW * 100)}%` }, spokenSpelling(t));
+  const rate = voiceSet(target).rate;
+  if (rate === 1) target.say(voice(target), spokenSpelling(t));
+  else target.say(voice(target), "").prosody({ rate: `${Math.round(rate * 100)}%` }, spokenSpelling(t));
 }
 
 /**
@@ -183,7 +188,7 @@ async function sayName(target: VR | Gather, text: string) {
     const { nameVoiceReady } = await import("@/lib/name-voice");
     if (await nameVoiceReady(t, rate)) return void target.play(nameVoiceLink(t, rate));
   }
-  target.say(voice(), "").prosody({ rate: `${Math.round(rate * 100)}%` }, spokenSpelling(t));
+  target.say(voice(target), "").prosody({ rate: `${Math.round(rate * 100)}%` }, spokenSpelling(t));
 }
 
 /** Speak a catalog prompt: uploaded recording if there is one, otherwise the (editable) text. */
@@ -8340,7 +8345,9 @@ function waitOutLines(settings: Record<string, unknown>): string[] {
  * failure in the same call (the database still down) always hangs up and never loops.
  */
 async function errorEnding(err: VR, ctx: Omit<Ctx, "session">) {
-  const e = errorSteps((await getSettings().catch(() => ({}))) as Record<string, unknown>);
+  const st = (await getSettings().catch(() => ({}))) as Record<string, unknown>;
+  if (!VOICE_OF.has(err)) VOICE_OF.set(err, { voice: typeof st.hotlineVoice === "string" && st.hotlineVoice.trim() ? safeVoice(st.hotlineVoice) : null, rate: voiceRate(st.hotlineVoiceRate) });
+  const e = errorSteps(st);
   const line = e.line in PROMPTS ? e.line : "tech_error";
   const again = !!ctx.query?.get("er");
   if (e.action === "hangup" || again) {
@@ -8480,8 +8487,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
   setPhoneMonthsAhead(timing.timerPhoneMonthsAhead); // long list C: how far ahead the phone books (3 to start)
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
-  VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
-  RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
+  VOICE_OF.set(vr, { voice: typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null, rate: voiceRate(allSettings.hotlineVoiceRate) });
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
@@ -8597,6 +8603,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
           await updateSession(ctx.callSid, { data: { wrongKeys: 0 } }).catch(() => undefined);
           const out = new twilio.twiml.VoiceResponse();
           TIMING.set(out, timing);
+          VOICE_OF.set(out, VOICE_OF.get(vr) ?? { voice: null, rate: 1 }); // the same voice as the step
           if (noKey.wrongLine) sp(out, ctx, noKey.wrongLine as PromptKey);
           await endingAfter(out, full, noKey.wrongEnding, noKey.wrongEndLine, `${was + 1} wrong keys in a row`);
           return out.toString();
