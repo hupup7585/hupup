@@ -16,11 +16,13 @@ const LINK_MAX = 100 * 1024 * 1024; // a single file over 18 MB, up to 100 MB, g
  * Reply from Hup Up Attractions <info@hupupattractions.com>, signed "Hup Up Attractions". Attachments up to 18 MB in all.
  * Without an emailId it is a new email (Abraham, Nov 13, 2026): To and Subject are typed in.
  */
-export default function ReplyForm(props: { emailId?: number; to?: string; active: boolean; draftId?: number; initialTo?: string; initialSubject?: string; initialBody?: string; forwardOf?: number; forwardFiles?: string[]; catalog?: { fileName: string; subject: string; body: string } | null }) {
+export default function ReplyForm(props: { emailId?: number; to?: string; active: boolean; draftId?: number; initialTo?: string; initialSubject?: string; initialBody?: string; forwardOf?: number; forwardFiles?: string[]; catalog?: { fileName: string; subject: string; body: string } | null; ccOn?: boolean }) {
   const isNew = props.emailId === undefined;
   const router = useRouter();
   const [to, setTo] = useState(props.initialTo ?? "");
   const [subject, setSubject] = useState(props.initialSubject ?? "");
+  const [cc, setCc] = useState("");
+  const [bcc, setBcc] = useState("");
   const [body, setBody] = useState(props.initialBody ?? "");
   // Formatting (Gmail-style bar, Nov 19, 2026): the formatted version; `seed` refills the box when text is set from outside
   const [html, setHtml] = useState(textToHtml(props.initialBody ?? ""));
@@ -124,7 +126,7 @@ export default function ReplyForm(props: { emailId?: number; to?: string; active
     const ids = await uploadAll();
     if (!ids) return;
     setProgress("Sending");
-    const r = isNew ? await sendNewEmailAction(to, subject, body, ids, draftId ?? null, props.forwardOf ?? null, withCatalog, html) : await sendReplyAction(props.emailId!, body, ids, draftId ?? null, html);
+    const r = isNew ? await sendNewEmailAction(to, subject, body, ids, draftId ?? null, props.forwardOf ?? null, withCatalog, html, props.ccOn ? { cc, bcc } : undefined) : await sendReplyAction(props.emailId!, body, ids, draftId ?? null, html);
     setProgress(null);
     setMsg(r);
     if (r.ok) reset();
@@ -138,6 +140,12 @@ export default function ReplyForm(props: { emailId?: number; to?: string; active
       {isNew && (
         <>
           <label className="mt-3 block"><span className="label">To</span><input className="input" type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="customer@example.com" disabled={!props.active} data-new-to /></label>
+          {props.ccOn && (
+            <>
+              <label className="mt-2 block"><span className="label">CC</span><input className="input" value={cc} onChange={(e) => setCc(e.target.value)} placeholder="Optional, separate with commas" disabled={!props.active} data-new-cc /></label>
+              <label className="mt-2 block"><span className="label">BCC</span><input className="input" value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="Optional, separate with commas" disabled={!props.active} data-new-bcc /></label>
+            </>
+          )}
           <label className="mt-2 block"><span className="label">Subject</span><input className="input" value={subject} onChange={(e) => setSubject(e.target.value)} disabled={!props.active} data-new-subject /></label>
         </>
       )}

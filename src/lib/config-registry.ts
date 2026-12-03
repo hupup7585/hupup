@@ -327,6 +327,7 @@ const EXACT: Record<string, Spec> = {
   slowQueryWatchOn: { mode: "edit", label: "System Status: slow database queries", group: "System", type: "bool" }, // CR-B144
   slowQueryMs: { mode: "edit", label: "Slow database queries: from how many milliseconds on average", group: "System", type: "text", rule: rules.wholeBetween(10, 60000, "a number of milliseconds") }, // CR-B144
   bulkOrderTextsOn: { mode: "edit", label: "Messages: one text to a group of orders (for example all weekend events; costs texts)", group: "Texts and emails", type: "bool" }, // A38 / CR-B90
+  emailCcOn: { mode: "edit", label: "Inbox: CC and BCC on a new email", group: "Texts and emails", type: "bool" }, // A508 / CR-B95
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },

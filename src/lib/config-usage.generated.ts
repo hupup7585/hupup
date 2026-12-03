@@ -2896,6 +2896,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/messages/page.tsx",
   "lib/bulk-order-texts.ts"
  ],
+ "emailCcOn": [
+  "app/admin/(app)/inbox/actions.ts",
+  "app/admin/(app)/inbox/new/page.tsx",
+  "lib/notify.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

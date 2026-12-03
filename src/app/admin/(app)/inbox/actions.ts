@@ -88,15 +88,27 @@ async function holdForPause(x: { draftId: number | null; replyToEmailId: number 
 }
 
 /** Owner: a new email from info@ (not a reply), with attachments. */
-export async function sendNewEmailAction(to: string, subject: string, body: string, fileIds: number[], draftId?: number | null, forwardOf?: number | null, attachCatalog?: boolean, bodyHtml?: string | null): Promise<R> {
+export async function sendNewEmailAction(to: string, subject: string, body: string, fileIds: number[], draftId?: number | null, forwardOf?: number | null, attachCatalog?: boolean, bodyHtml?: string | null, copies?: { cc?: string; bcc?: string }): Promise<R> {
   const s = await requireOwner("/admin/inbox");
+  // A508 / CR-B95: CC and BCC only while emailCcOn is on; a bad address stops the send
+  let cc: string[] = [];
+  let bcc: string[] = [];
+  if (copies && (copies.cc?.trim() || copies.bcc?.trim())) {
+    const { getSettings } = await import("@/lib/settings");
+    if (((await getSettings()) as unknown as Record<string, unknown>).emailCcOn !== true) return { ok: false, message: "CC and BCC are Off (Settings)." };
+    const { copyList } = await import("@/lib/inbox");
+    const a = copyList(copies.cc);
+    const b = copyList(copies.bcc);
+    if (!a || !b) return { ok: false, message: "Check the CC and BCC addresses (up to 10 each)." };
+    [cc, bcc] = [a, b];
+  }
   if (!repliesActive()) return { ok: false, message: "Not active yet: email goes out from info@ once the sender is set up." };
   try {
     const held = await holdForPause({ draftId: draftId ?? null, replyToEmailId: null, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), to, subject, body, fileIds, bodyHtml: bodyHtml ?? null, userId: s.userId });
     if (held) return held;
-    const r = await sendNewEmail({ to, subject, body, fileIds, userId: s.userId, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), bodyHtml: bodyHtml ?? null });
+    const r = await sendNewEmail({ to, subject, body, fileIds, userId: s.userId, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), bodyHtml: bodyHtml ?? null, cc, bcc });
     if (draftId && r.sent) await draftSent(draftId, r.id);
-    await db.insert(schema.auditLog).values({ userId: s.userId, action: r.sent ? "inbox.new_email_sent" : "inbox.new_email_failed", entityType: "inbox_reply", entityId: String(r.id), after: { to: r.toAddress, subject: r.subject, files: fileIds.length, catalog: Boolean(attachCatalog) } });
+    await db.insert(schema.auditLog).values({ userId: s.userId, action: r.sent ? "inbox.new_email_sent" : "inbox.new_email_failed", entityType: "inbox_reply", entityId: String(r.id), after: { to: r.toAddress, subject: r.subject, files: fileIds.length, catalog: Boolean(attachCatalog), ...(cc.length ? { cc } : {}), ...(bcc.length ? { bcc } : {}) } });
     revalidatePath("/admin/inbox");
     return r.sent ? { ok: true, message: `Sent to ${r.toAddress} from info@hupupattractions.com.` } : { ok: false, message: `Not sent: ${r.error}. It's saved under Sent emails.` };
   } catch (e) {

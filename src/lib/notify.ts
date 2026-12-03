@@ -42,7 +42,7 @@ export type EmailAttachment = { filename: string; content: string /* base64 */ }
 /** Where a sent email is kept in the Admin inbox (Abraham, Nov 20, 2026): code, catalog, or auto (the default). */
 export type SentKind = "code" | "catalog" | "auto" | "backup";
 
-export async function sendEmail(to: string, subject: string, text: string, attachments: EmailAttachment[] = [], opts: { headers?: Record<string, string>; record?: boolean; promo?: boolean; noThanks?: boolean; bodyHtml?: string | null; kind?: SentKind; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null; hold?: import("@/lib/held-emails").HoldKind } = {}): Promise<SendResult> {
+export async function sendEmail(to: string, subject: string, text: string, attachments: EmailAttachment[] = [], opts: { headers?: Record<string, string>; record?: boolean; promo?: boolean; noThanks?: boolean; bodyHtml?: string | null; kind?: SentKind; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null; hold?: import("@/lib/held-emails").HoldKind; cc?: string[]; bcc?: string[] } = {}): Promise<SendResult> {
   // WF-4 (PREVIEW_WRITE_GUARD "on", off by default): the preview site sends no email and saves no copy
   {
     const g = await import("@/lib/preview-write-guard");
@@ -123,6 +123,9 @@ export async function sendEmail(to: string, subject: string, text: string, attac
         html: branded.html,
         ...(attachments.length ? { attachments } : {}),
         ...(opts.headers ? { headers: opts.headers } : {}),
+        // A508 / CR-B95: copies (only from Admin's new-email form while emailCcOn is on); never while a test address is set
+        ...(route.to === to && opts.cc?.length ? { cc: opts.cc } : {}),
+        ...(route.to === to && opts.bcc?.length ? { bcc: opts.bcc } : {}),
       }),
     });
     const result: SendResult = res.ok ? { sent: true } : { sent: false, error: `Resend ${res.status}: ${await res.text()}` };
