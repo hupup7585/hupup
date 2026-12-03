@@ -653,6 +653,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Reports, the balance sheet. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The comparison shows at once; nothing in the books changes.",
   },
+  booksOverpaidExtra: {
+    what: "A tip (today), or owed back to the customer: the extra is its own Overpayment (refund due) entry, not a sale.",
+    where: "Staff only: the books and the sales tax report. Set in Bookkeeping, Settings, Books Options (accountant tick).",
+    ifChanged: "Payments booked after the change; earlier entries stay.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

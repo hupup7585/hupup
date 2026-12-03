@@ -290,6 +290,9 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     // Books audit Dec 2, 2026: the Owner's added towns are read before the transaction (a read outside it, while it holds
     // the connection, would wait for it)
     const extraTowns = await ownerCountyTowns();
+    // Books deep check B-29 (Dec 3, 2026): money paid above what is left on the order is a tip (today) or, with
+    // "Money Paid Above the Total" set to refund due, its own "Overpayment (refund due)" entry (never a sale)
+    const extraIsRefund = (await (await import("@/lib/books-options")).booksOptionNow("booksOverpaidExtra")) === "refund";
     // Deep check 06:00 (Nov 27): two notices for the same payment at the same moment both passed the "already booked"
     // check (read, then insert) and booked the income twice. The check and the insert now run as one step per order.
     await db.transaction(async (db) => {
@@ -343,14 +346,16 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     // Custom-amount services (Nov 26, 2026): their own part of the payment, never counted as rental income
     const servicesCents = part(o.servicesCents, booked?.services ?? 0);
     const rentalCents = toTotal - deliveryCents - taxCents - servicesCents;
-    const tipCents = overpayment ? 0 : cents - toTotal;
+    const above = overpayment ? 0 : cents - toTotal;
+    const splitExtra = extraIsRefund && above > 0;
+    const tipCents = splitExtra ? 0 : above;
     await addEntry(
       {
         entryDate: await firstOpenDate(date, db),
         kind: "income",
         category: overpayment ? "Overpayment (refund due)" : "Bookings",
         ...(overpayment ? { notes: total > 0 ? "Second payment on an order already paid in full: refund due." : "Payment on an order with nothing left to pay for: refund due." } : {}),
-        amountCents: cents,
+        amountCents: splitExtra ? toTotal : cents,
         rentalCents,
         deliveryCents,
         taxCents,
@@ -373,6 +378,28 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
       null,
       db,
     );
+    // B-29: the part above the total, owed back to the customer (refund due), as its own entry of the same payment
+    if (splitExtra)
+      await addEntry(
+        {
+          entryDate: await firstOpenDate(date, db),
+          kind: "income",
+          category: "Overpayment (refund due)",
+          notes: "Paid above the order total: refund due.",
+          amountCents: above,
+          method: (METHODS as readonly string[]).includes(method) ? method : (AUTO_METHODS[method] ?? "other"),
+          orderId,
+          ref: ref ? `${ref}:extra` : null,
+          county: countyFor(o.deliveryAddress, extraTowns),
+          taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt),
+          source: "auto",
+          ...(extra.invoiceId ? { invoiceId: extra.invoiceId } : {}),
+          ...(extra.checkNo ? { checkNo: extra.checkNo } : {}),
+          ...(extra.party ? { party: extra.party } : {}),
+        },
+        null,
+        db,
+      );
     });
   } catch (e) {
     console.error("books: could not record booking payment", orderId, e);

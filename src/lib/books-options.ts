@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -208,6 +208,16 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     label: "Bank Balance From Your Statement",
     help: "The balance on your latest bank statement and its date, like 12,345.67 on 2027-03-31. The balance sheet then shows the books' cash on that day next to it, and the difference. Empty: not shown (today).",
     text: { rows: 1, placeholder: "12,345.67 on 2027-03-31", check: (v) => (!v.trim() || /^\s*-?\$?[\d,]{1,12}(?:\.\d{1,2})?\s+on\s+\d{4}-\d{2}-\d{2}\s*$/i.test(v) ? null : "Write it like 12,345.67 on 2027-03-31.") },
+  },
+  {
+    key: "booksOverpaidExtra",
+    label: "Money Paid Above the Total Is",
+    help: "When a customer pays more than is left on the booking. A tip (today): the extra is booked as a tip. Owed back to the customer: the extra is its own Overpayment (refund due) entry, not a sale, for you to give back.",
+    accountant: true,
+    choices: [
+      { value: "", label: "A tip (today)" },
+      { value: "refund", label: "Owed back to the customer (refund due)" },
+    ],
   },
 ];
 
