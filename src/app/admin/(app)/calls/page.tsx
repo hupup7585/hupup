@@ -80,6 +80,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const calls = await recentCalls(100, q);
   // New plan (Rental spec 10.2, #28): which phones rang and who answered, with Admin "callStatsMore" on (off)
   const ringLog = ((await (await import("@/lib/settings")).getSettings()) as { callStatsMore?: unknown }).callStatsMore === true;
+  const livePopup = ((await (await import("@/lib/settings")).getSettings()) as { callerPopup?: unknown }).callerPopup === true; // new plan C2 (off)
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
   const tz = BUSINESS_TZ;
@@ -91,6 +92,11 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Call Log</h1>
+      {livePopup && (
+        <p className="mb-2 text-sm" data-live-link>
+          <Link href="/admin/phone/live" className="font-semibold text-navy underline">Calls on the Line</Link>
+        </p>
+      )}
       {!journeySection.ok && <SectionNotActive title="Call Journeys" reason={journeySection.reason} />}
       <p className="mb-5 text-muted">Every call to the hotline (times are Eastern time). Callers who hung up with items in their cart are marked so you can call them back. Open &ldquo;Journey&rdquo; on a call to see every menu, key, item, date and answer, and where the caller hung up.</p>
       <details className="mb-4 text-sm" data-journey-help>

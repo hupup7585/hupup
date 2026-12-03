@@ -859,6 +859,7 @@ export const SETTING_DEFAULTS = {
   phonePromoJoinMode: "keypad", // New plan (Dec 3, 2026), WF9: "keypad" (today, Abraham Dec 1: key 1 signs up) or "yes_text" (key 1 texts the YES request; enrolled only on YES within 24 hours)
   callbackVerify: "none", // New plan (WF p.5): call-back line identity check: "none" (today), "order" (last 4 digits of the order number) or "house" (house number)
   callStatsMore: false, // New plan (RS 10.2, #26-28): dashboard Staff Calls card (answered, answer time, hung up while ringing, per staff); off
+  callerPopup: false, // New plan C2 (RS 10.2, #1): Admin > Phone > Calls on the Line, the live call with the matched customer ("identity not confirmed"); off
   staffDndPhones: "", // New plan (RS #9): Do Not Disturb, staff phones never rung (one per line); empty = today
   staffDndWho: "owner", // New plan (RS #9): who may turn Do Not Disturb on: "owner" (Owner only) or "staff" (each staff member for their own phone)
   /** Disconnect ending (Abraham, Nov 26, 2026): minutes of silence with items in the cart before the disconnect check, and seconds to wait for a key. */

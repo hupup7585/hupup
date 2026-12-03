@@ -2743,6 +2743,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/call-analytics.ts"
  ],
+ "callerPopup": [
+  "app/admin/(app)/calls/page.tsx",
+  "app/admin/(app)/phone/live/page.tsx"
+ ],
  "staffDndPhones": [
   "app/admin/(app)/phone/dnd/actions.ts",
   "lib/ivr/routing.ts"
