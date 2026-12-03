@@ -759,6 +759,7 @@ export const SETTING_DEFAULTS = {
   directoryFuzzyOn: false, // decided item A20: Off = names matched from their start (the decision)
   /** Settings plan step 4: item photos in New booking's item picker (on: as today). */
   posItemPhotosOn: true,
+  posPickerStyle: "full", // decided item A18: photo, "Category - Item", price (the decision); nameOnly / list are the alternatives
   /** Settings plan "Not editable yet" (Dec 1, 2026): the size of New booking's "N available" number (large: as today). */
   posAvailableSize: "large",
   /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */

@@ -52,6 +52,8 @@ export default function PosForm(props: {
   payChoicesOff?: string[];
   /** Item photos in the item picker (the Owner's switch posItemPhotosOn; off: no photo and no empty photo box). */
   showPhotos?: boolean;
+  /** Decided item A18: "full" (photo, Category - Item, price; the decision), "nameOnly" (the item's own name) or "list" (one short line per item, no photo). */
+  pickerStyle?: "full" | "nameOnly" | "list";
   /** The size of the "N available" number (the Owner's setting posAvailableSize; large as before). */
   availableSize?: "large" | "medium" | "small";
   today: string;
@@ -395,15 +397,15 @@ export default function PosForm(props: {
                     <Fragment key={p.id}>
                     <div className="flex items-center gap-3 border-b border-line py-2.5" data-pos-item={p.id}>
                       {/* The item's Catalog photo (Abraham, Nov 28, 2026, 8:03 PM), so staff always see what it is */}
-                      {props.showPhotos === false ? null : props.photos?.[p.id] ? (
+                      {props.showPhotos === false || props.pickerStyle === "list" ? null : props.photos?.[p.id] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={props.photos[p.id]!} alt={itemDisplayName(c.name, p.name)} loading="lazy" className="h-16 w-16 shrink-0 rounded-lg border border-line object-cover sm:h-20 sm:w-20" data-pos-photo />
                       ) : (
                         <div className="grid h-16 w-16 shrink-0 place-items-center rounded-lg border border-dashed border-line text-center text-[10px] text-muted sm:h-20 sm:w-20" data-pos-no-photo>No photo in Catalog</div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold" data-pos-name>{itemDisplayName(c.name, p.name)}</div>
-                        <div className="text-sm text-muted">{money(p.priceCents)} · {p.quantity} owned</div>
+                        <div className="font-bold" data-pos-name>{props.pickerStyle === "nameOnly" || props.pickerStyle === "list" ? p.name : itemDisplayName(c.name, p.name)}</div>
+                        {props.pickerStyle !== "list" && <div className="text-sm text-muted">{money(p.priceCents)} · {p.quantity} owned</div>}
                         {/* How many are still free for this day, in big letters, red at 0 */}
                         <div className={`${props.availableSize === "small" ? "text-sm font-bold" : props.availableSize === "medium" ? "text-base font-black sm:text-lg" : "text-xl font-black sm:text-2xl"} leading-tight ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free} data-pos-available-size={props.availableSize ?? "large"}>
                           {free ? `${free} available` : "0 available"}

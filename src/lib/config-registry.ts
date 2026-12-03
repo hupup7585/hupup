@@ -249,6 +249,7 @@ const EXACT: Record<string, Spec> = {
   autoFeesOn: { mode: "edit", label: "Automatic added fees: add Every Order and Between Two Dates fees to new bookings", group: "Payments", type: "bool" }, // deep check A-22
   customServicePricesTick: { mode: "edit", label: "Custom service amounts on an order need the Change Prices tick", group: "Bookings", type: "bool" }, // deep check A-04
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
+  posPickerStyle: { mode: "edit", label: "New Booking: Item List Style", group: "Bookings", type: "choice", choices: ["full", "nameOnly", "list"] }, // decided item A18
   posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },
   posAvailableSize: { mode: "edit", label: "New booking: size of the \"available\" number", group: "Bookings", type: "choice", choices: ["large", "medium", "small"] },
   directoryFuzzyOn: { mode: "edit", label: "New Booking: Directory Search Also Finds Names Spelled a Little Differently", group: "Bookings", type: "bool" }, // decided item A20

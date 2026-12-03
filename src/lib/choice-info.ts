@@ -180,6 +180,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     nextMorning: { label: "Next Morning", note: "Held until 9:00 AM the next morning that is not Shabbos or Yom Tov." },
     none: { label: "No Text", note: "No text; the email and the paid page only." },
   },
+  posPickerStyle: {
+    full: { label: "Full", note: "Photo, \"Category - Item\", price and how many are owned (today)." },
+    nameOnly: { label: "Name Only", note: "The item's own name without its category; photo and price stay." },
+    list: { label: "Short List", note: "One line per item: its name, how many are available and the buttons; no photo." },
+  },
   editOrderAddedCollect: {
     link: { label: "New Payment Link", note: "The customer gets a new payment link for the added amount only (today). Owner only." },
     chargeNow: { label: "Charge Card Now", note: "No link; staff press Charge Card Now and type the card on Sola's secure page." },

@@ -72,3 +72,14 @@ describe("A22: duplicate customers", () => {
     expect(readFileSync("src/app/admin/(app)/customers/duplicates/actions.ts", "utf8")).toContain("Merging is turned off (All Settings, Customers: Duplicate Customers: Suggest Only). Nothing was changed.");
   });
 });
+
+describe("A18: New Booking's item list", () => {
+  it("full by default (photo, Category - Item, price); Name Only and Short List are the alternatives", () => {
+    expect(D.posPickerStyle).toBe("full");
+    const form = readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8");
+    expect(form).toContain('props.pickerStyle === "nameOnly" || props.pickerStyle === "list" ? p.name : itemDisplayName(c.name, p.name)');
+    expect(form).toContain('props.showPhotos === false || props.pickerStyle === "list" ? null');
+    expect(form).toContain('{props.pickerStyle !== "list" && <div className="text-sm text-muted">{money(p.priceCents)} · {p.quantity} owned</div>}');
+    expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain('pickerStyle={(["full", "nameOnly", "list"] as const).find(');
+  });
+});

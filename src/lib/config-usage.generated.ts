@@ -2429,6 +2429,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/page.tsx",
   "lib/choice-notes.ts"
  ],
+ "posPickerStyle": [
+  "app/admin/(app)/pos/page.tsx",
+  "lib/choice-info.ts"
+ ],
  "posAvailableSize": [
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx",
