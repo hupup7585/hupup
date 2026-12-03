@@ -729,6 +729,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "mergeConsentRecords": [
   "lib/duplicate-customers.ts"
  ],
+ "staffPageVersion": [
+  "lib/staff-page-choice.ts"
+ ],
+ "staffPageSimpleFor": [
+  "lib/staff-page-choice.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],
