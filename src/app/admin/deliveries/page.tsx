@@ -268,6 +268,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
         {staff.role !== "delivery" && ((await getSettings()) as unknown as Record<string, unknown>).pullSheetOn === true && (
           <p className="no-print mb-3 text-sm" data-pull-sheet-link><a className="font-semibold text-navy underline" href={`/admin/pull-sheet?d=${day}`}>Open the Pull Sheet for This Day</a></p>
         )}
+        {/* New plan scanning (Dec 3, 2026): a link to Scan while scanOn is on (Off = none) */}
+        {((await getSettings()) as unknown as Record<string, unknown>).scanOn === true && <p className="no-print mb-3 text-sm" data-scan-link><a className="font-semibold text-navy underline" href="/admin/scan">Scan to Load or Return</a></p>}
         {/* New plan WF-8-4 / WF-10-1 (Website-First p.8, Dec 3, 2026): the day's packing list, while the switch is on */}
         {packingOn && packing.out.length + packing.back.length > 0 && (
           <section className="card mb-5 p-4" data-packing-list aria-label="Packing list">

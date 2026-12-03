@@ -1313,6 +1313,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/account/page.tsx",
   "app/admin/(app)/config/page.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
+  "app/admin/(app)/scan/page.tsx",
   "lib/area-line.ts",
   "lib/choice-info.ts",
   "lib/config-registry.ts",
@@ -1320,6 +1321,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/order-line-tools.ts",
   "lib/orders-list-views.ts",
   "lib/pay-breakdown.ts",
+  "lib/scan.ts",
   "lib/word-diff.ts"
  ],
  "resume_offer": [

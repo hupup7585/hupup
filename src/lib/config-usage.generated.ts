@@ -423,6 +423,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "quoteExpiryLineDraft": [
   "lib/quote-tools.ts"
  ],
+ "scanOn": [
+  "app/admin/(app)/scan/actions.ts",
+  "app/admin/(app)/scan/labels/page.tsx",
+  "app/admin/(app)/scan/page.tsx",
+  "app/admin/(app)/units/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/scan.ts"
+ ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",

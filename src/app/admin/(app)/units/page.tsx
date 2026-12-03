@@ -50,6 +50,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="w-full">
       <h1 className="text-2xl font-black sm:text-3xl">Equipment Units</h1>
+      {((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).scanOn === true && <p className="mt-1 text-sm" data-scan-labels-link><a className="text-navy underline" href="/admin/scan/labels">Labels and Barcodes</a> · <a className="text-navy underline" href="/admin/scan">Scan</a></p>}
       <p className="mb-4 mt-1 text-muted">
         Each physical unit has its own ID. An item&rsquo;s stock is the number of its Available units. A unit that is damaged, missing, under maintenance or unavailable can&rsquo;t be booked. Items with no units here keep the quantity typed in Catalog.
       </p>

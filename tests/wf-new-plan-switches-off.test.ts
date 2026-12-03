@@ -37,6 +37,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   problemTypesOn: "CR-2-9 kinds of driver problems, injury Owner only",
   payQrOn: "CR-8-2 pay link QR code on the order page",
   returnChecklistOn: "CR-12-7 pickup return checklist per unit",
+  scanOn: "A278-A289 CR-B104 ED-15 A849 scanning and labels",
   quoteToolsOn: "CR-B56 CR-B57 A302 A414 A421-A424 A428 A429 quote tools",
   deliveryReportOn: "ED-28 delivery report",
   chartShareOn: "A380 download chart numbers",

@@ -114,6 +114,7 @@ export const SETTING_DEFAULTS = {
   quoteExpiryFrom: "first", // new plan A421 count from first or latest send
   quoteReminderDays: "0", // new plan A422 days before the end to remind
   quoteExpiryLineDraft: "", // new plan A424 draft expiry line for the quote email
+  scanOn: false, // new plan A278-A289 CR-B104 ED-15 A849 scanning and labels
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer

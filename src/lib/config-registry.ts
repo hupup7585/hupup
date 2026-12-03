@@ -762,6 +762,7 @@ const EXACT: Record<string, Spec> = {
   quoteExpiryFrom: { mode: "edit", label: "Quote Tools: Count the Days From", group: "Bookings", type: "choice", choices: ["first", "latest"] }, // new plan A421
   quoteReminderDays: { mode: "edit", label: "Quote Tools: Remind Days Before the End", group: "Bookings", type: "int", min: 0, max: 1000, }, // new plan A422
   quoteExpiryLineDraft: { mode: "edit", label: "Quote Tools: End Date Line (Draft)", group: "Bookings", type: "text", }, // new plan A424
+  scanOn: { mode: "edit", label: "Scanning and Labels", group: "Deliveries", type: "bool", }, // new plan A278-A289
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318
