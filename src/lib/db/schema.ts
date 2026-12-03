@@ -353,6 +353,9 @@ export type CallData = {
   recordingUrl?: string | null;
   /** New plan C3: when the call recording was removed under the Owner's keep-days setting */
   recordingRemovedAt?: string;
+  /** A24: the call recording typed up by speech-to-text (Admin callTranscriptionOn, Off); removed with the recording */
+  recordingText?: string | null;
+  recordingTextStatus?: "pending" | "completed" | "failed";
   /** New plan F9/F10: the phone that rings first for this caller (assigned staff or event-day driver); "" = none found */
   ringFirst?: string;
   ringFirstKey?: string;

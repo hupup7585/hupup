@@ -4071,6 +4071,12 @@ const handlers: Record<string, Handler> = {
   async "call-recording"(ctx, vr) {
     if (ctx.body.RecordingStatus === "completed" && ctx.body.RecordingSid) {
       await updateSession(ctx.callSid, { data: { recordingSid: ctx.body.RecordingSid, recordingUrl: ctx.body.RecordingUrl ?? null } }, ctx.session);
+      // A24: typed up afterwards when Admin "callTranscriptionOn" is on (Off; costs money per minute)
+      const { callTranscriptionOn, transcribeCallRecording } = await import("@/lib/call-recording");
+      if (callTranscriptionOn((await getSettings()) as Record<string, unknown>)) {
+        const { runLater } = await import("@/lib/speech-to-text");
+        runLater(() => transcribeCallRecording(ctx.callSid));
+      }
     }
     return vr;
   },

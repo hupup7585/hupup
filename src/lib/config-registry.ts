@@ -615,6 +615,7 @@ const EXACT: Record<string, Spec> = {
   clickToCallWho: { mode: "edit", label: "Click-to-Call: Who May Call", group: "Phone: call log", type: "choice", choices: ["owner", "owner_secretary"] }, // A32
   phoneCouponOn: { mode: "edit", label: "Coupon by Phone Keypad", group: "Phone: booking", type: "bool" }, // A175
   phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
+  callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
   callRecordingKeepDays: { mode: "edit", label: "Call Recordings: Days Kept (0 = Keep)", group: "Phone: call log", type: "int", min: 0, max: 3650 }, // new plan C3
   phoneCartLeftTemplate: { mode: "edit", label: "Text After a Hang-Up with Items in the Cart: Template", group: "Phone: checkout", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // new plan F7
   assignedStaffRoute: { mode: "edit", label: "Known Caller: Their Own Staff Member Rings First", group: "Phone: ringing", type: "choice", choices: ["off", "last_staff", "by_hand"] }, // new plan F9

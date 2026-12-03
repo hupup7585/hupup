@@ -4999,6 +4999,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",
   "app/admin/(app)/settings/recording-actions.ts",
+  "lib/call-recording.ts",
   "lib/feature-approvals.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
@@ -5308,6 +5309,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneCouponKey": [
   "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "callTranscriptionOn": [
+  "lib/call-recording.ts",
+  "lib/db/schema.ts",
   "lib/ivr/flow.ts"
  ],
  "callRecordingKeepDays": [

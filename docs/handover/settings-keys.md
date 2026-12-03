@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1409 keys.
+1410 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -195,6 +195,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | callRecording | Call recording | Phone: ringing | not changeable |
 | callRecordingKeepDays | Call Recordings: Days Kept (0 = Keep) | Phone: call log | All Settings |
 | callStatsMore | Dashboard: Staff Calls Card | Phone: call log | All Settings |
+| callTranscriptionOn | Call Transcription (Costs Money per Minute) | Phone: call log | All Settings |
 | candleLightingMinutes | Candle Lighting Minutes | Hours and calendar | its own page |
 | cardApprovedCountsPaid | Card Approved Counts as Paid in the Balance (Owner's Screens) | Payments | All Settings |
 | cardApprovedKeepMinutes | Card Approved: minutes the items stay held while Sola's records are checked | Payments | All Settings |

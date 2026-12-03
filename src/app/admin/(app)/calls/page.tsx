@@ -166,6 +166,11 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
                         <b>Answered:</b> {c.answered_by ? `${c.rang.find((r) => r.phone === c.answered_by)?.label || formatPhone(c.answered_by)}${c.answered_at && c.first_ring_at ? `, after ${Math.max(0, Math.round((Number(c.answered_at) - Number(c.first_ring_at)) / 1000))} sec` : ""}` : "no one"}
                       </p>
                     )}
+                    {c.recording_text && (
+                      <p className="mb-1 text-xs" data-call-transcript>
+                        <b>Recording, Typed Up:</b> {c.recording_text}
+                      </p>
+                    )}
                     {mn.menusInOrder(ev, names).length > 0 && (
                       <p className="mb-1 text-xs" data-call-menus>
                         <b>Menus:</b> {mn.menusInOrder(ev, names).join(" → ")}
