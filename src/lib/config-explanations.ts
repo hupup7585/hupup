@@ -3901,6 +3901,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Admin > Website Inquiries and Admin > Tasks.",
     ifChanged: "The form shows or hides at once; tasks already added stay in Tasks. Every change is in the history and Undo puts back the setting before.",
   },
+  siteVisitDetailOn: {
+    what: "While Count website visits is on, the same counter also keeps how many views each website page had and which links and buttons were tapped, by where they go (for example phone, /faq). Nothing about who visited is sent or kept, and no cookies. Admin's home shows a page map and the top taps. Off (now): only the four daily totals, as today.",
+    where: "Admin home, the Website Visits card.",
+    ifChanged: "Counting starts or stops at once; counts already kept stay. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

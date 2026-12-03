@@ -5684,6 +5684,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/inquiry-tasks.ts",
   "lib/website-preview.ts"
  ],
+ "siteVisitDetailOn": [
+  "app/admin/(app)/VisitsCard.tsx",
+  "app/api/visit/route.ts",
+  "app/layout.tsx",
+  "components/site/VisitBeacon.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-visit-detail.ts",
+  "lib/site-visits.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

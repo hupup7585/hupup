@@ -1630,6 +1630,7 @@ export const SETTING_DEFAULTS = {
   siteMegaMenuOn: false, // coverage A691: today's menu
   siteMegaMenuLabel: "", // empty = the draft (preview only)
   inquiryTasksOn: false, // coverage A495/A496: today's page
+  siteVisitDetailOn: false, // coverage A492/A383: totals only (today)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

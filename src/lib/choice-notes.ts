@@ -271,6 +271,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   siteSoldOutOn: onOff("Items on your list show a booked up badge.", "No badge (today)."),
   siteMegaMenuOn: onOff("The menu lists your category pages.", "Today's menu."),
   inquiryTasksOn: onOff("Inquiries have a task and appointment form.", "Today's page."),
+  siteVisitDetailOn: onOff("Counts each page and tapped link too.", "Only the four daily totals (today)."),
   siteTranslateOn: onOff("The website shows Weglot's language button (a paid service).", "English only (today)."),
   siteInquiryPhotosOn: onOff("Customers may add up to 3 photos to the contact form (staff only see them).", "The contact form takes no files (today)."),
   siteApiPartnersOn: onOff("Partners with a key may ask whether an item is free on a date.", "The partner address answers not available (today)."),

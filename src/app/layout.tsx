@@ -40,6 +40,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const skip = await a11y.a11yExtrasOn();
   // Deep check W-09: the visit counter, Off by default, live site only
   const visits = isLiveSite() && (await (await import("@/lib/site-visits")).visitsOn());
+  // Coverage A492/A383 (switch siteVisitDetailOn, Off): per-page views and tapped links, same counter
+  const visitDetail = visits && (await (async () => {
+    try {
+      return (await import("@/lib/site-visit-detail")).visitDetailOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    } catch {
+      return false;
+    }
+  })());
   // New plan (switch siteAnalyticsOn, Off): Google or Meta only after the visitor accepts the cookie notice, live site only
   const analytics = await (async () => {
     try {
@@ -65,7 +73,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </a>
         )}
         <PhoneAutoFormat />
-        {visits && <VisitBeacon />}
+        {visits && <VisitBeacon detail={visitDetail} />}
         {analytics && <CookieConsent words={analytics.words} ga4={analytics.ga4} ads={analytics.ads} pixel={analytics.pixel} />}
         {translate && <TranslateLoader code={translate} />}
         {children}
