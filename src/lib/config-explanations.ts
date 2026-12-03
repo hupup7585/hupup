@@ -1853,6 +1853,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  helpReplyUsesSiteContact: {
+    what: "The phone number and email in the automatic answer to a HELP text. Off (now): the fixed answer, (845) 777-7585 and our public email, exactly as in our texting registration. On: the same sentence with the phone and email from Website, Business details, so changing them there changes the answer too. The words stay the same.",
+    where: "Anyone who texts HELP (or one of your extra HELP words) to our texting number.",
+    ifChanged: "Applies to the next HELP text. Every change is in the history and Undo puts back the setting before.",
+  },
   invoiceLinkDays: {
     what: "How long the link to a customer's invoice page keeps working, counted from when it is sent or copied. 0 (now): it never stops, as today. A forwarded old link can also be stopped at any time with Make a New Customer Link on the invoice. Links sent before you set a number keep working.",
     where: "Customers who open their invoice from the link we send.",

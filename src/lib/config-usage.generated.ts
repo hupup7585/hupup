@@ -2264,6 +2264,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "helpReplyUsesSiteContact": [
+  "lib/sms-inbound.ts"
+ ],
  "invoiceLinkDays": [
   "lib/invoice-link.ts"
  ],
