@@ -60,6 +60,14 @@ describe("WF-6-8 free delivery over an amount", () => {
     expect(await fee(3, s)).toBe(0);
     expect(await fee(3, { freeDeliveryOverOn: true, freeDeliveryOverDollars: "" })).toBe(await fee(3, {}));
   });
+  it("audit: also free with map zone prices, judged on the booking's real rentals", async () => {
+    const { bookingDeliveryCents } = await import("@/lib/order-pricing");
+    const s = { deliveryPriceBase: "map", freeDeliveryOverOn: true, freeDeliveryOverDollars: "200" } as never;
+    const at = (rentalsCents: number) => bookingDeliveryCents([{ productId: castle, qty: 1 }], { kind: "area", feeCents: 4000 }, s, PLAIN, { offerNote: null, phone: null, rentalsCents });
+    expect(await at(25000)).toBe(0);
+    expect(await at(15000)).toBe(4000);
+    expect(await bookingDeliveryCents([{ productId: castle, qty: 1 }], { kind: "area", feeCents: 4000 }, { deliveryPriceBase: "map" } as never, PLAIN, { offerNote: null, phone: null, rentalsCents: 25000 })).toBe(4000);
+  });
   it("every channel uses the same delivery price", () => {
     expect(readFileSync("src/lib/order-pricing.ts", "utf8")).toContain("bookingFlatDelivery(");
     expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain("bookingFlatDelivery(");
