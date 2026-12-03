@@ -11,7 +11,7 @@ export const BUG_REPORTS_PER_DAY = 10;
 
 export type BugReportResult = { ok: true } | { ok: false; error: "empty" | "long" | "limit" };
 
-export async function fileBugReport(staff: { userId: number; name: string; role: string }, input: { what: string; where: string }, now = new Date()): Promise<BugReportResult> {
+export async function fileBugReport(staff: { userId: number | null; name: string; role: string }, input: { what: string; where: string }, now = new Date()): Promise<BugReportResult> {
   const what = input.what.trim();
   const where = input.where.replace(/\s+/g, " ").trim().slice(0, 200);
   if (!what) return { ok: false, error: "empty" };
@@ -19,9 +19,9 @@ export async function fileBugReport(staff: { userId: number; name: string; role:
   const today = await db
     .select({ id: schema.auditLog.id })
     .from(schema.auditLog)
-    .where(and(eq(schema.auditLog.action, BUG_REPORT_ACTION), eq(schema.auditLog.userId, staff.userId), gte(schema.auditLog.createdAt, new Date(now.getTime() - 86_400_000))));
+    .where(and(eq(schema.auditLog.action, BUG_REPORT_ACTION), eq(schema.auditLog.entityId, String(staff.userId ?? staff.name)), gte(schema.auditLog.createdAt, new Date(now.getTime() - 86_400_000))));
   if (today.length >= BUG_REPORTS_PER_DAY) return { ok: false, error: "limit" };
-  await db.insert(schema.auditLog).values({ userId: staff.userId, action: BUG_REPORT_ACTION, entityType: "bug_report", entityId: String(staff.userId), after: { what, where }, createdAt: now });
+  await db.insert(schema.auditLog).values({ userId: staff.userId, action: BUG_REPORT_ACTION, entityType: "bug_report", entityId: String(staff.userId ?? staff.name), after: { what, where }, createdAt: now });
   const { logProblem } = await import("@/lib/error-log");
   await logProblem(`Staff report from ${staff.name} (${staff.role})${where ? ` on ${where}` : ""}`, what);
   const { sendEmail } = await import("@/lib/notify");
