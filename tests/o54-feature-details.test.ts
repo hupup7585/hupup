@@ -17,7 +17,8 @@ describe("O54 feature details", () => {
   it("off by default, and the page only reads them while on", () => {
     expect(SETTING_DEFAULTS.featureDetailsOn).toBe(false);
     const page = readFileSync("src/app/admin/(app)/config/page.tsx", "utf8");
-    expect(page).toMatch(/live\.featureDetailsOn === true \? await featureDetails/);
+    // Dec 3, 2026: the Feature Switches table on All Settings is Admin's (WF-12-5: stage, depends on, cost, approval date); O54's columns there were a duplicate and are not read by the page
+    expect(page).toContain("featureRows(live");
   });
   it("Beta for preview or test-only states", () => {
     expect(isBeta("Owner preview only")).toBe(true);

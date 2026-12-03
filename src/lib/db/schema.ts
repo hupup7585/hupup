@@ -1859,7 +1859,7 @@ export const productPrices = pgTable("product_prices", {
   appliedAt: timestamp("applied_at", { withTimezone: true }),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   cancelledBy: integer("cancelled_by"),
-});
+}, (t) => [index("product_prices_product_idx").on(t.productId, t.effectiveFrom)]); // migration 0138
 
 /** New plan (Website-First p.6): an item's units blocked for a range of days (repair, maintenance, private use). Counted as
  * booked only while the setting stockBlocksOn is on. Ended, never deleted (migration 0137). */
@@ -1874,7 +1874,7 @@ export const stockBlocks = pgTable("stock_blocks", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   endedAt: timestamp("ended_at", { withTimezone: true }),
   endedBy: integer("ended_by"),
-});
+}, (t) => [index("stock_blocks_product_dates_idx").on(t.productId, t.fromDate, t.toDate)]); // migration 0137
 
 export const unitStatusHistory = pgTable("unit_status_history", {
   id: serial("id").primaryKey(),

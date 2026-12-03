@@ -63,6 +63,8 @@ import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScre
 import { checkScopes } from "@/lib/setting-scope";
 import { checkJobEveryHours } from "@/lib/job-settings";
 import { checkSectionBreaks } from "@/lib/section-breaks";
+import { checkCoupons } from "@/lib/coupons";
+import { checkApprovals } from "@/lib/feature-approvals";
 
 /** PH-09: slot names from the retirable list, separated by commas or spaces. */
 function checkRetiredSlots(v: string): string | null {
@@ -177,9 +179,6 @@ const EXACT: Record<string, Spec> = {
   reviewDaysAfter: { mode: "edit", label: "Review request: days after pickup", group: "Texts and emails", type: "int", min: 0, max: 30 }, // A-20
   reviewEveryMonths: { mode: "edit", label: "Review request: at most once per customer in this many months", group: "Texts and emails", type: "int", min: 1, max: 60 }, // A-20
   reviewChannel: { mode: "edit", label: "Review request: by text, email or both", group: "Texts and emails", type: "choice", choices: ["text", "email", "both"] }, // A-20
-  customerAccountOn: { mode: "edit", label: "Website: customer account page (My Bookings, sign in by a texted code)", group: "Website: switches", type: "bool" }, // A-21
-  customerAccountCodeWords: { mode: "edit", label: "Customer account: the sign-in code text, with {code} (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-21
-  customerAccountWordsApproved: { mode: "edit", label: "Customer account: page and code words approved (only then does the page open)", group: "Customer words", type: "bool" }, // A-21
   privacyEraseOn: { mode: "edit", label: "Customers: Erase Personal Details button (Owner, typed confirmation)", group: "Customers", type: "bool" }, // A-33
   storagePlaces: { mode: "edit", label: "Deliveries: storage places, one per line as Name: address (two or more = Start From on Deliveries)", group: "Delivery", type: "text", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "One place per line, for example Garage: 1 Main St, Monroe NY.") }, // A-34
   staffSchedulesOn: { mode: "edit", label: "Staff: schedules (Calendar shows who works; a note when a stop goes to someone off)", group: "Bookings", type: "bool" }, // A-31
@@ -189,14 +188,26 @@ const EXACT: Record<string, Spec> = {
   optionRules: page("/admin/config/options", "Bookings", { label: "Option rules: where and when another value applies (each setting's Options screen)", type: "json" }), // deep check addendum
   settingChangeRoles: page("/admin/config/options", "Bookings", { label: "Who may change a setting besides the Owner (each setting's Options screen)", type: "json" }), // deep check addendum (6)
   closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
-  websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
-  websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12
   deliveryPhotoDrivers: { mode: "edit", label: "Deliveries: only these people need the photo (names as on the Staff page, comma separated; empty = everyone)", group: "Bookings", type: "text", rule: (v) => (v.length <= 500 && !/[<>{}]/.test(v) ? null : "Names separated by commas, for example Moshe, Yossi.") }, // AD-09 (d)
   deliveryPhotoStops: { mode: "edit", label: "Deliveries: which stops need the photo (when photos are needed)", group: "Bookings", type: "choice", choices: ["both", "delivery", "pickup"] }, // AD-09
   confirmUnpaidNeedsReason: { mode: "edit", label: "Reason needed to confirm an unpaid order", group: "Bookings", type: "bool" }, // deep check A-11
   taxExemptRulesOn: { mode: "edit", label: "Tax exempt: needs the Mark Orders Tax-Exempt tick and a certificate number", group: "Payments", type: "bool" }, // new plan WF-6
   ordersNoDeleteOn: { mode: "edit", label: "Orders can never be deleted (the database refuses; cancel instead)", group: "Bookings", type: "bool" }, // new plan, migration 0136
   stockBlocksOn: { mode: "edit", label: "Blocked dates take units out of stock (Equipment Units, Blocked Dates)", group: "Bookings", type: "bool" }, // new plan, migration 0137
+  amendmentPdfOn: { mode: "edit", label: "Order page: Changes After Booking with a PDF of every Edit Order change", group: "Payments", type: "bool" }, // new plan WF-10-4
+  signedCopyPdfOn: { mode: "edit", label: "Order page: Signed Terms with a PDF copy of each acceptance", group: "Payments", type: "bool" }, // new plan WF-10-3
+  paidNeedsApprovalOn: { mode: "edit", label: "Paid features need an approval date before they are turned on", group: "Sign-in", type: "bool" }, // new plan WF-12-7
+  featureApprovals: { mode: "edit", label: "Paid features: approval dates, one a line (googleLiveVoice = 2026-12-10)", group: "Sign-in", type: "list", rule: (v) => checkApprovals(v) }, // new plan WF-12-5
+  couponsOn: { mode: "edit", label: "Coupon codes on Add Discount", group: "Payments", type: "bool" }, // new plan WF-6-8
+  couponCodes: { mode: "edit", label: "Coupon codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31)", group: "Payments", type: "list", rule: (v) => checkCoupons(v) }, // new plan WF-6-8
+  freeDeliveryOverOn: { mode: "edit", label: "Free delivery when the rentals come to at least the amount below", group: "Delivery", type: "bool" }, // new plan WF-6-8
+  freeDeliveryOverDollars: { mode: "edit", label: "Free delivery: the rentals amount, in dollars (empty = not used)", group: "Delivery", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // new plan WF-6-8
+  minOrderOn: { mode: "edit", label: "New Booking: a minimum order (the amount below)", group: "Payments", type: "bool" }, // new plan WF-6-8
+  minOrderDollars: { mode: "edit", label: "Minimum order: the rentals amount, in dollars (empty = not used)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // new plan WF-6-8
+  identityCheckOn: { mode: "edit", label: "Calls: an order opened from a call shows nothing private until staff tick Identity Confirmed", group: "Bookings", type: "bool" }, // new plan WF-4.2-8
+  moreDriverStagesOn: { mode: "edit", label: "Deliveries: more driver steps (accepted, loaded, arrived, back at the warehouse, checked)", group: "Delivery", type: "bool" }, // new plan WF-8-7
+  posAlternativesOn: { mode: "edit", label: "New Booking: show the nearest other sizes and days when an item has none free", group: "Bookings", type: "bool" }, // new plan WF-4.4-5
+  posReadBackOn: { mode: "edit", label: "New Booking: read the order back to the customer and tick Confirmed before booking", group: "Bookings", type: "bool" }, // new plan WF-4.4-9
   packingListOn: { mode: "edit", label: "Deliveries: the day's packing list (going out and coming back)", group: "Delivery", type: "bool" }, // new plan WF-8-4
   stockViewOn: { mode: "edit", label: "Equipment Units: Stock by Day grid (read only)", group: "Bookings", type: "bool" }, // new plan WF-5-9
   taxConfirmOn: { mode: "edit", label: "Sales tax rate: show who confirmed it, warn until confirmed", group: "Payments", type: "bool" }, // new plan WF-6-10
@@ -204,7 +215,7 @@ const EXACT: Record<string, Spec> = {
   supportAccessOn: { mode: "edit", label: "Time-limited staff access (Staff, Time-Limited Access)", group: "System", type: "bool" }, // new plan WF-13-6
   overrideReasonRequiredOn: { mode: "edit", label: "Every discount needs a reason", group: "Payments", type: "bool" }, // new plan WF-6-13
   priceHistoryOn: { mode: "edit", label: "Scheduled price changes (Catalog, Price History)", group: "Payments", type: "bool" }, // new plan WF-6-1
-  inspectOnReturnOn: { mode: "edit", label: "Inspect every unit after pickup before it is booked again", group: "Bookings", type: "bool" }, // new plan WF-5-12
+  inspectOnReturnOn: { mode: "edit", label: "Inspect every unit after pickup before it is booked again (waiting for Abraham's choice; keep Off)", group: "Bookings", type: "bool" }, // new plan WF-5-12
   stockBufferOn: { mode: "edit", label: "Keep spare units back (Equipment Units, Spare Units Kept Back)", group: "Bookings", type: "bool" }, // new plan WF-5-4
   orderEditConflictCheckOn: { mode: "edit", label: "Edit Order: refuse a save when someone else changed the order meanwhile", group: "Bookings", type: "bool" }, // new plan WF-4.4
   askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10

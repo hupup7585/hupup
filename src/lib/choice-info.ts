@@ -370,9 +370,9 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     pickup: { label: "Pickup Only", note: "When photos are needed, only the pickup stop needs one." },
   },
   fullJobsEveryHours: {
-    "1": { label: "Every 1 Hour", note: "The full set of jobs runs every hour." },
+    "1": { label: "Every 1 Hour", note: "The full set of jobs runs every 1 hour." },
     "2": { label: "Every 2 Hours", note: "The full set of jobs runs every 2 hours." },
-    "3": { label: "Every 3 Hours", note: "The full set of jobs runs every 3 hours. (today)" },
+    "3": { label: "Every 3 Hours", note: "The full set of jobs runs every 3 hours (today)." },
     "4": { label: "Every 4 Hours", note: "The full set of jobs runs every 4 hours." },
     "6": { label: "Every 6 Hours", note: "The full set of jobs runs every 6 hours." },
     "8": { label: "Every 8 Hours", note: "The full set of jobs runs every 8 hours." },
@@ -406,11 +406,6 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   closeAreasField: {
     show: { label: "Show", note: "The unused Close-by Areas box shows, labelled Not used now." },
     hide: { label: "Hide", note: "The unused box is hidden." },
-  },
-  websiteHoldFrom: {
-    phone: { label: "Like the Phone", note: "A website order holds items like a phone-line link." },
-    admin: { label: "Like New Booking", note: "A website order holds items like a New Booking link." },
-    own: { label: "Own Minutes", note: "A website order holds items for the minutes set below." },
   },
   orderPrefixShow: {
     none: { label: "Nowhere", note: "The order number prefix is not shown." },

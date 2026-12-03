@@ -1450,6 +1450,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/MakeRecordingSwitch.tsx",
   "app/admin/(app)/phone/prompts/slots/actions.ts",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "lib/feature-approvals.ts",
   "lib/make-recording.ts",
   "lib/switch-guard.ts"
  ],
@@ -1498,6 +1499,64 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/dashboard-cards-actions.ts",
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
+ ],
+ "amendmentPdfOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/api/admin/order-changes/[id]/route.ts",
+  "lib/signed-copy.ts"
+ ],
+ "signedCopyPdfOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/api/admin/terms-copy/[id]/route.ts",
+  "lib/signed-copy.ts"
+ ],
+ "paidNeedsApprovalOn": [
+  "lib/feature-approvals.ts"
+ ],
+ "featureApprovals": [
+  "lib/feature-approvals.ts",
+  "lib/feature-switches.ts"
+ ],
+ "couponsOn": [
+  "app/admin/(app)/orders/[id]/DiscountPanel.tsx",
+  "lib/coupons.ts",
+  "lib/order-discounts.ts"
+ ],
+ "couponCodes": [
+  "lib/coupons.ts"
+ ],
+ "freeDeliveryOverOn": [
+  "lib/order-thresholds.ts"
+ ],
+ "freeDeliveryOverDollars": [
+  "lib/order-thresholds.ts"
+ ],
+ "minOrderOn": [
+  "lib/order-thresholds.ts"
+ ],
+ "minOrderDollars": [
+  "lib/order-thresholds.ts"
+ ],
+ "identityCheckOn": [
+  "app/admin/(app)/calls/page.tsx",
+  "lib/identity-check.ts"
+ ],
+ "moreDriverStagesOn": [
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/delivery-stages.ts"
+ ],
+ "posAlternativesOn": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/actions.ts",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/pos-alternatives.ts"
+ ],
+ "posReadBackOn": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/actions.ts",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/read-back.ts"
  ],
  "packingListOn": [
   "app/admin/deliveries/page.tsx",
@@ -1720,16 +1779,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/review-requests.ts",
   "lib/setting-choices.ts"
  ],
- "customerAccountOn": [
-  "lib/choice-notes.ts",
-  "lib/customer-account.ts"
- ],
- "customerAccountCodeWords": [
-  "lib/customer-account.ts"
- ],
- "customerAccountWordsApproved": [
-  "lib/customer-account.ts"
- ],
  "privacyEraseOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-privacy.ts"
@@ -1771,10 +1820,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx",
-  "lib/choice-info.ts",
-  "lib/setting-choices.ts"
- ],
- "websiteHoldFrom": [
   "lib/choice-info.ts",
   "lib/setting-choices.ts"
  ],
@@ -2174,6 +2219,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/choice-notes.ts",
+  "lib/feature-approvals.ts",
   "lib/feature-switches.ts",
   "lib/option-layers.ts",
   "lib/payments-daily.ts",
@@ -2616,6 +2662,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/api/voice-audio/live/route.ts",
   "lib/config-versions.ts",
+  "lib/feature-approvals.ts",
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
   "lib/make-recording.ts",
@@ -2645,7 +2692,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms.ts"
  ],
  "featureDetailsOn": [
-  "app/admin/(app)/config/page.tsx",
   "lib/feature-details.ts"
  ],
  "requestRefOn": [
@@ -3804,6 +3850,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",
   "app/admin/(app)/settings/recording-actions.ts",
+  "lib/feature-approvals.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
   "lib/option-layers.ts",

@@ -500,6 +500,20 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  amendmentPdfOn: false, // new plan WF-10-4: the order's changes record as a PDF for staff; Off = not shown
+  signedCopyPdfOn: false, // new plan WF-10-3: a PDF copy of each terms acceptance on the order page; Off = not shown
+  paidNeedsApprovalOn: false, // new plan WF-12-7: a paid feature needs its approval date before it is turned on; Off = as today
+  featureApprovals: "", // new plan WF-12-5: the Owner's approval dates, one "switch = date" a line
+  couponsOn: false, // new plan WF-6-8: coupon codes on Add Discount; Off = no coupon field
+  couponCodes: "", // new plan WF-6-8: the Owner's codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31)
+  freeDeliveryOverOn: false, // new plan WF-6-8: free delivery over an amount; Off = as today
+  freeDeliveryOverDollars: "", // new plan WF-6-8: the amount (the rentals' price), set by the Owner
+  minOrderOn: false, // new plan WF-6-8: a minimum order on New Booking; Off = as today
+  minOrderDollars: "", // new plan WF-6-8: the minimum (the rentals' price), set by the Owner
+  identityCheckOn: false, // new plan WF-4.2-8: an order opened from a call hides private details until Identity Confirmed; Off = as today
+  moreDriverStagesOn: false, // new plan WF-8-7: more driver steps (accepted, loaded, arrived, back, checked); Off = today's six
+  posAlternativesOn: false, // new plan WF-4.4-5: New Booking shows the nearest options when an item has none free; Off = as today
+  posReadBackOn: false, // new plan WF-4.4-9: New Booking reads the order back and needs the Confirmed tick; Off = as today
   packingListOn: false, // new plan WF-8-4: Deliveries shows the day's packing list; Off = as today
   stockViewOn: false, // new plan WF-5-9: Stock by Day grid on Equipment Units (read only); Off = as today
   taxConfirmOn: false, // new plan WF-6-10: Sales Tax shows who confirmed the rate, warning until confirmed; Off = as today
@@ -565,9 +579,6 @@ export const SETTING_DEFAULTS = {
   reviewDaysAfter: "1", // A-20: days after pickup
   reviewEveryMonths: "6", // A-20: at most once per customer in this many months
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
-  customerAccountOn: false, // A-21: the customer account page (/account)
-  customerAccountCodeWords: "", // A-21: the sign-in code text, with {code} (draft until approved)
-  customerAccountWordsApproved: false, // A-21: the Owner approved the page and code words
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
@@ -577,7 +588,6 @@ export const SETTING_DEFAULTS = {
   optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today
   settingChangeRoles: "{}", // deep check addendum (6): who may change a setting besides the Owner; none = the Owner only
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
-  websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
   deliveryPhotoDrivers: "", // AD-09 (d): names of the staff who need the photo; empty = everyone (today)
   latePaymentClaimMinutes: "4", // deep check A-14 (Dec 3, 2026): the short hold while a late payment is checked // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
@@ -1583,16 +1593,10 @@ export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> 
 
 /**
  * Deep check AD-12 (Abraham, Dec 2, 2026, 8:40 PM ET): how long a website order would hold the rentals, if a website
- * checkout is built (none today, so nothing uses it yet). websiteHoldFrom: "phone" (default, what the code would give
- * today: the phone link hold), "admin" (New booking's hold) or "own" (websiteHoldMinutes, 2 to 240).
+ * checkout is built (none today). One setting since Dec 3, 2026: websiteHoldMode (Website's WB-41, src/lib/website-hold.ts:
+ * phone, admin, own or continue); the older websiteHoldFrom was removed.
  */
 export async function websiteHoldMinutes(): Promise<number> {
-  const s = (await getSettings()) as Record<string, unknown>;
-  const from = String(s.websiteHoldFrom ?? "phone");
-  if (from === "admin") return linkHoldMinutes("admin");
-  if (from === "own") {
-    const n = Math.floor(Number(s.websiteHoldMinutes));
-    if (Number.isFinite(n) && n >= MIN_LINK_HOLD_MINUTES && n <= 240) return n;
-  }
-  return linkHoldMinutes("phone");
+  const { websiteHold } = await import("@/lib/website-hold");
+  return websiteHold((await getSettings()) as unknown as Record<string, unknown>).minutes;
 }
