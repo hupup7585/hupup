@@ -26,6 +26,8 @@ export type SiteContent = {
   areaLine?: string;
   /** New plan CF-3: footer also shows hours and service area (off = contact only, today). */
   footerHoursAreaOn?: boolean;
+  /** The Our Hours list exactly as the home page shows it (W9: hidden lines left out, the Motzei line when on); audit Dec 3. */
+  hoursShown?: string[];
   /** WB-38: the logo on light blue (header, footer, tab) and the Service Area card style */
   logoLook?: import("@/lib/site-logo-look").LogoLook;
   areaCardStyle?: import("@/lib/site-logo-look").AreaCardStyle;
@@ -146,6 +148,17 @@ export async function getSiteContent(): Promise<SiteContent> {
     hours: str(settings.get(SITE_KEYS.hours)),
     // Office hours from the business-hours settings (same source as the POS and hotline), plus Abraham's note.
     officeHours: await officeHours(),
+    hoursShown: await (async () => {
+      try {
+        const st = await getSettings();
+        const { websiteHoursLines } = await import("@/lib/business-hours");
+        const d = await import("@/lib/decided-alternatives");
+        const m = d.mutzeLine(st as never);
+        return [...d.hoursShown(websiteHoursLines(st), st as never), ...(m ? [m] : [])].map(writtenShabbos);
+      } catch {
+        return undefined;
+      }
+    })(),
     // Website plan item 68 (Dec 2, 2026): the phone and email the website shows, from Admin (today's as the start)
     ...(await (async () => {
       try {
