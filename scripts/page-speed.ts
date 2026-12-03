@@ -4,10 +4,15 @@
  * Loads each public page on a phone-sized screen (Playwright's iPhone 13) and prints its load time, marking pages
  * slower than the target (the Admin setting pageLoadTargetSeconds; pass it here, blank = no target). Reads only.
  */
-import { chromium, devices } from "playwright";
 import { SPEED_PAGES, judgeSpeed, targetSecondsOf, type SpeedResult } from "../src/lib/page-speed";
 
+type Pw = { chromium: { launch(): Promise<any> }; devices: Record<string, object> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
 async function main() {
+  // Playwright is not a project dependency (it is installed where the check is run), so it is loaded by name
+  const pwName = "playwright";
+  const { createRequire } = await import("node:module");
+  const { chromium, devices } = createRequire(`${process.cwd()}/`)(pwName) as Pw;
 const [base, targetArg] = process.argv.slice(2);
 if (!base) {
   console.error("Usage: npx tsx scripts/page-speed.ts <site address> [target seconds]");
