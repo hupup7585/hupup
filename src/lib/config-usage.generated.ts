@@ -2754,6 +2754,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/cart-left-text.ts",
   "lib/ivr/flow.ts"
  ],
+ "assignedStaffRoute": [
+  "lib/choice-labels.ts",
+  "lib/ring-first.ts"
+ ],
+ "assignedStaffList": [
+  "lib/assigned-list.ts",
+  "lib/ring-first.ts"
+ ],
+ "eventDayDriverRoute": [
+  "lib/choice-labels.ts",
+  "lib/ring-first.ts"
+ ],
+ "assignedRingSeconds": [
+  "lib/ivr/routing.ts"
+ ],
  "staffDndPhones": [
   "app/admin/(app)/phone/dnd/actions.ts",
   "lib/ivr/routing.ts"

@@ -1293,7 +1293,7 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   const from = process.env.TWILIO_PHONE_NUMBER;
   if (!client || !from) return false;
   const s = await getSession(callerSid);
-  const list = ringListFor(settings, k);
+  const list = ringListFor(settings, k, s?.data?.ringFirst);
   const targets = ringableTargets(list, s?.fromNumber);
   if (!targets.length) return false;
   const ring = list.mode === "simultaneous" ? targets : [targets[i % targets.length]];
@@ -1407,7 +1407,8 @@ async function staffLegEnded(callerSid: string, k: RingKey, i: number, legSid: s
 /** Every leg of round i ended and nobody took the call: the next round, or the extension's voicemail. */
 async function nextStaffRound(callerSid: string, k: RingKey, i: number) {
   const settings = await getSettings();
-  const steps = ringSteps(settings, k, (await getSession(callerSid))?.fromNumber);
+  const cs = await getSession(callerSid);
+  const steps = ringSteps(settings, k, cs?.fromNumber, cs?.data?.ringFirst);
   if (i + 1 < steps && (await lineRingsNowFor(k, settings)) && (await startStaffLegs(callerSid, k, i + 1, settings))) return;
   // nobody answered on any number or round: the caller leaves the queue to the extension's voicemail, as today
   await updateSession(callerSid, { data: { missed: "no_answer" } }); // read fresh (the leg list changed above)
@@ -2948,8 +2949,8 @@ function ringableTargets(list: ReturnType<typeof ringListFor>, from?: string | n
 
 /** How many ring steps a caller's list has: every number (one after another) or one step (everyone at once), times the
  *  rounds. */
-function ringSteps(settings: Awaited<ReturnType<typeof getSettings>>, k: RingKey, from?: string | null) {
-  const list = ringListFor(settings, k);
+function ringSteps(settings: Awaited<ReturnType<typeof getSettings>>, k: RingKey, from?: string | null, first?: string | null) {
+  const list = ringListFor(settings, k, first);
   return (list.mode === "simultaneous" ? 1 : ringableTargets(list, from).length) * ringAttempts(settings, k);
 }
 
@@ -8414,7 +8415,12 @@ const handlers: Record<string, Handler> = {
   async ring(ctx, vr) {
     const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "0";
     const settings = await getSettings();
-    const list = ringListFor(settings, k);
+    // New plan F9/F10 (RS #2, #3): the caller's assigned staff member or event-day driver, found once per call (off)
+    if (ctx.session && (ctx.session.data.ringFirst === undefined || ctx.session.data.ringFirstKey !== k)) {
+      const first = await (await import("@/lib/ring-first")).ringFirstFor(settings as Record<string, unknown>, ctx.session.fromNumber ?? ctx.from, k).catch(() => null);
+      await updateSession(ctx.callSid, { data: { ringFirst: first ?? "", ringFirstKey: k } }, ctx.session);
+    }
+    const list = ringListFor(settings, k, ctx.session?.data.ringFirst);
     // Deep check Nov 29 14:58 V6: the line rung is kept, so a missed-call alert names it (bookings 9 = schools, line 8)
     if (!list.targets.length || !(await lineRingsNowFor(k, settings))) {
       await updateSession(ctx.callSid, { data: { missed: "closed", ringLine: k } }, ctx.session); // dashboard: missed call
@@ -8487,12 +8493,12 @@ const handlers: Record<string, Handler> = {
     const settings = await getSettings();
     const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "0";
     // Safety: never wait longer than every round of ringing plus a minute (then the voicemail path, as today)
-    const list = ringListFor(settings, k);
+    const list = ringListFor(settings, k, ctx.session?.data.ringFirst);
     // Phone audit: each timer within its limits (a stored value that is not a number would make the wait endless)
     const tv = timerValues(settings as Record<string, unknown>);
     // Deep check Nov 27 (item 26): each round also counts the staff member's announcement and press-1 waits
     const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds)) + tv.timerStaffAccept + tv.timerStaffAcceptAgain + 10;
-    const most = perRound * Math.max(1, ringSteps(settings, k, ctx.from)) + 60;
+    const most = perRound * Math.max(1, ringSteps(settings, k, ctx.from, ctx.session?.data.ringFirst)) + 60;
     if (Number(ctx.body.QueueTime ?? 0) > most) {
       vr.leave();
       return vr;
@@ -8655,7 +8661,7 @@ const handlers: Record<string, Handler> = {
     const rejected = Boolean(rejectedAt && Date.now() - rejectedAt < T(vr, "timerStaffPassMinutes") * 60_000) && !acceptedAt; // item 9: Admin, 10
     if (rejectedAt || acceptedAt) await updateSession(ctx.callSid, { data: { rejectedAt: undefined, acceptedAt: undefined } }, ctx.session);
     const settings = await getSettings();
-    const list = ringListFor(settings, k);
+    const list = ringListFor(settings, k, ctx.session?.data.ringFirst);
     // Deep check Nov 29 08:58 D2: with the press-1 announcement on, a call counts as taken only after a press 1. A staff
     // phone that answered and pressed nothing (its own voicemail picked up) ends with the announcement's hang-up, which
     // Twilio also reports as completed: that is no answer (next number, round, then voicemail), never a conversation.
@@ -8666,7 +8672,7 @@ const handlers: Record<string, Handler> = {
     }
     const i = Number(ctx.query.get("i") ?? -1);
     const next = i + 1;
-    const steps = ringSteps(settings, k, ctx.from);
+    const steps = ringSteps(settings, k, ctx.from, ctx.session?.data.ringFirst);
     // Customer service (Abraham, Nov 25, 2026, 4:14 PM): every call lasts its full ring time; a call that ends early
     // (rejected, key 2, busy, failed) is waited out with the same ringing, then a new call
     // New plan 9A item 9: the lines that wait out a short call are chosen in Admin (customer service, ring key 4, today)

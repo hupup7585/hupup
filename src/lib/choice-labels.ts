@@ -284,6 +284,16 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     always: { label: "Every Caller", note: "Everyone is asked, also those already signed up." },
     never: { label: "Never on the Phone", note: "The question is not asked on the phone." },
   },
+  assignedStaffRoute: {
+    off: { label: "Off", note: "Every line rings its own list, as today." },
+    last_staff: { label: "Last Staff Member", note: "The staff member who placed the customer's latest order rings first." },
+    by_hand: { label: "Set by Hand", note: "The staff phone in the list for that customer rings first." },
+  },
+  eventDayDriverRoute: {
+    off: { label: "Off", note: "As today." },
+    key6: { label: "Key 6 Only", note: "On the delivery or pickup day, the driver rings first on key 6." },
+    all_keys: { label: "Every Line", note: "On the delivery or pickup day, the driver rings first on every line." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

@@ -1,3 +1,4 @@
+import { checkAssignedList } from "@/lib/assigned-list";
 import { checkTakenPerCategory } from "@/lib/phone-offers";
 import { checkCheckoutStepOrder } from "@/lib/checkout-steps";
 import { SETTING_DEFAULTS } from "@/lib/settings";
@@ -202,6 +203,10 @@ const EXACT: Record<string, Spec> = {
   callerPopup: { mode: "edit", label: "Calls on the Line (Caller Pop-Up)", group: "Phone: call log", type: "bool" }, // new plan C2
   callRecordingKeepDays: { mode: "edit", label: "Call Recordings: Days Kept (0 = Keep)", group: "Phone: call log", type: "int", min: 0, max: 3650 }, // new plan C3
   phoneCartLeftTemplate: { mode: "edit", label: "Text After a Hang-Up with Items in the Cart: Template", group: "Phone: checkout", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // new plan F7
+  assignedStaffRoute: { mode: "edit", label: "Known Caller: Their Own Staff Member Rings First", group: "Phone: ringing", type: "choice", choices: ["off", "last_staff", "by_hand"] }, // new plan F9
+  assignedStaffList: { mode: "edit", label: "Known Caller: Staff Member by Hand (Customer Phone | Staff Phone)", group: "Phone: ringing", type: "list", rule: (v) => checkAssignedList(v) }, // new plan F9
+  eventDayDriverRoute: { mode: "edit", label: "Event Day: The Driver Rings First", group: "Phone: ringing", type: "choice", choices: ["off", "key6", "all_keys"] }, // new plan F10
+  assignedRingSeconds: { mode: "edit", label: "Known Caller: Seconds Their Phone Rings First", group: "Phone: ringing", type: "int", min: 5, max: 60 }, // new plan F9/F10
   staffDndPhones: { mode: "edit", label: "Do Not Disturb: Staff Phones Not Rung", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => x.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10) ? null : "One US phone number per line, for example (845) 555-1234.") }, // new plan RS #9
   staffDndWho: { mode: "edit", label: "Do Not Disturb: Who May Turn It On", group: "Phone: ringing", type: "choice", choices: ["owner", "staff"] }, // new plan RS #9
   closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47

@@ -862,6 +862,10 @@ export const SETTING_DEFAULTS = {
   callerPopup: false, // New plan C2 (RS 10.2, #1): Admin > Phone > Calls on the Line, the live call with the matched customer ("identity not confirmed"); off
   callRecordingKeepDays: "0", // New plan C3 (RS 10.2): days call recordings are kept; 0 = kept (today; recording itself is off)
   phoneCartLeftTemplate: "", // New plan F7 (RS #49): the Owner's own approved template texted once after a hang-up with items in the cart (order-text consent only); empty = no text (today)
+  assignedStaffRoute: "off", // New plan F9 (RS #2): a known caller's own staff member rings first: "off" (today), "last_staff" or "by_hand"
+  assignedStaffList: "", // New plan F9: "customer phone | staff phone", one per line (by_hand)
+  eventDayDriverRoute: "off", // New plan F10 (RS #3): on the delivery or pickup day, that stop's driver rings first: "off" (today), "key6" or "all_keys"
+  assignedRingSeconds: "20", // New plan F9/F10: seconds the assigned phone rings before the line's own list (when not already on it)
   staffDndPhones: "", // New plan (RS #9): Do Not Disturb, staff phones never rung (one per line); empty = today
   staffDndWho: "owner", // New plan (RS #9): who may turn Do Not Disturb on: "owner" (Owner only) or "staff" (each staff member for their own phone)
   /** Disconnect ending (Abraham, Nov 26, 2026): minutes of silence with items in the cart before the disconnect check, and seconds to wait for a key. */

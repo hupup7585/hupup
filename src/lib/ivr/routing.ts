@@ -188,10 +188,19 @@ export function dndPhones(s: { staffDndPhones?: unknown }): Set<string> {
 }
 
 /** The list a key rings. An empty list for 2, 4, 5, 6 or 8 falls back to the operator list (0). */
-export function ringListFor(s: RingSettings, key: RingKey): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
-  const list = ringListBase(s, key);
+export function ringListFor(s: RingSettings, key: RingKey, first?: string | null): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
+  const base = ringListBase(s, key);
   const dnd = dndPhones(s);
-  return dnd.size ? { ...list, targets: list.targets.filter((t) => !dnd.has(toE164(t.phone) ?? t.phone)) } : list;
+  const list = dnd.size ? { ...base, targets: base.targets.filter((t) => !dnd.has(toE164(t.phone) ?? t.phone)) } : base;
+  // New plan F9/F10 (RS #2, #3): the known caller's assigned staff member or event-day driver (found once per call,
+  // off by default) rings first on a one-after-another line, or with everyone on an everyone-at-once line. A line that
+  // rings no one (switched off, closed to voicemail) stays so; a phone on Do Not Disturb is never added.
+  const f = first ? toE164(first) : null;
+  if (!f || !list.targets.length || dnd.has(f)) return list;
+  const rest = list.targets.filter((t) => (toE164(t.phone) ?? t.phone) !== f);
+  const own = list.targets.find((t) => (toE164(t.phone) ?? t.phone) === f);
+  const secs = Math.min(RING_MAX, Math.max(RING_MIN, Number((s as Record<string, unknown>).assignedRingSeconds ?? 20) || 20));
+  return { ...list, targets: [{ label: own?.label ?? "Assigned", phone: f, ringSeconds: own?.ringSeconds ?? secs }, ...rest] };
 }
 function ringListBase(s: RingSettings, key: RingKey): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
   // New plan 9C item 21 (Abraham, Dec 2, 2026), Phone settings, each default today's: a line switched off rings no one
