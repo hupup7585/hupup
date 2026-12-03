@@ -275,10 +275,14 @@ export function pickMatch(txns: SolaTxn[], want: { amountCents: number; orderNum
   return { match: null, reason: inWindow.some((t) => isPhonePayInvoice(t.invoice)) ? "amount_mismatch" : "not_found" };
 }
 
-export async function usedSolaRefs(): Promise<Set<string>> {
-  const rows = await db.select({ ref: schema.phonepayAttempts.solaRef }).from(schema.phonepayAttempts);
+export async function usedSolaRefs(refs?: string[]): Promise<Set<string>> {
+  // Payments deep check Dec 2 item 10: given the references just read from Sola's report, only those are looked up
+  // (an IN list), never both whole tables on every card check; no list = everything, as before
+  const list = refs ? [...new Set(refs.filter(Boolean))] : null;
+  if (list && !list.length) return new Set();
+  const rows = await db.select({ ref: schema.phonepayAttempts.solaRef }).from(schema.phonepayAttempts).where(list ? inArray(schema.phonepayAttempts.solaRef, list) : undefined);
   // Code audit M7: a Sola payment already recorded on any order is used too (website link or staff POS payments)
-  const paid = await db.select({ ref: schema.orders.solaRefNum }).from(schema.orders).where(isNotNull(schema.orders.solaRefNum));
+  const paid = await db.select({ ref: schema.orders.solaRefNum }).from(schema.orders).where(list ? inArray(schema.orders.solaRefNum, list) : isNotNull(schema.orders.solaRefNum));
   return new Set([...rows.map((r) => r.ref), ...paid.map((r) => r.ref)].filter((r): r is string => Boolean(r)));
 }
 
@@ -320,7 +324,7 @@ export async function matchPhonePay(orderId: number, attemptId: number, dueCents
     if (i) await new Promise((r) => setTimeout(r, deps.waitMs ?? 3000));
     try {
       const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), deps.now?.() ?? new Date(), deps.fetcher);
-      const r = pickMatch(txns, { amountCents: dueCents, orderNumber: num, from, to: deps.now?.() ?? new Date() }, await usedSolaRefs());
+      const r = pickMatch(txns, { amountCents: dueCents, orderNumber: num, from, to: deps.now?.() ?? new Date() }, await usedSolaRefs(txns.map((t) => t.refNum)));
       reason = r.reason;
       found = r.match;
     } catch (e) {
@@ -498,10 +502,11 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     if (i) await new Promise((r) => setTimeout(r, Math.min(deps.waitMs ?? 2000, Math.max(0, left - 2_000))));
     try {
       const now = deps.now?.() ?? new Date();
-      const used = await usedSolaRefs();
-      for (const r of setAside) used.add(r);
       const lookMs = Math.max(1_500, Math.min(5_000, CHECK_BUDGET_MS - (Date.now() - checkStart)));
-      c = classifyTry(await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs), { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
+      const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
+      const used = await usedSolaRefs(txns.map((t) => t.refNum));
+      for (const r of setAside) used.add(r);
+      c = classifyTry(txns, { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
       failed = "";
     } catch (e) {
       failed = (e as Error).message.slice(0, 200);
@@ -662,7 +667,7 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
   if (!tries.length) return;
   const since = new Date(Math.min(...tries.map((a) => a.startedAt.getTime())) - 60_000);
   const approved = await solaApprovedBetween(since, new Date(Date.now() + 60_000), fetcher).catch(() => null);
-  const used = await usedSolaRefs();
+  const used = await usedSolaRefs(approved ? approved.map((t) => t.refNum) : undefined);
   // Deep check Nov 29 14:58 V26: two callers paying the same amount at the same moment both get the same unclear
   // charges; a charge still unclear on another unpaid order may be that caller's own payment, so it is left alone
   // (their own check sorts it out when they pay) instead of voiding another customer's real charge
@@ -870,7 +875,7 @@ export async function matchCustomCharge(attemptId: number, cents: number | null,
       const now = deps.now?.() ?? new Date();
       const lookMs = budget ? Math.max(1_500, Math.min(5_000, budget - (Date.now() - start))) : 5_000;
       const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
-      const r = cents === null ? pickWindowMatch(txns, { from, to: now, phone: attempt?.callerPhone, othersPaying: await otherCallPaying(attempt, now) }, await usedSolaRefs()) : pickMatch(txns, { amountCents: cents, orderNumber: num || "none", from, to: now }, await usedSolaRefs());
+      const r = cents === null ? pickWindowMatch(txns, { from, to: now, phone: attempt?.callerPhone, othersPaying: await otherCallPaying(attempt, now) }, await usedSolaRefs(txns.map((t) => t.refNum))) : pickMatch(txns, { amountCents: cents, orderNumber: num || "none", from, to: now }, await usedSolaRefs(txns.map((t) => t.refNum)));
       reason = r.reason;
       found = r.match;
     } catch (e) {

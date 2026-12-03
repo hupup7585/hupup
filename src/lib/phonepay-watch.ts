@@ -211,7 +211,7 @@ export async function runWatchChunk(
       } catch {
         /* Sola could not be checked this time: look again */
       }
-      d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now(), await usedSolaRefs(), await sameAmountElsewhere(a), silenceMs); // HS1
+      d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now(), await usedSolaRefs(txns.map((t) => t.refNum)), await sameAmountElsewhere(a), silenceMs); // HS1
     } catch (e) {
       console.error("[phonepay watch] one look failed; looking again", (e as Error).message);
       await sleep(WATCH_INTERVAL_MS);
@@ -353,7 +353,7 @@ export async function helperSilence(attemptId: number, deps: { fetcher?: typeof 
     /* Sola could not be checked: no result (the payment check on our line looks again) */
   }
   const { usedSolaRefs } = await import("@/lib/sola-phonepay");
-  const d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now, await usedSolaRefs(), await sameAmountElsewhere(a));
+  const d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now, await usedSolaRefs(txns.map((t) => t.refNum)), await sameAmountElsewhere(a));
   if (d === "approved" || d === "declined") {
     await db.update(schema.phonepayAttempts).set({ solaSeen: d }).where(eq(schema.phonepayAttempts.id, attemptId));
     return { result: d };
