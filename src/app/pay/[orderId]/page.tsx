@@ -157,8 +157,10 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // Website plan item 66 (Dec 2, 2026): this page's words from Admin (starting as today's)
   const payWords = (await import("@/lib/site-words")).siteWordsFrom((await getSettings()) as never).pay;
   // Setup on the pay page (Abraham, Dec 1, 2026): offered while a day still waits for payment and something is due
-  const { setupService, setupLabel, isCustomerSetupNote } = await import("@/lib/setup-addon");
-  const setup = !paidInFull && o.status === "PENDING_PAYMENT" && due > 0 && (await (await import("@/lib/money-alternatives")).setupOfferedOn("website")) ? await setupService() : null;
+  const { setupService: setupServiceAny, setupLabel, isCustomerSetupNote } = await import("@/lib/setup-addon");
+  // Payments decision Y47 (On to start = today): with Setup off on the website, the box is simply not offered
+  const setupService = (await (await import("@/lib/money-alternatives")).setupOfferedOn("website")) ? setupServiceAny : async () => null;
+  const setup = !paidInFull && o.status === "PENDING_PAYMENT" && due > 0 ? await setupService() : null;
   const setupChosen = Boolean(setup) && group.orders.some((d) => (d.services ?? []).some((x) => isCustomerSetupNote(x.note)));
   // Setup's price for the items of the day it goes on (the first still waiting): first item + each additional item
   const setupDay = days.find((d) => d.order.status === "PENDING_PAYMENT") ?? full;

@@ -16,13 +16,14 @@ export default async function CustomerInvoicePage({ params, searchParams }: { pa
   const d = await docDetail(id);
   await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording)
   if (!d || d.doc.status === "draft" || d.doc.status === "void") notFound();
+  Object.assign(d, { view: await (await import("@/lib/money-alternatives")).invoiceViewOptions() }); // Y49, Y50 (today unless changed)
   return (
     <main className="min-h-screen bg-bg px-4 py-8 print:bg-white print:p-0">
       <div className="mx-auto max-w-4xl">
         <div className="mb-4 flex justify-end print:hidden">
           <PrintButton />
         </div>
-        <InvoiceDocument d={d} h1 {...await (await import("@/lib/money-alternatives")).invoiceViewOptions()} />
+        <InvoiceDocument d={d} h1 />
       </div>
     </main>
   );

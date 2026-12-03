@@ -35,7 +35,10 @@ export function isDeliveryLine(l: { lineKind?: string | null; description: strin
  * Payments decisions Y49 and Y50 alternatives (both as today unless changed in Admin): `badge` false leaves out the Paid or
  * Unpaid badge; `creditNoteWords` (empty = today) adds one line for the amount paid over the new total, as a minus.
  */
-export default function InvoiceDocument({ d, h1 = false, badge = true, creditNoteWords = "" }: { d: NonNullable<Awaited<ReturnType<typeof docDetail>>>; h1?: boolean; badge?: boolean; creditNoteWords?: string }) {
+export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNullable<Awaited<ReturnType<typeof docDetail>>> & { view?: { badge?: boolean; creditNoteWords?: string } }; h1?: boolean; badge?: boolean; creditNoteWords?: string }) {
+  // the pages put the Admin options on d.view (invoiceViewOptions); nothing there = today
+  const badge = opts.badge ?? d.view?.badge ?? true;
+  const creditNoteWords = opts.creditNoteWords ?? d.view?.creditNoteWords ?? "";
   const { doc } = d;
   const title = word(TITLE[doc.kind as DocKind] ?? "invoice.titleInvoice");
   const items = d.lines.filter((l) => !isDeliveryLine(l));

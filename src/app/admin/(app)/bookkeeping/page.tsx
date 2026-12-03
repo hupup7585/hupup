@@ -7,7 +7,7 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { isDbId } from "@/lib/db-id";
 import { getSettings } from "@/lib/settings";
-import { KIND_LABEL, canUseBooks, openBills, openInvoices, reminders, requireInvoices, salesTaxPeriods, type EntryKind } from "@/lib/books";
+import { KIND_LABEL, canUseBooks, invoiceSender, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
 import {
   BOOK_REPORTS,
   BOOK_REPORT_LABEL,
@@ -59,7 +59,7 @@ const agingName = (b: string) => (b === "current" ? "Not due yet" : `${b} days l
 /** Bookkeeping (Abraham T): Owner only. */
 export default async function BookkeepingPage({ searchParams }: { searchParams: Promise<SP> }) {
   // Payments decision Y48 (Off to start = Books only, today): a Secretary sending invoices sees the Invoices page only
-  const staff = await requireInvoices();
+  const staff = (await invoiceSender()) ?? (await requireBooks());
   const books = await canUseBooks(staff);
   await (await import("@/lib/customer-words")).loadWords(); // the tab names in the Owner's words (Settings > Wording)
   const sp = await searchParams;

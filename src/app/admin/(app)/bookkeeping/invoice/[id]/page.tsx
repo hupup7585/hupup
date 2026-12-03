@@ -1,7 +1,7 @@
 import { isDbId } from "@/lib/db-id";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { notFound } from "next/navigation";
-import { canUseBooks, requireInvoices } from "@/lib/books";
+import { canUseBooks, invoiceSender, requireBooks } from "@/lib/books";
 import { docDetail } from "@/lib/invoices";
 import { formatMoney } from "@/lib/money";
 import PrintButton from "../../print/PrintButton";
@@ -18,12 +18,13 @@ const m = (c: number) => (c < 0 ? `-${formatMoney(-c)}` : formatMoney(c));
 
 /** A branded invoice, quote or credit note (Bookkeeping spec 3.1). Print, or save as PDF from the browser. */
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
-  const staff = await requireInvoices(); // Books, or a Secretary while Y48's switch is on (Off = Books only, today)
+  const staff = (await invoiceSender()) ?? (await requireBooks()); // Books, or a Secretary while Y48's switch is on (Off = Books only, today)
   const books = await canUseBooks(staff); // the Books-only buttons (Set Status, Void) stay for Books
   const docId = Number((await params).id);
   const d = isDbId(docId) ? await docDetail(docId) : null; // S36
   await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording)
   if (!d) notFound();
+  Object.assign(d, { view: await (await import("@/lib/money-alternatives")).invoiceViewOptions() }); // Y49, Y50 (today unless changed)
   const sp = await searchParams;
   const { doc } = d;
   return (
@@ -59,7 +60,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         )}
       </div>
 
-      <InvoiceDocument d={d} {...await (await import("@/lib/money-alternatives")).invoiceViewOptions()} />
+      <InvoiceDocument d={d} />
 
       {!(await invoiceEmailOn()) && doc.customerEmail && doc.status !== "draft" && (
         <p className="no-print mt-3 text-xs text-muted" data-invoice-email-draft>

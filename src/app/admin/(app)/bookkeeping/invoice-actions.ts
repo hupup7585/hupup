@@ -3,7 +3,7 @@ import { orderIdFromParam } from "@/lib/order-path";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { BooksError, parseMoney, requireBooks, requireInvoices } from "@/lib/books";
+import { BooksError, invoiceSender, parseMoney, requireBooks } from "@/lib/books";
 import { createDoc, docFromBooking, issueDoc, makeOnce, quoteToInvoice, setManualStatus, MANUAL_STATUSES, type DocKind, type LineInput } from "@/lib/invoices";
 import { todayISO } from "@/lib/dates";
 
@@ -14,7 +14,7 @@ const go = (msg: string, err = false, to = "/admin/bookkeeping?tab=invoices"): n
 
 /** `invoices`: also open to a Secretary while "Secretary May Send Books Invoices" is on (Y48; Off = Books only, today). */
 async function run(fn: (userId: number | null) => Promise<string | { msg: string; to: string }>, invoices = false) {
-  const staff = invoices ? await requireInvoices() : await requireBooks();
+  const staff = (invoices ? await invoiceSender() : null) ?? (await requireBooks());
   let out: string | { msg: string; to: string };
   try {
     out = await fn(staff.userId);

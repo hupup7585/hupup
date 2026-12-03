@@ -94,12 +94,11 @@ export async function canSendBooksInvoices(s: { role: string; userId: number | n
   return (await import("@/lib/money-alternatives")).secretaryMaySendInvoices((await getSettings()) as unknown as Record<string, unknown>, s.role);
 }
 
-/** Books, or (Y48, switch on) a Secretary sending invoices. */
-export async function requireInvoices() {
-  const s = await currentStaff();
-  if (!s) redirect("/admin/login");
-  if (await canSendBooksInvoices(s)) return s;
-  redirect("/admin");
+/** Y48 (switch on): the signed-in Secretary allowed to send invoices without Books access, else null (then requireBooks). */
+export async function invoiceSender() {
+  const s = await currentStaff().catch(() => null);
+  if (!s || s.role !== "secretary" || (await canUseBooks(s))) return null;
+  return (await canSendBooksInvoices(s)) ? s : null;
 }
 
 export async function bookAudit(userId: number | null, action: string, entityType: string, entityId: string | number | null, after: Record<string, unknown>, exec: Pick<typeof db, "insert"> = db) {
