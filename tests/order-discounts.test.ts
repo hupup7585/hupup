@@ -280,3 +280,11 @@ describe("audit (Dec 3, 2026): the Services box never changes a discount", () =>
     expect((await db.select().from(schema.orderServices).where(eq(schema.orderServices.id, d.serviceId)))[0].amountCents).toBe(-1000);
   });
 });
+
+describe("audit (Dec 3, 2026): credit owed with a refund added back to the balance", () => {
+  it("counts the refund once: $100 paid, $30 refunded and owed again, a $50 order now = $20 credit", () => {
+    expect(creditOwedCents({ totalCents: 5000, subtotalCents: 5000, paidCents: 10000, refundedCents: 3000, refundDueAgainCents: 3000 })).toBe(2000);
+    expect(creditOwedCents({ totalCents: 5000, subtotalCents: 5000, paidCents: 10000, refundedCents: 0, refundDueAgainCents: 0 })).toBe(5000);
+    expect(creditOwedCents({ totalCents: 10000, subtotalCents: 10000, paidCents: 10000, refundedCents: 3000, refundDueAgainCents: 3000 })).toBe(0);
+  });
+});

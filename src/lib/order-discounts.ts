@@ -227,7 +227,9 @@ export async function listDiscounts(orderId: number) {
 
 /** Credit owed to the customer: paid more than the total now (after a discount on a paid order). Never refunded by itself. */
 export function creditOwedCents(o: { totalCents: number | null; subtotalCents: number; paidCents: number; refundedCents?: number | null; refundDueAgainCents?: number | null }): number {
-  const total = (o.totalCents ?? o.subtotalCents) + (o.refundDueAgainCents ?? 0);
+  // Audit (Dec 3, 2026): money kept (paid less refunded) above the total. A refund "added back to the balance due" is
+  // already out of the money kept, so it is not counted again on top of the total.
+  const total = o.totalCents ?? o.subtotalCents;
   return Math.max(0, o.paidCents - (o.refundedCents ?? 0) - total);
 }
 
