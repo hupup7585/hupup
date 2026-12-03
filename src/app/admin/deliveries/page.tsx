@@ -97,6 +97,10 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   if (sigWords) for (const id of ids) if (await sigLib.hasSignature(id)) signedIds.add(id);
   const custIds = rows.map((r) => r.customerId).filter((x): x is number => Boolean(x));
   const customers = custIds.length ? await db.select().from(schema.customers).where(inArray(schema.customers.id, custIds)) : [];
+  // New plan WF-8-2/8-6 (audit, Dec 3): while vehiclesOn is on, a helper also sees the stops they help on (read only)
+  const crewOn = ((await getSettings()) as unknown as Record<string, unknown>).vehiclesOn === true;
+  const helperOf = (o: (typeof rows)[number], stop: "delivery" | "pickup") => (stop === "delivery" ? o.deliveryHelperId : o.pickupHelperId);
+  const helperOnly = (o: (typeof rows)[number], stop: "delivery" | "pickup") => staff.role === "delivery" && !isMyStop(o, stop, staff.userId) && crewOn && staff.userId !== null && helperOf(o, stop) === staff.userId;
   const stops = rows
     .flatMap((o) => {
       const out = [];
@@ -105,7 +109,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
       return out;
     })
     // A Delivery login sees only the stops assigned to it (checked here on the server, not in the browser)
-    .filter(({ o, stop }) => staff.role !== "delivery" || isMyStop(o, stop, staff.userId))
+    .filter(({ o, stop }) => staff.role !== "delivery" || isMyStop(o, stop, staff.userId) || helperOnly(o, stop))
     // Pickups first (Abraham, Nov 24, 2026: out the door by 9:00 AM), so a unit picked up in the morning is back before
     // it goes out again the same day; then the deliveries by time
     // by clock time (as text, 10:00 AM came before 9:00 AM); an after-midnight Mutze Shabbos time is the Saturday's last run
@@ -291,7 +295,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                     </div>
                   ))}
                   {o.deliveryInfo && <div className="mt-1 whitespace-pre-line text-sm" data-delivery-info><span className="font-semibold">Delivery info:</span> {o.deliveryInfo}</div>}
-                  {photos.some((p) => p.orderId === o.id && p.stop === stop) && (
+                  {!helperOnly(o, stop) && photos.some((p) => p.orderId === o.id && p.stop === stop) && (
                     <div className="mt-2 flex flex-wrap gap-2" data-stop-photos>
                       {photos
                         .filter((p) => p.orderId === o.id && p.stop === stop)
@@ -303,8 +307,14 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                         ))}
                     </div>
                   )}
-                  {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
-                  <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} />
+                  {helperOnly(o, stop) ? (
+                    <p className="mt-2 text-sm font-semibold text-muted" data-helper-stop>You Are the Helper on This Stop (the driver marks it done)</p>
+                  ) : (
+                    <>
+                      {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
+                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} />
+                    </>
+                  )}
                   {(() => {
                     const leg = nextLeg(route, route.findIndex((r) => r.key === `${o.id}-${stop}`), stockAddress);
                     return leg ? <LegLinks leg={leg} prefix={leg.toStock ? "Then" : "Next"} /> : null;

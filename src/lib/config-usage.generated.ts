@@ -1346,7 +1346,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "accessoryStockCheck": [
+  "app/admin/(app)/calendar/page.tsx",
   "app/admin/(app)/catalog/stock-rules/page.tsx",
+  "app/admin/(app)/pos/actions.ts",
   "lib/accessory-stock.ts",
   "lib/availability.ts",
   "lib/orders.ts",
@@ -1360,7 +1362,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stock-rules-edit.ts"
  ],
  "rentalBuffersOn": [
+  "app/admin/(app)/calendar/page.tsx",
   "app/admin/(app)/catalog/stock-rules/page.tsx",
+  "app/admin/(app)/pos/actions.ts",
   "lib/availability.ts",
   "lib/rental-buffers.ts"
  ],
@@ -1493,6 +1497,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/delivery-settings/page.tsx",
   "app/admin/(app)/orders/[id]/driver-actions.ts",
   "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/deliveries/page.tsx",
   "lib/db/schema.ts",
   "lib/vehicles.ts"
  ],

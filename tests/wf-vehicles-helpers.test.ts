@@ -78,6 +78,9 @@ describe("WF-8-2/8-6 vehicle and helper on a stop", () => {
     const c = await order(1);
     await expect(assignCrew(c, "delivery", truck.id, null, null)).rejects.toThrow(/on the list and in use/);
     expect(await crewWarnings(b, "delivery")).toContain("Delivery: Truck Vh is turned off on the vehicle list.");
+    await db.update(schema.adminUsers).set({ active: false }).where(eq(schema.adminUsers.id, helper));
+    expect(await crewWarnings(b, "delivery")).toContain("Delivery: the helper (Helper Vh) is no longer active staff.");
+    await db.update(schema.adminUsers).set({ active: true }).where(eq(schema.adminUsers.id, helper));
     const log = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "order.delivery_crew"));
     expect(log.length).toBeGreaterThanOrEqual(2);
   });
@@ -110,5 +113,13 @@ describe("WF-8-2/8-6 vehicle and helper on a stop", () => {
   it("the screens show the choices only while the switch is on", () => {
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("(await getSettings()).vehiclesOn === true");
     expect(readFileSync("src/app/admin/(app)/delivery-settings/page.tsx", "utf8")).toContain("settings.vehiclesOn === true");
+  });
+  it("a helper sees the stops they help on, read only, only while the switch is on", () => {
+    const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
+    expect(page).toContain(".vehiclesOn === true;");
+    expect(page).toContain("isMyStop(o, stop, staff.userId) || helperOnly(o, stop)");
+    // no stop buttons, signature or photos for a helper-only stop
+    expect(page).toMatch(/helperOnly\(o, stop\) \? \([\s\S]{0,300}data-helper-stop[\s\S]{0,200}\) : \(\s*<>[\s\S]{0,200}<SignaturePad[\s\S]{0,300}<StopActions/);
+    expect(page).toContain("!helperOnly(o, stop) && photos.some(");
   });
 });

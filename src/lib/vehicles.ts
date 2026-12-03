@@ -88,6 +88,10 @@ export async function crewWarnings(orderId: number, stop: Stop): Promise<string[
   const label = stop === "delivery" ? "Delivery" : "Pickup";
   const helper = c.helper;
   if (helper !== null && helper === c.driver) out.push(`${label}: the helper is also the driver.`);
+  if (helper !== null) {
+    const [u] = await db.select({ name: schema.adminUsers.name, active: schema.adminUsers.active }).from(schema.adminUsers).where(eq(schema.adminUsers.id, helper)).limit(1);
+    if (!u || !u.active) out.push(`${label}: the helper${u ? ` (${u.name})` : ""} is no longer active staff.`);
+  }
   const vehicleId = c.vehicle;
   const day = c.day;
   if (vehicleId === null || !day) return out;
