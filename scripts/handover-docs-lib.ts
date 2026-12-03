@@ -147,6 +147,18 @@ export function apiRoutes(root = "."): string {
   return out;
 }
 
+/** Plan O62 (Dec 3, 2026): every settings key, by name only (never a value), with its Admin label and group, as All Settings lists them. */
+export async function settingsKeys(): Promise<string> {
+  const { configDefs } = await import("../src/lib/config-registry");
+  const defs = configDefs().sort((x, y) => x.key.localeCompare(y.key));
+  const cell = (t: string) => t.replace(/\|/g, "\\|").replace(/\s+/g, " ");
+  const how: Record<string, string> = { edit: "All Settings", page: "its own page", locked: "not changeable" };
+  let out = HEAD("Settings Keys", "Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.");
+  out += `\n${defs.length} keys.\n\n| Key | Admin label | Group | Changed in |\n| --- | --- | --- | --- |\n`;
+  for (const d of defs) out += `| ${d.key} | ${cell(d.label)} | ${cell(d.group)} | ${how[d.mode] ?? d.mode} |\n`;
+  return out;
+}
+
 export async function allHandoverDocs(q: Q, root = "."): Promise<Record<string, string>> {
   return {
     "docs/handover/database-dictionary.md": await databaseDictionary(q),
@@ -155,5 +167,6 @@ export async function allHandoverDocs(q: Q, root = "."): Promise<Record<string, 
     "docs/handover/environment-variables.md": environmentVariables(root),
     "docs/handover/roles-and-screens.md": rolesAndScreens(root),
     "docs/handover/api-routes.md": apiRoutes(root),
+    "docs/handover/settings-keys.md": await settingsKeys(),
   };
 }
