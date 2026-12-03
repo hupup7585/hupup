@@ -7597,15 +7597,17 @@ const handlers: Record<string, Handler> = {
     const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "0";
     // Safety: never wait longer than every round of ringing plus a minute (then the voicemail path, as today)
     const list = ringListFor(settings, k);
+    // Phone audit: each timer within its limits (a stored value that is not a number would make the wait endless)
+    const tv = timerValues(settings as Record<string, unknown>);
     // Deep check Nov 27 (item 26): each round also counts the staff member's announcement and press-1 waits
-    const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds)) + Number(settings.timerStaffAccept ?? 8) + Number(settings.timerStaffAcceptAgain ?? 6) + 10;
+    const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds)) + tv.timerStaffAccept + tv.timerStaffAcceptAgain + 10;
     const most = perRound * Math.max(1, ringSteps(settings, k, ctx.from)) + 60;
     if (Number(ctx.body.QueueTime ?? 0) > most) {
       vr.leave();
       return vr;
     }
     // New plan 9B item 12 (Abraham, Dec 2, 2026): ringing for the first N seconds, then the music (0 = music at once)
-    const ringFirst = Number(settings.timerStaffRingBeforeMusic ?? 0);
+    const ringFirst = tv.timerStaffRingBeforeMusic;
     if (ctx.query.get("rb") === "1" || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
       // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
       for (let sec = 0; sec < 6; sec++) vr.play(`${config.baseUrl()}/audio/${sec < 2 ? "ring-on-1s" : "ring-off-1s"}.wav`);
