@@ -108,6 +108,18 @@ describe("(c) Declined and Error tries first", () => {
   });
 });
 
+describe("a sale refunded or voided inside Sola (the same checks as the sweep)", () => {
+  it("never recorded, whether marked voided or undone by a later void on the same invoice", async () => {
+    const id = await pendingOrder(nextDate(), "AM-V", 15000);
+    await markCardApproved(id, { ref: "55500000020", cents: 15000, source: "test" });
+    expect((await match(id, async (ref) => sale(id, ref, 15000, { voided: true }))).result).toBe("waiting");
+    const voidRow = sale(id, "55500000021", 15000, { command: "cc:void", at: new Date(Date.now() + 60_000) });
+    expect((await match(id, async (ref) => sale(id, ref, 15000), [voidRow])).result).toBe("waiting");
+    const o = await get(id);
+    expect([o.status, o.paidCents]).toEqual(["PENDING_PAYMENT", 0]);
+  });
+});
+
 describe("(d) a partial amount", () => {
   it("recorded; the balance stays due", async () => {
     const id = await pendingOrder(nextDate(), "AM-D", 15000);

@@ -96,7 +96,7 @@ export async function autoMatchOrder(
     const settings = opts.settings ?? ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
     if (!autoMatchOn(settings)) return { result: "off" };
     const env = opts.env ?? process.env;
-    const { solaCheckReady, solaSalesSince, refsSeen, confirmFromSola } = await import("@/lib/sola-confirm");
+    const { solaCheckReady, solaSalesSince, refsSeen, confirmFromSola, givenBackInSola } = await import("@/lib/sola-confirm");
     if (!opts.byRef && !opts.list && !solaCheckReady(env)) return { result: "unavailable", error: "SOLA_API_KEY is not set" };
     const { getPaymentGroup } = await import("@/lib/orders");
     const group = await getPaymentGroup(orderId);
@@ -123,9 +123,13 @@ export async function autoMatchOrder(
     }))
       if (!found.has(t.refNum)) found.set(t.refNum, t);
     // approved sales of this booking's invoice, not given back, not recorded anywhere yet
-    let sales = [...found.values()].filter((t) => t.approved && t.refNum && t.amountCents > 0 && isSaleTxn(t) && ids.includes(orderIdFromInvoice(t.invoice) ?? -1));
+    const mine = [...found.values()].filter((t) => ids.includes(orderIdFromInvoice(t.invoice) ?? -1));
+    let sales = mine.filter((t) => t.approved && t.refNum && t.amountCents > 0 && isSaleTxn(t));
     const seen = await refsSeen(sales.map((t) => t.refNum));
-    sales = sales.filter((t) => !seen.has(t.refNum));
+    // Payments' review (Dec 3, 2026): the same checks as the sweep: a sale refunded or voided inside Sola is never recorded
+    const back = await givenBackInSola(mine, `auto-match: ${opts.source}`);
+    sales = sales.filter((t) => !seen.has(t.refNum) && !back.has(t.refNum));
+    const undos = mine.filter((t) => !isSaleTxn(t));
     // the amount charged: what Sola returned on the card page (when it said)
     const amounts = new Set(returns.map((r) => r.cents).filter((c): c is number => c !== null));
     if (amounts.size) sales = sales.filter((t) => amounts.has(t.amountCents));
@@ -134,7 +138,7 @@ export async function autoMatchOrder(
       await needsAttention(ids, orderId, sales, opts.source);
       return { result: "ambiguous", refs: sales.map((t) => t.refNum) };
     }
-    const r = await confirmFromSola(orderId, { source: `auto-match: ${opts.source}`, txns: sales, env, now });
+    const r = await confirmFromSola(orderId, { source: `auto-match: ${opts.source}`, txns: [...sales, ...undos], env, now });
     if (r.result === "recorded") {
       await db.insert(schema.auditLog).values({ action: "payment.sola_auto_matched", entityType: "order", entityId: String(orderId), after: { solaRef: sales[0].refNum, cents: sales[0].amountCents, source: opts.source } });
       return { result: "recorded", refs: r.refs };
