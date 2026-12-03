@@ -2747,11 +2747,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/calls/page.tsx",
   "app/admin/(app)/phone/live/page.tsx"
  ],
+ "callRecordingKeepDays": [
+  "lib/call-recording.ts"
+ ],
  "staffDndPhones": [
   "app/admin/(app)/phone/dnd/actions.ts",
   "lib/ivr/routing.ts"
  ],
  "staffDndWho": [
+  "app/admin/(app)/calls/page.tsx",
   "app/admin/(app)/phone/dnd/actions.ts",
   "app/admin/(app)/phone/dnd/page.tsx",
   "lib/choice-labels.ts"

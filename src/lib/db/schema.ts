@@ -323,6 +323,8 @@ export type CallData = {
   recording?: boolean;
   recordingSid?: string;
   recordingUrl?: string | null;
+  /** New plan C3: when the call recording was removed under the Owner's keep-days setting */
+  recordingRemovedAt?: string;
   /** Key 1 booking: the rental day being shopped for now (date first, then items) */
   day?: string;
   /** Key 1 booking: every held order on this call, one per rental day (paid together with one charge) */

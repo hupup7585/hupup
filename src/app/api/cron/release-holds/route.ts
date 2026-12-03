@@ -53,6 +53,7 @@ export async function GET(req: Request) {
   // Gap review (Nov 26, 2026): texts and emails that failed in the last 24 hours, to the Owner when there are any
   const failedSends = await runJob("Failed texts and emails report", async () => (await import("@/lib/ops-alerts")).failedSendsReport());
   // Deep check Dec 2 item 28: one email a day listing slow or failed phone steps (only when the list has any)
+  await runJob("Old call recordings (Owner's keep days; 0 = keep)", async () => (await import("@/lib/call-recording")).removeOldCallRecordings()); // new plan C3
   await runJob("Slow or failed phone steps email", async () => (await import("@/lib/phone-health")).emailProblemSummary());
   return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends });
 }
