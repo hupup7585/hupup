@@ -1825,6 +1825,16 @@ export const apiKeysUnlocks = pgTable("api_keys_unlocks", {
 });
 
 /** Delivery statuses with their times (Abraham, Nov 15, 2026): Booked, Out for delivery, Delivered, Out for pickup, Picked up, Problem reported. */
+/** New plan EA-13 (migration 0172): one row per driver button press id, so a press sent twice is done once (driverActionIdsOn). */
+export const driverActionIds = pgTable("driver_action_ids", {
+  actionId: text("action_id").primaryKey(),
+  userId: integer("user_id"),
+  orderId: integer("order_id").notNull(),
+  kind: text("kind").notNull(),
+  result: jsonb("result").$type<{ ok: boolean; message: string }>(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const deliveryEvents = pgTable(
   "delivery_events",
   {

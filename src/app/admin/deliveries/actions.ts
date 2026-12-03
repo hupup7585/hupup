@@ -16,8 +16,14 @@ import { recordStage, type Stage } from "@/lib/delivery-stages";
 export type DeliveryResult = { ok: boolean; message: string };
 
 /** Delivery, Owner and Secretary. Template texts only: the body always comes from the approved list, never the browser. */
-export async function sendTemplateAction(orderId: number, key: TemplateKey | string): Promise<DeliveryResult> {
+export async function sendTemplateAction(orderId: number, key: TemplateKey | string, actionId?: string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  {
+    // new plan EA-13 (driverActionIdsOn, Off): the same button press sent twice is done once
+    const AI = await import("@/lib/driver-action-ids");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `text:${String(key)}`, () => sendTemplateAction(orderId, key));
+  }
   // Deep check Nov 29 S37 + S36: only a key of the approved list itself (never "constructor" and the like), and a real id
   // New plan item 33 (Dec 2, 2026): or one of the Owner's own driver texts (approved words only); a text turned off on
   // Messages and triggers > Templates is not sent
@@ -52,9 +58,15 @@ export async function sendTemplateAction(orderId: number, key: TemplateKey | str
 }
 
 /** Delivered (delivery stop) or Picked up (pickup stop). Audited. */
-export async function markDoneAction(orderId: number, stop: "delivery" | "pickup"): Promise<DeliveryResult> {
+export async function markDoneAction(orderId: number, stop: "delivery" | "pickup", actionId?: string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep check 0600 M56
+  {
+    // new plan EA-13 (driverActionIdsOn, Off): the same button press sent twice is done once
+    const AI = await import("@/lib/driver-action-ids");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `done:${stop}`, () => markDoneAction(orderId, stop));
+  }
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found." };
   // A Delivery login acts only on its own assigned stops (Abraham, Nov 12, 2026)
@@ -124,6 +136,16 @@ export async function uploadPhotoAction(form: FormData): Promise<DeliveryResult>
   const file = form.get("photo") as Blob | null;
   if (!orderId || !file) return { ok: false, message: "Choose a photo first." };
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep check 0600 M56
+  const actionId = form.get("actionId");
+  if (actionId !== null) {
+    form.delete("actionId");
+    {
+      // new plan EA-13 (driverActionIdsOn, Off): the same button press sent twice is done once
+      const AI = await import("@/lib/driver-action-ids");
+      const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+      if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `photo:${stop}`, () => uploadPhotoAction(form));
+    }
+  }
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found." };
   if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
@@ -140,9 +162,15 @@ export async function uploadPhotoAction(form: FormData): Promise<DeliveryResult>
 }
 
 /** Out for delivery, Out for pickup, or Problem reported (with a note; the office is emailed). Audited. */
-export async function stageAction(orderId: number, stop: "delivery" | "pickup", stage: Stage, note?: string): Promise<DeliveryResult> {
+export async function stageAction(orderId: number, stop: "delivery" | "pickup", stage: Stage, note?: string, actionId?: string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep check 0600 M56
+  {
+    // new plan EA-13 (driverActionIdsOn, Off): the same button press sent twice is done once
+    const AI = await import("@/lib/driver-action-ids");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `stage:${stop}:${String(stage)}`, () => stageAction(orderId, stop, stage, note));
+  }
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found." };
   if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };

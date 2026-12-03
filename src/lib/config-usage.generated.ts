@@ -162,6 +162,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/delivery-free-text.ts"
  ],
+ "driverActionIdsOn": [
+  "app/admin/deliveries/StopActions.tsx",
+  "app/admin/deliveries/actions.ts",
+  "lib/db/schema.ts",
+  "lib/driver-action-ids.ts"
+ ],
  "quoteSendOn": [
   "app/admin/(app)/quote-calc-actions.ts",
   "lib/quote-send.ts"
