@@ -14,8 +14,12 @@ type Exec = { execute: (q: ReturnType<typeof sql>) => Promise<{ rows: unknown[] 
  * paths that lock again later (reserveInTx per item) keep working.
  */
 export async function lockStock(tx: Exec, productIds: number[]): Promise<number[]> {
-  const asked = [...new Set(productIds.filter((n) => Number.isInteger(n) && n > 0))];
+  let asked = [...new Set(productIds.filter((n) => Number.isInteger(n) && n > 0))];
   if (!asked.length) return [];
+  // WF-16 (accessoryStockCheck, Off = nothing added): the accessories these items need (the blowers) are locked in the
+  // same id-ordered statement, so a bounce house booking and a blower booking at once wait for each other
+  const { accessoryIdsFor } = await import("@/lib/accessory-stock");
+  asked = [...new Set([...asked, ...(await accessoryIdsFor(tx, asked))])];
   // Extra check (09:00 P12): the laser gun pools as availability counts them (Catalog > Item types once the Owner sets
   // them, else the names), so a laser item outside a "laser" category is locked too; the category-name rule below stays
   const { laserPoolInfo } = await import("@/lib/availability");

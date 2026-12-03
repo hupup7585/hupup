@@ -146,6 +146,7 @@ export async function editOrderAction(
   }
   const r = await editOrderItems(orderId, { items, eventDate: input.date, pickupDate });
   if (!r.ok) {
+    if (r.reason === "unavailable" && r.message) return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)}: ${r.message}. The order was not changed.` };
     if (r.reason === "unavailable") return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)} (only ${r.free} left of one item). The order was not changed.` };
     if (r.reason === "needs_maze") return { ok: false, message: "Not saved. The additional laser gun packs go only with an inflatable maze on the same booking." };
     if (r.reason === "inactive") return { ok: false, message: "Not saved. One of the items is no longer in the Catalog." };
