@@ -27,36 +27,36 @@ Status words:
 | A1 | Phone Line | Caller pop-up (auto-load customer by caller ID) (IO) | Behind switch | `callerPopup`; `src/lib/caller-popup.ts` | `tests/new-plan-caller-popup.test.ts` | Admin > Phone > Calls on the Line |
 | A2 | Phone Line | Auto-route calls to the assigned sales rep (IO) | Behind switch | `assignedStaffRoute`; `assignedStaffList`; `src/lib/ring-first.ts` | `tests/new-plan-ring-first.test.ts` | a known caller's own staff member rings first |
 | A3 | Phone Line | Route calls to delivery driver on event day (IO) | Behind switch | `eventDayDriverRoute`; `src/lib/ring-first.ts` | `tests/new-plan-ring-first.test.ts` | on the delivery or pickup day, that stop's driver rings first |
-| A4 | Phone Line | Ring schedules (time-based forwarding) (IO) | Included | `ringAfterFrom2` and the other ring-line hours; `src/lib/ivr/routing.ts` |  | each ring line has its own hours and Erev hours |
-| A5 | Phone Line | Simultaneous ring (ring several phones at once) (IO) | Included | `ringMode2` (and the other ring lines); `src/lib/ivr/routing.ts` |  | a ring line can ring its phones one after another or at the same time |
-| A6 | Phone Line | Ring delays (ring some phones later) (IO) | Needs section check |  |  | Owner: Phone Line |
-| A7 | Phone Line | Extensions and auto-attendant (IO) | Included | `ringExtraLines`; `src/lib/ivr/flow.ts` |  | main menu plus added extensions |
-| A8 | Phone Line | Ring groups (IO) | Included | `ringTargets2` (and the other ring lines); `src/lib/ivr/routing.ts` |  | each line rings its own named list of phones |
+| A4 | Phone Line | Ring schedules (time-based forwarding) (IO) | Included | `ringAfterFrom2` and the other ring-line hours; `src/lib/ivr/routing.ts` | `tests/hotline-a-24-overnight-window.test.ts` | each ring line has its own hours and Erev hours |
+| A5 | Phone Line | Simultaneous ring (ring several phones at once) (IO) | Included | `ringMode2` (and the other ring lines); `src/lib/ivr/routing.ts` | `tests/routing.test.ts` | a ring line can ring its phones one after another or at the same time |
+| A6 | Phone Line | Ring delays (ring some phones later) (IO) | Behind switch | `ringMode2` (choice "staggered"; `and` the other ring lines); `src/lib/ivr/routing.ts` (ringStepPhones) | `tests/a6-ring-later.test.ts` | a third ring choice: later phones ring later, the earlier keep ringing; one after another stays the default |
+| A7 | Phone Line | Extensions and auto-attendant (IO) | Included | `ringExtraLines`; `src/lib/ivr/flow.ts` | `tests/ph-15-extensions.test.ts` | main menu plus added extensions (reached as chosen in extReachedBy) |
+| A8 | Phone Line | Ring groups (IO) | Included | `ringTargets2` (and the other ring lines); `src/lib/ivr/routing.ts` | `tests/ring-lines-admin.test.ts` | each line rings its own named list of phones |
 | A9 | Phone Line | Do Not Disturb per staff (IO) | Behind switch | `staffDndPhones`; `src/app/admin/(app)/phone/dnd` | `tests/new-plan-dnd.test.ts` | empty list = today |
-| A10 | Phone Line | Call timeouts (IO) | Included | `ringAttempts2` (and the other ring lines); `timerStaffAccept` |  |  |
-| A11 | Phone Line | Hold with music/message (IO) | Needs section check |  |  | Owner: Phone Line |
-| A12 | Phone Line | Call transfers (IO) | Needs section check |  |  | Owner: Phone Line |
-| A13 | Phone Line | Spam call/text marking and blocking (IO) | Included | `blockedCallers`; `phoneBlockedAction` |  | calls only; blocking texts not checked |
+| A10 | Phone Line | Call timeouts (IO) | Included | `ringAttempts2` (and the other ring lines); `timerStaffAccept` | `tests/routing.test.ts` | ring seconds per phone, rounds per line |
+| A11 | Phone Line | Hold with music/message (IO) | Included | `src/lib/music.ts`; `src/lib/music-places.ts` | `tests/ph-25-hold-music.test.ts` | hold music per line, chosen in Admin |
+| A12 | Phone Line | Call transfers (IO) | Behind switch | `adminCallTransferOn`; `src/lib/call-transfer.ts` | `tests/a12-move-call.test.ts` | move a live call to another line from Calls on the Line; the keypad moves callers today |
+| A13 | Phone Line | Spam call/text marking and blocking (IO) | Included | `blockedCallers`; `src/lib/ivr/caller-filter.ts` | `tests/blocked-callers-admin.test.ts` | calls only; blocking texts not checked |
 | A14 | Phone Line | Phone filters and custom call rules (IO) | Behind switch | `phoneScreensEditorOn`; `src/lib/ivr/flow.ts`; `src/lib/ivr/menu-editor.ts` | `tests/plan-3b-pause-switch.test.ts` | known or new caller condition in the Phone screens editor (new plan B5) |
-| A15 | Phone Line | Business numbers managed in Admin (IO) | Included | `src/app/admin/(app)/owner-settings/business-numbers` |  |  |
-| A16 | Phone Line | Caller ID choice for outbound calls (IO) | Included | `callbackCallerId` |  | number shown when staff call a customer back |
-| A17 | Phone Line | Voicemail box per staff member (IO) | Needs section check |  |  | Owner: Phone Line |
-| A18 | Phone Line | After-hours voicemail box (IO) | Behind switch | `vmAfterHoursLine`; `src/lib/vm-boxes.ts` |  | after-hours greeting choice; "today" keeps the current greeting |
-| A19 | Phone Line | Multiple greetings by schedule (IO) | Behind switch | `vmAfterHoursLine`; `src/lib/vm-boxes.ts` |  | after-hours greeting choice; "today" keeps the current greeting |
-| A20 | Phone Line | Voicemail transcription emailed (IO) | Needs section check |  |  | Owner: Phone Line |
-| A21 | Phone Line | Unlimited voicemail storage (IO) | Needs section check |  |  | Owner: Phone Line |
-| A22 | Phone Line | Voicemail linked to customer (IO) | Needs section check |  |  | Owner: Phone Line |
-| A23 | Phone Line | Call log per customer (IO) | Needs section check |  |  | Owner: Phone Line |
-| A24 | Phone Line | Call transcription (IO) | Needs section check |  |  | Owner: Phone Line |
-| A25 | Phone Line | Call recordings (IO) | Behind switch | `callRecording`; `src/lib/call-recording.ts` |  | recording stays Off (switch guard) |
+| A15 | Phone Line | Business numbers managed in Admin (IO) | Included | `src/app/admin/(app)/owner-settings/business-numbers` | `tests/item65-business-numbers.test.ts` |  |
+| A16 | Phone Line | Caller ID choice for outbound calls (IO) | Included | `callbackCallerId`; `src/lib/business-numbers.ts` | `tests/item65-business-numbers.test.ts` | number shown when staff call a customer back (also click-to-call and the phone bar) |
+| A17 | Phone Line | Voicemail box per staff member (IO) | Included | `src/lib/vm-boxes.ts`; `src/app/admin/(app)/phone/settings/voicemail-boxes` | `tests/vm-boxes-admin.test.ts` | a voicemail box per line or staff member |
+| A18 | Phone Line | After-hours voicemail box (IO) | Behind switch | `vmAfterHoursLine`; `src/lib/vm-boxes.ts` | `tests/ph-21-stale-words.test.ts` | after-hours greeting choice; "today" keeps the current greeting |
+| A19 | Phone Line | Multiple greetings by schedule (IO) | Behind switch | `closedGreetingSaysDate`; `closedGreetingFallback`; `src/lib/ivr/flow.ts` | `tests/deep-check-1202-closed-date.test.ts` | closed greetings by Shabbos, Yom Tov and closed days; default today's |
+| A20 | Phone Line | Voicemail transcription emailed (IO) | Included | `src/lib/voicemail.ts` | `tests/voicemail.test.ts` | the typed-up words are in the voicemail email |
+| A21 | Phone Line | Unlimited voicemail storage (IO) | Included | `voicemailKeepDays`; `src/lib/vm-audio.ts` | `tests/nov23-voicemail-full.test.ts` | voicemails kept until erased (or the days chosen) |
+| A22 | Phone Line | Voicemail linked to customer (IO) | Included | `src/app/admin/(app)/customers/[id]/page.tsx` | `tests/m64-owner-box-private.test.ts` | voicemails on the customer page |
+| A23 | Phone Line | Call log per customer (IO) | Included | `src/app/admin/(app)/customers/[id]/page.tsx` | `tests/status-names-words.test.ts` | calls on the customer page |
+| A24 | Phone Line | Call transcription (IO) | Behind switch | `callTranscriptionOn`; `src/lib/call-recording.ts` | `tests/a24-call-transcription.test.ts` | needs call recording on too; costs money per minute (Google speech to text) |
+| A25 | Phone Line | Call recordings (IO) | Behind switch | `callRecording`; `src/lib/call-recording.ts` | `tests/call-recording.test.ts` | recording stays Off (switch guard) |
 | A26 | Phone Line | Call statistics (answered vs missed) (IO) | Behind switch | `callStatsMore`; `src/lib/call-analytics.ts` | `tests/new-plan-staff-calls.test.ts` | Dashboard Staff Calls card |
 | A27 | Phone Line | Staff call performance charts (IO) | Behind switch | `callStatsMore`; `src/lib/call-analytics.ts` | `tests/new-plan-staff-calls.test.ts` | Dashboard Staff Calls card |
-| A28 | Phone Line | Log of which phones rang and when (IO) | Included | `src/lib/ivr/flow.ts` (rangNow, new plan RS #28) |  | the phones rung are saved with each call |
-| A29 | Phone Line | Missed call / voicemail / text email alerts (IO) | Included | `missedCallAlerts`; `incomingTextEmail` |  | missed calls and incoming texts by email |
-| A30 | Phone Line | In-Admin phone bar (softphone) (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` |  | Owner-only click-to-call bridge (rings the staff phone, then the customer); costs money per call; no in-browser softphone |
-| A31 | Phone Line | Click-to-call any number in Admin (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` |  | Owner-only click-to-call bridge (rings the staff phone, then the customer); costs money per call; no in-browser softphone |
-| A32 | Phone Line | Dialer / outbound calls from business number (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` |  | Owner-only click-to-call bridge (rings the staff phone, then the customer); costs money per call; no in-browser softphone |
-| A33 | Phone Line | Worker numbers (call from business number in worker app) (IO) | Deferred (future phase) |  |  | worker app (Main ED-1 to ED-6, future); the click-to-call bridge is Owner only |
+| A28 | Phone Line | Log of which phones rang and when (IO) | Behind switch | `callStatsMore`; `src/lib/ivr/flow.ts` (rangNow, new plan RS #28) | `tests/new-plan-staff-calls.test.ts` | the phones rung are saved with each call; shown with More Call Statistics on |
+| A29 | Phone Line | Missed call / voicemail / text email alerts (IO) | Included | `missedCallAlerts`; `incomingTextEmail`; `src/lib/owner-alerts.ts` | `tests/owner-alerts.test.ts` | missed calls, voicemails and incoming texts by email |
+| A30 | Phone Line | In-Admin phone bar (softphone) (IO) | Behind switch | `softphoneOn`; `src/lib/softphone.ts` | `tests/a30-softphone.test.ts` | server side built; the browser bar needs the @twilio/voice-sdk package (waits for the Owner); costs money per minute |
+| A31 | Phone Line | Click-to-call any number in Admin (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | click-to-call bridge (rings the staff phone, then the customer, showing the business number); costs money per call |
+| A32 | Phone Line | Dialer / outbound calls from business number (IO) | Behind switch | `clickToCallWho`; `clickToCallOn`; `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | outbound from the business number; who may call: Owner (default) or Owner and secretary |
+| A33 | Phone Line | Worker numbers (call from business number in worker app) (IO) | Deferred (future phase) | `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | worker app (Main ED-1 to ED-6, future); bridgeCall is the masked-call backend |
 | A34 | Phone Line | Day-of on-site contact on the order (IO) | Behind switch | `eventDetailsOn` |  | event details box: on-site contact and phone |
 | A35 | Phone Line | Two-way text inbox per customer (IO) | Needs section check |  |  | Owner: Phone Line |
 | A36 | Phone Line | Auto-save text replies to the customer record (IO) | Needs section check |  |  | Owner: Phone Line |
@@ -788,25 +788,25 @@ Status words:
 | A762 | Books | Expected revenue for a quarter (GS) | Behind switch | `booksRptExpected` |  | Books plan (docs/books-spec-plan.md) N46, N47 |
 | A763 | Books | Client activity report (payments with status) (GS) | Included | `src/app/admin/(app)/bookkeeping/statement` |  | Books plan (docs/books-spec-plan.md) N48: the customer statement |
 | A764 | Books | Accounting reports built in (GS) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53) |
-| A765 | Books | Amount due column on order list (GS) | Needs section check |  |  | Owner: Books |
+| A765 | Books | Amount due column on order list (GS) | Behind switch | `booksOrderListDue`; `src/app/admin/(app)/orders/page.tsx` | `tests/books-register-proof-c.test.ts` | amount due under each booking's payment status on the Orders list |
 | A766 | Books | Overpaid orders list (GS) | Behind switch | `booksRptOverpaid` |  | Books plan (docs/books-spec-plan.md) N50 |
 | A767 | Books | Exclude lost quotes from sales dashboard (GS) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53) |
 | A768 | Books | Insurance report (equipment list for insurer) (IO) | Behind switch | `booksUnitValues` |  | Books plan (docs/books-spec-plan.md) N52 (B8 equipment value and repairs) |
-| A769 | Books | Fulfillment report (items to pick up/deliver in range) (BQ) | Needs section check |  |  | Owner: Books |
+| A769 | Books | Fulfillment report (items to pick up/deliver in range) (BQ) | Behind switch | `booksRptFulfillment`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Fulfillment download, items going out and coming back each day |
 | A770 | Books | Export orders, customers, inventory, reports (BQ, IO, GS) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53) |
-| A771 | Books | Inventory column footers (totals) (GS) | Needs section check |  |  | Owner: Books |
+| A771 | Books | Inventory column footers (totals) (GS) | Behind switch | `booksRptInventory`; `src/lib/books-plan-exports.ts` | `tests/books-register-proof-c.test.ts` | totals row on the Inventory download |
 | A772 | Books | Simple profit tracking per item (IO) | Behind switch | `booksPayback` |  | Books plan (docs/books-spec-plan.md) N37 (P4-5 item payback) |
 | A773 | Books | Expense tracking and job costing per event (GS) | Behind switch | `booksRptJobCost` |  | Books plan (docs/books-spec-plan.md) N54 profit per event |
-| A774 | Books | QuickBooks Online sync (invoices, payments, customers) (IO, ERS, GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) Y2 / D1: QuickBooks Online sync |
+| A774 | Books | QuickBooks Online sync (invoices, payments, customers) (IO, ERS, GS) | Owner decision | `booksAccountingSync`; `src/lib/books-accounting-sync.ts` | `tests/books-d1-sync-preview.test.ts`; `tests/books-register-proof-b.test.ts` | preview, sync log and exception list built; live QuickBooks Online sync costs about $38+ a month and waits on Abraham's yes |
 | A775 | Books | QuickBooks Desktop sync (IO) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) N55: QuickBooks Desktop IIF download |
-| A776 | Books | Map items to revenue accounts (ERS, GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12 |
-| A777 | Books | Deposits and offline payments in accounting (GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12 |
-| A778 | Books | Discounts posted correctly (GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12 |
-| A779 | Books | Vendor purchase orders to accounting (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A780 | Books | Vendor expenses imported (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A781 | Books | Tax overrides in accounting sync (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A782 | Books | Xero sync (BQ) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A783 | Books | TaxCloud sales tax service (ERS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N21: TaxCloud costs money |
+| A776 | Books | Map items to revenue accounts (ERS, GS) | Behind switch | `booksIncomeByCategory`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Income by Account download; QuickBooks files unchanged |
+| A777 | Books | Deposits and offline payments in accounting (GS) | Included | `qbSplits`; `src/lib/books-reports.ts` | `tests/books-long-7-tax-rounding.test.ts` | deposits and every payment method post to their accounts in the QuickBooks files |
+| A778 | Books | Discounts posted correctly (GS) | Behind switch | `booksQbDiscountLines`; `src/lib/books-reports.ts` | `tests/books-q12-qb-discount-lines.test.ts` | discount as its own line, with the accountant's tick |
+| A779 | Books | Vendor purchase orders to accounting (IO) | Behind switch | `booksPoExport`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Purchase Orders download for the accountant |
+| A780 | Books | Vendor expenses imported (IO) | Included | `qbSplits`; `src/lib/books-reports.ts` | `tests/bookkeeping.test.ts` | paid expenses go to their category accounts in the QuickBooks files |
+| A781 | Books | Tax overrides in accounting sync (IO) | Behind switch | `booksTaxOverrideFlag`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Tax Overrides download; live sync is paid and waits on Abraham's yes |
+| A782 | Books | Xero sync (BQ) | Owner decision | `booksAccountingSync`; `src/lib/books-accounting-sync.ts` | `tests/books-d1-sync-preview.test.ts` | Xero preview built; live Xero sync costs about $27+ a month and waits on Abraham's yes |
+| A783 | Books | TaxCloud sales tax service (ERS) | Owner decision | `src/lib/paid-services.ts` | `tests/books-plan-current-vendors.test.ts` | TaxCloud listed only; about $19+ a month, not bought, waits on Abraham's yes |
 | A784 | Books | Sales tax rounding and display rules (BQ) | Included | `taxRoundPerBooking` |  | Books plan (docs/books-spec-plan.md) N60 |
 | A785 | Books | Phone and text usage costs (IO) | Behind switch | `booksRptTelecom` |  | Books plan (docs/books-spec-plan.md) N61 typed-in bills; reading Twilio usage waits for Q11 |
 | A786 | Other | Google Calendar sync (company) (IO, GS, BQ) | Needs section check |  |  | Owner: Other |
@@ -878,22 +878,22 @@ Status words:
 
 | Status | Items |
 |---|---|
-| Included | 128 |
-| Behind switch | 172 |
+| Included | 135 |
+| Behind switch | 183 |
 | NA | 1 |
 | Deferred (future phase) | 66 |
-| Owner decision | 32 |
+| Owner decision | 26 |
 | Rejected | 49 |
-| Needs section check | 401 |
+| Needs section check | 389 |
 | **Total** | **849** |
 
 ## Counts per Section
 
 | Section | Included | Behind switch | NA | Deferred (future phase) | Owner decision | Rejected | Needs section check | Total |
 |---|---|---|---|---|---|---|---|---|
-| Phone Line | 13 | 17 | 0 | 1 | 0 | 0 | 23 | 54 |
+| Phone Line | 18 | 21 | 0 | 1 | 0 | 0 | 14 | 54 |
 | Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
 | Admin | 77 | 86 | 0 | 38 | 7 | 1 | 317 | 526 |
 | Website | 14 | 36 | 0 | 1 | 7 | 47 | 0 | 105 |
-| Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
+| Books | 16 | 26 | 0 | 0 | 3 | 0 | 0 | 45 |
 | Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |

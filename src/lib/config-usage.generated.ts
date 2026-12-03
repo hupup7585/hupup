@@ -6354,7 +6354,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "catalogPhotoCrop": [
   "app/admin/(app)/catalog/PhotoUpload.tsx",
   "app/admin/(app)/catalog/page.tsx",
-  "lib/photo-crop.ts"
+  "lib/choice-info.ts",
+  "lib/photo-crop.ts",
+  "lib/setting-choices.ts"
  ],
  "siteTranslateOn": [
   "app/layout.tsx",
