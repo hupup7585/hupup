@@ -362,7 +362,7 @@ const EXACT: Record<string, Spec> = {
   screenSafetyMode: { mode: "edit", label: "Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only)", group: "Phone: menus", type: "choice", choices: ["block", "block_critical", "warn"] },
   voiceSwitchMode: { mode: "edit", label: "Hotline voice for each part (puck_until_all = as today, achird_fixed_puck_live = recordings for fixed lines and Puck for changing parts, achird_everywhere = Achird everywhere, needs the paid Google voice already on)", group: "Phone: voice", type: "choice", choices: ["puck_until_all", "achird_fixed_puck_live", "achird_everywhere"] },
   officeDraftPrompts: { mode: "edit", label: "Hotline prompts: Secretary may draft prompt wording (not publish)", group: "Phone: voice", type: "bool" },
-  recordingAlertEmailOn: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Email the Owner When a Recording Needs Changing", type: "bool" }),
+  recordingAlertEmailOn: { mode: "edit", label: "Email the Owner When a Recording Needs Changing", group: "Phone: voice", type: "bool" }, // decided item A11
   makeRecordingOn: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Make Recording button (paid Google voice; switched only on the Recording text list with the safety check)", type: "bool" }),
   slotVoices: { mode: "edit", label: "Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list", group: "Phone: voice", type: "json", rule: (v) => checkSlotVoices(v) },
   checkUploadsOn: { mode: "edit", label: "Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not)", group: "Phone: voice", type: "bool" },
@@ -1007,7 +1007,7 @@ const EXACT: Record<string, Spec> = {
   smsForwardPhone: page("/admin/phone/settings", "Texts and emails", { label: "Phone for copies of incoming texts" }),
   vmBoxRules: page("/admin/phone/settings/voicemail-boxes", "Phone: voicemail", { label: "Voicemail box choices (keys, greetings, silence, MP3)", type: "json" }),
   voicemailMms: page("/admin/voicemail", "Texts and emails", { label: "Voicemail sound file in the alert text", type: "bool" }),
-  alertNamesFirstFirst: page("/admin/voicemail", "Texts and emails", { label: "Names in Alerts First Name First", type: "bool" }),
+  alertNamesFirstFirst: { mode: "edit", label: "Names in Alerts First Name First", group: "Texts and emails", type: "bool" }, // decided item A47
   missedCallAlerts: page("/admin/voicemail", "Texts and emails", { label: "Missed-call alerts", type: "bool" }),
   incomingTextEmail: page("/admin/voicemail", "Texts and emails", { label: "Email copy of incoming texts", type: "bool" }),
   paymentTestNumbers: page("/admin/phone/phonepay", "Payments", { label: "Card payment test numbers", type: "list" }),
@@ -1311,7 +1311,8 @@ export function specFor(key: string): Spec | null {
   return EXACT[key] ?? FAMILIES.find(([re]) => re.test(key))?.[1] ?? null;
 }
 
-const SECRET = /(apikey|api_key|secret|token|password|pin$|webhook)/i;
+// "Secretary" is a role, not a secret (decided items A3 and A12: their settings were hidden from All Settings)
+const SECRET = /(apikey|api_key|secret(?!ary)|token|password|pin$|webhook)/i;
 
 function humanize(key: string) {
   return key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());

@@ -197,3 +197,10 @@ describe("A13: Dashboard layouts", () => {
     expect(act).toContain('if (dashboardPerUser(st) && owner.userId !== null) {');
   });
 });
+
+describe("every decided-item option is on All Settings", () => {
+  it("each new setting has an All Settings field (a setting named for the Secretary is not taken for a secret)", () => {
+    const keys = ["recordingAlertEmailOn", "alertNamesFirstFirst", "askBeforeRevive", "routeStartTime", "orderWatchNumbers", "bookingsRangeOn", "editOrderOwnerOnly", "duplicatesSuggestOnly", "directoryFuzzyOn", "posPickerStyle", "configDetailedView", "configSecretaryReadOnly", "hallsListOn", "configCompareOn", "guardConfirmMode", "infoTextMode", "switchStyle", "explicitSave", "menuOrder", "menuHideSecretary", "menuHideDelivery", "dashboardPerUser"];
+    expect(keys.filter((k) => configDef(k)?.mode !== "edit")).toEqual([]);
+  });
+});
