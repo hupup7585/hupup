@@ -91,6 +91,7 @@ const EXACT: Record<string, Spec> = {
   phoneScreensEditorOn: { mode: "edit", label: "Use the Phone screens editor (its new controls on the phone line)", group: "Phone: booking", type: "bool" },
   payLinkReopenRule: { mode: "edit", label: "Payment link after Shabbos or Yom Tov opens again (q21 = right after the closed days end, next_working_day = at business hours on the first open day)", group: "Payments", type: "choice", choices: ["q21", "next_working_day"] },
   phoneScreensEditorScope: { mode: "edit", label: "Phone screens editor switch covers (new = only the new controls, all = every Phone screens change)", group: "Phone: booking", type: "choice", choices: ["new", "all"] },
+  combinedUploadApproval: { mode: "edit", label: "Combined recordings: how Abraham approves uploads (each = one y per file, batch = one y for a listed batch)", group: "Phone: voice", type: "choice", choices: ["each", "batch"] },
   payStartMinutes: { mode: "edit", label: "Payment link: minutes when the customer starts paying", group: "Payments", type: "int", min: 1, max: 60 },
   payStartEachTime: { mode: "edit", label: "Payment link: the start-paying minutes each time (off = once per link)", group: "Payments", type: "bool" },
   payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },

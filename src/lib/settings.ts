@@ -227,6 +227,10 @@ export const SETTING_DEFAULTS = {
   payLinkReopenRule: "q21" as "q21" | "next_working_day",
   /** Open question (Dec 2, 2026), built both ways: what the editor switch covers. "new" = only the new-plan controls (today); "all" = every Phone screens change (off = the phone exactly as built). */
   phoneScreensEditorScope: "new" as "new" | "all",
+  /** MN-01 (owner options, Dec 3, 2026): how Abraham approves combined (whole-screen) recordings for upload. "each" = his
+   *  literal y per file (today); "batch" = one y for a listed batch (the Combined Recordings page lists file name and
+   *  screen). A third answer, automatic when every line is ready, needs Abraham's rule change and is not selectable. */
+  combinedUploadApproval: "each" as "each" | "batch",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

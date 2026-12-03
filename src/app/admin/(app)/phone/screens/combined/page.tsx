@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { loadPromptOverrides } from "@/lib/ivr/prompts";
-import { COMBINED_STATUS_LABEL, combinedReadiness, type CombinedStatus } from "@/lib/combined-ready";
+import { COMBINED_APPROVAL_OPTIONS, COMBINED_STATUS_LABEL, combinedApprovalOf, combinedBatch, combinedReadiness, type CombinedStatus } from "@/lib/combined-ready";
+import { getSettings } from "@/lib/settings";
+import { screenLabel } from "@/lib/ivr/screens";
 
 export const metadata = { title: "Combined Recordings | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -17,6 +19,9 @@ export default async function CombinedRecordingsPage() {
   await requireOwner();
   const rows = combinedReadiness(await loadPromptOverrides().catch(() => ({})));
   const count = (s: CombinedStatus) => rows.filter((r) => r.status === s).length;
+  // MN-01: how Abraham approves uploads (All settings, combinedUploadApproval); this page only lists, it never uploads
+  const approval = combinedApprovalOf((await getSettings().catch(() => null))?.combinedUploadApproval);
+  const batch = approval === "batch" ? combinedBatch(rows, screenLabel) : [];
   return (
     <div className="w-full" data-combined-page>
       <p className="mb-2 text-sm"><Link className="text-navy underline" href="/admin/phone/screens">All Phone Screens</Link></p>
@@ -24,6 +29,29 @@ export default async function CombinedRecordingsPage() {
       <p className="mb-5 mt-1 text-muted">
         One recording for a menu&rsquo;s fixed lines. It is made by joining the approved recordings of those lines, uploaded only after Abraham says yes, and plays only while it still matches the lines. Until then the separate lines play, as today.
       </p>
+      <div className="card mb-4 p-4 text-sm" data-combined-approval={approval}>
+        <div className="font-bold">How Uploads Are Approved</div>
+        <ul className="mt-1">
+          {COMBINED_APPROVAL_OPTIONS.map((o) => (
+            <li key={o.value} data-approval-option={o.value} data-approval-locked={o.locked ? "yes" : undefined} className={o.locked ? "text-muted" : undefined}>
+              {o.value === approval ? <b>{o.label} (Chosen)</b> : o.label}
+              {o.locked ? <span className="ml-1 text-xs font-semibold">{o.lockedLabel}</span> : null}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-1 text-xs text-muted">Changed in <Link className="text-navy underline" href={{ pathname: "/admin/config", query: { q: "combinedUploadApproval" } }}>All Settings</Link>. Nothing on this page uploads a file.</p>
+        {approval === "batch" ? (
+          <div className="mt-3" data-combined-batch>
+            <div className="font-bold">Batch for One Y ({batch.length})</div>
+            {batch.length ? (
+              <table className="mt-1 w-full text-left text-xs">
+                <thead><tr><th>File Name</th><th>Screen</th></tr></thead>
+                <tbody>{batch.map((b) => <tr key={b.id} data-batch-file={b.fileName}><td>{b.fileName}</td><td>{b.screen}</td></tr>)}</tbody>
+              </table>
+            ) : <p className="text-muted">No combined recording is ready to make right now.</p>}
+          </div>
+        ) : null}
+      </div>
       <p className="mb-4 text-sm" data-combined-counts>
         {ORDER.map((s) => <span key={s} className="mr-3"><b>{count(s)}</b> {COMBINED_STATUS_LABEL[s]}</span>)}
       </p>

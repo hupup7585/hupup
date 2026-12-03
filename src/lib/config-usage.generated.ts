@@ -624,10 +624,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "payLinkReopenRule": [
+  "lib/config-versions.ts",
+  "lib/pay-link-reopen-guard.ts",
   "lib/payments-closed.ts"
  ],
  "phoneScreensEditorScope": [
   "lib/ivr/flow.ts"
+ ],
+ "combinedUploadApproval": [
+  "app/admin/(app)/phone/screens/combined/page.tsx",
+  "lib/combined-ready.ts"
  ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
