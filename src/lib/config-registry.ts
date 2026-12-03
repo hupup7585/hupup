@@ -407,6 +407,7 @@ const EXACT: Record<string, Spec> = {
   payLinkCutoffMode: { mode: "edit", label: "Payment Link Closes Before the Shabbos Cut-Off", group: "Payments", type: "choice", choices: ["atCutoff", "phoneMinutes", "ownMinutes"] },
   payLinkCloseBeforeCutoffMinutes: { mode: "edit", label: "Payment Link Closes Before the Cut-Off (Minutes)", group: "Payments", type: "int", min: 0, max: 60 },
   paymentReceivedTextOnShabbos: { mode: "edit", label: "Payment Received Text on Shabbos or Yom Tov", group: "Payments", type: "choice", choices: ["send", "afterShabbos", "nextMorning", "none"] },
+  editOrderOwnerOnly: { mode: "edit", label: "Edit Order: Owner Only", group: "Bookings", type: "bool" }, // decided item A28
   editOrderAddedCollect: { mode: "edit", label: "Edit Order: How Added Items Are Collected", group: "Payments", type: "choice", choices: ["link", "chargeNow", "savedCard", "balanceDue"] },
   phonePaySameAmountRoute: { mode: "edit", label: "Phone Card Payment: Same Amount Tries", group: "Payments", type: "choice", choices: ["today", "musicOnce", "directOpen"] },
   cardApprovedShowPaidWho: { mode: "edit", label: "Card Approved Shown as Paid: For Whom", group: "Payments", type: "choice", choices: ["everyone", "owner"] },

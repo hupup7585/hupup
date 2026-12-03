@@ -57,3 +57,10 @@ describe("A34: alerts on orders from a number", () => {
     expect(watchedNumbers({ orderWatchNumbers: "845-555-1234\nnot a number\n(845) 555-9999" })).toEqual(["+18455551234", "+18455559999"]);
   });
 });
+
+describe("A28: who uses Edit Order", () => {
+  it("the Owner and the Secretary by default; Owner Only is Off; the save itself checks it too", () => {
+    expect(D.editOrderOwnerOnly).toBe(false);
+    expect(readFileSync("src/app/admin/(app)/pos/edit-actions.ts", "utf8")).toContain('if (session.role !== "owner" && editOwnerOnly(editSt)) return');
+  });
+});

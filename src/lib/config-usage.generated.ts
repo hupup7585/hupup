@@ -1720,6 +1720,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/edit-actions.ts",
   "lib/choice-info.ts"
  ],
+ "editOrderOwnerOnly": [
+  "lib/edit-order.ts"
+ ],
  "paymentReceivedTextOnShabbos": [
   "lib/choice-info.ts",
   "lib/payment-result.ts"

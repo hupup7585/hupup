@@ -535,6 +535,7 @@ export const SETTING_DEFAULTS = {
   declinedLineStyle: "today",
   phonePaySameAmountRoute: "today",
   editOrderAddedCollect: "link",
+  editOrderOwnerOnly: false, // decided item A28: Off = Owner and Secretary use Edit Order (the decision)
   paymentReceivedTextOnShabbos: "send",
   payLinkCutoffMode: "atCutoff",
   payLinkCloseBeforeCutoffMinutes: "0",
