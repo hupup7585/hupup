@@ -2216,7 +2216,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/accessory-stock.ts",
   "lib/availability.ts",
   "lib/orders.ts",
-  "lib/stock-lock.ts"
+  "lib/stock-lock.ts",
+  "lib/surface-accessories.ts"
  ],
  "accessoryNeeds": [
   "app/admin/(app)/catalog/stock-rules/actions.ts",
@@ -2275,6 +2276,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/price-trace.ts",
+  "lib/services/pricing.ts",
   "lib/total-breakdown.ts"
  ],
  "pricingOrderSpec71": [
@@ -2323,6 +2325,33 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/page.tsx",
   "lib/db/schema.ts",
   "lib/equipment-details-public.ts"
+ ],
+ "featureRegisterPageOn": [
+  "app/admin/(app)/owner-settings/feature-register/page.tsx",
+  "lib/feature-register.ts"
+ ],
+ "surfaceAccessoriesOn": [
+  "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/actions.ts",
+  "app/admin/(app)/pos/edit-actions.ts",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/accessory-stock.ts",
+  "lib/orders.ts",
+  "lib/surface-accessories.ts"
+ ],
+ "surfaceAccessoryRules": [
+  "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
+  "lib/surface-accessories.ts",
+  "lib/surface-rules.ts"
+ ],
+ "surfaceQuestionWordsDraft": [
+  "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "surfaceQuestionWords": [
+  "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
+  "lib/draft-words.ts"
  ],
  "key7HoursSource": [
   "lib/choice-info.ts",
@@ -3224,7 +3253,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/look-actions.ts",
   "app/admin/(app)/settings/page.tsx",
   "lib/choice-notes.ts",
-  "lib/hand-price.ts"
+  "lib/hand-price.ts",
+  "lib/services/orders.ts"
  ],
  "ownerAlertRoutes": [
   "lib/owner-alert-routes.ts"
@@ -3884,7 +3914,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/weather-alerts.ts"
  ],
  "pageLoadTargetSeconds": [
+  "lib/load-test.ts",
   "lib/page-speed.ts"
+ ],
+ "loadTestTargets": [
+  "lib/load-test.ts"
  ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
@@ -5613,6 +5647,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteCatalogApiOn": [
   "app/api/v1/catalog/route.ts",
   "lib/choice-notes.ts",
+  "lib/load-test.ts",
   "lib/website-preview.ts"
  ],
  "sitePageScheduleOn": [

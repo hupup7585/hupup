@@ -34,6 +34,7 @@ export const metadata = { title: "Deliveries · Hup Up Attractions", robots: { i
  * Delivery stops are paid orders out that day; pickup stops are orders coming back that day.
  */
 import { word } from "@/lib/customer-words";
+import { surfaceStopLine } from "@/lib/surface-rules";
 /** The driver buttons in the Owner's words (Settings > Wording, Driver screen buttons). */
 const driverButtonNames = () => Object.fromEntries(["call", "sendTemplate", "addPhoto", "markDelivered", "markPickedUp", "reportProblem", "problemHint", "sendToOffice"].map((k) => [k, word(`driver.${k}`)]));
 
@@ -339,6 +340,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   <div className="mt-0.5 text-sm text-muted">{its.map((i) => `${i.qty} × ${i.name}`).join(", ")}</div>
                   {/* New plan WF-4.4-3: the event details for the crew (only while eventDetailsOn is on) */}
                   {eventOn && ((line) => line && <div className="text-xs text-muted" data-stop-event-details>{line}</div>)(evm.eventLine(o.eventDetails, formatPhone))}
+                  {/* New plan A458: the free accessories for the setup surface (stakes, sandbags), names and counts only, never a price */}
+                  {((line) => line && <div className="text-sm font-semibold" data-stop-surface-accessories>{line}</div>)(surfaceStopLine(o.eventDetails))}
                   {/* New plan WF-5-13..16: the items' equipment details for the crew (only while equipmentDetailsOn is on) */}
                   {detailsOn && its.map((i, n) => ((line) => line && <div key={n} className="text-xs text-muted" data-stop-equipment-details>{i.name}: {line}</div>)(idm.detailsLine(i.details, idm.fieldsFor(catNames.get(i.categoryId) ?? "", soSt.equipmentDetailFields))))}
                   {(() => {
