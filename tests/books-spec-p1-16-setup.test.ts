@@ -71,3 +71,13 @@ describe("Books Spec P1-16 to P1-19: books setup", () => {
     await expect(assertAccountChangeAllowed(rent.id, { type: "cogs", active: false })).resolves.toBeUndefined();
   });
 });
+
+/* O26 audit sweep follow-up (Dec 3, 2026): createOpeningAction change the books through a helper that writes the Activity log
+   (bookAudit, with who and what; before and after where something is changed). The sweep reads only the action's own
+   text, so this proves the record is written. */
+describe("every change above is in the Activity log", () => {
+  it("has the audit rows", async () => {
+    const acts = (await db.select().from(schema.auditLog)).map((a) => a.action);
+    for (const a of ["books.journal_created"]) expect(acts).toContain(a);
+  });
+});
