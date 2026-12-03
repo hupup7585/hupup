@@ -218,6 +218,7 @@ const EXACT: Record<string, Spec> = {
   equipmentDetailFields: { mode: "edit", label: "Catalog: equipment detail names per category (Category: Field, Field)", group: "Catalog", type: "text", rule: (v) => detailFieldsRule(v) }, // new plan WF-5-13..16
   eventDetailsOn: { mode: "edit", label: "Orders: event details box (venue, on-site contact and phone, event type, surface, power, guests)", group: "Orders", type: "bool" }, // new plan WF-4.4-3
   customerNoteOn: { mode: "edit", label: "Orders: Note for the Customer (shown on the pay page as typed)", group: "Orders", type: "bool" }, // new plan CR-A-315
+  messagePauseOn: { mode: "edit", label: "Orders: Pause Automatic Messages Button", group: "Texts and emails", type: "bool" }, // new plan CR-20-2
   customerTimelineOn: { mode: "edit", label: "Customers: one timeline with orders, invoices and quotes, emails and website inquiries", group: "Customers", type: "bool" }, // new plan WF-4.2-5
   customerContactsOn: { mode: "edit", label: "Customers: more phones, emails, addresses and people, and a customer type", group: "Customers", type: "bool" }, // new plan WF-4.2-3 / WF-4.2-4
   customerTypes: { mode: "edit", label: "Customer types staff choose from, one a line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 40 || /[<>]/.test(t)) ? "One type a line, up to 40 letters each, without < or >." : null) }, // new plan WF-4.2-4

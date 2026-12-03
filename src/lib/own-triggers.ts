@@ -72,6 +72,8 @@ export async function runOwnTriggers(now = new Date()): Promise<TriggerRun> {
     for (const orderId of await ordersFor(t, now)) {
       checked++;
       if (await alreadySent(t.id, orderId)) continue;
+      // new plan CR-20-2 (messagePauseOn, Off): an order whose automatic messages are paused is skipped (customer ones)
+      if (t.who !== "owner" && (await (await import("@/lib/message-pause")).skipPaused(st, orderId, `trigger:${t.id}`))) continue;
       const ok = await sendOne(t, orderId, words);
       if (ok) {
         sent++;

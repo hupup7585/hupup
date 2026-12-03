@@ -854,6 +854,22 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           );
         })())}
         {await (async () => {
+          // New plan CR-20-2 (Dec 3, 2026): pause this order's automatic messages, while messagePauseOn is on (Off)
+          const MP = await import("@/lib/message-pause");
+          if (!MP.messagePauseOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const paused = await MP.isPaused(o.id);
+          const { setMessagePauseAction } = await import("./message-pause-actions");
+          const canSave = staff.role === "owner" || staff.role === "secretary";
+          return (
+            <form id="message-pause" action={setMessagePauseAction} className="card mb-5 flex flex-wrap items-center gap-3 p-4" data-message-pause={paused ? "paused" : "on"}>
+              <input type="hidden" name="orderId" value={o.id} />
+              <input type="hidden" name="pause" value={paused ? "0" : "1"} />
+              <span className="text-sm"><b>Automatic Messages:</b> {paused ? "paused for this order (reminders and the review request are skipped)" : "on"}</span>
+              {canSave && <button className="btn-ghost text-sm">{paused ? "Resume Automatic Messages" : "Pause Automatic Messages"}</button>}
+            </form>
+          );
+        })()}
+        {await (async () => {
           // New plan CR-A-315 (Dec 3, 2026): a note the customer sees on the pay page, apart from the staff notes; customerNoteOn
           const cn = await import("@/lib/customer-note");
           if (!cn.customerNoteOn((await getSettings()) as unknown as Record<string, unknown>)) return null;

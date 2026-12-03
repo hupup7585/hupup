@@ -31,6 +31,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   driverActionIdsOn: "EA-13 a driver press sent twice is done once",
   unitConflictsOn: "CR-A-253 Conflicts list on Equipment Units",
   jobGuardOn: "CR-3.2-4 timed jobs one at a time, Stopped after repeated failures",
+  messagePauseOn: "CR-20-2 Pause Automatic Messages on an order",
   reauthOn: "EA-3 password again before refunds, role changes and downloads",
   customerTimelineOn: "WF-4.2-5 one customer timeline",
   customerContactsOn: "WF-4.2-3/4 more contacts and a customer type",

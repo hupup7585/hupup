@@ -2378,6 +2378,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/customer-note.ts",
   "lib/db/schema.ts"
  ],
+ "messagePauseOn": [
+  "app/admin/(app)/orders/[id]/message-pause-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/message-pause.ts",
+  "lib/own-triggers.ts",
+  "lib/review-requests.ts"
+ ],
  "customerTimelineOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-timeline.ts"
