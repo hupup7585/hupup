@@ -181,6 +181,9 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
           <Link href="/admin/driver-guide" className="font-semibold text-sky hover:underline">
             Driver Guide
           </Link>
+          <Link href="/admin/report-problem" className="font-semibold text-sky hover:underline">
+            Report a Problem
+          </Link>
           <form action={logoutAction}>
             <button className="font-semibold text-white/80 hover:text-white">Sign Out</button>
           </form>

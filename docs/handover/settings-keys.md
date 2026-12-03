@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1343 keys.
+1344 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -171,6 +171,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksYearCloseExtra | Bookkeeping: extra year-end close steps | Bookkeeping | its own page |
 | bridgeVoidUnderGuard | Money Guard Also Covers the Admin-Key Sola Void Tool | Payments | All Settings |
 | budgetAlertsOn | Email me at 50%, 75% and 90% of the free database and email limits (and the text budget) | System | All Settings |
+| bugReportOn | Report a Problem: staff can send a problem report from Admin | System | All Settings |
 | businessHotline | Business numbers: the hotline | Phone | its own page |
 | calendarDayExtras | Your own days: names and which lines | Hours and calendar | its own page |
 | calendarEnabled | Shabbos and Yom Tov closing | Hours and calendar | not changeable |

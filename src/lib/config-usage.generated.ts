@@ -2783,6 +2783,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/messages/page.tsx",
   "lib/scheduled-texts.ts"
  ],
+ "bugReportOn": [
+  "app/admin/report-problem/actions.ts",
+  "app/admin/report-problem/page.tsx",
+  "lib/bug-reports.ts"
+ ],
  "customerFromTextOn": [
   "app/admin/(app)/messages/actions.ts",
   "app/admin/(app)/messages/page.tsx",

@@ -288,6 +288,7 @@ const EXACT: Record<string, Spec> = {
   backupKeepWeeks: { mode: "edit", label: "Backups: keep the weekly backup in storage for this many weeks (blank = email only)", group: "Backups", type: "text", rule: (v) => checkKeepWeeks(v) },
   backupFilesOn: { mode: "edit", label: "Backups: back up the files too (receipts, certificates, catalog files, pictures, inbox attachments; kept in storage)", group: "Backups", type: "bool" },
   backupLockOn: { mode: "edit", label: "Backups: lock backups with a password (BACKUP_PASSWORD on the API Keys page)", group: "Backups", type: "bool" },
+  bugReportOn: { mode: "edit", label: "Report a Problem: staff can send a problem report from Admin", group: "System", type: "bool" },
   scheduledTextsOn: { mode: "edit", label: "Messages: the Owner can choose when a typed text goes out (Send At)", group: "Texts and emails", type: "bool" },
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
