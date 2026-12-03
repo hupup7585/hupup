@@ -2931,6 +2931,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/calendar/page.tsx",
   "app/admin/(app)/orders/[id]/driver-actions.ts",
   "app/admin/deliveries/page.tsx",
+  "lib/shift-reminders.ts",
   "lib/staff-schedules.ts"
  ],
  "officeDiscountsOn": [
@@ -5359,6 +5360,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/call-recording.ts",
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
+ ],
+ "shiftReminderLines": [
+  "lib/shift-reminders.ts"
+ ],
+ "shiftReminderMinutes": [
+  "lib/shift-reminders.ts"
  ],
  "scheduledTextsOn": [
   "app/admin/(app)/messages/page.tsx",

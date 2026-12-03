@@ -1,4 +1,5 @@
 import { checkMenuText } from "@/lib/nav-arrange";
+import { checkShiftLines } from "@/lib/shift-lines";
 import { checkAssignedList } from "@/lib/assigned-list";
 /** P22: the ringing lines (RING_KEYS in ivr/routing.ts; a test keeps them equal). */
 export const SILENT_LINE_KEYS: readonly string[] = ["2", "4", "5", "6", "8", "0"];
@@ -624,6 +625,8 @@ const EXACT: Record<string, Spec> = {
   phoneCouponOn: { mode: "edit", label: "Coupon by Phone Keypad", group: "Phone: booking", type: "bool" }, // A175
   phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
   callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
+  shiftReminderLines: { mode: "edit", label: "Shift Reminder Texts: Workers and Start Times", group: "Phone: call log", type: "text", rule: (v) => (v.trim() ? checkShiftLines(v) : null) }, // A47
+  shiftReminderMinutes: { mode: "edit", label: "Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text)", group: "Phone: call log", type: "int", min: 0, max: 240 }, // A47
   scheduledTextsOn: { mode: "edit", label: "Messages: Send Later", group: "Phone: call log", type: "bool" }, // A39
   paymentReminderTextWords: { mode: "edit", label: "Payment Reminder: Text Words (Empty = Email Only)", group: "Phone: call log", type: "text", rule: (v) => (v.length > 480 ? "Keep the text under 480 letters (three text parts)." : /[<>]/.test(v) ? "Plain words, without < or >." : null) }, // A45
   secondPhoneTextsOn: { mode: "edit", label: "Texts: a Customer's Extra Phones", group: "Phone: call log", type: "bool" }, // A43
