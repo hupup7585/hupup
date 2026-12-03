@@ -1212,6 +1212,7 @@ EXACT.siteSoldOutItems = { mode: "edit", label: "Booked up items: one item name 
 EXACT.siteSoldOutLabel = { mode: "edit", label: "Booked up badge: your words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkShortLabel(String(v)) };
 EXACT.siteMegaMenuOn = { mode: "edit", label: "Menu: a list of your category pages (Off = today's menu)", group: "Website: pages", type: "bool" };
 EXACT.siteMegaMenuLabel = { mode: "edit", label: "Categories menu entry: your words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkShortLabel(String(v)) };
+EXACT.inquiryTasksOn = { mode: "edit", label: "Website Inquiries: add follow-up tasks and appointments to an inquiry (Off = today)", group: "Website: inquiry forms", type: "bool" };
 EXACT.siteTranslateOn = { mode: "edit", label: "Website translation with Weglot (a paid service: free up to 2,000 words, then from $17 a month; Off = English only, today)", group: "Website: pages", type: "bool" };
 EXACT.siteWeglotCode = { mode: "edit", label: "Weglot project code (wg_ and 32 letters or digits; from your own Weglot account)", group: "Website: pages", type: "text", rule: (v) => checkWeglotCode(String(v)) };
 EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };

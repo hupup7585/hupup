@@ -6,7 +6,7 @@ import { trustedMsg } from "@/lib/url-message";
 import { PHOTO_LINK, photoKeysIn } from "@/lib/inquiry-photos";
 import { INQUIRY_STATUSES, INQUIRY_STATUS_LABELS, type InquiryStatus } from "@/lib/inquiry-copy";
 import { possibleCustomers, listInquiries, type HistoryLine } from "@/lib/inquiries";
-import { changeInquiryAction } from "./actions";
+import { addInquiryTaskAction, changeInquiryAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +36,10 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const funnel = li.funnelOn(s) ? await li.websiteFunnel(30) : null;
   const scoring = li.leadScoreOn(s);
   const today = (await import("@/lib/dates")).todayISO();
+  // coverage A495/A496 (switch inquiryTasksOn, Off): follow-up tasks and appointments on an inquiry, in the Task Manager
+  const it = await import("@/lib/inquiry-tasks");
+  const tasksOn = it.inquiryTasksOn(s);
+  const taskMap = tasksOn ? await it.tasksForInquiries(rows.map((r) => r.id)) : new Map();
 
   return (
     <div className="space-y-6">
@@ -145,6 +149,40 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
               </label>
               <button type="submit" className="rounded bg-gray-900 px-4 py-1.5 font-semibold text-white">Save</button>
             </form>
+            {tasksOn && (
+              <div className="mt-3 rounded border border-dashed p-2 text-sm" data-inquiry-tasks>
+                {(taskMap.get(r.id) ?? []).length > 0 && (
+                  <ul className="mb-2 space-y-0.5">
+                    {(taskMap.get(r.id) ?? []).map((t: { id: number; title: string; dueDate: string | null; dueTime: string | null; status: string }) => (
+                      <li key={t.id} data-inquiry-task={t.id}>
+                        <Link className="underline" href={`/admin/tasks/${t.id}`}>{t.title}</Link>
+                        {t.dueDate ? `, ${t.dueDate}${t.dueTime ? ` ${t.dueTime}` : ""}` : ""}
+                        {t.status === "done" ? " (done)" : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <form action={addInquiryTaskAction} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="id" value={r.id} />
+                  <label className="flex flex-col">Add
+                    <select name="kind" defaultValue="task" className="rounded border px-2 py-1">
+                      <option value="task">Task</option>
+                      <option value="appointment">Appointment</option>
+                    </select>
+                  </label>
+                  <label className="flex grow flex-col">What to Do
+                    <input name="title" required maxLength={200} className="rounded border px-2 py-1" />
+                  </label>
+                  <label className="flex flex-col">Date
+                    <input type="date" name="date" className="rounded border px-2 py-1" />
+                  </label>
+                  <label className="flex flex-col">Time
+                    <input type="time" name="time" className="rounded border px-2 py-1" />
+                  </label>
+                  <button type="submit" className="rounded border border-gray-900 px-3 py-1 font-semibold">Add</button>
+                </form>
+              </div>
+            )}
             <details className="mt-2 text-xs text-gray-600">
               <summary>History</summary>
               <ul className="mt-1 space-y-0.5">
