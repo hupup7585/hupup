@@ -12,7 +12,7 @@ import { FIELD_LABEL, RECORD_KINDS, addRecord, decideRecord } from "@/lib/books-
 
 describe("Books Spec P4-7, P4-8: damage and weather records", () => {
   it("every field has a label", () => {
-    for (const k of ["incident", "weather"] as const) for (const f of RECORD_KINDS[k].fields) expect(FIELD_LABEL[f], f).toBeTruthy();
+    for (const k of ["incident", "weather", "repair"] as const) for (const f of RECORD_KINDS[k].fields) expect(FIELD_LABEL[f], f).toBeTruthy();
   });
 
   it("kept and closed with a note; no entry, refund or charge", async () => {

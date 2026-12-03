@@ -19,6 +19,8 @@ import { BooksError, bookAudit } from "@/lib/books";
  *  - P4-7 damage and incident records (item, booking, what happened, cost, who pays, photos, claim number) and P4-8
  *    rain or weather cancellations (forecast, decision, a note on the deposit). No charge, deduction or refund is made
  *    from a record: the Owner decides and it goes through the usual approval.
+ *  - P4-9 repair and maintenance log (item, work, parts, labor, cost, back in service with who checked it). The cost is
+ *    entered as an expense with the item chosen, as today; a unit's own status stays in Inventory.
  *  - P2-53 1099 filings: tax year, who filed (the accountant files; nothing is filed from here), confirmation number,
  *    accepted date, corrections, and the day the copies went to the people paid.
  *  - P2-23 disputed charges (a customer disputes a charge with us, not with the card company): the booking, items,
@@ -35,6 +37,7 @@ export const RECORD_KINDS = {
   vendor: { label: "Vendor", fields: ["terms", "account", "w9", "is1099", "classification"] },
   purchase_order: { label: "Purchase Order", fields: ["vendorName", "items", "number"] },
   incident: { label: "Damage or Incident", fields: ["item", "incident", "damageCost", "whoPays", "photos", "claimNumber"] },
+  repair: { label: "Repair or Maintenance", fields: ["item", "work", "parts", "labor", "repairCost", "backInService"] },
   weather: { label: "Rain or Weather Cancellation", fields: ["forecast", "weatherDecision", "moneyNote"] },
   filing1099: { label: "1099 Filing", fields: ["taxYear", "filedBy", "confirmation", "accepted", "corrected", "copiesSent"] },
   dispute: { label: "Disputed Charge", fields: ["disputedItems", "reason", "proof", "agreement", "deliveryRecord", "photos", "decision"] },
@@ -75,6 +78,11 @@ export const FIELD_LABEL: Record<string, string> = {
   damageCost: "Repair or Replacement Cost",
   whoPays: "Who Pays (the Owner Decides)",
   claimNumber: "Insurance Claim Number",
+  work: "Work Done",
+  parts: "Parts",
+  labor: "Labor (Who and Hours)",
+  repairCost: "Total Cost",
+  backInService: "Back in Service (Date and Who Checked It)",
   forecast: "Forecast or Weather",
   weatherDecision: "Decision (Moved, Cancelled, Went Ahead)",
   moneyNote: "Deposit or Refund Note (the Owner Approves Any Refund)",
