@@ -42,6 +42,18 @@ describe("the switch", () => {
     expect(d?.label).toBe("Payment Exceptions List");
     expect(d?.group).toBe("Payments");
   });
+  it("audit: the days to look back are editable in Admin (30 = as before, 1 to 365)", async () => {
+    const { windowDays } = await import("@/lib/payment-exceptions");
+    const { configDef, validateConfig } = await import("@/lib/config-registry");
+    expect(SETTING_DEFAULTS.paymentExceptionsDays).toBe("30");
+    expect(configDef("paymentExceptionsDays")).toMatchObject({ mode: "edit", group: "Payments" });
+    expect(windowDays({})).toBe(30);
+    expect(windowDays({ paymentExceptionsDays: "90" })).toBe(90);
+    expect(windowDays({ paymentExceptionsDays: "0" })).toBe(30);
+    expect(windowDays({ paymentExceptionsDays: "abc" })).toBe(30);
+    expect(JSON.stringify(validateConfig(configDef("paymentExceptionsDays")!, "400"))).toMatch(/1 to 365/);
+    expect(JSON.stringify(validateConfig(configDef("paymentExceptionsDays")!, "45"))).toContain("\"ok\":true");
+  });
   it("Off: no list and no Dashboard numbers, even with exceptions stored", async () => {
     const o = await order({ paidCents: 15000 });
     await book(o.id, 15000);

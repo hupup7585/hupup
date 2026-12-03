@@ -5,7 +5,7 @@ import { orderNumber } from "@/lib/order-number";
 import { orderPath } from "@/lib/order-path";
 import { inboxWhen } from "@/lib/inbox-format";
 import { paymentKeyWarnings } from "@/lib/payment-keys-check";
-import { groupExceptions, listPaymentExceptions, paymentExceptionsOn, WINDOW_DAYS } from "@/lib/payment-exceptions";
+import { groupExceptions, listPaymentExceptions, paymentExceptionsOn, windowDays } from "@/lib/payment-exceptions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export default async function PaymentExceptionsPage() {
   return (
     <div className="w-full" data-payment-exceptions>
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Payment Exceptions List</h1>
-      <p className="mb-5 text-sm text-muted">Payments that need a look, from what is already saved here (refunds and orders as they stand; notices, charges and bank lines from the last {WINDOW_DAYS} days). Read only: nothing is charged, refunded, voided or deleted on this page.</p>
+      <p className="mb-5 text-sm text-muted">Payments that need a look, from what is already saved here (refunds and orders as they stand; notices, charges and bank lines from the last {windowDays((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)} days). Read only: nothing is charged, refunded, voided or deleted on this page.</p>
       {keys.length > 0 && (
         <div className="card mb-5 p-5" data-payment-key-warnings>
           <h2 className="mb-3 text-lg font-bold">Payment Keys ({keys.length})</h2>

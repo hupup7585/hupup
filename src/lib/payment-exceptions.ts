@@ -12,6 +12,19 @@ import { STRIPE_EVENT_ACTION } from "@/lib/stripe-events";
  * Admin switch: paymentExceptionsOn (Payments), Off by default (today: no list, no Dashboard card, no queries).
  */
 export const WINDOW_DAYS = 30;
+/** Admin "Payment Exceptions List: Days to Look Back" (paymentExceptionsDays, 30 = as before; 1 to 365). */
+export function windowDays(st: Record<string, unknown> | null | undefined): number {
+  const n = Number(String(st?.paymentExceptionsDays ?? "").trim());
+  return Number.isInteger(n) && n >= 1 && n <= 365 ? n : WINDOW_DAYS;
+}
+async function lookBackDays(): Promise<number> {
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    return windowDays((await getSettings()) as unknown as Record<string, unknown>);
+  } catch {
+    return WINDOW_DAYS;
+  }
+}
 const STUCK_MS = 10 * 60_000;
 
 export const EXCEPTION_KINDS = {
@@ -67,7 +80,7 @@ export async function listPaymentExceptions(now = new Date()): Promise<PaymentEx
 }
 
 async function buildExceptions(now: Date): Promise<PaymentException[]> {
-  const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
+  const since = new Date(now.getTime() - (await lookBackDays()) * 86_400_000);
   const out: PaymentException[] = [];
 
   // 1. Refunds (src/lib/refunds.ts): no answer from the card company, still sending after 10 minutes, failed, or made
@@ -175,7 +188,7 @@ export async function paymentDashboardNumbers(now = new Date()): Promise<Payment
       SELECT COALESCE(total_cents, subtotal_cents) + refund_due_again_cents - paid_cents AS b FROM orders
       WHERE status IN ('CONFIRMED', 'PENDING_PAYMENT')) x WHERE b > 0`)
   ).rows[0] as { cents?: unknown; n?: unknown } | undefined;
-  const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
+  const since = new Date(now.getTime() - (await lookBackDays()) * 86_400_000);
   const deposits = await db
     .select({ after: schema.auditLog.after })
     .from(schema.auditLog)
