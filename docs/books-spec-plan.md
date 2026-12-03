@@ -534,7 +534,7 @@ Each built item has its own Books Options switch, set to today's behavior to sta
 
 | Status | Items |
 |---|---|
-| Built (with tests) | P0-2 to P0-12; P1-4, P1-6, P1-8, P1-11 to P1-14, P1-16 to P1-24, P1-26 to P1-34; P2-1, P2-2, P2-5, P2-9, P2-11, P2-14, P2-17, P2-20, P2-21, P2-22, P2-23, P2-27, P2-29, P2-30, P2-31, P2-33 to P2-40, P2-43, P2-45, P2-48, P2-50, P2-51, P2-53, P2-55; P3-4, P2-57 to P2-60; P4-15 to P4-18; P5-6, P5-7, P5-9, P5-12, P5-22, P5-27, P5-30 |
+| Built (with tests) | P0-2 to P0-12; P1-4, P1-6, P1-8, P1-11 to P1-14, P1-16 to P1-24, P1-26 to P1-34; P2-1, P2-2, P2-5, P2-9, P2-11, P2-14, P2-17, P2-20, P2-21, P2-22, P2-23, P2-27, P2-29, P2-30, P2-31, P2-33 to P2-40, P2-43, P2-45, P2-48, P2-50, P2-51, P2-53, P2-55, P2-57 to P2-60; P3-4; P4-15 to P4-18; P5-6, P5-7, P5-9, P5-12, P5-22, P5-27, P5-30 |
 | Exists (regression tests) | P1-1, P1-2, P1-3, P1-5, P1-9, P1-10, P1-25, P1-35, P1-36; P2-3, P2-4, P2-7, P2-8, P2-10, P2-15, P2-16, P2-18, P2-19, P2-24, P2-26, P2-32, P2-46, P2-56; P3-2, P3-15; P4-2, P4-20, P4-21, P4-22; P5-13, P5-15, P5-19, P5-21, P5-23, P5-24 (Admin, Activity), P5-28, P5-31, P5-33, P5-40 to P5-44 |
 | Covered by another item | P1-7 (B1 download log); P5-17 (P1-11 typed confirmation); P2-28 (corrections with a reason, month locks, P2-34 amended returns); P2-44 and P4-3 (N54 profit per event); P4-4 (B9 item use); P4-10 (N62 delivery day costs); P5-8 (B4 money dashboard); P3-14 (P5-30 full export); P5-32 (the Owner approves every refund and large bill; journal entries already need a second person over the approval amount) |
 | Not applicable | P2-41 (no vendor bank or payment details are stored) |
