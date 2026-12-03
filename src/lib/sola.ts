@@ -18,14 +18,18 @@ import { payToken } from "@/lib/rental-terms";
  * We verify the `ck-signature` header with SOLA_WEBHOOK_PIN.
  */
 
+import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
+
 export function invoiceFor(orderId: number) {
   return `HU-${orderNumber(orderId)}`;
 }
 
 export function orderIdFromInvoice(invoice: string | null | undefined): number | null {
-  const m = /^HU-(\d+)$/i.exec((invoice || "").trim());
+  // Payments deep check Dec 2 item 13: old HU- invoices always match, and so does a prefixed one (HUP-1438), so turning
+  // the order prefix on later never loses a payment. The offset is the one in order-number-settings.ts.
+  const m = /^[A-Z0-9]{1,6}-(\d+)$/i.exec((invoice || "").trim());
   if (!m) return null;
-  const id = Number(m[1]) - 1000;
+  const id = Number(m[1]) - ORDER_NUMBER_OFFSET;
   return id > 0 ? id : null;
 }
 

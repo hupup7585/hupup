@@ -17,6 +17,7 @@ export default async function ReportsPage() {
   await loadWords();
   const st = (await getSettings()) as unknown as Record<string, unknown>;
   const mine = customReports(st);
+  const sheetsOn = (await import("@/lib/export-buttons")).exportButtons(st).sheets;
   const builtIn = Object.entries(REPORTS).filter(([, r]) => r.roles.includes(me.role)).map(([key, r]) => ({ key, title: r.title }));
   const made = mine.filter((r) => r.on && (me.role === "owner" || r.roles.includes(me.role))).map((r) => ({ key: `custom-${r.id}`, title: r.name }));
   const link = (key: string, title: string) => (
@@ -24,6 +25,13 @@ export default async function ReportsPage() {
       <b className="min-w-[12rem]">{title}</b>
       <a className="text-navy underline" href={`/api/admin/export/${key}?format=xlsx`} download>Excel</a>
       <a className="text-navy underline" href={`/api/admin/export/${key}?format=csv`} download>CSV</a>
+      {/* WB-38: a Google Sheets button when the Owner turns it on (off = today): the file to upload, and a new sheet */}
+      {sheetsOn && (
+        <span className="flex flex-wrap items-center gap-2" data-report-sheets>
+          <a className="text-navy underline" href={`/api/admin/export/${key}?format=csv`} download>Google Sheets File</a>
+          <a className="text-navy underline" href="https://sheets.new" target="_blank" rel="noopener noreferrer">Open Google Sheets</a>
+        </span>
+      )}
     </li>
   );
   return (

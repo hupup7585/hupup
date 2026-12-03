@@ -1,5 +1,6 @@
 import { word } from "@/lib/customer-words";
 import { kinds } from "@/lib/jewish-calendar";
+import { friMutzeLabel, paSnapshot, secondDayShownDate } from "@/lib/pa-options";
 
 /**
  * "Second day (50% off)" (Abraham, Nov 28, 2026, 11:35 PM, his exact label): a booking charged one and a half days
@@ -18,7 +19,13 @@ const HALF_DAY_NOTES = ["Thursday to Sunday: 1.5 times the rental", "Friday and 
 export const isHalfDayExtra = (note: string | null | undefined) => HALF_DAY_NOTES.includes((note ?? "").trim());
 
 /** The line for an offer that adds to the rentals (a negative offer discount). */
-export function extraLineLabel(note: string | null | undefined): string {
+export function extraLineLabel(note: string | null | undefined, s: Record<string, unknown> = paSnapshot()): string {
+  // Pricing audit PA-27: Friday plus Mutze Shabbos set to other than one and a half days ("fixed" = today's label)
+  if (/^Friday and Mutze Shab/.test((note ?? "").trim())) {
+    const d = Number(s.holidayFridayMutzeDays ?? 1.5);
+    const own = friMutzeLabel(Number.isFinite(d) && d >= 1 && d <= 3 ? d : 1.5, s);
+    if (own) return own;
+  }
   // the Owner's words (Settings > Wording; "Second day (50% off)" to start)
   if (isHalfDayExtra(note)) return word("receipt.secondDay");
   return (note ?? "").trim() || word("receipt.secondDay");
@@ -52,7 +59,7 @@ const HALF_DAY_CATEGORY = /balloon|bounce|jump|inflatable|laser|paddle|boat/i; /
  * then every second-day item. Null when the booking is not a one-and-a-half-day booking, or when the per-item halves do
  * not add up to the booking's extra (an older booking priced before this rule): then the one line as before.
  */
-export function secondDayItemLines(items: SdItem[], o: { offerNote: string | null; offerDiscountCents: number | null; eventDate: string }, ocean = OCEAN_SECOND_DAY_LIVE) {
+export function secondDayItemLines(items: SdItem[], o: { offerNote: string | null; offerDiscountCents: number | null; eventDate: string }, ocean = OCEAN_SECOND_DAY_LIVE, s: Record<string, unknown> = paSnapshot()) {
   if (!isHalfDayExtra(o.offerNote) || (o.offerDiscountCents ?? 0) >= 0) return null;
   // Q26 (Abraham, Dec 2, 2026, 12:07 AM): over a closed day (and Friday plus Mutze Shabbos) EVERY item has its second
   // day, no exceptions; Thursday to Sunday stays the rentals and the ocean balls
@@ -66,5 +73,7 @@ export function secondDayItemLines(items: SdItem[], o: { offerNote: string | nul
   // Mutze Shabbes, a closed day): such a line shows no date until he decides (Open decisions 30)
   const k = kinds(date).kinds;
   const rest = k.has("shabbos") || k.has("yomtov");
-  return { firstDay: lineDate(o.eventDate), secondDay: rest ? null : lineDate(date), label: rest ? word("receipt.secondDay") : `${lineDate(date)} – ${word("receipt.secondDay")}`, lines };
+  // Pricing audit PA-26: the Owner's choice of date ("today" = the rule above)
+  const shown = secondDayShownDate({ note: o.offerNote, eventDate: o.eventDate, secondDate: date, today: rest ? null : date }, s);
+  return { firstDay: lineDate(o.eventDate), secondDay: shown ? lineDate(shown) : null, label: shown ? `${lineDate(shown)} – ${word("receipt.secondDay")}` : word("receipt.secondDay"), lines };
 }

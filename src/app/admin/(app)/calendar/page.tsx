@@ -62,6 +62,10 @@ export default async function CalendarPage({
   const q = (o: Record<string, string | number>) =>
     "/admin/calendar?" + new URLSearchParams({ start, span: String(span), day: selected, ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])) }).toString();
 
+  const schedSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const schedLib = await import("@/lib/staff-schedules");
+  const staffNames = schedLib.schedulesOn(schedSt) ? (await db.select({ name: schema.adminUsers.name, active: schema.adminUsers.active }).from(schema.adminUsers)).filter((u) => u.active).map((u) => u.name) : null;
+  const working = staffNames ? (d: string) => schedLib.workingOn(schedLib.parseSchedules(schedSt.staffSchedules), staffNames, d) : null;
   return (
     <div className="w-full">
       {staff.role !== "owner" && <StaffGreeting staff={staff} as="p" className="mb-3 text-xl font-black sm:text-2xl" />}
@@ -73,6 +77,8 @@ export default async function CalendarPage({
           <p className="text-xs text-muted" data-week-rows-help>{word("calendar.help")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {/* Deep check A-18: Weather Day, only when the Owner turned the tools on */}
+          {((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).weatherToolsOn === true && <Link className="btn-ghost" href={`/admin/calendar/weather?d=${sp.day ?? today}`} data-weather-day>Weather Day</Link>}
           {/* Abraham, Nov 28, 2026, 7:43 PM: "I wanna can change every week": ‹ › one week, « » a month, This week comes back */}
           <Link className="btn-ghost" href={q({ start: shiftMonthWeeks(start, -1) })} title="Previous month" aria-label="Previous month" data-prev-month>«</Link>
           <Link className="btn-ghost" href={q({ start: shiftWeeks(start, -1) })} title="Previous week" aria-label="Previous week" data-prev-week>‹</Link>
@@ -108,6 +114,8 @@ export default async function CalendarPage({
                   <Link href={d < today ? `/admin/bookings-by-date?date=${d}` : q({ day: d })} data-past-day-link={d < today || undefined} className={`block rounded-lg py-1 ${d === selected ? "bg-navy text-white" : d < today ? PAST_DAY_CLASS : d === today ? "ring-2 ring-coral" : ""}`}>
                     {d === today && <span className="block text-[10px] font-black">{word("calendar.today")}</span>}
                     {weekdayShort(d)} {dayOfMonth(d)}
+                    {/* Deep check A-31: who works this day (only when the Owner turned staff schedules on) */}
+                    {working && <span className="block text-[10px] font-normal" data-working>{working(d).join(", ") || "No one"}</span>}
                     <HebrewDay yi dayOnly iso={d} className="block text-[10px] font-normal" />
                     {/* Every Yom Tov / holiday name in English, with the day of Chanukah (Abraham, Nov 17, 2026) */}
                     {dayHolidays(d).map((n) => (

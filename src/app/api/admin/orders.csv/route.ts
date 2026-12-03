@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const staff = await currentStaff();
   if (!staff) return new Response("Unauthorized", { status: 401 });
-  if (staff.role !== "owner") return new Response("Forbidden: finances are owner-only", { status: 403 });
+  // deep check A-03 (Dec 3, 2026): the Owner, or someone the Owner ticked for Books
+  if (!(await (await import("@/lib/books")).canUseBooks(staff))) return new Response("Forbidden: finances are owner-only", { status: 403 });
   const u = new URL(req.url);
   const list = await listOrders({
     q: u.searchParams.get("q") || undefined,
@@ -41,9 +42,16 @@ export async function GET(req: Request) {
       o.stripe_payment_id ?? o.sola_ref_num ?? "",
       o.refunded_cents ? (o.refunded_cents >= o.paid_cents ? "Refunded" : "Partly refunded") : "",
       o.refunded_cents ? (o.refunded_cents / 100).toFixed(2) : "",
-      o.notes], off).map(cell).join(","),
+      o.notes], off),
   );
-  return new Response([header.map(cell).join(","), ...lines].join("\n"), {
+  // WB-38: the same list as an Excel file (the button shows when the Owner turns Excel downloads on)
+  if (u.searchParams.get("format") === "xlsx") {
+    const { XLSX_MIME, buildXlsx } = await import("@/lib/xlsx");
+    return new Response(new Uint8Array(buildXlsx([{ name: "Orders", header, rows: lines }])), {
+      headers: { "Content-Type": XLSX_MIME, "Content-Disposition": `attachment; filename="hupup-orders.xlsx"`, "Cache-Control": "no-store" },
+    });
+  }
+  return new Response([header.map(cell).join(","), ...lines.map((l) => l.map(cell).join(","))].join("\n"), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="hupup-orders.csv"`,

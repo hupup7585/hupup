@@ -10,7 +10,7 @@ export const metadata = { title: "Manage labels · Inbox · Hup Up Attractions" 
 
 /** Manage labels, like Gmail's settings (Abraham, Nov 19, 2026): rename, color, how many emails, remove, create. */
 export default async function LabelsPage() {
-  await requireOwner();
+  await requireOwner("/admin/inbox/labels");
   const labels = await listLabels();
   const counts = await db.select({ name: sql<string>`unnest(${schema.inboxEmails.labels})`, n: sql<number>`count(*)::int` }).from(schema.inboxEmails).groupBy(sql`1`);
   const count = Object.fromEntries(counts.map((c) => [c.name, c.n]));

@@ -4,6 +4,8 @@ import { rememberedDevices, signInReport } from "@/lib/known-devices";
 import { alertDateTime } from "@/lib/voicemail";
 import { removeDeviceAction, saveLoginSettingsAction, signOutSignInAction } from "./actions";
 import Segmented from "@/components/Segmented";
+import { db, schema } from "@/lib/db";
+import { parseRoleKeep } from "@/lib/keep-signed-in";
 
 /**
  * Sign-ins and devices (Abraham, Nov 29, 2026, 12:14 and 12:15 AM), Owner only: every sign-in and every device signed
@@ -13,7 +15,10 @@ import Segmented from "@/components/Segmented";
  */
 export async function DevicesSection() {
   const now = new Date();
-  const [report, devices, s] = await Promise.all([signInReport(200, now), rememberedDevices(), getSettings()]);
+  const [report, devices, s, roles] = await Promise.all([signInReport(200, now), rememberedDevices(), getSettings(), db.select({ id: schema.staffRoles.id, name: schema.staffRoles.name, preset: schema.staffRoles.preset }).from(schema.staffRoles)]);
+  // deep check A-07: a role the Owner made in Staff > Roles can have its own choice
+  const ownRoles = roles.filter((r) => !r.preset).sort((a, b) => a.name.localeCompare(b.name));
+  const roleKeep = parseRoleKeep((s as Record<string, unknown>).keepSignedInRoles);
   const active = report.filter((r) => !r.signedOutAt && r.expiresAt > now);
   return (
     <div id="devices" className="space-y-6" data-devices-section>
@@ -26,6 +31,16 @@ export async function DevicesSection() {
           <div className="flex items-center gap-2"><Segmented name="keepSignedInOwner" defaultOn={Boolean(s.keepSignedInOwner)} ariaLabel="Owner may keep a device signed in" /> Owner may keep a device signed in</div>
           <div className="flex items-center gap-2"><Segmented name="keepSignedInOffice" defaultOn={Boolean(s.keepSignedInOffice)} ariaLabel="Secretary may keep a device signed in" /> Secretary may keep a device signed in</div>
           <div className="flex items-center gap-2"><Segmented name="keepSignedInDriver" defaultOn={Boolean(s.keepSignedInDriver)} ariaLabel="Delivery drivers may keep a device signed in" /> Delivery drivers may keep a device signed in</div>
+          {ownRoles.map((r) => (
+            <label key={r.id} className="flex items-center gap-2" data-keep-role={r.id}>
+              <select name={`keepRole_${r.id}`} defaultValue={roleKeep[r.id] ?? "same"} className="input w-auto">
+                <option value="same">Same as Its Base Role</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
+              {r.name} may keep a device signed in
+            </label>
+          ))}
           <div className="flex items-center gap-2"><Segmented name="newDeviceAlertOn" defaultOn={Boolean(s.newDeviceAlertOn)} ariaLabel="Alert me when a computer or phone signs in for the first time" /> Alert me when a computer or phone signs in for the first time (on Shabbos and Yom Tov the alert waits until they end)</div>
           <button className="btn-dark">Save</button>
         </form>

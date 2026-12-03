@@ -12,7 +12,7 @@ const back = (m: string) => redirect(`/admin/delivery-settings?${msgQuery(m)}#ar
 
 /** Owner only: names of the delivery areas (shapes from the Google map; prices follow Abraham's rule). Audited. */
 export async function saveAreasAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/delivery-settings");
   const areas = savedAreas((await getSettings()).deliveryAreas);
   const before = areas.map((a) => ({ id: a.id, name: a.name, priceCents: a.priceCents }));
   // audit (Dec 2, 2026): every zone off would leave no delivery price for any address; refused before anything is saved
@@ -52,7 +52,7 @@ export async function saveAreasAction(form: FormData) {
 }
 
 export async function reloadMapAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/delivery-settings");
   const r = await reloadDeliveryMap();
   if (r.ok) await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.delivery_map_reloaded", entityType: "settings", entityId: "delivery_areas", after: { areas: r.areas?.map((a) => a.name) } });
   revalidatePath("/admin/delivery-settings");
@@ -60,7 +60,7 @@ export async function reloadMapAction() {
 }
 
 export async function checkAddressAction(form: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/delivery-settings");
   const address = String(form.get("address") ?? "").trim();
   if (!address) return back("Type an address to check.");
   const q = await deliveryQuote(address, await getSettings());
@@ -83,7 +83,8 @@ const isoDate = (v: FormDataEntryValue | null) => {
  * (Abraham, Nov 17, 2026). The phone line, New booking, the payment page and the payment total all use them. Audited.
  */
 export async function saveZonePricesAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/delivery-settings");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const kj = toCents(form.get("kj"));
   const area = toCents(form.get("area"));
   const outside = toCents(form.get("outside"));
@@ -103,7 +104,7 @@ export async function saveZonePricesAction(form: FormData) {
 
 /** Batch 2 item 7 (Nov 25, 2026): the street list used to catch misspelled Kiryas Joel streets, one per line. */
 export async function saveLocalStreetsAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/delivery-settings");
   const list = [...new Set(String(form.get("streets") ?? "").split(/\r?\n/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 2000);
   const before = (await getSettings()).localStreets;
   await saveSetting("localStreets", list.join("\n"), owner.userId);
@@ -114,7 +115,7 @@ export async function saveLocalStreetsAction(form: FormData) {
 
 /** Address check with two backups (Abraham, Nov 27, 2026): the backups on or off, the re-check timing, the county towns. */
 export async function saveAddressCheckAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/delivery-settings");
   // Extra check F8 (Nov 27, 2026): a blank box keeps the saved value (it used to save 0); a number out of range is
   // refused with a message and nothing is saved. The change is now in the activity log like other settings.
   const s = (await getSettings()) as Record<string, unknown>;
@@ -151,7 +152,8 @@ export async function saveAddressCheckAction(form: FormData) {
  * "Add $5 for each extra item" amount (on/off, off by default). Every price is checked before anything is saved. Audited.
  */
 export async function saveFlatDeliveryAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/delivery-settings");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const keys = ["deliveryBounceKjCents", "deliveryBounceOutCents", "deliveryLaserKjCents", "deliveryLaserOutCents", "deliveryPaddleKjCents", "deliveryPaddleOutCents", "deliveryExtraBoatCents", "deliveryExtraItemCents"] as const;
   const after: Record<string, string | boolean> = {};
   for (const k of keys) {
@@ -176,7 +178,7 @@ const RENTAL_KEYS = ["rentalDeliveryWindow", "rentalPickupBy", "rentalSameDayReu
  * and "Undo the Last Change" puts the last change back.
  */
 export async function saveRentalDaysAction(v: { window: string; pickupBy: string; reuse: boolean; pickupRules: Record<string, string>; typeTimes: Record<string, { window?: string; pickupBy?: string }> }): Promise<{ ok: boolean; message: string }> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/delivery-settings");
   const r = await import("@/lib/rental-days");
   const window = String(v.window ?? "").trim();
   const pickupBy = String(v.pickupBy ?? "").trim();
@@ -207,7 +209,7 @@ export async function saveRentalDaysAction(v: { window: string; pickupBy: string
 }
 
 export async function undoRentalDaysAction(): Promise<{ ok: boolean; message: string }> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/delivery-settings");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(RENTAL_KEYS as never, me.userId ?? null, "Delivery settings: Rental days");
   revalidatePath("/admin", "layout");
@@ -217,7 +219,7 @@ export async function undoRentalDaysAction(): Promise<{ ok: boolean; message: st
 
 /** New plan item 57: move a zone up or down the list (the order decides which zone wins when a house is in two). */
 export async function moveZoneAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/delivery-settings");
   const [id, dir] = String(form.get("move") ?? "").split("|");
   const { ZONE_LIST_KEY, applyZoneOp, parseZoneList, zonesForAdmin } = await import("@/lib/delivery-zone-list");
   const s = await getSettings();
@@ -233,7 +235,7 @@ export async function moveZoneAction(form: FormData) {
 
 /** New plan item 57: the map link, the line (meters) and the counties served outside every zone. */
 export async function saveZoneMapAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/delivery-settings");
   const { checkMapUrlSetting, checkCountiesSetting, LINE_METERS, DEFAULT_COUNTIES } = await import("@/lib/delivery-zone-list");
   const url = String(form.get("mapUrl") ?? "").trim();
   const urlErr = checkMapUrlSetting(url);
@@ -263,7 +265,7 @@ export async function saveZoneMapAction(form: FormData) {
 
 /** New plan item 57: undo the newest change to the zone list, map link, line or counties. */
 export async function undoZoneAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/delivery-settings");
   const { configHistory } = await import("@/lib/config-versions");
   const { undoNow } = await import("@/lib/setting-publish");
   const keys = ["deliveryZoneList", "deliveryMapUrl", "zoneLineMeters", "deliveryCounties"];

@@ -21,6 +21,18 @@ export const KEYS_COOKIE = "hup_keys";
 export const UNLOCK_MINUTES = 10;
 export const MAX_TRIES = 5;
 export const LOCKOUT_MINUTES = 30;
+/**
+ * Deep check A-29 (Abraham, Dec 2, 2026, 8:40 PM ET): the API Keys page numbers from Admin (All Settings, Sign-in),
+ * within safe limits; today's 10 / 5 / 30 to start. A number out of range is today's.
+ */
+export async function keysNumbers(): Promise<{ unlock: number; tries: number; lockout: number }> {
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const n = (v: unknown, d: number, lo: number, hi: number) => {
+    const x = Number(String(v ?? "").trim());
+    return String(v ?? "").trim() !== "" && Number.isInteger(x) && x >= lo && x <= hi ? x : d;
+  };
+  return { unlock: n(st.keysUnlockMinutes, UNLOCK_MINUTES, 5, 30), tries: n(st.keysTries, MAX_TRIES, 3, 10), lockout: n(st.keysLockMinutes, LOCKOUT_MINUTES, 15, 240) };
+}
 export const CODE_MINUTES = 10;
 const PAGE_PW_KEY = "api_keys_page_password";
 const CODE_CHANNEL = "api-keys:email";
@@ -87,14 +99,14 @@ export const validPagePassword = (pw: string) => pw.length >= 12;
 
 /** When the page is locked out (5 failures since the last success, the newest under 30 minutes ago). */
 export async function lockedUntil(now = new Date()): Promise<Date | null> {
-  const since = new Date(now.getTime() - LOCKOUT_MINUTES * 60_000);
+  const since = new Date(now.getTime() - (await keysNumbers()).lockout * 60_000);
   const [lock] = await db
     .select()
     .from(schema.apiKeysLog)
     .where(and(eq(schema.apiKeysLog.action, "locked_out"), gt(schema.apiKeysLog.at, since)))
     .orderBy(desc(schema.apiKeysLog.at))
     .limit(1);
-  return lock ? new Date(lock.at.getTime() + LOCKOUT_MINUTES * 60_000) : null;
+  return lock ? new Date(lock.at.getTime() + (await keysNumbers()).lockout * 60_000) : null;
 }
 
 async function failuresSinceLastGood() {
@@ -123,7 +135,7 @@ async function claimTry(who: Who, kind: "password" | "code"): Promise<{ over: bo
     else if (r.action === "failed_password" || r.action === "failed_code") failed++;
   }
   const checking = Math.max(0, tried - settled - failed);
-  const over = failed + checking > MAX_TRIES;
+  const over = failed + checking > (await keysNumbers()).tries;
   if (over) {
     await logKeys(who, "try_refused", { ok: false });
     await lockOut(who);
@@ -144,13 +156,13 @@ async function lockOut(who: Who) {
     await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("locked", 
       to,
       "Hup Up Attractions: API Keys page locked",
-      `Someone entered a wrong API Keys password or code ${MAX_TRIES} times. The page is locked for ${LOCKOUT_MINUTES} minutes.\n\nIP: ${who.ip ?? "unknown"}\nDevice: ${who.userAgent ?? "unknown"}\n\nEvery attempt is listed on the API Keys page log.`,
+      `Someone entered a wrong API Keys password or code ${(await keysNumbers()).tries} times. The page is locked for ${(await keysNumbers()).lockout} minutes.\n\nIP: ${who.ip ?? "unknown"}\nDevice: ${who.userAgent ?? "unknown"}\n\nEvery attempt is listed on the API Keys page log.`,
     ).catch(() => null);
 }
 
 async function noteFailure(who: Who, action: "failed_password" | "failed_code") {
   await logKeys(who, action, { ok: false });
-  if ((await failuresSinceLastGood()) >= MAX_TRIES) await lockOut(who);
+  if ((await failuresSinceLastGood()) >= (await keysNumbers()).tries) await lockOut(who);
 }
 
 /** Email a fresh 6-digit code to the Owner. Returns the masked address it went to. */
@@ -169,9 +181,9 @@ async function emailCode(who: Who) {
 
 /** Step 1: the page password. Right: a code is emailed. */
 export async function checkPagePassword(pw: string, who: Who): Promise<{ ok: boolean; message: string; sentTo?: string }> {
-  if (await lockedUntil()) return { ok: false, message: `Locked for ${LOCKOUT_MINUTES} minutes after too many wrong tries.` };
+  if (await lockedUntil()) return { ok: false, message: `Locked for ${(await keysNumbers()).lockout} minutes after too many wrong tries.` };
   const t = await claimTry(who, "password");
-  if (t.over) return { ok: false, message: `Locked for ${LOCKOUT_MINUTES} minutes after too many wrong tries.` };
+  if (t.over) return { ok: false, message: `Locked for ${(await keysNumbers()).lockout} minutes after too many wrong tries.` };
   const h = await pagePasswordHash();
   if (!h || !(await bcrypt.compare(pw, h))) {
     await noteFailure(who, "failed_password");
@@ -184,9 +196,9 @@ export async function checkPagePassword(pw: string, who: Who): Promise<{ ok: boo
 
 /** Step 2: the emailed code. Right: the page is unlocked for 10 minutes of activity; returns the cookie token. */
 export async function checkCode(code: string, who: Who): Promise<{ ok: boolean; message: string; token?: string }> {
-  if (await lockedUntil()) return { ok: false, message: `Locked for ${LOCKOUT_MINUTES} minutes after too many wrong tries.` };
+  if (await lockedUntil()) return { ok: false, message: `Locked for ${(await keysNumbers()).lockout} minutes after too many wrong tries.` };
   const t = await claimTry(who, "code");
-  if (t.over) return { ok: false, message: `Locked for ${LOCKOUT_MINUTES} minutes after too many wrong tries.` };
+  if (t.over) return { ok: false, message: `Locked for ${(await keysNumbers()).lockout} minutes after too many wrong tries.` };
   const [row] = await db
     .select()
     .from(schema.loginCodes)
@@ -203,7 +215,7 @@ export async function checkCode(code: string, who: Who): Promise<{ ok: boolean; 
   const counted = await db
     .update(schema.loginCodes)
     .set({ attempts: sql`${schema.loginCodes.attempts} + 1` })
-    .where(and(eq(schema.loginCodes.id, row.id), sql`${schema.loginCodes.attempts} < ${MAX_TRIES}`, isNull(schema.loginCodes.usedAt)))
+    .where(and(eq(schema.loginCodes.id, row.id), sql`${schema.loginCodes.attempts} < ${(await keysNumbers()).tries}`, isNull(schema.loginCodes.usedAt)))
     .returning({ id: schema.loginCodes.id });
   const a = Buffer.from(row.codeHash);
   const b = Buffer.from(hmac(code.trim()));
@@ -214,7 +226,7 @@ export async function checkCode(code: string, who: Who): Promise<{ ok: boolean; 
   const used = await db.update(schema.loginCodes).set({ usedAt: new Date() }).where(and(eq(schema.loginCodes.id, row.id), isNull(schema.loginCodes.usedAt))).returning({ id: schema.loginCodes.id });
   if (!used.length) return wrong;
   const token = crypto.randomBytes(32).toString("base64url");
-  await db.insert(schema.apiKeysUnlocks).values({ userId: who.userId ?? 0, tokenHash: hmac(token), expiresAt: new Date(Date.now() + UNLOCK_MINUTES * 60_000) });
+  await db.insert(schema.apiKeysUnlocks).values({ userId: who.userId ?? 0, tokenHash: hmac(token), expiresAt: new Date(Date.now() + (await keysNumbers()).unlock * 60_000) });
   await logKeys(who, "unlocked");
   return { ok: true, message: "Unlocked.", token };
 }
@@ -228,7 +240,7 @@ export async function isUnlocked(token: string | undefined, userId: number | nul
     .where(and(eq(schema.apiKeysUnlocks.tokenHash, hmac(token)), gt(schema.apiKeysUnlocks.expiresAt, now)))
     .limit(1);
   if (!u || u.userId !== (userId ?? 0)) return false;
-  await db.update(schema.apiKeysUnlocks).set({ expiresAt: new Date(now.getTime() + UNLOCK_MINUTES * 60_000) }).where(eq(schema.apiKeysUnlocks.id, u.id));
+  await db.update(schema.apiKeysUnlocks).set({ expiresAt: new Date(now.getTime() + (await keysNumbers()).unlock * 60_000) }).where(eq(schema.apiKeysUnlocks.id, u.id));
   return true;
 }
 

@@ -96,7 +96,7 @@ describe("9C item 22: jumping balloons on the phone", () => {
     const src = readFileSync("src/app/admin/(app)/phone/settings/balloon-actions.ts", "utf8");
     const fns = src.split("export async function ").slice(1);
     expect(fns).toHaveLength(2);
-    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner()");
+    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner(");
   });
   it("the list is read in the saved order", async () => {
     const order = [...NUMS].reverse();

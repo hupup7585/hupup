@@ -14,7 +14,7 @@ const KEYS = ["phoneWelcomeBackOn", "phoneWelcomeBackCalls", "phoneWelcomeBackDa
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "wm")}#welcome-back`);
 
 export async function saveWelcomeBackAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const calls = Number(String(form.get("phoneWelcomeBackCalls") ?? "").trim());
   if (!(Number.isInteger(calls) && calls >= 1 && calls <= WELCOME_CALLS_MAX)) back(`Not saved: the earlier calls counted must be a whole number from 1 to ${WELCOME_CALLS_MAX}.`);
   const days = Number(String(form.get("phoneWelcomeBackDays") ?? "").trim());
@@ -28,7 +28,7 @@ export async function saveWelcomeBackAction(form: FormData) {
 }
 
 export async function undoWelcomeBackAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(KEYS, owner.userId, "Phone settings: welcome back");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

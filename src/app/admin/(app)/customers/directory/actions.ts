@@ -23,7 +23,7 @@ export type DirectoryPreview = {
  * loading waits for Abraham's OK.
  */
 export async function previewDirectoryAction(form: FormData): Promise<DirectoryPreview> {
-  await requireOwner();
+  await requireOwner("/admin/customers/directory");
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) return { ok: false, message: "Choose the CSV file first." };
   if (file.size > 10 * 1024 * 1024) return { ok: false, message: "The file is larger than 10 MB." };
@@ -44,7 +44,7 @@ export async function previewDirectoryAction(form: FormData): Promise<DirectoryP
 
 /** Owner only (Abraham, Nov 23, 2026: the list is final): replaces the directory with this file. Audited. */
 export async function loadDirectoryAction(form: FormData): Promise<{ ok: boolean; message: string }> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/customers/directory");
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) return { ok: false, message: "Choose the CSV file first." };
   if (file.size > 10 * 1024 * 1024) return { ok: false, message: "The file is larger than 10 MB." };
@@ -63,7 +63,7 @@ export type AddNameResult = { ok: boolean; message: string; sharedWith?: string[
 
 /** Owner only (Abraham, Nov 23, 2026): Add a name, one entry at a time. A number already in the directory asks first. */
 export async function addDirectoryNameAction(form: FormData, allowShared = false): Promise<AddNameResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/customers/directory");
   const v = (k: string) => String(form.get(k) ?? "").trim();
   const { STREETS } = await import("@/lib/streets");
   const lastName = v("lastName");
@@ -94,7 +94,7 @@ export async function addDirectoryNameAction(form: FormData, allowShared = false
 /** Owner only: removes one entry added with Add a name (a test entry, or a mistake). Audited. */
 export async function removeDirectoryNameAction(id: number): Promise<{ ok: boolean }> {
   if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/customers/directory");
   const { removeDirectoryEntry } = await import("@/lib/directory");
   const ok = await removeDirectoryEntry(id);
   const { db, schema } = await import("@/lib/db");
@@ -106,7 +106,7 @@ export async function removeDirectoryNameAction(id: number): Promise<{ ok: boole
 
 /** Owner only: what the phone lookup finds for a number (the same lookup the phone line uses, right away). */
 export async function lookupDirectoryPhoneAction(raw: string): Promise<{ ok: boolean; message?: string; found?: string[] }> {
-  await requireOwner();
+  await requireOwner("/admin/customers/directory");
   const d = raw.replace(/\D/g, "");
   if (d.length !== 10) return { ok: false, message: "Enter a 10-digit phone number." };
   const { lookupByPhone } = await import("@/lib/directory");
@@ -124,7 +124,7 @@ async function audit(userId: number | null, action: string, id: number | string,
 }
 
 export async function sheetRowsAction(): Promise<SheetRowT[]> {
-  await requireOwner();
+  await requireOwner("/admin/customers/directory");
   const { sheetRows } = await import("@/lib/directory-sheet");
   return sheetRows();
 }
@@ -132,7 +132,7 @@ export async function sheetRowsAction(): Promise<SheetRowT[]> {
 /** One cell, or a pasted row. A phone number already in the directory comes back with sharedWith, nothing saved. */
 export async function saveCellsAction(id: number, cells: Partial<Record<SheetKeyT, string>>, allowShared = false): Promise<{ ok: boolean; row?: SheetRowT; error?: string; sharedWith?: string[] }> {
   if (!isDbId(id)) return { ok: false, error: "Not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/customers/directory");
   try {
     const { saveCells } = await import("@/lib/directory-sheet");
     const r = await saveCells(id, cells, { allowShared });
@@ -144,7 +144,7 @@ export async function saveCellsAction(id: number, cells: Partial<Record<SheetKey
 }
 
 export async function insertRowAction(where: { at: "end" } | { at: "above" | "below"; id: number }): Promise<{ ok: boolean; row?: SheetRowT }> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/customers/directory");
   try {
     const { insertRow } = await import("@/lib/directory-sheet");
     const row = await insertRow(where);
@@ -158,7 +158,7 @@ export async function insertRowAction(where: { at: "end" } | { at: "above" | "be
 /** Delete; the deleted entry comes back (as a token) so Undo can restore it exactly. */
 export async function deleteRowAction(id: number): Promise<{ ok: boolean; undo?: string }> {
   if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/customers/directory");
   try {
     const { deleteRow } = await import("@/lib/directory-sheet");
     const row = await deleteRow(id);
@@ -171,7 +171,7 @@ export async function deleteRowAction(id: number): Promise<{ ok: boolean; undo?:
 }
 
 export async function undoDeleteAction(undo: string): Promise<{ ok: boolean; row?: SheetRowT }> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/customers/directory");
   try {
     const e = JSON.parse(undo);
     if (!e || typeof e.id !== "number") return { ok: false };

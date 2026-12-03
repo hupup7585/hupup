@@ -7,6 +7,7 @@ import { db, schema } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import DualDate from "@/components/DualDate";
+import { todayISO } from "@/lib/dates";
 import { PRIORITY_LABEL, STATUS_LABEL, canAccess, getTask, isOverdue, laborCents, minutesOf, seesMoney, staffList } from "@/lib/tasks";
 import { addSubtaskAction, logHoursAction, setStatusAction, startTimerAction, stopTimerAction, updateTaskAction } from "../actions";
 import { linkedOrderId, orderPath } from "@/lib/order-path";
@@ -139,7 +140,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           {visibleLogs.map((l) => (
             <li key={l.id} className="flex flex-wrap gap-x-4 py-1.5">
               <span>{l.userId ? names.get(l.userId) ?? "Staff" : "Owner"}</span>
-              <span className="text-muted">{l.endedAt === null && l.minutes !== null ? <DualDate yi iso={l.startedAt.toISOString().slice(0, 10)} style="short" /> : <DualDate at={l.startedAt} />}</span>
+              <span className="text-muted">{l.endedAt === null && l.minutes !== null ? <DualDate yi iso={todayISO(l.startedAt)} style="short" /> : <DualDate at={l.startedAt} />}</span>
               <span className="font-semibold">{l.endedAt || l.minutes !== null ? `${(minutesOf(l) / 60).toFixed(2)} h` : "running"}</span>
               {money && <span>{formatMoney(laborCents(l))}</span>}
               {l.note && <span className="text-muted">{l.note}</span>}

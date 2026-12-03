@@ -32,7 +32,7 @@ describe("Message 82: Edit Order", () => {
     expect(canEditOrder("owner", "CANCELLED")).toBe(false);
     expect(canEditOrder("delivery", "CONFIRMED")).toBe(false);
     const list = readFileSync("src/app/admin/(app)/orders/page.tsx", "utf8");
-    expect(list).toContain("canEditOrder(staff.role, o.status, editSt) && <Link");
+    expect(list).toContain("canEditOrder(staff.role, o.status, editSt, editR) && <Link");
     expect(list).toContain("/admin/pos?edit=${o.id}");
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("data-edit-order-button>Edit Order</Link>");
   });

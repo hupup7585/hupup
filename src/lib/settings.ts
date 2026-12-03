@@ -1,12 +1,18 @@
 import { and, eq } from "drizzle-orm";
+import { SCHEMA_DEFAULTS } from "@/lib/site-schema";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
 import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
+import { rememberPaymentTiming } from "@/lib/payment-timing";
+import { rememberPaOptions } from "@/lib/pa-options";
 import { TIMER_DEFAULTS } from "@/lib/ivr/timers";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
 import { HOME_SECTIONS_DEFAULT } from "@/lib/home-sections";
 import { COLORS_DEFAULT_TEXT } from "@/lib/site-colors";
+import { PREVIEW_BOTS_DEFAULT } from "@/lib/pay-link-bots";
+import { HOLD_KINDS_DEFAULT } from "@/lib/held-email-kinds";
+import { LANDING_DEFAULTS } from "@/lib/seo-landing-defaults";
 
 /** Admin-editable settings with defaults. Stored in app_settings (key -> jsonb). */
 export const SETTING_DEFAULTS = {
@@ -21,6 +27,8 @@ export const SETTING_DEFAULTS = {
   keepSignedInOwner: true,
   keepSignedInOffice: true,
   keepSignedInDriver: true,
+  /** Deep check A-07 (Dec 2, 2026): own choice per role made in Staff > Roles ("5:yes,7:no"); empty = base switch */
+  keepSignedInRoles: "",
   /** Q55 (Abraham, Dec 1, 2026): wrong passwords in a row before the password sign-in locks (15 minutes) */
   signInPassTries: "5",
   /** Q55 (Abraham, Dec 1, 2026): wrong texted or emailed codes in 24 hours before the code sign-in locks (24 hours) */
@@ -44,6 +52,12 @@ export const SETTING_DEFAULTS = {
   signInCodeMinutes: "10",
   signInCodeTries: "5",
   signInSessionHours: "12",
+  /** Deep check A-29 (Dec 2, 2026): the shortest staff password (10 to start; never fewer) */
+  signInMinChars: "10",
+  /** Deep check A-29 (Dec 2, 2026): the API Keys page: minutes open with no activity, wrong tries, minutes locked */
+  keysUnlockMinutes: "10",
+  keysTries: "5",
+  keysLockMinutes: "30",
   signInCodeSends: "5",
   signInWays: "{}",
   /** Item 44 (Abraham, Dec 2, 2026): statuses, stages and conditions: order, off, added (src/lib/status-lists.ts) */
@@ -338,7 +352,70 @@ export const SETTING_DEFAULTS = {
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
+  /** Pricing audit open questions (PA items, Dec 3, 2026; src/lib/pa-options.ts): each starts at today's behavior */
+  phoneDiscountSay: "always", // PA-07: box 156 for every customer discount (or percent ones only, or Admin only)
+  offerWordsOnNumberChange: "fixed", // PA-08: offer words stay as written when an offer number changes
+  laserPackMultiDay: "kept", // PA-09: the laser pack price on a booking of several days
+  phoneSaysWhichDiscount: "nothing", // PA-10: the phone does not say which discount was used (draft lines)
+  laserPackOldSwitch: "today", // PA-11: the old third pack switch turns the every Nth pack price on or off
+  paddleBoatPriceMode: "today", // PA-12: the Admin price, else the catalog price
+  paddlePriceMismatchWarn: false, // PA-12: Admin warning when the catalog price is not the price charged
+  discountEndRule: "drop", // PA-17: a customer discount past its end date drops off when the order is priced again
+  mutzeOverHundredScope: "rentals", // PA-18: a Mutze Shabbos price over 100 percent covers the rentals only
+  holidayDeliveryPromo: "allowed", // PA-19: the free delivery promo also runs in Chanukah and Chol Hamoed weeks
+  deliveryOtherPrice: "bounce", // PA-20: "Other" catalog items are delivered at the bounce house price
+  deliveryOtherKjCents: "1000", // PA-20: their own price in Kiryas Joel (only with "own")
+  deliveryOtherOutCents: "1500", // PA-20: their own price outside Kiryas Joel (only with "own")
+  deliveryLaserPackExtra: "each", // PA-21: every laser set and pack counts for the extra item amount
+  deliveryPromoWaivesExtraItem: false, // PA-21: the promo does not waive the extra item amount
+  setupCountRule: "all", // PA-22: Setup counts every item by quantity
+  setupDaysRule: "firstUnpaidDay", // PA-22: one Setup line on the first day still waiting for payment
+  feeAddOncePerOrder: false, // PA-23: staff may add the same added fee to an order again
+  addedFeesAutomatic: "waiting", // PA-23: Every Order and Between Two Dates fees wait to be connected
+  secondDayLineDate: "today", // PA-26: the date on the second-day line as today
+  friMutzeFactorWords: "fixed", // PA-27: Friday plus Mutze Shabbos words as today
+  mutzeDeliveryLabel: "today", // PA-29: "Mutze Shabbos, delivery from 8:10 PM" as today
+  mutzeDeliveryLabelDraft: "Mutze Shabbos delivery: from {time}", // PA-29: draft words (not used until chosen)
   cardApprovedKeepMinutes: "60",
+  solaPhonePayOwnerNumberOnly: false,
+  payWindowEndRule: "end",
+  liveRefundsWho: "permitted",
+  oldSolaSalesMode: "list",
+  cardApprovedShowPaidWho: "everyone",
+  declinedLineStyle: "today",
+  phonePaySameAmountRoute: "today",
+  editOrderAddedCollect: "link",
+  paymentReceivedTextOnShabbos: "send",
+  payLinkCutoffMode: "atCutoff",
+  payLinkCloseBeforeCutoffMinutes: "0",
+  phonePayMatchByOrder: false,
+  payLinkTextFailEmail: false,
+  pciReminderMonth: "",
+  pciSaqNote: "",
+  solaHealthCheck: false,
+  solaDownAutoLinkOnly: false,
+  solaHealthDown: false,
+  dailySolaReconcile: false,
+  dailySolaReconcileTime: "08:00",
+  dailyPaymentsExport: false,
+  phonePayPinOneTimeUrl: false,
+  payCheckBudgetMs: "9000",
+  payAnswerBudgetMs: "12000",
+  payVoidTimeoutMs: "5000",
+  payEndLegWaitMs: "3000",
+  payDialTimeoutSeconds: "30",
+  payDialTimeLimitSeconds: "900",
+  payWatchStopMinutes: "16",
+  payPreviousTrySlackSeconds: "5",
+  payTryLookbackHours: "48",
+  payCheckFailedWindowMinutes: "60",
+  stripePayMaxTries: "3",
+  stripePayCardWaitSeconds: "10",
+  stripePayRetryWaitSeconds: "8",
+  paySolaNoticeAlertMinutes: "60",
+  cardRetryNoKey: "end",
+  afterLastTry: "end",
+  taxRounding: "perDay",
   payLinkAmountCheck: false,
   phonePayDeclinesBlockOn: false,
   voidNoInvoiceAfterDecline: true,
@@ -395,6 +472,8 @@ export const SETTING_DEFAULTS = {
   phoneScreensEditorScope: "new" as "new" | "all" | "split",
   /** Deep check MN-02 option c: with the scope "split", whether the changes made with the Nov 26 editor play (on = today). */
   phoneScreensOldChangesOn: true,
+  /** New plan WF-35 (Website-First p7, p10 test 9): a confirmed or paid order keeps its line prices and offer when prices change later. Off = today (repriced). */
+  lockLinePricesWhenConfirmed: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -422,6 +501,30 @@ export const SETTING_DEFAULTS = {
    *  recordings for fixed parts, the computer voice (Puck) for every changing part; "achird_everywhere" = Achird for every
    *  part with no recording, only with the paid Google voice already on (Admin refuses it otherwise). src/lib/voice-mode.ts */
   voiceSwitchMode: "puck_until_all" as "puck_until_all" | "achird_fixed_puck_live" | "achird_everywhere",
+  /** M1 alternative (Owner options, Dec 3, 2026): a Secretary may save draft wording on Hotline prompts (never approve or
+   *  publish). Off = today: only the Owner drafts and approves. src/lib/prompt-drafters.ts */
+  officeDraftPrompts: false,
+  /** M3 alternative (Owner options, Dec 3, 2026): a Make Recording button on each confirmed slot (Google Text-to-Speech,
+   *  saved waiting for Use This One). Costs money: off, turned on only on the slots page with the safety check.
+   *  Off = today: Hark makes every recording outside the app. src/lib/make-recording.ts */
+  makeRecordingOn: false,
+  /** M4 alternative (Owner options, Dec 3, 2026): the voice per slot for a line with no recording, as JSON (slot -> puck or
+   *  achird; achird only while the paid Google voice is already on). Blank = default for every slot = today. src/lib/slot-voices.ts */
+  slotVoices: "",
+  /** M5 alternative (Owner options, Dec 3, 2026): check each upload automatically (the file loads and has a sensible
+   *  length); a failed file is kept and its slot shows a warning. Off = today: Hark verifies every upload plays. src/lib/audio-check.ts */
+  checkUploadsOn: false,
+  /** M7 alternative (Owner options, Dec 3, 2026): a changing part with a missing word clip. "computer_word" = that word in
+   *  the computer voice (today); "skip_word" = left out; "whole_line" = the whole line the usual way. src/lib/ivr/prompts.ts */
+  missingClipMode: "computer_word" as "computer_word" | "skip_word" | "whole_line",
+  /** M8 alternative (Owner options, Dec 3, 2026): a pause length per menu, as JSON (menu -> milliseconds). Blank = every
+   *  menu keeps today's half-second pause. Per line: Phone screens; every menu: Phone timing. src/lib/ivr/menu-pauses.ts */
+  menuPauseMs: "",
+  /** M11 alternative (Owner options, Dec 3, 2026): the Google voice characters used (the tally; each Google voice call adds
+   *  to it, Admin can correct it), and an alert email to the Owner at a chosen percent of 999,000 (off). src/lib/tts-tally.ts */
+  ttsCharsUsed: "0",
+  ttsAlertOn: false,
+  ttsAlertPercent: "90",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
@@ -444,6 +547,53 @@ export const SETTING_DEFAULTS = {
   posAvailableSize: "large",
   /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */
   deliveryPhotoRequired: false,
+  customServicePricesTick: false,
+  /** Deep check A-22 (Dec 2, 2026): fees marked Every Order or Between Two Dates are added to new bookings (Off = never) */
+  autoFeesOn: false,
+  askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
+  confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
+  deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
+  deliveryMarkDaysAhead: "1", // AD-08: a stop can be marked done from the day before (today)
+  deliveryPhotoStops: "both", // AD-09: when a photo is needed, for both stops (today)
+  setupTempPrice: "", // AD-01: a Setup price for everyone (e.g. "150"); empty = the Services price (today)
+  setupTempUntil: "", // AD-01: until when (Eastern date or date and time); empty = until changed back
+  setupPriceMode: "tiered", // AD-01: "tiered" first + each additional (today) or "flat" one price whatever the item count
+  mergeConsentRecords: "keep", // AD-06: keep (today), show (read-only copy on the kept record) or refuse the merge
+  staffPageVersion: "full", // AD-10: full (today), simple, or per_person
+  staffPageSimpleFor: "", // AD-10: names or staff ids (or "owner") who get the simpler Staff page, when per_person
+  itemTypesLocked: false, // AD-11 (b): lock Catalog > Item types editing until every section reads them
+  careRemindersOn: false, // A-17: Equipment Units care reminders (off = nothing shown or blocked)
+  careInspectEveryRentals: "0", // A-17: inspection due after this many rentals (0 = off)
+  careInspectEveryDays: "0", // A-17: inspection due this many days after the last (0 = off)
+  careBlockOverdue: false, // A-17: skip a unit with an overdue inspection when assigning units
+  weatherToolsOn: false, // A-18: Calendar > Weather Day (move, credit, refund link)
+  storeCreditOn: false, // A-18: store credit per customer (Owner gives; staff mark used)
+  weatherWordsDraft: "", // A-18: the customer message, draft until approved
+  weatherWordsApproved: false, // A-18: the Owner approved the words above
+  signatureAtDelivery: "off", // A-19: off (today), optional, or required before Delivered
+  signatureWordsDraft: "", // A-19: the words the customer signs under (draft until approved)
+  signatureWordsApproved: false, // A-19: the Owner approved those words
+  reviewAskOn: false, // A-20: ask for a review after pickup (off = never)
+  reviewLink: "", // A-20: the Google review link, put where the words say {link}
+  reviewWordsDraft: "", // A-20: the request's words (draft until approved)
+  reviewWordsApproved: false, // A-20: the Owner approved those words
+  reviewDaysAfter: "1", // A-20: days after pickup
+  reviewEveryMonths: "6", // A-20: at most once per customer in this many months
+  reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
+  customerAccountOn: false, // A-21: the customer account page (/account)
+  customerAccountCodeWords: "", // A-21: the sign-in code text, with {code} (draft until approved)
+  customerAccountWordsApproved: false, // A-21: the Owner approved the page and code words
+  privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
+  storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
+  staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
+  staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
+  officeDiscountsOn: false, // order discounts (Dec 2, 2026): Off = only the Owner adds or removes a discount
+  officeDiscountMax: "", // order discounts: the biggest discount the Secretary may give, in dollars; empty = no limit
+  closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
+  websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
+  websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
+  deliveryPhotoDrivers: "", // AD-09 (d): names of the staff who need the photo; empty = everyone (today)
+  latePaymentClaimMinutes: "4", // deep check A-14 (Dec 3, 2026): the short hold while a late payment is checked // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
   cardApprovedShowPaid: false,
   savedCardWaitsForSola: false,
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
@@ -469,6 +619,12 @@ export const SETTING_DEFAULTS = {
   messageTemplates: "",
   /** New plan item 34 (Dec 2, 2026): the Owner's own triggers (JSON, src/lib/message-triggers.ts). Empty = none. */
   messageTriggers: "",
+  /** Deep check A-23 (Dec 2, 2026): the Owner's own triggers send by themselves (Off = nothing is sent, as before) */
+  ownTriggersSendOn: false,
+  /** Deep check A-25 (Dec 3, 2026): the phone books up to the Admin booking window (Off = three months, as today) */
+  phoneWindowFromAdmin: false,
+  /** Deep check AD-02 (Dec 3, 2026): where the order number prefix shows: "none" (today) or "admin" (Admin only) */
+  orderPrefixShow: "none",
   /** New plan item 35 (Dec 2, 2026), Messages and triggers > Text rules (src/lib/text-rules.ts): today's values */
   orderStopGapDays: "30",
   helpReplyText: "",
@@ -877,6 +1033,11 @@ export const SETTING_DEFAULTS = {
   /** Admin plan Phase 2 (Nov 28, 2026): the seasonal offers sign-up confirmation text (approved and on since Nov 27,
    *  2026) was switched on in code; now an Owner setting, at today's value (on). */
   seasonalJoinConfirmOn: true,
+  seasonalJoinConfirmScope: "asBuilt", // WB-45: website sign-ups always get the confirmation (today)
+  startReplyMode: "console", // WB-35: the Twilio console reply unchanged (today)
+  unprovenSignupMode: "leave", // WB-54: as today
+  unprovenAskText: "", // WB-54 ask: the Owner's approved words (empty = nothing can be sent)
+  firstTextEndingMode: "today", // WB-47: short ending for brand-new numbers, long footer on the first order text after consent
   /** Admin plan (Nov 28, 2026): the pay page's notice from the Shabbes / Yom Tov cut-off until the phone reopens. Starts
    *  as today's placeholder (PAYMENTS_CLOSED_PLACEHOLDER, not approved); the Owner can publish his own exact words. */
   payClosedNotice: "Payments are closed at this time.",
@@ -941,10 +1102,64 @@ export const SETTING_DEFAULTS = {
    *  catalog sends from one internet address in 24 hours (10, as today). */
   siteCatalogCardOn: true,
   siteCatalogSendsPerAddressPerDay: "10",
+  siteLogoSkyHeader: false, // WB-38: logo on light blue, each a switch (off = today)
+  siteLogoSkyFooter: false,
+  siteLogoSkyTab: false,
+  siteAreaCardStyle: "today", // WB-38: Service Area cards in today's hero style (Option C)
+  adminExportExcelOn: false, // WB-38: All Orders Excel button (off = today, CSV only)
+  adminExportSheetsOn: false, // WB-38: Reports Google Sheets buttons (off = today)
+  signupCodeMode: "today", // WB-34: the code box (today = open sign-up on the live site until the words are approved)
+  signupCodeOwnWords: "", // WB-34: own code box words (name: words per line)
+  siteLogoSource: "url", // WB-51: the logo link field (today)
+  siteLogoUploaded: "", // WB-51: set by Upload Logo (Admin > Website)
+  siteSectionBreaks: "", // WB-37: no section break (today); 2 = between Our Rentals and Why Choose
+  siteCatalogTextMode: "today", // WB-36: the ticked box, then the catalog texts (today)
+  siteCatalogReplyAskText: "", // WB-36 reply way: the Owner's approved words (empty = off on the live site)
+  siteCatalogReplyAskedLine: "",
   /** Website plan items 67-69 (Abraham, Dec 2, 2026), each starting as today's website: the home page sections in
    *  order, the Owner's own pages (none), the logo (today's) and brand colors (today's), the legal pages' own text and
    *  effective date (empty = today's) and Terms on the live website (off, as today). */
   siteHomeSections: HOME_SECTIONS_DEFAULT,
+  ...SCHEMA_DEFAULTS, // deep check W-05: Google business details (today's structured data)
+  webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
+  webConsentMarketingWebOn: false,
+  siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  guardPhraseStyle: "caps", // WB-42: TURN ON CALL RECORDING (today)
+  siteFormDownLine: "today", // WB-46: as today (the error page)
+  siteFormDownLineOwn: "", // WB-46: none yet
+  siteGoogleFriday: "out", // WB-53: Friday left out of Google's hours (today)
+  siteAreaLineMode: "kept", // WB-39: today's line
+  siteAreaLineOwn: "", // WB-39: none yet
+  receiptLastLine: "due", // WB-48: Total due (today)
+  siteInvoiceTitleStyle: "dot", // WB-43: today's title
+  siteUnsubscribeDescription: "", // WB-44: none (today)
+  sitePayDescription: "", // WB-44: none (today)
+  siteInvoiceDescription: "", // WB-44: none (today); draft: Your invoice from Hup Up Attractions. View or print it here.
+  paidCalendarOn: false, // deep check W-15: no calendar file (today)
+  paidReceiptPdfOn: false, // deep check W-15: no receipt PDF (today)
+  paidCalendarLabel: "Add to Calendar", // deep check W-15: draft
+  paidReceiptPdfLabel: "Download Receipt (PDF)", // deep check W-15: draft
+  siteReviewsOn: false, // deep check W-10: no reviews section (today)
+  siteReviews: "", // deep check W-10: none until Abraham pastes them in
+  siteReviewsTitle: "What Customers Say", // deep check W-10: draft
+  siteVisitsOn: false, // deep check W-09: no counting (today)
+  siteItemPagesOn: false, // deep check W-08: no item pages (today)
+  siteTownPagesOn: false, // deep check W-08: no town pages (today)
+  siteItemPageSizeOn: false, // deep check W-08: sizes are not on the website yet
+  ...LANDING_DEFAULTS, // deep check W-08: draft titles and descriptions
+  sitePageItemPricesOn: false, // deep check W-06: no prices on the website, as today
+  helpReplyUsesSiteContact: false, // deep check W-13: today's fixed HELP reply
+  invoiceLinkDays: "0", // deep check W-04: never (today)
+  invoiceLinkExpiredOn: false, // deep check W-04: the not-found page until Abraham approves the words
+  invoiceLinkExpiredText: "This invoice link has expired. Please call us at {phone}.", // draft (W-04), needs approval
+  emailHoldRestOn: true, // deep check W-03: Abraham decided On (Nov 30, 2026, 4:09 PM ET)
+  emailHoldRestKinds: HOLD_KINDS_DEFAULT, // deep check W-03: every order email kind ticked
+  payLinkRealOpenOnly: false, // deep check W-02: any open counts, as today
+  payLinkPreviewBots: PREVIEW_BOTS_DEFAULT, // deep check W-02: the robots ignored once the switch is on
+  siteA11yExtrasOn: false, // deep check W-11: Off until Abraham approves the words
+  siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
+  siteOnlineBooking: "off", // W-07: today no online booking; preview = Owner-only try-out page, never saves an order
+  websiteHoldMode: "phone", // WB-41: as a phone-line link (10 minutes) until a website checkout exists
   sitePages: "",
   siteLogoUrl: "",
   siteColors: COLORS_DEFAULT_TEXT,
@@ -955,6 +1170,12 @@ export const SETTING_DEFAULTS = {
   legalSmsTermsText: "",
   legalSmsTermsDate: "",
   termsLiveOn: false,
+  termsSwitchScope: "website", // WB-49: the Terms switch covers the website only (today)
+  termsLivePayOn: false, // WB-49: separate switches only
+  termsLiveBookingOn: false,
+  termsLivePhoneOn: false,
+  payReviewPageMode: "direct", // WB-52: today, with no Terms box and no delivery address the link goes straight to the card page
+  smsTermsLock: "editable", // WB-50: the texting terms page is edited with versions like the other legal pages (today)
   /** Search listing (website Phase W3, Nov 27, 2026): each public page's title and description, starting as today's. */
   ...(SEO_DEFAULTS as Record<"seoHomeTitle" | "seoHomeDescription" | "seoPrivacyTitle" | "seoPrivacyDescription" | "seoTermsTitle" | "seoTermsDescription" | "seoSmsTermsTitle" | "seoSmsTermsDescription" | "seoTextAlertsTitle" | "seoTextAlertsDescription", string>),
   disconnectSilenceMinutes: "3",
@@ -1000,7 +1221,9 @@ export async function getSettings(): Promise<Settings> {
   out.sensitiveSwitchGuard = true;
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
+  rememberPaymentTiming(out as Record<string, unknown>); // Payments deep check item 16
   rememberLocation(out); // Books item 55: one zmanim location everywhere
+  rememberPaOptions(out as Record<string, unknown>); // Pricing audit PA items: the Owner's choices for pure helpers
   return out;
 }
 
@@ -1076,4 +1299,20 @@ export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> 
   if (raw === null || raw === undefined || String(raw).trim() === "" || !Number.isFinite(n) || n > 240) return kind === "phone" ? 10 : 25;
   // a stored value below 2 (0, 1, or less) is treated as 2 (Abraham, Dec 1, 2026)
   return Math.max(MIN_LINK_HOLD_MINUTES, n);
+}
+
+/**
+ * Deep check AD-12 (Abraham, Dec 2, 2026, 8:40 PM ET): how long a website order would hold the rentals, if a website
+ * checkout is built (none today, so nothing uses it yet). websiteHoldFrom: "phone" (default, what the code would give
+ * today: the phone link hold), "admin" (New booking's hold) or "own" (websiteHoldMinutes, 2 to 240).
+ */
+export async function websiteHoldMinutes(): Promise<number> {
+  const s = (await getSettings()) as Record<string, unknown>;
+  const from = String(s.websiteHoldFrom ?? "phone");
+  if (from === "admin") return linkHoldMinutes("admin");
+  if (from === "own") {
+    const n = Math.floor(Number(s.websiteHoldMinutes));
+    if (Number.isFinite(n) && n >= MIN_LINK_HOLD_MINUTES && n <= 240) return n;
+  }
+  return linkHoldMinutes("phone");
 }

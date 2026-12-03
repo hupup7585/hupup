@@ -52,7 +52,15 @@ describe("paid summary (Nov 30, 12:56 PM)", () => {
     const s = paidSummary("1098", [day()]);
     const card = { html: paidSummaryHtml(s), text: paidSummaryText(s) };
     const e = brandedEmail("Hup Up Attractions: payment received for order #1098.", { baseUrl: "https://hupupattractions.com", card });
-    expect(e.html).toContain("font-weight:600");
+    expect(e.html).toContain("font-weight:600"); // the items
+    // Abraham via Main (Dec 2, 2026): the key facts in bold, the words unchanged
+    for (const k of ["#1098", "Paid"]) expect(card.html).toContain(k);
+    expect(card.html).toMatch(/Order<\/td><td style="[^"]*font-weight:700"><strong>#1098<\/strong>/);
+    expect(card.html).toMatch(/Delivery<\/td><td style="[^"]*font-weight:700"><strong>/);
+    expect(card.html).toMatch(/Pickup<\/td><td style="[^"]*font-weight:700"><strong>/);
+    expect(card.html).toMatch(/Paid<\/td><td style="[^"]*font-weight:700"><strong>\$/);
+    expect(card.html).toMatch(/Item<\/td><td style="[^"]*font-weight:600">[^<]/);
+    expect(card.text.split("\n").every((l) => l.trim().length > 0)).toBe(true); // the text: one fact per line
     expect(e.html).toContain("#123D73");
     expect(e.html).toContain(DELIVERY_SOMEONE_HOME);
     expect(e.text).toContain("Order #1098\nItem: Castle Bounce House");

@@ -21,8 +21,25 @@ export const addOnly = (status: string) => (ADD_ONLY_STATUSES as readonly string
  *  The Owner's switch editDeliveredOrders: "yes" (today) keeps Edit Order (add items only) on Delivered and Picked-up
  *  orders; "no" hides it there. */
 export const editDeliveredOn = (st?: Record<string, unknown> | null) => String(st?.editDeliveredOrders ?? "yes") !== "no";
-export const canEditOrder = (role: string, status: string, st?: Record<string, unknown> | null) =>
-  (role === "owner" || role === "secretary") && !(EDIT_BLOCKED_STATUSES as readonly string[]).includes(status) && (!addOnly(status) || editDeliveredOn(st));
+/**
+ * Deep check A-01 (Dec 3, 2026): the two Staff > Roles ticks for Delivered and Picked-up orders. "Add items" lets the
+ * person use Edit Order there (add items only, Q56); "full edit" lets them also take items off and change the date,
+ * customer and address. The Owner always adds items; the Owner's full edit is the setting editDeliveredOrders = "full"
+ * (default "yes" = add items only, as today).
+ */
+export type EditRights = { add: boolean; full: boolean };
+export async function editRights(s: { userId: number | null; role: string }, st?: Record<string, unknown> | null): Promise<EditRights> {
+  if (s.role === "owner") return { add: true, full: String(st?.editDeliveredOrders ?? "yes") === "full" };
+  // deep check AD-05 (c): "owner" = only the Owner adds items to Delivered and Picked-up orders
+  if (String(st?.editDeliveredOrders ?? "yes") === "owner") return { add: false, full: false };
+  const { can } = await import("@/lib/staff-perms");
+  const who = { userId: s.userId, role: s.role as "secretary" };
+  return { add: await can(who, "action:editOrderAdd"), full: await can(who, "action:editOrderFull") };
+}
+export const canEditOrder = (role: string, status: string, st?: Record<string, unknown> | null, rights?: EditRights) =>
+  (role === "owner" || role === "secretary") && !(EDIT_BLOCKED_STATUSES as readonly string[]).includes(status) && (!addOnly(status) || (editDeliveredOn(st) && (!rights || rights.add || rights.full)));
+/** Add items only on this order for this person (a Delivered or Picked-up order, without the full-edit right). */
+export const addOnlyFor = (status: string, rights?: EditRights) => addOnly(status) && !rights?.full;
 
 export type EditPrefill = {
   orderId: number;
@@ -42,7 +59,7 @@ export type EditPrefill = {
 };
 
 /** The order as New booking's first page shows it, ready to change. */
-export async function editPrefill(orderId: number): Promise<EditPrefill | null> {
+export async function editPrefill(orderId: number, rights?: EditRights): Promise<EditPrefill | null> {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return null;
   const lines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
@@ -60,7 +77,7 @@ export async function editPrefill(orderId: number): Promise<EditPrefill | null> 
     totalCents: o.totalCents,
     paidCents: o.paidCents,
     cardLast4: o.cardLast4,
-    addOnly: addOnly(o.status),
+    addOnly: addOnlyFor(o.status, rights),
     servicesCents: o.servicesCents ?? 0,
     servicesTaxCents: o.servicesTaxCents ?? 0,
   };

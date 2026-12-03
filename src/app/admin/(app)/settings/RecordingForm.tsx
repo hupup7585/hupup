@@ -6,7 +6,7 @@ import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
 import Segmented from "@/components/Segmented";
 
 /** Owner: call recording switch (default OFF). */
-export default function RecordingForm({ on, notice, guard = false }: { on: boolean; notice: string; guard?: boolean }) {
+export default function RecordingForm({ on, notice, guard = false, phrase = "TURN ON CALL RECORDING" }: { on: boolean; notice: string; guard?: boolean; phrase?: string }) {
   const [state, action, pending] = useActionState(saveRecordingAction, null);
   return (
     <form action={action} className="grid gap-3" data-recording-form>
@@ -27,7 +27,7 @@ export default function RecordingForm({ on, notice, guard = false }: { on: boole
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="approveNotice" /> I approve the notice wording above
       </label>
-      {guard && !on && <SwitchConfirm sw="callRecording" label="call recording" phrase="TURN ON CALL RECORDING" />}
+      {guard && !on && <SwitchConfirm sw="callRecording" label="call recording" phrase={phrase} />}
       <div className="flex items-center gap-3">
         <button className="btn-dark" disabled={pending}>{pending ? "Saving..." : "Save"}</button>
         {state?.message && <span role="status" className={`text-sm font-semibold ${state.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{state.message}</span>}

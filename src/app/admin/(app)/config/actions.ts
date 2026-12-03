@@ -12,7 +12,7 @@ const ANCHOR = "\u0023";
 
 /** All settings (Admin handoff Phase 2): Owner only; every action logged. Saved or Not saved, with the reason. */
 async function run(key: string, fn: (userId: number | null) => Promise<unknown>, done: OkCode, typed?: { value: string; reason: string }) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/config");
   let msg = "";
   let ok = true;
   try {
@@ -40,7 +40,14 @@ export async function saveDraftAction(f: FormData) {
 export async function publishAction(f: FormData) {
   const key = String(f.get("key") ?? "");
   const version = Number(f.get("version"));
-  await run(key, (u) => publishDraft(key, version, u, { approveWords: f.get("approveWords") === "on" }), "published");
+  await run(key, async (u) => {
+    // deep check A-01 (Dec 3, 2026): approving the words of a setting needs the Approve Wording tick
+    if (f.get("approveWords") === "on") {
+      const no = await (await import("@/lib/staff-perms")).actionRefusal(await requireOwner("/admin/config"), "action:approveWording");
+      if (no) throw new ConfigError(no);
+    }
+    return publishDraft(key, version, u, { approveWords: f.get("approveWords") === "on", confirmPhrase: String(f.get("confirmPhrase") ?? "") });
+  }, "published");
 }
 export async function discardAction(f: FormData) {
   const key = String(f.get("key") ?? "");

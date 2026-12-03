@@ -19,7 +19,15 @@ function CategoryForm({ c }: { c?: Category }) {
   return (
     <form action={saveCategoryAction} className="grid gap-3 sm:grid-cols-6">
       {c && <input type="hidden" name="id" value={c.id} />}
-      <div className="sm:col-span-3"><label className="label">Name *</label><input name="name" defaultValue={c?.name} className="input" required /></div>
+      <div className="sm:col-span-3">
+        <label className="label">Name *</label>
+        <input name="name" defaultValue={c?.name} className="input" required />
+        {/* deep check A-13 (Dec 3, 2026): prices and the phone find laser tag and paddle boats by these words in the name */}
+        <label className="mt-1 flex items-start gap-2 text-xs text-muted" data-rule-kind-ok>
+          <input type="checkbox" name="ruleKindOk" className="mt-0.5" />
+          <span>Prices find laser tag and paddle boats by the words &quot;laser&quot; and &quot;paddle&quot; in this name. Tick to save a name that adds or drops those words anyway.</span>
+        </label>
+      </div>
       <div><label className="label">Phone Key</label><input name="ivrDigit" type="number" min={1} max={7} defaultValue={c?.ivrDigit ?? ""} className="input" placeholder="1-7" /></div>
       <div><label className="label">Sort</label><input name="sortOrder" type="number" defaultValue={c?.sortOrder ?? 0} className="input" /></div>
       <div className="sm:col-span-3"><label className="label">Spoken on Phone As</label><input name="spokenName" defaultValue={c?.spokenName} className="input" placeholder="e.g. Laser Tag and Inflatable Mazes" /></div>
@@ -88,7 +96,7 @@ function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categor
 }
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  await requireOwner(); // Owner only (finances, catalog, hotline prompts)
+  await requireOwner("/admin/catalog"); // Owner only (finances, catalog, hotline prompts)
   const sp = await searchParams;
   const [cats, prods] = await Promise.all([
     db.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id)),

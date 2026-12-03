@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/money";
 import PrintButton from "../../print/PrintButton";
 import InvoiceDocument from "@/components/InvoiceDocument";
 import CopyLink from "@/components/CopyLink";
-import { invoiceCustomerLink } from "@/lib/signed-link";
+import { currentInvoiceLink } from "@/lib/invoice-link";
 import { INVOICE_EMAIL_DRAFT, invoiceEmailOn } from "@/lib/invoice-share";
 import * as I from "../../invoice-actions";
 import * as A from "../../actions";
@@ -34,7 +34,12 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         <PrintButton />
         {doc.status !== "draft" && doc.status !== "void" && (
           <span className="flex flex-wrap items-center gap-2" data-invoice-share>
-            <CopyLink url={invoiceCustomerLink(doc.id)} label="Copy Customer Link" />
+            <CopyLink url={await currentInvoiceLink(doc.id)} label="Copy Customer Link" />
+            {/* Deep check W-04: take back a link sent by mistake or forwarded */}
+            <form action={I.newInvoiceLinkAction}>
+              <input type="hidden" name="id" value={doc.id} />
+              <ConfirmSubmit message="Make a new customer link? Every link sent before for this invoice stops working." className="btn-ghost">Make a New Customer Link</ConfirmSubmit>
+            </form>
             {doc.customerEmail && (
               <form action={I.emailDocAction}>
                 <input type="hidden" name="id" value={doc.id} />

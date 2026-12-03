@@ -12,7 +12,7 @@ import { guardOn, sensitiveRefusal } from "@/lib/switch-guard";
 
 /** Owner only: Sola PhonePay settings (Abraham, Nov 14, 2026). Every change is in the audit log; the PIN is never here. */
 export async function savePhonePayAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/phonepay");
   const back = (m: string) => redirect(`/admin/phone/phonepay?${msgQuery(m)}`);
   const on = form.get("on") === "on";
   const ownerOnly = form.get("ownerOnly") === "on";
@@ -84,7 +84,7 @@ export async function savePhonePayAction(form: FormData) {
  * counts back (24 as before). Owner only; logged in Activity; Undo steps back. The lookup rules stay locked (R7).
  */
 export async function savePhonePaySafetyAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/phonepay");
   const { FAIL_EMAILS, emailsOff } = await import("@/lib/phonepay-safety");
   const { pageSaveTag } = await import("@/lib/page-undo");
   const back = (m: string, ok = false): never => redirect(`/admin/phone/phonepay?${msgQuery(m, ok ? "safe" : "safeErr")}#safety`);
@@ -112,7 +112,7 @@ export async function savePhonePaySafetyAction(form: FormData) {
 
 /** Item 61: undo the last change to card by phone safety (rule R6). */
 export async function undoPhonePaySafetyAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/phonepay");
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   const { SAFETY_PAGE_KEYS } = await import("@/lib/phonepay-safety");
   let keys: string[] = [];
@@ -133,7 +133,7 @@ export async function undoPhonePaySafetyAction() {
  * the settings history, with Undo Last Change below the form.
  */
 export async function savePayHoldAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/phonepay");
   const back = (m: string) => redirect(`/admin/phone/phonepay?${msgQuery(m)}#pay-hold`);
   const { PROMPTS } = await import("@/lib/ivr/prompts");
   const line = String(form.get("holdLine") ?? "").trim();
@@ -151,7 +151,7 @@ export async function savePayHoldAction(form: FormData) {
 }
 
 export async function undoPayHoldAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/phonepay");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(["phonePayHoldLineOn", "phonePayHoldLine", "phonePayHoldMaxWait", "phonePayRetryWaitSeconds"], owner.userId, "Sola PhonePay page: hold line");
   revalidatePath("/admin/phone/phonepay");
@@ -164,7 +164,7 @@ export async function undoPayHoldAction() {
  * safety check), so they are left out here.
  */
 export async function undoPhonePayAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/phonepay");
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   let keys: string[] = [];
   try {

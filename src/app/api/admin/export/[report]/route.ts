@@ -1,6 +1,7 @@
 import { csvCell } from "@/lib/csv-cell";
 import { currentStaff } from "@/lib/auth";
-import { reportFor, type ReportParams } from "@/lib/reports";
+import { REPORT_SECTION, reportFor, type ReportParams } from "@/lib/reports";
+import { canAny } from "@/lib/staff-perms";
 import { cleanFilters } from "@/lib/filter-params";
 import { XLSX_MIME, buildXlsx, type Cell } from "@/lib/xlsx";
 
@@ -12,9 +13,15 @@ export async function GET(req: Request, ctx: { params: Promise<{ report: string 
   if (!staff) return new Response("Unauthorized", { status: 401 });
   const key = (await ctx.params).report;
   // item 71 (Dec 2, 2026): a report the Owner made on the Reports page ("custom-<id>")
-  const custom = key.startsWith("custom-") ? (await import("@/lib/custom-reports")).customReportFor(key, staff.role, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) : null;
+  const st = key.startsWith("custom-") ? ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) : null;
+  const cr = st ? await import("@/lib/custom-reports") : null;
+  const custom = cr ? cr.customReportFor(key, staff.role, st) : null;
   const found = custom ?? reportFor(key, staff.role);
   if ("error" in found) return new Response(found.error, { status: found.status });
+  // deep check A-03 (Dec 3, 2026): the download also needs the tick for the screen it comes from (Staff > Roles)
+  const base = cr ? cr.customReports(st).find((x) => `custom-${x.id}` === key)?.base : key;
+  const section = base ? REPORT_SECTION[base] : undefined;
+  if (!section || !(await canAny(staff, [section]))) return new Response("You don't have access to this report", { status: 403 });
   const u = new URL(req.url);
   const raw: ReportParams = {};
   for (const k of ["q", "status", "from", "to"] as const) {

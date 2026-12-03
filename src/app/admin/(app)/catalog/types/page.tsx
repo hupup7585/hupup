@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  * of guessing from words in the names. Every choice starts at what the name gives today.
  */
 export default async function ItemTypesPage() {
-  await requireOwner();
+  await requireOwner("/admin/catalog/types");
   const [cats, prods, s] = await Promise.all([
     db.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id)),
     db.select().from(schema.products).orderBy(asc(schema.products.sortOrder), asc(schema.products.id)),
@@ -46,6 +46,11 @@ export default async function ItemTypesPage() {
           connected to this list.
         </p>
       </div>
+      {st.itemTypesLocked === true && (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold" data-types-locked>
+          Item types are locked in All Settings until the phone line and the prices read them. Saving is turned off; unlock them there to make changes.
+        </p>
+      )}
       <section className="space-y-3">
         <h2 className="text-xl font-black">The Types</h2>
         <p className="text-sm text-muted">

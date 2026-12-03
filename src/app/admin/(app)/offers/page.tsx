@@ -6,7 +6,7 @@ import { ownOfferCommandAction, saveHolidayRentalsAction, saveMutzePriceAction, 
 import { OFFER_NOTES } from "@/lib/offers";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { NEEDS_CLAUDE, OFFERS_PAGE_KEYS, parseOfferWordsDraft, parseOffers } from "@/lib/custom-offers";
 import OfferList from "./OfferList";
@@ -15,18 +15,29 @@ import Segmented from "@/components/Segmented";
 
 /** Offers (Owner only): its own page in the side menu, under Catalog (Abraham, Nov 17, 2026). */
 export default async function OffersPage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/offers");
   const sp = await searchParams;
   const settings = await getSettings();
   const own = parseOffers(settings.customOffers);
   const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories).orderBy(asc(schema.categories.name));
   const canUndo = await canUndoPage(OFFERS_PAGE_KEYS);
   const cur = settings as Record<string, unknown>;
+  // Pricing audit PA-12 (c) and PA-08 (b): Admin-only notes, each off until the Owner picks it (All settings)
+  const { paChoice, paddlePriceWarning, offerWordsFromNumber } = await import("@/lib/pa-options");
+  const boats = cur.paddlePriceMismatchWarn === true ? (await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, cat: schema.categories.name }).from(schema.products).innerJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId)).where(eq(schema.products.active, true))).filter((b) => /paddle/i.test(b.cat)) : [];
+  const paddleWarn = paddlePriceWarning(boats, cur);
+  const wordsFromNumber = paChoice("offerWordsOnNumberChange", cur) === "fromNumber" ? offerWordsFromNumber(cur) : null;
   return (
     <div className="w-full">
       <h1 className="text-2xl font-black sm:text-3xl">Offers</h1>
       <p className="mb-5 mt-1 text-muted" data-offers-intro>{String(settings.offersIntro || "").trim() || "Turn each offer on or off here. Customers only get the offers that are on."}</p>
       {trustedMsg(sp.ok, sp.oks) && <p className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]">{trustedMsg(sp.ok, sp.oks)}</p>}
+      {paddleWarn && <p className="mb-4 rounded-xl bg-coral/15 p-3 font-semibold text-coral" data-paddle-price-warning>{paddleWarn}</p>}
+      {wordsFromNumber && (
+        <p className="mb-4 rounded-xl bg-sky/10 p-3 text-sm" data-offer-words-from-number>
+          Draft words from the numbers (Admin only, not shown to customers until Abraham approves): &ldquo;{wordsFromNumber.thuSun}&rdquo; and &ldquo;{wordsFromNumber.fourthSunday}&rdquo;.
+        </p>
+      )}
       <section className="card mb-5 p-5" data-offers>
         <form action={saveOffersAction} className="grid gap-2">
           <div className="flex items-start gap-2"><Segmented name="laserThirdSetHalfOn" defaultOn={settings.laserThirdSetHalfOn !== false} ariaLabel="Laser tag: every third set half price" /> <span><b>Laser tag: every third set half price.</b> On: every 3rd full set (maze with guns) is half price, and every 3rd extra gun set is half price, counted apart. It adds together with the other offers (Abraham, Nov 26, 2026): the half price is in the set price, and an offer such as Thursday to Sunday is worked out on top. Off: no third-set discount, and the phone does not offer the third gun set at half price.</span></div>

@@ -14,7 +14,7 @@ const TOGGLES: [string, string][] = [
   ["closeChanukah", "Chanukkah"],
 ];
 
-export default function CalendarSettingsForm({ initial }: { initial: Record<string, string> }) {
+export default function CalendarSettingsForm({ initial, hideCloseAreas = false }: { initial: Record<string, string>; hideCloseAreas?: boolean }) {
   const [v, setV] = useState(initial);
   // Deep check Nov 29 14:58 V5: what the form was loaded with; only fields changed since then are saved, and fields
   // not edited here follow the page's fresh values (the holidays table on the same page saves calendarOverrides)
@@ -96,11 +96,12 @@ export default function CalendarSettingsForm({ initial }: { initial: Record<stri
           <input className="input" value={v.sameDayHoursFar} onChange={(e) => set("sameDayHoursFar", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">From-to, like 3.5-4.5. Since Nov 27, 2026 both approved same-day notice versions say this time and the close-by time to every caller; a change marks those two recordings for a new recording.</span>
         </label>
-        <label className="block sm:col-span-2">
+        {/* deep check AD-07: kept and labelled "Not used now" (default), or hidden by the Owner's choice; never deleted */}
+        {!hideCloseAreas && <label className="block sm:col-span-2" data-close-areas>
           <span className="label">Close-by Areas for the Same-Day Notice</span>
           <textarea className="input" rows={2} value={v.sameDayCloseAreas} onChange={(e) => set("sameDayCloseAreas", e.target.value)} />
           <span className="mt-1 block text-xs text-muted">One delivery map area name per line. Empty = only the Kiryas Joel zone is close by. Not used now: since Nov 27, 2026 the same-day notice is one of the two approved versions by customer service hours, the same for every area.</span>
-        </label>
+        </label>}
         <label className="block">
           <span className="label">Payments and Promo Texts Stop (Minutes Before Candle Lighting)</span>
           <input className="input" inputMode="numeric" value={v.phoneCutoffMinutes} onChange={(e) => set("phoneCutoffMinutes", e.target.value)} />

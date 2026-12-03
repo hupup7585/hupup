@@ -1,9 +1,10 @@
-import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { UnitStatus } from "@/lib/db/schema";
 import { config } from "@/lib/config";
 import { addDays, todayISO } from "@/lib/dates";
 import { lastHeldDay } from "@/lib/availability";
+import { toDeliver } from "@/lib/delivery-stops";
 import { sendEmail } from "@/lib/notify";
 import { loadWords, word } from "@/lib/customer-words";
 
@@ -77,11 +78,23 @@ export async function addUnit(
     .selectDistinct({ id: schema.orders.id })
     .from(schema.orders)
     .innerJoin(schema.orderItems, eq(schema.orderItems.orderId, schema.orders.id))
-    .where(and(eq(schema.orderItems.productId, input.productId), eq(schema.orders.status, "CONFIRMED"), sql`coalesce(${schema.orders.pickupDate}, ${schema.orders.eventDate}) >= ${todayISO()}`));
+    .where(and(eq(schema.orderItems.productId, input.productId), holdsUnitsSql(), sql`coalesce(${schema.orders.pickupDate}, ${schema.orders.eventDate}) >= ${todayISO()}`));
   const missing: string[] = [];
   for (const o of open) missing.push(...(await assignUnits(o.id, { quiet: true })).missing);
   return Object.assign(u, { missingUnits: [...new Set(missing)] });
 }
+
+/**
+ * Deep check A-08 / A-15 (Dec 3, 2026): the orders whose items are promised or out with the customer hold equipment
+ * units: Confirmed, Needs attention, Delivered, and a booking already partly paid that waits for the rest (no hold end;
+ * the same orders the Deliveries screen delivers). Before, only Confirmed orders got units, so a Delivered or partly
+ * paid order could share a unit with another booking, and taking that unit out of service gave no conflict alert.
+ */
+export function holdsUnits(o: { status: string; paidCents?: number | null; holdExpiresAt?: Date | string | null }): boolean {
+  return toDeliver(o) || o.status === "NEEDS_ATTENTION" || o.status === "DELIVERED";
+}
+const holdsUnitsSql = () =>
+  or(inArray(schema.orders.status, ["CONFIRMED", "NEEDS_ATTENTION", "DELIVERED"]), and(eq(schema.orders.status, "PENDING_PAYMENT"), gt(schema.orders.paidCents, 0), isNull(schema.orders.holdExpiresAt)));
 
 /**
  * Change a unit's status. Taking it out of service (maintenance, damaged, missing, unavailable) is Owner only and
@@ -119,7 +132,7 @@ export async function setUnitStatus(unitId: number, status: UnitStatus, reason: 
       .selectDistinct({ id: schema.orders.id })
       .from(schema.orders)
       .innerJoin(schema.orderItems, eq(schema.orderItems.orderId, schema.orders.id))
-      .where(and(eq(schema.orderItems.productId, u.productId), eq(schema.orders.status, "CONFIRMED"), sql`coalesce(${schema.orders.pickupDate}, ${schema.orders.eventDate}) >= ${todayISO()}`));
+      .where(and(eq(schema.orderItems.productId, u.productId), holdsUnitsSql(), sql`coalesce(${schema.orders.pickupDate}, ${schema.orders.eventDate}) >= ${todayISO()}`));
     for (const o of open) await assignUnits(o.id, { quiet: true });
   }
   return { conflicts };
@@ -137,13 +150,14 @@ async function alertConflict(lead: string, conflicts: string[]) {
 }
 
 /** Book one free Available unit of an item for a day. The unique index makes two at once impossible. */
-async function bookFreeUnit(productId: number, day: string, orderId: number, exec: Pick<typeof db, "select" | "execute"> = db): Promise<number | null> {
+async function bookFreeUnit(productId: number, day: string, orderId: number, exec: Pick<typeof db, "select" | "execute"> = db, skip: Set<number> = new Set()): Promise<number | null> {
   const units = await exec
     .select({ id: schema.equipmentUnits.id })
     .from(schema.equipmentUnits)
     .where(and(eq(schema.equipmentUnits.productId, productId), eq(schema.equipmentUnits.status, "available")))
     .orderBy(asc(schema.equipmentUnits.code));
   for (const u of units) {
+    if (skip.has(u.id)) continue; // deep check A-17: inspection overdue and the Owner's block is on
     const res = await exec.execute(sql`INSERT INTO unit_bookings (unit_id, day, order_id) VALUES (${u.id}, ${day}::date, ${orderId}) ON CONFLICT (unit_id, day) DO NOTHING RETURNING id`);
     if (res.rows.length) return u.id;
   }
@@ -166,6 +180,9 @@ function orderDays(o: { eventDate: string; pickupDate: string | null }) {
 export async function assignUnits(orderId: number, opts: { quiet?: boolean } = {}) {
   // Deep check A12 (Nov 27, 2026): two Confirm clicks at once could both see no units yet and each book a set. The
   // order is locked while its units are counted and booked, so the second sees the first one's units.
+  // A-17: units whose inspection is overdue are skipped when the Owner turned the block on (read before the transaction)
+  const care = await import("@/lib/unit-care");
+  const skip = await care.overdueUnitIds(await care.loadCareRules()).catch(() => new Set<number>());
   const r = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
     const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
@@ -181,7 +198,7 @@ export async function assignUnits(orderId: number, opts: { quiet?: boolean } = {
       for (const day of orderDays(o).filter((d) => d >= todayISO())) {
         const already = have.filter((h) => h.day === day && unitIds.includes(h.unitId)).length;
         for (let n = already; n < i.qty; n++) {
-          const u = await bookFreeUnit(i.productId, day, orderId, tx);
+          const u = await bookFreeUnit(i.productId, day, orderId, tx, skip);
           if (u) assigned++;
           else missing.push(`order #${1000 + orderId} on ${day}`);
         }

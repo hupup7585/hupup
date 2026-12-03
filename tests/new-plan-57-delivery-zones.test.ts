@@ -66,6 +66,6 @@ describe("the Owner's list", () => {
     expect(d).toContain("applyZoneList(savedAreas(s.deliveryAreas), extra.deliveryZoneList)");
     expect(d).toContain("countiesOf(extra.deliveryCounties)");
     const a = readFileSync("src/app/admin/(app)/delivery-settings/area-actions.ts", "utf8");
-    for (const f of ["moveZoneAction", "saveZoneMapAction", "undoZoneAction"]) expect(a).toMatch(new RegExp(`export async function ${f}\\(.*\\{\\n  const owner = await requireOwner\\(\\);`));
+    for (const f of ["moveZoneAction", "saveZoneMapAction", "undoZoneAction"]) expect(a).toMatch(new RegExp(`export async function ${f}\\(.*\\{\\n  const owner = await requireOwner\\("[^"]+"\\);`));
   });
 });

@@ -13,7 +13,7 @@ import CampaignComposer from "./CampaignComposer";
 import { formatPhone } from "@/lib/phone";
 import { loadWords, word } from "@/lib/customer-words";
 import { alertDateTime } from "@/lib/voicemail";
-import { approveCampaignAction, cancelCampaignAction, saveJoinInviteAction, saveJoinInviteOnAction, savePromoRuleAction, sendCampaignAction, undoPromoRuleAction } from "./actions";
+import { approveCampaignAction, cancelCampaignAction, saveJoinInviteAction, saveJoinInviteOnAction, savePromoRuleAction, sendCampaignAction, undoPromoRuleAction, sendKeepOffersAction } from "./actions";
 import Segmented from "@/components/Segmented";
 import { getSettings } from "@/lib/settings";
 
@@ -32,6 +32,10 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const joinOn = JOIN_INVITE_ON || liveSettings.joinInviteOn === true;
   const sp = await searchParams;
   const [signups, campaigns] = await Promise.all([promoSignups(), listCampaigns()]);
+  // WB-54: website sign-ups saved without proof (before the code check), and what the Owner chose for them
+  const { listUnproven, unprovenMode } = await import("@/lib/unproven-signups");
+  const unproven = owner ? await listUnproven() : [];
+  const uMode = unprovenMode(liveSettings as unknown as Record<string, unknown>);
   const eligible = eligibleOf(signups);
   const canSend = campaignsCanSend();
   const messages = new Map(await Promise.all(campaigns.map(async (c) => [c.id, await campaignMessage(c)] as const)));
@@ -176,6 +180,25 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
           <h2 className="mb-1 text-lg font-extrabold">{word("campaigns.write")}</h2>
           <p className="mb-3 text-sm text-muted">{word("campaigns.writeHelp", { chars: PROMO_MAX_CHARS.toLocaleString("en-US") })}</p>
           <CampaignComposer products={catalog} eligibleCount={eligible.length} baseUrl={config.baseUrl()} fromNumber={smsNumberDisplay()} />
+        </div>
+      )}
+
+      {owner && unproven.length > 0 && (
+        <div className="card p-5" data-unproven-signups>
+          <h2 className="mb-1 text-lg font-extrabold">Unproven Sign-Ups</h2>
+          <p className="mb-3 text-sm text-muted">
+            {unproven.length} website {unproven.length === 1 ? "sign-up was" : "sign-ups were"} saved before the phone code check, so the number was never proven. Now: {uMode === "leave" ? "left as they are" : uMode === "ask" ? "ask them to reply YES" : "kept out of promotions"} (Admin &gt; All settings, Texts and promotions).
+          </p>
+          <ul className="mb-3 space-y-1 text-sm">
+            {unproven.map((u) => (
+              <li key={u.phone}>{formatPhone(u.phone)}: signed up {u.signedUpAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" })}{u.asked ? `, asked ${u.asked.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })}` : ""}</li>
+            ))}
+          </ul>
+          {uMode === "ask" && (
+            <form action={sendKeepOffersAction}>
+              <button className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold">Send the Keep-Offers Text (Once Each)</button>
+            </form>
+          )}
         </div>
       )}
 

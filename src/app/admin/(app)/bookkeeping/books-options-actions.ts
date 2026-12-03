@@ -109,7 +109,7 @@ void EDITED_ON_BOOKS_OPTIONS; // a "use server" file exports only actions
 
 /** Books deep check (Dec 3, 2026): the Books options. Owner only, checked, logged; undo below. */
 export async function saveBooksOptionsAction(values: Record<string, string>, accountantOk: string[]): Promise<BooksOptionsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   const next: Record<string, string> = {};
   for (const o of BOOKS_OPTIONS) {
     const v = o.text ? String(values?.[o.key] ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join("\n") : String(values?.[o.key] ?? "").trim();
@@ -142,7 +142,7 @@ export async function saveBooksOptionsAction(values: Record<string, string>, acc
 }
 
 export async function undoBooksOptionsAction(): Promise<BooksOptionsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "Bookkeeping: Books Options");
   revalidatePath("/admin/bookkeeping");

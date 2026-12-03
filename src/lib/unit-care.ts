@@ -1,0 +1,94 @@
+import { sql } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { addDays, todayISO, TZ } from "@/lib/dates";
+
+/**
+ * Equipment care log (deep check A-17, Abraham, Dec 2, 2026, 8:40 PM ET). Off by default: nothing shows and nothing
+ * is blocked until the Owner turns on "Care reminders" in All Settings.
+ * - Per unit: last cleaned, last inspected, next inspection due, rentals since the last inspection, repair history (care
+ *   notes marked repair, and the Books expenses entered for that item).
+ * - Rules: an inspection is due after N rentals and/or every N days since the last one (0 = that rule is off). A unit
+ *   never inspected counts from the day it was added.
+ * - Due: a yellow "Inspection Due" on the unit and on its Deliveries stop. With "Block booking when inspection is
+ *   overdue" also on, an overdue unit is skipped when units are assigned to a new booking (another free unit is used).
+ * Care entries are saved in the activity log (action unit.care_cleaned / unit.care_inspected / unit.care_repair), so no
+ * new table is needed and every entry shows who and when.
+ */
+export type CareKind = "cleaned" | "inspected" | "repair";
+export const CARE_KINDS: CareKind[] = ["cleaned", "inspected", "repair"];
+export const CARE_LABEL: Record<CareKind, string> = { cleaned: "Cleaned", inspected: "Inspected", repair: "Repair" };
+
+export type CareRules = { on: boolean; everyRentals: number; everyDays: number; block: boolean };
+const int = (v: unknown, max: number) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0;
+};
+export function careRules(st: Record<string, unknown>): CareRules {
+  return { on: st.careRemindersOn === true, everyRentals: int(st.careInspectEveryRentals, 1000), everyDays: int(st.careInspectEveryDays, 3650), block: st.careRemindersOn === true && st.careBlockOverdue === true };
+}
+export async function loadCareRules(): Promise<CareRules> {
+  try {
+    return careRules((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  } catch {
+    return { on: false, everyRentals: 0, everyDays: 0, block: false };
+  }
+}
+
+export async function recordCare(unitId: number, kind: CareKind, note: string, userId: number | null, onDay?: string) {
+  if (!CARE_KINDS.includes(kind)) throw new Error("Choose what was done.");
+  const [u] = await db.select({ id: schema.equipmentUnits.id }).from(schema.equipmentUnits).where(sql`${schema.equipmentUnits.id} = ${unitId}`).limit(1);
+  if (!u) throw new Error("That unit is not on the list.");
+  const text = note.trim().slice(0, 500);
+  if (kind === "repair" && !text) throw new Error("Write what was repaired.");
+  const day = onDay && /^\d{4}-\d{2}-\d{2}$/.test(onDay) && onDay <= todayISO() ? onDay : todayISO();
+  await db.insert(schema.auditLog).values({ userId, action: `unit.care_${kind}`, entityType: "unit", entityId: String(unitId), after: { kind, note: text, day } });
+}
+
+export type CareState = {
+  unitId: number;
+  lastCleaned: string | null;
+  lastInspected: string | null;
+  rentalsSince: number;
+  nextDue: string | null;
+  due: boolean;
+  dueWhy: string[];
+  repairs: { day: string; note: string }[];
+};
+
+/** The care state of these units today (New York day). */
+export async function careStates(units: { id: number; createdAt: Date }[], rules: CareRules, today = todayISO()): Promise<Map<number, CareState>> {
+  const out = new Map<number, CareState>();
+  if (!units.length) return out;
+  const ids = sql.join(units.map((u) => sql`${String(u.id)}`), sql`, `);
+  const rows = (await db.execute(sql`SELECT entity_id, action, after, (created_at AT TIME ZONE ${TZ})::date::text AS at_day FROM audit_log WHERE entity_type = 'unit' AND action LIKE 'unit.care_%' AND entity_id IN (${ids}) ORDER BY created_at, id`)).rows as { entity_id: string; action: string; after: unknown; at_day: string }[];
+  for (const u of units) {
+    const mine = rows.filter((r) => Number(r.entity_id) === u.id).map((r) => {
+      const a = (typeof r.after === "string" ? JSON.parse(r.after) : r.after) as { kind?: string; note?: string; day?: string } | null;
+      return { kind: (a?.kind ?? r.action.replace("unit.care_", "")) as CareKind, note: a?.note ?? "", day: a?.day ?? r.at_day };
+    });
+    const last = (k: CareKind) => mine.filter((m) => m.kind === k).map((m) => m.day).sort().at(-1) ?? null;
+    const lastInspected = last("inspected");
+    const from = lastInspected ?? new Date(u.createdAt).toLocaleDateString("en-CA", { timeZone: TZ });
+    const [{ n }] = (await db.execute(sql`SELECT COUNT(DISTINCT order_id)::int AS n FROM unit_bookings WHERE unit_id = ${u.id} AND day > ${from}::date AND day <= ${today}::date`)).rows as { n: number }[];
+    const rentalsSince = Number(n ?? 0);
+    const nextDue = rules.everyDays ? addDays(from, rules.everyDays) : null;
+    const dueWhy: string[] = [];
+    if (rules.on && rules.everyRentals && rentalsSince >= rules.everyRentals) dueWhy.push(`${rentalsSince} rentals since the last inspection`);
+    if (rules.on && nextDue && today >= nextDue) dueWhy.push(`inspection was due ${nextDue}`);
+    out.set(u.id, { unitId: u.id, lastCleaned: last("cleaned"), lastInspected, rentalsSince, nextDue, due: dueWhy.length > 0, dueWhy, repairs: mine.filter((m) => m.kind === "repair").map((m) => ({ day: m.day, note: m.note })) });
+  }
+  return out;
+}
+
+/** Units whose inspection is overdue, for the booking block (empty unless the reminders and the block are both on). */
+export async function overdueUnitIds(rules: CareRules): Promise<Set<number>> {
+  if (!rules.block) return new Set();
+  const units = await db.select({ id: schema.equipmentUnits.id, createdAt: schema.equipmentUnits.createdAt }).from(schema.equipmentUnits);
+  const st = await careStates(units, rules);
+  return new Set([...st.values()].filter((s) => s.due).map((s) => s.unitId));
+}
+
+/** The Books expenses entered for an item (repairs, parts), newest first. */
+export async function itemExpenses(productId: number) {
+  return (await db.execute(sql`SELECT entry_date::text AS day, party, amount_cents FROM book_entries WHERE kind = 'expense' AND product_id = ${productId} ORDER BY entry_date DESC, id DESC LIMIT 50`)).rows as { day: string; party: string | null; amount_cents: number }[];
+}

@@ -192,7 +192,7 @@ function files(dir: string): string[] {
 }
 
 describe("server-side guards", () => {
-  const GUARD = /require(Owner|Admin|Staff|Books)\(|currentStaff\(|bridgeKeyOk\(|setOwnPassword\(/;
+  const GUARD = /require(Owner|Admin|Staff|Books)\(|promptsAccess\(|currentStaff\(|bridgeKeyOk\(|setOwnPassword\(/;
   it("every Admin server action checks who is signed in (Delivery and Secretary are turned away from Owner-only ones)", () => {
     const missing: string[] = [];
     for (const f of files("src/app/admin").filter((p) => /\.tsx?$/.test(p))) {
@@ -232,7 +232,8 @@ describe("server-side guards", () => {
     const auth = readFileSync("src/lib/auth.ts", "utf8");
     expect(auth).toMatch(/if \(s\.role === "delivery"\) redirect\("\/admin\/deliveries"\)/); // Delivery never reaches booking or money pages
     // Owner-only, unless the Owner ticked that Owner-only screen for the person (roles and permissions, Dec 1, 2026)
-    expect(auth).toMatch(/if \(s\.role === "owner"\) return s;\n  if \(s\.role !== "delivery" && \(await sectionGate\(s, true\)\) === true\) return s;\n  redirect\(homeFor\(s\.role\)\)/);
+    expect(auth).toMatch(/if \(s\.role === "owner"\) return s;\n  if \(s\.role !== "delivery" && \(await sectionGate\(s, true, at\)\) === true\) \{/); // deep check A-01: buttons there also need Approve settings
+    expect(auth).toMatch(/redirect\(homeFor\(s\.role\)\)/);
   });
 });
 

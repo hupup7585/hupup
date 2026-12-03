@@ -8,7 +8,7 @@ export type HandPriceResult = { ok: boolean; message: string };
 
 /** New plan item 58: the Owner sets the rentals amount by hand, with a reason. Never charges or refunds. */
 export async function setHandPriceAction(orderId: number, amount: string, reason: string): Promise<HandPriceResult> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/orders/x");
   if (s.role !== "owner") return { ok: false, message: "Only the Owner can set a price by hand." };
   if (!Number.isInteger(orderId) || orderId < 1) return { ok: false, message: "Order not found." };
   const cents = parseHandAmount(String(amount ?? ""));
@@ -18,7 +18,7 @@ export async function setHandPriceAction(orderId: number, amount: string, reason
 
 /** Back to the usual price (the items and offers, as before). */
 export async function clearHandPriceAction(orderId: number): Promise<HandPriceResult> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/orders/x");
   if (s.role !== "owner") return { ok: false, message: "Only the Owner can change a price set by hand." };
   if (!Number.isInteger(orderId) || orderId < 1) return { ok: false, message: "Order not found." };
   return run(() => setHandPrice(orderId, null, "", { userId: s.userId, name: s.name }), orderId, "Back to the usual price.");

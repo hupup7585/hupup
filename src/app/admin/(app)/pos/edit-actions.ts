@@ -13,7 +13,7 @@ import { editOrderItems, orderNumber, upsertCustomer } from "@/lib/orders";
 import { toE164 } from "@/lib/phone";
 import { dualDate } from "@/lib/dual-date";
 import { isDbId } from "@/lib/db-id";
-import { addOnly, canEditOrder, describeEdit, editMoney } from "@/lib/edit-order";
+import { addOnly, addOnlyFor, canEditOrder, describeEdit, editMoney, editRights } from "@/lib/edit-order";
 import { formatPhone } from "@/lib/phone";
 const formatPhoneOrEmpty = (p: string | null) => (p ? formatPhone(p) : "");
 import { availabilityFor } from "./actions";
@@ -36,6 +36,8 @@ export type EditResult = {
   payLinkSent?: boolean;
   /** Q23: the Owner may charge the booking's saved card (option On, card saved): its last 4 */
   savedCardLast4?: string | null;
+  /** Deep check A-10: the new phone belongs to another customer; staff choose to move the booking or keep it */
+  customerQuestion?: { otherName: string; otherId: number; currentName: string };
 };
 
 /**
@@ -68,7 +70,7 @@ export async function availabilityForEdit(orderId: number, date: string, thuSun 
  */
 export async function editOrderAction(
   orderId: number,
-  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean },
+  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean; customerChoice?: "move" | "keep" },
 ): Promise<EditResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
   {
@@ -81,14 +83,16 @@ export async function editOrderAction(
   const session = await requireAdmin();
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return { ok: false, message: "Order not found." };
-  if (!canEditOrder(session.role, o.status, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? addOnly(o.status) ? "Editing Delivered and Picked-up orders is turned off (All Settings, Bookings)." : o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
+  const editSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const rights = await editRights(session, editSt);
+  if (!canEditOrder(session.role, o.status, editSt, rights)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? addOnly(o.status) ? editSt.editDeliveredOrders === "no" ? "Editing Delivered and Picked-up orders is turned off (All Settings, Bookings)." : "Only the Owner, or someone the Owner allowed (Staff > Roles: Edit Order on Delivered or Picked-up orders), can do this." : o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
   const s = await getSettings();
   // before, for the history (and the add-only check)
   const beforeLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
   const [cBefore] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
   const qtyOf = (lines: { productId: number; qty: number }[]) => lines.reduce<Record<string, number>>((m, l) => ((m[l.productId] = (m[l.productId] ?? 0) + l.qty), m), {});
   // Add items (Abraham, Nov 30, 10:35 PM ET): a delivered or picked-up order only gets more items; its date and customer stay
-  const onlyAdd = addOnly(o.status);
+  const onlyAdd = addOnlyFor(o.status, rights);
   if (onlyAdd) {
     const was = qtyOf(beforeLines);
     if (Object.entries(was).some(([id, q]) => Number(input.items[id] ?? 0) < q)) return { ok: false, message: "Not saved. This order was already delivered, so items can only be added (none taken off or lowered)." };
@@ -120,6 +124,20 @@ export async function editOrderAction(
 
   const before = { date: o.eventDate, pickup: o.pickupDate, items: qtyOf(beforeLines), name: cBefore?.name ?? "", phone: o.textPhone || cBefore?.phone || "", email: cBefore?.email ?? "", address: o.deliveryAddress ?? "", notes: o.notes ?? "", totalCents: o.totalCents };
 
+  // Deep check A-10 (Dec 3, 2026): with the Owner's switch on, a phone that belongs to another customer is asked about
+  // first (move the booking to that customer, or keep it and change only the phone on the order); Off = today (moves)
+  let keepCustomer = false;
+  if (!onlyAdd && phone && o.customerId && (s as Record<string, unknown>).askBeforeMoveCustomer !== undefined && ((s as Record<string, unknown>).askBeforeMoveCustomer === true || (s as Record<string, unknown>).askBeforeMoveCustomer === "true")) {
+    const [other] = await db.select({ id: schema.customers.id, name: schema.customers.name }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+    if (other && other.id !== o.customerId) {
+      if (input.customerChoice === "keep") keepCustomer = true;
+      else if (input.customerChoice !== "move") {
+        const cur = cBefore?.name || "this customer";
+        const on = other.name || "another customer";
+        return { ok: false, message: `This phone belongs to ${on} (customer number ${other.id}). Move this booking to ${on}, or keep it on ${cur} and only change the phone on the order?`, customerQuestion: { otherName: on, otherId: other.id, currentName: cur } };
+      }
+    }
+  }
   const r = await editOrderItems(orderId, { items, eventDate: input.date, pickupDate });
   if (!r.ok) {
     if (r.reason === "unavailable") return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)} (only ${r.free} left of one item). The order was not changed.` };
@@ -127,30 +145,46 @@ export async function editOrderAction(
     if (r.reason === "inactive") return { ok: false, message: "Not saved. One of the items is no longer in the Catalog." };
     return { ok: false, message: "Not saved. The order was not changed." };
   }
-  // the customer: the same rule as a new booking (found by phone, else a new record); the order's text number follows
-  const customerId = await upsertCustomer(db, { name: input.name.trim(), phone, email: input.email.trim() || null, address: input.address.trim() || null });
-  const addressChanged = (o.deliveryAddress ?? "") !== input.address.trim();
-  await db
-    .update(schema.orders)
-    .set({
-      customerId,
-      ...(o.textPhone && phone && phone !== o.textPhone ? { textPhone: phone } : {}),
-      deliveryAddress: input.address.trim() || null,
-      deliveryTime: deliveryTimeAfterEdit(onlyAdd, mutze?.ok ? mutze.deliveryLabel : null, input.deliveryTime || o.deliveryTime || null),
-      notes: input.notes.trim() || null,
-      // repriced with the same rules as a new booking (items, offer, delivery, tax, services)
-      totalCents: null,
-      ...(addressChanged ? { deliveryZone: null, deliveryFeeCents: 0, taxCents: 0 } : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.orders.id, orderId));
+  // Deep check A-09 (Dec 3, 2026): customer, order fields, pricing and units are one change. If any step fails, the
+  // order, its items, its customer and its units are put back as they were ("Not saved. Nothing was changed.")
   const { ensurePriced, pricingProblem } = await import("@/lib/order-pricing");
-  const priced = await ensurePriced(orderId);
-  // units: a booking that holds units gets them again for the new items and days
-  const { assignUnits, releaseUnits } = await import("@/lib/units");
-  if (["CONFIRMED", "NEEDS_ATTENTION"].includes(o.status)) {
-    await releaseUnits(orderId);
-    await assignUnits(orderId);
+  let customerId: number | null = o.customerId;
+  let addressChanged = false;
+  let priced = false;
+  try {
+    // the customer: the same rule as a new booking (found by phone, else a new record); the order's text number follows
+    customerId = keepCustomer && o.customerId ? o.customerId : await upsertCustomer(db, { name: input.name.trim(), phone, email: input.email.trim() || null, address: input.address.trim() || null });
+    addressChanged = (o.deliveryAddress ?? "") !== input.address.trim();
+    await db
+      .update(schema.orders)
+      .set({
+        customerId,
+        ...((o.textPhone || keepCustomer) && phone && phone !== o.textPhone ? { textPhone: phone } : {}),
+        deliveryAddress: input.address.trim() || null,
+        deliveryTime: deliveryTimeAfterEdit(onlyAdd, mutze?.ok ? mutze.deliveryLabel : null, input.deliveryTime || o.deliveryTime || null),
+        notes: input.notes.trim() || null,
+        // repriced with the same rules as a new booking (items, offer, delivery, tax, services)
+        totalCents: null,
+        ...(addressChanged ? { deliveryZone: null, deliveryFeeCents: 0, taxCents: 0 } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.orders.id, orderId));
+    priced = await ensurePriced(orderId);
+    // units: a booking that holds units gets them again for the new items and days
+    const { assignUnits, holdsUnits, releaseUnits } = await import("@/lib/units");
+    // a full edit of a Delivered order (A-01 full-edit right) books its units again like a confirmed one
+    if (["CONFIRMED", "NEEDS_ATTENTION"].includes(o.status) || (addOnly(o.status) && !onlyAdd && holdsUnits(o))) {
+      await releaseUnits(orderId);
+      await assignUnits(orderId);
+    } else if (holdsUnits(o)) {
+      // deep check A-08 (Dec 3, 2026): items added to a Delivered or partly paid order get units; the units already out
+      // with the customer are never moved
+      await assignUnits(orderId);
+    }
+  } catch (e) {
+    console.error("[edit order] failed, putting the order back", e);
+    await restoreEdit(o, beforeLines, cBefore ?? null).catch((x) => console.error("[edit order] restore failed", x));
+    return { ok: false, message: "Not saved. Nothing was changed." };
   }
   const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   const afterLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
@@ -191,18 +225,27 @@ export async function editOrderAction(
   }
   // Q23 (Hark for Abraham, Dec 1, 2026, 11:46 PM ET): items added to a booking already paid (or partly paid): the customer
   // gets a NEW payment link for the added amount only (the existing link, text and rules); no saved card is charged here
-  let payLinkSent: boolean | undefined;
-  if (money.chargeCents > 0 && o.paidCents > 0) {
-    const { sendPayLinkAction } = await import("../orders/actions");
-    const sent = await sendPayLinkAction(orderId);
-    payLinkSent = sent.ok;
-    message += sent.ok ? ` New payment link for the added items sent to the customer: ${sent.message}.` : ` No new payment link sent: ${sent.message}`;
-  }
   let savedCardLast4: string | null | undefined;
   // Books deep check B-21 (Dec 3, 2026): the Owner, or someone with Staff > Roles "Money and charges" (was the Owner only)
   if (money.chargeCents > 0 && (await (await import("@/lib/staff-perms")).can(session, "action:charge"))) {
     const sc = await import("@/lib/saved-card");
     if (await sc.savedCardOn()) savedCardLast4 = (await sc.savedCardFor(orderId))?.last4 ?? undefined;
+  }
+  // Payments open question PA-04 (Dec 2, 2026): how the added amount is collected (Admin selector, default "link", today).
+  // Nothing is ever charged by itself: "chargeNow" and "savedCard" only leave the Charge buttons below for staff to press.
+  let payLinkSent: boolean | undefined;
+  if (money.chargeCents > 0 && o.paidCents > 0) {
+    const mode = editOrderCollectMode(((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).editOrderAddedCollect);
+    const sendLink = mode === "link" || (mode === "savedCard" && !savedCardLast4);
+    if (sendLink) {
+      const { sendPayLinkAction } = await import("../orders/actions");
+      const sent = await sendPayLinkAction(orderId);
+      payLinkSent = sent.ok;
+      message += sent.ok ? ` New payment link for the added items sent to the customer: ${sent.message}.` : ` No new payment link sent: ${sent.message}`;
+    } else {
+      payLinkSent = false;
+      message += mode === "balanceDue" ? " No payment link sent (Admin setting: balance due). The balance shows on the order to collect later." : mode === "savedCard" ? " No payment link sent (Admin setting: saved card). Charge the saved card below." : " No payment link sent (Admin setting: charge card now). Charge the card below.";
+    }
   }
   return { ok: true, message, orderId, chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents, payLinkSent, savedCardLast4 };
 }
@@ -218,3 +261,26 @@ function deliveryTimeAfterEdit(onlyAdd: boolean, mutzeLabel: string | null, curr
   return /^Mutze Shabbos\b/i.test(current ?? "") ? null : current;
 }
 
+/** PA-04: the Edit Order collect choice; anything unknown is "link" (today). */
+function editOrderCollectMode(v: unknown): "link" | "chargeNow" | "savedCard" | "balanceDue" {
+  return v === "chargeNow" || v === "savedCard" || v === "balanceDue" ? v : "link";
+}
+
+/** Deep check A-09: the order, its items, its customer and its units exactly as they were before a failed edit. */
+async function restoreEdit(o: typeof schema.orders.$inferSelect, lines: (typeof schema.orderItems.$inferSelect)[], c: typeof schema.customers.$inferSelect | null) {
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
+    if (lines.length) await tx.insert(schema.orderItems).values(lines);
+    const order: Partial<typeof o> = { ...o };
+    delete order.id;
+    await tx.update(schema.orders).set(order).where(eq(schema.orders.id, o.id));
+    if (c) {
+      const cust: Partial<typeof c> = { ...c };
+      delete cust.id;
+      await tx.update(schema.customers).set(cust).where(eq(schema.customers.id, c.id));
+    }
+  });
+  const u = await import("@/lib/units");
+  await u.releaseUnits(o.id);
+  if (u.holdsUnits(o)) await u.assignUnits(o.id, { quiet: true });
+}

@@ -973,6 +973,8 @@ export const bookCategories = pgTable("book_categories", {
 /** Invoices for schools and institutions (often paid by check). Payments are income entries with invoiceId. */
 export const bookInvoices = pgTable("book_invoices", {
   id: serial("id").primaryKey(),
+  /** Deep check W-04: raised by "Make a New Customer Link"; links made before stop working (0 = today's link) */
+  linkVersion: integer("link_version").notNull().default(0),
   customerName: text("customer_name").notNull(),
   customerId: integer("customer_id"),
   orderId: integer("order_id"),
@@ -2071,6 +2073,34 @@ export const configVersions = pgTable(
     publishedAt: timestamp("published_at", { withTimezone: true }),
   },
   (t) => [index("config_versions_key_idx").on(t.key, t.createdAt)],
+);
+
+/** Deep check W-03 (Dec 2, 2026): order emails kept over Shabbos / Yom Tov, sent right after it ends (drizzle/0121). */
+export const heldEmails = pgTable("held_emails", {
+  id: serial("id").primaryKey(),
+  toAddress: text("to_address").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  attachments: jsonb("attachments").$type<{ filename: string; content: string }[]>().notNull().default([]),
+  opts: jsonb("opts").$type<Record<string, unknown>>().notNull().default({}),
+  holdKind: text("hold_kind").notNull(),
+  sendAt: timestamp("send_at", { withTimezone: true }).notNull(),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  tries: integer("tries").notNull().default(0),
+  error: text("error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Deep check W-09 (Dec 2, 2026): website visit numbers, daily totals only (no personal data), drizzle/0123. */
+export const siteVisitDays = pgTable(
+  "site_visit_days",
+  {
+    day: date("day", { mode: "string" }).notNull(),
+    kind: text("kind").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ name: "site_visit_days_pk", columns: [t.day, t.kind] })],
 );
 
 /** Books deep check B-31 (Dec 3, 2026): a sales tax return marked filed and paid (one per period). */

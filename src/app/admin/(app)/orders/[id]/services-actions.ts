@@ -24,6 +24,18 @@ const fromForm = (f: FormData): ServiceInput => ({
   taxable: f.get("taxable") === "on",
 });
 
+/**
+ * Deep check A-04 (Dec 3, 2026): typing a service amount on an order is setting a price. With the Owner's switch
+ * customServicePricesTick on, it needs the Change Prices tick (Staff > Roles); off (default) = as today, any office staff.
+ * Picking a service from the Services list at its set price is never blocked.
+ */
+async function amountRefusal(s: { userId: number | null; role: "owner" | "secretary" | "delivery" }): Promise<string | null> {
+  if (s.role === "owner") return null;
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  if (!(st.customServicePricesTick === true || st.customServicePricesTick === "true")) return null;
+  return (await import("@/lib/staff-perms")).actionRefusal(s, "action:prices");
+}
+
 async function run(fn: () => Promise<unknown>, done: string): Promise<ServiceResult> {
   try {
     await fn();
@@ -39,18 +51,24 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<ServiceRes
 export async function addServiceAction(orderId: number, form: FormData): Promise<ServiceResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
+  const noPrices = await amountRefusal(s);
+  if (noPrices) return { ok: false, message: noPrices };
   return run(() => addService(orderId, fromForm(form), s.userId ?? null), "Service added. The total and sales tax are updated.");
 }
 
 export async function updateServiceAction(orderId: number, serviceId: number, form: FormData): Promise<ServiceResult> {
   if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
+  const noPrices = await amountRefusal(s);
+  if (noPrices) return { ok: false, message: noPrices };
   return run(() => updateService(orderId, serviceId, fromForm(form), s.userId ?? null), "Service saved. The total and sales tax are updated.");
 }
 
 export async function removeServiceAction(orderId: number, serviceId: number): Promise<ServiceResult> {
   if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
+  const noPrices = await amountRefusal(s);
+  if (noPrices) return { ok: false, message: noPrices };
   const r = await run(() => removeService(orderId, serviceId, s.userId ?? null), "Service removed. The total and sales tax are updated.");
   if (!r.ok) return r;
   return { ...r, ...(await refundAsk(orderId)) };
@@ -85,8 +103,9 @@ export async function addCatalogServiceAction(orderId: number, catalogId: number
   // An "Additional item price" (Abraham, Dec 1, 2026, 3:49 PM ET, Setup "$90 for first and $35 for additional"): the
   // first item at the price, each additional item of this order at that price
   // and outside Kiryas Joel the first item's "Outside KJ extra" (Abraham, Dec 1, 2026, 3:53 PM ET), by the delivery check
-  const { orderAddress, orderItemCount, setupInKj, setupPriceFor } = await import("@/lib/setup-addon");
-  const cents = setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents && c.additionalPriceCents > 0 ? c.additionalPriceCents : null, outsideKjExtraCents: c.outsideKjExtraCents && c.outsideKjExtraCents > 0 ? c.outsideKjExtraCents : null }, await orderItemCount(orderId), c.outsideKjExtraCents ? await setupInKj(await orderAddress(orderId)) : true);
+  const { orderAddress, orderItemCount, setupInKj, setupPriceFor, withSetupOptions } = await import("@/lib/setup-addon");
+  const st = (await (await import("@/lib/settings")).getSettings()) as never; // AD-01: temporary or flat Setup price
+  const cents = setupPriceFor(withSetupOptions({ name: c.name, priceCents: c.priceCents, additionalCents: c.additionalPriceCents && c.additionalPriceCents > 0 ? c.additionalPriceCents : null, outsideKjExtraCents: c.outsideKjExtraCents && c.outsideKjExtraCents > 0 ? c.outsideKjExtraCents : null }, st), await orderItemCount(orderId), c.outsideKjExtraCents ? await setupInKj(await orderAddress(orderId)) : true);
   return run(() => addService(orderId, { name: c.name, amount: (cents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
 }
 
@@ -96,8 +115,20 @@ export async function addFeeServiceAction(orderId: number, feeId: string): Promi
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
   const s = await requireAdmin();
   const { getSettings } = await import("@/lib/settings");
-  const { parseFees } = await import("@/lib/fees-tax");
-  const f = parseFees(((await getSettings()) as unknown as Record<string, unknown>).addedFees).find((x) => x.id === String(feeId ?? "") && x.on && x.when === "manual");
+  const { parseFees, staffFees } = await import("@/lib/fees-tax");
+  const set = (await getSettings()) as unknown as Record<string, unknown>;
+  // Pricing audit PA-23 (c): with "off" the automatic fees are added by hand too ("waiting" = today: staff fees only)
+  const f = staffFees(parseFees(set.addedFees), String(set.addedFeesAutomatic)).find((x) => x.id === String(feeId ?? ""));
   if (!f) return { ok: false, message: "That fee is not on the Added Fees list for staff (or is turned off)." };
+  // PA-23 (b): the Owner's switch (off = today) adds each fee only once per order
+  if (set.feeAddOncePerOrder === true && (await alreadyHasService(orderId, f.name))) return { ok: false, message: `${f.name} is already on this order.` };
   return run(() => addService(orderId, { name: f.name, amount: (f.amountCents / 100).toFixed(2), taxable: f.taxed }, s.userId ?? null), `${f.name} added. The total and sales tax are updated.`);
+}
+
+/** PA-23 (b): is a service of this name already on the order (any line, paid or not)? */
+async function alreadyHasService(orderId: number, name: string): Promise<boolean> {
+  const { db, schema } = await import("@/lib/db");
+  const { and, eq } = await import("drizzle-orm");
+  const rows = await db.select({ id: schema.orderServices.id }).from(schema.orderServices).where(and(eq(schema.orderServices.orderId, orderId), eq(schema.orderServices.name, name))).limit(1);
+  return rows.length > 0;
 }

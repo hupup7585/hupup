@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 
@@ -106,6 +106,8 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   const t = first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s, o.deliveryAddress);
   // Custom-amount services staff added (Nov 26, 2026) count in the total and the sales tax
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
+  // order discounts (Dec 2, 2026): worked out again on the rentals and delivery as priced now
+  await (await import("@/lib/order-discounts")).refreshDiscounts(db as never, orderId, { subtotalCents: t.subtotalCents, deliveryFeeCents: t.deliveryFeeCents });
   const w = withServices(t, await serviceSumsFor(orderId));
   await db
     .update(schema.orders)
@@ -154,7 +156,33 @@ export async function roundGroupTaxOnce(groupId: number): Promise<boolean> {
 export async function ensureGroupPriced(orderIds: number[]): Promise<boolean> {
   let ok = true;
   for (const id of orderIds) ok = (await ensurePriced(id)) && ok;
+  if (ok && orderIds.length > 1) await roundGroupTax(orderIds);
   return ok;
+}
+
+/**
+ * Payments deep check Dec 2 item 12: with Admin taxRounding "perBooking", the unpaid days of a booking waiting for
+ * payment get their sales tax rounded once for the booking (the last day takes the difference). Per day (the default,
+ * today): nothing changes. A day already paid or not waiting is never touched; tax-exempt days stay at $0.
+ */
+async function roundGroupTax(orderIds: number[]) {
+  const s = (await getSettings()) as Record<string, unknown>;
+  const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
+  if (taxRoundingOf(s) !== "perBooking") return;
+  const rows = (await db.select().from(schema.orders).where(inArray(schema.orders.id, orderIds)))
+    .filter((o) => o.status === "PENDING_PAYMENT" && o.paidCents === 0 && o.totalCents !== null && o.taxPercent && !o.taxExempt)
+    .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
+  if (rows.length < 2) return;
+  // the days' tax as priced per day (services carry their own tax and stay as they are)
+  const base = rows.map((o) => ({ id: o.id, subtotalCents: o.subtotalCents, deliveryFeeCents: o.deliveryFeeCents, taxPercent: o.taxPercent!, taxCents: o.taxCents - (o.servicesTaxCents ?? 0), totalCents: o.totalCents! }));
+  const { taxOn } = await import("@/lib/pricing");
+  const perDay = base.map((d) => ({ ...d, taxCents: taxOn(d.subtotalCents + d.deliveryFeeCents, d.taxPercent) }));
+  const done = roundTaxPerBooking(perDay);
+  for (let i = 0; i < done.length; i++) {
+    const diff = done[i].taxCents - base[i].taxCents;
+    if (!diff) continue;
+    await db.update(schema.orders).set({ taxCents: sql`${schema.orders.taxCents} + ${diff}`, totalCents: sql`${schema.orders.totalCents} + ${diff}`, updatedAt: new Date() }).where(and(eq(schema.orders.id, done[i].id), eq(schema.orders.paidCents, 0)));
+  }
 }
 
 

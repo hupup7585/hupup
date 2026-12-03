@@ -15,7 +15,7 @@ type R = { ok: boolean; message: string };
 /** Refund full or part of a Stripe phone payment (Owner only; the button asks to confirm first). */
 export async function refundAction(orderId: number, kind: "full" | "part", amount: string, mode?: string): Promise<R> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/orders/x");
   // Books Spec rule 4 (Dec 3, 2026): the Owner's own click is the approval of this exact refund; no one else (a section
   // opened to a Secretary does not count) unless the Owner chose the earlier rule in Books Options
   if (s.role !== "owner" && (await (await import("@/lib/refund-requests")).mustRequest(s))) return { ok: false, message: "Not refunded: only the Owner approves a refund. Use the Refund box to send the Owner a request." };
@@ -66,7 +66,7 @@ export async function refundPaymentAction(orderId: number, key: string, amount: 
 
 export async function disputeEvidenceAction(orderId: number, disputeRowId: number): Promise<R> {
   if (!isDbId(disputeRowId)) return { ok: false, message: "Not found" }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/orders/x");
   try {
     await sendDisputeEvidence(disputeRowId, s.userId);
     revalidatePath(orderPath(orderId));

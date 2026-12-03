@@ -1,3 +1,4 @@
+import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
 import type { CallData } from "@/lib/db/schema";
 import twilio from "twilio";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
@@ -27,7 +28,6 @@ import {
   upsertCustomer,
 } from "@/lib/orders";
 import { payPageLink } from "@/lib/rental-terms";
-import { TERMS_TEXT } from "@/lib/terms-content";
 import { sendEmail, sendSms } from "@/lib/notify";
 import { getSettings as getSettingsRaw, unwrapValue } from "@/lib/settings";
 import { withSafeSwitches } from "@/lib/ivr/settings-bools";
@@ -42,7 +42,7 @@ export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930
 import { placeTracks } from "@/lib/music";
 import { placeRule } from "@/lib/music-places";
 import { GREETING_FIELDS, boxGreeting, boxRule, parseVmBoxRules, type VmBoxRules } from "@/lib/vm-box-rules";
-import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
+import { recordTermsAcceptance } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
 import { alertMissedCall } from "@/lib/owner-alerts";
@@ -70,7 +70,7 @@ import { ensureSession, getSession, updateSession, type CallSession } from "./se
 import { stripePhonePayMode, keypadPayFor, keypadPayOn, paySipUri } from "@/lib/phone-pay";
 import { failEmailOnNow } from "@/lib/phonepay-safety";
 import { blockIfTooManyCalls, isPhonePayBlocked, phonePayLimits, startPayWatch, startSolaListen } from "@/lib/phonepay-watch";
-import { CHECK_BUDGET_MS, PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
+import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, claimOneTimeDigits, oneTimeDigitsParams, verifyOneTimeDigits, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
 import { pauseRecording, resumeRecording } from "@/lib/call-recording";
 
 /** Pay prompts that must all be approved before keypad payment goes live for every caller. */
@@ -86,7 +86,9 @@ async function connectedTries(callSid: string, orderId: number): Promise<number>
 const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", "phonepay_retry_last", "phonepay_failed", "phonepay_unclear"] as const;
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
 import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
-import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
+import { lastPhoneDate, setPhoneWindow, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
+import { parseMenuPauses } from "@/lib/ivr/menu-pauses";
+import { PUCK_VOICE, parseSlotVoices, slotVoiceNow } from "@/lib/slot-voices";
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
@@ -116,6 +118,7 @@ import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
 import { zipMenuHeard, zipMenuKeys } from "@/lib/zip-menu";
 import { QTY_MAX, qtyMax } from "@/lib/qty-ask";
 import { checkoutSteps } from "@/lib/checkout-steps";
+import { DEFAULT_PRONUNCIATIONS, applyPronunciations, pronunciationList, type Pronunciation } from "@/lib/pronunciation";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -145,6 +148,8 @@ let VOICE_NOW: string | null = null;
 /** MN-08: the Owner's voice answer for this request's prompts (as today when not set). */
 const VOICE_MODE = new WeakMap<PromptOverrides, VoiceMode>();
 const voiceModeNow = (prompts: PromptOverrides): VoiceMode => effectiveVoiceMode(VOICE_MODE.get(prompts) ?? "puck_until_all", googleLiveOn(prompts));
+/** M4 alternative: the Owner's voice per slot (slotVoices; no entry = today's). */
+const SLOT_VOICE = new WeakMap<PromptOverrides, Record<string, "puck" | "achird">>();
 /** 9C item 30: the speaking speed for lines with no recording (Phone settings; 1 = normal, today). */
 let RATE_NOW = 1;
 /** 0.75 to 1.5 in steps of 0.05; anything else is normal speed (1). */
@@ -164,7 +169,10 @@ export function url(action: string, params: Record<string, string | number | und
 }
 
 /** Google's spoken spelling (Abraham, Nov 22, 2026): written "Chanukah" / "Chol Hamoed" stay; the voice says these. */
-export const spokenSpelling = (text: string) => text.replace(/Chanukah/g, "Hanukkah").replace(/Chol Hamoed/g, "Hola moed");
+/** Deep check A-25 (Dec 3, 2026): the pronunciation list from Admin (Hotline prompts > Pronunciation), read once per
+ *  call; with nothing saved it is today's two words (Chanukah said "Hanukkah", Chol Hamoed said "Hola moed"). */
+let PRONOUNCE_NOW: Pronunciation[] = DEFAULT_PRONUNCIATIONS;
+export const spokenSpelling = (text: string) => applyPronunciations(text, PRONOUNCE_NOW);
 
 function say(target: VR | Gather, text: string) {
   const t = text.replace(/[ \t]{2,}/g, " ").trim(); // an empty part (box 155 with no description, an add-on with no count) leaves no gap
@@ -244,6 +252,23 @@ function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pro
     if (lead !== null) return byeSplit(target, ctx, key, lead);
   }
   if (audio) return void target.play(audio);
+  // M4 alternative (Dec 3, 2026): the Owner's voice for this slot (no entry, the starting value: today's below)
+  const slotVoice = slotVoiceNow(SLOT_VOICE.get(ctx.prompts)?.[key], googleLiveOn(ctx.prompts));
+  if (slotVoice === "achird") {
+    liveLine(ctx.prompts, key);
+    return void target.play(liveVoiceLink(spokenSpelling(promptText(ctx.prompts, key, vars))));
+  }
+  if (slotVoice === "puck") {
+    liveLine(ctx.prompts, key);
+    const was = VOICE_NOW;
+    VOICE_NOW = PUCK_VOICE;
+    try {
+      if (isGather(target) && process.env.IVR_OPTION_PAUSES !== "off") return sayOptions(target, promptText(ctx.prompts, key, vars));
+      return say(target, promptText(ctx.prompts, key, vars));
+    } finally {
+      VOICE_NOW = was;
+    }
+  }
   // MN-08: the Owner's voice answer (today's unless changed; achird_everywhere only with the paid Google voice on)
   const vm = voiceModeNow(ctx.prompts);
   // Achird for the whole line (Owner switch): put together from Hark's recordings when every part is recorded
@@ -296,6 +321,8 @@ const isGather = (t: VR | Gather): t is Gather => t.constructor?.name === "Gathe
 export const _speakForTests = (target: VR | Gather, prompts: PromptOverrides, key: PromptKey, vars?: Record<string, string | number>) => sp(target, { prompts }, key, vars);
 /** For tests: the Owner's voice answer (MN-08) for these prompts, as handleVoice sets it from the settings. */
 export const _setVoiceModeForTests = (prompts: PromptOverrides, mode: VoiceMode) => void VOICE_MODE.set(prompts, mode);
+/** For tests: the Owner's voice per slot (M4), as handleVoice sets it from the settings. */
+export const _setSlotVoicesForTests = (prompts: PromptOverrides, raw: unknown) => void SLOT_VOICE.set(prompts, parseSlotVoices(raw));
 
 /** A line ending with "Bye for now!": its lead (recording, else the computer voice), a 0.3 s gap, the shared piece. */
 export const BYE_GAP_FILE = "/audio/pause-300ms.wav";
@@ -488,6 +515,23 @@ const LAST_GATHER = new WeakMap<VR, Gather>();
  * its half pause, "pause" = a half pause).
  */
 function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts: readonly string[]) {
+  // M8 alternative (Dec 3, 2026): this menu's own pause length, when the Owner set one (none: today's half pause)
+  const was = MENU_PAUSE_NOW;
+  MENU_PAUSE_NOW = MENU_PAUSE.get(ctx.prompts)?.[id] ?? null;
+  try {
+    menuRunInner(g, ctx, id, parts);
+  } finally {
+    MENU_PAUSE_NOW = was;
+  }
+}
+/** M8 alternative: the Owner's pause length per menu (menuPauseMs), and the one of the menu playing now. */
+const MENU_PAUSE = new WeakMap<PromptOverrides, Record<string, number>>();
+let MENU_PAUSE_NOW: number | null = null;
+/** For tests: the Owner's pause per menu (M8), as handleVoice sets it from the settings. */
+export const _setMenuPausesForTests = (prompts: PromptOverrides, raw: unknown) => void MENU_PAUSE.set(prompts, parseMenuPauses(raw));
+/** For tests: a menu run (M8). */
+export const _menuRunForTests = (g: Gather, prompts: PromptOverrides, id: string, parts: readonly string[]) => menuRun(g, { prompts }, id, parts);
+function menuRunInner(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts: readonly string[]) {
   const whole = `whole_${id}` as PromptKey;
   const combo = MENU_COMBOS[id];
   // The Owner's order, on/off and added lines for this menu (Admin > Phone > Screens), else exactly as built
@@ -1408,7 +1452,7 @@ async function closingHeldOrders(ctx: Ctx): Promise<{ ids: number[]; reason: "Sh
 // Deep check Nov 27 (item 13): staff-* (the hold-music wait for staff, its queue exit and the staff legs) are cut-off free
 // like ring and operator: a caller already waiting for customer service is never hung up mid-wait, and no Record
 // lands inside a queue wait URL
-const CUTOFF_FREE = new Set(["music", "incoming", "record-start", "call-recording", "closed-key", "goodbye", "ring", "hours", "operator", "operator-done", "whisper", "whisper-accept", "phonepay-done", "pay-done", "disconnect-key", "cart-hold-release", "receipt-email", "receipt-email-choice", "closing-key", "callback", "callback-choice"]);
+const CUTOFF_FREE = new Set(["music", "incoming", "record-start", "call-recording", "closed-key", "goodbye", "ring", "hours", "operator", "operator-done", "whisper", "whisper-accept", "phonepay-done", "pay-done", "disconnect-key", "cart-hold-release", "receipt-email", "receipt-email-choice", "closing-key", "callback", "callback-choice", "pay-digits"]);
 /** The steps where the same-day cut-off is checked again (deep check 06:00 M66): adding an item, keep shopping,
  *  checkout and the payment steps. */
 const SAME_DAY_RECHECK = new Set(["add", "packs-choice", "ocean-choice", "cats", "finalize", "paylink-choice", "phonepay-go", "pay-keypad"]);
@@ -2442,6 +2486,7 @@ function linePause(target: VR | Gather, part: string) {
 /** Abraham (Nov 11, 2026 menu): pauses between greeting and menu lines are half a second or less. */
 export const HALF_PAUSE_FILE = "/audio/pause-500ms.wav";
 function halfPause(target: VR | Gather) {
+  if (MENU_PAUSE_NOW !== null) return void target.play(`${config.baseUrl()}${silencePath(MENU_PAUSE_NOW)}`); // M8 alternative
   target.play(`${config.baseUrl()}${pauseFile(target, "timerHalfPauseMs", HALF_PAUSE_FILE)}`);
 }
 
@@ -2979,7 +3024,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
     // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
     const { writtenShabbos } = await import("@/lib/written-shabbos");
-    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\n\n${grouped}`))).sent;
+    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\n\n${grouped}`), [], { hold: "payLink" })).sent;
     if (sent && customerId) await db.update(schema.customers).set({ email: via.email }).where(eq(schema.customers.id, customerId));
   }
   if (sent) {
@@ -3138,6 +3183,23 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
     return back(vr, "promo-consent");
   }
   if (!sent) {
+    // Payments deep check Dec 2 item 21 (Admin switch payLinkTextFailEmail, Off): the text failed and the customer has
+    // an email on file: the link goes there by itself, and the caller hears the approved "payment link sent" line
+    if ((await getSettings()).payLinkTextFailEmail) {
+      const email = (await getPaymentGroup(o))?.primary.customer?.email?.trim();
+      if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        const byEmail = await deliverPayLink(ctx, o, { email });
+        await track(ctx.callSid, "step", `Payment link text failed: ${byEmail === true ? "sent to the email on file instead" : "the email on file failed too"} (order #${orderNumber(o)})`).catch(() => undefined);
+        if (byEmail === true) {
+          sp(vr, ctx, "pay_link_sent");
+          return back(vr, "promo-consent");
+        }
+        if (byEmail === "taken") {
+          sp(vr, ctx, "link_failed");
+          return back(vr, "promo-consent");
+        }
+      }
+    }
     sp(vr, ctx, "catalog_text_not_yet"); // "Sorry, we cannot send it by text just yet. Let us send it by email instead."
     return back(vr, "catalog-email", { p: "pay", o });
   }
@@ -3183,7 +3245,11 @@ async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: numb
   const s = await setupService();
   const first = (await callOrders(ctx))[0]?.order;
   if (!s || !first) return null;
-  const cents = setupPriceFor(s, await orderItemCount(first.id), await setupInKj(ctx.session?.data.address ?? null));
+  // Pricing audit PA-22: "perOrder" counts the items of every day of the call ("firstUnpaidDay" = today)
+  const { setupTargets } = await import("@/lib/setup-addon");
+  const all = (await callOrders(ctx)).map((o) => o.order.id);
+  const t = (await setupTargets(all))[0];
+  const cents = setupPriceFor(s, await orderItemCount(first.id, undefined, t?.orderId === first.id ? t.countIds : []), await setupInKj(ctx.session?.data.address ?? null));
   return cents > 0 ? { orderId: first.id, cents } : null;
 }
 
@@ -3215,9 +3281,13 @@ async function placePhoneSetup(ctx: Ctx, firstId: number) {
   // the delivery address goes on the day first, so the Setup line is priced for the caller's area (Kiryas Joel or not)
   const address = ctx.session?.data.address;
   if (address) await db.update(orders).set({ deliveryAddress: address, updatedAt: new Date() }).where(and(eq(orders.id, firstId), eq(orders.status, "HOLD")));
-  const { applySetupChoice } = await import("@/lib/setup-addon");
-  for (const id of await phoneSetupDays(ctx)) if (id !== firstId) await applySetupChoice(id, false, "phone");
-  await applySetupChoice(firstId, true, "phone"); // the history says "by the customer on the phone" (Payments aa2bfcc4)
+  const { applySetupChoice, setupTargets } = await import("@/lib/setup-addon");
+  // Pricing audit PA-22: the Owner's days rule ("firstUnpaidDay" = today: the one line on the first day)
+  const all = (await callOrders(ctx)).map((o) => o.order.id);
+  const targets = all[0] === firstId ? await setupTargets(all) : [{ orderId: firstId, countIds: [] as number[] }];
+  const keep = new Set(targets.map((x) => x.orderId));
+  for (const id of await phoneSetupDays(ctx)) if (!keep.has(id)) await applySetupChoice(id, false, "phone");
+  for (const x of targets) await applySetupChoice(x.orderId, true, "phone", x.countIds); // the history says "by the customer on the phone" (Payments aa2bfcc4)
 }
 
 /** Item 56: the pay-now offer after a failed payment link email plays once Abraham approves its words (hidden till then). */
@@ -6430,14 +6500,15 @@ const handlers: Record<string, Handler> = {
     if (ctx.body.Digits === "#") {
       const notice = promptText(ctx.prompts, "terms_notice");
       // One record per rental day on this call, each with the caller ID and the call id (Abraham: every reservation)
+      const shown = await (await import("@/lib/terms-scope")).termsToRecord(); // WB-49: the text in force
       for (const day of await callOrders(ctx)) {
         await recordTermsAcceptance({
           orderId: day.order.id,
           phone: ctx.session?.data.phone ?? toE164(ctx.from),
           callerPhone: toE164(ctx.from) ?? (ctx.from || null),
           callSid: ctx.callSid,
-          termsVersion: CURRENT_TERMS_VERSION,
-          termsText: TERMS_TEXT,
+          termsVersion: shown.version,
+          termsText: shown.text,
           method: "phone_hash",
           acceptanceStatement: `Pressed "#" for reservation #${orderNumber(order.order.id)}${day.order.id !== order.order.id ? ` (rental day #${orderNumber(day.order.id)})` : ""} after hearing: "${notice}"`,
           amountCents: day.order.subtotalCents,
@@ -6587,7 +6658,7 @@ const handlers: Record<string, Handler> = {
     const data = ctx.session?.data ?? {};
     if (!days.length) return cartGone(vr, ctx);
     if (!data.name || !data.address) return back(vr, "ask", { f: !data.name ? "name" : "address" });
-    if (termsActive() && !data.termsAccepted) return back(vr, "terms"); // off on live until the final Terms are in
+    if ((await (await import("@/lib/terms-scope")).termsOnFor("phone")) && !data.termsAccepted) return back(vr, "terms"); // WB-49: today off on live until the final Terms are in, or the Owner's switch
     // Audit C2 (Nov 24, 2026): a hold may have run out while the caller answered; every line is checked again, locked.
     // A line someone else booked in the meantime is taken out of the cart and the caller hears the item-taken screen.
     {
@@ -6644,7 +6715,12 @@ const handlers: Record<string, Handler> = {
     const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
     const firstDay = days[0].order;
     const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
-    const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings, data.address) /* B-09: the county rate when that switch is on, as the saved order */, sumServices(svc.get(o.order.id) ?? [])) }));
+    // Payments deep check Dec 2 item 12: Admin taxRounding (per day = today, or once per booking, on items + delivery;
+    // services keep their own tax)
+    const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
+    const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings, data.address)); // B-09: the county rate when that switch is on, as the saved order
+    const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" ? roundTaxPerBooking(base0) : base0;
+    const perDay = days.map((o, i) => ({ o, t: withServices(base[i], sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
     const keepUntil = data.closingLine?.until ? new Date(data.closingLine.until) : null;
     // Deep check Nov 30 06:00 A2 (board items 24, 28.2, Abraham Nov 29, 10:29 / 10:45 PM: the Mutze Shabbos delivery
@@ -6703,9 +6779,23 @@ const handlers: Record<string, Handler> = {
     // rental type; no name. The hold line comes right before the secure payment line (below).
     await box56(vr, ctx, primary.id, days, perDay.map((x) => x.t!.subtotalCents), totals, days.flatMap((o) => svc.get(o.order.id) ?? []));
     // Box 156 (Abraham, Nov 19, 2026): the customer is always told when the Owner's discount was used
-    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ address: data.address, note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings);
+    // PA-07: the Owner's choice of when box 156 is said (always = today; percent discounts only; Admin only)
+    const disc = (await import("@/lib/pa-options")).phoneDiscountAllowed(customerDiscountLine(perDay.map(({ o, t }) => ({ address: data.address, note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings), settings as unknown as Record<string, unknown>);
     // the Owner can turn box 156 off (Discounts page; on, as before, unless changed)
     if (disc && (settings as { phoneSaysDiscount?: unknown }).phoneSaysDiscount !== false) sp(vr, ctx, "box156", { amount: spokenMoney(disc.beforeCents), discount: disc.spoken, newtotal: spokenMoney(totals.totalCents) });
+    // Pricing audit PA-10: which discount was used, two draft lines (pending: never played on the live phone until
+    // Abraham approves them). The Owner's choice starts at "nothing" (today)
+    {
+      const { paChoice, whichDiscountLines } = await import("@/lib/pa-options");
+      const mode = paChoice("phoneSaysWhichDiscount", settings as unknown as Record<string, unknown>);
+      if (mode !== "nothing") {
+        const firstOff = perDay.find(({ o }) => (o.order.offerDiscountCents ?? 0) > 0)?.o.order;
+        const leftOut = firstOff ? (await db.execute(sql`SELECT 1 FROM app_settings WHERE key = ${`one_discount:order:${firstOff.id}`} LIMIT 1`)).rows.length > 0 : false;
+        const w = whichDiscountLines(mode, firstOff?.offerNote, leftOut);
+        if (w.used) spPreviewDraft(vr, ctx, "which_discount_used", { name: w.used });
+        if (w.leftOut) spPreviewDraft(vr, ctx, "which_discount_left_out");
+      }
+    }
     await updateSession(ctx.callSid, { data: { placedOrderId: primary.id } }, ctx.session);
     // Pay by card through Sola PhonePay (Abraham, Nov 14, 2026), the main phone payment. Off until he switches it on in
     // Admin, and then only on his own test calls until he opens it to everyone and approves its lines.
@@ -6927,7 +7017,14 @@ const handlers: Record<string, Handler> = {
     // Connect timing (Abraham, Nov 25, 2026): the call to Sola starts BEFORE the hold line; the caller is put in the pay
     // queue right away and hears the hold line there first (music route), then music until Sola joins (never cutting
     // the line). A retry keeps its 3-second wait before calling Sola again (Nov 23, 2026), overlapped with the line.
-    const musicPath = (await placeTracks("pay")).length > 0;
+    let musicPath = (await placeTracks("pay")).length > 0;
+    // Payments open question PA-05 (Dec 2, 2026): the music path shows our hotline number to Sola, so two tries of the
+    // same amount cannot be told apart; Admin can send such a try the direct way (the caller's own number). Default: today.
+    const sameAmountRoute = (s as unknown as Record<string, unknown>).phonePaySameAmountRoute;
+    if (musicPath && (await sameAmountGoesDirect(sameAmountRoute, { callSid: ctx.callSid, attemptId: attempt.id, amountCents: group.due, earlierAmounts: earlier.map((e) => e.amountCents) }))) {
+      musicPath = false;
+      await track(ctx.callSid, "step", `Card payment try ${n}: the direct way, because a try of the same amount is open (Admin setting)`, { attempt: attempt.id });
+    }
     const enqueue = () => {
       vr.enqueue({ waitUrl: url("music", { place: "pay", a: attempt.id }), waitUrlMethod: "POST", action: url("phonepay-done", { o, a: attempt.id }), method: "POST" }, payQueueName(ctx.callSid));
       return vr;
@@ -6957,7 +7054,7 @@ const handlers: Record<string, Handler> = {
     // to the caller on this call
     if (s.solaListenOn) startSolaListen(vr, attempt.id, "outbound", s);
     await track(ctx.callSid, "step", `Card payment try ${n}: dialing the Sola line (no music: no songs set for the payment line)`, { attempt: attempt.id });
-    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("phonepay-done", { o, a: attempt.id, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true });
+    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("phonepay-done", { o, a: attempt.id, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true, digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(attempt.id, "dial")) : null });
     return vr;
   },
 
@@ -6973,8 +7070,36 @@ const handlers: Record<string, Handler> = {
     const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: attempt.amountCents, orderNumber: orderNumber(attempt.orderId) });
     // Sola hang-up helper (option a): on this call Sola is who answered, so Sola's voice is the incoming audio
     if (s.solaListenOn) startSolaListen(vr, a, "inbound", s);
+    // Payments deep check item 18: with the one-time URL on, the key tones are fetched once from a signed URL
+    if (s.phonePayPinOneTimeUrl) {
+      vr.redirect({ method: "POST" }, url("pay-digits", oneTimeDigitsParams(attempt.id, "leg")));
+      return vr;
+    }
     vr.play({ digits }); // the key tones go to Sola only; the caller is still on hold with the music
     return back(vr, "pay-leg-wait", { a: attempt.id });
+  },
+
+  /** Payments deep check item 18: the key tones for Sola, once (a second fetch, a bad or late link: hang up). */
+  async "pay-digits"(ctx, vr) {
+    const v = verifyOneTimeDigits(ctx.query);
+    if (!v || !(await claimOneTimeDigits(v).catch(() => false))) {
+      vr.hangup();
+      return vr;
+    }
+    const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, v.attemptId)).limit(1);
+    if (!attempt || (v.kind !== "custom" && !attempt.orderId)) {
+      vr.hangup();
+      return vr;
+    }
+    const s = await getSettings();
+    const pin = process.env.SOLA_PHONEPAY_PIN ?? "";
+    const digits =
+      v.kind === "custom"
+        ? buildSendDigits(s.solaPhonePayCustomDigits, { pin, amountCents: 0, orderNumber: attempt.orderId ? orderNumber(attempt.orderId) : "" })
+        : buildSendDigits(s.solaPhonePayDigits, { pin, amountCents: attempt.amountCents, orderNumber: orderNumber(attempt.orderId ?? 0) });
+    vr.play({ digits });
+    if (v.kind === "leg") return back(vr, "pay-leg-wait", { a: attempt.id });
+    return vr; // on the answered Sola call (Number url): the call joins the caller when this ends
   },
 
   /** The call to Sola is ready: join the waiting caller once the hold line has finished (checked every second). */
@@ -6992,7 +7117,7 @@ const handlers: Record<string, Handler> = {
       vr.pause({ length: 1 });
       return back(vr, "pay-leg-wait", { a, n: n + 1 });
     }
-    const dial = vr.dial({ record: "do-not-record", timeLimit: 900 });
+    const dial = vr.dial({ record: "do-not-record", timeLimit: (await import("@/lib/payment-timing")).paymentTiming("payDialTimeLimitSeconds") });
     // The queue's url runs for the waiting caller right as the two calls join: that marks the try as joined
     dial.queue({ url: url("pay-leg-joined", { a: attempt.id }), method: "POST" }, payQueueName(attempt.callSid));
     return vr;
@@ -7242,7 +7367,7 @@ const handlers: Record<string, Handler> = {
       if (s.solaListenOn) startSolaListen(vr, a, "outbound", s); // a new stream for the backup number
       // never dial Sola while the call is being recorded (the recording is paused for card tones)
       if (ctx.session?.data.recording) await pauseRecording(ctx.callSid).catch(() => null);
-      phonePayDirectDial(vr, { number: s.solaPhonePayBackup, digits, action: url("phonepay-done", { o, a, b: 1, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true });
+      phonePayDirectDial(vr, { number: s.solaPhonePayBackup, digits, action: url("phonepay-done", { o, a, b: 1, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true, digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(a, "dial")) : null });
       return vr;
     }
     // Phone pass 2 #4: the backup number did not answer either: no card was typed, so nothing is recorded as declined
@@ -7304,23 +7429,33 @@ const handlers: Record<string, Handler> = {
       const to = config.adminEmail();
       if (to) await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("card_failed", to, subject, `${text}\n\n${config.baseUrl()}${orderPath(o)}`).catch(() => null);
     };
-    const max = phonePayLimits(await getSettings()).triesPerCall;
+    const rs = await getSettings();
+    const max = phonePayLimits(rs).triesPerCall;
+    // Payments deep check Dec 2 item 14: what happens after the last try, and after no key twice (Admin > Payments).
+    // "end" (the default) is today's behavior. A pay link is never offered when a charge may have gone through.
+    const afterLast = rs.afterLastTry === "paylink" ? "paylink" : "end";
+    const noKeyTwice = rs.cardRetryNoKey === "paylink" || rs.cardRetryNoKey === "operator" ? rs.cardRetryNoKey : "end";
     if (n >= max) {
       // Extra check (09:00 P13): when the last try could not be confirmed (unclear, or Sola could not be checked), a charge
       // may have gone through: the Owner email says so plainly instead of "it did not go through" (Owner email only)
       const maybeCharged = ctx.query.get("u") === "1";
+      const toLink = afterLast === "paylink" && !maybeCharged;
       // Deep check Nov 30 11:58 B35: every try clearly declined: the order goes back to the caller's cart, as when a caller
       // hangs up with a cart, so calling back as told ("call us back later to complete your order") offers it again
       // (welcome back) instead of "that item is not available" (the order's own payment hold blocked it)
-      const backToCart = !maybeCharged && (await declinedBackToCart(ctx, o));
+      const backToCart = !maybeCharged && !toLink && (await declinedBackToCart(ctx, o));
       // item 61: the plain "every try failed" email can be turned off in Admin; "could not be confirmed" always goes
       if (!asked && (maybeCharged || (await failEmailOnNow("allTriesFailed"))))
         await tellOwner(
           `Hup Up Attractions: phone card payment ${maybeCharged ? "could not be confirmed" : "failed"} ${max} times, order #${num}`,
           maybeCharged
             ? `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone. The last try could not be confirmed in Sola, so a charge may have gone through. Please check Sola for this amount before calling the customer back. The call ended and the caller was asked to call back. The order is still Payment pending.`
-            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. The call ended and the caller was asked to call back. ${backToCart ? "The items went back to the caller's cart: calling back from the same number offers them again." : "The order is still Payment pending."}`,
+            : `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max} times on the phone and it did not go through. ${toLink ? "The caller was offered the payment link (Admin > Payments: after the last card try). The order is still Payment pending." : `The call ended and the caller was asked to call back. ${backToCart ? "The items went back to the caller's cart: calling back from the same number offers them again." : "The order is still Payment pending."}`}`,
         );
+      if (toLink) {
+        await track(ctx.callSid, "step", `Card try ${n} of ${max} did not go through: the payment link menu (after the last try: paylink)`).catch(() => undefined);
+        return back(vr, "paylink", { o });
+      }
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
       vr.hangup();
       return vr;
@@ -7329,6 +7464,17 @@ const handlers: Record<string, Handler> = {
     if (n === max - 1 && max > 1 && !asked && !nc && (await failEmailOnNow("oneTryLeft")))
       await tellOwner(`Hup Up Attractions: phone card payment failed ${max - 1} times, order #${num}`, `The caller tried to pay order #${num} ($${(due / 100).toFixed(2)}) by card ${max - 1} times on the phone and it did not go through. They have one more try.`);
     if (asked >= 2) {
+      // Deep check item 14: no key twice: the payment link menu, or the operator, when chosen in Admin (default: end)
+      const sure = ctx.query.get("u") !== "1";
+      if (noKeyTwice === "paylink" && sure) {
+        await track(ctx.callSid, "step", "No key after the card retry line twice: the payment link menu (Admin choice)").catch(() => undefined);
+        return back(vr, "paylink", { o });
+      }
+      if (noKeyTwice === "operator") {
+        await track(ctx.callSid, "step", "No key after the card retry line twice: ring the operator (Admin choice)").catch(() => undefined);
+        vr.redirect({ method: "POST" }, url("ring", { k: "0" }));
+        return vr;
+      }
       // No key after the menu twice: the call ends with the same line as the sixth try
       if (ctx.query.get("u") !== "1" && !nc) await declinedBackToCart(ctx, o); // B35, as above (never after tries that never reached Sola)
       sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
@@ -7460,7 +7606,7 @@ const handlers: Record<string, Handler> = {
     // or 4 or 5 after a first hand-off of 3), never the keypad's own 3 when fewer are left
     const { MAX_TRIES: perHandoff } = await import("@/lib/stripe-pay-voice");
     const left = Math.max(1, Math.min(perHandoff, phonePayLimits(await getSettings()).triesPerCall - handoffs * perHandoff));
-    const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: 900, answerOnBridge: true, record: "do-not-record" });
+    const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: (await import("@/lib/payment-timing")).paymentTiming("payDialTimeLimitSeconds"), answerOnBridge: true, record: "do-not-record" });
     dial.sip({ username: process.env.TWILIO_PAY_SIP_USERNAME, password: process.env.TWILIO_PAY_SIP_PASSWORD }, paySipUri(o, ctx.callSid, process.env, left));
     return vr;
   },
@@ -7997,7 +8143,7 @@ const handlers: Record<string, Handler> = {
     if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
     // An order number is attached only if it is a real order
     const typed = (ctx.body.Digits || "").replace(/\D/g, "");
-    const id = typed ? Number(typed) - 1000 : 0;
+    const id = typed ? Number(typed) - ORDER_NUMBER_OFFSET : 0;
     const [order] = id > 0 ? await db.select({ id: orders.id }).from(orders).where(eq(orders.id, id)).limit(1) : [];
     if (ctx.session?.data.recording) {
       try {
@@ -8011,7 +8157,7 @@ const handlers: Record<string, Handler> = {
     await track(ctx.callSid, "vm_access", `Owner custom charge started${order ? ` for order #${orderNumber(order.id)}` : ""} (the amount is typed on Sola's line)`, { attempt: attempt.id });
     const s = await getSettings();
     const digits = buildSendDigits(s.solaPhonePayCustomDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: 0, orderNumber: order ? orderNumber(order.id) : "" });
-    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("vma-charge-done", { a: attempt.id, o: order?.id ?? 0 }) });
+    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("vma-charge-done", { a: attempt.id, o: order?.id ?? 0 }), digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(attempt.id, "custom")) : null });
     return vr;
   },
 
@@ -8024,7 +8170,7 @@ const handlers: Record<string, Handler> = {
     if (a)
       await matchCustomCharge(a, null, o, {
         madeBy: await customChargeMadeBy(ctx.session?.fromNumber ?? ctx.from),
-        budgetMs: CHECK_BUDGET_MS,
+        budgetMs: (await import("@/lib/payment-timing")).paymentTiming("payCheckBudgetMs"),
         onLater: async (r) => {
           const { config } = await import("@/lib/config");
           const to = config.adminEmail();
@@ -8060,8 +8206,17 @@ const handlers: Record<string, Handler> = {
       return back(vr, "vma-out");
     }
     await track(ctx.callSid, "vm_access", `Called out to ${to} from voicemail by phone`, { to });
-    // Shows (845) 777-7585; after the call, back to the box menu
-    vr.dial({ callerId: CALLBACK_CALLER_ID, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
+    // Shows (845) 777-7585, or the call-back number set in Admin (deep check A-24: Business Numbers, checked on the
+    // Twilio account when saved); after the call, back to the box menu
+    const shown = await (async () => {
+      try {
+        const { businessNumber } = await import("@/lib/business-numbers");
+        return businessNumber((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "callbackCallerId");
+      } catch {
+        return CALLBACK_CALLER_ID;
+      }
+    })();
+    vr.dial({ callerId: shown, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
     return vr;
   },
 
@@ -8276,7 +8431,7 @@ function callerPhoneOf(ctx: { session?: { fromNumber?: string | null } | null; f
 }
 
 // Deep check 06:00 M41: "pay-leg-wait" runs on our call to Sola (not the caller's), so it never makes a caller session
-const STAFF_LEG_ACTIONS = new Set(["whisper", "whisper-accept", "music", "pay-leg", "pay-leg-wait", "pay-leg-status", "staff-leg", "staff-leg-accept", "staff-leg-status"]); // music: wait music pieces, not a step of the caller's journey
+const STAFF_LEG_ACTIONS = new Set(["whisper", "whisper-accept", "music", "pay-leg", "pay-leg-wait", "pay-leg-status", "pay-digits", "staff-leg", "staff-leg-accept", "staff-leg-status"]); // music: wait music pieces, not a step of the caller's journey
 
 /** What a key set in Admin does (Nov 26, 2026). */
 async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
@@ -8484,8 +8639,17 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
+  PRONOUNCE_NOW = pronunciationList(allSettings as Record<string, unknown>);
+  // deep check A-25: the phone booking window from Admin, only while its switch is on (Off = three months, as today)
+  {
+    const on = allSettings.phoneWindowFromAdmin === true || allSettings.phoneWindowFromAdmin === "true";
+    const r = on ? (await import("@/lib/phone-booking-window")).phoneWindowRule(allSettings) : null;
+    setPhoneWindow(r ? { months: r.months, days: r.days } : null);
+  }
   const prompts = await loadPromptOverrides();
   VOICE_MODE.set(prompts, voiceModeOf(allSettings.voiceSwitchMode)); // MN-08
+  SLOT_VOICE.set(prompts, parseSlotVoices(allSettings.slotVoices)); // M4 alternative: blank = today
+  MENU_PAUSE.set(prompts, parseMenuPauses(allSettings.menuPauseMs)); // M8 alternative: blank = today
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));
@@ -8771,3 +8935,21 @@ async function isGunsOnly(p: { id: number; name: string; categoryId: number }) {
   if (r) return (r === "six_guns" || r === "four_guns") && (await isLaserBase(p.categoryId));
   return (await isLaserBase(p.categoryId)) && !/maze/i.test(p.name) && /\d+\s+laser guns/i.test(p.name);
 }
+
+/**
+ * PA-05 (Dec 2, 2026), phonePaySameAmountRoute: "today" (the default): songs set = the music path, as today.
+ * "musicOnce": one music-path try per amount on a call; a later try of the same amount on the same call goes
+ * the direct way. "directOpen": the direct way while another caller's try of the same amount is open (last 15
+ * minutes, not ended), so Sola sees this caller's own number.
+ */
+export async function sameAmountGoesDirect(mode: unknown, t: { callSid: string; attemptId: number; amountCents: number; earlierAmounts: (number | null)[] }): Promise<boolean> {
+  if (mode === "musicOnce") return t.earlierAmounts.some((a) => a === t.amountCents);
+  if (mode !== "directOpen") return false;
+  const since = new Date(Date.now() - 15 * 60_000);
+  const open = await db
+    .select({ id: schema.phonepayAttempts.id, callSid: schema.phonepayAttempts.callSid, amountCents: schema.phonepayAttempts.amountCents, endedAt: schema.phonepayAttempts.endedAt })
+    .from(schema.phonepayAttempts)
+    .where(gte(schema.phonepayAttempts.startedAt, since));
+  return open.some((o) => o.id !== t.attemptId && o.callSid !== t.callSid && o.amountCents === t.amountCents && !o.endedAt);
+}
+

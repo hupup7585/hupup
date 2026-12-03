@@ -22,6 +22,7 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "phone_payment_check", label: "Phone payment not confirmed, wrong amount voided, or Sola not checked", today: "Email to the Owner", money: "a customer may have been charged" },
   { id: "card_blocked", label: "Card payment by phone blocked for a number", today: "Email to the Owner", money: "it is about a customer's payment" },
   { id: "late_payment", label: "Late payment (after the hold ended, or after the Shabbos or Yom Tov cut-off)", today: "Email to the Owner", money: "a payment may need a refund or a booking" },
+  { id: "dispute", label: "A customer disputed a Stripe phone payment", today: "Email to the Owner", money: "a payment may be taken back by the bank" },
   { id: "paid_wrong", label: "Paid less than the total, paid twice, or paid on a cancelled order", today: "Email to the Owner", money: "a payment may need a refund" },
   { id: "call_back", label: "Call the customer back: a payment link, receipt or confirmation could not go out by phone", today: "Email to the Owner" },
   { id: "delivery_problem", label: "Delivery problem (a driver marked a problem)", today: "Email to the Owner" },
@@ -101,7 +102,7 @@ export async function infoTextPhone(): Promise<string> {
  * Send one Owner alert as the Owner set it on Messages and triggers > Owner alerts. `to` is the Owner's email the
  * caller found (ADMIN_EMAIL). With nothing set: exactly today's one email to `to`. Never throws.
  */
-export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string): Promise<{ sent: boolean }> {
+export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string, emailOpts: { hold?: import("@/lib/held-emails").HoldKind } = {}): Promise<{ sent: boolean }> {
   const { sendEmail, sendSms } = await import("@/lib/notify");
   let route: AlertRoute = routeOf(EMPTY_ALERTS, id); // today's route (a new alert: off)
   try {
@@ -124,7 +125,8 @@ export async function ownerAlertEmail(id: AlertId, to: string, subject: string, 
   // An alert is never lost: set to text only but no text went out (no Owner cell set, or the text failed) = the email
   if (route.via !== "text" || !texted) {
     for (const e of [to, ...staff.map((s) => s.email)].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i)) {
-      const r = await sendEmail(e, subject, body).catch(() => ({ sent: false }));
+      // Website W-03 (Dec 3, 2026): an email of a held kind waits over Shabbos and Yom Tov when that switch is on
+      const r = await sendEmail(e, subject, body, [], emailOpts).catch(() => ({ sent: false }));
       sent = r.sent || sent;
     }
   }

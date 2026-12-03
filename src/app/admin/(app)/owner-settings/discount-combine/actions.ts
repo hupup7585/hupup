@@ -9,7 +9,7 @@ const BACK = "/admin/owner-settings/discount-combine";
 
 /** Settings > Offers > Discount Combining (Abraham, Dec 2, 2026, 12:10-12:11 AM). Owner only. */
 export async function saveCombineAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/discount-combine");
   const { DISCOUNT_KEYS, parseCombine } = await import("@/lib/discount-combine");
   const raw = Object.fromEntries(DISCOUNT_KEYS.map((k) => [k, { combine: f.get(`${k}.combine`) === "yes", with: f.getAll(`${k}.with`).map(String) }]));
   // a "No" discount keeps no ticks (it always stands alone)
@@ -28,7 +28,7 @@ export async function saveCombineAction(f: FormData) {
 
 /** Payments audit (rule R6): undo the last change on this page. Owner only; logged in Activity. */
 export async function undoCombineAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/discount-combine");
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   const { db, schema } = await import("@/lib/db");
   let keys: string[] = [];

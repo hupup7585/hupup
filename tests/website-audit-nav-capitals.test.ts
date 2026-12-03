@@ -69,3 +69,13 @@ describe("menu links to hidden home sections", () => {
     expect(navWithoutHidden([["Tips", "/p/tips"], ["Hours", "/#hours"]], hoursOff)).toEqual([["Tips", "/p/tips"]]);
   });
 });
+
+describe("the footer's Rentals links while Our Rentals is off", () => {
+  it("show with Our Rentals on (today) and are left out while it is off", () => {
+    const c = { logoUrl: null, categories: [{ id: 1, slug: "jumping-balloons", name: "Jumping Balloons" }], phoneDisplay: "(845) 777-7585", phoneE164: "+18457777585", email: "x@example.com" };
+    expect(renderToStaticMarkup(createElement(SiteFooterView, { c: c as never, termsLink: false }))).toContain('href="/#jumping-balloons"');
+    const off = renderToStaticMarkup(createElement(SiteFooterView, { c: c as never, termsLink: false, rentalsLinks: false }));
+    expect(off).not.toContain("/#jumping-balloons");
+    expect(off).toContain("(845) 777-7585");
+  });
+});

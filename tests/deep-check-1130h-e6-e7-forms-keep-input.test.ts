@@ -25,7 +25,7 @@ describe("E6 / E7 website forms keep what the customer typed", () => {
   it.each([
     ["src/app/text-alerts/SignUpForm.tsx", ["action"]],
     ["src/components/site/StayInformed.tsx", ["action"]],
-    ["src/components/site/CatalogRequest.tsx", ["action", "tAction"]],
+    ["src/components/site/CatalogRequest.tsx", ["action", "tAction", "cAction"]], // + WB-36 code box
   ])("%s sends every form through keepFormSubmit", (file, actions) => {
     const src = readFileSync(file, "utf8");
     const forms = src.match(/<form [^>]*>/g) ?? [];

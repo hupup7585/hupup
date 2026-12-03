@@ -22,7 +22,7 @@ async function store(before: HoursData, after: HoursData, userId: number | null,
 }
 
 export async function saveScheduleAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const data = loadHours(await getSettings());
   const line = String(fd.get("line") ?? "");
   const group = String(fd.get("group") ?? "");
@@ -65,7 +65,7 @@ export async function saveScheduleAction(fd: FormData) {
 }
 
 export async function addGroupAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const data = loadHours(await getSettings());
   const members = fd.getAll("members").map(String).filter(isLine);
   const r = addGroup(data, String(fd.get("name") ?? ""), members);
@@ -75,7 +75,7 @@ export async function addGroupAction(fd: FormData) {
 }
 
 export async function removeFromGroupAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const data = loadHours(await getSettings());
   const member = String(fd.get("member") ?? "");
   if (!isLine(member)) return back("err=Unknown line.");
@@ -90,7 +90,7 @@ const ALWAYS_CLOSED_SWITCHES = ["closePurim", "closeTishaBav", "closeMutzeShabbo
 
 /** Owner only: save the always-closed switches. Each change is one history row (so Undo knows the value before) and one Activity entry. */
 export async function saveAlwaysClosedAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const s = await getSettings();
   const changed: Record<string, { before: string; after: string }> = {};
   for (const k of ALWAYS_CLOSED_SWITCHES) {
@@ -120,7 +120,7 @@ export async function saveAlwaysClosedAction(fd: FormData) {
 
 /** Undo the last change (R6): the last change to these switches (from any page) goes back to the value before it. */
 export async function undoAlwaysClosedAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/hours");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange([...ALWAYS_CLOSED_SWITCHES, "holidayEveBefore", "holidayEveHours"], owner.userId, "Hours page: always-closed days");
   revalidatePath("/", "layout");

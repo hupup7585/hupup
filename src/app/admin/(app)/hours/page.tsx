@@ -18,7 +18,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
  * one place. Saving takes effect right away for calls, key 7 and the website; no code change, no deploy.
  */
 export default async function HoursPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/hours");
   const sp = await searchParams;
   const settings = await getSettings();
   const data = loadHours(settings);

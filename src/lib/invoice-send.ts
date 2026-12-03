@@ -62,9 +62,9 @@ export async function sendOrderInvoice(orderId: number, userId: number | null, n
   if (!to) throw new BooksError("This customer has no email address. Add it on the customer page, then send again.");
   const inv = await invoiceForOrder(orderId, userId);
   const number = inv.number ?? String(inv.id);
-  const { invoiceCustomerLink } = await import("@/lib/signed-link");
+  const { currentInvoiceLink } = await import("@/lib/invoice-link");
   const subject = INVOICE_EMAIL_DRAFT.subject(number);
-  const body = INVOICE_EMAIL_DRAFT.body(number, invoiceCustomerLink(inv.id));
+  const body = INVOICE_EMAIL_DRAFT.body(number, await currentInvoiceLink(inv.id));
   const { held, sent } = await sendOrHoldInvoiceEmail({ to, subject, body, userId, now });
   await db.insert(schema.auditLog).values({ userId, action: "invoice.sent", entityType: "order", entityId: String(orderId), after: { invoiceId: inv.id, number, how: "email", to, held: held?.toISOString() ?? null, sent } });
   return { number, invoiceId: inv.id, how: "email", to, held, sent };

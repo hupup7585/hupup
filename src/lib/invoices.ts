@@ -23,7 +23,7 @@ export const KIND_NAME: Record<DocKind, string> = { invoice: "Invoice", quote: "
 export const MANUAL_STATUSES = ["disputed", "written_off", "refunded"] as const;
 export type DisplayStatus = "Draft" | "Sent" | "Partially paid" | "Paid" | "Overdue" | "Void" | "Refunded" | "Disputed" | "Written off" | "Accepted" | "Issued";
 
-export type LineInput = { description: string; qty: number; unitCents: number; productId?: number | null; detail?: string | null; lineKind?: "item" | "second_day" | "delivery" | null };
+export type LineInput = { description: string; qty: number; unitCents: number; productId?: number | null; detail?: string | null; lineKind?: "item" | "second_day" | "delivery" | "discount" | null };
 export type Invoice = typeof schema.bookInvoices.$inferSelect;
 
 /**
@@ -96,7 +96,8 @@ export async function createDoc(d: NewDoc, userId: number | null) {
   for (const l of lines) {
     if (!l.description.trim()) throw new BooksError("Every line needs a description.");
     if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > 999) throw new BooksError("Quantity must be 1 to 999.");
-    if (!Number.isInteger(l.unitCents) || l.unitCents < 0) throw new BooksError("Check the line prices.");
+    // Order discounts (Dec 2, 2026): a booking's discount is its own line with a negative amount (only that kind)
+    if (!Number.isInteger(l.unitCents) || (l.unitCents < 0 && !(l.lineKind === "discount" && l.qty === 1))) throw new BooksError("Check the line prices.");
     assertNoCardNumber(l.description);
   }
   assertNoCardNumber(d.notes, d.customerName, d.billingAddress);
@@ -223,7 +224,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     ...(fullSecondDay ? items.map((i) => ({ description: nameOf(i), qty: i.qty, unitCents: i.unit, productId: i.productId, detail: secondFull ? lineDate(secondFull) : null, lineKind: "item" as const })) : []),
     ...(o.deliveryFeeCents ? [{ description: word("receipt.delivery"), qty: 1, unitCents: o.deliveryFeeCents, lineKind: "delivery" as const }] : []),
     // Custom-amount services (Nov 26, 2026): each its own line by name (the note only when staff ticked it)
-    ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
+    ...(await (await import("@/lib/order-services")).listServices(orderId)).filter((s) => s.amountCents !== 0).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents, ...(s.amountCents < 0 ? { lineKind: "discount" as const } : {}) })),
     // Mutze Shabbes price over 100 percent, Thursday to Sunday, a closed day (Nov 28, 2026): the offer adds to the
     // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
     ...((o.offerDiscountCents ?? 0) < 0 && !sd && !fullSecondDay ? [{ description: writtenShabbos(extraLineLabel(o.offerNote)), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)

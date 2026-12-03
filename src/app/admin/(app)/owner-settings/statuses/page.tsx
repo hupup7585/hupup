@@ -17,7 +17,7 @@ const HELP: Record<StatusGroup, string> = {
 
 /** Item 44 (new plan, Abraham, Dec 2, 2026): Settings > Statuses. Owner only. */
 export default async function StatusesPage() {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/statuses");
   await loadWords();
   const st = (await getSettings()) as unknown as Record<string, unknown>;
   const groups = (Object.keys(STATUS_GROUPS) as StatusGroup[]).map((id) => ({

@@ -19,7 +19,7 @@ const partText = (k: string) => (k === "balloon_items" ? "For the Soft Hop, item
  * wording of each recording is edited in Hotline prompts.
  */
 export default async function MenuOrderPage({ searchParams }: { searchParams?: Promise<{ m?: string; ms?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/menu-order");
   const s = await getSettings();
   const sp = (await searchParams) ?? {};
   const saved = trustedMsg(sp.m, sp.ms);

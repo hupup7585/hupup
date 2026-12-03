@@ -6,6 +6,7 @@ import { configDef } from "@/lib/config-registry";
 import { HELP_REPLY } from "@/lib/sms-inbound";
 import { STOP_WORDS, START_WORDS, HELP_WORDS, NOPROMO_WORDS, JOIN_WORDS } from "@/lib/sms-inbound";
 import { saveRuleAction, undoRuleAction } from "./actions";
+import { startReplyConsoleStep, startReplyMode } from "@/lib/start-reply";
 
 /** The fields on Text rules (new plan item 35), each with its current value as the default and one plain sentence. */
 export const RULE_FIELDS: { key: string; kind: "int" | "text" | "list"; help: string }[] = [
@@ -32,6 +33,17 @@ export default async function RulesTab() {
           <li><b>Texting CATALOG</b> is a normal message in the inbox today. To have it answered by itself, add a CATALOG reply on <Link className="font-semibold text-navy underline" href="/admin/owner-settings/auto-replies">Automatic Replies</Link> (on or off there).</li>
         </ul>
       </section>
+      {(() => {
+        // WB-35: what Twilio's own START / JOIN reply should say (a console step; the app cannot change it)
+        const step = startReplyConsoleStep(startReplyMode(s));
+        return (
+          <section className="card mb-4 p-4" data-start-reply>
+            <h2 className="text-lg font-bold">Twilio&apos;s Own START and JOIN Reply</h2>
+            <p className="text-sm text-muted">Chosen in All settings (Texts and promotions). {step.step}</p>
+            {step.text && <p className={`mt-2 whitespace-pre-line rounded-lg border p-3 text-sm ${step.draft ? "border-[#E0B100] bg-[#FFFBEA]" : "border-line"}`}>{step.text}</p>}
+          </section>
+        );
+      })()}
       <section className="card p-4" data-rule-fields>
         <h2 className="text-lg font-bold">Rules You Can Change</h2>
         <div className="mt-2 grid gap-4">

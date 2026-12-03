@@ -32,6 +32,8 @@ export default function OrderActions(props: {
   unitNotVerified?: boolean;
   /** Charge card now: Owner and Secretary only (never Delivery) */
   canChargeCard?: boolean;
+  /** deep check AD-04 (b): record cash, check and other payments, not card ones */
+  canRecordPayments?: boolean;
   /** What was paid on the order when the page opened (the card page watcher shows the new payment) */
   paidCents?: number;
   /** The customer's saved home address (the billing box "... the home address") */
@@ -48,7 +50,7 @@ export default function OrderActions(props: {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<ActionResult | null>(null);
   const [amount, setAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
-  const [method, setMethod] = useState(props.recordMethods?.[0]?.value ?? "cash");
+  const [method, setMethod] = useState(props.recordMethods?.find((m) => props.canChargeCard || m.value !== "sola")?.value ?? "cash");
   const [solaRef, setSolaRef] = useState("");
   const [reason, setReason] = useState("");
   const run = (fn: () => Promise<ActionResult>) => start(async () => setMsg(await fn()));
@@ -128,12 +130,12 @@ export default function OrderActions(props: {
           </div>
         )}
         {/* roles and permissions (Dec 1, 2026): recording a payment is part of Money and charges */}
-        {props.canChargeCard && (
+        {(props.canChargeCard || props.canRecordPayments) && (
           <>
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
           <input className="input" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" inputMode="decimal" />
           <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
-            {(props.recordMethods ?? [{ value: "cash", label: "Cash" }, { value: "check", label: "Check" }, { value: "zelle", label: "Zelle" }, { value: "sola", label: "Card (Sola)" }, { value: "other", label: "Other" }]).map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            {(props.recordMethods ?? [{ value: "cash", label: "Cash" }, { value: "check", label: "Check" }, { value: "zelle", label: "Zelle" }, { value: "sola", label: "Card (Sola)" }, { value: "other", label: "Other" }]).filter((m) => props.canChargeCard || m.value !== "sola").map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
           <button className="btn-ghost" disabled={pending} onClick={() => run(() => recordPaymentAction(props.orderId, amount, method, solaRef))}>Record</button>
         </div>

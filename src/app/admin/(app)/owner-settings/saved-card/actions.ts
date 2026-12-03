@@ -9,7 +9,7 @@ import { msgQuery } from "@/lib/url-message";
 const BACK = "/admin/owner-settings/saved-card";
 
 export async function savedCardSwitchAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/saved-card");
   const on = f.get("on") === "1";
   const { setSavedCardOn } = await import("@/lib/saved-card");
   const r = await setSavedCardOn(on, owner.userId);

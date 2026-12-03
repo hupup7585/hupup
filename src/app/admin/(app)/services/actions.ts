@@ -23,12 +23,16 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<CatalogRes
 }
 
 export async function addCatalogServiceAction(form: { name: string; price: string; taxable: boolean; additional?: string; outsideExtra?: string }): Promise<CatalogResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/services");
+  const noPrices = await (await import("@/lib/staff-perms")).actionRefusal(me, "action:prices"); // deep check A-01
+  if (noPrices) return { ok: false, message: noPrices };
   return run(() => addCatalogService(form, me.userId ?? null), "Service added to the list.");
 }
 
 export async function updateCatalogServiceAction(id: number, form: { name: string; price: string; taxable: boolean; active: boolean; additional?: string; outsideExtra?: string }): Promise<CatalogResult> {
   if (!isDbId(id)) return { ok: false, message: "Service not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/services");
+  const noPrices = await (await import("@/lib/staff-perms")).actionRefusal(me, "action:prices"); // deep check A-01
+  if (noPrices) return { ok: false, message: noPrices };
   return run(() => updateCatalogService(id, form, me.userId ?? null), form.active ? "Saved." : "Saved. It is turned off: it no longer shows in Add Service.");
 }

@@ -10,7 +10,7 @@ vi.mock("@/lib/db", async () => {
 });
 
 import { saveDraft, publishDraft } from "@/lib/config-versions";
-import { NEXT_WORKING_DAY_PHONE_SLOT, nextWorkingDayPhoneReady, reopenRuleRefusal } from "@/lib/pay-link-reopen-guard";
+import { NEXT_WORKING_DAY_PHONE_SLOTS, nextWorkingDayPhoneReady, reopenRuleRefusal } from "@/lib/pay-link-reopen-guard";
 import { getSettings } from "@/lib/settings";
 
 describe("pay link reopen: next_working_day waits for the phone's closing line", () => {
@@ -21,8 +21,11 @@ describe("pay link reopen: next_working_day waits for the phone's closing line",
   });
 
   it("unlocks only for the named slot once it is approved", () => {
-    expect(NEXT_WORKING_DAY_PHONE_SLOT).toBeNull();
+    expect([...NEXT_WORKING_DAY_PHONE_SLOTS]).toEqual(["closing_line_nwd", "yt_closing_line_nwd"]);
     expect(nextWorkingDayPhoneReady(new Set(["anything"]))).toBe(false);
+    expect(nextWorkingDayPhoneReady(new Set(["closing_line_nwd"]))).toBe(false); // the Yom Tov line too
+    expect(nextWorkingDayPhoneReady(new Set(["closing_line_nwd", "yt_closing_line_nwd"]))).toBe(true);
+    expect(reopenRuleRefusal("next_working_day", new Set(["closing_line_nwd", "yt_closing_line_nwd"]))).toBeNull();
     expect(reopenRuleRefusal("q21")).toBeNull();
     expect(reopenRuleRefusal("next_working_day")).toMatch(/Nothing changed/);
   });

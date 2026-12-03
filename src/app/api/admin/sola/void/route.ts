@@ -35,7 +35,7 @@ async function recordVoidOnOrders(ref: string): Promise<number[]> {
     const to = process.env.ADMIN_EMAIL;
     if (to) {
       const { sendEmail } = await import("@/lib/notify");
-      await sendEmail(to, `Hup Up Attractions: Sola charge ${ref} was voided, no order found`, `The Sola charge with reference ${ref} was voided, but no order in Admin has that payment. Please check it in Sola and in Bookkeeping.`).catch(() => null);
+      await sendEmail(to, `Hup Up Attractions: Sola charge ${ref} was voided, no order found`, `The Sola charge with reference ${ref} was voided, but no order in Admin has that payment. Please check it in Sola and in Bookkeeping.`, [], { hold: "ownerMoney" }).catch(() => null);
     }
     return [];
   }

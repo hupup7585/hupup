@@ -1,3 +1,4 @@
+import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
 import { visibleBoxSql } from "@/lib/vm-privacy";
 import { phoneQueryDigits } from "@/lib/phone-search";
 import { phoneMatchSql, phoneRankSql } from "@/lib/phone-search-sql";
@@ -18,7 +19,7 @@ export async function searchEverything(raw: string, opts: { owner: boolean }) {
   const digits = pd && pd.length >= 3 ? pd : "";
   const phoneLike = digits ? true : null;
   const orderNo = /^#?\d{1,7}$/.test(q) ? Number(q.replace("#", "")) : null;
-  const orderId = orderNo && orderNo > 1000 ? orderNo - 1000 : orderNo; // order numbers are 1000 + id
+  const orderId = orderNo && orderNo > ORDER_NUMBER_OFFSET ? orderNo - ORDER_NUMBER_OFFSET : orderNo; // order numbers are 1000 + id
 
   const c = schema.customers;
   const o = schema.orders;
