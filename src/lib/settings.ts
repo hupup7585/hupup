@@ -1810,6 +1810,15 @@ export const SETTING_DEFAULTS = {
   phoneCouponOn: false, // A175 (RS A-checklist p.29): a coupon code typed on the phone keypad in the cart; Off; also needs couponsOn and the approved lines
   phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callTranscriptionOn: false, // A24 (RS A-checklist p.23): type up call recordings with speech-to-text (needs call recording on); costs money per minute, Off
+  onTheWayAutoTemplate: "", // A46 (RS A-checklist p.24): the Owner's own template (custom.cN) texted once when a delivery is marked Out for Delivery; empty = by hand only (today)
+  shiftReminderLines: "", // A47 (RS A-checklist p.24): "Name | phone | start time", one per worker
+  shiftReminderMinutes: "0", // A47: minutes before the shift the reminder text goes; 0 = Off (today); costs money per text
+  scheduledTextsOn: false, // A39 (RS A-checklist p.24): Send Later on the Owner's reply box in Messages; Off (today: texts go at once)
+  paymentReminderTextWords: "", // A45 (RS A-checklist p.24): the payment reminder also by text, in the Owner's own words ({order}, {balance}, {date}, {link}); empty = email only (today)
+  secondPhoneTextsOn: false, // A43 (RS A-checklist p.24): texts from and to a customer's saved extra phones are filed under that customer (needs More Contacts on); Off
+  textingRegistryCheckOn: false, // A52 (RS A-checklist p.24): Campaigns asks Twilio for the 10DLC campaign status each time it opens; Off
+  bookingAlertPhones: "", // A51 (RS A-checklist p.24): more staff phones texted for every new paid booking; empty = only the Owner (today); costs money per text
+  shortNoticeAlertHours: "0", // A50: an order for a day within these hours also texts "Short notice"; 0 = Off (today)
   adminCallTransferOn: false, // A12 (RS A-checklist p.23): move a live call to another ring line from Calls on the Line; Off (today: the keypad only)
   softphoneOn: false, // A30 (RS A-checklist p.24): the in-Admin phone bar (browser calls showing the business number); costs money per minute, Off
   callRecordingKeepDays: "0", // New plan C3 (RS 10.2): days call recordings are kept; 0 = kept (today; recording itself is off)

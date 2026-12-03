@@ -1,4 +1,5 @@
 import { checkMenuText } from "@/lib/nav-arrange";
+import { checkShiftLines } from "@/lib/shift-lines";
 import { checkAssignedList } from "@/lib/assigned-list";
 /** P22: the ringing lines (RING_KEYS in ivr/routing.ts; a test keeps them equal). */
 export const SILENT_LINE_KEYS: readonly string[] = ["2", "4", "5", "6", "8", "0"];
@@ -721,6 +722,15 @@ const EXACT: Record<string, Spec> = {
   phoneCouponOn: { mode: "edit", label: "Coupon by Phone Keypad", group: "Phone: booking", type: "bool" }, // A175
   phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
   callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
+  onTheWayAutoTemplate: { mode: "edit", label: "Out for Delivery: Automatic Text Template", group: "Phone: call log", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // A46
+  shiftReminderLines: { mode: "edit", label: "Shift Reminder Texts: Workers and Start Times", group: "Phone: call log", type: "text", rule: (v) => (v.trim() ? checkShiftLines(v) : null) }, // A47
+  shiftReminderMinutes: { mode: "edit", label: "Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text)", group: "Phone: call log", type: "int", min: 0, max: 240 }, // A47
+  scheduledTextsOn: { mode: "edit", label: "Messages: Send Later", group: "Phone: call log", type: "bool" }, // A39
+  paymentReminderTextWords: { mode: "edit", label: "Payment Reminder: Text Words (Empty = Email Only)", group: "Phone: call log", type: "text", rule: (v) => (v.length > 480 ? "Keep the text under 480 letters (three text parts)." : /[<>]/.test(v) ? "Plain words, without < or >." : null) }, // A45
+  secondPhoneTextsOn: { mode: "edit", label: "Texts: a Customer's Extra Phones", group: "Phone: call log", type: "bool" }, // A43
+  textingRegistryCheckOn: { mode: "edit", label: "Texting Registration: Check Status", group: "Phone: call log", type: "bool" }, // A52
+  bookingAlertPhones: { mode: "edit", label: "New Booking Texts: More Staff Phones (Costs Money per Text)", group: "Phone: call log", type: "text", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => /^\+?1?[\s().-]*\d{3}[\s().-]*\d{3}[\s.-]*\d{4}$/.test(x)) ? null : "Type staff phone numbers only, one per line or separated by commas, like (845) 555-0101.") }, // A51
+  shortNoticeAlertHours: { mode: "edit", label: "Short-Notice Booking Text: Hours Ahead (0 = Off)", group: "Phone: call log", type: "int", min: 0, max: 168 }, // A50
   adminCallTransferOn: { mode: "edit", label: "Move a Call to Another Line (Calls on the Line)", group: "Phone: call log", type: "bool" }, // A12
   softphoneOn: { mode: "edit", label: "Phone Bar in Admin (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A30
   callRecordingKeepDays: { mode: "edit", label: "Call Recordings: Days Kept (0 = Keep)", group: "Phone: call log", type: "int", min: 0, max: 3650 }, // new plan C3

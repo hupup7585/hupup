@@ -134,5 +134,9 @@ export async function setStopStage(staff: DeliveryStaff, orderId: number, stop: 
     return { ok: false, message: (e as Error).message };
   }
   await db.insert(schema.auditLog).values({ userId: staff.userId, action: `delivery.${stage}`, entityType: "order", entityId: String(orderId), after: { stop, stage, note: note ?? null } });
+  // A46 (empty = today): the Owner's approved on-the-way template goes once by itself; a failure never stops the stage
+  if (stage === "out_for_delivery") {
+    await (await import("@/lib/on-the-way-text")).sendOnTheWayText(full.order, full.customer?.phone).catch((e) => console.error("on-the-way text", e));
+  }
   return { ok: true, message: stage === "problem" ? "Problem reported. The office was told." : stage === "out_for_delivery" ? "Out for delivery." : "Out for pickup." };
 }

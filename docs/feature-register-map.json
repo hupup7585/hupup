@@ -175,9 +175,9 @@
   },
   "A30": {
     "status": "Behind switch",
-    "where": "softphoneOn; src/lib/softphone.ts",
-    "test": "tests/a30-softphone.test.ts",
-    "note": "server side built; the browser bar needs the @twilio/voice-sdk package (waits for the Owner); costs money per minute"
+    "where": "softphoneOn; src/lib/softphone.ts; src/lib/softphone-bar.ts",
+    "test": "tests/a30-phone-bar-screen.test.ts",
+    "note": "server side (tests/a30-softphone.test.ts) and the bar screen built (Check Setup, dial pad, mute, hang up, timer); OPEN QUESTION: the free @twilio/voice-sdk package plugs in at NO_DEVICE (waits for the Owner); costs money per minute"
   },
   "A31": {
     "status": "Behind switch",
@@ -199,69 +199,69 @@
   },
   "A34": {
     "status": "Behind switch",
-    "where": "eventDetailsOn",
-    "test": "",
-    "note": "event details box: on-site contact and phone"
+    "where": "eventDetailsOn; src/lib/event-details.ts",
+    "test": "tests/wf-event-details.test.ts",
+    "note": "on-site contact and phone on the order"
   },
   "A35": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Included",
+    "where": "src/app/admin/(app)/messages; src/lib/messages.ts",
+    "test": "tests/messages-customers.test.ts",
+    "note": "conversations by customer in Messages; the customer page links to them"
   },
   "A36": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Included",
+    "where": "src/lib/sms-inbound.ts",
+    "test": "tests/message-files.test.ts",
+    "note": "every incoming text is filed under the customer with that number"
   },
   "A37": {
     "status": "Included",
-    "where": "messageTemplates",
-    "test": "",
-    "note": "template list with fill-ins (Messages and Triggers)"
+    "where": "messageTemplates; src/lib/message-templates.ts",
+    "test": "tests/new-plan-33-templates.test.ts",
+    "note": ""
   },
   "A38": {
     "status": "Included",
-    "where": "src/app/admin/(app)/campaigns",
-    "test": "",
-    "note": "promotional campaigns to opted-in customers"
+    "where": "src/app/admin/(app)/campaigns; src/lib/campaigns.ts",
+    "test": "tests/campaigns.test.ts",
+    "note": ""
   },
   "A39": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Behind switch",
+    "where": "scheduledTextsOn; src/lib/scheduled-texts.ts",
+    "test": "tests/a39-send-later.test.ts",
+    "note": "Send Later in Messages; held until its time"
   },
   "A40": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Included",
+    "where": "src/lib/message-files.ts",
+    "test": "tests/message-files.test.ts",
+    "note": "pictures and PDFs, sent and received"
   },
   "A41": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Included",
+    "where": "src/lib/sms-inbound.ts",
+    "test": "tests/message-files.test.ts",
+    "note": "an unknown texter becomes a customer by itself"
   },
   "A42": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Included",
+    "where": "src/lib/promo-text.ts",
+    "test": "tests/a42-emoji-texts.test.ts",
+    "note": "emoji go through; counted as Unicode parts"
   },
   "A43": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Behind switch",
+    "where": "secondPhoneTextsOn; src/lib/second-phone.ts",
+    "test": "tests/a43-second-phone-texts.test.ts",
+    "note": "texts from and to a saved extra phone stay on the customer"
   },
   "A44": {
     "status": "Included",
-    "where": "smsForwardEnabled; incomingTextEmail",
-    "test": "",
-    "note": "copies and emails of incoming texts"
+    "where": "smsForwardEnabled; incomingTextEmail; src/lib/owner-alerts.ts",
+    "test": "tests/owner-alerts.test.ts",
+    "note": ""
   },
   "A45": {
     "status": "Behind switch",
@@ -270,22 +270,22 @@
     "note": "Payments: reminder as a text too; words wait for Abraham; about $0.0083 per segment"
   },
   "A46": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Behind switch",
+    "where": "onTheWayAutoTemplate; src/lib/on-the-way-text.ts",
+    "test": "tests/a46-on-the-way-text.test.ts",
+    "note": "empty = by hand (today); the Owner's own approved template"
   },
   "A47": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Behind switch",
+    "where": "shiftReminderMinutes; shiftReminderLines; src/lib/shift-reminders.ts",
+    "test": "tests/a47-shift-reminders.test.ts",
+    "note": "0 = Off; costs money per text"
   },
   "A48": {
     "status": "Behind switch",
-    "where": "weatherAlertsOn; weatherWordsDraft",
-    "test": "",
-    "note": "emails the Owner a serious weather alert for a booked day; the customer message waits for approved words"
+    "where": "weatherAlertsOn; src/lib/weather-alerts.ts",
+    "test": "tests/o52-weather-alerts.test.ts",
+    "note": "Owner email alert; customer texts would need approved words"
   },
   "A49": {
     "status": "Behind switch",
@@ -294,34 +294,34 @@
     "note": "empty template = no text (today)"
   },
   "A50": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Behind switch",
+    "where": "shortNoticeAlertHours; src/lib/booking-alerts.ts",
+    "test": "tests/a50-a51-booking-alerts.test.ts",
+    "note": "0 = Off; costs money per text"
   },
   "A51": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Behind switch",
+    "where": "bookingAlertPhones; src/lib/booking-alerts.ts",
+    "test": "tests/a50-a51-booking-alerts.test.ts",
+    "note": "empty = only the Owner (today); costs money per text"
   },
   "A52": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Behind switch",
+    "where": "textingRegistryCheckOn; src/lib/texting-registry.ts",
+    "test": "tests/a52-a53-texting-registry.test.ts",
+    "note": "Campaigns, Texting Registration card"
   },
   "A53": {
-    "status": "Needs section check",
-    "where": "",
-    "test": "",
-    "note": "Owner: Phone Line"
+    "status": "Included",
+    "where": "src/lib/texting-registry.ts",
+    "test": "tests/a52-a53-texting-registry.test.ts",
+    "note": "carrier fees and fines note on Campaigns (Owner)"
   },
   "A54": {
     "status": "Behind switch",
-    "where": "booksRptTelecom",
-    "test": "",
-    "note": "Books N61 (A54, A785): typed-in phone and text bills"
+    "where": "booksRptTelecom; src/lib/books-more-reports.ts",
+    "test": "tests/books-plan-more-reports-3.test.ts",
+    "note": "Phone and Text Costs report"
   },
   "A55": {
     "status": "Behind switch",
