@@ -101,6 +101,7 @@ const EXACT: Record<string, Spec> = {
   unmatchedPhoneChargeReport: { mode: "edit", label: "Unmatched Phone Charges: Email the Owner Sola PhonePay Charges Not on Any Order", group: "Payments", type: "bool" },
   voidNoInvoiceAfterDecline: { mode: "edit", label: "After a Link Payment: Also Void a No-Invoice Sale in a Declined Phone Try's Time", group: "Payments", type: "bool" },
   payLinkAmountCheck: { mode: "edit", label: "Paid Less on Sola's Card Page: Say the Amount Was Changed (Owner Email)", group: "Payments", type: "bool" },
+  taxRounding: { mode: "edit", label: "Sales Tax on a Booking of Several Days: Rounded perDay or perBooking", group: "Payments", type: "choice", choices: ["perDay", "perBooking"] },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
   phoneHangupCheck1Minutes: { mode: "edit", label: "Caller hung up during a phone card payment: first Sola check (minutes after the hang-up)", group: "Payments", type: "int", min: 1, max: 60 },

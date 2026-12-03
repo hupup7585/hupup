@@ -532,6 +532,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "taxRounding": [
+  "lib/ivr/flow.ts",
+  "lib/order-pricing.ts",
+  "lib/pricing.ts"
+ ],
  "payLinkAmountCheck": [
   "lib/orders.ts"
  ],

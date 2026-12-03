@@ -6556,7 +6556,12 @@ const handlers: Record<string, Handler> = {
     const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
     const firstDay = days[0].order;
     const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
-    const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings), sumServices(svc.get(o.order.id) ?? [])) }));
+    // Payments deep check Dec 2 item 12: Admin taxRounding (per day = today, or once per booking, on items + delivery;
+    // services keep their own tax)
+    const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
+    const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings));
+    const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" ? roundTaxPerBooking(base0) : base0;
+    const perDay = days.map((o, i) => ({ o, t: withServices(base[i], sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
     const keepUntil = data.closingLine?.until ? new Date(data.closingLine.until) : null;
     // Deep check Nov 30 06:00 A2 (board items 24, 28.2, Abraham Nov 29, 10:29 / 10:45 PM: the Mutze Shabbos delivery

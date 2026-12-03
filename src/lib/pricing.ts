@@ -68,3 +68,23 @@ export async function priceOrder(subtotalCents: number, address: string | null |
   const q = await deliveryQuote(address, s, fetcher, deliveryDate ?? new Date());
   return q.ok ? totalsWithFee(subtotalCents, q.zone, q.feeCents, s) : null;
 }
+
+/**
+ * Payments deep check (Dec 2, 2026) item 12: sales tax on a booking of several days is rounded per day (today) or once
+ * for the whole booking (Admin taxRounding "perBooking"): then the last day takes the cent or two of difference, so the
+ * days add up to the tax on the booking's whole taxable amount. Days with different tax rates stay per day.
+ */
+export function taxRoundingOf(s: Record<string, unknown>): "perDay" | "perBooking" {
+  return s.taxRounding === "perBooking" ? "perBooking" : "perDay";
+}
+
+export function roundTaxPerBooking<T extends { subtotalCents: number; deliveryFeeCents: number; taxCents: number; totalCents: number; taxPercent: string }>(days: T[]): T[] {
+  if (days.length < 2 || new Set(days.map((d) => d.taxPercent)).size !== 1) return days;
+  const whole = taxOn(days.reduce((n, d) => n + d.subtotalCents + d.deliveryFeeCents, 0), days[0].taxPercent);
+  const diff = whole - days.reduce((n, d) => n + d.taxCents, 0);
+  if (!diff) return days;
+  const out = days.slice();
+  const last = out[out.length - 1];
+  out[out.length - 1] = { ...last, taxCents: last.taxCents + diff, totalCents: last.totalCents + diff };
+  return out;
+}
