@@ -124,6 +124,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
       {tab === "reports" && <MissingOrders sp={sp as Record<string, string | undefined>} />}
       {tab === "reports" && <DepositsHeld from={from} to={to} />}
+      {tab === "reports" && <UnitValues />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
@@ -1326,6 +1327,26 @@ async function MoneyExceptions({ today }: { today: string }) {
         </div>
       </Card>
     </>
+  );
+}
+
+/** Website-First p8 (Books plan B8, N13; Dec 3, 2026): equipment value and repairs (only while Books Options shows it). */
+async function UnitValues() {
+  const U = await import("@/lib/books-unit-values");
+  if (!(await U.unitValuesOn())) return null;
+  const v = await U.unitValues();
+  const c = (x: number | null) => (x == null ? "Not entered" : money(x));
+  return (
+    <Card title="Equipment Value and Repairs" note={`Cost ${money(v.costCents)}; replacement value ${money(v.replacementCents)}${v.missingValues ? `; ${v.missingValues} unit${v.missingValues === 1 ? "" : "s"} with no replacement value yet (enter it in Equipment Units)` : ""}. Never shown on the website.`}>
+      <div data-unit-values>
+        <Table
+          head={["Item", "Unit", "Bought", "Cost", "Replacement Value", "Condition", "Repairs"]}
+          empty="No equipment units yet."
+          minWidth={720}
+          rows={v.rows.map((r) => [r.item, r.code, r.purchaseDate ?? "", c(r.costCents), c(r.replacementCents), r.condition, r.repairs.length ? r.repairs.map((x) => `${x.day} ${x.status}${x.reason ? `: ${x.reason}` : ""}`).join("; ") : "None"])}
+        />
+      </div>
+    </Card>
   );
 }
 

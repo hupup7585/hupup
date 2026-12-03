@@ -810,6 +810,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Settings, Expense Categories. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Only when the button is pressed.",
   },
+  booksUnitValues: {
+    what: "Empty (today): not shown. On: Reports lists each equipment unit's cost, replacement value and repairs (from the unit's history), with totals. Read only; never on the website.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
