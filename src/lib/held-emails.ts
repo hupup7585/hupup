@@ -1,4 +1,4 @@
-import { and, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /**
@@ -47,6 +47,10 @@ export async function keepEmail(input: { to: string; subject: string; text: stri
   await (await import("@/lib/wake-flags")).armWake("held-texts", input.until, { earliest: true }).catch(() => undefined);
 }
 
+/** Audit Dec 3, 2026: a claim this old with no send (the run was cut off mid-send) is free again, so the email is not lost. */
+export const HELD_CLAIM_STALE_MS = 30 * 60_000;
+export const HELD_MAX_TRIES = 5;
+
 /** Send the held emails now due (never during Shabbos / Yom Tov). Each is claimed first, so two runs never both send it. */
 export async function sendHeldEmails(now = new Date()): Promise<{ due: number; sent: number; waiting?: string }> {
   const { getSettings } = await import("@/lib/settings");
@@ -55,21 +59,33 @@ export async function sendHeldEmails(now = new Date()): Promise<{ due: number; s
   // O40 audit (Dec 3, 2026): while the emergency pause is on, held emails wait (their tries are not used up)
   if (await (await import("@/lib/emergency-pause")).sendsPaused({}).catch(() => false)) return { due: 0, sent: 0, waiting: "Emergency pause" };
   const h = schema.heldEmails;
-  const due = await db.select().from(h).where(and(isNull(h.sentAt), isNull(h.claimedAt), lte(h.sendAt, now), sql`${h.tries} < 5`));
+  const staleBefore = new Date(now.getTime() - HELD_CLAIM_STALE_MS);
+  const free = or(isNull(h.claimedAt), lt(h.claimedAt, staleBefore));
+  const due = await db.select().from(h).where(and(isNull(h.sentAt), free, lte(h.sendAt, now), sql`${h.tries} < ${HELD_MAX_TRIES}`));
   const { sendEmail } = await import("@/lib/notify");
   let sent = 0;
   for (const x of due) {
-    const [claimed] = await db.update(h).set({ claimedAt: now, tries: sql`${h.tries} + 1` }).where(and(eq(h.id, x.id), isNull(h.claimedAt), isNull(h.sentAt))).returning({ id: h.id });
+    const [claimed] = await db.update(h).set({ claimedAt: now, tries: sql`${h.tries} + 1` }).where(and(eq(h.id, x.id), free, isNull(h.sentAt))).returning({ id: h.id, tries: h.tries });
     if (!claimed) continue;
     try {
       const r = await sendEmail(x.toAddress, x.subject, x.body, x.attachments ?? [], { ...(x.opts as object), hold: undefined } as never);
       if (r.sent) {
         await db.update(h).set({ sentAt: new Date(), error: null }).where(eq(h.id, x.id));
         sent++;
-      } else await db.update(h).set({ claimedAt: null, error: r.error ?? "not sent" }).where(eq(h.id, x.id));
+      } else await failed(x.id, claimed.tries, x.subject, r.error ?? "not sent");
     } catch (e) {
-      await db.update(h).set({ claimedAt: null, error: (e as Error).message }).where(eq(h.id, x.id));
+      await failed(x.id, claimed.tries, x.subject, (e as Error).message);
     }
   }
   return { due: due.length, sent };
+}
+
+/** A failed try: free the email for the next run; on the last try, write it in the problems log so it is not lost silently. */
+async function failed(id: number, tries: number, subject: string, error: string) {
+  const h = schema.heldEmails;
+  await db.update(h).set({ claimedAt: null, error }).where(eq(h.id, id));
+  if (tries >= HELD_MAX_TRIES) {
+    const { logProblem } = await import("@/lib/error-log");
+    await logProblem("Held email not sent after " + HELD_MAX_TRIES + " tries", `held email ${id} ("${subject.slice(0, 80)}"): ${error}`);
+  }
 }
