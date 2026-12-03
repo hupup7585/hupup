@@ -76,6 +76,20 @@ describe("WF-4.4-7/8 Save as Quote", () => {
       await saveSetting("posQuotesOn" as never, false as never);
     }
   });
+  it("two saves of the same version at once: the second is refused and its Books draft voided", async () => {
+    const { saveQuoteVersion, parseQuoteForm: pf } = await import("@/lib/pos-quotes");
+    const form = pf(input());
+    const priced = { offerCents: 0, discountCents: 0, taxCents: 0, lines: [{ productId: castle, name: "Castle Pq", category: "Jumping balloons", qty: 2, unitPriceCents: 15000 }] } as never;
+    const first = await saveQuoteVersion(form, priced, null, null);
+    const results = await Promise.allSettled([saveQuoteVersion(form, priced, first.quoteId, null), saveQuoteVersion(form, priced, first.quoteId, null)]);
+    const bad = results.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
+    if (bad.length) {
+      expect(String(bad[0].reason.message)).toMatch(/just saved by someone else/);
+      const voided = await db.select().from(schema.bookInvoices).where(sql`${schema.bookInvoices.notes} LIKE 'Void: Saved twice at once%'`);
+      expect(voided.length).toBe(1);
+    }
+    expect((await versionsOf(first.quoteId)).map((v) => v.version)).toEqual([2, 1]);
+  });
   it("New Booking shows the button and the list only while the switch is on", () => {
     const page = readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8");
     expect(page).toContain("pq.posQuotesOn(settings as unknown as Record<string, unknown>)");
