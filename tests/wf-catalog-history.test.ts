@@ -91,4 +91,19 @@ describe("WF-3.3-4 Catalog change history", () => {
     expect(page).toContain("const changes = historyOn ? await chMod.recentCatalogChanges().catch(() => []) : [];");
     expect(page).toContain("{historyOn && (");
   });
+  it("audit: an item in Garbage is not changed by Put Back", async () => {
+    await save("290.00", 2, "Slide Ch Two");
+    const id = (await recentCatalogChanges())[0].id;
+    await db.update(schema.products).set({ trashedAt: new Date() }).where(eq(schema.products.id, item));
+    try {
+      await expect(restoreCatalogChange(id, null)).rejects.toThrow(/in Garbage/);
+      expect((await product()).priceCents).toBe(29000);
+    } finally {
+      await db.update(schema.products).set({ trashedAt: null }).where(eq(schema.products.id, item));
+    }
+  });
+  it("audit: Put Back flags recordings that speak the price, as Save Item does", () => {
+    const lib = readFileSync("src/lib/catalog-history.ts", "utf8");
+    expect(lib).toContain('linkedValueChanged(`product:${cat.name}:${now.sizeOrder ?? ""}`');
+  });
 });
