@@ -1,4 +1,5 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
+import { PA_CHOICES } from "@/lib/pa-options";
 import { checkCountiesSetting, checkMapUrlSetting, checkZoneListSetting } from "@/lib/delivery-zone-list";
 import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
@@ -141,6 +142,29 @@ const EXACT: Record<string, Spec> = {
   payWindowEndRule: { mode: "edit", label: "Payment Link After Shabbos: Extra Minutes Past the End Time", group: "Payments", type: "choice", choices: ["end", "startOnce", "addPast"] },
   solaPhonePayOwnerNumberOnly: { mode: "edit", label: "Sola PhonePay: the Owner's Number Only", group: "Payments", type: "bool" },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
+  phoneDiscountSay: { mode: "edit", label: "Phone Says the Customer Discount (Box 156): When", group: "Offers", type: "choice", choices: [...PA_CHOICES.phoneDiscountSay] },
+  offerWordsOnNumberChange: { mode: "edit", label: "Offer Words When an Offer Number Changes", group: "Offers", type: "choice", choices: [...PA_CHOICES.offerWordsOnNumberChange] },
+  laserPackMultiDay: { mode: "edit", label: "Laser Pack Price on a Booking of Several Days", group: "Offers", type: "choice", choices: [...PA_CHOICES.laserPackMultiDay] },
+  phoneSaysWhichDiscount: { mode: "edit", label: "Phone Says Which Discount Was Used (Draft Lines)", group: "Offers", type: "choice", choices: [...PA_CHOICES.phoneSaysWhichDiscount] },
+  laserPackOldSwitch: { mode: "edit", label: "Laser Third Pack Switch and the Every Nth Pack Numbers", group: "Offers", type: "choice", choices: [...PA_CHOICES.laserPackOldSwitch] },
+  paddleBoatPriceMode: { mode: "edit", label: "Paddle Boats: Price of the First Boats", group: "Offers", type: "choice", choices: [...PA_CHOICES.paddleBoatPriceMode] },
+  paddlePriceMismatchWarn: { mode: "edit", label: "Paddle Boats: Warn When the Catalog Price Is Not the Price Charged", group: "Offers", type: "bool" },
+  discountEndRule: { mode: "edit", label: "Customer Discount After Its End Date", group: "Offers", type: "choice", choices: [...PA_CHOICES.discountEndRule] },
+  mutzeOverHundredScope: { mode: "edit", label: "Mutze Shabbos Price Over 100 Percent: Items It Covers", group: "Offers", type: "choice", choices: [...PA_CHOICES.mutzeOverHundredScope] },
+  holidayDeliveryPromo: { mode: "edit", label: "Free Delivery Promo in Chanukah and Chol Hamoed Weeks", group: "Delivery", type: "choice", choices: [...PA_CHOICES.holidayDeliveryPromo] },
+  deliveryOtherPrice: { mode: "edit", label: "Delivery Price of Other Catalog Items", group: "Delivery", type: "choice", choices: [...PA_CHOICES.deliveryOtherPrice] },
+  deliveryOtherKjCents: { mode: "edit", label: "Other Catalog Items: Own Delivery Price in Kiryas Joel (Cents)", group: "Delivery", type: "int", min: 0, max: 100000 },
+  deliveryOtherOutCents: { mode: "edit", label: "Other Catalog Items: Own Delivery Price Outside Kiryas Joel (Cents)", group: "Delivery", type: "int", min: 0, max: 100000 },
+  deliveryLaserPackExtra: { mode: "edit", label: "Laser Tag and the Extra Item Delivery Amount", group: "Delivery", type: "choice", choices: [...PA_CHOICES.deliveryLaserPackExtra] },
+  deliveryPromoWaivesExtraItem: { mode: "edit", label: "Delivery Promo Waives the Extra Item Amount", group: "Delivery", type: "bool" },
+  setupCountRule: { mode: "edit", label: "Setup Price: Items Counted", group: "Payments", type: "choice", choices: [...PA_CHOICES.setupCountRule] },
+  setupDaysRule: { mode: "edit", label: "Setup Price on a Booking of Several Days", group: "Payments", type: "choice", choices: [...PA_CHOICES.setupDaysRule] },
+  feeAddOncePerOrder: { mode: "edit", label: "Added Fees: Staff Add Each Fee Only Once per Order", group: "Payments", type: "bool" },
+  addedFeesAutomatic: { mode: "edit", label: "Added Fees for Every Order or Between Two Dates", group: "Payments", type: "choice", choices: [...PA_CHOICES.addedFeesAutomatic] },
+  secondDayLineDate: { mode: "edit", label: "Date on the Second Day Line", group: "Payments", type: "choice", choices: [...PA_CHOICES.secondDayLineDate] },
+  friMutzeFactorWords: { mode: "edit", label: "Friday Plus Mutze Shabbos Words When Not One and a Half Days", group: "Offers", type: "choice", choices: [...PA_CHOICES.friMutzeFactorWords] },
+  mutzeDeliveryLabel: { mode: "edit", label: "Mutze Shabbos Delivery Label on Receipts, Paid Page and Texts", group: "Delivery", type: "choice", choices: [...PA_CHOICES.mutzeDeliveryLabel] },
+  mutzeDeliveryLabelDraft: { mode: "edit", label: "Mutze Shabbos Delivery Label: Draft Words ({time} = the Time)", group: "Delivery", type: "text", wording: true, rule: (v) => (!v.includes("{time}") ? "Keep {time} in the words (the delivery time goes there)." : v.length > 120 ? "Keep it to 120 characters or fewer." : /[<>\n]/.test(v) ? "One line of plain words." : null) },
   payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
   phoneHangupCheck1Minutes: { mode: "edit", label: "Caller hung up during a phone card payment: first Sola check (minutes after the hang-up)", group: "Payments", type: "int", min: 1, max: 60 },
   phoneHangupCheck2Minutes: { mode: "edit", label: "Caller hung up during a phone card payment: second Sola check, then the hold is released if not paid (minutes)", group: "Payments", type: "int", min: 1, max: 120 },

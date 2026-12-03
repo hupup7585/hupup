@@ -723,6 +723,10 @@ export const PROMPTS = {
   // Owner alerted, and the caller is offered to pay now on the call (PhonePay). The words wait for Abraham's exact text
   // and Hark's recording: hidden (never played, the offer not made) until then; the line below is a placeholder
   email_failed_pay_now: { group: "Checkout", pending: true, label: "Payment link email failed: pay now on the call with a card (key 1) (waits for Abraham's words)", text: "We could not send the email. To pay now with your card on this call, press 1. Otherwise, someone from our team will call you back shortly to finish up." },
+  // Pricing audit PA-10 (Dec 3, 2026): which discount was used. Drafts waiting for Abraham's words; played only when the
+  // Owner picks it in Admin (phoneSaysWhichDiscount), and never on the live phone while waiting
+  which_discount_used: { group: "Checkout", pending: true, label: "Which discount was used (draft, waits for Abraham's words)", text: "We used {name} on your order, the biggest saving for you.", vars: ["name"] },
+  which_discount_left_out: { group: "Checkout", pending: true, label: "Another discount could not be added (draft, waits for Abraham's words)", text: "Only one discount can be used per order, so the other discount was not added." },
   link_failed_email: { group: "Checkout", pending: true, label: "Could not email the payment link (waits for Abraham's OK)", text: "We could not send the email, so someone from our team will call you back shortly to finish up." },
   goodbye_order_days: { group: "Checkout", label: "Old goodbye after ordering several days (no longer played after payment, Nov 26, 2026)", text: "We will deliver and pick up on the days you chose. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!" },
   goodbye_order: { group: "Checkout", label: "Old goodbye after ordering (no longer played after payment, Nov 26, 2026)", text: "We will deliver on {date} and pick up on {pickup}. Thanks so much for choosing Hup Up Attractions. Have an amazing party, bye for now!", vars: ["date", "pickup"] },

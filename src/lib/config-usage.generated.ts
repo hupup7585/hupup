@@ -529,6 +529,92 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/card-status.ts",
   "lib/late-payment.ts"
  ],
+ "phoneDiscountSay": [
+  "lib/pa-options.ts"
+ ],
+ "offerWordsOnNumberChange": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/custom-offers.ts",
+  "lib/pa-options.ts"
+ ],
+ "laserPackMultiDay": [
+  "lib/offers.ts",
+  "lib/pa-options.ts"
+ ],
+ "phoneSaysWhichDiscount": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts",
+  "lib/pa-options.ts"
+ ],
+ "laserPackOldSwitch": [
+  "lib/orders.ts",
+  "lib/pa-options.ts"
+ ],
+ "paddleBoatPriceMode": [
+  "lib/orders.ts",
+  "lib/pa-options.ts"
+ ],
+ "paddlePriceMismatchWarn": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/pa-options.ts"
+ ],
+ "discountEndRule": [
+  "lib/customer-discounts.ts",
+  "lib/pa-options.ts"
+ ],
+ "mutzeOverHundredScope": [
+  "lib/offers.ts",
+  "lib/pa-options.ts"
+ ],
+ "holidayDeliveryPromo": [
+  "lib/pa-options.ts"
+ ],
+ "deliveryOtherPrice": [
+  "lib/delivery-flat.ts",
+  "lib/pa-options.ts"
+ ],
+ "deliveryOtherKjCents": [
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryOtherOutCents": [
+  "lib/delivery-flat.ts"
+ ],
+ "deliveryLaserPackExtra": [
+  "lib/delivery-flat.ts",
+  "lib/pa-options.ts"
+ ],
+ "deliveryPromoWaivesExtraItem": [
+  "lib/delivery-flat.ts"
+ ],
+ "setupCountRule": [
+  "lib/pa-options.ts",
+  "lib/setup-addon.ts"
+ ],
+ "setupDaysRule": [
+  "lib/pa-options.ts",
+  "lib/setup-addon.ts"
+ ],
+ "feeAddOncePerOrder": [
+  "app/admin/(app)/orders/[id]/services-actions.ts"
+ ],
+ "addedFeesAutomatic": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/[id]/services-actions.ts",
+  "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "lib/pa-options.ts"
+ ],
+ "secondDayLineDate": [
+  "lib/pa-options.ts"
+ ],
+ "friMutzeFactorWords": [
+  "lib/pa-options.ts"
+ ],
+ "mutzeDeliveryLabel": [
+  "lib/pa-options.ts"
+ ],
+ "mutzeDeliveryLabelDraft": [
+  "lib/pa-options.ts"
+ ],
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
@@ -1056,7 +1142,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/page.tsx",
   "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
-  "lib/offers.ts"
+  "lib/offers.ts",
+  "lib/pa-options.ts"
  ],
  "holidayPickupAfterShabbesMin": [
   "app/admin/(app)/offers/actions.ts",
@@ -1080,7 +1167,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/page.tsx",
   "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
-  "lib/offers.ts"
+  "lib/offers.ts",
+  "lib/second-day.ts"
  ],
  "closedDayPriceTimes": [
   "lib/holiday-rentals.ts",
@@ -1102,7 +1190,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "paddleBoatPriceCents": [
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/pa-options.ts"
  ],
  "paddleBoatLaterPriceCents": [
   "lib/orders.ts"
@@ -1126,13 +1215,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "lib/custom-offers.ts",
-  "lib/offers.ts"
+  "lib/offers.ts",
+  "lib/pa-options.ts"
  ],
  "fourthSundayAfter": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "lib/custom-offers.ts",
-  "lib/offers.ts"
+  "lib/offers.ts",
+  "lib/pa-options.ts"
  ],
  "customOffers": [
   "app/admin/(app)/offers/actions.ts",
@@ -2271,7 +2362,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/item-types.ts",
   "lib/ivr/flow.ts",
   "lib/offers.ts",
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/setup-addon.ts"
  ],
  "staffMutzeEveryWeek": [
   "lib/data-fixes.ts",

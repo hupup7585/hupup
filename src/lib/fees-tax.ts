@@ -77,10 +77,15 @@ export const FEE_PENDING = "Needs Claude to connect";
  * Every Order and Between Two Dates fees still wait as FEE_PENDING (new customer words and other screens).
  */
 export const FEE_MANUAL_CONNECTED = "On the Order Page: Add Service";
-export function feeStatus(f: Pick<AddedFee, "when" | "on">): { connected: boolean; label: string } {
+export function feeStatus(f: Pick<AddedFee, "when" | "on">, automatic: string = "waiting"): { connected: boolean; label: string } {
   if (f.when === "manual") return { connected: true, label: f.on ? FEE_MANUAL_CONNECTED : `${FEE_MANUAL_CONNECTED} (Off)` };
+  // Pricing audit PA-23 (c): with the Owner's "off" choice an automatic fee is never charged by itself; staff add it
+  if (automatic === "off") return { connected: true, label: f.on ? FEE_AUTO_OFF : `${FEE_AUTO_OFF} (Off)` };
   return { connected: false, label: FEE_PENDING };
 }
+export const FEE_AUTO_OFF = "Automatic Off: Staff Add It on the Order";
+/** PA-23: the fees staff can add on the order page: "Added by Staff on an Order", and with "off" the automatic ones too. */
+export const staffFees = (list: AddedFee[], automatic: string = "waiting") => list.filter((f) => f.on && (f.when === "manual" || automatic === "off"));
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parseFees(raw: unknown): AddedFee[] {

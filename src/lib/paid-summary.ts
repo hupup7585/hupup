@@ -6,6 +6,7 @@
  * "Pickup", "Paid", "Total due"); the address sits under the delivery row and the items need no heading, so no new
  * customer words are added. Written text says Shabbos (writtenShabbos).
  */
+import { mutzeLabelShown } from "@/lib/pa-options";
 import { rentalTimes } from "@/lib/rental-days";
 import { hebrewOn } from "@/lib/message-dates";
 import { messageDate } from "@/lib/dual-date";
@@ -48,7 +49,8 @@ export function paidSummary(number: string, days: Day[], s?: Record<string, unkn
     eventDate: d.order.eventDate,
     pickupDate: d.order.pickupDate,
     // a Mutze Shabbos booking keeps its clock time on the order; every other day is the usual morning window
-    deliveryTime: d.order.deliveryTime?.trim() || mutzeDelivery(d.order.eventDate) || DELIVERY_WINDOW,
+    // Pricing audit PA-29: the Owner's choice of how the Mutze Shabbos delivery label is written ("today" = as saved)
+    deliveryTime: mutzeLabelShown(d.order.deliveryTime?.trim() || mutzeDelivery(d.order.eventDate) || DELIVERY_WINDOW, s ?? {}),
     pickupTime: pickupAt(d.order.pickupDate),
     address: d.order.deliveryAddress?.trim() || null,
     items: [...d.items.map((i) => (i.qty > 1 ? `${i.qty} × ${writtenShabbos(i.name)}` : writtenShabbos(i.name))), ...(d.services ?? []).map((s) => writtenShabbos(s.name))],

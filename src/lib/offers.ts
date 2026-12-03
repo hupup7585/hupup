@@ -13,12 +13,12 @@ import { addDays } from "@/lib/dates";
  *    had different items). A Thursday to Sunday booking does not count as one of the Sundays. Delivery still has a
  *    minimum: $20 in Kiryas Joel, $30 in the nearby towns, $40 anywhere else in Orange County.
  */
-export type OfferSettings = { offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string; discountCombine?: unknown; thuSunTimes?: unknown; fourthSundayAfter?: unknown; customOffers?: unknown; discountRules?: unknown };
+export type OfferSettings = { offerThuSunOn?: boolean | string; offerFourthSundayOn?: boolean | string; offersStacking?: string; discountCombine?: unknown; thuSunTimes?: unknown; fourthSundayAfter?: unknown; customOffers?: unknown; discountRules?: unknown; laserPackMultiDay?: unknown; mutzeOverHundredScope?: unknown };
 const on = (v: unknown) => v === true || v === "true";
 
 /** The three switches, read inside the same database transaction as the booking (all off when never set). */
 export async function offerSwitches(exec: Exec): Promise<OfferSettings> {
-  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine', 'thuSunTimes', 'fourthSundayAfter', 'customOffers', 'discountRules')`);
+  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('offerThuSunOn', 'offerFourthSundayOn', 'holidayNoPromos', 'holidayPerDayChanukah', 'holidayPerDayCholHamoed', 'holidayFridayMutzeDays', 'offersStacking', 'mutzePriceChanukah', 'mutzePriceCholHamoed', 'mutzePriceRegular', 'discountCombine', 'thuSunTimes', 'fourthSundayAfter', 'customOffers', 'discountRules', 'laserPackMultiDay', 'mutzeOverHundredScope')`);
   const out: Record<string, unknown> = {};
   for (const x of r.rows as { key: string; value: unknown }[]) out[x.key] = x.value;
   return out as OfferSettings;
@@ -179,7 +179,24 @@ export async function offerChoice(
   s: OfferSettings,
   customerDiscount: () => Promise<import("@/lib/customer-discounts").DiscountRow | null>,
 ): Promise<OfferChoice> {
-  const plain = (discountCents: number, note: string | null, applied: DiscountKey[] = []): OfferChoice => ({ discountCents, note, applied, leftOut: [] });
+  const { days, laserCents, ...c } = await offerChoiceToday(exec, o, ls, s, customerDiscount);
+  // Pricing audit PA-09: the laser every Nth pack price on a booking of more than one day ("kept" = today)
+  const { paChoice, laserMultiDayDelta } = await import("@/lib/pa-options");
+  const mode = paChoice("laserPackMultiDay", s as Record<string, unknown>);
+  if (mode === "kept" || !c.applied.includes("laserPack")) return c;
+  return { ...c, discountCents: c.discountCents + laserMultiDayDelta(mode, laserCents, days) };
+}
+
+async function offerChoiceToday(
+  exec: Exec,
+  o: { id: number; customerId: number | null; eventDate: string; pickupDate: string; spanDays: number; offerNote?: string | null },
+  ls: Line[],
+  s: OfferSettings,
+  customerDiscount: () => Promise<import("@/lib/customer-discounts").DiscountRow | null>,
+): Promise<OfferChoice & { days: number; laserCents: number }> {
+  // PA-09: the days the booking is charged for (1 = one day), and the laser pack saving in its line prices
+  let multiDays = 1;
+  const plain = (discountCents: number, note: string | null, applied: DiscountKey[] = []) => ({ discountCents, note, applied, leftOut: [] as DiscountKey[], days: multiDays, laserCents: half.cents });
   // Chanukah and Chol Hamoed (Abraham, Nov 18, 2026): no promos, discounts or offers those weeks
   const { noPromosOn, isFriMutze, friMutzeDays, chanukahFriSun, thuSunBlocked } = await import("@/lib/holiday-rentals");
   // A14: the whole Thursday to Sunday and the Monday pickup are checked against the full calendar settings
@@ -202,6 +219,7 @@ export async function offerChoice(
   const bookedAsFriMutze = isFriMutzeNote(o.offerNote) && chanukahFriSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never);
   if (bookedAsFriMutze || isFriMutze({ eventDate: o.eventDate, pickupDate: o.pickupDate }, s as never)) {
     const days = friMutzeDays(s as never);
+    multiDays = days;
     // Decision 47 (Abraham, Nov 29, 2026, 10:21 PM) and Q26 (Dec 2, 2026, 12:07 AM): every item and add-on (ocean
     // balls and laser sets too) is charged its own day price times the days, no exceptions
     if (days !== 1.5) return plain(-extraDays(ls, days), OFFER_NOTES.friMutze, laserKeys);
@@ -214,8 +232,11 @@ export async function offerChoice(
     if (isMutzeAlone(o)) {
       const rule = mutzeRuleFor(o.eventDate, s as never);
       // Bug 2 (parked): the "days charged" choice; until Abraham approves it, exactly the Mutze Shabbos price as before
-      const adj = mutzeAloneAdjustment(ls.filter(isRental), rule, s as never);
-      if (adj) price = { key: "mutze", adj: (lines) => mutzeAloneAdjustment(lines.filter(isRental), rule, s as never)?.discountCents ?? 0, note: adj.note ?? "" };
+      // Pricing audit PA-18: a price over 100 percent covers the rentals (today) or every item (the Owner's choice)
+      const { mutzeOverHundredAll } = await import("@/lib/pa-options");
+      const covered = mutzeOverHundredAll(rule as never, s as Record<string, unknown>) ? () => true : isRental;
+      const adj = covered === isRental ? mutzeAloneAdjustment(ls.filter(isRental), rule, s as never) : mutzeAloneAdjustment(ls.filter(covered), rule, s as never);
+      if (adj) price = { key: "mutze", adj: (lines) => mutzeAloneAdjustment(lines.filter(covered), rule, s as never)?.discountCents ?? 0, note: adj.note ?? "" };
     }
   }
   // A closed day booked from the day before to the day after (Abraham, Nov 20, 2026): its own price.
@@ -225,6 +246,7 @@ export async function offerChoice(
     // Decision 47 and Q26 (Abraham, Dec 2, 2026, 12:07 AM): every item's own day price times the days the booking was
     // made with (1.5 to start, Admin: closedDayPriceTimes), ocean balls and laser tag included
     const note = `Closed day: ${span === 1.5 ? "one and a half" : span} days`;
+    if (span > 1) multiDays = span;
     if (span > 1 && span !== 1.5) return plain(-extraDays(ls, span), note, laserKeys);
     if (span === 1.5) price = { key: "secondDay", adj: (lines) => -extraDays(lines, span), note };
   }
@@ -235,6 +257,7 @@ export async function offerChoice(
   if (!price && noPromosOn(o.eventDate, s as never)) return plain(0, null, laserKeys);
   // Thursday to Sunday is its own price (1.5 times)
   if (!price && on(s.offerThuSunOn) && isThuSun({ eventDate: o.eventDate, pickupDate: o.pickupDate }) && !(await thuSunStops(o.eventDate))) price = { key: "thuSun", adj: (lines) => thuSunAdjustment(lines, OCEAN_SECOND_DAY_LIVE, thuSunTimesOf(s)), note: OFFER_NOTES.thuSun };
+  if (price?.key === "thuSun") multiDays = thuSunTimesOf(s);
 
   // The money-off discounts, each worked out on the full catalog prices (Abraham, Nov 26, 2026)
   const { discountCents, discountNote } = await import("@/lib/customer-discounts");
@@ -290,7 +313,7 @@ export async function offerChoice(
     discount = Math.min(discount, Math.max(0, rentalsFull - half.cents) + (price ? Math.max(0, price.adj(ls)) : 0));
   }
   const notes = [price?.note, ...moneyKeys.map((k) => money[k]!.note), ...own].filter((x): x is string => Boolean(x));
-  return { discountCents: discount, note: notes.length ? notes.join(" + ") : null, applied: [...(price ? [price.key] : []), ...best.keys.filter((k) => k === "laserPack" || moneyKeys.includes(k as never))], leftOut };
+  return { discountCents: discount, note: notes.length ? notes.join(" + ") : null, applied: [...(price ? [price.key] : []), ...best.keys.filter((k) => k === "laserPack" || moneyKeys.includes(k as never))], leftOut, days: multiDays, laserCents: half.cents };
 }
 
 /** Item 50: is this the customer's first booking, and their phone (for a school or organization's discount). */

@@ -3126,7 +3126,11 @@ async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: numb
   const s = await setupService();
   const first = (await callOrders(ctx))[0]?.order;
   if (!s || !first) return null;
-  const cents = setupPriceFor(s, await orderItemCount(first.id), await setupInKj(ctx.session?.data.address ?? null));
+  // Pricing audit PA-22: "perOrder" counts the items of every day of the call ("firstUnpaidDay" = today)
+  const { setupTargets } = await import("@/lib/setup-addon");
+  const all = (await callOrders(ctx)).map((o) => o.order.id);
+  const t = (await setupTargets(all))[0];
+  const cents = setupPriceFor(s, await orderItemCount(first.id, undefined, t?.orderId === first.id ? t.countIds : []), await setupInKj(ctx.session?.data.address ?? null));
   return cents > 0 ? { orderId: first.id, cents } : null;
 }
 
@@ -3158,9 +3162,13 @@ async function placePhoneSetup(ctx: Ctx, firstId: number) {
   // the delivery address goes on the day first, so the Setup line is priced for the caller's area (Kiryas Joel or not)
   const address = ctx.session?.data.address;
   if (address) await db.update(orders).set({ deliveryAddress: address, updatedAt: new Date() }).where(and(eq(orders.id, firstId), eq(orders.status, "HOLD")));
-  const { applySetupChoice } = await import("@/lib/setup-addon");
-  for (const id of await phoneSetupDays(ctx)) if (id !== firstId) await applySetupChoice(id, false, "phone");
-  await applySetupChoice(firstId, true, "phone"); // the history says "by the customer on the phone" (Payments aa2bfcc4)
+  const { applySetupChoice, setupTargets } = await import("@/lib/setup-addon");
+  // Pricing audit PA-22: the Owner's days rule ("firstUnpaidDay" = today: the one line on the first day)
+  const all = (await callOrders(ctx)).map((o) => o.order.id);
+  const targets = all[0] === firstId ? await setupTargets(all) : [{ orderId: firstId, countIds: [] as number[] }];
+  const keep = new Set(targets.map((x) => x.orderId));
+  for (const id of await phoneSetupDays(ctx)) if (!keep.has(id)) await applySetupChoice(id, false, "phone");
+  for (const x of targets) await applySetupChoice(x.orderId, true, "phone", x.countIds); // the history says "by the customer on the phone" (Payments aa2bfcc4)
 }
 
 /** Item 56: the pay-now offer after a failed payment link email plays once Abraham approves its words (hidden till then). */
@@ -6638,9 +6646,23 @@ const handlers: Record<string, Handler> = {
     // rental type; no name. The hold line comes right before the secure payment line (below).
     await box56(vr, ctx, primary.id, days, perDay.map((x) => x.t!.subtotalCents), totals, days.flatMap((o) => svc.get(o.order.id) ?? []));
     // Box 156 (Abraham, Nov 19, 2026): the customer is always told when the Owner's discount was used
-    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings);
+    // PA-07: the Owner's choice of when box 156 is said (always = today; percent discounts only; Admin only)
+    const disc = (await import("@/lib/pa-options")).phoneDiscountAllowed(customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings), settings as unknown as Record<string, unknown>);
     // the Owner can turn box 156 off (Discounts page; on, as before, unless changed)
     if (disc && (settings as { phoneSaysDiscount?: unknown }).phoneSaysDiscount !== false) sp(vr, ctx, "box156", { amount: spokenMoney(disc.beforeCents), discount: disc.spoken, newtotal: spokenMoney(totals.totalCents) });
+    // Pricing audit PA-10: which discount was used, two draft lines (pending: never played on the live phone until
+    // Abraham approves them). The Owner's choice starts at "nothing" (today)
+    {
+      const { paChoice, whichDiscountLines } = await import("@/lib/pa-options");
+      const mode = paChoice("phoneSaysWhichDiscount", settings as unknown as Record<string, unknown>);
+      if (mode !== "nothing") {
+        const firstOff = perDay.find(({ o }) => (o.order.offerDiscountCents ?? 0) > 0)?.o.order;
+        const leftOut = firstOff ? (await db.execute(sql`SELECT 1 FROM app_settings WHERE key = ${`one_discount:order:${firstOff.id}`} LIMIT 1`)).rows.length > 0 : false;
+        const w = whichDiscountLines(mode, firstOff?.offerNote, leftOut);
+        if (w.used) spPreviewDraft(vr, ctx, "which_discount_used", { name: w.used });
+        if (w.leftOut) spPreviewDraft(vr, ctx, "which_discount_left_out");
+      }
+    }
     await updateSession(ctx.callSid, { data: { placedOrderId: primary.id } }, ctx.session);
     // Pay by card through Sola PhonePay (Abraham, Nov 14, 2026), the main phone payment. Off until he switches it on in
     // Admin, and then only on his own test calls until he opens it to everyone and approves its lines.

@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
 import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
 import { rememberPaymentTiming } from "@/lib/payment-timing";
+import { rememberPaOptions } from "@/lib/pa-options";
 import { TIMER_DEFAULTS } from "@/lib/ivr/timers";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
@@ -181,6 +182,30 @@ export const SETTING_DEFAULTS = {
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
+  /** Pricing audit open questions (PA items, Dec 3, 2026; src/lib/pa-options.ts): each starts at today's behavior */
+  phoneDiscountSay: "always", // PA-07: box 156 for every customer discount (or percent ones only, or Admin only)
+  offerWordsOnNumberChange: "fixed", // PA-08: offer words stay as written when an offer number changes
+  laserPackMultiDay: "kept", // PA-09: the laser pack price on a booking of several days
+  phoneSaysWhichDiscount: "nothing", // PA-10: the phone does not say which discount was used (draft lines)
+  laserPackOldSwitch: "today", // PA-11: the old third pack switch turns the every Nth pack price on or off
+  paddleBoatPriceMode: "today", // PA-12: the Admin price, else the catalog price
+  paddlePriceMismatchWarn: false, // PA-12: Admin warning when the catalog price is not the price charged
+  discountEndRule: "drop", // PA-17: a customer discount past its end date drops off when the order is priced again
+  mutzeOverHundredScope: "rentals", // PA-18: a Mutze Shabbos price over 100 percent covers the rentals only
+  holidayDeliveryPromo: "allowed", // PA-19: the free delivery promo also runs in Chanukah and Chol Hamoed weeks
+  deliveryOtherPrice: "bounce", // PA-20: "Other" catalog items are delivered at the bounce house price
+  deliveryOtherKjCents: "1000", // PA-20: their own price in Kiryas Joel (only with "own")
+  deliveryOtherOutCents: "1500", // PA-20: their own price outside Kiryas Joel (only with "own")
+  deliveryLaserPackExtra: "each", // PA-21: every laser set and pack counts for the extra item amount
+  deliveryPromoWaivesExtraItem: false, // PA-21: the promo does not waive the extra item amount
+  setupCountRule: "all", // PA-22: Setup counts every item by quantity
+  setupDaysRule: "firstUnpaidDay", // PA-22: one Setup line on the first day still waiting for payment
+  feeAddOncePerOrder: false, // PA-23: staff may add the same added fee to an order again
+  addedFeesAutomatic: "waiting", // PA-23: Every Order and Between Two Dates fees wait to be connected
+  secondDayLineDate: "today", // PA-26: the date on the second-day line as today
+  friMutzeFactorWords: "fixed", // PA-27: Friday plus Mutze Shabbos words as today
+  mutzeDeliveryLabel: "today", // PA-29: "Mutze Shabbos, delivery from 8:10 PM" as today
+  mutzeDeliveryLabelDraft: "Mutze Shabbos delivery: from {time}", // PA-29: draft words (not used until chosen)
   cardApprovedKeepMinutes: "60",
   solaPhonePayOwnerNumberOnly: false,
   payWindowEndRule: "end",
@@ -831,6 +856,7 @@ export async function getSettings(): Promise<Settings> {
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
   rememberPaymentTiming(out as Record<string, unknown>); // Payments deep check item 16
   rememberLocation(out); // Books item 55: one zmanim location everywhere
+  rememberPaOptions(out as Record<string, unknown>); // Pricing audit PA items: the Owner's choices for pure helpers
   return out;
 }
 
