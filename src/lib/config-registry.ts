@@ -1,4 +1,6 @@
 import { checkAssignedList } from "@/lib/assigned-list";
+/** P22: the ringing lines (RING_KEYS in ivr/routing.ts; a test keeps them equal). */
+export const SILENT_LINE_KEYS: readonly string[] = ["2", "4", "5", "6", "8", "0"];
 import { placeholderPageOn } from "@/lib/page-templates";
 import { checkTakenPerCategory } from "@/lib/phone-offers";
 import { checkCheckoutStepOrder } from "@/lib/checkout-steps";
@@ -200,6 +202,7 @@ const EXACT: Record<string, Spec> = {
   deliveryPhotoDrivers: { mode: "edit", label: "Deliveries: only these people need the photo (names as on the Staff page, comma separated; empty = everyone)", group: "Bookings", type: "text", rule: (v) => (v.length <= 500 && !/[<>{}]/.test(v) ? null : "Names separated by commas, for example Moshe, Yossi.") }, // AD-09 (d)
   deliveryPhotoStops: { mode: "edit", label: "Deliveries: which stops need the photo (when photos are needed)", group: "Bookings", type: "choice", choices: ["both", "delivery", "pickup"] }, // AD-09
   confirmUnpaidNeedsReason: { mode: "edit", label: "Reason needed to confirm an unpaid order", group: "Bookings", type: "bool" }, // deep check A-11
+  taxOverrideOn: { mode: "edit", label: "Sales Tax by Hand on an Order (Reason Required)", group: "Payments", type: "bool" }, // new plan WF-37
   taxExemptRulesOn: { mode: "edit", label: "Tax exempt: needs the Mark Orders Tax-Exempt tick and a certificate number", group: "Payments", type: "bool" }, // new plan WF-6
   ordersNoDeleteOn: { mode: "edit", label: "Orders can never be deleted (the database refuses; cancel instead)", group: "Bookings", type: "bool" }, // new plan, migration 0136
   stockBlocksOn: { mode: "edit", label: "Blocked dates take units out of stock (Equipment Units, Blocked Dates)", group: "Bookings", type: "bool" }, // new plan, migration 0137
@@ -491,6 +494,7 @@ const EXACT: Record<string, Spec> = {
   deliveryTaxFree: { mode: "edit", label: "No Sales Tax on Delivery", group: "Payments", type: "bool" },
   untaxedItems: { mode: "edit", label: "Catalog Items With No Sales Tax (Number or Exact Name per Line)", group: "Payments", type: "text", rule: (v) => untaxedProblem(v) },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
+  solaAutoMatchOn: { mode: "edit", label: "Sola Auto-Match: Match a Card Approved Order to Its Sola Sale Right Away", group: "Payments", type: "bool" }, // Abraham, Dec 3, 2026
   phoneDiscountSay: { mode: "edit", label: "Phone Says the Customer Discount (Box 156): When", group: "Offers", type: "choice", choices: [...PA_CHOICES.phoneDiscountSay] },
   offerWordsOnNumberChange: { mode: "edit", label: "Offer Words When an Offer Number Changes", group: "Offers", type: "choice", choices: [...PA_CHOICES.offerWordsOnNumberChange] },
   laserPackMultiDay: { mode: "edit", label: "Laser Pack Price on a Booking of Several Days", group: "Offers", type: "choice", choices: [...PA_CHOICES.laserPackMultiDay] },
@@ -505,6 +509,8 @@ const EXACT: Record<string, Spec> = {
   deliveryOtherKjCents: { mode: "edit", label: "Other Catalog Items: Own Delivery Price in Kiryas Joel (Cents)", group: "Delivery", type: "int", min: 0, max: 100000 },
   deliveryOtherOutCents: { mode: "edit", label: "Other Catalog Items: Own Delivery Price Outside Kiryas Joel (Cents)", group: "Delivery", type: "int", min: 0, max: 100000 },
   deliveryLaserPackExtra: { mode: "edit", label: "Laser Tag and the Extra Item Delivery Amount", group: "Delivery", type: "choice", choices: [...PA_CHOICES.deliveryLaserPackExtra] },
+  deliveryTwoZoneSiteWords: { mode: "edit", label: "Two-Zone Fee: Website Delivery Charges Words", group: "Delivery", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") },
+  deliveryTwoZoneOceanFree: { mode: "edit", label: "Two-Zone Fee: Ocean Balls Only Bookings Free", group: "Delivery", type: "bool" },
   deliveryTwoZoneOnly: { mode: "edit", label: "One Two-Zone Delivery Fee for Every Booking", group: "Delivery", type: "bool" },
   deliveryPromoWaivesExtraItem: { mode: "edit", label: "Delivery Promo Waives the Extra Item Amount", group: "Delivery", type: "bool" },
   setupCountRule: { mode: "edit", label: "Setup Price: Items Counted", group: "Payments", type: "choice", choices: [...PA_CHOICES.setupCountRule] },
@@ -565,7 +571,7 @@ const EXACT: Record<string, Spec> = {
   phoneSayChanukahDay: { mode: "edit", label: "Dates on Chanukah: Say the Day of Chanukah", group: "Phone: voice", type: "bool" }, // P43
   phoneBox18NoKeyBooks: { mode: "edit", label: "Box 18: No Key Books the Date", group: "Phone: bookings", type: "bool" }, // P18
   phoneKey9Mode: { mode: "edit", label: "Main Menu Key 9: Feedback and Comments", group: "Phone: menus", type: "choice", choices: ["voicemail", "ring_in_hours"] }, // P8
-  transferLineSilentLines: { mode: "edit", label: "Lines That Ring with No Connecting Line", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => /^\d{1,2}$/.test(x)) ? null : "One line number per line, for example 4.") }, // P22
+  transferLineSilentLines: { mode: "edit", label: "Lines That Ring with No Connecting Line", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => SILENT_LINE_KEYS.includes(x)) ? null : "Line numbers only: 0, 2, 4, 5, 6 or 8, one per line. Main menu key 3 rings line 4, key 4 rings line 5 and key 5 rings line 6.") }, // P22 (audit: only lines that ring)
   staffDndPhones: { mode: "edit", label: "Do Not Disturb: Staff Phones Not Rung", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => x.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10) ? null : "One US phone number per line, for example (845) 555-1234.") }, // new plan RS #9
   staffDndWho: { mode: "edit", label: "Do Not Disturb: Who May Turn It On", group: "Phone: ringing", type: "choice", choices: ["owner", "staff"] }, // new plan RS #9
   closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47
@@ -1323,6 +1329,18 @@ function ruleFor(type: ConfigType, min?: number, max?: number, choices?: string[
   return undefined;
 }
 
+/**
+ * CLAUDE.md: Middletown is served but never shown on the public website (audit Dec 3, 2026). Every website words
+ * setting refuses it when saved, on top of its own check; the ones below are not shown words (addresses, dates, the
+ * list of towns not served, hidden hours names, the photo list's details), so they keep only their own check.
+ */
+const NOT_SHOWN_WEBSITE_TEXT = new Set(["siteAreaUnsupported", "siteHoursHidden", "siteMediaDetails", "siteLogoUploaded", "siteLogoUrl", "siteSectionBreaks", "siteSchemaPriceRange", "legalPrivacyDate", "legalTermsDate", "legalSmsTermsDate"]);
+export const MIDDLETOWN_REFUSED = "Middletown is served but never shown on the website: please leave it out.";
+function withNoMiddletown(key: string, group: string, type: ConfigType, def: unknown, rule: Rule | undefined): Rule | undefined {
+  if (!group.startsWith("Website") || type !== "text" || NOT_SHOWN_WEBSITE_TEXT.has(key) || /\bmiddletown\b/i.test(String(def ?? ""))) return rule;
+  return (v) => (/\bmiddletown\b/i.test(String(v)) ? MIDDLETOWN_REFUSED : rule ? rule(v) : null);
+}
+
 /** Every Admin setting with its explicit entry (secrets are never listed). */
 export function configDefs(): ConfigDef[] {
   return Object.entries(SETTING_DEFAULTS as Record<string, unknown>)
@@ -1345,7 +1363,7 @@ export function configDefs(): ConfigDef[] {
         mode: s.mode,
         page: s.page,
         locked: s.locked,
-        rule: s.mode === "edit" ? (s.rule ?? ruleFor(type, s.min, s.max, s.choices)) : undefined,
+        rule: s.mode === "edit" ? withNoMiddletown(key, s.group, type, def, s.rule ?? ruleFor(type, s.min, s.max, s.choices)) : undefined,
         usedBy: CONFIG_USAGE[key] ?? [],
         explain,
       } satisfies ConfigDef;

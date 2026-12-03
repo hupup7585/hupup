@@ -43,6 +43,10 @@ describe("A-18: weather day tools", () => {
     const rows = await weatherDayOrders(day);
     expect(rows.map((r) => r.order.id).sort()).toEqual([oid, unpaid].sort());
     expect(rows[0].customer?.name).toBe("Rain Family");
+    // audit: a booking On Hold is listed too
+    await db.update(schema.orders).set({ status: "ON_HOLD" }).where(eq(schema.orders.id, unpaid));
+    expect((await weatherDayOrders(day)).map((r) => r.order.id)).toContain(unpaid);
+    await db.update(schema.orders).set({ status: "CONFIRMED" }).where(eq(schema.orders.id, unpaid));
   });
   it("move: same items and length on the new day; logged; a past day is refused", async () => {
     expect((await moveForWeather(oid, addDays(todayISO(), -1), who)).ok).toBe(false);

@@ -88,6 +88,8 @@ export const ACTIONS: Perm[] = [
   // new plan WF-4.1 (Dec 3, 2026): dashboard cards follow each person's permissions; the sales and money cards need this
   // new plan WF-6 (Dec 3, 2026): used only when the Owner turns on "Tax exempt: needs the Mark Orders Tax-Exempt tick"
   { key: "action:taxExempt", label: "Mark Orders Tax-Exempt", group: "Money" },
+  // new plan WF-37 (Dec 3, 2026): used only while the Owner's switch "Sales tax by hand on an order" is on; never for Delivery
+  { key: "action:taxOverride", label: "Change an Order's Sales Tax by Hand", group: "Money" },
   { key: "action:dashboardMoney", label: "Dashboard: Sales and Money Figures", group: "Money" },
   { key: "action:twoStepRequired", label: "Must Use Two-Step Sign-in", group: "Staff" },
   { key: "action:manageStaff", label: "Add and change staff (email, phone, username, PIN)", group: "Staff" },

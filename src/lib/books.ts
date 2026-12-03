@@ -80,9 +80,13 @@ export async function requireBooks() {
   redirect("/admin");
 }
 
-/** The old "bookkeeping" override (before Staff > Roles): full Books access, as before. */
-async function oldBooksOverride(userId: number | null) {
-  if (!userId) return false;
+/**
+ * The old "bookkeeping" override (before Staff > Roles): full Books access, as before. Never for a Delivery login
+ * (new plan WF-38: drivers never receive financial data; the old override is no Staff > Roles screen, so it left the
+ * login working as Delivery while it opened Books and the orders CSV).
+ */
+async function oldBooksOverride(userId: number | null, role: string) {
+  if (!userId || role === "delivery") return false;
   const [o] = await db
     .select()
     .from(schema.userPermissionOverrides)
@@ -100,7 +104,7 @@ export async function canUseBooks(s: { role: string; userId: number | null }) {
   if (!s.userId) return false;
   const { can } = await import("@/lib/staff-perms");
   if (await can(s as never, "/admin/bookkeeping")) return true;
-  return oldBooksOverride(s.userId);
+  return oldBooksOverride(s.userId, s.role);
 }
 
 export async function canWriteBooks(s: { role: string; userId: number | null }) {
@@ -108,7 +112,7 @@ export async function canWriteBooks(s: { role: string; userId: number | null }) 
   if (!s.userId) return false;
   const { can } = await import("@/lib/staff-perms");
   if ((await can(s as never, "/admin/bookkeeping")) && (await can(s as never, "action:booksWrite"))) return true;
-  return oldBooksOverride(s.userId);
+  return oldBooksOverride(s.userId, s.role);
 }
 
 export async function canExportBooks(s: { role: string; userId: number | null }) {
@@ -116,7 +120,7 @@ export async function canExportBooks(s: { role: string; userId: number | null })
   if (!s.userId) return false;
   const { can } = await import("@/lib/staff-perms");
   if ((await can(s as never, "/admin/bookkeeping")) && (await can(s as never, "action:booksExport"))) return true;
-  return oldBooksOverride(s.userId);
+  return oldBooksOverride(s.userId, s.role);
 }
 
 export const BOOKS_READ_ONLY = "Only the Owner, or someone the Owner allowed (Staff > Roles: Books: add and correct entries), can change the books.";

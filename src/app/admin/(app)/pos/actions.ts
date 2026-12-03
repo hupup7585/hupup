@@ -289,6 +289,7 @@ export async function createBookingAction(input: {
     paidCents: 0, // recorded just below with markPaid (Bookkeeping, full or short)
   });
   if (!r.ok) {
+    if ("previewGuard" in r) return { ok: false, message: (await import("@/lib/preview-write-guard")).PREVIEW_WRITE_MESSAGE }; // WF-4
     if (r.reason === "unavailable" && r.message) return { ok: false, message: `Not enough units available for ${dualDate(input.date)}: ${r.message}. Refresh availability.` };
     if (r.reason === "unavailable") return { ok: false, message: `Not enough units available for ${dualDate(input.date)} (only ${r.free} left of one item). Refresh availability.` };
     if (r.reason === "needs_maze") return { ok: false, message: "Not booked. The additional laser gun packs go only with an inflatable maze on the same booking." };

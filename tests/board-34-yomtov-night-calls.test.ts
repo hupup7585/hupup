@@ -103,3 +103,17 @@ describe("P22 alternative: lines that ring with no connecting line (Admin transf
     await saveSetting("transferLineSilentLines", "", null);
   });
 });
+
+describe("P22 audit: only ringing lines are accepted", () => {
+  it("line numbers that ring; a menu key or another number is refused with a clear message", async () => {
+    const { configDef, validateConfig, SILENT_LINE_KEYS } = await import("@/lib/config-registry");
+    const { RING_KEYS } = await import("@/lib/ivr/routing");
+    expect([...SILENT_LINE_KEYS].sort()).toEqual([...RING_KEYS].sort());
+    const def = configDef("transferLineSilentLines")!;
+    expect(validateConfig(def, "").ok).toBe(true);
+    expect(validateConfig(def, "4\n0").ok).toBe(true);
+    const bad = validateConfig(def, "3");
+    expect(bad.ok).toBe(false);
+    expect(JSON.stringify(bad)).toContain("Main menu key 3 rings line 4");
+  });
+});

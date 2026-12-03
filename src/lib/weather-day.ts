@@ -14,7 +14,8 @@ import { orderNumber } from "@/lib/order-number";
  * - A message to the customer: only the Owner's approved words (weatherWordsApproved), draft until then.
  * Every step is logged (Activity and the order's history).
  */
-export const LIVE_STATUSES = ["CONFIRMED", "PENDING_PAYMENT", "NEEDS_ATTENTION", "HOLD"] as const;
+// audit (Dec 3, 2026): a booking staff put On Hold is on the day too (it holds its items), so it is listed and can be moved
+export const LIVE_STATUSES = ["CONFIRMED", "PENDING_PAYMENT", "NEEDS_ATTENTION", "HOLD", "ON_HOLD"] as const;
 
 export type WeatherSettings = { weatherToolsOn?: unknown; storeCreditOn?: unknown; weatherWordsDraft?: unknown; weatherWordsApproved?: unknown };
 export const weatherOn = (st: WeatherSettings) => st.weatherToolsOn === true;

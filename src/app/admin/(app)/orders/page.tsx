@@ -151,7 +151,7 @@ export default async function OrdersPage({
                   )}
                   {o.payment_result && (
                     <div data-payment-result className={`text-xs ${o.payment_result === "declined" ? "font-bold text-coral-dark" : "text-muted"}`}>
-                      {paymentResultLabel({ paymentResult: o.payment_result, paymentResultAt: o.payment_result_at, cardLast4: o.card_last4 })}
+                      {paymentResultLabel({ paymentResult: o.payment_result, paymentResultAt: o.payment_result_at, cardLast4: o.card_last4, paidCents: Number(o.paid_cents ?? 0), totalCents: o.total_cents == null ? null : Number(o.total_cents) })}
                     </div>
                   )}
                 </td>

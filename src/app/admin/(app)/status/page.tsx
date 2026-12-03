@@ -17,7 +17,7 @@ const money = (c: number) => "$" + (c / 100).toFixed(2);
 export const metadata = { title: "System status | Hup Up Attractions" };
 
 /** Owner only (Abraham EE): what runs for real, what's waiting on an outside step, and any test data in this database. */
-export default async function StatusPage({ searchParams }: { searchParams?: Promise<{ sola?: string }> }) {
+export default async function StatusPage({ searchParams }: { searchParams?: Promise<{ sola?: string; approved30?: string }> }) {
   await requireOwner("/admin/status");
   const sp = (await searchParams) ?? {};
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola sales not on their order, last 14 days (read only, on request)
@@ -350,6 +350,45 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
           </div>
         ))}
       </section>
+      {await (async () => {
+        // Sola auto-match Fix 3 (Abraham, Dec 3, 2026): read-only, on request. Orders of the last 30 days not paid in full
+        // that have an approved Sola sale for their invoice; nothing is recorded from this list until Abraham says so
+        const am = await import("@/lib/sola-automatch");
+        let rows: Awaited<ReturnType<typeof am.approvedSalesOnUnpaidOrders>> | null = null;
+        let err: string | null = null;
+        if (sp.approved30 === "1") rows = await am.approvedSalesOnUnpaidOrders(30).catch((e: Error) => ((err = e.message), null));
+        const cleared = await am.staleBannersCleared().catch(() => null);
+        return (
+          <section className="card mb-5 p-5" data-sola-approved-unpaid>
+            <h2 className="mb-1 text-lg font-bold">Approved Sola Sales on Orders Not Paid in Full (Last 30 Days)</h2>
+            <p className="mb-3 text-sm text-muted">Read only. Each order of the last 30 days that is not paid in full but has an approved Sola sale for its invoice. Nothing is recorded from this list.</p>
+            <a href="?approved30=1" className="btn-dark">Check Sola Now</a>
+            {cleared !== null && <p className="mt-3 text-sm" data-banners-cleared>Card Approved banners cleared on orders paid in full: {cleared}</p>}
+            {err && <p className="mt-3 text-sm font-semibold text-[#C83A2F]">Sola&rsquo;s list could not be read: {err}</p>}
+            {rows && (rows.length === 0 ? (
+              <p className="mt-3 text-sm font-semibold text-[#13895C]">None: every order with an approved Sola sale in the last 30 days is paid in full.</p>
+            ) : (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr><th className="th">Order</th><th className="th">Customer</th><th className="th">Amount</th><th className="th">Sola Ref</th><th className="th">Sola Approved</th><th className="th">Order Now</th></tr></thead>
+                  <tbody>
+                    {rows.map((u) => (
+                      <tr key={u.refNum} data-approved-unpaid-row={u.orderNumber}>
+                        <td className="td"><Link href={`/admin/orders/${u.orderNumber}`} className="font-bold underline">Order Number {u.orderNumber}</Link></td>
+                        <td className="td">{u.customer ?? ""}</td>
+                        <td className="td">{money(u.cents)}</td>
+                        <td className="td font-mono text-xs">{u.refNum}</td>
+                        <td className="td whitespace-nowrap">{dualDateTime(u.at)}</td>
+                        <td className="td">{`${u.status.replace(/_/g, " ").toLowerCase()}, paid ${money(u.paidCents)} of ${money(u.totalCents ?? 0)}`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </section>
+        );
+      })()}
       {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: approved Sola sales recorded on their order by the payment check */}
       {await (async () => {
         const rec = await (await import("@/lib/sola-sweep")).recordedFromSola();

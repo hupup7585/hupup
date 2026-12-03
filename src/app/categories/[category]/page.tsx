@@ -1,3 +1,4 @@
+import { cutAtWord } from "@/lib/meta-description";
 import { notFound } from "next/navigation";
 import { brandTitle } from "@/lib/title-style";
 import type { Metadata } from "next";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
   const f = await find((await params).category);
   if (!f) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
   const seo = categorySeo(f.s, f.cat);
-  return { title: brandTitle(titleCase(seo.title), f.s as Record<string, unknown>), description: seo.description || null, alternates: { canonical: `/categories/${f.cat.slug}` } };
+  return { title: brandTitle(titleCase(seo.title), f.s as Record<string, unknown>), description: cutAtWord(seo.description) || null, alternates: { canonical: `/categories/${f.cat.slug}` } };
 }
 
 /** One category's page (Website: category pages, off by default). */
@@ -33,7 +34,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
   if (!f) notFound();
   const { s, cat } = f;
   const c = await getSiteContent();
-  const items = (await landingItems()).filter((i) => i.category === cat.name);
+  const items = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name)); // by id: two categories with one name never mix
   const links = itemPagesOn(s);
   return (
     <div className="font-display text-hu-deep">
@@ -46,6 +47,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {cat.imageUrl && <img src={cat.imageUrl} alt={cat.name} className="mt-8 aspect-[16/7] w-full rounded-2xl object-cover" />}
         {cat.description.trim() && <p className="mt-6 text-lg leading-relaxed">{cat.description}</p>}
+        {items.length > 0 && (
         <ul className="mt-8 grid gap-6 sm:grid-cols-2" data-category-items>
           {items.map((i) => {
             const price = priceLine(s, i.priceCents);
@@ -59,6 +61,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
             );
           })}
         </ul>
+        )}
         <p className="mt-8">
           <a href={`tel:${c.phoneE164}`} className="inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90">{titleCase(c.words.labels.callCard)}</a>
         </p>
