@@ -3,9 +3,10 @@ import { eq } from "drizzle-orm";
 import { requireStaff } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { trustedMsg } from "@/lib/url-message";
+import { PHOTO_LINK, photoKeysIn } from "@/lib/inquiry-photos";
 import { INQUIRY_STATUSES, INQUIRY_STATUS_LABELS, type InquiryStatus } from "@/lib/inquiry-copy";
 import { possibleCustomers, listInquiries, type HistoryLine } from "@/lib/inquiries";
-import { changeInquiryAction } from "./actions";
+import { addInquiryTaskAction, changeInquiryAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,15 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const formsOn = s.siteInquiryFormOn === true || s.siteInquiryOrgFormOn === true;
   const filters: [string, string][] = [["open", "Open"], ["", "All"], ...INQUIRY_STATUSES.map((x): [string, string] => [x, INQUIRY_STATUS_LABELS[x]])];
   const matches = await Promise.all(rows.map((r) => (r.customerId ? Promise.resolve([]) : possibleCustomers(r))));
+  // new plan (switches, Off): the website funnel, lead scores and where each lead came from (staff only)
+  const li = await import("@/lib/lead-insights");
+  const funnel = li.funnelOn(s) ? await li.websiteFunnel(30) : null;
+  const scoring = li.leadScoreOn(s);
+  const today = (await import("@/lib/dates")).todayISO();
+  // coverage A495/A496 (switch inquiryTasksOn, Off): follow-up tasks and appointments on an inquiry, in the Task Manager
+  const it = await import("@/lib/inquiry-tasks");
+  const tasksOn = it.inquiryTasksOn(s);
+  const taskMap = tasksOn ? await it.tasksForInquiries(rows.map((r) => r.id)) : new Map();
 
   return (
     <div className="space-y-6">
@@ -47,6 +57,18 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </nav>
+      {funnel && (
+        <section data-website-funnel className="rounded-lg border bg-white p-4 text-sm">
+          <h2 className="font-semibold">Website Funnel, Last {funnel.days} Days</h2>
+          <p className="mt-1">
+            Page views: {funnel.views ?? "not counted (the visit counter is off)"}. Phone taps: {funnel.calls ?? "not counted"}. Text taps: {funnel.texts ?? "not counted"}.
+            {" "}Inquiries: <strong>{funnel.inquiries}</strong>. Turned into orders: <strong>{funnel.converted}</strong>.
+          </p>
+          {funnel.bySource.length > 0 && (
+            <p className="mt-1" data-funnel-sources>By source: {funnel.bySource.map(([k, n]) => `${k} ${n}`).join(", ")}.</p>
+          )}
+        </section>
+      )}
       {rows.length === 0 && <p data-inquiries-empty className="text-gray-600">No inquiries here.</p>}
       <ul className="space-y-4">
         {rows.map((r, i) => (
@@ -58,6 +80,15 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
               </h2>
               <span className="text-sm text-gray-600">Inquiry {r.id}, {fmt(r.createdAt)}</span>
             </div>
+            {(scoring || li.utmFrom(r.sourcePage).source) && (
+              <p className="mt-1 text-sm" data-inquiry-insights>
+                {scoring && (() => {
+                  const sc = li.leadScore(r, today);
+                  return <span data-lead-score={sc.score} title={sc.why.join(", ")} className="mr-3 rounded bg-amber-100 px-2 py-0.5 font-semibold">{sc.label}, {sc.score}</span>;
+                })()}
+                {li.utmFrom(r.sourcePage).source && <span data-lead-source>Came from: {li.leadSource(r.sourcePage)}{li.utmFrom(r.sourcePage).campaign ? ` (${li.utmFrom(r.sourcePage).campaign})` : ""}</span>}
+              </p>
+            )}
             {r.duplicateOf && <p data-inquiry-duplicate className="mt-1 text-sm text-amber-700">Same phone or email as inquiry {r.duplicateOf} (kept; no second alert).</p>}
             <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               <div><dt className="inline font-medium">Phone: </dt><dd className="inline"><a href={`tel:${r.phone}`} className="underline">{r.phone}</a></dd></div>
@@ -74,6 +105,15 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
               <div><dt className="inline font-medium">Offers by Text: </dt><dd className="inline">{r.promoTextsAsked ? "Asked (sign them up the approved way)" : "Not asked"}</dd></div>
             </dl>
             {r.message && <p className="mt-2 whitespace-pre-wrap rounded bg-gray-50 p-2 text-sm">{r.message}</p>}
+            {photoKeysIn(r.message).length > 0 && (
+              <p className="mt-1 flex flex-wrap gap-3 text-sm" data-inquiry-photo-links>
+                {photoKeysIn(r.message).map((k, i) => (
+                  <a key={k} href={`${PHOTO_LINK}${encodeURIComponent(k)}`} target="_blank" rel="noreferrer" className="font-semibold text-blue-700 underline">
+                    Open Photo {i + 1}
+                  </a>
+                ))}
+              </p>
+            )}
             <p className="mt-2 text-sm">
               Status: <strong data-inquiry-status>{INQUIRY_STATUS_LABELS[r.status as InquiryStatus] ?? r.status}</strong>. Assigned to: {staffName(r.assignedTo)}.
               {r.customerId ? <> Customer: <Link className="underline" href={`/admin/customers/${r.customerId}`}>Customer {r.customerId}</Link>.</> : null}
@@ -109,6 +149,40 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
               </label>
               <button type="submit" className="rounded bg-gray-900 px-4 py-1.5 font-semibold text-white">Save</button>
             </form>
+            {tasksOn && (
+              <div className="mt-3 rounded border border-dashed p-2 text-sm" data-inquiry-tasks>
+                {(taskMap.get(r.id) ?? []).length > 0 && (
+                  <ul className="mb-2 space-y-0.5">
+                    {(taskMap.get(r.id) ?? []).map((t: { id: number; title: string; dueDate: string | null; dueTime: string | null; status: string }) => (
+                      <li key={t.id} data-inquiry-task={t.id}>
+                        <Link className="underline" href={`/admin/tasks/${t.id}`}>{t.title}</Link>
+                        {t.dueDate ? `, ${t.dueDate}${t.dueTime ? ` ${t.dueTime}` : ""}` : ""}
+                        {t.status === "done" ? " (done)" : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <form action={addInquiryTaskAction} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="id" value={r.id} />
+                  <label className="flex flex-col">Add
+                    <select name="kind" defaultValue="task" className="rounded border px-2 py-1">
+                      <option value="task">Task</option>
+                      <option value="appointment">Appointment</option>
+                    </select>
+                  </label>
+                  <label className="flex grow flex-col">What to Do
+                    <input name="title" required maxLength={200} className="rounded border px-2 py-1" />
+                  </label>
+                  <label className="flex flex-col">Date
+                    <input type="date" name="date" className="rounded border px-2 py-1" />
+                  </label>
+                  <label className="flex flex-col">Time
+                    <input type="time" name="time" className="rounded border px-2 py-1" />
+                  </label>
+                  <button type="submit" className="rounded border border-gray-900 px-3 py-1 font-semibold">Add</button>
+                </form>
+              </div>
+            )}
             <details className="mt-2 text-xs text-gray-600">
               <summary>History</summary>
               <ul className="mt-1 space-y-0.5">

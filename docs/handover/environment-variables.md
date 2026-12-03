@@ -41,7 +41,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | STRIPE_READ_KEY | app/admin |
 | STRIPE_REFUNDS_KEY | app/admin |
 | STRIPE_WEBHOOK_SECRET | app/api |
-| TWILIO_ACCOUNT_SID | lib/config.ts, lib/speech-to-text.ts, lib/twilio-client.ts, lib/vm-audio.ts, lib/voicemail.ts |
+| TWILIO_ACCOUNT_SID | lib/config.ts, lib/softphone.ts, lib/speech-to-text.ts, lib/twilio-client.ts, lib/vm-audio.ts, lib/voicemail.ts |
+| TWILIO_API_KEY_SECRET | lib/softphone.ts |
+| TWILIO_API_KEY_SID | lib/softphone.ts |
 | TWILIO_AUTH_TOKEN | lib/config.ts, lib/http, lib/speech-to-text.ts, lib/twilio-client.ts, lib/vm-audio.ts, lib/voicemail.ts |
 | TWILIO_MESSAGING_SERVICE_SID | lib/catalog-send.ts, lib/sms.ts |
 | TWILIO_PAY_ACCOUNT_SID | lib/stripe-pay-voice.ts |
@@ -49,6 +51,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | TWILIO_PAY_SIP_PASSWORD | lib/ivr |
 | TWILIO_PAY_SIP_USERNAME | lib/ivr |
 | TWILIO_PHONE_NUMBER | app/admin, lib/click-to-call.ts, lib/ivr, lib/screen-keys.ts, lib/settings.ts, lib/sms-auto-replies.ts, lib/sms-inbound.ts, lib/sms.ts, lib/sola-phonepay.ts |
+| TWILIO_TWIML_APP_SID | lib/softphone.ts |
 | TWO_STEP_OFF | lib/auth.ts, lib/two-step.ts |
 | VERCEL | lib/http |
 | VERCEL_ENV | app/admin, app/api, app/catalog-actions.ts, app/page.tsx, app/text-alerts, lib/config.ts, lib/ivr, lib/preview-write-guard.ts, lib/sms.ts |

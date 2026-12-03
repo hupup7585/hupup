@@ -64,7 +64,12 @@ export async function dailyReconciliation(from: string, to: string) {
   const byDay = paymentsByMethod(await entriesBetween(from, to), "day");
   const payouts = await payoutReconciliation(from, to);
   const bank = await db.select({ date: schema.bookBankLines.lineDate, cents: schema.bookBankLines.amountCents }).from(schema.bookBankLines).where(and(eq(schema.bookBankLines.account, "bank"), sql`${schema.bookBankLines.lineDate} BETWEEN ${from} AND ${to}`, sql`${schema.bookBankLines.amountCents} > 0`));
-  const days = new Set<string>([...byDay.rows.map((r) => r.period), ...payouts.map((p) => p.date), ...bank.map((b) => b.date)]);
+  // D5 (built, Abraham's choice): Books Options "Daily Reconciliation Invoices". Empty (today): the three columns above
+  // (Website-First). "on" (Complete Rental System 8.1): also invoices issued and invoice payments received each day.
+  const withInvoices = (await (await import("@/lib/books-options")).booksOptionNow("booksDailyReconInvoices")) === "on";
+  const issued = withInvoices ? await db.select({ date: schema.bookInvoices.issueDate, cents: schema.bookInvoices.amountCents }).from(schema.bookInvoices).where(and(eq(schema.bookInvoices.kind, "invoice"), sql`${schema.bookInvoices.status} <> 'void'`, sql`${schema.bookInvoices.issueDate} BETWEEN ${from} AND ${to}`)) : [];
+  const invPaid = withInvoices ? await db.select({ date: schema.bookEntries.entryDate, kind: schema.bookEntries.kind, cents: schema.bookEntries.amountCents }).from(schema.bookEntries).where(and(sql`${schema.bookEntries.invoiceId} IS NOT NULL`, sql`${schema.bookEntries.entryDate} BETWEEN ${from} AND ${to}`)) : [];
+  const days = new Set<string>([...byDay.rows.map((r) => r.period), ...payouts.map((p) => p.date), ...bank.map((b) => b.date), ...issued.map((i) => i.date), ...invPaid.map((i) => i.date)]);
   return [...days].sort().map((d) => {
     const row = byDay.rows.find((r) => r.period === d);
     const p = payouts.filter((x) => x.date === d);
@@ -74,6 +79,12 @@ export async function dailyReconciliation(from: string, to: string) {
       payoutsCents: p.reduce((t, x) => t + x.expectedCents, 0),
       payoutsUnmatched: p.filter((x) => !x.matched).length,
       bankDepositsCents: bank.filter((b) => b.date === d).reduce((t, b) => t + b.cents, 0),
+      ...(withInvoices
+        ? {
+            invoicesIssuedCents: issued.filter((i) => i.date === d).reduce((t, i) => t + i.cents, 0),
+            invoicePaymentsCents: invPaid.filter((i) => i.date === d).reduce((t, i) => t + (i.kind === "refund" ? -i.cents : i.cents), 0),
+          }
+        : {}),
     };
   });
 }

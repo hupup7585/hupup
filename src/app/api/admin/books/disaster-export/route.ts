@@ -5,8 +5,11 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** GET /api/admin/books/disaster-export: every Books table as CSV with a data dictionary (Books Spec P5-30). Owner only. */
-export async function GET() {
+export async function GET(req: Request) {
   const s = await currentStaff();
+  // new plan EA-3 (reauthOn, Off): Books downloads ask for the password again when the last proof is too old
+  const reauth = s ? await (await import("@/lib/reauth")).reauthRedirect(s, req) : null;
+  if (reauth) return reauth;
   if (!s || s.role !== "owner") return new Response("Not allowed", { status: 403 });
   const D = await import("@/lib/books-disaster-export");
   if (!(await D.disasterExportOn())) return new Response("Not found", { status: 404 });

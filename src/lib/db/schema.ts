@@ -353,6 +353,9 @@ export type CallData = {
   recordingUrl?: string | null;
   /** New plan C3: when the call recording was removed under the Owner's keep-days setting */
   recordingRemovedAt?: string;
+  /** A24: the call recording typed up by speech-to-text (Admin callTranscriptionOn, Off); removed with the recording */
+  recordingText?: string | null;
+  recordingTextStatus?: "pending" | "completed" | "failed";
   /** New plan F9/F10: the phone that rings first for this caller (assigned staff or event-day driver); "" = none found */
   ringFirst?: string;
   ringFirstKey?: string;
@@ -1017,6 +1020,8 @@ export const bookEntries = pgTable(
     projectId: integer("project_id"),
     /** Books deep check B-31: the sales tax return a "Sales tax" payment is for, like "Mar - May 2027" */
     taxPeriod: text("tax_period"),
+    /** Q18 (Dec 3, 2026): the business location this money is for (Books Options "Locations"); empty = the one location */
+    location: text("location"),
     /** auto | manual */
     source: text("source").notNull().default("manual"),
     correctsId: integer("corrects_id"),

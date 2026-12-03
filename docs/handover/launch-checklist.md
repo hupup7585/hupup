@@ -27,12 +27,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] upsellWordsApproved: A530: the Owner approved the words above.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (296; money or costs: 8)
+## Switches That Start Off (328; money or costs: 12)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
 - [ ] addOfferSaysPrice: Whether the offers to add one more (another laser set, a second paddle boat, ocean balls) say the price, for example "To add another for seventy five dollars, press 1." Off (today) plays the lines without a price.
 - [ ] adminAutosaveOn: A610: in long Admin forms marked for it (Text a Group of Orders, Email Newsletter) what is typed is kept in that browser while typing and put back after a reload or a lost connection; sending the form clears it. Never pa
+- [ ] adminCallTransferOn: Off (today): a caller moves between lines only with the keypad. On: on Calls on the Line, the people Click-to-Call: Who May Call allows can move a call that is on the line now to another ring line. The caller then hears 
 - [ ] adminExportExcelOn: Adds a Download Excel button on All Orders, beside Download CSV: the same list, with the same columns, as an Excel file. Off (now): CSV only, as today.
 - [ ] adminExportSheetsOn: Adds Google Sheets buttons to every report on Reports: a file made for Google Sheets and a link that opens a new Google Sheet (then File, Import, Upload). No Google account link or key is needed. Off (now): Excel and CSV
 - [ ] alertNamesFirstFirst: Shows the caller's name first name first ("Mordche Gluck") in voicemail, missed-call and staff alerts, the staff notes and the name read out when listening to voicemail.
@@ -57,6 +58,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] calendarSyncOn: CR-B133 / A786: every live order's delivery and pickup as events on the company Google calendar, updated when the order changes and removed when it is cancelled or left out. Free (Google Calendar). Needs a Google service
 - [ ] callRecording: Records calls. Every caller would hear the recording notice first.
 - [ ] callStatsMore: Off (today): the dashboard shows the Hotline Calls card only. On: a Staff Calls card too, with calls that rang staff, calls answered, calls hung up while ringing, the average answer time (from the first ring to the staff
+- [ ] callTranscriptionOn (money or costs): Off (today). On, and only while call recording is on: each finished call recording is typed up by the same Google speech-to-text the voicemails use, and the words show on the call in the Call Log. The typed words are rem
 - [ ] callerPopup: Off (today): no live call page. On: the page Calls on the Line (address /admin/phone/live, linked from the Call Log) lists the hotline calls happening now, each with the saved customer whose phone matches the number call
 - [ ] campaignLinksOn: Campaigns > Links: build a link to one of our pages with UTM tags (Source, Medium, Campaign) so visits show which flyer, text or email they came from, get a QR code to print, and save a short link like hupupattractions.c
 - [ ] cardApprovedCountsPaid: Payments item Y38 (Dec 3, 2026). Shown to the Owner only. Whether an order marked Card Approved (Sola said approved, not in Sola's records yet) counts as paid in the balance shown.
@@ -66,6 +68,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] careRemindersOn: Shows the care log on Equipment Units: last cleaned, last inspected, rentals since, next inspection, repairs and the item's Books expenses, with a yellow Inspection Due on the unit and its Deliveries stop.
 - [ ] catalogDraftsOn: Whether an item's Edit form in Catalog also has Save as Draft. A draft keeps what was typed without changing the live item; Catalog shows what the draft would change, with Publish Draft (puts it live with the same checks
 - [ ] catalogHistoryOn: Whether Catalog shows a Change History list: the last 40 changes to items and categories (price, units owned, on or off, name, category, list order, phone key) with who and when. Put Back returns a price, units owned, on
+- [ ] catalogPhotoBgRemoveOn (money or costs): Sends each item or category photo you upload in the Catalog to remove.bg and keeps the photo without its background. remove.bg is a paid service you would sign up for yourself: about $9 a month for 40 photos (one credit 
 - [ ] chargeCardAnyAmountOn: Payments decision Y42 alternative. Whether the Owner may charge a card with Charge Card Now for more than the balance due.
 - [ ] chargeCardOwnerOnly: Payments decision Y42 alternative. Who may use Charge Card Now.
 - [ ] checkUploadsOn: Right after each recording is uploaded, the app checks that the file reads as a whole MP3 or WAV recording and that its length makes sense (at least a fifth of a second, at most 10 minutes). A file that fails is kept, no
@@ -123,6 +126,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] equipmentDetailsOn: Whether Catalog items have an Equipment Details box (for example capacity, blower, anchoring, footprint, power), with the names kept in Equipment Detail Names. The details show on the item in Catalog and on the driver's 
 - [ ] equipmentDetailsPublicOn: Whether an equipment detail the Owner marks Public on a Catalog item (for example its capacity) shows on that item's website page, under the field name used in Catalog. Every detail not marked Public stays internal and n
 - [ ] eventDetailsOn: Whether the order page has an Event Details box: venue name, on-site contact and phone, event type, surface, power access, guest count, and a time window for the crew (Arrive From, Arrive By). They show on the driver's s
+- [ ] everyVoidWaitsForOwner: Payments question 5 (Website-First page 7: no automatic money movement). Whether the system may void a Sola charge by itself.
 - [ ] explicitSave: On the Directory sheet, where every cell change saves the moment you leave the cell: when on, your changes wait, marked in yellow, until you press Save Changes (or Discard Changes). Adding or deleting a row still saves a
 - [ ] featureRegisterPageOn: Whether the Owner can open the Feature Register page: a read-only list of all 849 features from the checklist at the end of the Complete Rental System specification, each with its status (included, behind a switch, not a
 - [ ] feeAddOncePerOrder: When on, staff can add each added fee to an order only once; adding it again is refused. Off (today): it can be added again.
@@ -139,6 +143,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] hoursLineFromSchedule: Whether a change on the Hours page is also caught in the whole key 7 recording (the hours and delivery charges in one recording). The customer service hours line is always caught. Off (today): the whole recording keeps i
 - [ ] identityCheckOn: Whether an order opened from the Calls page first asks staff to confirm who is calling. Until they tick Identity Confirmed This Call, the page shows only the order number and whether the caller's number is the customer's
 - [ ] inboxHideOn: On an email in the Inbox, the Owner gets "Hide From Staff": that email (and the rest of its conversation from the same sender) no longer shows for anyone else who can open the Inbox, in the lists, search, the dashboard c
+- [ ] inquiryTasksOn: Lets staff add a follow-up task or an appointment (a call back or a visit at a date and time) to a website inquiry. It goes into Tasks, assigned to whoever the inquiry is assigned to, and shows under the inquiry. The cus
 - [ ] inspectOnReturnOn: Waiting for Abraham's choice: today a unit is free again the moment it is picked up, so keep this Off until he decides. Whether a unit that came back from a rental (order marked Picked Up) must be marked Inspected before
 - [ ] invoiceLinkExpiredOn: What a customer sees when their invoice link has stopped working. Off (now): the usual page not found. On: the expired-link words below. These are new words: turn on once you approve them.
 - [ ] itemTypesLocked: Locks Catalog > Item types so no one changes them while the phone line and the prices still go by the item names (New booking and stock already follow the types).
@@ -199,6 +204,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] phoneBox18NoKeyBooks: On: when a caller presses no key on the screen that offers to book the item for the date they chose, the item is booked for that date, the same as pressing 1, and the call goes on to the next step. Off (today): the scree
 - [ ] phoneCatsMore: Key 9 on the phone's categories menu lists the active categories that have no phone key from 1 to 7, up to nine. Off by default, as today. Its two lines are new words waiting for Abraham; until he approves them the live 
 - [ ] phoneCheckoutSmsFirst: Off (default, today): the delivery instructions question (Box 34) comes first, then the order texts question (Box 49). On: the order texts question comes first. The words do not change; star and silence follow the order 
+- [ ] phoneCouponOn: Off (today). On: in the phone cart the caller hears 'To enter a coupon code, press 7', types the code on the keypad and presses pound; a code from the Owner's coupon list (Settings, Coupons) made only of numbers is added
 - [ ] phoneDepositOn: Today a card payment on the phone always charges the whole amount due, even while deposits are on. This switch lets the phone charge only the deposit still missing, the same amount the payment link asks for, so the booki
 - [ ] phoneExtraBalloonsOn: Turn this on to let phone callers add more than 12 balloons.
 - [ ] phoneMutzeRegularWeeks: When on, the phone would offer Mutze Shabbos every Mutze Shabbos (not on a Yom Tov night), at the regular-weeks Mutze Shabbos price, with the same delivery after Shabbos and Sunday 9:00 AM pickup as Chanukah.
@@ -252,22 +258,39 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] signupConfirmEveryJoin: Sends the sign-up confirmation text each time a number signs up again on the website (W20). Off (now, Abraham's decision): only the first time a number ever signs up.
 - [ ] siteA11yExtrasOn: Two helps for visitors who use a keyboard or a screen reader. A Skip to Main Content link is the first thing the Tab key reaches (hidden until then), so they do not have to go through the whole menu. And the light-grey s
 - [ ] siteA11yStatementOn: An accessibility page at /accessibility saying how to reach us for help with anything on the website that is hard to read or use, with the phone number. Off (now): no page. On: the preview site shows the draft words; the
+- [ ] siteAnalyticsOn: Turns on Google Analytics, Google Ads or the Meta (Facebook) pixel on the live website, for the codes typed below. All three are free. A cookie notice asks each visitor first; nothing from Google or Meta loads unless the
 - [ ] siteAnnouncementsOn: A short announcement at the top of the home page, such as a holiday reminder, that shows only between its start and end dates and goes away by itself. Off (now): no announcement. On: the first announcement whose dates in
+- [ ] siteApiPartnersOn: Lets a partner you trust (for example a party planner's system) ask whether one rental is free on one date, using its own key. It answers only free or booked, never how many, a price, a customer or a booking. Nothing is 
+- [ ] siteAvailabilityInfoOn: Adds a Check a Date box to each item page. It answers only likely free or likely booked for that date (never how many, never who), says it is only a guide, and that the team confirms every date by phone. Nothing is held 
+- [ ] siteBlogOn: A Party Ideas and News page at /blog that lists your own pages marked as posts, newest first, each with its date and first words. Off (now): no such page. On the live site it shows only once the blog page words are yours
 - [ ] siteCatalogApiOn: A read-only list of your categories and items for the future customer and employee apps, at the address /api/v1/catalog. It has only what the website shows: names, descriptions, sizes, pictures, order, and the price word
+- [ ] siteCatalogToolsOn: Adds a search box, a sort choice (our picks, name A to Z, price low to high when prices show) and a grid or list view to each category page, with the badges and featured items below. Off (now): the plain list, as today.
 - [ ] siteCategoryPagesOn: A page for each active catalog category, at /categories/name: the category's name, icon, picture and description from the catalog, and its items with their pictures and the price as your price setting shows it (with link
 - [ ] siteClosuresOn: Your decision today: no holidays on the website (the phone system handles them). The Website-First plan asks for holidays, temporary closures and an after-hours line in the hours section. Off (now): as today. On: each cl
+- [ ] siteCollectionsOn: Adds a page for each collection listed below: a hand-picked group of rentals (for example, summer favorites), at hupupattractions.com/collections/ followed by its address-word. It shows the items' names, photos and price
+- [ ] siteContactButtonOn: A Text Us and a Call Us button that stays in the corner of every website page. They open the phone's own text or call screen with the business number; no chat service and nothing saved. Off (now): no button. On the live 
 - [ ] siteFaqDatesOn: Dates for single FAQ questions. Under a question's answer you can write a line like Dates: 2026-12-10 to 2027-01-02 (or to - for no end). Off (now): the dates line is ignored and every question shows. On: a question with
 - [ ] siteFaqOn: A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; 
 - [ ] siteFooterHoursAreaOn: The website footer under Contact. Off (now, your decision): phone and email only. On: the footer also shows the office hours and the service area towns, in the same words as the Hours and Service Area sections (no new wo
+- [ ] siteFunnelOn: Shows a box at the top of Website Inquiries with the last 30 days: page views and taps (while the visit counter is on), inquiries, inquiries turned into orders, and inquiries by source. Off (now): no box.
+- [ ] siteHoverPreviewOn: On a category page, an item's catalog description shows over its card while the mouse is on it, or while it is selected with the keyboard. It uses the description already in the catalog, so there are no new words. Off (n
+- [ ] siteInquiryExtraOn: Makes the contact form longer, as the customer app document suggests (a party planner): it also asks for the on-site contact, how many of the rental, delivery, the surface, power, access, the guest count, and a box to ti
 - [ ] siteInquiryFormOn: A contact inquiry form on its own page (/contact): name, phone, email, event date, town, the rental they are asking about, a message and the best time to call back, with two text boxes that are never ticked in advance. E
 - [ ] siteInquiryOrgFormOn: A form for schools, camps, shuls, companies and organizations (/contact/organizations): organization name, contact person, phone, email, event date, location, about how many people, the rentals they are asking about, whe
+- [ ] siteInquiryPhotosOn: Lets customers add up to 3 photos to the contact form (for example of the yard), 4 MB together. Only staff who may open Website Inquiries can see them. They are kept in the photo storage already in use, under the same st
 - [ ] siteItemDetailsOn: Public details on each item page, from the list below: capacity, ages, space needed, power, surface and anchoring, wet or dry, safety, what is included, add-ons, getting ready and rental conditions. A detail left empty s
+- [ ] siteItemFiltersOn: Shows filter pills at the top of each category page, one for each tag you give your items below, and one to show them all. Off (now): no filters, as today. On the live site the pills show only once the show-all label is 
 - [ ] siteItemPageSizeOn: Whether the item pages show the item's size (from the catalog). Off (now): no size, as sizes are not on the website yet.
 - [ ] siteItemPagesOn: A page of its own for each catalog item, at /rentals/ and the item's name, with its picture, its description, and a Call to Book button, so people who search for that item can find it. Off (now): no item pages. On: the p
+- [ ] siteItemQuantityOn: Shows on each item page how many of that rental you own, for example 3. It never shows how many are free or booked. The website plan says counts stay hidden, so this stays Off unless you choose it. Off (now): hidden, as 
+- [ ] siteItemVideosOn: Shows a video on an item's page when one is listed for it below (from YouTube or Vimeo, so nothing is stored or paid). YouTube plays from its privacy-enhanced address. Off (now): item pages show photos only, as today.
+- [ ] siteLeadPagesOn: While a visitor browses, their own browser tab counts the website pages they open (no cookie; it ends when the tab closes). When they send a contact or organizations form, staff see Pages seen on the website before askin
+- [ ] siteLeadScoreOn: Shows a score from 0 to 100 and Hot, Warm or Cool on each inquiry, from what the form says: how soon the event is, a school or organization, how many people, details filled in. A guide for who to call first; it changes n
 - [ ] siteLogoSkyFooter: Shows the logo on a light-blue rounded tile in the website footer, instead of the written name Hup Up Attractions. Off (now): the written name, as today.
 - [ ] siteLogoSkyHeader: Shows the logo on a light-blue rounded tile in the website header. Off (now): the logo straight on the white header, as today.
 - [ ] siteLogoSkyTab: Uses the logo on a light-blue square as the small icon in the browser tab (and when saved to a phone's home screen). Off (now): today's icon.
 - [ ] siteMediaLibraryOn: A media library under Website Photos at Admin > Website: each uploaded picture with its title, type, size, width and height, upload date and where it is used (home page, logo, your pages). Pictures are never deleted: Rem
+- [ ] siteMegaMenuOn: Adds one entry to the website menu that opens a list of all your category pages. It shows only while category pages are on. Off (now): today's menu. On the live site it shows only once its label is your words.
 - [ ] siteMotzeiLineOn: Adds the Mutze Shabbos line to Our Hours in Abraham's November 6 format: 2 hours after Shabbos until 11:00 PM in winter, until 12:00 AM in summer (the times from the Hours page) (W9). Off (now): no Mutze Shabbos line, cu
 - [ ] siteOrgCalloutOn: A short line on the home page for schools, camps, shuls and companies, with a button to the organizations form. It shows only while the organizations form shows (its switch on, and on the live site your approved words). 
 - [ ] sitePageItemPricesOn: Your own website pages can list the items of a category with [Items: Category name]. Off (now): each item with its picture and name, no price, as the website shows no prices today. On: the price under each item.
@@ -276,13 +299,22 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] sitePhase1Lock: The Website-First plan keeps the website to information and inquiries in Phase 1: no online booking, cart or checkout. On: online booking (today only a try-out page for the Owner in Admin) and its pickup option are off, 
 - [ ] sitePhotosOn: Shows the photos you upload at Admin > Website on the home page (W2). Off (now, Abraham's decision): no photos on the website.
 - [ ] sitePickupOn: Offers customer pickup with no delivery charge in website checkout (W25), now in the Owner's online booking preview. Off (now). Needs the pickup address below.
+- [ ] sitePortfolioOn: Adds a Past Events page (hupupattractions.com/past-events) with your photos of past parties and events, each with your caption. Off (now): no such page, as today. On the live site it shows only once its title and intro a
 - [ ] siteReviewsOn: A What Customers Say section on the home page with the reviews you paste in below (only real reviews, only the ones you mark on). Off (now): no section. On: the section shows where it is in Home page sections, and Google
 - [ ] siteSchemaMapPinOn: Adds the business's map pin (the same location the Shabbos times use) to the details Google reads. Off (now): left out.
 - [ ] siteShowMiddletown: Adds Middletown to the Service Area towns on the website (W7). Off (now): Middletown is served but never shown on the website, the standing rule.
+- [ ] siteSloganCapsOn: Shows the slogan at the top of the home page in capitals, as the Website-First and rental system documents ask. Off (now): the slogan in Title Case, as the capitals style guide says. Only the capitals change, never the w
+- [ ] siteSoldOutOn: Puts a badge on the picture of each rental you list below as booked up. It is your own list: the website never reads the bookings, so it never shows what is free. Off (now): no badge, as today. On the live site it shows 
+- [ ] siteSubCategoriesOn: Lets a category have sub-categories, listed below. A parent's page then links to its sub-categories, and each sub-category's page links back to its parent. Only names already in the catalog are used, so there are no new 
 - [ ] siteTownPagesOn: A page of its own for each town we serve (Kiryas Joel and the Service Area towns), at /areas/ and the town's name, with a short line, links to our rentals and a Call to Book button. Middletown never gets a page. Off (now
+- [ ] siteTranslateOn (money or costs): Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it 
+- [ ] siteUtmOn: Keeps the campaign codes (utm_source, utm_medium, utm_campaign) of the page a form was sent from, for example from an ad or a flyer link, with the inquiry. Nothing else about the visitor, no cookies. Off (now): only the 
+- [ ] siteVisitDetailOn: While Count website visits is on, the same counter also keeps how many views each website page had and which links and buttons were tapped, by where they go (for example phone, /faq). Nothing about who visited is sent or
+- [ ] siteVisitorCityOn: Shows a line above the Service Area for the town the visitor is in, as their internet provider reports it (nothing is saved and there is no cookie). A visitor in a town we serve sees the inArea line with the town's name;
 - [ ] siteVisitsOn: Counts how the website is used, as daily totals only: page views, taps on the phone number, taps on the texting number, and text sign-ups. No cookies, and nothing about who visited is kept. Off (now): nothing is counted.
 - [ ] slowQueryWatchOn: CR-B144: System Status lists the slowest database queries (average time and how often they ran) from Postgres's own statistics. Free. Neon needs it turned on once: CREATE EXTENSION IF NOT EXISTS pg_stat_statements; in th
 - [ ] smsTestOnly: Sends customer texts only to the test numbers below.
+- [ ] softphoneOn (money or costs): Off (today). On: a phone bar on Calls on the Line lets the people Click-to-Call: Who May Call allows call any US or Canada number from the browser, with a headset or the computer's microphone; the customer sees the busin
 - [ ] solaDownAutoLinkOnly: Payments deep check (Dec 2, 2026) item 20. What the phone line does while the Sola health check has marked Sola down.
 - [ ] solaHealthCheck: Payments deep check (Dec 2, 2026) item 20. Today a Sola outage is found on a caller's card try. With this on, one small Sola report call is made every 15 minutes from 8 AM to 10 PM Eastern (never on Shabbos or Yom Tov).
 - [ ] solaHealthDown: Payments deep check (Dec 2, 2026) item 20. Set by the Sola health check: on after 3 failed checks in a row, off after the next good one.
@@ -370,7 +402,7 @@ Each is listed on Admin > Paid Services with its cost (see services-and-costs.md
 - [ ] Xero: Accounting sync (Complete Rental System A782). Not chosen; files download free today
 - [ ] TaxCloud: Outside sales tax calculation or filing (Complete Rental System A783). Not chosen; the built-in sales tax report is free
 
-### Timed Jobs (41)
+### Timed Jobs (42)
 
 Every automation the system runs; each is on Admin > Automations and Admin > System Status > Jobs, with who is emailed when it fails.
 
@@ -407,6 +439,7 @@ Every automation the system runs; each is on Admin > Automations and Admin > Sys
 - [ ] Daily money summary
 - [ ] Orders missing from the books
 - [ ] Scheduled Books report emails
+- [ ] Books alerts email
 - [ ] Time-limited staff access
 - [ ] Scheduled prices
 - [ ] Erase old call events

@@ -19,16 +19,12 @@ export const YEAR_CLOSE_STEPS = [
 /** The checklist: the five steps above (locked, always there; rule R7), then the Owner's own extra steps from Books
  * Options "Year-End Extra Steps" (one per line; empty = none, today). Every step must be ticked to close the year. */
 export async function yearCloseSteps(): Promise<{ key: string; label: string; own?: true }[]> {
-  const { parseLabelList, labelKey } = await import("@/lib/books-list-parse");
+  const { parseLabelList, labelKeys } = await import("@/lib/books-list-parse");
   const own = parseLabelList(await (await import("@/lib/books-options")).booksOptionNow("booksYearCloseExtra"), 10).list;
   const core: { key: string; label: string; own?: true }[] = YEAR_CLOSE_STEPS.map((s) => ({ key: s.key, label: s.label }));
-  const keys = new Set(core.map((s) => s.key));
-  for (const label of own) {
-    const key = labelKey(label);
-    if (keys.has(key)) continue;
-    keys.add(key);
-    core.push({ key, label, own: true });
-  }
+  // every line the Owner wrote is a step (two long lines that start the same were one key, and the second was dropped)
+  const keys = labelKeys(own, core.map((s) => s.key));
+  own.forEach((label, i) => core.push({ key: keys[i], label, own: true }));
   return core;
 }
 

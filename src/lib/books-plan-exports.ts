@@ -5,7 +5,7 @@ import type { Sheet } from "@/lib/xlsx";
  * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
  * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
  */
-export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by"] as const;
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by", "pay", "inventory", "income-accounts", "purchase-orders", "tax-overrides", "fulfillment"] as const;
 export type PlanReport = (typeof PLAN_REPORTS)[number];
 export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
 
@@ -17,7 +17,9 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     const X = await import("@/lib/money-exceptions");
     if (!(await X.exceptionsOn())) return null;
     if (report === "money-exceptions") return [{ name: "Money Exceptions", header: ["Date", "Kind", "What", "Amount", "Booking"], rows: (await X.moneyExceptions(today)).map((e) => [e.date, e.kind, e.label, $(e.cents), e.orderId]) }];
-    return [{ name: "Daily Reconciliation", header: ["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits"], rows: (await X.dailyReconciliation(from, to)).map((d) => [d.day, $(d.bookedCents), $(d.payoutsCents), d.payoutsUnmatched, $(d.bankDepositsCents)]) }];
+    const rec = await X.dailyReconciliation(from, to);
+    const inv = (await (await import("@/lib/books-options")).booksOptionNow("booksDailyReconInvoices")) === "on"; // D5
+    return [{ name: "Daily Reconciliation", header: ["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits", ...(inv ? ["Invoices Issued", "Invoice Payments"] : [])], rows: rec.map((d) => [d.day, $(d.bookedCents), $(d.payoutsCents), d.payoutsUnmatched, $(d.bankDepositsCents), ...(inv ? [$(d.invoicesIssuedCents ?? 0), $(d.invoicePaymentsCents ?? 0)] : [])]) }];
   }
   if (report === "unit-values") {
     const U = await import("@/lib/books-unit-values");
@@ -49,6 +51,39 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     if (report === "fees-tips") return [{ name: "Delivery Fees and Tips", header: ["Month", "Delivery Fees", "Tips"], rows: (await M.feesTipsReport(from, to)).map((r) => [r.month, $(r.deliveryCents), $(r.tipCents)]) }];
     const y = await M.yearCompare(Number(to.slice(0, 4)));
     return [{ name: "Year Against Year", header: ["Month", String(y.year), String(y.year - 1), "Change"], rows: y.rows.map((r) => [r.month, $(r.thisYearCents), $(r.lastYearCents), $(r.changeCents)]) }];
+  }
+  if (report === "income-accounts" || report === "purchase-orders" || report === "tax-overrides") {
+    // Register proof A776, A779, A781 (each a Books Option, Off to start)
+    const X = await import("@/lib/books-accounting-extras");
+    if (report === "income-accounts") {
+      const r = await X.incomeByAccount(from, to);
+      return r && [{ name: "Income by Account", header: ["Entry", "Date", "Booking", "Income Account", "Amount"], rows: r.map((x) => [`B${x.entryId}`, x.date, x.orderId, x.account, $(x.cents)]) }];
+    }
+    if (report === "purchase-orders") {
+      const r = await X.purchaseOrdersExport(from, to);
+      return r && [{ name: "Purchase Orders", header: ["Number", "Date", "Vendor", "Items", "Amount", "Status", "Bill"], rows: r.map((x) => [x.number, x.date, x.vendor, x.items, $(x.amountCents), x.status, x.bill]) }];
+    }
+    const r = await X.taxOverrides(from, to);
+    return r && [{ name: "Tax Overrides", header: ["Entry", "Date", "Booking", "Amount", "Why"], rows: r.map((x) => [`B${x.entryId}`, x.date, x.orderId, $(x.amountCents), x.why]) }];
+  }
+  if (report === "inventory") {
+    // New plan A236 (Books Options "Inventory Download", Off to start): every item with its units, price and image link
+    if ((await (await import("@/lib/books-options")).booksOptionNow("booksRptInventory")) !== "on") return null;
+    const inv = await inventoryRows();
+    // A771: a totals row (units owned, and the price of every unit owned)
+    const totals = [["Total", `${inv.length} items`, inv.reduce((t, r) => t + (Number(r.units) || 0), 0), $(inv.reduce((t, r) => t + (Number(r.units) || 0) * (r.priceCents ?? 0), 0)), "", "", ""]];
+    return [{ name: "Inventory", header: ["Category", "Item", "Units Owned", "Price", "Active", "Size", "Image Link"], rows: [...inv.map((r) => [r.category, r.item, r.units, $(r.priceCents), r.active ? "Yes" : "No", r.size, r.image]), ...totals] }];
+  }
+  if (report === "fulfillment") {
+    // A769 (Books Options "Fulfillment Download", Off to start): what goes out and comes back each day, by item
+    if ((await (await import("@/lib/books-options")).booksOptionNow("booksRptFulfillment")) !== "on") return null;
+    const r = await (await import("@/lib/books-accounting-extras")).fulfillmentRows(from, to);
+    return [{ name: "Fulfillment", header: ["Day", "Going Out or Coming Back", "Item", "Quantity", "Bookings"], rows: r.map((x) => [x.day, x.move, x.item, x.qty, x.bookings]) }];
+  }
+  if (report === "pay") {
+    // Y3: Owner only, read only
+    if (!(await M.payReportOn()) || (await (await import("@/lib/auth")).currentStaff())?.role !== "owner") return null;
+    return [{ name: "Pay by Person", header: ["Month", "Person", "Contractor Payments", "Wages", "Total", "Payments"], rows: (await M.payReport(from, to)).map((r) => [r.month, r.person, $(r.contractorCents), $(r.wagesCents), $(r.totalCents), r.payments]) }];
   }
   if (report === "kpi" || report === "telecom") {
     if (!(await M.moreReport3On(report === "kpi" ? "booksRptKpi" : "booksRptTelecom"))) return null;
@@ -99,4 +134,18 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     return [{ name: "Quote Conversion", header: ["Bookings Made", "Booked", "Lost", "Still Open", "Booked %", "Booked Value", "Books Quotes", "Turned Into Invoices", "Quotes %"], rows: [[q.bookingsMade, q.booked, q.lost, q.stillOpen, q.bookedPct, $(q.bookedValueCents), q.quotes, q.quotesTurned, q.quotesPct]] }];
   }
   return [{ name: "Item Utilization", header: ["Item", "Units", "Rented Unit-Days", "Possible Unit-Days", "Used %"], rows: (await R.itemUtilization(from, to)).map((r) => [r.name, r.units, r.rentedUnitDays, r.possibleUnitDays, r.pct]) }];
+}
+
+/** A236: the inventory with absolute image links (a relative image path gets the site's address). */
+export async function inventoryRows() {
+  const { db, schema } = await import("@/lib/db");
+  const { asc, eq } = await import("drizzle-orm");
+  const { config } = await import("@/lib/config");
+  const base = config.baseUrl().replace(/\/$/, "");
+  const rows = await db
+    .select({ item: schema.products.name, category: schema.categories.name, units: schema.products.quantity, priceCents: schema.products.priceCents, active: schema.products.active, size: schema.products.dimensions, image: schema.products.imageUrl })
+    .from(schema.products)
+    .innerJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
+    .orderBy(asc(schema.categories.name), asc(schema.products.name));
+  return rows.map((r) => ({ ...r, image: !r.image ? "" : /^https?:\/\//.test(r.image) ? r.image : `${base}${r.image.startsWith("/") ? "" : "/"}${r.image}` }));
 }
