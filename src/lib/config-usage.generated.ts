@@ -3525,7 +3525,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "budgetAlertsOn": [
   "app/api/cron/frequent/route.ts",
-  "lib/budget-alerts.ts"
+  "lib/budget-alerts.ts",
+  "lib/job-settings.ts"
  ],
  "incidentBackupContact": [
   "app/admin/(app)/guides/page.tsx"
@@ -3552,6 +3553,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/weather-alerts.ts"
  ],
  "weatherWindMph": [
+  "lib/job-settings.ts",
   "lib/weather-alerts.ts"
  ],
  "weatherAlertDays": [

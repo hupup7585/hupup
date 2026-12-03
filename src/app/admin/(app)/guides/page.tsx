@@ -22,7 +22,7 @@ function Doc({ text }: { text: string }) {
     else if (/^\s{2,}\S/.test(line) && list.length) list[list.length - 1] += " " + line.trim();
     else {
       flush();
-      if (/^#{2,} /.test(line)) blocks.push(<h3 key={`h${blocks.length}`} className="mb-1 mt-4 font-bold">{plain(line.replace(/^#+ /, ""))}</h3>);
+      if (/^##+ /.test(line)) blocks.push(<h3 key={`h${blocks.length}`} className="mb-1 mt-4 font-bold">{plain(line.replace(/^#+ /, ""))}</h3>);
       else if (line.trim()) blocks.push(<p key={`p${blocks.length}`} className="mb-2 text-sm">{plain(line)}</p>);
     }
   }
