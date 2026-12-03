@@ -180,8 +180,8 @@ export async function setNameSlotTextAction(key: string, text: string): Promise<
   const s = await requireOwner("/admin/phone/prompts/slots");
   if (!/^item:\d+(:plural)?$/.test(key)) return { ok: false, message: "Only a rental name slot's text can be changed here." };
   const t = text.trim().slice(0, 120);
-  const { hasContraction, NO_CONTRACTIONS_MESSAGE } = await import("@/lib/no-contractions");
-  if (t && hasContraction(t)) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
+  const { spokenContraction, NO_CONTRACTIONS_MESSAGE } = await import("@/lib/no-contractions");
+  if (t && (await spokenContraction(t))) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
   await db
     .insert(schema.voicePrompts)
     .values({ key, text: t || null, updatedBy: s.userId ?? null })

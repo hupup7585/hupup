@@ -265,6 +265,47 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
           </table>
         )}
       </section>
+      {await (async () => {
+        // Deep check Dec 2, items 26, 27, 28 and 31: phone line health (read only; each check is off until switched on)
+        const ph = await import("@/lib/phone-health");
+        const tiles = await ph.phoneHealthTiles().catch(() => []);
+        const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+        const rows = ph.readLog(st).slice(-50).reverse();
+        const color = { green: "text-[#13895C]", red: "text-[#C83A2F]", off: "text-muted", unknown: "text-[#A87800]" } as const;
+        const word = { green: "Good", red: "Needs Attention", off: "Off", unknown: "Unknown" } as const;
+        return (
+          <section className="card mb-5 p-5" data-phone-health data-settings="ttsHealthLast ivrProblemLog">
+            <h2 className="mb-1 text-lg font-bold">Phone Line Health</h2>
+            <p className="mb-3 text-sm text-muted">Read only. The checks are switched on in All settings, under System.</p>
+            <ul className="divide-y divide-line">
+              {tiles.map((t) => (
+                <li key={t.title} className="py-2" data-health={t.state}>
+                  <div className="font-bold">{t.title}: <span className={color[t.state]}>{word[t.state]}</span></div>
+                  <div className="text-sm text-muted">{t.detail}</div>
+                </li>
+              ))}
+            </ul>
+            <h3 className="mb-1 mt-4 font-bold">Slow or Failed Phone Steps</h3>
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted">None kept. Steps are kept only when the slow step seconds or the error list is switched on.</p>
+            ) : (
+              <table className="w-full text-sm" data-phone-problems>
+                <thead><tr><th className="th">When</th><th className="th">Step</th><th className="th">Seconds</th><th className="th">Error</th></tr></thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={`${r.at}-${i}`}>
+                      <td className="td">{dualDateTime(new Date(r.at))}</td>
+                      <td className="td">{r.action}</td>
+                      <td className="td">{(r.ms / 1000).toFixed(1)}</td>
+                      <td className="td">{r.error ?? ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        );
+      })()}
       <section className="card mb-5 p-5" data-sola-unrecorded>
         <h2 className="mb-1 text-lg font-bold">Sola Sales Not on Their Order (Last 14 Days)</h2>
         <p className="mb-3 text-sm text-muted">Reads Sola&rsquo;s own list of approved card sales and shows each one for one of our orders that is not recorded on that order. Nothing is changed here: check each one, then record it on the order with Record payment, Card (Sola), and its Sola reference number. From Nov 29, 2026, 7:15 PM on, the system records such sales by itself (Orders list, Dashboard, the hourly job and the card page); orders 1094 and 1097 are recorded by hand.</p>

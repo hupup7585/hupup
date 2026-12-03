@@ -71,3 +71,52 @@ export function takenKeys(o: PhoneOffers, heard: string | null): { sizes: string
   const live = o.takenOrder === "dates" && heard != null && menuSaysInOrder(heard, ["nearest days for this item, press 1"], "closest sizes, press 2", 2);
   return live ? { sizes: "2", dates: "1", live } : { sizes: "1", dates: "2", live: o.takenOrder === "sizes" };
 }
+
+/**
+ * PH-17 (Dec 2, 2026): the item taken menu per category, and a days-only menu for items with no other size.
+ *  phoneOfferTakenPerCategory: {"category id": "sizes" | "dates" | "days_only"}; blank = every category follows the
+ *    order above (today).
+ *  phoneOfferTakenDaysOnlySingle: items whose category has no other item get the days-only menu (off = today).
+ * A category on "dates" uses its own line (item_not_available_dates_first) and "days_only" its own line
+ * (item_not_available_days_only); each waits for Abraham, and until approved the item gets today's menu.
+ */
+export type TakenChoice = "sizes" | "dates" | "days_only";
+export function parseTakenPerCategory(raw: unknown): Record<string, TakenChoice> {
+  try {
+    const v = JSON.parse(String(raw ?? "").trim() || "{}") as Record<string, unknown>;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    return Object.fromEntries(Object.entries(v).filter(([k, x]) => /^\d+$/.test(k) && (x === "sizes" || x === "dates" || x === "days_only"))) as Record<string, TakenChoice>;
+  } catch {
+    return {};
+  }
+}
+export function checkTakenPerCategory(v: string): string | null {
+  try {
+    const m = JSON.parse(v.trim() || "{}") as unknown;
+    if (!m || typeof m !== "object" || Array.isArray(m)) throw new Error();
+    for (const [k, x] of Object.entries(m)) {
+      if (!/^\d+$/.test(k)) return `"${k}" is not a category number.`;
+      if (x !== "sizes" && x !== "dates" && x !== "days_only") return `Category ${k}: use sizes, dates or days_only.`;
+    }
+    return null;
+  } catch {
+    return 'Use {"category number": "sizes"}, with sizes, dates or days_only.';
+  }
+}
+
+export type TakenPlan = { line: "item_not_available" | "item_not_available_dates_first" | "item_not_available_days_only"; sizes: string | null; dates: string };
+/** The line and keys for one item; "waiting" says whether a draft line still waits for Abraham. */
+export function takenPlan(
+  s: Record<string, unknown>,
+  item: { categoryId: number; single: boolean },
+  heard: string | null,
+  waiting: (key: "item_not_available_dates_first" | "item_not_available_days_only") => boolean,
+): TakenPlan {
+  const per = parseTakenPerCategory(s.phoneOfferTakenPerCategory)[String(item.categoryId)];
+  const single = (s.phoneOfferTakenDaysOnlySingle === true || s.phoneOfferTakenDaysOnlySingle === "true") && item.single;
+  const choice: TakenChoice | undefined = per ?? (single ? "days_only" : undefined);
+  if (choice === "days_only" && !waiting("item_not_available_days_only")) return { line: "item_not_available_days_only", sizes: null, dates: "1" };
+  if (choice === "dates" && !waiting("item_not_available_dates_first")) return { line: "item_not_available_dates_first", sizes: "2", dates: "1" };
+  const k = takenKeys(phoneOffers(s), heard); // today's menu (the Owner's order once its words say it)
+  return { line: "item_not_available", sizes: k.sizes, dates: k.dates };
+}

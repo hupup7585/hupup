@@ -22,6 +22,7 @@ import DualDate, { HebrewDay } from "@/components/DualDate";
 import { dualDate } from "@/lib/dual-date";
 import { callAnalytics } from "@/lib/call-analytics";
 import CallsCard from "./CallsCard";
+import StaffCallsCard from "./StaffCallsCard";
 import JourneyCard from "./JourneyCard";
 import VisitsCard from "./VisitsCard";
 import { journeyStats } from "@/lib/call-journey";
@@ -91,6 +92,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const on = (c: DashboardCard) => !off.has(c);
   const optIn = dashboardCardsOptIn((await getSettings()).dashboardCardsOptIn); // new plan WF-4.1: off until ticked
   const onOpt = (c: OptInCard) => optIn.has(c) && (c !== "moneyProblems" || moneyOk);
+  const staffCalls = ((await getSettings()) as { callStatsMore?: unknown }).callStatsMore === true ? await safeSection("staff calls", (await import("@/lib/call-analytics")).staffCallStats(range === "week" ? 7 : range === "year" ? 365 : 30)) : null;
   const thisWeek = startOfWeek(today);
   const solaGaps = solaMissing();
   const maxWeek = Math.max(1, ...weeks.map((w) => Math.max(w.phone, w.pos)));
@@ -209,6 +211,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>}
 
       {!on("calls") ? null : calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline Calls" reason={calls.reason} />}
+      {/* New plan (Rental spec 10.2, #26-28): staff call statistics, Admin "callStatsMore" (off by default) */}
+      {on("calls") && staffCalls?.ok ? <StaffCallsCard s={staffCalls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : null}
       <VisitsCard days={range === "week" ? 7 : range === "year" ? 365 : 30} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} />
       {!on("journey") ? null : journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What Callers Ask For" reason={journey.reason} />}
 

@@ -326,6 +326,16 @@ export type CallData = {
   recording?: boolean;
   recordingSid?: string;
   recordingUrl?: string | null;
+  /** New plan C3: when the call recording was removed under the Owner's keep-days setting */
+  recordingRemovedAt?: string;
+  /** New plan F9/F10: the phone that rings first for this caller (assigned staff or event-day driver); "" = none found */
+  ringFirst?: string;
+  ringFirstKey?: string;
+  /** New plan F12 (RS 10.3): the site questions were asked on this call, and the surface answer */
+  siteAsked?: boolean;
+  siteSurface?: string;
+  /** New plan F6: staff were alerted to call back before a payment link (once a call) */
+  staffConfirmAlerted?: boolean;
   /** Key 1 booking: the rental day being shopped for now (date first, then items) */
   day?: string;
   /** Key 1 booking: every held order on this call, one per rental day (paid together with one charge) */
@@ -352,6 +362,11 @@ export type CallData = {
   /** Phone-number lookup (Nov 23, 2026): the number looked up, and the address the caller picked (for the owner alert) */
   dirPhone?: string;
   dirPick?: string;
+  /** PH-28: the halls found for key 4 (Directory entry numbers), and the hall picked */
+  hallMatches?: number[];
+  hallName?: string;
+  /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
+  dirSame?: number[];
   /** The address lookup ran before the name (Nov 23, 2026): the name step then goes straight to the house number */
   lookupDone?: boolean;
   /** The order name came from the directory (no name question) */
@@ -365,6 +380,12 @@ export type CallData = {
   dirArea?: string;
   /** Welcome back (Nov 23, 2026): the carts this call ended with, still holding items when the caller hung up */
   cartLeft?: number[];
+  /** Deep check Dec 2, item 1: the hang-up handling has started (a cart-add step finishing now releases its hold). */
+  ending?: boolean;
+  /** PH-07 (e): the payment link email was asked again once on this call */
+  payEmailRetried?: boolean;
+  /** PH-19: the payment link was offered once on an unpaid exit (never twice) */
+  unpaidLinkOffered?: boolean;
   /** Failed address tries since the caller last chose how to find the address (Nov 27, 2026) */
   addrFails?: number;
   /** Hotline A item 52: out-of-area answers on this call (the third goes to customer service) */
@@ -437,6 +458,12 @@ export type CallData = {
   acceptedAt?: number;
   /** When the current customer service ring call started (ms), to wait out its full ring time (Nov 25, 2026) */
   ringStart?: number;
+  /** New plan (RS 10.2, #26-28): when staff were first rung on this call, every phone rung (label and number), and
+   *  who took the call and when (kept for the call log and statistics; acceptedAt is cleared after the call) */
+  firstRingAt?: number;
+  rang?: { label: string; phone: string; line: string; at: number }[];
+  answeredAt?: number;
+  answeredBy?: string;
   /** Voicemail review menu: the latest recording on this call, its link, box and menu key */
   vmSid?: string;
   vmUrl?: string;

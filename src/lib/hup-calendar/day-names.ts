@@ -48,6 +48,13 @@ const FIXED: Record<string, DayName> = {
   "Leil Selichot": { he: "סליחות", en: "Selichos (tonight)" },
 };
 
+/** P43: the day of Chanukah (1 to 8, day 1 = 25 Kislev) for this date, or null outside Chanukah. */
+export function chanukahDayNumber(iso: string): number | null {
+  const rd = fixedFromISO(iso);
+  const day = rd - toFixed({ year: fromFixed(rd).year, month: KISLEV, day: 25 }) + 1;
+  return day >= 1 && day <= 8 ? day : null;
+}
+
 function nameFor(h: Holiday, iso: string): DayName | null {
   const k = h.key;
   if (FIXED[k]) return FIXED[k];

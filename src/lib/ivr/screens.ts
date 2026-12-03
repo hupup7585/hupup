@@ -924,11 +924,18 @@ export function screenLabel(id: string): string {
 export const ALSO_KEY_STEPS: Record<string, { screen: string; what: string }> = {
   "box18-choice": { screen: "date-ask", what: "Box 18: book the item on this date, add the next day, or choose another date (when the item is already chosen)." },
   "nearest-choice": { screen: "nearest-date", what: "The item is taken: choose one of the nearest free days." },
+  "balloon-extra-choice": { screen: "balloon", what: "PH-11: the short added balloons screen (off by default), one key for each balloon set." },
+  "hall-heard": { screen: "addr-lookup", what: "PH-28: key 4 (off by default), the first letters of the hall name typed." },
+  "hall-pick-choice": { screen: "addr-lookup", what: "PH-28: key 4 (off by default), the hall found: 1 correct, 2 try again, or one key for each hall." },
+  "dir-same-choice": { screen: "addr-readback", what: "PH-29: two households at the same address and unit (off by default): one key for each, then none of these." },
 };
 /** Key steps kept out of the editor on purpose: the Shabbos and Yom Tov closing hold stays locked in code (3J item 5). */
 export const LOCKED_KEY_STEPS: Record<string, string> = {
   "closing-key": "The Shabbos and Yom Tov closing line (orders held until after Shabbos or Yom Tov).",
   "callback-choice": "The call-back line after Shabbos or Yom Tov, to finish an order held before it.",
+  "callback-verify-check": "The call-back line's identity check (new plan, off by default).",
+  "site-surface-choice": "The site question about the setup surface (new plan, off by default; draft words).",
+  "site-power-choice": "The site question about power near the setup spot (new plan, off by default; draft words).",
 };
 
 /** The screen that receives a key at this step (its key-choice step), if any. */
