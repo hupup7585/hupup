@@ -1,4 +1,5 @@
 import { signingSecret } from "@/lib/secret";
+import { paymentTiming } from "@/lib/payment-timing";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -112,7 +113,7 @@ export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used:
   else if (sameAmountElsewhere) mine = [];
   if (mine.some((t) => t.approved)) return "approved";
   if (mine.length) return "declined";
-  if (now.getTime() - a.startedAt.getTime() >= WATCH_STOP_MS) return "stop";
+  if (now.getTime() - a.startedAt.getTime() >= paymentTiming("payWatchStopMinutes") * 60_000) return "stop";
   // item 7: no result for about 3 minutes since the Sola line joined the caller (or since the try started)
   if (now.getTime() - (a.bridgedAt ?? a.startedAt).getTime() >= silenceMs) return "silence";
   return "wait";
@@ -131,7 +132,7 @@ export async function previousTryEnd(a: { id: number; callSid: string; startedAt
   // 5 seconds of slack: Sola's times are whole seconds; the earlier try's own charge is always well before its end (the
   // decline, then the 6-second wait, then the payment check)
   const end = prev.endedAt && prev.endedAt < a.startedAt ? prev.endedAt : a.startedAt;
-  return new Date(end.getTime() - PREVIOUS_TRY_SLACK_MS);
+  return new Date(end.getTime() - paymentTiming("payPreviousTrySlackSeconds") * 1000);
 }
 export const PREVIOUS_TRY_SLACK_MS = 5_000;
 
@@ -211,7 +212,7 @@ export async function runWatchChunk(
       } catch {
         /* Sola could not be checked this time: look again */
       }
-      d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now(), await usedSolaRefs(), await sameAmountElsewhere(a), silenceMs); // HS1
+      d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now(), await usedSolaRefs(txns.map((t) => t.refNum)), await sameAmountElsewhere(a), silenceMs); // HS1
     } catch (e) {
       console.error("[phonepay watch] one look failed; looking again", (e as Error).message);
       await sleep(WATCH_INTERVAL_MS);
@@ -353,7 +354,7 @@ export async function helperSilence(attemptId: number, deps: { fetcher?: typeof 
     /* Sola could not be checked: no result (the payment check on our line looks again) */
   }
   const { usedSolaRefs } = await import("@/lib/sola-phonepay");
-  const d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now, await usedSolaRefs(), await sameAmountElsewhere(a));
+  const d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now, await usedSolaRefs(txns.map((t) => t.refNum)), await sameAmountElsewhere(a));
   if (d === "approved" || d === "declined") {
     await db.update(schema.phonepayAttempts).set({ solaSeen: d }).where(eq(schema.phonepayAttempts.id, attemptId));
     return { result: d };

@@ -26,3 +26,11 @@ export const SIGNUP_CODE_WORDS = {
  * Set to true when he approves the words (or edited words) above.
  */
 export const SIGNUP_CODE_WORDS_APPROVED = false;
+
+/** WB-34: the code box words as plain strings (sentLine keeps {phone}), so the page can be given the chosen words. */
+export type CodeWords = { sentLine: string; label: string; button: string; buttonPending: string; startOver: string; wrong: string; expired: string; tooManyTries: string; tooManyCodes: string; notSent: string };
+export const CODE_WORD_NAMES = ["sentLine", "label", "button", "buttonPending", "startOver", "wrong", "expired", "tooManyTries", "tooManyCodes", "notSent"] as const;
+export const DRAFT_CODE_WORDS: CodeWords = { ...SIGNUP_CODE_WORDS, sentLine: SIGNUP_CODE_WORDS.sentLine("{phone}") };
+
+export const fillPhone = (line: string, phone: string) => line.replace("{phone}", phone);
+

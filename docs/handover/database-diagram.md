@@ -5,6 +5,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 ```mermaid
 erDiagram
   orders ||--o{ address_checks : "order_id"
+  book_deposits ||--o{ book_deposit_items : "deposit_id"
   orders ||--o{ call_sessions : "order_id"
   catalog_files ||--o{ catalog_file_chunks : "file_id"
   products ||--o{ equipment_units : "product_id"
@@ -30,6 +31,7 @@ erDiagram
   categories ||--o{ products : "category_id"
   promo_pictures ||--o{ promo_picture_chunks : "picture_id"
   prompt_recordings ||--o{ prompt_recording_chunks : "recording_id"
+  orders ||--o{ refund_requests : "order_id"
   sms_campaigns ||--o{ sms_campaign_sends : "campaign_id"
   sms_consents ||--o{ sms_consents : "corrects_consent_id"
   customers ||--o{ sms_consents : "customer_id"

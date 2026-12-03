@@ -11,7 +11,7 @@ export const metadata = { title: "Tasks · Hup Up Attractions", robots: { index:
 /** The Bookkeeping tab names in the Owner's words for the side menu (Settings > Wording). */
 async function sidebarBookNames() {
   await (await import("@/lib/customer-words")).loadWords();
-  return (await import("@/lib/bookkeeping-tab-names")).bookTabNames();
+  return (await import("@/lib/bookkeeping-tab-names")).bookTabNamesForMenu();
 }
 
 export default async function TasksLayout({ children }: { children: React.ReactNode }) {

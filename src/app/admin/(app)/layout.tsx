@@ -15,18 +15,21 @@ export const metadata = { title: "Admin · Hup Up Attractions", robots: { index:
 /** The Bookkeeping tab names in the Owner's words for the side menu (Settings > Wording). */
 async function sidebarBookNames() {
   await (await import("@/lib/customer-words")).loadWords();
-  return (await import("@/lib/bookkeeping-tab-names")).bookTabNames();
+  return (await import("@/lib/bookkeeping-tab-names")).bookTabNamesForMenu();
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireAdmin();
   const sections = await (await import("@/lib/staff-perms")).allowedSections(staff).catch(() => null);
+  // M1 alternative (Dec 3, 2026): Hotline prompts in a Secretary's menu while the Owner's draft switch is on
+  const pd = await import("@/lib/prompt-drafters");
+  const extra = pd.secretaryMayDraft(staff.role, await pd.secretaryDraftsOn().catch(() => false)) ? [pd.PROMPTS_PATH] : [];
   // Staff are using Admin, so the database is awake anyway: the time-sensitive jobs get a chance to run, after the page
   after(() => runWhileAwake().catch((e) => console.error("[run while awake]", e)));
   return (
     <div className="min-h-screen bg-bg lg:flex">
       <Suspense fallback={null}>
-        <Sidebar bookNames={await sidebarBookNames()} logout={logoutAction} role={staff.role} sections={sections} name={staff.name} taskBadge={await myTaskBadge(staff)} inboxUnread={staff.role === "owner" ? await inboxUnreadCount() : 0} />
+        <Sidebar bookNames={await sidebarBookNames()} logout={logoutAction} role={staff.role} sections={sections} extra={extra} name={staff.name} taskBadge={await myTaskBadge(staff)} inboxUnread={staff.role === "owner" ? await inboxUnreadCount() : 0} />
       </Suspense>
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
         {/* Abraham, Nov 29, 2026, 3:40 PM: recordings whose words a saved setting made wrong, on every Admin page for the

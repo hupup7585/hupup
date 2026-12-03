@@ -12,6 +12,8 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 /** General ledger tab (Bookkeeping spec step 1). */
 export default async function Ledger({ asOf, accountId, from, to, owner }: { asOf: string; accountId?: number; from: string; to: string; owner: boolean }) {
+  // BK-07: the Unlock box shows when the chart is locked with a typed unlock
+  const lockedTyped = (await (await import("@/lib/books-options")).booksOptionNow("booksChartLock")) === "afterApproval" && Boolean((await (await import("@/lib/settings")).getSettings()).glChartApprovedOn);
   const st = await getSettings();
   const setup = await glSetup(st);
   const accounts = await db.select().from(schema.glAccounts).orderBy(asc(schema.glAccounts.code));
@@ -70,6 +72,7 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
 
       <Card title="Chart of Accounts" note="Codes, names and types from the accountant. Accounts are never deleted; turn one off instead.">
         <form action={G.saveAccountAction} className="mb-4 flex flex-wrap items-end gap-2">
+          {lockedTyped && <Field label="Unlock" hint="Locked after the accountant's approval: type unlock to change."><input name="unlock" className="input w-28" data-chart-unlock /></Field>}
           <Field label="Code"><input name="code" className="input w-28" required /></Field>
           <Field label="Name"><input name="name" className="input w-56" required /></Field>
           <Field label="Type">

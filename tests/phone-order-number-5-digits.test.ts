@@ -63,6 +63,6 @@ describe("Q71: 5-digit order numbers on the phone", () => {
     expect(gather).not.toContain("numDigits");
     // the typed number reads back to the order: 11001 is order id 10001
     const go = src.slice(src.indexOf('async "vma-charge-go"(ctx, vr)'));
-    expect(go).toMatch(/Number\(typed\) - 1000/);
+    expect(go).toMatch(/Number\(typed\) - (1000|ORDER_NUMBER_OFFSET)/);
   });
 });

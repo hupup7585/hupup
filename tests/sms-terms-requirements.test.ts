@@ -125,7 +125,7 @@ describe("website enrollment and SMS Terms page", () => {
     expect(a).toContain('process.env.VERCEL_ENV === "preview"');
     expect(a).toContain("MAX_PER_PHONE_PER_DAY");
     // exact wording in force (v1 on live, v2 on previews until approved; see sms-terms-v2.ts)
-    expect(a).toContain("wording: copy.marketing");
+    expect(a).toContain("wording: webPromo.marketing"); // deep check W-01: the promotions box words actually shown (today's by default)
     expect(a).toContain("wording: copy.transactional");
   });
   it("SMS Terms page covers hours, opening, keywords, frequency, rates, help, providers and records", () => {

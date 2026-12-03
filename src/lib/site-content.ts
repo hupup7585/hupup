@@ -17,9 +17,16 @@ export type SiteContent = {
   logoUrl: string | null;
   /** Website plan item 69: the Terms page is on the live website (today's rule or the Owner's switch) */
   termsLive?: boolean;
+  /** Our Rentals is on the home page (audit Dec 3, 2026): the footer's Rentals links jump to it, so they show only then */
+  rentalsOn?: boolean;
   /** Website plan item 68: the style for changed brand colors ("" = today's colors) */
   colorsCss: string;
   serviceArea: { mainLabel: string; main: string; mainSub: string; officialName: string; alsoTitle: string; also: readonly string[]; region: string };
+  /** WB-39: the line under the towns, when Admin chose other than today's ("All in {region}. Delivery fee applies...") */
+  areaLine?: string;
+  /** WB-38: the logo on light blue (header, footer, tab) and the Service Area card style */
+  logoLook?: import("@/lib/site-logo-look").LogoLook;
+  areaCardStyle?: import("@/lib/site-logo-look").AreaCardStyle;
   /** Business hours; null = hidden until set. */
   hours: string | null;
   /** Office hours from the shared business-hours settings (website Hours section and footer). */
@@ -69,14 +76,23 @@ export async function getSiteContent(): Promise<SiteContent> {
     // Website plan item 68: the Owner's logo link (empty = today's logo) and brand colors
     logoUrl: await (async () => {
       try {
-        const v = String(((await getSettings()) as Record<string, unknown>).siteLogoUrl ?? "").trim();
+        // WB-51: by link (today), by upload, or both (logo-upload.ts)
         const { checkLogoUrl } = await import("@/lib/site-colors");
-        return v && checkLogoUrl(v) === null ? v : str(settings.get(SITE_KEYS.logoUrl));
+        const { chosenLogo } = await import("@/lib/logo-upload");
+        return chosenLogo((await getSettings()) as Record<string, unknown>, checkLogoUrl) ?? str(settings.get(SITE_KEYS.logoUrl));
       } catch {
         return str(settings.get(SITE_KEYS.logoUrl));
       }
     })(),
     termsLive: await (await import("@/lib/legal-pages")).termsLiveNow(),
+    rentalsOn: await (async () => {
+      try {
+        const { homeSections } = await import("@/lib/home-sections");
+        return homeSections(((await getSettings()) as Record<string, unknown>).siteHomeSections).some((x) => x.key === "rentals" && x.on);
+      } catch {
+        return true;
+      }
+    })(),
     colorsCss: await (async () => {
       try {
         const m = await import("@/lib/site-colors");
@@ -92,6 +108,25 @@ export async function getSiteContent(): Promise<SiteContent> {
         return { ...SERVICE_AREA, mainLabel: a.mainLabel, main: a.main, mainSub: a.mainSub, alsoTitle: a.alsoTitle, also: a.towns, region: a.region };
       } catch {
         return SERVICE_AREA;
+      }
+    })(),
+    // WB-38: logo previews and Service Area card style (all off / today by default)
+    ...(await (async () => {
+      try {
+        const m = await import("@/lib/site-logo-look");
+        const st = (await getSettings()) as unknown as Record<string, unknown>;
+        return { logoLook: m.logoLook(st), areaCardStyle: m.areaCardStyle(st) };
+      } catch {
+        return {};
+      }
+    })()),
+    // WB-39 (Dec 2, 2026): keep "All in Orange County, NY." (today), take it out, or Abraham's own line
+    areaLine: await (async () => {
+      try {
+        const { areaLineFor } = await import("@/lib/area-line");
+        return areaLineFor((await getSettings()) as unknown as Record<string, unknown>) ?? undefined;
+      } catch {
+        return undefined;
       }
     })(),
     hours: str(settings.get(SITE_KEYS.hours)),

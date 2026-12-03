@@ -11,20 +11,27 @@ export const JOB_LIST = [
   { name: "Staff holds whose time is up", locked: "Frees stock held by staff; turning it off could block bookings." },
   { name: "Phone hang-up checks", locked: "Checks card payments when a caller hung up; protects customers' money." },
   { name: "Unmatched phone charges", locked: "Tells the Owner about a phone card charge on no order (it has its own switch in Payments, Off by default); never moves money." },
+  { name: "Payment checks", locked: "Runs only the payment checks switched on in Payments (Sola health check, daily money check, daily export, yearly card security reminder), all Off by default; never moves money." },
   { name: "Phone card tries never checked", locked: "Checks card payments that were never confirmed; protects customers' money." },
   { name: "Sola sales not on their order", locked: "Matches card payments to their orders; protects money." },
   { name: "Voicemail alerts safety net", locked: "" },
   { name: "Erase deleted voicemails after 30 days", locked: "" },
   { name: "Held promotional texts", locked: "" },
   { name: "Held texts", locked: "" },
+  { name: "Order emails held for Shabbos", locked: "" }, // deep check W-03 (only while order emails are held)
   { name: "New-device alerts held for Shabbos", locked: "" },
   { name: "Scheduled emails", locked: "" },
+  { name: "Your own triggers", locked: "" }, // deep check A-23
+  { name: "Review requests", locked: "" }, // deep check A-20
   { name: "Address re-checks", locked: "" },
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },
   { name: "Failed texts and emails report", locked: "" }, // audit Dec 2, 2026: it ran but could not be turned off
   { name: "No email received at info@", locked: "" }, // O-13 (its alert is off by default)
+  { name: "Weather alerts on booked days", locked: "" }, // O52 (off by default: weatherAlertsOn)
   { name: "Problems summary and error log clean-up", locked: "" }, // O-21 (the summary is off by default)
+  { name: "Daily money summary", locked: "" }, // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts)
+  { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options)
 ] as const;
 
 /** "Release ended holds (every 3 hours)" -> "Release ended holds". */

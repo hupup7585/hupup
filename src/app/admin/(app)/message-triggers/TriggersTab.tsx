@@ -5,7 +5,8 @@ import Segmented from "@/components/Segmented";
 import { getSettings } from "@/lib/settings";
 import { configHistory } from "@/lib/config-versions";
 import { loadTemplates } from "@/lib/message-templates";
-import { BUILTIN_TRIGGERS, NEW_EVENTS, TRIGGERS_KEY, loadTriggers, type CustomTrigger } from "@/lib/message-triggers";
+import { BUILTIN_TRIGGERS, NEW_EVENTS, TRIGGERS_KEY, loadTriggers, triggerStatus, type CustomTrigger } from "@/lib/message-triggers";
+import { isOwnTriggersOn } from "@/lib/own-triggers";
 import { addTriggerAction, editTriggerAction, moveTriggerAction, removeTriggerAction, toggleTriggerAction, undoTriggersAction } from "./actions";
 
 const CH = { text: "Text", email: "Email", both: "Text and Email" } as const;
@@ -17,6 +18,8 @@ export default async function TriggersTab() {
   const settings = s as unknown as Record<string, unknown>;
   const published = hist.filter((h) => h.status === "live" || h.status === "replaced");
   const choices = templates.custom.filter((c) => c.use === "other");
+  const sendOn = isOwnTriggersOn(settings); // deep check A-23
+  const approved = (key: string) => Boolean(templates.custom.find((c) => `custom.${c.id}` === key)?.text);
   return (
     <div data-tab="triggers">
       <section className="card mb-4 p-4" data-builtin-triggers>
@@ -54,14 +57,14 @@ export default async function TriggersTab() {
 
       <section className="card mb-4 p-4" data-custom-triggers>
         <h2 className="text-lg font-bold">Your Own Triggers</h2>
-        <p className="text-sm text-muted">Add a trigger for anything you want sent, for example a reminder the day before delivery or a thank-you after pickup. Nothing in the system sends these yet, so each shows “Needs Claude to connect” and sends nothing until Claude connects it. Write the words first under <Link className="font-semibold text-navy underline" href="/admin/message-triggers?tab=templates">Templates</Link> (Used for: Other).</p>
+        <p className="text-sm text-muted">Add a trigger for anything you want sent, for example a reminder the day before delivery or a thank-you after pickup. They send by themselves only while the switch “Your own triggers send” (All Settings, Texts and emails) is on, and only with template words you approved; it is {sendOn ? "on" : "off"} now. Each is sent once per order, never on Shabbos or Yom Tov (it waits until after). “Something else” still needs Claude to connect it. Write the words first under <Link className="font-semibold text-navy underline" href="/admin/message-triggers?tab=templates">Templates</Link> (Used for: Other).</p>
         {mine.length > 0 && (
           <ol className="mt-3 grid gap-2">
             {mine.map((t, i) => (
               <li key={t.id} id={t.id} className="rounded-xl border border-line p-3" data-my-trigger={t.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <b>{t.name}</b>
-                  <span className="rounded-full bg-[#FFF4D6] px-2 py-0.5 text-xs font-semibold" data-needs-claude>Needs Claude to Connect</span>
+                  {(() => { const st = triggerStatus(t, sendOn, approved(t.template)); return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${st.connected ? "bg-mint/15 text-[#13895C]" : "bg-[#FFF4D6]"}`} data-needs-claude={st.connected ? undefined : true} data-trigger-status>{st.label}</span>; })()}
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${t.on ? "bg-mint/15 text-[#13895C]" : "bg-[#FFE6E4] text-[#C83A2F]"}`}>{t.on ? "On" : "Off"}</span>
                   <span className="ml-auto flex gap-1">
                     <form action={moveTriggerAction}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="dir" value="up" /><button className="btn-ghost px-2 py-1 text-xs" disabled={i === 0}>Up</button></form>

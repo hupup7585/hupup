@@ -7,7 +7,7 @@ import { msgQuery } from "@/lib/url-message";
 
 /** O-20: Owner only: save the switches that were in the code (Features page); saved in the setting codeSwitchOverrides. */
 export async function saveCodeSwitchesAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/config");
   const { saveCodeSwitches } = await import("@/lib/code-switch-save");
   const r = await saveCodeSwitches(owner.userId, f).catch((e) => (console.error("code switches save failed", e), { ok: false as const, error: "something went wrong. Nothing changed." }));
   revalidatePath("/", "layout");

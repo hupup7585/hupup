@@ -3,7 +3,10 @@ import type { Metadata } from "next";
 import { UNSUBSCRIBE_TEXT, unsubscribe } from "@/lib/unsubscribe";
 import { verifyUnsubscribe } from "@/lib/signed-link";
 
-export const metadata: Metadata = { title: "Unsubscribe | Hup Up Attractions", robots: { index: false, follow: false }, description: null }; // S42: no description inherited from the home page (noindex)
+// S42: no description inherited from the home page (noindex); WB-44: an Admin description once approved (empty = none)
+export async function generateMetadata(): Promise<Metadata> {
+  return (await import("@/lib/page-meta")).pageMeta("unsubscribe");
+}
 export const dynamic = "force-dynamic";
 
 /** The Unsubscribe link at the bottom of promotional emails: one button (so link checkers cannot unsubscribe anyone). */

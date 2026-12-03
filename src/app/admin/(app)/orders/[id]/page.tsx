@@ -15,7 +15,9 @@ import OrderActions from "./OrderActions";
 import OrderPaidRefresh from "@/components/staff/OrderPaidRefresh";
 import TaxExemptPanel from "./TaxExemptPanel";
 import HandPricePanel from "./HandPricePanel";
+import DiscountPanel from "./DiscountPanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
+import ChangedTimePanel from "./ChangedTimePanel";
 import CorrectPaymentPanel from "./CorrectPaymentPanel";
 import ConsentPanel from "./ConsentPanel";
 import PromoSignupPanel from "./PromoSignupPanel";
@@ -65,15 +67,20 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     // 5-minute Sola watch tries again, src/lib/sola-watch.ts)
     if (!r || r.result === "unavailable") console.warn(`[sola check] order ${orderNumber(full.order.id)} opened: Sola could not be checked (${r && "error" in r ? r.error : "error"})`);
   }
-  const { order: o, items, customer, services } = full;
+  const { order: o, items, customer, services: allServices } = full;
+  // Order discounts (Abraham, Dec 2, 2026): kept as their own lines; the Services box lists only the charges
+  const services = allServices.filter((s) => s.amountCents >= 0);
+  const discountLines = allServices.filter((s) => s.amountCents < 0);
+  const chargesCents = services.reduce((n, s) => n + s.amountCents, 0);
+  const discountCents = -discountLines.reduce((n, s) => n + s.amountCents, 0);
   const due = balanceDueCents(o); // decision 88: a refund added back to the balance is owed again
   const textStatus = !customer?.phone ? "none" : customer.smsOptOut ? "stopped" : (await hasTransactionalConsent(customer.phone)) ? "ok" : "none";
   return (
     <div className="w-full">
       <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← All Orders</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
-        <StatusBadge status={o.status} paidCents={o.paidCents} paymentResult={o.paymentResult} solaRefNum={o.solaRefNum} /><CertificateMissing o={o as never} />{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
+        <h1 className="text-2xl font-black sm:text-3xl">Order Number {(await import("@/lib/order-number")).adminOrderNumber(o.id, (await getSettings()) as unknown as Record<string, unknown>)}</h1>
+        <StatusBadge status={o.status} paidCents={o.paidCents} paymentResult={o.paymentResult} solaRefNum={o.solaRefNum} /><CertificateMissing o={o as never} />{await unpaidConfirmedBadge(o)}{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
         <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>
       {await (async () => {
@@ -191,6 +198,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 {secondDayItemLines(items, o)?.lines.map((l, n) => (
                   <tr key={`sd${n}`} data-second-day-item><td className="td font-semibold">{(() => { const it = items.find((i) => i.name === l.name); return it ? itemDisplayName(it.categoryName, it.name) : l.name; })()}<span className="block text-xs font-normal text-muted">{secondDayItemLines(items, o)!.label}</span></td><td className="td">{l.qty}</td><td className="td">{l.cents % l.qty === 0 ? formatMoney(l.cents / l.qty) : "—"}</td><td className="td text-right">{formatMoney(l.cents)}</td></tr>
                 ))}
+                {/* Order discounts (Abraham, Dec 2, 2026): each its own line */}
+                {discountLines.map((d) => (
+                  <tr key={`disc${d.id}`} data-discount-line><td className="td font-semibold">Discount{d.note ? `: ${d.note}` : ""}</td><td className="td">1</td><td className="td">{formatMoney(d.amountCents)}</td><td className="td text-right">{formatMoney(d.amountCents)}</td></tr>
+                ))}
                 {/* One and a half days (Abraham, Nov 28, 2026, 11:35 PM): the extra half day as its own line */}
                 {o.offerDiscountCents < 0 && !secondDayItemLines(items, o) && (
                   <tr data-second-day><td className="td font-semibold">{extraLineLabel(o.offerNote)}</td><td className="td">1</td><td className="td">{formatMoney(-o.offerDiscountCents)}</td><td className="td text-right">{formatMoney(-o.offerDiscountCents)}</td></tr>
@@ -200,7 +211,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <div className="mt-3 space-y-1 text-right">
               {o.totalCents !== null ? (
                 <>
-                  <div className="text-sm text-muted">Rentals {formatMoney(o.subtotalCents)} · Delivery {formatMoney(o.deliveryFeeCents)}{o.servicesCents ? ` · Services ${formatMoney(o.servicesCents)}` : ""} · Sales tax ({o.taxPercent}%) {formatMoney(o.taxCents)}</div>
+                  <div className="text-sm text-muted">Rentals {formatMoney(o.subtotalCents)} · Delivery {formatMoney(o.deliveryFeeCents)}{chargesCents ? ` · Services ${formatMoney(chargesCents)}` : ""}{discountCents ? ` · Discounts ${formatMoney(-discountCents)}` : ""} · Sales tax ({o.taxPercent}%) {formatMoney(o.taxCents)}</div>
                   {o.offerNote && o.offerDiscountCents >= 0 && <div className="text-sm font-semibold text-navy" data-offer>Offer: {o.offerNote} ({o.offerDiscountCents >= 0 ? `${formatMoney(o.offerDiscountCents)} off` : `${formatMoney(-o.offerDiscountCents)} added`}, already in the rentals)</div>}
                   <div>Total <b className="ml-3 text-lg">{formatMoney(o.totalCents)}</b></div>
                 </>
@@ -216,7 +227,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   })())}
                 </>
               )}
-              <div className={`text-sm ${payState(o).declined ? "font-bold text-coral-dark" : "text-muted"}`} data-pay-state>{o.paidCents > 0 ? `Paid ${formatMoney(o.paidCents)}` : payState(o, { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }).state}{o.paymentMethod ? ` (${paymentSourceLabel(o.paymentMethod)})` : ""}{o.solaRefNum ? ` · Sola ref ${o.solaRefNum}` : ""}</div>
+              <div className={`text-sm ${payState(o).declined ? "font-bold text-coral-dark" : "text-muted"}`} data-pay-state>{o.paidCents > 0 ? `Paid ${formatMoney(o.paidCents)}` : payState(o, (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role)).state}{o.paymentMethod ? ` (${paymentSourceLabel(o.paymentMethod)})` : ""}{o.solaRefNum ? ` · Sola ref ${o.solaRefNum}` : ""}</div>
               {/* Correct (Q57, Abraham, Dec 1, 2026): Owner only; fixes the recorded amount, never charges or refunds */}
               {(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment")) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} />}
               {o.paymentResult && (
@@ -324,13 +335,19 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               const items = full.items.reduce((n, i) => n + i.qty, 0);
               const list = await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true });
               const inKj = list.some((c) => c.outsideKjExtraCents) ? await m.setupInKj(full.order.deliveryAddress ?? full.customer?.address ?? null) : true;
-              return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, items, inKj), taxable: c.taxable }));
+              const st = await getSettings(); // AD-01: a temporary or flat Setup price, when the Owner turned one on
+              return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor(m.withSetupOptions({ name: c.name, priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, st as never), items, inKj), taxable: c.taxable }));
             })()}
-            fees={(await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees).filter((f) => f.on && f.when === "manual").map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed }))}
+            fees={((fl: import("@/lib/fees-tax").AddedFee[], auto: string) => [...fl.filter((f) => f.on && f.when === "manual"), ...(auto === "off" ? fl.filter((f) => f.on && f.when !== "manual") : [])])((await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees), String((await getSettings()).addedFeesAutomatic)).map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed }))}
             isOwner={staff.role === "owner"}
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}
           />
+          {/* Order discounts (Abraham, Dec 2, 2026, URGENT): Owner; Secretary only when the Owner allows it; never Delivery */}
+          {await (async () => {
+            const props = await (await import("@/lib/order-discounts")).discountBoxProps(o.id, staff);
+            return props ? <DiscountPanel {...props} /> : null;
+          })()}
           {o.paidCents > 0 && (await (await import("@/lib/refund-anytime")).canRefund(staff)) && (await (async () => {
             // REFUND ANYTIME, ANY AMOUNT (Hark for Abraham, Nov 30, 2026, 10:50 PM ET): every order with money on it, in any
             // status, any amount up to what each payment still has; Owner, and a Secretary the Owner allowed
@@ -530,7 +547,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <div>
             {/* Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): opens New booking's first page filled in with this order;
                 saving changes this order (same number). Owner and Secretary; not on a cancelled, delivered or picked-up order */}
-            {canEditOrder(staff.role, o.status, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) && (
+            {await (async () => { const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>; return canEditOrder(staff.role, o.status, st, await (await import("@/lib/edit-order")).editRights(staff, st)); })() && (
               <div className="card mb-5 p-5" data-edit-order>
                 <Link href={`/admin/pos?edit=${o.id}`} className="btn-dark block w-full text-center" data-edit-order-button>Edit Order</Link>
               </div>
@@ -584,6 +601,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const last = await lastDeliveryInfoEdit(o.id);
           return <DeliveryInfoPanel orderId={o.id} text={o.deliveryInfo ?? ""} lastEdit={last ? `Last changed${last.by ? ` by ${last.by}` : ""}${last.at ? ` on ${last.at}` : ""}.` : null} />;
         })()}
+        {!["CANCELLED", "HOLD_EXPIRED"].includes(o.status) && <ChangedTimePanel orderId={o.id} time={o.deliveryTime ?? ""} />}
         <OrderActions
           rentalTimes={(await import("@/lib/rental-days")).rentalTimes((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)}
           orderId={o.id}
@@ -596,6 +614,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           notes={o.notes ?? ""}
           holdExpiresAt={o.holdExpiresAt?.toISOString() ?? null}
           canChargeCard={await (await import("@/lib/staff-perms")).can(staff, "action:charge")}
+          canRecordPayments={await (await import("@/lib/staff-perms")).can(staff, "action:recordPayments")}
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
           canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}
@@ -604,4 +623,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </div>
     </div>
   );
+}
+
+/** Deep check A-11 (Dec 3, 2026): with the Owner's switch on, a Confirmed order with money still owed says so. */
+async function unpaidConfirmedBadge(o: { status: string; totalCents: number | null; subtotalCents: number; paidCents: number; refundDueAgainCents?: number | null }) {
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  if (!(st.confirmUnpaidNeedsReason === true || st.confirmUnpaidNeedsReason === "true") || o.status !== "CONFIRMED") return null;
+  if ((await import("@/lib/balance-due")).balanceDueCents(o) <= 0) return null;
+  return <span className="ml-2 inline-block rounded-full bg-yellow-100 px-3 py-1 text-xs font-bold text-yellow-900" data-unpaid-confirmed>Confirmed Without Full Payment</span>;
 }

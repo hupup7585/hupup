@@ -208,6 +208,6 @@ describe("cash or check taken at New booking (Hark's Admin list 1-3, Nov 26, 202
     const src = readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8");
     const at = (t: string) => src.indexOf(t);
     expect(at('status: "NEEDS_ATTENTION", notes: sql`COALESCE')).toBeGreaterThan(0);
-    expect(at('status: "NEEDS_ATTENTION", notes: sql`COALESCE')).toBeLessThan(at("await markPaid(r.orderId, paidCents, input.payment)"));
+    expect(at('status: "NEEDS_ATTENTION", notes: sql`COALESCE')).toBeLessThan(at("await markPaid(r.orderId, paidCents, input.payment, null"));
   });
 });

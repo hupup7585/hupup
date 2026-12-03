@@ -30,6 +30,8 @@ export type SendInput = {
   now?: Date;
   /** Internal (extra check J4): the plain-text resend of a picture text that failed; its words are already final. */
   mmsResend?: boolean;
+  /** Payments PA-02: saved as held and sent by the held-texts run at this moment (STOP is checked again then). */
+  holdUntil?: Date | null;
 };
 
 export type SendResult = {
@@ -125,6 +127,33 @@ function smsBookingLock(now: Date) {
 /** Q59: the staff pause (15 minutes before candle lighting until 10 minutes after havdalah), with Admin's calendar. */
 function staffPauseCached(now: Date) {
   return calendarCache ? staffPause(now, calendarCache.s) : staffPause(now);
+}
+
+/**
+ * Payments open question PA-02 (Dec 2, 2026): the payment-received text for a payment recorded during Shabbos or Yom
+ * Tov (a phone sweep, a Sola notice or a Stripe event). mode "send" (the default, today): at once. "afterShabbos":
+ * held until the hotline opens again. "nextMorning": held until 9:00 AM Eastern the next morning that is not Shabbos
+ * or Yom Tov. "none": no text (the email and the paid page only). Returns null to send now, "none", or the moment.
+ * The payment itself is always recorded at once; only the text waits.
+ */
+export async function paymentTextHold(mode: unknown, now = new Date()): Promise<Date | "none" | null> {
+  const m = String(mode ?? "send");
+  if (m !== "afterShabbos" && m !== "nextMorning" && m !== "none") return null;
+  await refreshSmsCalendar();
+  const lock = smsBookingLock(now);
+  if (!lock.locked) return null;
+  if (m === "none") return "none";
+  const opens = lock.opensAt ? new Date(lock.opensAt) : null;
+  if (!opens) return null;
+  if (m === "afterShabbos") return opens;
+  const { easternInput } = await import("@/lib/eastern-input");
+  let day = opens.toLocaleString("sv-SE", { timeZone: "America/New_York" }).slice(0, 10);
+  for (let i = 0; i < 6; i++) {
+    const at = easternInput(`${day}T09:00`);
+    if (at && at > opens && !smsBookingLock(at).locked) return at;
+    day = new Date(Date.parse(`${day}T12:00:00Z`) + 86400_000).toISOString().slice(0, 10);
+  }
+  return opens;
 }
 
 /** Staff and Owner alert texts wait out Shabbes and Yom Tov (Abraham, Nov 27, 2026); sign-in codes never wait. */
@@ -257,6 +286,16 @@ export const hasStopAndHelp = (body: string) => /\bSTOP\b/.test(body) && /\bHELP
 export function withFirstTextLine(body: string, ending: string = FIRST_TEXT_STOP_HELP): string {
   return `${body.trimEnd()} ${ending.trim()}`;
 }
+/** WB-47: which ending a number's first text gets (Admin, Texts and promotions); today's by default. */
+async function firstTextEndingMode(): Promise<"today" | "long" | "short"> {
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    const v = String(((await getSettings()) as Record<string, unknown>).firstTextEndingMode ?? "today");
+    return v === "long" || v === "short" ? v : "today";
+  } catch {
+    return "today";
+  }
+}
 /** The ending as the Owner set it (Hotline prompts > Texts and emails, msg_first_text_stop_help), else the approved words. */
 async function firstTextEnding(): Promise<string> {
   try {
@@ -343,6 +382,8 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   consent_confirmation: { afterStop: false }, // confirmation right after a customer opts in
   signup_code: { afterStop: false }, // Nov 30, 2026: the 6-digit code a website text sign-up must type back (src/lib/signup-code.ts); never after STOP
   seasonal_join_confirm: { afterStop: false }, // Nov 27, 2026: the approved seasonal offers sign-up confirmation, once per number (src/lib/seasonal-confirm.ts)
+  catalog_reply_ask: { afterStop: false }, // WB-36 reply way: one text asking to reply CATALOG (off by default)
+  keep_offers_ask: { afterStop: false }, // WB-54 ask: one keep-offers text the Owner sends (off by default)
   opt_out_confirmation: { afterStop: true }, // the single permitted confirmation of an opt-out
   reenroll_request: { afterStop: true }, // the START confirmation asking the customer to reply YES
   promo_confirm_request: { afterStop: false }, // SMS Terms v2: asks for a YES reply (written promotional consent)
@@ -397,10 +438,8 @@ export async function checkEligibility(input: { to: string; kind: MessageKind; e
   if (kind === "transactional") return (await hasTransactionalConsent(to)) ? null : "no_transactional_consent";
   if (!customer?.marketingOptIn) return "no_marketing_consent";
   // Abraham, Nov 30, 2026, 10:14 PM ET: a website promotions sign-up saved without the phone code gets no promotions
-  {
-    const sc = await import("@/lib/signup-code");
-    if (sc.signupCodeActive() && (await sc.unprovenWebPromo(to, input.exec))) return "no_marketing_consent";
-  }
+  // WB-54: also on the live site when the Owner chose exclude (unproven-signups.ts)
+  if (await (await import("@/lib/unproven-signups")).unprovenBlocksPromo(to, input.exec)) return "no_marketing_consent";
   if (!input.heldRecheck && (await promosThisYear(to, input.now, input.exec)) >= (await yearlyLimit(input.exec))) return "yearly_limit";
   if (!inMarketingHours(to, input.now, customer.timeZone)) return "quiet_hours";
   return null;
@@ -435,10 +474,13 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   // got a text from us end with exactly " Reply STOP to stop, or HELP for help."; later texts do not.
   // Decided item O10: only the first text (today); "every_text" (off by default) puts the line on every such text
   const first = !input.mmsResend && FIRST_TEXT_KINDS(kind, input.event) && !hasStopAndHelp(input.body) && ((await stopLineEvery()) || (await neverTexted(to)));
-  if (first) input = { ...input, body: withFirstTextLine(input.body, await firstTextEnding()) };
+  // WB-47 (deep check website, Dec 2, 2026): today = the short ending for brand-new numbers and the long footer on the
+  // first order text after consent; long = the long footer both times; short = the short ending both times
+  const endMode = first || (kind === "transactional" && !input.mmsResend) ? await firstTextEndingMode() : "today";
+  if (first) input = { ...input, body: endMode === "long" ? `${input.body.trim()} ${await consentFooter()}` : withFirstTextLine(input.body, await firstTextEnding()) };
   else if (kind === "transactional" && !input.mmsResend) {
     // The first text after a texting consent carries the full disclosure and the terms link (Abraham, Nov 24, 2026)
-    const footer = (await needsConsentFooter(to)) ? await consentFooter() : null;
+    const footer = (await needsConsentFooter(to)) ? (endMode === "short" ? (hasStopAndHelp(input.body) ? "" : (await firstTextEnding()).trim()) : await consentFooter()) : null;
     input = { ...input, body: footer ? `${input.body.trim()} ${footer}` : withOrderStopLine(input.body, await needsOrderStopLine(to, input.now)) };
   }
 
@@ -489,8 +531,11 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
     // candle lighting until 10 minutes after havdalah) is held and goes out by itself after the pause
     const pause = !blocked && input.event === "staff_reply" ? staffPauseCached(input.now ?? new Date()) : null;
     if (pause?.paused) blocked = "quiet_hours";
+    // PA-02: a payment-received text held for after Shabbos or the next morning (Admin's choice)
+    const holdUntil = !blocked && input.holdUntil && input.holdUntil.getTime() > (input.now ?? new Date()).getTime() ? input.holdUntil : null;
+    if (holdUntil) blocked = "quiet_hours";
     const held = blocked === "quiet_hours";
-    const sendAfter = !held ? null : pause?.paused ? pause.until : lock?.locked ? lock.opensAt : nextPromoWindow(to, input.now ?? new Date(), customer?.timeZone);
+    const sendAfter = !held ? null : holdUntil ? holdUntil : pause?.paused ? pause.until : lock?.locked ? lock.opensAt : nextPromoWindow(to, input.now ?? new Date(), customer?.timeZone);
     if (held && sendAfter) await (await import("@/lib/wake-flags")).armWake("held-texts", sendAfter, { earliest: true });
     let messageId: number | undefined;
     if (log || held || kind === "marketing") {
@@ -750,7 +795,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
   const due = await db
     .select()
     .from(schema.messages)
-    .where(and(eq(schema.messages.status, "held"), or(inArray(schema.messages.kind, ["marketing", "system"]), eq(schema.messages.event, "staff_reply")), lte(schema.messages.sendAfter, now)))
+    .where(and(eq(schema.messages.status, "held"), or(inArray(schema.messages.kind, ["marketing", "system"]), inArray(schema.messages.event, ["staff_reply", "payment_confirmation"])), lte(schema.messages.sendAfter, now)))
     .orderBy(asc(schema.messages.sendAfter), asc(schema.messages.id)) // oldest first
     .limit(HELD_TEXTS_PER_RUN);
   const out = { sent: 0, canceled: 0, rescheduled: 0 };
@@ -769,6 +814,21 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
         await db.update(schema.messages).set({ sendAfter: pause.until }).where(eq(schema.messages.id, m.id));
         out.rescheduled++;
       } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, kind: m.kind, retry: plainRetry(m, to, customer) })).sent) out.sent++;
+      continue;
+    }
+    if (m.event === "payment_confirmation") {
+      // PA-02: a payment-received text held over Shabbos or Yom Tov; never on Shabbos, and a STOP since then cancels it
+      const lock = smsBookingLock(now);
+      if (lock.locked) {
+        await db.update(schema.messages).set({ sendAfter: lock.opensAt }).where(eq(schema.messages.id, m.id));
+        out.rescheduled++;
+        continue;
+      }
+      const blocked = await checkEligibility({ to, kind: "transactional", event: m.event, customer, now });
+      if (blocked) {
+        await db.update(schema.messages).set({ status: "canceled", errorMessage: `Canceled before sending: ${await blockReasonText(blocked)}` }).where(eq(schema.messages.id, m.id));
+        out.canceled++;
+      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer) })).sent) out.sent++;
       continue;
     }
     if (m.kind === "system") {

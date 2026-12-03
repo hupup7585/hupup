@@ -102,10 +102,9 @@ export const FEE_PENDING = "Needs Claude to connect";
  * Every Order and Between Two Dates fees still wait as FEE_PENDING (new customer words and other screens).
  */
 export const FEE_MANUAL_CONNECTED = "On the Order Page: Add Service";
-export function feeStatus(f: Pick<AddedFee, "when" | "on">): { connected: boolean; label: string } {
-  if (f.when === "manual") return { connected: true, label: f.on ? FEE_MANUAL_CONNECTED : `${FEE_MANUAL_CONNECTED} (Off)` };
-  return { connected: false, label: FEE_PENDING };
-}
+export const FEE_AUTO_OFF = "Automatic Off: Staff Add It on the Order";
+/** PA-23: the fees staff can add on the order page: "Added by Staff on an Order", and with "off" the automatic ones too. */
+export const staffFees = (list: AddedFee[], automatic: string = "waiting") => list.filter((f) => f.on && (f.when === "manual" || automatic === "off"));
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parseFees(raw: unknown): AddedFee[] {
@@ -166,3 +165,28 @@ export function describeFee(f: AddedFee): string {
 
 /** Every setting the Fees and Tax section saves (its Undo covers these). */
 export const FEES_PAGE_KEYS = ["deliveryPromoKjCents", "deliveryPromoAreaCents", "deliveryPromoOutsideCents", "taxRatesByZone", "addedFees", "salesTaxPercent"];
+
+/**
+ * Deep check A-22 (Abraham, Dec 2, 2026, 8:40 PM ET): the fees marked "Every Order" or "Bookings Between Two Dates"
+ * are added to a new booking by themselves, as a service line with the fee's own name, amount and taxed choice, only
+ * while the Owner's switch autoFeesOn is on (Off = today: such fees are saved and never added). Staff can still remove
+ * one from an order like any service. Nothing is charged by itself: it only raises the amount due.
+ */
+export function autoFeesFor(fees: AddedFee[], eventDate: string): AddedFee[] {
+  return fees.filter((f) => f.on && f.amountCents > 0 && (f.when === "every_order" || (f.when === "dates" && f.start && f.end && f.start <= eventDate && eventDate <= f.end)));
+}
+
+/** Deep check A-22/A-27: where a fee stands. Saying it on the phone still waits (it needs phone words Abraham approves). */
+export function feeStatus(f: Pick<AddedFee, "when" | "on">, mode: boolean | string = false): { connected: boolean; label: string } {
+  if (f.when === "manual") return { connected: true, label: f.on ? FEE_MANUAL_CONNECTED : `${FEE_MANUAL_CONNECTED} (Off)` };
+  // Admin A-22 (autoFeesOn): added to new bookings by themselves
+  if (mode === true || mode === "true") return { connected: true, label: "Added to New Bookings" };
+  // Payments PA-23 (addedFeesAutomatic "off"): never charged by themselves; staff add them on the order
+  if (mode === "off") return { connected: true, label: f.on ? FEE_AUTO_OFF : `${FEE_AUTO_OFF} (Off)` };
+  return { connected: false, label: "Waiting: Automatic Added Fees Is Off" };
+}
+export const isAutoFeesOn = (st: Record<string, unknown> | null | undefined) => st?.autoFeesOn === true || st?.autoFeesOn === "true";
+/** The automatic fees a new booking on this day gets: none while the switch is off (as today). */
+export function autoFeesForBooking(st: Record<string, unknown>, eventDate: string): AddedFee[] {
+  return isAutoFeesOn(st) ? autoFeesFor(parseFees(st.addedFees), eventDate) : [];
+}

@@ -23,6 +23,7 @@ import { dualDate } from "@/lib/dual-date";
 import { callAnalytics } from "@/lib/call-analytics";
 import CallsCard from "./CallsCard";
 import JourneyCard from "./JourneyCard";
+import VisitsCard from "./VisitsCard";
 import { journeyStats } from "@/lib/call-journey";
 import { solaMissing } from "@/lib/sola";
 import { orderPath } from "@/lib/order-path";
@@ -52,7 +53,7 @@ import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; cardsSaved?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names and Dashboard words in the Owner's words (Settings > Wording)
-  const staff = await requireOwner(); // Owner only (finances, catalog, hotline prompts)
+  const staff = await requireOwner("/admin"); // Owner only (finances, catalog, hotline prompts)
   await (await import("@/lib/sola-sweep")).sweepSoon("Dashboard opened"); // Abraham, Nov 29, 2026, 7:12 PM
   const sp = await searchParams;
   const range: Range = (sp.range as Range) in RANGES ? (sp.range as Range) : "month";
@@ -70,7 +71,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     safeSection("caller journeys", journeyStats(range === "week" ? 7 : range === "year" ? 365 : 30)),
   ]);
   const off = dashboardCardsOff((await getSettings()).dashboardCardsOff);
-  const cap = { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }; // Card statuses: Admin setting, Off by default // the cards the Owner switched off
+  const cap = (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role); // Card statuses and PA-13: Admin settings, as today by default // the cards the Owner switched off
   const on = (c: DashboardCard) => !off.has(c);
   const thisWeek = startOfWeek(today);
   const solaGaps = solaMissing();
@@ -188,6 +189,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>}
 
       {!on("calls") ? null : calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline Calls" reason={calls.reason} />}
+      <VisitsCard days={range === "week" ? 7 : range === "year" ? 365 : 30} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} />
       {!on("journey") ? null : journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What Callers Ask For" reason={journey.reason} />}
 
       {on("upcoming") && <div className="card overflow-x-auto p-5">

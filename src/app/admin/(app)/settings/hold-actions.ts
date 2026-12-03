@@ -7,7 +7,7 @@ import { MIN_LINK_HOLD_MINUTES, getSettings, saveSetting } from "@/lib/settings"
 
 /** Owner: the two payment-link holds (Abraham, Nov 25, 2026: kept separate, phone 10 and Admin 25). Audited. */
 export async function saveLinkHoldsAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const phone = Math.floor(Number(form.get("phone")));
   const admin = Math.floor(Number(form.get("admin")));
   // Abraham, Dec 1, 2026, 4:51 PM ET: the lowest is 2 minutes (at 1 the phone would say "one minutes")
@@ -29,7 +29,7 @@ export async function saveLinkHoldsAction(_prev: { ok?: boolean; message?: strin
 
 /** Owner: "Speed for spoken names" (Abraham, Nov 25, 2026, 12:36). 1.0 = normal, 1.1 = 10 percent faster. Audited. */
 export async function saveNameSpeedAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const rate = Number(String(form.get("rate") ?? "").replace(",", "."));
   if (!(rate >= 0.5 && rate <= 2)) return { ok: false, message: "Not saved. Use a number from 0.5 to 2 (1.1 is 10 percent faster)." };
   try {
@@ -48,7 +48,7 @@ export async function saveNameSpeedAction(_prev: { ok?: boolean; message?: strin
  * or each time. Owner only; logged in Activity; Undo steps back.
  */
 export async function saveStartPayAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { redirect } = await import("next/navigation");
   const { msgQuery } = await import("@/lib/url-message");
   const { pageSaveTag } = await import("@/lib/page-undo");
@@ -67,7 +67,7 @@ export async function saveStartPayAction(form: FormData) {
 
 /** Item 60: undo the last change to the start-paying hold (rule R6). */
 export async function undoStartPayAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { redirect } = await import("next/navigation");
   const { msgQuery } = await import("@/lib/url-message");
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");

@@ -11,7 +11,7 @@ export const metadata = { title: "Services · Hup Up Attractions", robots: { ind
  * Add Service on the order page and on Edit Order, with its price.
  */
 export default async function ServicesPage() {
-  await requireOwner();
+  await requireOwner("/admin/services");
   const rows = await listCatalog();
   return (
     <div className="w-full" data-services-page>

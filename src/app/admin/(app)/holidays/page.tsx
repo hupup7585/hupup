@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner: holidays and special days for the phone system (never shown on the public website). */
 export default async function HolidaysPage({ searchParams }: { searchParams: Promise<{ months?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/holidays");
   const months = (await searchParams).months;
   const s = await getSettings();
   const today = localISO(new Date());
@@ -37,7 +37,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
       <HolidayTable initial={rows} lines={LINE_IDS.map((id) => ({ id, label: LINE_LABEL[id] }))} />
       <section className="card mt-6 p-5" id="calendar">
         <h2 className="mb-3 text-lg font-extrabold">Jewish Calendar: Open and Closed Days</h2>
-        <CalendarSettingsForm initial={Object.fromEntries(CALENDAR_KEYS.map((k) => [k, String(s[k])]))} />
+        <CalendarSettingsForm initial={Object.fromEntries(CALENDAR_KEYS.map((k) => [k, String(s[k])]))} hideCloseAreas={(s as unknown as Record<string, unknown>).closeAreasField === "hide"} />
       </section>
     </div>
   );

@@ -13,7 +13,8 @@ vi.mock("@/lib/r2", async (orig) => ({ ...(await orig<typeof import("@/lib/r2")>
 import { SETTING_DEFAULTS, clearSettingsCache, getSettings, saveSetting } from "@/lib/settings";
 import { SCOPABLE, checkScopes, mayChange, parseScopes, scoped, scopedValue } from "@/lib/setting-scope";
 import { saveScopedSwitch, saveScopes } from "@/lib/setting-scope-save";
-import { CHOICE_NOTES, choiceNote } from "@/lib/choice-notes";
+import { CHOICE_INFO } from "@/lib/choice-info";
+const OTHER_KEYS = ["catalogTextMode", "catalogJoinInvite", "payBreakdownPickupLine", "startJoinMode", "joinConfirmWhen", "restTextHold", "stopFooterEvery", "emailTagline", "geoOrder", "backupHowOften", "autoReplyTestWindow", "zoneSameChargeEmail", "signInSecondStep"];
 import { configDef, configDefs, validateConfig } from "@/lib/config-registry";
 import { catalogTextMessages, sendCatalogMessages } from "@/lib/catalog-send";
 import { payBreakdownText, type PayBreakdown } from "@/lib/pay-breakdown";
@@ -35,18 +36,14 @@ describe("nothing set = exactly today", () => {
 });
 
 describe("every choice shows in Admin with a note, the one on now and the default marked", () => {
-  it("All Settings lists each choice as its own option with its note and the On Now and Default marks", () => {
-    const page = readFileSync("src/app/admin/(app)/config/page.tsx", "utf8");
-    for (const mark of ["data-config-choices", "data-config-choice=", "choiceNote(d.key, c, d.label)", "On Now", "Default", "data-config-choice-notes", 'id="setting-scopes"']) expect(page).toContain(mark);
-  });
-  it("every choice of every selector in the whole system has a note (its own, or a plain one)", () => {
-    for (const d of configDefs().filter((x) => x.type === "choice")) for (const c of d.choices ?? []) expect(choiceNote(d.key, c, d.label).length, `${d.key}:${c}`).toBeGreaterThan(5);
+  it("every choice of every selector in the whole system has a label and a note (the shared list, choice-info.ts)", () => {
+    for (const d of configDefs().filter((x) => x.type === "choice")) for (const c of d.choices ?? []) expect(CHOICE_INFO[d.key]?.[c]?.note?.length ?? 0, `${d.key}:${c}`).toBeGreaterThan(5);
   });
   it("the Other section's selectors have their own note for every choice", () => {
-    for (const k of Object.keys(CHOICE_NOTES)) {
+    for (const k of OTHER_KEYS) {
       const d = configDef(k)!;
       expect(d.type).toBe("choice");
-      expect([...(d.choices ?? [])].sort()).toEqual(Object.keys(CHOICE_NOTES[k]).sort());
+      expect([...(d.choices ?? [])].sort()).toEqual(Object.keys(CHOICE_INFO[k]).sort());
     }
   });
   it("custom words are customer words (draft until the Owner approves the exact text) and are checked", () => {

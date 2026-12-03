@@ -12,6 +12,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/bookkeeping/print | yes | if given Books |  |
 | /admin/bookkeeping/statement | yes | if given Books |  |
 | /admin/calendar | yes | yes |  |
+| /admin/calendar/weather | yes | yes |  |
 | /admin/calls | yes | yes |  |
 | /admin/campaigns | yes | yes |  |
 | /admin/catalog | yes |  |  |
@@ -60,7 +61,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/phone/music | yes |  |  |
 | /admin/phone/offers | yes |  |  |
 | /admin/phone/phonepay | yes |  |  |
-| /admin/phone/prompts | yes |  |  |
+| /admin/phone/prompts | (see page) |  |  |
 | /admin/phone/prompts/slots | yes |  |  |
 | /admin/phone/pronunciation | yes |  |  |
 | /admin/phone/screens/[id] | yes |  |  |
@@ -81,4 +82,5 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/status | yes |  |  |
 | /admin/units | yes | yes |  |
 | /admin/voicemail | yes | yes |  |
+| /admin/website/online-booking | yes |  |  |
 | /admin/website | yes |  |  |

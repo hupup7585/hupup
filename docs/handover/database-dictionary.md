@@ -1,6 +1,15 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 94 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 104 tables. "Required" means the column can never be empty.
+
+## action_claims
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('action_claims_id_seq') |  |
+| key | text | yes |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| expires_at | timestamp with time zone | yes |  |  |
 
 ## address_checks
 
@@ -166,6 +175,43 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | active | boolean | yes | true |  |
 | sort_order | integer | yes | 0 |  |
 
+## book_chargebacks
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_chargebacks_id_seq') |  |
+| provider | text | yes |  |  |
+| order_id | integer |  |  |  |
+| amount_cents | integer | yes |  |  |
+| fee_cents | integer | yes | 0 |  |
+| dispute_date | date | yes |  |  |
+| reason | text |  |  |  |
+| status | text | yes | 'open' |  |
+| stripe_dispute_id | text |  |  |  |
+| booked_at | timestamp with time zone |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| updated_at | timestamp with time zone | yes | now() |  |
+
+## book_deposit_items
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_deposit_items_id_seq') |  |
+| deposit_id | integer | yes |  | book_deposits.id |
+| entry_id | integer | yes |  |  |
+
+## book_deposits
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_deposits_id_seq') |  |
+| deposit_date | date | yes |  |  |
+| total_cents | integer | yes |  |  |
+| notes | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
 ## book_entries
 
 | Column | Type | Required | Default | Links to |
@@ -198,6 +244,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | project_id | integer |  |  |  |
 | services_cents | integer | yes | 0 |  |
+| tax_period | text |  |  |  |
 
 ## book_equipment
 
@@ -212,6 +259,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | life_years | integer | yes | 5 |  |
 | notes | text |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
+| disposed_on | date |  |  |  |
+| disposed_cents | integer |  |  |  |
+| disposal_note | text |  |  |  |
 
 ## book_files
 
@@ -271,6 +321,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | manual_status | text |  |  |  |
 | related_invoice_id | integer |  |  |  |
 | sent_at | timestamp with time zone |  |  |  |
+| link_version | integer | yes | 0 |  |
 
 ## book_locks
 
@@ -300,6 +351,29 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_by | integer |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
 
+## book_reconciliations
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_reconciliations_id_seq') |  |
+| account | text | yes | 'bank' |  |
+| period_from | date | yes |  |  |
+| statement_date | date | yes |  |  |
+| beginning_cents | integer | yes |  |  |
+| ending_cents | integer | yes |  |  |
+| lines_cents | integer | yes |  |  |
+| difference_cents | integer | yes |  |  |
+| adjustment_cents | integer | yes | 0 |  |
+| adjustment_note | text |  |  |  |
+| snapshot | jsonb | yes |  |  |
+| statement_file_id | integer |  |  |  |
+| status | text | yes | 'completed' |  |
+| completed_by | integer |  |  |  |
+| completed_at | timestamp with time zone | yes | now() |  |
+| reopened_by | integer |  |  |  |
+| reopened_at | timestamp with time zone |  |  |  |
+| reopen_reason | text |  |  |  |
+
 ## book_recurring
 
 | Column | Type | Required | Default | Links to |
@@ -313,6 +387,21 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | next_date | date | yes |  |  |
 | active | boolean | yes | true |  |
 | notes | text |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## book_tax_filings
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_tax_filings_id_seq') |  |
+| period_label | text | yes |  |  |
+| period_from | date | yes |  |  |
+| period_to | date | yes |  |  |
+| filed_on | date | yes |  |  |
+| confirmation | text |  |  |  |
+| amount_cents | integer | yes | 0 |  |
+| entry_id | integer |  |  |  |
+| filed_by | integer |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
 
 ## call_events
@@ -551,6 +640,24 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | parent_id | integer |  |  |  |
 | active | boolean | yes | true |  |
 | created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## held_emails
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('held_emails_id_seq') |  |
+| to_address | text | yes |  |  |
+| subject | text | yes |  |  |
+| body | text | yes |  |  |
+| attachments | jsonb | yes | '[]' |  |
+| opts | jsonb | yes | '{}' |  |
+| hold_kind | text | yes |  |  |
+| send_at | timestamp with time zone | yes |  |  |
+| claimed_at | timestamp with time zone |  |  |  |
+| sent_at | timestamp with time zone |  |  |  |
+| tries | integer | yes | 0 |  |
+| error | text |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
 
 ## inbox_drafts
@@ -936,6 +1043,31 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | hand_price_by | text |  |  |  |
 | hand_price_at | timestamp with time zone |  |  |  |
 
+## paid_services
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('paid_services_id_seq') |  |
+| name | text | yes |  |  |
+| purpose | text | yes | '' |  |
+| plan | text | yes | '' |  |
+| accounts | text | yes | '' |  |
+| billing | text | yes | '' |  |
+| price | text | yes | '' |  |
+| monthly_cents | integer |  |  |  |
+| annual_cents | integer |  |  |  |
+| overage | text | yes | '' |  |
+| trial_ends | date |  |  |  |
+| renews_on | date |  |  |  |
+| renewal | text | yes | '' |  |
+| cancellation | text | yes | '' |  |
+| usage | text | yes | '' |  |
+| status | text | yes | 'listed' |  |
+| decided_by | integer |  |  |  |
+| decided_at | timestamp with time zone |  |  |  |
+| price_seen | text |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
 ## phonepay_attempts
 
 | Column | Type | Required | Default | Links to |
@@ -1069,6 +1201,25 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | recorded_at | timestamp with time zone |  |  |  |
 | recorded_by | integer |  |  |  |
 
+## refund_requests
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('refund_requests_id_seq') |  |
+| order_id | integer | yes |  | orders.id |
+| payment_key | text | yes |  |  |
+| amount_cents | integer | yes |  |  |
+| reason | text | yes |  |  |
+| balance_mode | text |  |  |  |
+| status | text | yes | 'pending' |  |
+| requested_by | integer |  |  |  |
+| requested_at | timestamp with time zone | yes | now() |  |
+| decided_by | integer |  |  |  |
+| decided_at | timestamp with time zone |  |  |  |
+| decision_note | text |  |  |  |
+| refund_id | integer |  |  |  |
+| error | text |  |  |  |
+
 ## service_catalog
 
 | Column | Type | Required | Default | Links to |
@@ -1102,6 +1253,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | device_id | integer |  |  |  |
 | new_device | boolean | yes | false |  |
 | alert_pending | boolean | yes | false |  |
+
+## site_visit_days
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| day (key) | date | yes |  |  |
+| kind (key) | text | yes |  |  |
+| count | integer | yes | 0 |  |
 
 ## sms_auto_replies
 

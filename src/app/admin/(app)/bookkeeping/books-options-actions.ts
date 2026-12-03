@@ -13,6 +13,13 @@ const KEYS = [...BOOKS_OPTION_KEYS, "booksOptionsAccountantOk"] as const;
  * cannot be left without its Admin field: the type makes each key appear here once.
  */
 const EDITED_ON_BOOKS_OPTIONS = {
+  booksDepositRecognition: true,
+  booksMoneyGuard: true,
+  booksMatchSuggestions: true,
+  booksReconciliation: true,
+  booksBankFileTypes: true,
+  booksPaidServices: true,
+  booksRefundApproval: true,
   booksCancelFeeTax: true,
   booksEstimatedTax: true,
   booksMoveDueDates: true,
@@ -26,12 +33,38 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksSolaMatchTolerance: true,
   booksSolaBatchDays: true,
   booksQuickbooksAccounts: true,
+  booksCorrectionDate: true,
+  booksTaxBasis: true,
+  taxRoundPerBooking: true,
+  booksInvoicePrefixes: true,
+  booksInvoiceYear: true,
+  booksLateFee: true,
+  booksBankBalance: true,
+  booksOverpaidExtra: true,
+  booksTrackDeposits: true,
+  booksReceiptOver: true,
+  booksPhoneCardWord: true,
+  booksPhoneCardCustom: true,
+  booksTaxPeriodEdit: true,
+  booksEntryKinds: true,
+  booksExtraKinds: true,
+  booksInterestOwnerMoney: true,
+  booksNotSalesCategories: true,
+  booksChartLock: true,
+  booksOverpaymentName: true,
+  booksOverpaymentCustom: true,
+  booksMissingOrders: true,
+  booksDepositCategory: true,
+  booksSimpleMode: true,
+  booksInvoiceStreet: true,
+  booksInvoiceTermsLine: true,
+  booksInvoiceFooter: true,
 } satisfies Record<(typeof BOOKS_OPTION_KEYS)[number], true>;
 void EDITED_ON_BOOKS_OPTIONS; // a "use server" file exports only actions
 
 /** Books deep check (Dec 3, 2026): the Books options. Owner only, checked, logged; undo below. */
 export async function saveBooksOptionsAction(values: Record<string, string>, accountantOk: string[]): Promise<BooksOptionsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   const next: Record<string, string> = {};
   for (const o of BOOKS_OPTIONS) {
     const v = o.text ? String(values?.[o.key] ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join("\n") : String(values?.[o.key] ?? "").trim();
@@ -64,7 +97,7 @@ export async function saveBooksOptionsAction(values: Record<string, string>, acc
 }
 
 export async function undoBooksOptionsAction(): Promise<BooksOptionsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "Bookkeeping: Books Options");
   revalidatePath("/admin/bookkeeping");

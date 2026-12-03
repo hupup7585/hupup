@@ -84,7 +84,7 @@ describe("9B item 12: waiting for staff", () => {
   it("the Music page saves the choice into the same two settings (Owner only, with history), and warns when no song plays", async () => {
     const { readFileSync } = await import("node:fs");
     const act = readFileSync("src/app/admin/(app)/phone/music/actions.ts", "utf8").split("export async function saveStaffWaitAction")[1];
-    expect(act).toContain("requireOwner()");
+    expect(act).toContain("requireOwner(");
     expect(act).toContain('saveSetting("staffHoldMusicOn"');
     expect(act).toContain('saveSetting("timerStaffRingBeforeMusic"');
     const page = readFileSync("src/app/admin/(app)/phone/music/page.tsx", "utf8");

@@ -46,7 +46,7 @@ describe("music like a radio", () => {
   });
   it("Admin: Owner-only upload in phone-quality pieces, and a song list per place", () => {
     const page = readFileSync("src/app/admin/(app)/phone/music/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner()");
+    expect(page).toContain("await requireOwner(");
     expect(page).toContain("data-music-places");
     expect(readFileSync("src/app/admin/(app)/phone/music/MusicUpload.tsx", "utf8")).toContain("const RATE = 8000");
     expect(readFileSync("src/app/api/music/[...key]/route.ts", "utf8")).toContain("^music\\/\\d+\\/\\d+\\.wav$");

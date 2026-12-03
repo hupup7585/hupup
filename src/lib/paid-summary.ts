@@ -6,6 +6,7 @@
  * "Pickup", "Paid", "Total due"); the address sits under the delivery row and the items need no heading, so no new
  * customer words are added. Written text says Shabbos (writtenShabbos).
  */
+import { mutzeLabelShown } from "@/lib/pa-options";
 import { rentalTimes } from "@/lib/rental-days";
 import { hebrewOn } from "@/lib/message-dates";
 import { messageDate } from "@/lib/dual-date";
@@ -48,7 +49,8 @@ export function paidSummary(number: string, days: Day[], s?: Record<string, unkn
     eventDate: d.order.eventDate,
     pickupDate: d.order.pickupDate,
     // a Mutze Shabbos booking keeps its clock time on the order; every other day is the usual morning window
-    deliveryTime: d.order.deliveryTime?.trim() || mutzeDelivery(d.order.eventDate) || DELIVERY_WINDOW,
+    // Pricing audit PA-29: the Owner's choice of how the Mutze Shabbos delivery label is written ("today" = as saved)
+    deliveryTime: mutzeLabelShown(d.order.deliveryTime?.trim() || mutzeDelivery(d.order.eventDate) || DELIVERY_WINDOW, s ?? {}),
     pickupTime: pickupAt(d.order.pickupDate),
     address: d.order.deliveryAddress?.trim() || null,
     items: [...d.items.map((i) => (i.qty > 1 ? `${i.qty} × ${writtenShabbos(i.name)}` : writtenShabbos(i.name))), ...(d.services ?? []).map((s) => writtenShabbos(s.name))],
@@ -82,13 +84,17 @@ export function paidSummaryText(s: PaidSummary): string {
 
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The email's summary card: label and value rows, the values semibold, in the brand colors. */
+/**
+ * The email's summary card: label and value rows in the brand colors. Abraham (Dec 2, 2026, long list item 5, via Main):
+ * the key facts in bold (order, delivery and pickup dates and times, paid and the amount due); the items semibold as
+ * before. The words do not change.
+ */
 export function paidSummaryHtml(s: PaidSummary): string {
-  const row = (label: string, value: string) =>
-    `<tr><td style="padding:6px 12px 6px 0;color:#4A6A8F;vertical-align:top;white-space:nowrap">${esc(label)}</td><td style="padding:6px 0;color:#123D73;font-weight:600">${value}</td></tr>`;
+  const row = (label: string, value: string, key = true) =>
+    `<tr><td style="padding:6px 12px 6px 0;color:#4A6A8F;vertical-align:top;white-space:nowrap">${esc(label)}</td><td style="padding:6px 0;color:#123D73;font-weight:${key ? 700 : 600}">${key ? `<strong>${value}</strong>` : value}</td></tr>`;
   const rows: string[] = [row("Order", `#${esc(s.number)}`)];
   for (const d of s.days) {
-    for (const i of d.items) rows.push(row("Item", esc(i)));
+    for (const i of d.items) rows.push(row("Item", esc(i), false));
     rows.push(row("Delivery", `${esc(messageDate(d.eventDate, s.hebrew === true))}, ${esc(d.deliveryTime)}${d.address ? `<br><span style="font-weight:400">${esc(d.address)}</span>` : ""}`));
     rows.push(row("Pickup", `${esc(messageDate(d.pickupDate, s.hebrew === true))}, ${esc(d.pickupTime)}`));
   }

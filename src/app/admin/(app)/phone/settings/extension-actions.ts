@@ -13,7 +13,7 @@ import { RING_KEYS, parseExtraLines, parseExtraRoutes } from "@/lib/ivr/routing"
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m)}#extra-lines`);
 
 export async function saveExtraRoutesAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const now = await getSettings();
   const out: Record<string, string> = {};
   for (const l of parseExtraLines(now.ringExtraLines).lines) {
@@ -30,7 +30,7 @@ export async function saveExtraRoutesAction(form: FormData) {
 }
 
 export async function undoExtraRoutesAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(["ringExtraRoutes"], owner.userId, "Phone settings: added extensions");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

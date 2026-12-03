@@ -13,6 +13,6 @@ describe("C6: no broken capitalized HTML entities", () => {
     expect(bad).toEqual([]);
   });
   it("the order page heading is Order Number", () => {
-    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain(">Order Number {orderNumber(o.id)}</h1>");
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toMatch(/>Order Number \{\(await import\("@\/lib\/order-number"\)\)\.adminOrderNumber\(o\.id, /);
   });
 });

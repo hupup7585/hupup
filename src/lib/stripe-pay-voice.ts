@@ -1,5 +1,6 @@
 import { codeSwitch } from "@/lib/code-switches";
 import { signingSecret } from "@/lib/secret";
+import { paymentTiming } from "@/lib/payment-timing";
 import twilio from "twilio";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, inArray, isNull, sql } from "drizzle-orm";
@@ -102,7 +103,7 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
     securityCode: true,
     postalCode: "true",
     maxAttempts: 2,
-    timeout: 10,
+    timeout: paymentTiming("stripePayCardWaitSeconds"),
     description: `${BUSINESS_NAME} order #${orderNumber(orderId)}`,
     action: payUrl("result", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), t: tok(orderId, sid, max), c: due, ca: amountTok(orderId, sid, due) }),
   });
@@ -116,7 +117,7 @@ async function payTwiml(vr: VR, orderId: number, sid: string, tries: number, pro
 
 /** "Sorry, that card did not go through. To try again, press 1. ... press 2." (pound arrives as a key, not as no key) */
 function declinedMenu(vr: VR, orderId: number, sid: string, tries: number, max: number, prompts: PromptOverrides, r: number) {
-  const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: 8, finishOnKey: "", action: payUrl("retry", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), ...(r ? { r } : {}), t: tok(orderId, sid, max) }), method: "POST" });
+  const g = vr.gather({ input: ["dtmf"], numDigits: 1, timeout: paymentTiming("stripePayRetryWaitSeconds"), finishOnKey: "", action: payUrl("retry", { o: orderId, n: tries, ...(max < MAX_TRIES ? { m: max } : {}), ...(r ? { r } : {}), t: tok(orderId, sid, max) }), method: "POST" });
   speak(g as never, prompts, "pay_declined");
   vr.hangup();
 }
@@ -190,7 +191,8 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
       vr.hangup();
       return vr.toString();
     }
-    return (await payTwiml(vr, v.orderId, sid, 1, prompts, v.maxTries)).toString();
+    // Payments deep check item 16: Admin can lower the tries per hand-off (1 to 3; the lower limit is signed like T31)
+    return (await payTwiml(vr, v.orderId, sid, 1, prompts, Math.min(v.maxTries, paymentTiming("stripePayMaxTries")))).toString();
   }
 
   const orderId = Number(query.get("o"));

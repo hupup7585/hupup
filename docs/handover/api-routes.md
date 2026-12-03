@@ -4,13 +4,16 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 
 | Address | Methods | Caller check |
 | --- | --- | --- |
+| /api/admin/activity/export | GET | staff sign-in |
 | /api/admin/backup | GET | staff sign-in |
 | /api/admin/backup/stored | GET | staff sign-in |
 | /api/admin/books/export | GET | staff sign-in |
 | /api/admin/books/files-backup | GET | staff sign-in |
+| /api/admin/books/year-end | GET | staff sign-in |
 | /api/admin/catalog-pdf/[id] | GET | staff sign-in |
 | /api/admin/catalog-photo/[id] | GET | staff sign-in |
 | /api/admin/consent-evidence | GET | staff sign-in |
+| /api/admin/customers/[id]/export | GET | staff sign-in |
 | /api/admin/directory/export | GET | staff sign-in |
 | /api/admin/export/[report] | GET | staff sign-in |
 | /api/admin/inbox/file/[id] | GET | staff sign-in |
@@ -47,6 +50,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/stripe/backup-return | GET | signed link |
 | /api/stripe/webhook | POST | Stripe signature |
 | /api/unsubscribe | POST | signed link |
+| /api/visit | POST | open (public) |
 | /api/voice-audio/live | GET | signed link |
 | /api/voice-audio/name | GET | signed link |
 | /api/voice-audio/prompt/[id] | GET | signed link |

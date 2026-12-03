@@ -20,7 +20,7 @@ const FIELDS: { k: KeyField; label: string; hint: string }[] = [
  * while the switch is Off (the default). Keys are stored encrypted and only their last 4 are shown.
  */
 export default async function StripeBackupPage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string; err?: string; errs?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/stripe-backup");
   const sp = await searchParams;
   const v = await backupView();
   const ok = trustedMsg(sp.ok, sp.oks);

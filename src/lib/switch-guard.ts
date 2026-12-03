@@ -14,6 +14,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
 export const SENSITIVE_SWITCHES = {
   callRecording: { label: "call recording", phrase: "TURN ON CALL RECORDING" },
   googleLiveVoice: { label: "the paid Google voice", phrase: "TURN ON GOOGLE VOICE" },
+  makeRecordingOn: { label: "Make Recording with the paid Google voice", phrase: "TURN ON MAKE RECORDING" }, // M3 alternative (Dec 3, 2026)
   solaPhonePayOn: { label: "card payments on the phone (PhonePay)", phrase: "TURN ON PHONEPAY" },
   stripeProvider: { label: "Stripe as the phone card provider", phrase: "USE STRIPE" },
   liveRefundsOn: { label: "live refunds (real money back to cards)", phrase: "TURN ON LIVE REFUNDS" },
@@ -65,7 +66,12 @@ export async function requestSwitchCode(userId: number | null, sw: SensitiveSwit
 export async function checkSwitchCode(userId: number | null, sw: SensitiveSwitch, code: string, typed: string): Promise<string | null> {
   if (!Object.hasOwn(SENSITIVE_SWITCHES, sw)) return "Unknown switch.";
   const want = SENSITIVE_SWITCHES[sw].phrase;
-  if ((typed ?? "").trim().toUpperCase() !== want) return `Type ${want} in the box to confirm.`;
+  if ((typed ?? "").trim().toUpperCase() !== want) {
+    // WB-42: the words as Admin shows them (capitals today); any case is accepted
+    const { getSettings } = await import("@/lib/settings");
+    const style = ((await getSettings().catch(() => ({}))) as Record<string, unknown>).guardPhraseStyle;
+    return `Type ${(await import("@/lib/switch-phrase")).shownPhrase(want, style)} in the box to confirm.`;
+  }
   const s = await read();
   if (!s || s.sw !== sw || s.exp < Date.now()) return "Ask for a new code first (Send me a code). Codes work for 10 minutes.";
   if (s.tries >= MAX_TRIES) return "Too many wrong codes. Ask for a new code.";

@@ -5,6 +5,7 @@ import { isDbId } from "@/lib/db-id";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { hashPassword, liftSignInLockout, requireOwner, revokeSessions } from "@/lib/auth";
+import { passwordMinimum } from "@/lib/sign-in-rules";
 import { db, schema } from "@/lib/db";
 import { ROLES, type Role } from "@/lib/db/schema";
 import { toE164 } from "@/lib/phone";
@@ -17,7 +18,7 @@ export type StaffResult = { ok: boolean; message: string };
  * Someone else can never make or change an Owner account. null = not allowed.
  */
 async function mayDo(key: string) {
-  const s = await requireOwner(); // the Staff screen itself must be ticked for them
+  const s = await requireOwner("/admin/staff"); // the Staff screen itself must be ticked for them
   if (s.role === "owner") return s;
   return (await (await import("@/lib/staff-perms")).can(s, key)) ? s : null;
 }
@@ -110,7 +111,8 @@ export async function createStaffAction(form: { name: string; phone: string; rol
   if (!phone) return { ok: false, message: "Type a 10-digit mobile number first, for example 845-415-7585." };
   if (!ROLES.includes(form.role)) return { ok: false, message: "Choose a role." };
   if (form.password && form.role === "delivery") return { ok: false, message: "Delivery accounts sign in with a texted code only. Leave the password empty." };
-  if (form.password && form.password.length < 10) return { ok: false, message: "Type a password of at least 10 characters, or leave it empty." };
+  const pwMin = await passwordMinimum(); // deep check A-29
+  if (form.password && form.password.length < pwMin) return { ok: false, message: `Type a password of at least ${pwMin} characters, or leave it empty.` };
   let google: string | null = null;
   if (form.googleEmail?.trim()) {
     const { cleanGoogleEmail } = await import("@/lib/google-login");
@@ -234,7 +236,7 @@ export async function setGoogleEmailAction(userId: number, googleEmail: string):
 
 /** Owner only: the Owner's own sign-in username (the Owner has no staff row; kept in settings). */
 export async function setOwnerUsernameAction(username: string): Promise<StaffResult> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/staff");
   if (owner.role !== "owner") return { ok: false, message: "Only the Owner can do this." };
   const un = cleanUsername(username);
   if (un.error) return { ok: false, message: un.error };
@@ -265,7 +267,8 @@ export async function saveStaffAction(userId: number, form: { name: string; phon
   if (!ROLES.includes(form.role)) return { ok: false, message: "Choose a role." };
   if (owner.userId === userId && form.role !== "owner") return { ok: false, message: "You cannot take away your own Owner role." };
   if (form.password && form.role === "delivery") return { ok: false, message: "Delivery accounts sign in with a texted code only. Leave the password empty." };
-  if (form.password && form.password.length < 10) return { ok: false, message: "Type a password of at least 10 characters, or leave it empty to keep the current one." };
+  const pwMin = await passwordMinimum(); // deep check A-29
+  if (form.password && form.password.length < pwMin) return { ok: false, message: `Type a password of at least ${pwMin} characters, or leave it empty to keep the current one.` };
   const [other] = await db.select({ id: schema.adminUsers.id }).from(schema.adminUsers).where(eq(schema.adminUsers.phone, phone)).limit(1);
   if (other && other.id !== userId) return { ok: false, message: "That mobile number already belongs to another account." };
   const un = cleanUsername(form.username);
@@ -317,7 +320,7 @@ export async function saveStaffAction(userId: number, form: { name: string; phon
 
 /** Sign out one sign-in from the report (that browser has to sign in again). */
 export async function signOutSignInAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   if (me.role !== "owner") return;
   const id = Number(form.get("id"));
   const { isDbId } = await import("@/lib/db-id");
@@ -327,7 +330,7 @@ export async function signOutSignInAction(form: FormData) {
 
 /** Remove a remembered device: forgotten (no more lockout bypass) and signed out everywhere it is signed in. */
 export async function removeDeviceAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   if (me.role !== "owner") return;
   const id = Number(form.get("id"));
   const { isDbId } = await import("@/lib/db-id");
@@ -337,7 +340,7 @@ export async function removeDeviceAction(form: FormData) {
 
 /** O5: sign out every sign-in of one person (the Owner's own current sign-in stays). */
 export async function signOutPersonAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   if (me.role !== "owner") return;
   const id = Number(form.get("userId"));
   const { isDbId } = await import("@/lib/db-id");
@@ -347,7 +350,7 @@ export async function signOutPersonAction(form: FormData) {
 
 /** O5: sign out everyone except the Owner's own current sign-in (a lost phone, a staff member leaving). */
 export async function signOutEveryoneAction() {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   if (me.role !== "owner") return;
   await (await import("@/lib/known-devices")).signOutEverywhere("everyone", me.userId, me.sessionId);
   revalidatePath("/admin/staff");
@@ -355,7 +358,7 @@ export async function signOutEveryoneAction() {
 
 /** "Keep this device signed in" per role, and the new-device alert. */
 export async function saveLoginSettingsAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   if (me.role !== "owner") return;
   const { saveSetting, getSettings } = await import("@/lib/settings");
   const before = await getSettings();
@@ -364,12 +367,31 @@ export async function saveLoginSettingsAction(form: FormData) {
   const { shortenKeptSessions } = await import("@/lib/auth");
   for (const [k, role] of [["keepSignedInOwner", "owner"], ["keepSignedInOffice", "secretary"], ["keepSignedInDriver", "delivery"]] as const)
     if (before[k] && form.get(k) !== "on") await shortenKeptSessions(role);
+  // Deep check A-07: own choice per role made in Staff > Roles ("same" = follow its base switch, as before)
+  const kk = await import("@/lib/keep-signed-in");
+  const was = kk.parseRoleKeep(before.keepSignedInRoles);
+  const next: Record<number, "yes" | "no"> = {};
+  for (const [k, v] of form.entries()) {
+    const m = k.match(/^keepRole_(\d+)$/);
+    if (m && (v === "yes" || v === "no")) next[Number(m[1])] = v;
+  }
+  const saved = kk.formatRoleKeep(next);
+  if (saved !== String(before.keepSignedInRoles ?? "")) await saveSetting("keepSignedInRoles", saved as never, me.userId);
+  const { shortenKeptSessionsOfRole } = await import("@/lib/auth");
+  const roles = await db.select({ id: schema.staffRoles.id, preset: schema.staffRoles.preset }).from(schema.staffRoles);
+  const st = { ...before, keepSignedInRoles: saved, keepSignedInOffice: form.get("keepSignedInOffice") === "on", keepSignedInDriver: form.get("keepSignedInDriver") === "on" };
+  const old = { ...before, keepSignedInRoles: kk.formatRoleKeep(was) };
+  for (const r of roles) {
+    if (r.preset) continue;
+    // a custom role's people are secretary or delivery underneath: if it lost "keep" for either, end its kept sign-ins
+    for (const base of ["secretary", "delivery"]) if (kk.keepAllowed(old, base, r.id) && !kk.keepAllowed(st, base, r.id)) { await shortenKeptSessionsOfRole(r.id); break; }
+  }
   revalidatePath("/admin/staff");
 }
 
 /** O4: clear a person's authenticator app (a lost phone); they sign in as today and can set it up again. */
 export async function clearAppCodeAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   if (me.role !== "owner") return;
   const id = Number(form.get("userId"));
   const { isDbId } = await import("@/lib/db-id");

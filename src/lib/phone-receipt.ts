@@ -29,7 +29,7 @@ export function phoneReceipt(input: { orderId: number; paidAt: Date; amountCents
 export async function sendPhoneReceipt(to: string | null | undefined, input: Parameters<typeof phoneReceipt>[0], approved = codeSwitch("phone_receipt", RECEIPT_APPROVED)) {
   if (!approved || !to) return { sent: false };
   const r = phoneReceipt({ ...input, grouped: input.grouped ?? (await receiptGrouping(input.orderId, input.amountCents).catch(() => null)) }, await loadPromptOverrides());
-  return sendEmail(to, r.subject, r.text);
+  return sendEmail(to, r.subject, r.text, [], { hold: "receipt" });
 }
 
 /** The receipt's grouped lines: the days paid, Discount, Partial payment (paid before this payment) and Total due. */
@@ -41,7 +41,10 @@ export async function receiptGrouping(orderId: number, paidNowCents: number): Pr
   const { payBreakdown, payBreakdownText, pickupSentenceFor } = await import("@/lib/pay-breakdown");
   const { getSettings } = await import("@/lib/settings");
   const live = group.orders.filter((d) => d.order.status !== "CANCELLED");
-  const text = payBreakdownText(payBreakdown(group.orders, { paidNowCents }), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String((await (await import("@/lib/setting-scope")).scopedValue("payBreakdownPickupLine")) ?? "kept"), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupWords ?? ""));
+  const text0 = payBreakdownText(payBreakdown(group.orders, { paidNowCents }), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String((await (await import("@/lib/setting-scope")).scopedValue("payBreakdownPickupLine")) ?? "kept"), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupWords ?? ""));
+  // WB-48 (Dec 2, 2026): the receipt's last line, Admin "receiptLastLine" (due = today's "Total due")
+  const fullyPaid = live.length > 0 && live.every((d) => d.order.paidCents >= (d.order.totalCents ?? d.order.subtotalCents));
+  const text = receiptLastLine(text0, String(((await getSettings()) as Record<string, unknown>).receiptLastLine ?? "due"), fullyPaid, (await import("@/lib/pay-breakdown")).BREAKDOWN_LABELS.totalDue);
   // Deep check Nov 30 03:00 Z15: written text says "Shabbos" (Abraham, Nov 30, 12:42 AM; the pay page already does)
   const { writtenShabbos } = await import("@/lib/written-shabbos");
   // Z16 (item 28.1, Abraham, Nov 29, 10:45 PM ET): "Please make sure someone is home to receive it." at the end of the
@@ -52,4 +55,19 @@ export async function receiptGrouping(orderId: number, paidNowCents: number): Pr
   const one = await (await import("@/lib/discount-combine")).oneDiscountNotice(live.map((d) => d.order.id), live.reduce((n, d) => n + (d.order.totalCents ?? d.order.subtotalCents), 0));
   const out = writtenShabbos(one ? `${text.trimEnd()}\n\n${one.text}` : text);
   return delivered && !out.includes(DELIVERY_SOMEONE_HOME) ? `${out.trimEnd()}\n\n${DELIVERY_SOMEONE_HOME}` : out;
+}
+
+/**
+ * WB-48: "due" (today): the last line says Total due. "paid": once the order is paid in full it says Total paid
+ * instead (a balance left: still Total due). "both": paid in full, Total due and then Total paid. "Total paid" is a draft.
+ */
+export function receiptLastLine(text: string, mode: string, fullyPaid: boolean, dueLabel = "Total due"): string {
+  if (mode === "due" || !fullyPaid) return text;
+  const lines = text.split("\n");
+  const i = lines.map((l) => l.startsWith(`${dueLabel}: `)).lastIndexOf(true);
+  if (i === -1) return text;
+  const paid = `Total paid: ${lines[i].slice(dueLabel.length + 2)}`;
+  if (mode === "paid") lines[i] = paid;
+  else if (mode === "both") lines.splice(i + 1, 0, paid);
+  return lines.join("\n");
 }

@@ -15,13 +15,14 @@ import { getSettings } from "@/lib/settings";
 export const ALERTS_KEY = "ownerAlertRoutes";
 export const INFO_TEXT_PHONE_DEFAULT = "+18457777585";
 
-export type AlertDef = { id: string; label: string; today: string; money?: string; ownSwitch?: { page: string; label: string }; /** sent by text only (to the number set below) */ textOnly?: boolean; /** new alert: off until the Owner turns it on */ offByDefault?: boolean };
+export type AlertDef = { id: string; label: string; today: string; money?: string; ownSwitch?: { page: string; label: string }; /** sent by text only (to the number set below) */ textOnly?: boolean; /** Off until the Owner turns it on (a new alert) */ defaultOff?: boolean };
 export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "missed_call", label: "Missed call", today: "Email (and text once texting is on) to the Voicemail box's alert addresses", ownSwitch: { page: "/admin/voicemail", label: "Voicemail page (Missed-call alerts and the box's alert addresses)" } },
   { id: "card_failed", label: "Card payment failed (second-to-last and last try)", today: "Email to the Owner", money: "it is about a customer's payment" },
   { id: "phone_payment_check", label: "Phone payment not confirmed, wrong amount voided, or Sola not checked", today: "Email to the Owner", money: "a customer may have been charged" },
   { id: "card_blocked", label: "Card payment by phone blocked for a number", today: "Email to the Owner", money: "it is about a customer's payment" },
   { id: "late_payment", label: "Late payment (after the hold ended, or after the Shabbos or Yom Tov cut-off)", today: "Email to the Owner", money: "a payment may need a refund or a booking" },
+  { id: "dispute", label: "A customer disputed a Stripe phone payment", today: "Email to the Owner", money: "a payment may be taken back by the bank" },
   { id: "paid_wrong", label: "Paid less than the total, paid twice, or paid on a cancelled order", today: "Email to the Owner", money: "a payment may need a refund" },
   { id: "call_back", label: "Call the customer back: a payment link, receipt or confirmation could not go out by phone", today: "Email to the Owner" },
   { id: "delivery_problem", label: "Delivery problem (a driver marked a problem)", today: "Email to the Owner" },
@@ -29,16 +30,18 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "job_failed", label: "A scheduled job failed (at most once a day per job), and system warnings", today: "Email to the Owner" },
   // Books deep check B-04 (Dec 3, 2026)
   { id: "books_failed", label: "Books could not record a payment (once per order)", today: "Email to the Owner" },
+  // Books deep check B-41 (Dec 3, 2026): Off until the Owner turns it on
+  { id: "daily_money", label: "Daily money summary (money in by method, refunds, new bookings, balances due tomorrow, missing tax-exempt certificates)", today: "Off. When on: one email early each morning for the day before (the daily job runs once a day); held on Shabbos and Yom Tov, then sent together", defaultOff: true },
   { id: "photo_storage", label: "Photo storage at 8 GB", today: "Email to the Owner" },
   { id: "locked", label: "API keys or a voicemail box locked", today: "Email to the Owner" },
   { id: "info_email_text", label: "Every info@ email, texted (MORE sends the full email, up to 6 texts)", today: "Text to (845) 777-7585 (the number is set below)", textOnly: true },
   { id: "shared_number", label: "A phone number shared by two customers was used", today: "Email to the Owner" },
   // O-09 (deep check, Dec 2, 2026): CANCEL is a carrier opt-out word; a customer with a booking may mean the booking
-  { id: "cancel_text", label: "A customer with an upcoming booking texted CANCEL (they are unsubscribed from texts; the booking is not changed)", today: "Off", offByDefault: true },
+  { id: "cancel_text", label: "A customer with an upcoming booking texted CANCEL (they are unsubscribed from texts; the booking is not changed)", today: "Off", defaultOff: true },
   // O-13 (deep check, Dec 2, 2026): no email reached info@ for the days set (inboundQuietDays); also a Dashboard warning
-  { id: "no_inbound_email", label: "No email received at info@ for the days set in All Settings (inboundQuietDays, 3 to start); also a Dashboard warning", today: "Off", offByDefault: true },
+  { id: "no_inbound_email", label: "No email received at info@ for the days set in All Settings (inboundQuietDays, 3 to start); also a Dashboard warning", today: "Off", defaultOff: true },
   // O-21 (deep check, Dec 2, 2026): once a day, the new problems in the error log (System status)
-  { id: "problems_summary", label: "Daily problems summary (new entries in the error log, at most once a day)", today: "Off", offByDefault: true },
+  { id: "problems_summary", label: "Daily problems summary (new entries in the error log, at most once a day)", today: "Off", defaultOff: true },
 ];
 export type AlertId = (typeof OWNER_ALERT_LIST)[number]["id"];
 
@@ -91,7 +94,7 @@ export async function loadAlerts(): Promise<AlertState> {
 
 export function routeOf(state: AlertState, id: string): AlertRoute {
   const def = OWNER_ALERT_LIST.find((a) => a.id === id);
-  const r = state.routes[id] ?? (def?.offByDefault ? { ...DEFAULT_ROUTE, on: false } : DEFAULT_ROUTE);
+  const r = state.routes[id] ?? (def?.defaultOff ? { ...DEFAULT_ROUTE, on: false } : DEFAULT_ROUTE);
   // a broken or edited value can never switch a money alert off or take the Owner's email away
   return def?.money ? { on: true, via: r.via === "text" ? "both" : r.via, staff: r.staff } : r;
 }
@@ -105,9 +108,9 @@ export async function infoTextPhone(): Promise<string> {
  * Send one Owner alert as the Owner set it on Messages and triggers > Owner alerts. `to` is the Owner's email the
  * caller found (ADMIN_EMAIL). With nothing set: exactly today's one email to `to`. Never throws.
  */
-export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string): Promise<{ sent: boolean }> {
+export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string, emailOpts: { hold?: import("@/lib/held-emails").HoldKind } = {}): Promise<{ sent: boolean }> {
   const { sendEmail, sendSms } = await import("@/lib/notify");
-  let route: AlertRoute = OWNER_ALERT_LIST.find((a) => a.id === id)?.offByDefault ? { ...DEFAULT_ROUTE, on: false } : DEFAULT_ROUTE;
+  let route: AlertRoute = routeOf(EMPTY_ALERTS, id); // today's route (a new alert: off)
   try {
     route = routeOf(await loadAlerts(), id);
   } catch {
@@ -128,7 +131,8 @@ export async function ownerAlertEmail(id: AlertId, to: string, subject: string, 
   // An alert is never lost: set to text only but no text went out (no Owner cell set, or the text failed) = the email
   if (route.via !== "text" || !texted) {
     for (const e of [to, ...staff.map((s) => s.email)].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i)) {
-      const r = await sendEmail(e, subject, body).catch(() => ({ sent: false }));
+      // Website W-03 (Dec 3, 2026): an email of a held kind waits over Shabbos and Yom Tov when that switch is on
+      const r = await sendEmail(e, subject, body, [], emailOpts).catch(() => ({ sent: false }));
       sent = r.sent || sent;
     }
   }

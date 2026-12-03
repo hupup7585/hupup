@@ -10,7 +10,7 @@ export type PronResult = { ok: boolean; message: string };
 
 /** Item 73 (new plan, Abraham, Dec 2, 2026): the pronunciation list. Owner only, checked, logged; undo below. */
 export async function savePronunciationsAction(list: Pronunciation[]): Promise<PronResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/phone/pronunciation");
   const r = cleanPronunciations(list);
   if (r.error) return { ok: false, message: r.error };
   const before = pronunciationList((await getSettings()) as unknown as Record<string, unknown>);
@@ -24,7 +24,7 @@ export async function savePronunciationsAction(list: Pronunciation[]): Promise<P
 }
 
 export async function undoPronunciationsAction(): Promise<PronResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/phone/pronunciation");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(["pronunciations"] as never, me.userId ?? null, "Phone: Pronunciation");
   revalidatePath("/admin/phone/pronunciation");

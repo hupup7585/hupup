@@ -36,7 +36,7 @@ describe("roles and live-database safety", () => {
   const read = (f: string) => readFileSync(f, "utf8");
   it("free-form replies are Owner-only and go through the consent-aware sender", () => {
     const a = read("src/app/admin/(app)/messages/actions.ts");
-    expect(a).toContain("await requireOwner()");
+    expect(a).toContain("await requireOwner(");
     expect(a).toContain("sendMessage({");
     expect(a).toContain('event: "staff_reply"');
     expect(read("src/app/admin/(app)/messages/page.tsx")).toMatch(/staff\.role === "owner" \? \(\s*<ReplyForm/);

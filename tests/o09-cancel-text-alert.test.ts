@@ -46,7 +46,7 @@ beforeEach(() => {
 
 describe("CANCEL alert", () => {
   it("is in the Owner alerts list and off by default", async () => {
-    expect(OWNER_ALERT_LIST.find((a) => a.id === "cancel_text")?.offByDefault).toBe(true);
+    expect(OWNER_ALERT_LIST.find((a) => a.id === "cancel_text")?.defaultOff).toBe(true);
     expect(routeOf(await loadAlerts(), "cancel_text").on).toBe(false);
     expect(routeOf(await loadAlerts(), "delivery_problem").on).toBe(true); // the others stay on
   });

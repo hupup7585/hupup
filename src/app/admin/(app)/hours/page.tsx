@@ -18,7 +18,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
  * one place. Saving takes effect right away for calls, key 7 and the website; no code change, no deploy.
  */
 export default async function HoursPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/hours");
   const sp = await searchParams;
   const settings = await getSettings();
   const data = loadHours(settings);
@@ -41,7 +41,7 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
         <p key={w} className="mb-4 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-3 font-bold text-[#C83A2F]" data-hours-warning>{w}</p>
       ))}
 
-      <AlwaysClosed purim={settings.closePurim === "yes"} tishaBav={settings.closeTishaBav === "yes"} mutze={settings.closeMutzeShabbos === "yes"} />
+      <AlwaysClosed purim={settings.closePurim === "yes"} tishaBav={settings.closeTishaBav === "yes"} mutze={settings.closeMutzeShabbos === "yes"} eve={String(settings.holidayEveBefore ?? "")} eveHours={String(settings.holidayEveHours ?? "")} />
 
       {data.groups.map((g) => (
         <section key={g.id} className="card mb-5 p-5" data-hours-group={g.id}>
@@ -97,7 +97,13 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
 }
 
 /** Books item 53 (Abraham, Dec 2, 2026): always-closed days. Shabbos and Yom Tov locked and shown; the rest are switches. */
-function AlwaysClosed({ purim, tishaBav, mutze }: { purim: boolean; tishaBav: boolean; mutze: boolean }) {
+const EVE_CHOICES = [
+  ["", "As today", "The normal evening hours; closed from midnight, when the day starts by the clock."],
+  ["closedAtSunset", "Closed from sunset", "Every line closes at sunset of the evening before."],
+  ["ownHours", "Own hours", "From sunset, the hours below for that evening (or closed)."],
+] as const;
+
+function AlwaysClosed({ purim, tishaBav, mutze, eve, eveHours }: { purim: boolean; tishaBav: boolean; mutze: boolean; eve: string; eveHours: string }) {
   const locked = (name: string) => (
     <li className="flex items-center gap-2 text-sm" data-locked-day={name}>
       <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -124,6 +130,25 @@ function AlwaysClosed({ purim, tishaBav, mutze }: { purim: boolean; tishaBav: bo
       <form action={saveAlwaysClosedAction} className="grid gap-3">
         {sw("closePurim", "Closed on Purim", purim, "On: every line is closed on Purim (bookings too). You can still open one Purim on Business hours & holidays. Same switch as on Business hours & holidays.")}
         {sw("closeTishaBav", "Closed on Tisha B'Av", tishaBav, "On: every line is closed on Tisha B'Av (bookings too). You can still open one Tisha B'Av on Business hours & holidays. Same switch as on Business hours & holidays.")}
+        <fieldset className="grid gap-1" data-holiday-eve>
+          <legend className="text-sm font-semibold">The Evening Before Purim or Tisha B&rsquo;Av (When Closed)</legend>
+          {EVE_CHOICES.map(([v, label, note], i) => (
+            <label key={v} className="flex items-start gap-2 text-sm" data-holiday-eve-choice={v || "today"}>
+              <input type="radio" name="holidayEveBefore" value={v} defaultChecked={eve === v} />
+              <span>
+                {label}
+                {i === 0 && <span className="ml-1 text-xs font-bold text-muted">(Default)</span>}
+                {eve === v && <span className="ml-1 text-xs font-bold text-[#13895C]">(On Now)</span>}
+                <span className="block text-xs text-muted">{note}</span>
+              </span>
+            </label>
+          ))}
+          <label className="mt-1 block text-sm">
+            <span className="font-semibold">Own Hours for That Evening</span>
+            <textarea name="holidayEveHours" rows={2} defaultValue={eveHours} className="input" placeholder={"Purim: 19:00-21:00\nTisha B'Av: closed"} data-holiday-eve-hours />
+            <span className="text-xs text-muted">One per line. Used only with Own hours.</span>
+          </label>
+        </fieldset>
         {sw("closeMutzeShabbos", "Closed on Mutze Shabbos", mutze, "On: every line is closed on Mutze Shabbos and on the evening after a Yom Tov ends. Off: each line follows its own Mutze Shabbos hours below.")}
         <button className="btn-dark w-fit">Save Always-Closed Days</button>
       </form>

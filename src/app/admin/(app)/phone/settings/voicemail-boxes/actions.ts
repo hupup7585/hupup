@@ -31,7 +31,7 @@ const logSave = (userId: number | null | undefined, action: string, boxId: numbe
 const fixedBox = (b: { isMain: boolean; extensionKey: string | null }) => b.isMain || b.extensionKey === "directions";
 
 export async function saveVmBoxAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings/voicemail-boxes");
   const id = Number(form.get("id"));
   if (!isDbId(id)) return back("That box is not on the list.");
   const [box] = await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.id, id)).limit(1);
@@ -89,7 +89,7 @@ export async function saveVmBoxAction(form: FormData) {
 }
 
 export async function saveVmKeysAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings/voicemail-boxes");
   const rules = await rulesNow();
   const ids = new Set((await db.select({ id: schema.voicemailBoxes.id }).from(schema.voicemailBoxes)).map((r) => r.id));
   const keys: Record<string, number> = {};
@@ -108,7 +108,7 @@ export async function saveVmKeysAction(form: FormData) {
 }
 
 export async function addVmBoxAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings/voicemail-boxes");
   const name = String(form.get("name") ?? "").trim();
   if (!name || name.length > 60) back("Give the new box a name of 1 to 60 letters.", "#add");
   const main = await db.select().from(schema.voicemailBoxes).where(eq(schema.voicemailBoxes.isMain, true)).limit(1);
@@ -122,7 +122,7 @@ export async function addVmBoxAction(form: FormData) {
 }
 
 export async function removeVmBoxAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings/voicemail-boxes");
   const id = Number(form.get("id"));
   const bring = form.get("bringBack") === "1";
   if (!isDbId(id)) return back("That box is not on the list.");
@@ -151,7 +151,7 @@ export async function removeVmBoxAction(form: FormData) {
  * adding removes it from the list and switches it off.
  */
 export async function undoVmBoxesAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings/voicemail-boxes");
   const rows = await db
     .select()
     .from(schema.auditLog)

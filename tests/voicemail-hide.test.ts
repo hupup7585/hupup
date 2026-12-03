@@ -38,7 +38,7 @@ describe("voicemail delete", () => {
     const src = fs.readFileSync("src/app/admin/(app)/voicemail/actions.ts", "utf8");
     for (const fn of ["restoreVoicemailAction", "purgeVoicemailAction"]) {
       const body = src.slice(src.indexOf(`export async function ${fn}`)).split("\n}\n")[0];
-      expect(body).toContain("requireOwner()");
+      expect(body).toContain("requireOwner(");
     }
   });
 });

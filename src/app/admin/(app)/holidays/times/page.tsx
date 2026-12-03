@@ -9,7 +9,7 @@ export const metadata = { title: "Shabbos and Yom Tov Times | Hup Up Attractions
 
 /** O-22 (deep check, Dec 2, 2026): read-only; the times every closing uses, to compare with the luach. */
 export default async function HolyTimesPage() {
-  await requireOwner();
+  await requireOwner("/admin/holidays/times");
   const s = await getSettings();
   const runs = holyRuns(localISO(new Date()), 12, s as never);
   return (

@@ -40,6 +40,8 @@ export default function PromptEditor(props: {
   uploads: RecordingView[];
   google: RecordingView | null;
   ttsReady: boolean;
+  /** M1 alternative: a Secretary let in by the Owner's switch saves drafts only (no approve, restore or recordings) */
+  draftOnly?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(props.draft?.text ?? props.live);
@@ -106,14 +108,14 @@ export default function PromptEditor(props: {
             Draft from {props.draft.when} by {props.draft.by}, waiting for approval. The wording above keeps playing until you approve.
           </p>
           <p className={`mt-1 whitespace-pre-wrap ${props.message ? "font-mono text-[13px]" : "text-[15px]"}`}>{props.draft.text}</p>
-          <div className="mt-2 flex gap-2">
+          {!props.draftOnly && <div className="mt-2 flex gap-2">
             <button className="btn-dark !py-1.5 text-sm" disabled={pending} onClick={() => run(() => approveDraftAction(props.draft!.id))}>
               Approve and Make Live
             </button>
             <button className="btn-ghost !py-1.5 text-sm" disabled={pending} onClick={() => run(() => discardDraftAction(props.draft!.id))}>
               Discard Draft
             </button>
-          </div>
+          </div>}
         </div>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -122,7 +124,7 @@ export default function PromptEditor(props: {
             Edit
           </button>
         )}
-        {props.codePending && !props.draft && props.status === "Waiting for approval" && (
+        {!props.draftOnly && props.codePending && !props.draft && props.status === "Waiting for approval" && (
           <button className="btn-ghost !py-1.5 text-sm" disabled={pending} onClick={() => run(() => approvePromptAction(props.promptKey))}>
             Approve This Wording
           </button>
@@ -165,7 +167,7 @@ export default function PromptEditor(props: {
                   {v.note && v.note !== "Original wording" ? ` · ${v.note.replace(/ of \d{4}-.*$/, "")}` : ""}
                 </p>
                 <p className="whitespace-pre-wrap">{v.text}</p>
-                {v.status !== "live" && (
+                {v.status !== "live" && !props.draftOnly && (
                   <button className="btn-ghost mt-1 !py-1 text-xs" disabled={pending} onClick={() => run(() => restoreVersionAction(v.id))}>
                     Go Back to This Version
                   </button>
@@ -175,7 +177,7 @@ export default function PromptEditor(props: {
           </ul>
         </details>
       )}
-      {props.recordable && !props.message && (
+      {props.recordable && !props.message && !props.draftOnly && (
         <div className="mt-3 rounded-xl bg-bg p-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="w-32 shrink-0 font-semibold">Google voice</span>

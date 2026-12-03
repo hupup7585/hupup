@@ -8,7 +8,7 @@ describe("Discount Combining: Undo and Activity", () => {
     expect(a).toContain('pageSaveTag("Discount Combining page")');
     expect(a).toContain('action: "settings.discount_combine"');
     expect(a).toContain('undoLastPageChange(["discountCombine"]');
-    expect(a.match(/requireOwner\(\)/g)?.length).toBe(a.match(/export async function/g)?.length);
+    expect(a.match(/requireOwner\("[^"]+"\)/g)?.length).toBe(a.match(/export async function/g)?.length);
     expect(readFileSync("src/app/admin/(app)/owner-settings/discount-combine/page.tsx", "utf8")).toContain("data-combine-undo");
   });
 });

@@ -13,6 +13,7 @@ vi.mock("@/lib/address-checks", () => ({ recheckDue: async () => false, runAddre
 vi.mock("@/lib/wake-flags", () => ({ wakeDue: async () => false, wakeAt: async () => null, armWake: async () => undefined }));
 vi.mock("@/lib/known-devices", () => ({ sendPendingDeviceAlerts: async () => ({ sent: 0 }) })); // Nov 29, 2026: new-device alerts held for Shabbes
 vi.mock("@/lib/staff-hold", () => ({ expireStaffHolds: async () => 0 })); // staff holds (Nov 26, 2026)
+vi.mock("@/lib/held-emails", () => ({ sendHeldEmails: async () => ({ sent: 0 }) })); // deep check W-03
 
 describe("the short jobs", () => {
   it("refuses without the secret; runs the short jobs with it", async () => {

@@ -95,5 +95,9 @@ export async function GET(req: Request) {
   // O-21: the error log (kept 60 days) and the Owner's daily problems summary (off by default)
   await runJob("Problems summary and error log clean-up", async () => (await import("@/lib/error-log")).dailyProblems());
   const failedSends = await runJob("Failed texts and emails report", async () => (await import("@/lib/ops-alerts")).failedSendsReport());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends });
+  // Books deep check B-41 (Dec 3, 2026): the daily money summary for the day before (Off until turned on in Owner alerts)
+  const dailyMoney = await runJob("Daily money summary", async () => (await import("@/lib/books-daily-summary")).sendDailySummaries());
+  // Books deep check BK-09: the weekly list of orders missing from the books (Off until chosen in Books Options)
+  const missingOrders = await runJob("Orders missing from the books", async () => (await import("@/lib/books-missing-orders")).weeklyMissingOrdersEmail());
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders });
 }

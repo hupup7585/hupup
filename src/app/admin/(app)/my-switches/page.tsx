@@ -2,7 +2,7 @@ import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { SCOPABLE, mayChange } from "@/lib/setting-scope";
 import { configDef } from "@/lib/config-registry";
-import { choiceNote } from "@/lib/choice-notes";
+import { choiceInfo } from "@/lib/choice-info";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { saveMySwitchAction } from "./actions";
 
@@ -29,7 +29,7 @@ export default async function MySwitchesPage() {
                   <b>{c === "true" ? "On" : c === "false" ? "Off" : c.replace(/_/g, " ")}</b>
                   {String(s[x.key]) === c && <span className="ml-1 rounded-full bg-[#E3F4E8] px-2 text-xs font-bold text-[#1E6B3A]">On Now</span>}
                   {String(d.default) === c && <span className="ml-1 rounded-full bg-[#E8F0FB] px-2 text-xs font-bold text-navy">Default</span>}
-                  <span className="block text-muted">{choiceNote(x.key, c, d.label)}</span>
+                  <span className="block text-muted">{choiceInfo(x.key, c).note}</span>
                 </span>
               </label>
             )) ?? <input name="value" defaultValue={String(s[x.key] ?? "")} className="input w-auto" aria-label={x.label} />}

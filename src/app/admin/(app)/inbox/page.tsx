@@ -39,7 +39,7 @@ import { snoozeMenu } from "@/lib/inbox-snooze-menu";
 
 export default async function InboxPage({ searchParams }: { searchParams: Promise<SP> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the snooze menu in the Owner's words (Settings > Wording)
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   const sp = await searchParams;
   const folder: Folder = isFolder(sp.f) ? sp.f : "inbox";
   const page = safePage(sp.p); // deep check Nov 29 14:58 V19

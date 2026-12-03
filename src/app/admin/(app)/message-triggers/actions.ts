@@ -20,7 +20,7 @@ import { NEW_EVENTS, TRIGGERS_KEY, applyTriggerOp, loadTriggers, type Channel, t
 const ANCHOR = "\u0023";
 
 async function run(tab: string, key: string, change: (userId: number | null) => Promise<void>, ok: string) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/message-triggers");
   let msg = ok;
   let good = true;
   try {
@@ -101,7 +101,7 @@ function triggerFrom(f: FormData, id: string): CustomTrigger {
 }
 export async function addTriggerAction(f: FormData) {
   const id = `t${Date.now()}`;
-  await triggerOp({ op: "add", t: triggerFrom(f, id) }, "Added. It shows Needs Claude to connect: nothing is sent by it until Claude connects it.", id);
+  await triggerOp({ op: "add", t: triggerFrom(f, id) }, "Added. Its badge shows whether it sends by itself yet.", id);
 }
 export async function editTriggerAction(f: FormData) {
   const id = str(f, "id");

@@ -1,4 +1,5 @@
 import ConfirmSubmit from "@/components/ConfirmSubmit";
+import { shownPhrase } from "@/lib/switch-phrase";
 import Link from "next/link";
 import DualDate from "@/components/DualDate";
 import NotActive from "@/components/NotActive";
@@ -28,6 +29,8 @@ import {
   processorView,
   receivablesAging,
   salesTaxSummary,
+  categoryShown,
+  loadPhoneCardWord,
 } from "@/lib/books-reports";
 import * as A from "./actions";
 import * as G from "./gl-actions";
@@ -38,6 +41,7 @@ import { Card, CategorySelect, Field, FileInput, Grid, MethodSelect, Save, Stat,
 
 export const metadata = { title: "Bookkeeping | Hup Up Attractions" };
 import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
+import { bookKindName } from "@/lib/bookkeeping-tab-names";
 import { orderNumber } from "@/lib/orders";
 import { agingBuckets, agingDays, bankMatchDays, fiscalStart, law1099Cents, salesTaxFrequency, threshold1099For } from "@/lib/books-settings";
 import BooksNumbersForm from "./BooksNumbersForm";
@@ -63,8 +67,12 @@ const agingName = (b: string) => (b === "current" ? "Not due yet" : `${b} days l
 export default async function BookkeepingPage({ searchParams }: { searchParams: Promise<SP> }) {
   const staff = await requireBooks();
   await (await import("@/lib/customer-words")).loadWords(); // the tab names in the Owner's words (Settings > Wording)
+  await loadPhoneCardWord(); // BK-04 and BK-08: the Owner's names for card payments by phone and overpayments
   const sp = await searchParams;
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
+  // Decided item B1 alternative: the simple view shows only the money in and out tabs (the others still open by link)
+  const simple = (await (await import("@/lib/books-options")).booksOptionNow("booksSimpleMode")) === "simple";
+  const { SIMPLE_BOOK_TABS } = await import("@/lib/bookkeeping-tabs");
   const today = todayISO();
   // Deep check 03:00 T24: an impossible date (2026-02-31), a huge account id or a wild year in the link is ignored (it gave a 500)
   const from = isValidISO(sp.from ?? "") ? sp.from! : `${today.slice(0, 4)}-01-01`;
@@ -81,7 +89,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       <p className="mb-4 text-muted">Owner only. Nothing here is ever deleted: a mistake is fixed with a correction entry (the Fix a mistake column), and closed months can be locked. Every amount is in dollars; type it like 125.50, without the $ sign.</p>
       {/* On big screens the side menu lists every Bookkeeping page; this row shows only on phones */}
       <nav className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections">
-        {TABS.map(([k, label]) => (
+        {TABS.filter(([k]) => !simple || SIMPLE_BOOK_TABS.includes(k) || k === tab).map(([k, label]) => (
           <Link key={k} href={`/admin/bookkeeping?tab=${k}`} className={`pill rounded-full text-sm font-bold ${k === tab ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-line hover:bg-bg"}`}>
             {label}
           </Link>
@@ -92,23 +100,34 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
       {tab === "overview" && <OrderTotalsCheck />}
+      {tab === "overview" && <NotDeposited />}
+      {tab === "overview" && <ToCollect />}
+      {tab === "overview" && <BalancesDueThisWeek />}
+      {tab === "overview" && <MissingReceipts />}
       {tab === "income" && <Income cats={activeCats} />}
+      {tab === "payments" && <PaymentsTab from={from} to={to} group={(["day", "week", "month", "year"].includes(sp.group ?? "") ? sp.group : "day") as "day"} />}
       {tab === "invoices" && <Invoices today={today} />}
       {tab === "expenses" && <Expenses cats={activeCats} />}
       {tab === "bills" && <Bills cats={activeCats} today={today} />}
+      {tab === "refunds" && <RefundsTab from={from} to={to} />}
       {tab === "processor" && <Processor from={from} to={to} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} />}
       {tab === "processor" && <CardStatuses from={from} to={to} />}
+      {tab === "processor" && <CardVsBank from={from} to={to} />}
       {tab === "stripe" && <StripeFees from={from} to={to} />}
       {tab === "bank" && <Bank cats={activeCats} />}
+      {tab === "bank" && <Reconcile sp={sp as Record<string, string | undefined>} />}
       {tab === "tax" && <Tax year={yearOf(sp.year)} />}
       {tab === "equipment" && <Equipment year={Number(today.slice(0, 4))} />}
       {tab === "people" && <People year={yearOf(sp.year)} />}
       {tab === "mileage" && <Mileage from={from} to={to} />}
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
+      {tab === "reports" && <MissingOrders sp={sp as Record<string, string | undefined>} />}
+      {tab === "reports" && <DepositsHeld from={from} to={to} />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
+      {tab === "settings" && <PaidServices />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
   );
@@ -116,11 +135,15 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
 
 async function RangeForm({ tab, from, to, extra, group }: { tab: string; from: string; to: string; extra?: React.ReactNode; group?: string }) {
   const start = await fiscalStart(); // Books audit Dec 2, 2026: quarter and year presets follow the fiscal year start
+  // Books deep check B-40: the extra choices (the NY tax period follows the filing frequency)
+  const { morePresets } = await import("@/lib/books-reports");
+  const { booksSettings, salesTaxFrequency } = await import("@/lib/books-settings");
+  const freq = salesTaxFrequency(await booksSettings());
   return (
     <>
     <p className="mb-1 text-sm font-semibold text-muted">Pick a period, or choose your own dates below and press Show these dates.</p>
     <div className="mb-2 flex flex-wrap gap-2" data-date-presets>
-      {datePresets(todayISO(), start).map((p) => (
+      {[...datePresets(todayISO(), start), ...morePresets(todayISO(), start, freq)].map((p) => (
         <Link key={p.key} href={`/admin/bookkeeping?tab=${tab}&from=${p.from}&to=${p.to}${group ? `&group=${group}` : ""}`} className={`pill rounded-full text-sm font-semibold ring-1 ring-line ${p.from === from && p.to === to ? "bg-navy text-white" : "bg-white text-navy hover:bg-bg"}`}>
           {p.label}
         </Link>
@@ -174,14 +197,18 @@ async function Overview({ today, days }: { today: string; days: number }) {
   );
 }
 
-function EntryForm({ tab, kinds, cats, children }: { tab: string; kinds: EntryKind[]; cats: string[]; children?: React.ReactNode }) {
+async function EntryForm({ tab, kinds, cats, children }: { tab: string; kinds: EntryKind[]; cats: string[]; children?: React.ReactNode }) {
+  // BK-05: the Owner's own types (when allowed) that go this way
+  const dir = kinds.some((k) => (["income", "deposit", "cancellation_fee"] as string[]).includes(k)) ? "in" : "out";
+  const extra = (await (await import("@/lib/books-options")).extraKindsNow()).filter((k) => k.dir === dir);
   return (
     <form action={A.addEntryAction} className="space-y-3">
       <input type="hidden" name="tab" value={tab} />
       <Grid>
         <Field label="Type" hint="What kind of money this is.">
           <select name="kind" className="input" defaultValue={kinds[0]}>
-            {kinds.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            {kinds.map((k) => <option key={k} value={k}>{bookKindName(k)}</option>)}
+            {extra.map((k) => <option key={k.name} value={`extra:${k.name}`}>{k.name}</option>)}
           </select>
         </Field>
         <Field label="Date" hint="The day the money was paid or received."><input type="date" name="date" defaultValue={todayISO()} className="input" required /></Field>
@@ -205,7 +232,20 @@ async function recent(kinds: string[], limit = 30) {
   return all.filter((e) => kinds.includes(e.kind)).slice(0, limit);
 }
 
-function EntryRows({ entries, tab }: { entries: (typeof schema.bookEntries.$inferSelect)[]; tab: string }) {
+/**
+ * Books deep check B-22 (Dec 3, 2026): with "Corrections May Use the Original Date" on (Off to start), the Fix box asks
+ * which date; each choice says whose sales tax it changes. Off: always today (as before).
+ */
+async function correctionChoice() {
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const { booksOption } = await import("@/lib/books-options");
+  if (booksOption(st, "booksCorrectionDate") !== "choose") return null;
+  const { taxPeriodOf } = await import("@/lib/books");
+  const freq = salesTaxFrequency(st);
+  return { today: todayISO(), period: (d: string) => taxPeriodOf(d, freq) };
+}
+
+function EntryRows({ entries, tab, correction }: { entries: (typeof schema.bookEntries.$inferSelect)[]; tab: string; correction?: { today: string; period: (d: string) => string } | null }) {
   return (
     <Table
       head={["Entry Number", "Date", "Type and Category", "Paid by or Paid To", "How Paid", "Amount", "Breakdown", "Booking", "Receipt", "Fix a Mistake"]}
@@ -214,7 +254,7 @@ function EntryRows({ entries, tab }: { entries: (typeof schema.bookEntries.$infe
       rows={entries.map((e) => [
         e.id,
         e.entryDate,
-        <>{KIND_LABEL[e.kind as EntryKind] ?? e.kind}{e.category ? <span className="text-muted"> · {e.category}</span> : null}{e.source === "auto" ? <span className="ml-1 rounded bg-bg px-1 text-xs" title="Recorded automatically from a paid booking">automatic</span> : null}</>,
+        <>{bookKindName(e.kind)}{e.category ? <span className="text-muted"> · {categoryShown(e.category)}</span> : null}{e.source === "auto" ? <span className="ml-1 rounded bg-bg px-1 text-xs" title="Recorded automatically from a paid booking">automatic</span> : null}</>,
         e.party || e.personName || "—",
         <>{e.method ? methodName(e.method) : "—"}{e.checkNo ? `, check number ${e.checkNo}` : ""}</>,
         <b>{money(e.amountCents)}</b>,
@@ -226,6 +266,12 @@ function EntryRows({ entries, tab }: { entries: (typeof schema.bookEntries.$infe
             <input type="hidden" name="id" value={e.id} />
             <input type="hidden" name="tab" value={tab} />
             <input name="reason" placeholder="Reason for the fix" aria-label="Reason for the fix" className="input w-36 py-1 text-xs" />
+            {correction && (
+              <select name="when" aria-label="Date of the correction" className="input w-44 py-1 text-xs" defaultValue="today" data-correction-date>
+                <option value="today">{`Today: changes the sales tax of ${correction.period(correction.today)}`}</option>
+                {e.entryDate !== correction.today && <option value="original">{`${e.entryDate}: changes the sales tax of ${correction.period(e.entryDate)}`}</option>}
+              </select>
+            )}
             <ConfirmSubmit message="Add a correction for this entry? The original entry is kept." className="text-xs font-bold text-[#C83A2F]">Fix</ConfirmSubmit>
           </form>
         ),
@@ -247,7 +293,7 @@ async function Income({ cats }: { cats: string[] }) {
         </EntryForm>
       </Card>
       <Card title="Recent Income, Deposits, Refunds and Cancellation Fees">
-        <EntryRows entries={await recent(["income", "deposit", "refund", "cancellation_fee"])} tab="income" />
+        <EntryRows entries={await recent(["income", "deposit", "refund", "cancellation_fee"])} tab="income" correction={await correctionChoice()} />
       </Card>
     </>
   );
@@ -415,7 +461,7 @@ async function Expenses({ cats }: { cats: string[] }) {
         />
       </Card>
       <Card title="Recent Expenses">
-        <EntryRows entries={await recent(["expense", "processor_fee"])} tab="expenses" />
+        <EntryRows entries={await recent(["expense", "processor_fee"])} tab="expenses" correction={await correctionChoice()} />
       </Card>
     </>
   );
@@ -586,12 +632,15 @@ async function StripeFees({ from, to }: { from: string; to: string }) {
 }
 
 async function Bank({ cats }: { cats: string[] }) {
+  const ofxOn = (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileTypes")) === "csvOfx"; // Books Spec P1-21
   // A25: the latest 300, plus every line still waiting to be matched, however old
   const latestLines = await db.select().from(schema.bookBankLines).orderBy(desc(schema.bookBankLines.lineDate), desc(schema.bookBankLines.id)).limit(300);
   const seenLines = new Set(latestLines.map((l) => l.id));
   const waitingLines = (await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched")).orderBy(desc(schema.bookBankLines.lineDate), desc(schema.bookBankLines.id))).filter((l) => !seenLines.has(l.id));
   const lines = [...latestLines, ...waitingLines].sort((a, b) => (a.lineDate === b.lineDate ? b.id - a.id : a.lineDate < b.lineDate ? 1 : -1));
   const unmatched = lines.filter((l) => l.status === "unmatched");
+  const SG = await import("@/lib/bank-suggest"); // Books Spec P1-23
+  const suggest = (await SG.suggestionsOn()) ? await SG.suggestFor(unmatched) : new Map<number, import("@/lib/bank-suggest").Suggestion>();
   return (
     <>
       <Steps steps={["Download the statement as a CSV file from the bank or credit card website.", "Choose Bank account or Credit card, choose the file and press Upload and match.", "Most lines match by themselves. For each line under Not matched: type the entry number and press Match, choose a category and press Add to books, or press Ignore for a move between your own accounts.", "When Not matched is empty, the books match the bank."]} />
@@ -600,7 +649,11 @@ async function Bank({ cats }: { cats: string[] }) {
           <Field label="Account" hint="Which statement this is.">
             <select name="account" className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select>
           </Field>
-          <Field label="CSV File" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv" className="input py-2 text-sm" required /></Field>
+          {ofxOn ? (
+            <Field label="Bank File (CSV, OFX or QFX)" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv,.ofx,.qfx" className="input py-2 text-sm" required data-ofx-on /></Field>
+          ) : (
+            <Field label="CSV File" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv" className="input py-2 text-sm" required /></Field>
+          )}
           <Save label="Upload and Match" />
         </form>
         <form action={A.autoMatchAction} className="mt-3"><button className="text-sm font-bold text-navy underline">Try Matching Again</button></form>
@@ -613,7 +666,24 @@ async function Bank({ cats }: { cats: string[] }) {
           rows={unmatched.map((l) => [
             l.lineDate,
             accountName(l.account),
-            l.description,
+            <span key="d">
+              {l.description}
+              {l.matchNote && <span className="block text-xs font-bold text-[#C83A2F]" data-late-line>{l.matchNote}</span>}
+              {(() => {
+                const g = suggest.get(l.id);
+                if (!g) return null;
+                return (
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-xs" data-suggestion={g.confidence}>
+                    <span>Suggested: {g.kind === "entry" ? `entry number ${g.entryId}` : g.category} ({g.confidence}; {g.reason})</span>
+                    {g.kind === "entry" ? (
+                      <form action={A.matchLineAction}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="entryIds" value={g.entryId} /><button className="font-bold text-navy underline">Use</button></form>
+                    ) : (
+                      <form action={A.categorizeLineAction}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="category" value={g.category} /><button className="font-bold text-navy underline">Use</button></form>
+                    )}
+                  </span>
+                );
+              })()}
+            </span>,
             <b className={l.amountCents < 0 ? "text-[#C83A2F]" : ""}>{money(l.amountCents)}</b>,
             <div className="flex flex-wrap gap-2">
               <form action={A.matchLineAction} className="flex gap-1"><input type="hidden" name="id" value={l.id} /><input name="entryIds" placeholder="Entry number" aria-label="Entry number(s), separated by commas" className="input w-28 py-1 text-xs" /><button className="text-xs font-bold text-navy">Match</button></form>
@@ -708,6 +778,11 @@ async function TaxExemptList({ year }: { year: number }) {
 async function Tax({ year }: { year: number }) {
   const periods = salesTaxPeriods(year, salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>));
   const sums = await Promise.all(periods.map((p) => salesTaxSummary(p.from, p.to)));
+  // Books deep check B-31 (Dec 3, 2026): paid for each period, still owed, and filed
+  const TF = await import("@/lib/books-tax-filings");
+  const owed = await TF.taxOwedByPeriod(periods);
+  const today = todayISO();
+  const toLock = await Promise.all(periods.map((p, i) => (owed[i].filing ? TF.monthsToLock(p, today) : Promise.resolve([] as string[]))));
   return (
     <>
       <Steps steps={["Choose the year and press Show.", "Each quarter shows taxable sales, tax exempt sales and the sales tax collected, by county.", "Before the due date, open Printable filing summary and use those numbers to file on NY Business Online Services.", "Tax exempt sales need the customer's certificate on file."]} />
@@ -719,13 +794,44 @@ async function Tax({ year }: { year: number }) {
       <UnplacedTowns year={year} />
       <TaxExemptList year={year} />
       {periods.map((p, i) => (
-        <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`${p.kind === "annual" ? "Annual" : p.kind === "monthly" ? "Part-quarterly (monthly)" : "Quarterly"} return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.`}>
+        <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`${p.kind === "annual" ? "Annual" : p.kind === "monthly" ? "Part-quarterly (monthly)" : "Quarterly"} return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.${sums[i].basis === "rental" ? " Counted by the rental date (the delivery day of each booking)." : ""}`}>
           <div className="mb-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Stat label="Taxable Sales" value={money(sums[i].taxableCents)} />
             <Stat label="Tax-Exempt Sales" value={money(sums[i].exemptCents)} />
             <Stat label="Sales Tax Collected" value={money(sums[i].taxCents)} />
+            <Stat label="Tax Paid for This Period" value={money(owed[i].paidCents)} />
+            <Stat label="Still Owed" value={money(owed[i].owedCents)} />
           </div>
-          <Table head={["County", "Taxable Sales", "Tax-Exempt Sales", "Tax Collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.taxCents)])} />
+          <div className="mb-3" data-tax-filed={owed[i].filing ? "yes" : "no"}>
+            {owed[i].filing ? (
+              <p className="text-sm">
+                <span className="mr-2 rounded bg-[#1F7A3D] px-2 py-0.5 text-xs font-bold text-white">Filed</span>
+                Filed on {owed[i].filing!.filedOn}
+                {owed[i].filing!.confirmation ? `, confirmation ${owed[i].filing!.confirmation}` : ""}, paid {money(owed[i].filing!.amountCents)}.
+                {toLock[i].length > 0 && (
+                  <span className="ml-2 inline-flex flex-wrap gap-2">
+                    {toLock[i].map((m) => (
+                      <form key={m} action={A.lockMonthAction} className="inline">
+                        <input type="hidden" name="month" value={m} />
+                        <button className="text-xs font-bold text-navy underline">Lock {m}</button>
+                      </form>
+                    ))}
+                  </span>
+                )}
+              </p>
+            ) : p.to < today ? (
+              <form action={A.markTaxFiledAction} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="period" value={p.label} />
+                <input type="hidden" name="year" value={year} />
+                <Field label="Date Filed"><input type="date" name="filedOn" className="input" defaultValue={today} required /></Field>
+                <Field label="Confirmation Number"><input name="confirmation" className="input w-40" /></Field>
+                <Field label="Amount Paid ($)"><input name="amount" inputMode="decimal" className="input w-28" defaultValue={owed[i].owedCents > 0 ? (owed[i].owedCents / 100).toFixed(2) : "0.00"} /></Field>
+                <button className="btn-dark">Mark as Filed and Paid</button>
+              </form>
+            ) : null}
+          </div>
+          <Table head={["County", "Taxable Sales", "Tax-Exempt Sales", "Non-Taxable Sales", "Tax Collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.nonTaxableCents), money(r.taxCents)])} />
+          {sums[i].nonTaxable.length > 0 && <p className="mt-2 text-sm text-muted" data-non-taxable>Non-taxable sales are bookings with no sales tax that are not tax exempt: {[...new Set(sums[i].nonTaxable.map((n) => n.reason))].join("; ")}.</p>}
           <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/admin/bookkeeping/print?report=sales-tax&from=${p.from}&to=${p.to}`} target="_blank">Printable Filing Summary</a>
         </Card>
       ))}
@@ -768,7 +874,30 @@ async function Equipment({ year }: { year: number }) {
         <Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Purchase Cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
       </Card>
       <Card title={`Depreciation list ${year} (for the accountant)`} note="Straight-line, by month of purchase. Your accountant chooses the actual tax method.">
-        <Table head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so Far", "Value Now"]} empty="No equipment entered yet." rows={dep.map((q) => [q.name, q.purchaseDate, q.qty, money(q.totalCostCents), q.lifeYears, money(q.thisYearCents), money((nowDep?.get(q.id) ?? q).accumulatedCents), money((nowDep?.get(q.id) ?? q).bookValueCents)])} />
+        <Table
+          head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so Far", "Value Now", "Sold or Thrown Away"]}
+          empty="No equipment entered yet."
+          rows={dep.map((q) => [
+            q.name,
+            q.purchaseDate,
+            q.qty,
+            money(q.totalCostCents),
+            q.lifeYears,
+            money(q.thisYearCents),
+            money((nowDep?.get(q.id) ?? q).accumulatedCents), money((nowDep?.get(q.id) ?? q).bookValueCents),
+            // Books deep check B-44: sold or thrown away (once); the gain or loss in that year's list
+            q.disposedOn ? (
+              `${q.disposedOn}, ${money(q.disposedCents ?? 0)}${q.gainLossCents != null ? ` (${q.gainLossCents >= 0 ? "gain" : "loss"} ${money(Math.abs(q.gainLossCents))})` : ""}`
+            ) : (
+              <form key="d" action={A.disposeEquipmentAction} className="flex flex-wrap gap-1">
+                <input type="hidden" name="id" value={q.id} />
+                <input type="date" name="disposedOn" aria-label="Date sold or thrown away" className="input py-1 text-xs" required />
+                <input name="amount" inputMode="decimal" placeholder="Amount (0 if thrown away)" aria-label="Amount received" className="input w-28 py-1 text-xs" />
+                <button className="text-xs font-bold text-navy underline">Save</button>
+              </form>
+            ),
+          ])}
+        />
       </Card>
     </>
   );
@@ -853,6 +982,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
   const byCat = expensesByCategory(entries);
   const byCh = await incomeByChannel(entries);
   const byItem = await incomeByItem(entries);
+  // Books deep check B-30 (Dec 3, 2026): income by category, the same spread as Income by Item
+  const byCategory = await (await import("@/lib/books-reports")).incomeByCategory(entries, group, await fiscalStart());
   // Books deep check B-32 (Dec 3, 2026): money received by method, by day (or month or year), refunds minus
   const byMethod = paymentsByMethod(entries, group === "year" ? "year" : group === "quarter" ? "month" : "day");
   // Deep check Nov 30 15:00 C16: a past period shows the invoices open on its last day, as the balance sheet does
@@ -881,6 +1012,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           minWidth={560}
           rows={[
             ...BOOK_REPORTS.map((r) => [BOOK_REPORT_LABEL[r], <a className="text-navy underline" href={q(r)}>Excel</a>, <a className="text-navy underline" href={q(r, "csv")}>CSV</a>, <a className="text-navy underline" href={`/admin/bookkeeping/print?report=${r}&from=${from}&to=${to}&group=${group}`} target="_blank">Print</a>]),
+            // Books deep check B-42: the accountant's year-end package (the year of the end date chosen)
+            ["Year-End Package for the Accountant", <a key="y" className="text-navy underline" href={`/api/admin/books/year-end?year=${to.slice(0, 4)}`} data-year-end>Download Year-End Package {to.slice(0, 4)} (Zip)</a>, "", ""],
             ["QuickBooks", <a className="text-navy underline" href={q("ledger", "qbo")}>QuickBooks Online CSV</a>, <a className="text-navy underline" href={q("ledger", "iif")}>QuickBooks Desktop IIF</a>, <a className="text-navy underline" href={q("ledger", "qbj")}>QuickBooks Online Journal (Excel)</a>],
           ]}
         />
@@ -907,16 +1040,590 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         </Card>
         <Card title="Receivables Aging" note="Open invoices customers still owe."><Table head={["Invoice", "Customer", "Still Owed", "How Late"]} empty="Nothing owed." minWidth={400} rows={ar.map((i) => [<a key="i" className="text-navy underline" href={`/admin/bookkeeping/invoice/${i.id}`}>Invoice {i.id}</a>, i.customerName, money(i.balanceCents), agingName(i.bucket)])} /></Card>
       </div>
+      <Card title="Income by Category" note="Rentals by category (what customers really paid, spread over the items as in Income by Item), services and delivery. Adds up to the rental, delivery and services income in Profit and Loss.">
+        <div data-income-by-category>
+          <Table head={["Category", ...byCategory.periods, "Total"]} empty="No booking income in this range." minWidth={560} rows={[...byCategory.rows.map((r) => [r.name, ...byCategory.periods.map((p) => money(r.byPeriod[p])), <b key="t">{money(r.totalCents)}</b>]), ...(byCategory.rows.length ? [[<b key="l">Total</b>, ...byCategory.periods.map((p) => money(byCategory.rows.reduce((t, r) => t + r.byPeriod[p], 0))), <b key="t">{money(byCategory.totalCents)}</b>]] : [])]} />
+        </div>
+      </Card>
       <Card title="Income by Item" note="What customers really paid for each rental item (after offers and discounts, with the second day), minus repairs, in this period."><Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
+    </>
+  );
+}
+
+/**
+ * Books deep check B-32 (Dec 3, 2026): Money in, Payments: money received by method for each day, week, month or year
+ * (each payment by its own method; refunds as minus), from the entries, with the download.
+ */
+async function PaymentsTab({ from, to, group }: { from: string; to: string; group: "day" | "week" | "month" | "year" }) {
+  const entries = await entriesBetween(from, to);
+  const b = paymentsByMethod(entries, group);
+  const sum = (f: (r: (typeof b.rows)[number]) => number) => b.rows.reduce((t, r) => t + f(r), 0);
+  const dl = (f: string) => `/api/admin/books/export?report=by-method&from=${from}&to=${to}&group=${group}&format=${f}`;
+  return (
+    <>
+      <RangeForm
+        tab="payments"
+        from={from}
+        to={to}
+        group={group}
+        extra={
+          <Field label="Group By">
+            <select name="group" defaultValue={group} className="input"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select>
+          </Field>
+        }
+      />
+      <BankDeposits />
+      <Card title="Payments by Method" note="Money received by how it was paid, refunds as minus. Net is what came in after refunds.">
+        <div data-payments-tab>
+          <Table
+            head={["Period", ...b.methods, "Refunds", "Net"]}
+            empty="No payments in this range."
+            minWidth={560}
+            rows={[
+              ...b.rows.map((r) => [r.period, ...b.methods.map((m) => money(r.byMethod[m] ?? 0)), money(r.refundsCents), <b key="n">{money(r.netCents)}</b>]),
+              ...(b.rows.length ? [[<b key="t">Total</b>, ...b.methods.map((m) => <b key={m}>{money(sum((r) => r.byMethod[m] ?? 0))}</b>), <b key="r">{money(sum((r) => r.refundsCents))}</b>, <b key="n">{money(sum((r) => r.netCents))}</b>]] : []),
+            ]}
+          />
+        </div>
+        <p className="mt-3 text-sm">
+          Download: <a className="text-navy underline" href={dl("xlsx")}>Excel</a> · <a className="text-navy underline" href={dl("csv")}>CSV</a> · <a className="text-navy underline" href={`/api/admin/books/export?report=payments-received&from=${from}&to=${to}&format=xlsx`}>Each Payment (Excel)</a>
+        </p>
+      </Card>
+    </>
+  );
+}
+
+/** Books deep check B-34 and B-35 (Dec 3, 2026): Money out, Refunds: chargebacks, and every refund and void. */
+async function RefundsTab({ from, to }: { from: string; to: string }) {
+  const C = await import("@/lib/books-chargebacks");
+  const { refundsReport } = await import("@/lib/books-reports");
+  const list = await C.listChargebacks();
+  const rows = await refundsReport(await entriesBetween(from, to));
+  const provider = (p: string) => (p === "sola" ? "Sola" : p === "stripe" ? "Stripe" : "Other");
+  return (
+    <>
+      <RefundRequests />
+      <Card title="Add a Chargeback" note="When a customer disputes a card payment with their bank. Open and Won book nothing; Lost books the money taken back (and the fee) as money out, once. Stripe disputes are added by themselves.">
+        <form action={A.addChargebackAction} className="space-y-3">
+          <Grid>
+            <Field label="Card Company"><select name="provider" className="input" defaultValue="sola"><option value="sola">Sola</option><option value="stripe">Stripe</option><option value="other">Other</option></select></Field>
+            <Field label="Booking Number"><input name="orderId" className="input" inputMode="numeric" /></Field>
+            <Field label="Amount Taken Back ($)"><input name="amount" inputMode="decimal" className="input" required /></Field>
+            <Field label="Chargeback Fee ($)"><input name="fee" inputMode="decimal" className="input" /></Field>
+            <Field label="Date"><input type="date" name="date" defaultValue={todayISO()} className="input" /></Field>
+            <Field label="Status"><select name="status" className="input" defaultValue="open"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select></Field>
+            <Field label="Reason" wide><input name="reason" className="input" /></Field>
+          </Grid>
+          <Save />
+        </form>
+      </Card>
+      <Card title="Chargebacks">
+        <div data-chargebacks>
+          <Table
+            head={["Date", "Card Company", "Booking", "Amount", "Fee", "Reason", "Status", "Change"]}
+            empty="No chargebacks."
+            minWidth={720}
+            rows={list.map((c) => [
+              c.disputeDate,
+              provider(c.provider),
+              c.orderId ? <Link key="o" className="text-navy underline" href={orderPath(c.orderId)}>Booking Number {orderNumber(c.orderId)}</Link> : "—",
+              money(c.amountCents),
+              money(c.feeCents),
+              c.reason ?? "",
+              <b key="s">{(C.CHARGEBACK_STATUS as Record<string, string>)[c.status] ?? c.status}{c.bookedAt ? " (booked)" : ""}</b>,
+              c.bookedAt ? "" : (
+                <form key="f" action={A.setChargebackStatusAction} className="flex gap-1">
+                  <input type="hidden" name="id" value={c.id} />
+                  <select name="status" defaultValue={c.status} className="input py-1 text-xs"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select>
+                  <button className="text-xs font-bold text-navy underline">Save</button>
+                </form>
+              ),
+            ])}
+          />
+        </div>
+      </Card>
+      <RangeForm tab="refunds" from={from} to={to} />
+      <Card title="Refunds and Voids" note="Every refund, void, payment kept as a cancellation fee and lost chargeback in these dates, once each.">
+        <div data-refunds-report>
+          <Table
+            head={["Date", "Type", "Booking", "Customer", "Amount", "Sales Tax Part", "Method", "Reason", "Who", "Final or Added Back"]}
+            empty="No refunds in these dates."
+            minWidth={900}
+            rows={rows.map((r) => [r.date, r.type, r.orderId ? <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link> : "—", r.customer ?? "", money(r.cents), money(r.taxCents), r.method, r.reason, r.who, r.balance])}
+          />
+        </div>
+        <p className="mt-3 text-sm">Download: <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=xlsx`}>Excel</a> · <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=csv`}>CSV</a></p>
+      </Card>
+    </>
+  );
+}
+
+/** Books deep check B-38 (Dec 3, 2026): Overview, expenses over the Owner's amount with no receipt (only when set). */
+async function MissingReceipts() {
+  const start = await fiscalStart();
+  const from = datePresets(todayISO(), start).find((x) => x.key === "ytd")!.from;
+  const m = await (await import("@/lib/books-reports")).missingReceipts(from);
+  if (!m) return null;
+  return (
+    <Card title="Missing Receipts" note={`Expenses over ${money(m.overCents)} this year with no receipt file. Fix the entry and add the receipt, or keep the receipt with your papers.`}>
+      <div data-missing-receipts>
+        <Table head={["Date", "Category", "Paid To", "Amount"]} empty="Every expense over the amount has its receipt." minWidth={460} rows={m.rows.map((e) => [e.entryDate, e.category ?? "", e.party ?? e.personName ?? "", money(e.amountCents)])} />
+      </div>
+    </Card>
+  );
+}
+
+/** Books deep check B-43 (Dec 3, 2026): the year-end close checklist (last year). */
+async function CloseYear() {
+  const Y = await import("@/lib/books-year-close");
+  const year = Number(todayISO().slice(0, 4)) - 1;
+  const st = await Y.yearCloseStatus(year);
+  const fact: Record<string, string> = {
+    months: `${st.lockedMonths} of 12 locked now.`,
+    bank: st.unmatchedBankLines ? `${st.unmatchedBankLines} line${st.unmatchedBankLines === 1 ? "" : "s"} of ${year} not matched.` : "All matched.",
+    tax: `${st.taxFiled} of ${st.taxPeriods} marked filed (Sales tax tab).`,
+    "1099": "Staff & 1099 tab.",
+    opening: `Cash in the books on ${year}-12-31: ${money(st.closingCashCents)}. Opening balance set: ${st.nextOpening.date ? `${money(st.nextOpening.cents)} on ${st.nextOpening.date}` : "not set"}.`,
+  };
+  return (
+    <Card title={`Close the Year ${year}`} note="Tick each step when it is done. When all five are ticked, Close the Year locks every month of the year; corrections are then dated in an open month.">
+      {st.allLocked ? (
+        <p className="text-sm font-bold text-[#1F7A3D]" data-year-closed>{year} is closed: all twelve months are locked.</p>
+      ) : (
+        <form action={A.closeYearAction} className="space-y-2" data-close-year>
+          <input type="hidden" name="year" value={year} />
+          {Y.YEAR_CLOSE_STEPS.map((x) => (
+            <label key={x.key} className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="step" value={x.key} className="mt-1" />
+              <span>{x.label}. <span className="text-muted">{fact[x.key]}</span></span>
+            </label>
+          ))}
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="confirm" value="yes" /> Yes, Close the Year</label>
+          <Save label={`Close the Year ${year}`} />
+        </form>
+      )}
+    </Card>
+  );
+}
+
+/** Books deep check B-37 (Dec 3, 2026): each Stripe payout and Sola deposit against the bank. */
+async function CardVsBank({ from, to }: { from: string; to: string }) {
+  const rows = await (await import("@/lib/books-reports")).payoutReconciliation(from, to);
+  return (
+    <Card title="Card Money and the Bank" note="Each Stripe payout and Sola deposit: payments, refunds and fees (Sola fees are estimated from your Sola fee rate), what should reach the bank, and what the bank statement shows. Sola payment days with no bank line matched show as not matched.">
+      <div data-card-vs-bank>
+        <Table
+          head={["Date", "Card Company", "Payout or Deposit", "Payments", "Refunds", "Fees", "Expected", "Bank Received", "Matched", "Difference"]}
+          empty="No card payouts in these dates."
+          minWidth={900}
+          rows={rows.map((r) => [r.date, r.provider, r.ref, money(r.grossCents), money(r.refundsCents), `${money(r.feesCents)}${r.feesEstimated ? " (estimated)" : ""}`, money(r.expectedCents), r.bankCents == null ? "—" : money(r.bankCents), r.matched ? "Yes" : <b key="n" className="text-[#C83A2F]">No</b>, r.differenceCents == null ? "—" : money(r.differenceCents)])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** Books deep check B-36 (Dec 3, 2026): Overview, money still to collect on bookings, by event date. */
+/** BK-09: Reports, Orders Missing From the Books (only when chosen in Books Options); read only, or with Add to Books. */
+async function MissingOrders({ sp }: { sp: Record<string, string | undefined> }) {
+  const M = await import("@/lib/books-missing-orders");
+  const mode = await M.missingOrdersMode();
+  if (!mode.report) return null;
+  const period = (sp.mperiod && sp.mperiod in M.MISSING_PERIODS ? sp.mperiod : "5w") as import("@/lib/books-missing-orders").MissingPeriod;
+  const { from, to } = await M.missingPeriodRange(period, todayISO(), { from: sp.mfrom, to: sp.mto });
+  const rows = await M.missingOrders(from, to);
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  return (
+    <Card title="Orders Missing From the Books" note={`Orders made from ${from} to ${to} whose money paid is not the money in the books. Cancelled orders and test customers are left out.${mode.weekly ? " The Owner also gets this list by email each week." : ""}`}>
+      <form className="mb-3 flex flex-wrap items-end gap-2" data-missing-orders-period>
+        <input type="hidden" name="tab" value="reports" />
+        <Field label="Period">
+          <select name="mperiod" defaultValue={period} className="input">
+            {Object.entries(M.MISSING_PERIODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </Field>
+        <Field label="From (Dates I Choose)"><input type="date" name="mfrom" defaultValue={sp.mfrom ?? ""} className="input" /></Field>
+        <Field label="To (Dates I Choose)"><input type="date" name="mto" defaultValue={sp.mto ?? ""} className="input" /></Field>
+        <button className="btn-dark">Show</button>
+      </form>
+      <div data-missing-orders>
+        <Table
+          head={["Made", "Booking", "Customer", "Paid", "In the Books", "Missing", ...(mode.button && owner ? ["Add to Books"] : [])]}
+          empty="Every order in these dates is in the books."
+          minWidth={620}
+          rows={rows.map((r) => [
+            r.made,
+            <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>,
+            r.customer ?? "",
+            money(r.paidCents),
+            money(r.bookedCents),
+            money(r.missingCents),
+            ...(mode.button && owner
+              ? [r.missingCents > 0 ? (
+                  <form key="a" action={A.addMissingOrderAction}>
+                    <input type="hidden" name="orderId" value={r.orderId} />
+                    <button className="text-sm font-bold text-navy underline">Add {money(r.missingCents)}</button>
+                  </form>
+                ) : "Check by hand"]
+              : []),
+          ])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P1-33, P1-34 (Dec 3, 2026): deposits held for future events (only with the accountant's OK in Books Options). */
+async function DepositsHeld({ from, to }: { from: string; to: string }) {
+  const D = await import("@/lib/books-deposits-held");
+  const view = await D.earnedView(from, to);
+  if (!view) return null;
+  const held = (await D.heldDeposits(to))!;
+  return (
+    <Card title="Deposits Held for Future Events" note={`Money in the books (before sales tax) for events after ${to}${view.rule === "eventDone" ? " or not yet marked Delivered or Picked Up" : ""}. A view for the accountant; nothing in the books is changed.`}>
+      <div data-deposits-held>
+        <Grid>
+          <Stat label="Income Received" value={money(view.receivedCents)} />
+          <Stat label="Held at the Start" value={money(view.heldAtStartCents)} />
+          <Stat label="Held at the End" value={money(view.heldAtEndCents)} />
+          <Stat label="Income Earned" value={money(view.earnedCents)} />
+        </Grid>
+        <Table
+          head={["Event Date", "Booking", "Customer", "Status", "Held", "Check"]}
+          empty="No deposits held."
+          minWidth={620}
+          rows={held.rows.map((r) => [r.eventDate, <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.customer ?? "", r.status, money(r.heldCents), r.flag ?? ""])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec 4.3 (Dec 3, 2026): reconcile the bank or card account to a statement (only while Books Options has it on). */
+async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
+  const R = await import("@/lib/books-reconcile");
+  if (!(await R.reconcileOn())) return null;
+  const { parseMoney } = await import("@/lib/books");
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  const account = sp.racct === "card" ? "card" : "bank";
+  const begin = parseMoney(sp.rbegin ?? "");
+  const end = parseMoney(sp.rend ?? "");
+  const ready = sp.rfrom && sp.rto && begin !== null && end !== null && isValidISO(sp.rfrom) && isValidISO(sp.rto) && sp.rfrom <= sp.rto;
+  const v = ready ? await R.reconcileView(account, sp.rfrom!, sp.rto!, begin!, end!) : null;
+  const past = await R.listReconciliations();
+  const shown = sp.rec && isDbId(Number(sp.rec)) ? await R.reconciliationById(Number(sp.rec)) : null;
+  const acct = (a: string) => (a === "card" ? "Credit Card" : "Bank Account");
+  return (
+    <>
+      <Card title="Reconcile to a Statement" note="Enter the statement's dates and balances. The statement lines uploaded for those dates must add up from the beginning balance to the ending balance, and each must be matched or ignored. Reconciled only at a zero difference, or with an adjustment the Owner approves with a note.">
+        <form className="flex flex-wrap items-end gap-3" data-reconcile-form>
+          <input type="hidden" name="tab" value="bank" />
+          <Field label="Account"><select name="racct" defaultValue={account} className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select></Field>
+          <Field label="First Date"><input type="date" name="rfrom" defaultValue={sp.rfrom ?? ""} className="input" required /></Field>
+          <Field label="Statement Date"><input type="date" name="rto" defaultValue={sp.rto ?? ""} className="input" required /></Field>
+          <Field label="Beginning Balance ($)"><input name="rbegin" inputMode="decimal" defaultValue={sp.rbegin ?? ""} className="input" required /></Field>
+          <Field label="Ending Balance ($)"><input name="rend" inputMode="decimal" defaultValue={sp.rend ?? ""} className="input" required /></Field>
+          <button className="btn-dark">Check</button>
+        </form>
+        {v && (
+          <div className="mt-4 space-y-3" data-reconcile-view>
+            <Grid>
+              <Stat label="Beginning Balance" value={money(v.beginningCents)} />
+              <Stat label="Statement Lines" value={money(v.linesCents)} />
+              <Stat label="Ending Balance" value={money(v.endingCents)} />
+              <Stat label="Difference" value={money(v.differenceCents)} />
+            </Grid>
+            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No statement lines uploaded for these dates." minWidth={520} rows={v.waiting.map((l) => [l.lineDate, l.description, money(l.amountCents), "Waiting: match or ignore it"])} />
+            {v.uncleared.length > 0 && (
+              <>
+                <p className="text-sm font-bold">In the Books, Not on Any Statement Yet</p>
+                <p className="text-xs text-black/60">Deposits in transit, checks not cleared yet, or entries to check. Cash is left out.</p>
+                <Table head={["Date", "Entry", "Type", "Way", "Amount"]} empty="" minWidth={480} rows={v.uncleared.map((e) => [e.date, `Number ${e.id}`, e.kind, e.method ?? "", money(e.cents)])} />
+              </>
+            )}
+            <form action={A.completeReconciliationAction} className="flex flex-wrap items-end gap-3">
+              <input type="hidden" name="account" value={account} />
+              <input type="hidden" name="from" value={v.from} />
+              <input type="hidden" name="to" value={v.to} />
+              <input type="hidden" name="begin" value={(v.beginningCents / 100).toFixed(2)} />
+              <input type="hidden" name="end" value={(v.endingCents / 100).toFixed(2)} />
+              <Field label="Statement File (Optional)"><FileInput /></Field>
+              {(v.differenceCents !== 0 || v.waiting.length > 0) && owner && <Field label="Why the Owner Approves the Adjustment"><input name="note" className="input" /></Field>}
+              <ConfirmSubmit message={v.differenceCents === 0 && v.waiting.length === 0 ? "Mark these dates as reconciled? A record is kept for good." : `Reconcile with an adjustment of ${money(v.differenceCents)}? Only the Owner can approve this.`} className="btn-dark">Mark as Reconciled</ConfirmSubmit>
+            </form>
+          </div>
+        )}
+      </Card>
+      <Card title="Reconciliations Done" note="Each record is kept for good. Reopening is Owner only, with a reason; the record stays.">
+        <div data-reconciliations>
+          <Table
+            head={["Account", "Dates", "Ending Balance", "Adjustment", "Status", "View", ...(owner ? ["Reopen"] : [])]}
+            empty="No reconciliations yet."
+            minWidth={620}
+            rows={past.map((r) => [
+              acct(r.account),
+              `${r.periodFrom} to ${r.statementDate}`,
+              money(r.endingCents),
+              r.adjustmentCents ? `${money(r.adjustmentCents)}: ${r.adjustmentNote ?? ""}` : "None",
+              r.status === "completed" ? "Reconciled" : `Reopened: ${r.reopenReason ?? ""}`,
+              <Link key="v" className="text-navy underline" href={`/admin/bookkeeping?tab=bank&rec=${r.id}`}>View</Link>,
+              ...(owner
+                ? [r.status === "completed" ? (
+                    <form key="r" action={A.reopenReconciliationAction} className="flex gap-1">
+                      <input type="hidden" name="id" value={r.id} />
+                      <input name="reason" placeholder="Reason" aria-label="Reason to reopen" className="input w-28 py-1 text-xs" required />
+                      <ConfirmSubmit message="Reopen this reconciliation? Its record stays." className="text-xs font-bold text-[#C83A2F]">Reopen</ConfirmSubmit>
+                    </form>
+                  ) : ""]
+                : []),
+            ])}
+          />
+        </div>
+      </Card>
+      {shown && (
+        <Card title={`Reconciliation of ${shown.periodFrom} to ${shown.statementDate}`} note={`${acct(shown.account)}. Beginning ${money(shown.beginningCents)}, statement lines ${money(shown.linesCents)}, ending ${money(shown.endingCents)}, difference ${money(shown.differenceCents)}. Done ${shown.completedAt.toLocaleDateString("en-US", { timeZone: "America/New_York" })}. Print with the browser's Print.`}>
+          <div data-reconciliation-record>
+            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No lines." minWidth={520} rows={shown.snapshot.lines.map((l) => [l.date, l.description, money(l.cents), l.status])} />
+            {shown.statementFileId && <p className="mt-2 text-sm"><Link className="text-navy underline" href={`/admin/bookkeeping/files/${shown.statementFileId}`}>Statement File</Link></p>}
+          </div>
+        </Card>
+      )}
+    </>
+  );
+}
+
+/** Books Spec Phase 0 (Dec 3, 2026): the paid services register (only while Books Options shows it). */
+async function PaidServices() {
+  const P = await import("@/lib/paid-services");
+  if (!(await P.paidServicesShown())) return null;
+  const list = await P.listPaidServices();
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  const cost = (c: number | null) => (c == null ? "" : money(c));
+  const fields = (v?: (typeof list)[number]) => (
+    <Grid>
+      <Field label="Service"><input name="name" defaultValue={v?.name ?? ""} className="input" required /></Field>
+      <Field label="What For"><input name="purpose" defaultValue={v?.purpose ?? ""} className="input" /></Field>
+      <Field label="Plan"><input name="plan" defaultValue={v?.plan ?? ""} className="input" /></Field>
+      <Field label="Connected Accounts"><input name="accounts" defaultValue={v?.accounts ?? ""} className="input" /></Field>
+      <Field label="Billing"><input name="billing" defaultValue={v?.billing ?? ""} className="input" /></Field>
+      <Field label="Price"><input name="price" defaultValue={v?.price ?? ""} className="input" /></Field>
+      <Field label="About per Month ($)"><input name="monthly" inputMode="decimal" defaultValue={v?.monthlyCents != null ? (v.monthlyCents / 100).toFixed(2) : ""} className="input" /></Field>
+      <Field label="About per Year ($)"><input name="annual" inputMode="decimal" defaultValue={v?.annualCents != null ? (v.annualCents / 100).toFixed(2) : ""} className="input" /></Field>
+      <Field label="Overage or Usage Fees"><input name="overage" defaultValue={v?.overage ?? ""} className="input" /></Field>
+      <Field label="Free Trial Ends"><input type="date" name="trialEnds" defaultValue={v?.trialEnds ?? ""} className="input" /></Field>
+      <Field label="Renews On"><input type="date" name="renewsOn" defaultValue={v?.renewsOn ?? ""} className="input" /></Field>
+      <Field label="Renewal Terms"><input name="renewal" defaultValue={v?.renewal ?? ""} className="input" /></Field>
+      <Field label="How to Cancel"><input name="cancellation" defaultValue={v?.cancellation ?? ""} className="input" /></Field>
+      <Field label="Usage"><input name="usage" defaultValue={v?.usage ?? ""} className="input" /></Field>
+    </Grid>
+  );
+  return (
+    <Card title="Paid Services" note="Owner only. Every paid or possibly paid service, with its price and terms. Approve only records your yes with the price you saw; nothing here signs up, buys, renews or turns a service on. A changed price needs your yes again.">
+      <div data-paid-services>
+        <Table
+          head={["Service", "What For", "Price", "Per Month", "Per Year", "Trial Ends", "Renews", "Status", ...(owner ? ["Decide"] : [])]}
+          empty="No services listed."
+          minWidth={760}
+          rows={list.map((v) => [
+            v.name,
+            v.purpose,
+            v.price,
+            cost(v.monthlyCents),
+            cost(v.annualCents),
+            v.trialEnds ?? "",
+            v.renewsOn ?? "",
+            P.SERVICE_STATUS[v.status as keyof typeof P.SERVICE_STATUS] ?? v.status,
+            ...(owner
+              ? [
+                  <form key="d" action={A.decidePaidServiceAction} className="flex gap-1">
+                    <input type="hidden" name="id" value={v.id} />
+                    <select name="status" defaultValue={v.status} aria-label={`Decision for ${v.name}`} className="input py-1 text-xs">
+                      {Object.entries(P.SERVICE_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                    <ConfirmSubmit message={`Record this decision for ${v.name}? Price: ${v.price || "not entered"}. Nothing is signed up for or turned on.`} className="text-xs font-bold text-navy underline">Save</ConfirmSubmit>
+                  </form>,
+                ]
+              : []),
+          ])}
+        />
+      </div>
+      {owner && (
+        <>
+          {list.map((v) => (
+            <details key={v.id} className="mt-2">
+              <summary className="cursor-pointer text-sm font-bold text-navy">Change {v.name}</summary>
+              <form action={A.savePaidServiceAction} className="mt-2 space-y-3">
+                <input type="hidden" name="id" value={v.id} />
+                {fields(v)}
+                <Save />
+              </form>
+            </details>
+          ))}
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-bold text-navy">Add a Service</summary>
+            <form action={A.savePaidServiceAction} className="mt-2 space-y-3" data-paid-service-add>
+              {fields()}
+              <Save />
+            </form>
+          </details>
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** Books Spec rule 4 (Dec 3, 2026): refunds prepared by staff, waiting for the Owner's approval of each exact refund. */
+async function RefundRequests() {
+  const RR = await import("@/lib/refund-requests");
+  const list = await RR.pendingRefundRequests();
+  if (!list.length) return null;
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  const fmt = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return (
+    <Card title="Refund Requests" note="Prepared by staff. Nothing is refunded until the Owner approves that exact refund. Each request is used once; a failed refund is never tried again by itself.">
+      <div className="space-y-3" data-refund-requests>
+        {list.map((r) => (
+          <div key={r.id} className="rounded-lg border border-black/10 p-3 text-sm" data-refund-request={r.id}>
+            <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+              <div><dt className="inline font-bold">Customer: </dt><dd className="inline">{r.customer ?? "Not on file"}</dd></div>
+              <div><dt className="inline font-bold">Original Payment: </dt><dd className="inline">{r.payment}</dd></div>
+              <div><dt className="inline font-bold">Amount Paid: </dt><dd className="inline">{money(r.paidCents)}</dd></div>
+              <div><dt className="inline font-bold">Earlier Refunds: </dt><dd className="inline">{r.earlierRefunds.length ? `${money(r.earlierRefundsCents)} (${r.earlierRefunds.length})` : "None"}</dd></div>
+              <div><dt className="inline font-bold">Proposed Refund: </dt><dd className="inline font-bold">{money(r.proposedCents)}</dd></div>
+              <div><dt className="inline font-bold">Reason: </dt><dd className="inline">{r.reason}</dd></div>
+              <div><dt className="inline font-bold">Booking: </dt><dd className="inline"><Link className="text-navy underline" href={orderPath(r.orderId)}>{r.orderNo}</Link>{r.invoice ? `, invoice ${r.invoice}` : ""}</dd></div>
+              <div><dt className="inline font-bold">Sent To: </dt><dd className="inline">{r.destination}</dd></div>
+            </dl>
+            <p className="mt-1 text-xs text-black/60">Asked by {r.requestedBy ?? "staff"}, {fmt(r.requestedAt)}. {r.status === "failed" ? `Not refunded: ${r.error ?? ""}` : r.status === "approving" ? "Being refunded now." : "Waiting for the Owner."}</p>
+            {owner && r.status !== "approving" && (
+              <div className="mt-2 flex flex-wrap gap-3">
+                {r.status === "pending" && (
+                  <form action={A.approveRefundRequestAction}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="cents" value={r.proposedCents} />
+                    <ConfirmSubmit message={`Approve and refund ${money(r.proposedCents)} on booking ${r.orderNo}? ${r.destination}.`} className="btn-dark">Approve This Refund</ConfirmSubmit>
+                  </form>
+                )}
+                <form action={A.declineRefundRequestAction} className="flex gap-1">
+                  <input type="hidden" name="id" value={r.id} />
+                  <input name="note" placeholder="Note" aria-label="Note for declining" className="input w-36 py-1 text-xs" />
+                  <ConfirmSubmit message="Decline this request? Nothing is refunded." className="text-sm font-bold text-[#C83A2F]">Decline</ConfirmSubmit>
+                </form>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+/** B-20: Overview, the balances due this week (only while A Deposit Confirms the Order is on). */
+async function BalancesDueThisWeek() {
+  const b = await (await import("@/lib/books-reports")).balancesDueThisWeek();
+  if (!b) return null;
+  return (
+    <Card title="Balances Due This Week" note={`The rest of each deposit booking due in the next 7 days (or past its day), by the day it is due. Total: ${money(b.totalCents)}.`}>
+      <div data-balances-due-week>
+        <Table
+          head={["Due By", "Event Date", "Booking", "Customer", "Balance Due"]}
+          empty="No balances due this week."
+          minWidth={520}
+          rows={b.rows.map((r) => [r.dueDate, r.eventDate ?? "", <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.customer ?? "", money(r.dueCents)])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+async function ToCollect() {
+  const { moneyToCollect } = await import("@/lib/books-reports");
+  const { STATUS_LABEL } = await import("@/lib/status-history");
+  const c = await moneyToCollect();
+  return (
+    <Card title="Money Still to Collect" note={`Booked: ${money(c.bookedCents)}. On hold (not booked yet): ${money(c.onHoldCents)}. Every booking not cancelled with a balance due, by event date.`}>
+      <div data-to-collect>
+        <Table
+          head={["Event Date", "Booking", "Customer", "Status", "Balance Due"]}
+          empty="Nothing to collect."
+          minWidth={560}
+          rows={c.rows.slice(0, 50).map((r) => [r.eventDate ?? "", <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.customer ?? "", `${STATUS_LABEL[r.status] ?? r.status}${r.onHold ? " (not booked yet)" : ""}`, money(r.dueCents)])}
+        />
+      </div>
+      {c.rows.length > 50 && <p className="mt-2 text-sm text-muted">Showing the first 50 of {c.rows.length}. The download under Reports has them all.</p>}
+    </Card>
+  );
+}
+
+/** B-33: Overview, the cash and checks not deposited yet (only when tracked). */
+async function NotDeposited() {
+  const D = await import("@/lib/books-deposits");
+  const from = await D.trackDepositsFrom();
+  if (!from) return null;
+  const open = await D.undeposited(from);
+  return (
+    <Card title="Cash and Checks Not Deposited Yet" note="Record each bank deposit under Money In, Payments.">
+      <p className="text-lg font-bold" data-not-deposited>
+        {money(open.reduce((t, e) => t + e.amountCents, 0))} ({open.length} item{open.length === 1 ? "" : "s"}) <Link className="ml-2 text-sm text-navy underline" href="/admin/bookkeeping?tab=payments">Make a Bank Deposit</Link>
+      </p>
+    </Card>
+  );
+}
+
+/** Books deep check B-33 (Dec 3, 2026): cash and checks not deposited yet, and Make a Bank Deposit (only when tracked). */
+async function BankDeposits() {
+  const D = await import("@/lib/books-deposits");
+  const from = await D.trackDepositsFrom();
+  if (!from) return null;
+  const open = await D.undeposited(from);
+  const { methodLabel } = await import("@/lib/books-reports");
+  const recent = (await D.depositsWithEntries()).slice(0, 10);
+  return (
+    <>
+      <Card title="Make a Bank Deposit" note={`Cash and checks received since ${from} that are not deposited yet. Tick the ones that went in one deposit and enter its date; the bank matcher then matches the deposit's total.`}>
+        <form action={A.makeDepositAction} data-bank-deposit>
+          <Table
+            head={["", "Date", "Method", "Check Number", "From", "Amount"]}
+            empty="Nothing waiting: every cash and check payment is deposited."
+            minWidth={520}
+            rows={open.map((e) => [<input key="c" type="checkbox" name="entryId" value={e.id} aria-label={`Deposit entry ${e.id}`} />, e.entryDate, methodLabel(e), e.checkNo ?? "", e.party ?? (e.orderId ? `Booking Number ${orderNumber(e.orderId)}` : ""), money(e.amountCents)])}
+          />
+          {open.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <Field label="Deposit Date"><input type="date" name="depositDate" defaultValue={todayISO()} className="input" required /></Field>
+              <Field label="Notes"><input name="notes" className="input w-48" /></Field>
+              <button className="btn-dark">Record the Deposit</button>
+            </div>
+          )}
+        </form>
+      </Card>
+      {recent.length > 0 && (
+        <Card title="Recent Deposits">
+          <Table head={["Deposit Date", "Items", "Total"]} empty="" minWidth={360} rows={recent.map((d) => [d.depositDate, d.entryIds.length, money(d.totalCents)])} />
+        </Card>
+      )}
     </>
   );
 }
 
 async function BalanceSheetCard({ to }: { to: string }) {
   const b = await balanceSheet(to);
+  const { OPENING_NOT_SET, bankCheck } = await import("@/lib/books-reports");
+  const bank = await bankCheck();
   const row = (label: string, v: number, strong = false) => [strong ? <b key="l">{label}</b> : label, strong ? <b key="v">{money(v)}</b> : money(v)];
   return (
     <Card title={`Balance sheet as of ${to}`} note={b.openingDate ? `Cash starts from your opening balance on ${b.openingDate}.` : "Set your opening cash balance under Settings so cash matches the bank."}>
+      {/* Books deep check B-28: a red note while no opening balance is set; the bank balance compared, when typed */}
+      {!b.openingDate && <p className="mb-3 text-sm font-bold text-[#C83A2F]" data-opening-not-set>{OPENING_NOT_SET}</p>}
+      {bank && (
+        <p className={`mb-3 text-sm ${bank.differenceCents ? "font-bold text-[#C83A2F]" : "text-muted"}`} data-bank-check>
+          Bank balance on {bank.date}: {money(bank.bankCents)}. Cash in the books that day: {money(bank.booksCents)}. {bank.differenceCents ? `Difference: ${bank.differenceCents < 0 ? "-" : ""}${money(Math.abs(bank.differenceCents))}.` : "They match."}
+        </p>
+      )}
       <div className="grid gap-5 md:grid-cols-2" data-balance-sheet>
         <Table head={["Assets", ""]} empty="" minWidth={300} rows={[row("Cash", b.cash), row("Customers owe (open invoices)", b.ar), row("Equipment (book value)", b.equipment), row("Total assets", b.assets, true)]} />
         <Table head={["Liabilities and Equity", ""]} empty="" minWidth={300} rows={[row("Bills I owe", b.ap), row("Sales tax collected, not yet paid", b.taxPayable), row("Total liabilities", b.liabilities, true), row("Owner's equity", b.equity, true)]} />
@@ -932,7 +1639,7 @@ async function Ledger({ from, to }: { from: string; to: string }) {
       <Steps steps={["Pick the dates and press Show these dates.", "Every money movement in that period is listed, newest first.", "Open a receipt with View, or a booking with its booking number.", "To fix a mistake, type the reason and press Fix: an opposite entry is added and both stay on record."]} />
       <RangeForm tab="ledger" from={from} to={to} />
       <Card title={`All entries (${entries.length})`} note="Every money movement. To fix a mistake, press Correct: a new entry with the opposite amount is added and both stay on record.">
-        <EntryRows entries={entries} tab="ledger" />
+        <EntryRows entries={entries} tab="ledger" correction={await correctionChoice()} />
       </Card>
     </>
   );
@@ -958,7 +1665,7 @@ async function RefundSwitches() {
             refund worked.
           </span>
         </div>
-        {s.sensitiveSwitchGuard && !on(s.liveRefundsOn) && <SwitchConfirm sw="liveRefundsOn" label={SENSITIVE_SWITCHES.liveRefundsOn.label} phrase={SENSITIVE_SWITCHES.liveRefundsOn.phrase} />}
+        {s.sensitiveSwitchGuard && !on(s.liveRefundsOn) && <SwitchConfirm sw="liveRefundsOn" label={SENSITIVE_SWITCHES.liveRefundsOn.label} phrase={shownPhrase(SENSITIVE_SWITCHES.liveRefundsOn.phrase, (s as Record<string, unknown>).guardPhraseStyle)} />}
         <div className="flex items-start gap-2 text-sm">
           <Segmented name="invoiceEmailOn" defaultOn={on(s.invoiceEmailOn)} ariaLabel="Email invoices to customers" />
           <span>
@@ -982,8 +1689,11 @@ async function CancelledInvoice() {
   return (
     <Card title="A Cancelled Booking's Invoice (Owner)" note="Cancelling a booking does not void its invoice. This sets what the customer's invoice shows after that.">
       <form action={A.saveCancelledInvoiceAction} className="space-y-3" data-cancelled-invoice>
-        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="asToday" defaultChecked={v !== "nothingOwed"} /><span><b>As today</b>: the invoice keeps its balance due and the Unpaid badge.</span></label>
-        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="nothingOwed" defaultChecked={v === "nothingOwed"} /><span><b>Nothing more owed</b>: balance due $0.00 and a grey &ldquo;{CANCELLED_BADGE_DRAFT}&rdquo; badge.</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="asToday" defaultChecked={!["nothingOwed", "voidCredit", "refundDue"].includes(v)} /><span><b>As today</b>: the invoice keeps its balance due and the Unpaid badge. <span className="text-xs font-bold text-muted">(Default)</span>{(!["nothingOwed", "voidCredit", "refundDue"].includes(v)) && <span className="ml-1 text-xs font-bold text-[#13895C]" data-on-now>(On Now)</span>}</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="nothingOwed" defaultChecked={v === "nothingOwed"} /><span><b>Nothing more owed</b>: balance due $0.00 and a grey &ldquo;{CANCELLED_BADGE_DRAFT}&rdquo; badge.{(v === "nothingOwed") && <span className="ml-1 text-xs font-bold text-[#13895C]" data-on-now>(On Now)</span>}</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="voidCredit" defaultChecked={v === "voidCredit"} /><span><b>Void with a credit note</b>: the invoice reads as void, with a credit note for any amount paid; balance due $0.00.{(v === "voidCredit") && <span className="ml-1 text-xs font-bold text-[#13895C]" data-on-now>(On Now)</span>}</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="refundDue" defaultChecked={v === "refundDue"} /><span><b>Refund due</b>: the grey badge, and the balance shows the refund due when money was paid.{(v === "refundDue") && <span className="ml-1 text-xs font-bold text-[#13895C]" data-on-now>(On Now)</span>}</span></label>
+        <p className="text-xs text-muted">The customer statement follows the same choice.</p>
         {!CANCELLED_INVOICE_APPROVED && <p className="text-xs text-muted" data-cancelled-invoice-draft>Draft: the badge word is new wording for customers, so this changes nothing until Abraham approves it.</p>}
         <Save />
       </form>
@@ -1004,6 +1714,9 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
             <Field label="Remind Me This Many Days Before" hint="How early bills show under Reminders."><input name="bookReminderDays" type="number" defaultValue={days} className="input" /></Field>
             <Field label="Opening Cash Balance ($)" hint="The bank balance on the opening date. If the account was overdrawn, type it with a minus, for example -250.00."><input name="openingCash" defaultValue={((Number(openingCash) || 0) / 100).toFixed(2)} className="input" /></Field>
             <Field label="Opening Balance Date" hint="The day you started these books."><input type="date" name="openingDate" defaultValue={openingDate} className="input" /></Field>
+            {(await (await import("@/lib/books-options")).booksOptionNow("booksChartLock")) === "afterApproval" && Boolean((await getSettings()).glChartApprovedOn) && (
+              <Field label="Unlock the Opening Cash" hint="Locked after the accountant's approval: type unlock to change the opening cash or its date."><input name="unlock" className="input" data-opening-unlock /></Field>
+            )}
             <Field label="Payment Terms for New Invoices (Days)" hint="Days the customer has to pay. 0 = due now."><input name="invoiceTermsDays" type="number" min={0} max={365} defaultValue={termsDays} className="input" data-invoice-terms-days /></Field>
           </Grid>
           <Save />
@@ -1034,6 +1747,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
           ])}
         />
       </Card>
+      <CloseYear />
       <Card title="Lock a Month" note="After a month is closed with your accountant, lock it: nothing dated in that month can be added. Corrections are dated in an open month.">
         <form action={A.lockMonthAction} className="mb-4 flex flex-wrap items-end gap-3">
           <Field label="Month"><input type="month" name="month" className="input" required /></Field>
@@ -1070,7 +1784,7 @@ async function BooksOptionsCard() {
   // the town list shows the original list until the Owner changes it (B-08)
   if (!initial.booksCountyTownsAll) initial.booksCountyTownsAll = (await import("@/lib/books-settings")).formatCountyTowns((await import("@/lib/books")).COUNTY_TOWNS);
   return (
-    <Card title="Books Options" note="Each choice starts at today's. A choice that changes how tax is counted works only after you tick that the accountant said OK.">
+    <Card title="Books Options" note="Owner only. Every choice is listed; each starts at today's (marked Default), and the one in use is marked On Now. A choice that changes how tax is counted works only after you tick that the accountant said OK.">
       <BooksOptionsForm options={optionsForForm()} initial={initial} accountant={[...accountantOkKeys(st)]} />
       {/* Books deep check B-14: the Books files (receipts, certificates) as one zip, any time (Owner only) */}
       <a className="mt-3 inline-block text-sm font-bold text-navy underline" href="/api/admin/books/files-backup" data-books-files-backup>Download All Books Files (Zip)</a>
@@ -1087,6 +1801,7 @@ async function BooksNumbersCard() {
       <BooksNumbersForm
         initial={{ agingDays: agingDays(st).join(", "), matchDays: String(bankMatchDays(st)), amount1099: String(st.books1099Cents ?? "").trim() ? (Number(st.books1099Cents) / 100).toFixed(2) : "", accountantOk: String(st.books1099AccountantOk ?? "") === "yes", salesTaxFrequency: salesTaxFrequency(st), taxAccountantOk: String(st.booksTaxAccountantOk ?? "") === "yes", countyTowns: String(st.booksCountyTowns ?? "") }}
         law1099={(law1099Cents(year) / 100).toLocaleString()}
+        periodLocked={(await (await import("@/lib/books-options")).booksOptionNow("booksTaxPeriodEdit")) === "shown"}
       />
       <p className="mt-3 text-sm text-muted" data-locked>Locked: the sales tax due day (the 20th) is set by New York State, and the entry kinds (income, expense, refund and the others) decide where money lands in the reports. Expense categories are edited below.</p>
     </Card>

@@ -50,6 +50,16 @@ export async function seasonalJoinConfirmOn(): Promise<boolean> {
   return v !== false && v !== "false";
 }
 
+/**
+ * WB-45 (deep check website, Dec 2, 2026): does a website sign-up get the confirmation? asBuilt (today): always, the
+ * switch covers JOIN / START texts and the phone line only. all: the switch covers the website too.
+ */
+export async function websiteJoinConfirmOn(): Promise<boolean> {
+  const { getSettings } = await import("@/lib/settings");
+  const scope = String(((await getSettings()) as Record<string, unknown>).seasonalJoinConfirmScope ?? "asBuilt");
+  return scope !== "all" || (await seasonalJoinConfirmOn());
+}
+
 /** The text as it goes out: the Owner's edited wording from Admin, or the approved wording. */
 export async function seasonalJoinConfirmText(): Promise<string> {
   const { messageText } = await import("@/lib/ivr/prompts");

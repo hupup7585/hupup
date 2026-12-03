@@ -22,7 +22,7 @@ export const metadata = { title: "Discounts · Hup Up Attractions", robots: { in
  * before tax; stays until turned off, with an optional end date; never combined with an offer (the bigger saving).
  */
 export default async function DiscountsPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/discounts");
   const { m: rawM, ms } = await searchParams;
   const m = trustedMsg(rawM, ms);
   const rows = await db.select().from(schema.customerDiscounts).orderBy(desc(schema.customerDiscounts.id)).limit(200);

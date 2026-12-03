@@ -19,7 +19,7 @@ const NOT_ALLOWED: RoleResult = { ok: false, message: "Only the Owner, or someon
 const NAME_MAX = 40;
 
 async function mayDo(key: string) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/staff");
   if (s.role === "owner") return s;
   return (await (await import("@/lib/staff-perms")).can(s, key)) ? s : null;
 }

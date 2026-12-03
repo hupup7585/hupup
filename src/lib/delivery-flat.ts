@@ -21,7 +21,9 @@ import type { CategoryKind } from "@/lib/item-types";
  * (Owner switch, by delivery date) still makes delivery free when it is on. Every price is in Admin > Delivery settings.
  */
 
-export type DeliveryKind = "bounce" | "laser" | "paddle" | "ocean";
+// "other": Other catalog items at their own delivery price (pricing audit PA-20, only with the Owner's "own" choice)
+export type DeliveryKind = "bounce" | "laser" | "paddle" | "ocean" | "other";
+export type KindCounts = Record<Exclude<DeliveryKind, "other">, number> & { other?: number };
 export type FlatLine = { productId: number; qty: number; day?: string | number };
 export type FlatPrices = Record<string, unknown>;
 
@@ -52,14 +54,19 @@ export function flatPrices(s: FlatPrices) {
     paddle: { kj: cents(s.deliveryPaddleKjCents, FLAT_DEFAULTS.deliveryPaddleKjCents), out: cents(s.deliveryPaddleOutCents, FLAT_DEFAULTS.deliveryPaddleOutCents) },
     extraBoat: on(s.deliveryExtraBoatOn, FLAT_DEFAULTS.deliveryExtraBoatOn) ? cents(s.deliveryExtraBoatCents, FLAT_DEFAULTS.deliveryExtraBoatCents) : 0,
     extraItem: on(s.deliveryExtraItemOn, FLAT_DEFAULTS.deliveryExtraItemOn) ? cents(s.deliveryExtraItemCents, FLAT_DEFAULTS.deliveryExtraItemCents) : 0,
+    // PA-20: Other catalog items' own price (used only with the "own" choice)
+    other: { kj: cents(s.deliveryOtherKjCents, "1000"), out: cents(s.deliveryOtherOutCents, "1500") },
   };
 }
 
 /** What a category is for delivery (Catalog > Item types, else the category name). "Other" items price as bounce houses. */
-export function deliveryKindOf(kind: CategoryKind): DeliveryKind {
+export function deliveryKindOf(kind: CategoryKind, other: "bounce" | "own" | "none" = "bounce"): DeliveryKind {
   if (kind === "laser_tag" || kind === "laser_addons") return "laser";
   if (kind === "paddle_boat") return "paddle";
   if (kind === "ocean_balls") return "ocean";
+  // Pricing audit PA-20: "Other" items at the bounce house price (today), their own price, or no delivery charge
+  if (kind === "other" && other === "own") return "other";
+  if (kind === "other" && other === "none") return "ocean";
   return "bounce";
 }
 
@@ -68,7 +75,7 @@ export function deliveryKindOf(kind: CategoryKind): DeliveryKind {
  * several days is delivered once); lines of the same item on the same day are added up first (laser sets are one line
  * per set). The same counting as before (deep check 06:00 M15).
  */
-export function countByKind(lines: FlatLine[], kindOf: Map<number, DeliveryKind>): Record<DeliveryKind, number> {
+export function countByKind(lines: FlatLine[], kindOf: Map<number, DeliveryKind>): KindCounts {
   const perDay = new Map<string, number>();
   for (const l of lines) if (l.qty > 0) perDay.set(`${l.day ?? ""}|${l.productId}`, (perDay.get(`${l.day ?? ""}|${l.productId}`) ?? 0) + l.qty);
   const most = new Map<number, number>();
@@ -76,8 +83,11 @@ export function countByKind(lines: FlatLine[], kindOf: Map<number, DeliveryKind>
     const pid = Number(k.split("|")[1]);
     most.set(pid, Math.max(most.get(pid) ?? 0, q));
   }
-  const out: Record<DeliveryKind, number> = { bounce: 0, laser: 0, paddle: 0, ocean: 0 };
-  for (const [pid, q] of most) out[kindOf.get(pid) ?? "bounce"] += q;
+  const out: KindCounts = { bounce: 0, laser: 0, paddle: 0, ocean: 0 };
+  for (const [pid, q] of most) {
+    const k = kindOf.get(pid) ?? "bounce";
+    out[k] = (out[k] ?? 0) + q;
+  }
   return out;
 }
 
@@ -89,15 +99,20 @@ export type FlatDelivery = {
   /** How many items add an extra amount, and that amount (the spoken "for each additional item" part) */
   extras: number;
   extraCents: number;
+  /** PA-21: the part of `cents` that is the "each extra item" amount */
+  itemExtrasCents?: number;
 };
 
 /** The booking's delivery charge from its counts and the zone (inKj = inside the Kiryas Joel line). */
-export function flatDelivery(count: Record<DeliveryKind, number>, inKj: boolean, s: FlatPrices): FlatDelivery {
+export function flatDelivery(count: KindCounts, inKj: boolean, s: FlatPrices): FlatDelivery {
   const p = flatPrices(s);
   const z = (x: { kj: number; out: number }) => (inKj ? x.kj : x.out);
-  const others = count.bounce + count.laser; // items that are neither paddle boats nor ocean balls
-  const base = count.laser > 0 ? z(p.laser) : count.bounce > 0 ? z(p.bounce) : count.paddle > 0 ? z(p.paddle) : 0;
-  if (base === 0 && count.laser + count.bounce + count.paddle === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 }; // ocean balls only
+  const other = count.other ?? 0; // PA-20: Other items at their own price (0 unless the Owner picked "own")
+  // PA-21: "laserAsOne" counts all the laser tag of a booking as one item for the extra item amount ("each" = today)
+  const laserItems = String(s.deliveryLaserPackExtra ?? "each") === "laserAsOne" ? Math.min(1, count.laser) : count.laser;
+  const others = count.bounce + laserItems + other; // items that are neither paddle boats nor ocean balls
+  const base = count.laser > 0 ? z(p.laser) : count.bounce > 0 ? z(p.bounce) : other > 0 ? z(p.other) : count.paddle > 0 ? z(p.paddle) : 0;
+  if (base === 0 && count.laser + count.bounce + count.paddle + other === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 }; // ocean balls only
   // extra paddle boats: every boat after the first, the extra-boat amount (Abraham's examples)
   const boatExtras = Math.max(0, count.paddle - 1);
   // "each extra item" (Owner setting, default off): every other item after the first item of the booking; the first
@@ -107,7 +122,7 @@ export function flatDelivery(count: Record<DeliveryKind, number>, inKj: boolean,
   const extras = (p.extraBoat > 0 ? boatExtras : 0) + itemExtras;
   // the spoken "for each additional item" amount: the extra-boat amount when there are extra boats, else the item amount
   const extraCents = boatExtras > 0 && p.extraBoat > 0 ? p.extraBoat : p.extraItem;
-  return { cents, baseCents: base, extras, extraCents };
+  return { cents, baseCents: base, extras, extraCents, itemExtrasCents: itemExtras * p.extraItem };
 }
 
 type Exec = Pick<typeof db, "select" | "execute">;
@@ -120,12 +135,16 @@ export async function deliveryKinds(productIds: number[], exec: Exec = db): Prom
   const { parseItemTypes, categoryKind } = await import("@/lib/item-types");
   const raw = ((await exec.execute(sql`SELECT value FROM app_settings WHERE key = 'itemTypes' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
   const types = parseItemTypes(raw);
+  // PA-20: the Owner's choice for Other items ("bounce" = today)
+  const { paChoice } = await import("@/lib/pa-options");
+  const otherRaw = ((await exec.execute(sql`SELECT value FROM app_settings WHERE key = 'deliveryOtherPrice' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
+  const other = paChoice("deliveryOtherPrice", { deliveryOtherPrice: otherRaw });
   const rows = await exec
     .select({ id: schema.products.id, catId: schema.categories.id, cat: schema.categories.name })
     .from(schema.products)
     .leftJoin(schema.categories, sql`${schema.categories.id} = ${schema.products.categoryId}`)
     .where(inArray(schema.products.id, ids));
-  for (const r of rows) out.set(r.id, deliveryKindOf(categoryKind({ id: Number(r.catId ?? 0), name: r.cat ?? "" }, types)));
+  for (const r of rows) out.set(r.id, deliveryKindOf(categoryKind({ id: Number(r.catId ?? 0), name: r.cat ?? "" }, types), other));
   return out;
 }
 
@@ -141,7 +160,15 @@ export async function bookingFlatDelivery(lines: FlatLine[], zoneKind: "local" |
   // An order with no item lines (staff custom-amount orders, older orders) is delivered like one bounce house, as before
   if (!lines.some((l) => l.qty > 0)) count.bounce = 1;
   const f = flatDelivery(count, zoneKind === "local", s);
+  // Pricing audit PA-19: the Owner may stop the promo in Chanukah and Chol Hamoed weeks ("allowed" = today)
+  const { holidayStopsDeliveryPromo } = await import("@/lib/pa-options");
+  const { holidayWeek } = await import("@/lib/holiday-rentals");
+  const when = deliveryDate ?? new Date();
+  const iso = typeof when === "string" ? when.slice(0, 10) : when.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const promo = deliveryPromoActive(s as never, when) && !holidayStopsDeliveryPromo(holidayWeek(iso), s as Record<string, unknown>);
   // item 51: the Owner's promo price per zone (only a $0 promo price changes the per-item charge, as before)
-  if (f.cents > 0 && deliveryPromoActive(s as never, deliveryDate ?? new Date()) && promoCents(zoneKind, s as never) === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 };
+  if (f.cents > 0 && promo && promoCents(zoneKind, s as never) === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 };
+  // PA-21: the promo waives the "each extra item" amount (Owner switch, off = today)
+  if (promo && on(s.deliveryPromoWaivesExtraItem, false) && (f.itemExtrasCents ?? 0) > 0) return { ...f, cents: f.cents - (f.itemExtrasCents ?? 0), itemExtrasCents: 0 };
   return f;
 }

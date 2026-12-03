@@ -10,7 +10,7 @@ export type DepositResult = { ok: boolean; message: string };
 
 /** Item 46 (new plan, Abraham, Dec 2, 2026): the deposit settings. Owner only, checked, logged; undo below. */
 export async function saveDepositAction(v: { on: boolean; kind: string; value: string; days: string }): Promise<DepositResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings/deposit");
   const kind = v.kind === "amount" ? "amount" : "percent";
   const t = String(v.value ?? "").trim();
   let value: string;
@@ -37,7 +37,7 @@ export async function saveDepositAction(v: { on: boolean; kind: string; value: s
 }
 
 export async function undoDepositAction(): Promise<DepositResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings/deposit");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "Settings: Deposit");
   revalidatePath("/admin/owner-settings/deposit");

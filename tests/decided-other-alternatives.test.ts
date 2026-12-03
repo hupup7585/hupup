@@ -17,7 +17,7 @@ import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS, clearSettingsCache, saveSetting } from "@/lib/settings";
 import { handleInboundSms } from "@/lib/sms-inbound";
 import { configDef } from "@/lib/config-registry";
-import { CHOICE_NOTES } from "@/lib/choice-notes";
+import { CHOICE_INFO } from "@/lib/choice-info";
 import { CODE_SWITCHES } from "@/lib/code-switches";
 import { brandedEmail, defaultSignature, EMAIL_TAGLINE, INVOICE_TAGLINE } from "@/lib/email-brand";
 import { GEO_ORDERS, geocodeDetail } from "@/lib/delivery-areas";
@@ -44,7 +44,7 @@ describe("defaults keep every decision exactly", () => {
     for (const k of ["startJoinMode", "joinConfirmWhen", "restTextHold", "stopFooterEvery", "emailTagline", "geoOrder"]) {
       const d = configDef(k)!;
       expect(d.mode, k).toBe("edit");
-      expect([...(d.choices ?? [])].sort()).toEqual(Object.keys(CHOICE_NOTES[k]).sort());
+      expect([...(d.choices ?? [])].sort()).toEqual(Object.keys(CHOICE_INFO[k]).sort());
     }
     expect(configDef("promoSecondNumber")!.mode).toBe("edit");
     expect(configDef("jobEveryHours")!.mode).toBe("edit");

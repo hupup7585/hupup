@@ -7,7 +7,7 @@ import { msgQuery } from "@/lib/url-message";
 
 /** Deep check addendum: Owner only: save where, when and who for the Other switches (setting settingScopes). */
 export async function saveScopesAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/config");
   const { saveScopes } = await import("@/lib/setting-scope-save");
   const r = await saveScopes(owner.userId, f).catch((e) => (console.error("scopes save failed", e), { ok: false as const, error: "something went wrong. Nothing changed." }));
   revalidatePath("/admin", "layout");

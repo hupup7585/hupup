@@ -127,8 +127,8 @@ describe("9C item 20: voicemail boxes", () => {
     const src = readFileSync("src/app/admin/(app)/phone/settings/voicemail-boxes/actions.ts", "utf8");
     const fns = src.split("export async function ").slice(1);
     expect(fns).toHaveLength(5);
-    for (const f of fns) expect(f.slice(0, 200)).toContain("await requireOwner()");
-    expect(readFileSync("src/app/admin/(app)/phone/settings/voicemail-boxes/page.tsx", "utf8")).toContain("await requireOwner()");
+    for (const f of fns) expect(f.slice(0, 200)).toContain("await requireOwner(");
+    expect(readFileSync("src/app/admin/(app)/phone/settings/voicemail-boxes/page.tsx", "utf8")).toContain("await requireOwner(");
   });
 });
 

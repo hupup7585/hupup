@@ -17,7 +17,7 @@ const ONE_FILE_MAX = 4 * 1024 * 1024;
  * goes out only with the text, and is linked to the message, the customer and their booking.
  */
 export async function uploadTextFileAction(form: FormData): Promise<{ ok: true; id: number; size: number } | { ok: false; error: string }> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/messages");
   const phone = toE164(String(form.get("phone") || ""));
   const file = form.get("file") as File | null;
   if (!phone) return { ok: false, error: "Enter a valid US or Canada mobile number." };
@@ -41,7 +41,7 @@ export async function uploadTextFileAction(form: FormData): Promise<{ ok: true; 
  * message is logged. With files it's a picture text (MMS); without, a plain text (SMS).
  */
 export async function sendReplyAction(_prev: { ok?: boolean; error?: string; notice?: string } | null, form: FormData): Promise<{ ok?: boolean; error?: string; notice?: string }> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/messages");
   const phone = toE164(String(form.get("phone") || ""));
   const body = String(form.get("body") || "").trim();
   const fileIds = String(form.get("fileIds") || "")

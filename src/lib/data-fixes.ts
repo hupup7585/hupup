@@ -1,3 +1,4 @@
+import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
 import { and, eq, gte, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { orderNumber } from "@/lib/order-number";
@@ -10,7 +11,7 @@ import { balanceDueCents } from "@/lib/balance-due";
  * and no payment link is sent. Every change is in the activity log and the Owner gets one email listing what was done.
  */
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
-const idOf = (num: number) => num - 1000;
+const idOf = (num: number) => num - ORDER_NUMBER_OFFSET;
 const APPROVED = "Approved by Abraham (Dec 1, 2026, 10:32 PM ET)";
 const BY = { userId: null, name: "the Owner (approved fix)" };
 

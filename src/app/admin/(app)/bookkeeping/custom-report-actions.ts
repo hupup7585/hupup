@@ -11,7 +11,7 @@ export type BookReportsResult = { ok: boolean; message: string };
 
 /** Item 71, Bookkeeping part (new plan, Abraham, Dec 2, 2026): the Owner's own bookkeeping reports. Owner only, logged. */
 export async function saveCustomBookReportsAction(list: CustomBookReport[]): Promise<BookReportsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   const r = cleanCustomBookReports(list, await bookReportBases(todayISO()));
   if (r.error) return { ok: false, message: r.error };
   const before = customBookReports((await getSettings()) as unknown as Record<string, unknown>);
@@ -23,7 +23,7 @@ export async function saveCustomBookReportsAction(list: CustomBookReport[]): Pro
 }
 
 export async function undoCustomBookReportsAction(): Promise<BookReportsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(["customBookReports"] as never, me.userId ?? null, "Bookkeeping: Reports");
   revalidatePath("/admin/bookkeeping");
