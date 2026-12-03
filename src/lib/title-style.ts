@@ -15,6 +15,8 @@ export function titleStyle(s: Record<string, unknown>): TitleStyle {
 }
 
 export function brandTitle(name: string, s: Record<string, unknown>): string {
+  // a title that already names the business (typed by the Owner) is used as it is, never "... | Hup Up Attractions | Hup Up Attractions"
+  if (name.toLowerCase().includes(BUSINESS.toLowerCase())) return name;
   switch (titleStyle(s)) {
     case "comma":
       return `${name}, ${BUSINESS}`;

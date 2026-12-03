@@ -75,5 +75,19 @@ export function pageMovedTo(s: Record<string, unknown>, slug: string): string | 
   return null;
 }
 
+/**
+ * Long list A audit (Dec 3, 2026): where an old address finally leads (a moved to b, b moved to c: c), so the visitor
+ * gets one move, not several. Up to 10 steps (Admin refuses circles anyway).
+ */
+export function pageFinalMove(s: Record<string, unknown>, slug: string): string | null {
+  let to = pageMovedTo(s, slug);
+  for (let i = 0; to && i < 10; i++) {
+    const next = pageMovedTo(s, to);
+    if (!next || next === slug) break;
+    to = next;
+  }
+  return to;
+}
+
 /** Pages set to noindex are left out of the list for Google. */
 export const pageNoindex = (s: Record<string, unknown>, slug: string) => pageSeo(s, slug)?.noindex === true;
