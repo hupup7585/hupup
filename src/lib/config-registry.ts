@@ -8,6 +8,8 @@ import { checkCheckoutStepOrder } from "@/lib/checkout-steps";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { checkIpList } from "@/lib/ip-allow";
 import { PA_CHOICES } from "@/lib/pa-options";
+import { taxCategoryListProblem } from "@/lib/tax-categories";
+import { deliveryRulesProblem } from "@/lib/delivery-rules";
 import { Y_CHOICES, centsMapProblem, datesProblem, isRealDate, paddleTiersProblem, phoneCentsProblem, timesMapProblem, untaxedProblem } from "@/lib/y-options";
 import { checkOwnCodeWords } from "@/lib/signup-code-mode";
 import { checkSitePhotos } from "@/lib/logo-upload";
@@ -519,6 +521,8 @@ const EXACT: Record<string, Spec> = {
   salesTaxNewFrom: { mode: "edit", label: "New Sales Tax Rate: From Date", group: "Payments", type: "text", rule: dateOrBlank },
   deliveryTaxFree: { mode: "edit", label: "No Sales Tax on Delivery", group: "Payments", type: "bool" },
   untaxedItems: { mode: "edit", label: "Catalog Items With No Sales Tax (Number or Exact Name per Line)", group: "Payments", type: "text", rule: (v) => untaxedProblem(v) },
+  taxCategoriesOn: { mode: "edit", label: "Tax Categories on Catalog Items", group: "Payments", type: "bool" }, // new plan WF-34
+  taxCategoryList: { mode: "edit", label: "Tax Categories (Name: Taxed or Not Taxed per Line)", group: "Payments", type: "text", rule: (v) => taxCategoryListProblem(v) }, // WF-34
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   solaAutoMatchOn: { mode: "edit", label: "Sola Auto-Match: Match a Card Approved Order to Its Sola Sale Right Away", group: "Payments", type: "bool" }, // Abraham, Dec 3, 2026
   phoneDiscountSay: { mode: "edit", label: "Phone Says the Customer Discount (Box 156): When", group: "Offers", type: "choice", choices: [...PA_CHOICES.phoneDiscountSay] },
@@ -539,6 +543,10 @@ const EXACT: Record<string, Spec> = {
   deliveryTwoZoneSiteWords: { mode: "edit", label: "Two-Zone Fee: Website Delivery Charges Words", group: "Delivery", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") },
   deliveryTwoZoneOceanFree: { mode: "edit", label: "Two-Zone Fee: Ocean Balls Only Bookings Free", group: "Delivery", type: "bool" },
   deliveryTwoZoneOnly: { mode: "edit", label: "One Two-Zone Delivery Fee for Every Booking", group: "Delivery", type: "bool" },
+  deliveryRulesOn: { mode: "edit", label: "ZIP and Town Delivery Rules", group: "Delivery", type: "bool" }, // new plan WF-30
+  deliveryRulesOnly: { mode: "edit", label: "ZIP and Town Delivery Rules: No Price Outside Every Rule", group: "Delivery", type: "bool" }, // WF-30
+  deliveryRules: { mode: "edit", label: "ZIP and Town Delivery Rules (One per Line)", group: "Delivery", type: "text", rule: (v) => deliveryRulesProblem(v) }, // WF-30
+  deliveryDistanceBandsOn: lock("Needs a paid map service (Google Maps), so it stays off: paid services are never turned on.", "Delivery", { label: "Delivery Price by Distance (Paid Map Service Needed)" }), // WF-30 placeholder
   deliveryPromoWaivesExtraItem: { mode: "edit", label: "Delivery Promo Waives the Extra Item Amount", group: "Delivery", type: "bool" },
   setupCountRule: { mode: "edit", label: "Setup Price: Items Counted", group: "Payments", type: "choice", choices: [...PA_CHOICES.setupCountRule] },
   setupDaysRule: { mode: "edit", label: "Setup Price on a Booking of Several Days", group: "Payments", type: "choice", choices: [...PA_CHOICES.setupDaysRule] },

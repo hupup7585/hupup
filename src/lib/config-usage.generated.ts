@@ -1487,6 +1487,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/site-content.ts"
  ],
+ "deliveryRulesOn": [
+  "lib/delivery-areas.ts",
+  "lib/delivery-rules.ts",
+  "lib/order-pricing.ts"
+ ],
+ "deliveryRulesOnly": [
+  "lib/delivery-areas.ts",
+  "lib/delivery-rules.ts"
+ ],
+ "deliveryRules": [
+  "lib/delivery-areas.ts",
+  "lib/delivery-rules.ts"
+ ],
+ "deliveryDistanceBandsOn": [
+  "lib/delivery-rules.ts"
+ ],
  "deliveryPromoWaivesExtraItem": [
   "lib/delivery-flat.ts"
  ],
@@ -1641,10 +1657,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/y-options.ts"
  ],
  "untaxedItems": [
-  "lib/ivr/flow.ts",
-  "lib/order-pricing.ts",
   "lib/orders.ts",
+  "lib/tax-categories.ts",
   "lib/y-options.ts"
+ ],
+ "taxCategoriesOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/orders.ts",
+  "lib/tax-categories.ts",
+  "lib/y-options.ts"
+ ],
+ "taxCategoryList": [
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/orders.ts",
+  "lib/tax-categories.ts"
  ],
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"

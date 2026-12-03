@@ -72,10 +72,14 @@ export async function repriceTax(orderId: number) {
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
   // item 51: the delivery zone's own rate when the Owner set one
   const { taxPercentFor } = await import("@/lib/fees-tax");
-  const rate = o.taxExempt ? "0" : taxPercentFor(o.deliveryZone, await getSettings(), o.deliveryAddress);
+  const st = await getSettings();
+  const rate = o.taxExempt ? "0" : taxPercentFor(o.deliveryZone, st, o.deliveryAddress);
   const sub = o.subtotalCents;
   const fee = o.deliveryFeeCents ?? 0;
-  const tax = taxOn(sub + fee, rate);
+  // Books B4 / WF-34 (Main, Dec 3, 2026): untaxed items and an untaxed delivery stay out of the tax here too (both Off = as today)
+  const { taxedDelivery } = await import("@/lib/y-options");
+  const untaxed = o.taxExempt ? 0 : await (await import("@/lib/orders")).orderUntaxedCents(db, orderId, sub);
+  const tax = taxOn(sub - untaxed + taxedDelivery(fee, st as unknown as Record<string, unknown>), rate);
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: rate, taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId));
   await db.update(schema.orders).set({ taxPercent: rate, taxCents: w.taxCents, totalCents: w.totalCents, servicesTaxCents: w.servicesTaxCents, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
   // New plan CR-12 (switch pricingOrderSpec71, Off = nothing): the document's pricing order

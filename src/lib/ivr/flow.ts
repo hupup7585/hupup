@@ -7627,7 +7627,7 @@ const handlers: Record<string, Handler> = {
     const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
     // Books B4: the Owner's untaxed catalog items (blank list = 0, as today)
     const { orderUntaxedCents } = await import("@/lib/orders");
-    const untaxedOn = Boolean(String((settings as unknown as Record<string, unknown>).untaxedItems ?? "").trim());
+    const untaxedOn = (await import("@/lib/tax-categories")).untaxedActive(settings as unknown as Record<string, unknown>); // Books B4, WF-34 tax categories
     const untaxed = untaxedOn ? await Promise.all(days.map((o) => orderUntaxedCents(db, o.order.id, o.order.subtotalCents))) : days.map(() => 0);
     const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, dayFees[i], withTaxOn(settings, o.order.eventDate), data.address /* B-09: the county rate when that switch is on */, untaxed[i]));
     const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" && !untaxed.some((u) => u > 0) ? roundTaxPerBooking(base0, settings as unknown as Record<string, unknown>) : base0;

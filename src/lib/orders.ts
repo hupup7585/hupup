@@ -491,12 +491,16 @@ export async function addOnChargeCents(orderId: number, productId: number): Prom
  * Books B4 (Dec 3, 2026): the part of this order's rentals that is not taxed (catalog items on the Owner's untaxedItems
  * list, by product number or exact name). Blank list (today): 0, every item taxed.
  */
+// New plan WF-34 (taxCategoriesOn, Off = today): items whose tax category is "not taxed" are left out too
 export async function orderUntaxedCents(tx: { execute: typeof db.execute }, orderId: number, capCents: number): Promise<number> {
-  const raw = ((await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'untaxedItems' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
-  if (!String(raw ?? "").trim()) return 0;
-  const r = await tx.execute(sql`SELECT oi.product_id, oi.qty, oi.unit_price_cents, p.name FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId}`);
+  const rows = (await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('untaxedItems', 'taxCategoriesOn', 'taxCategoryList')`)).rows as { key: string; value: unknown }[];
+  const st: Record<string, unknown> = {};
+  for (const x of rows) st[x.key] = x.value && typeof x.value === "object" && "value" in (x.value as object) ? (x.value as { value: unknown }).value : x.value;
+  const { untaxedActive } = await import("@/lib/tax-categories");
+  if (!untaxedActive(st)) return 0;
+  const r = await tx.execute(sql`SELECT oi.product_id, oi.qty, oi.unit_price_cents, p.name, p.details->>'_taxCategory' AS tax_category FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId}`);
   const { untaxedCents } = await import("@/lib/y-options");
-  return untaxedCents((r.rows as { product_id: number; qty: number; unit_price_cents: number; name: string }[]).map((x) => ({ productId: Number(x.product_id), name: String(x.name ?? ""), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents) })), { untaxedItems: raw }, capCents);
+  return untaxedCents((r.rows as { product_id: number; qty: number; unit_price_cents: number; name: string; tax_category: string | null }[]).map((x) => ({ productId: Number(x.product_id), name: String(x.name ?? ""), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents), taxCategory: x.tax_category ?? null })), st, capCents);
 }
 
 /**

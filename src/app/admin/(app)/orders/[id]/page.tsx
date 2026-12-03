@@ -240,6 +240,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {o.totalCents !== null ? (
                 <>
                   <div className="text-sm text-muted">Rentals {formatMoney(o.subtotalCents)} · Delivery {formatMoney(o.deliveryFeeCents)}{chargesCents ? ` · Services ${formatMoney(chargesCents)}` : ""}{discountCents ? ` · Discounts ${formatMoney(-discountCents)}` : ""} · Sales tax ({o.taxPercent}%) {formatMoney(o.taxCents)}</div>
+                  {/* New plan WF-34: the taxable and non-taxable amounts (only while taxCategoriesOn is on; services carry their own tax) */}
+                  {(await (async () => {
+                    const st = (await getSettings()) as unknown as Record<string, unknown>;
+                    const tc = await import("@/lib/tax-categories");
+                    if (!tc.taxCategoriesOn(st)) return null;
+                    const untaxed = await (await import("@/lib/orders")).orderUntaxedCents(db, o.id, o.subtotalCents);
+                    const { taxedDelivery } = await import("@/lib/y-options");
+                    const sp = tc.taxSplit({ subtotalCents: o.subtotalCents, deliveryFeeCents: o.deliveryFeeCents, untaxedCents: untaxed, deliveryTaxed: taxedDelivery(o.deliveryFeeCents, st) > 0 || o.deliveryFeeCents === 0, taxExempt: o.taxExempt });
+                    return <div className="text-sm text-muted" data-tax-split>Taxable Amount {formatMoney(sp.taxableCents)} · Non-Taxable Amount {formatMoney(sp.nonTaxableCents)}</div>;
+                  })())}
                   {o.offerNote && o.offerDiscountCents >= 0 && <div className="text-sm font-semibold text-navy" data-offer>Offer: {o.offerNote} ({o.offerDiscountCents >= 0 ? `${formatMoney(o.offerDiscountCents)} off` : `${formatMoney(-o.offerDiscountCents)} added`}, already in the rentals)</div>}
                   <div>Total <b className="ml-3 text-lg">{formatMoney(o.totalCents)}</b></div>
                 </>

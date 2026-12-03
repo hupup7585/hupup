@@ -46,6 +46,8 @@ Column keys:
 | CR-2 | Built, Off (`packagesOn`) | `src/lib/packages.ts`; live |
 | CR-7 | Built, Off (`rentalBuffersOn`) | `src/lib/rental-buffers.ts`; live |
 | CR-15 | Already existed | `phoneLinkHoldMinutes` 10, `adminLinkHoldMinutes` 25 (Nov 25), `timerCartHoldMinutes` 15 (Dec 2); the +4 on first open was replaced Nov 30 by the start-paying timer (`late-payment.ts`) |
+| WF-34 | Built, Off (`taxCategoriesOn`, list `taxCategoryList`) | `src/lib/tax-categories.ts`; the item's category in `products.details` (no migration); untaxed part through Books B4's `untaxedCents` / `orderUntaxedCents`; Catalog "Tax Category"; order page "Taxable Amount · Non-Taxable Amount". Test `tests/wf34-tax-categories.test.ts` |
+| WF-30 | Built, Off (`deliveryRulesOn`, `deliveryRulesOnly`, rules `deliveryRules`) | `src/lib/delivery-rules.ts`, read first in `deliveryQuote`; a rule is the whole charge (`bookingDeliveryCents`). Distance bands: locked placeholder `deliveryDistanceBandsOn` (Google Maps distance: free monthly allowance, then about $5 per 1,000 requests). Test `tests/wf30-delivery-rules.test.ts` |
 | WF-6 (part) | Built | The deploy stops before migrating when a pending migration is dated too early (`scripts/migration-order-guard.ts`, Dec 3) |
 
 ## 1. Counts

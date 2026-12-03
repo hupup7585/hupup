@@ -50,6 +50,10 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   blockPickupDay: "WF-19 the pickup day counts against stock",
   outageImportOn: "CR-17 paper order import after an outage",
   savedVenuesOn: "CR-3 an order links to one of its customer's saved venues",
+  taxCategoriesOn: "WF-34 tax categories on catalog items",
+  deliveryRulesOn: "WF-30 ZIP and town delivery rules",
+  deliveryRulesOnly: "WF-30 no automatic price outside every delivery rule",
+  deliveryDistanceBandsOn: "WF-30 distance bands (paid map service, locked off)",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
