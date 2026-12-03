@@ -258,6 +258,8 @@ export const SETTING_DEFAULTS = {
   emailAutoReplyTrustCatalog: false,
   // O-01 / OT-07 (Dec 2, 2026): the Cloudflare scheduler's timing, applied by the next live build; today every 5 minutes
   schedulerCron: "*/5 * * * *",
+  // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
+  fullJobsEveryHours: "3",
   /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
    *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
   messageTemplates: "",

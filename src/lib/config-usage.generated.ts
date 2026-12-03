@@ -697,6 +697,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "schedulerCron": [
   "lib/scheduler-cron.ts"
  ],
+ "fullJobsEveryHours": [
+  "app/admin/(app)/status/job-actions.ts",
+  "app/admin/(app)/status/page.tsx",
+  "app/api/cron/frequent/route.ts",
+  "lib/cron-schedule.ts"
+ ],
  "messageTemplates": [
   "lib/message-templates.ts"
  ],
