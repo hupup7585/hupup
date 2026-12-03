@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1412 keys.
+1418 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |

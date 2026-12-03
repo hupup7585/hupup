@@ -577,6 +577,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "closed-offer-choice",
   "closing-key",
   "confirm",
+  "coupon-enter",
+  "coupon-entered",
   "cs-closed",
   "cs-closed-key",
   "date",

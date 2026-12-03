@@ -5324,7 +5324,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/StaffCallsCard.tsx",
   "app/admin/(app)/calls/page.tsx",
   "app/admin/(app)/page.tsx",
-  "lib/call-analytics.ts"
+  "lib/call-analytics.ts",
+  "lib/outgoing-calls.ts"
  ],
  "callerPopup": [
   "app/admin/(app)/calls/page.tsx",
