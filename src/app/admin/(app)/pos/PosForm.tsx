@@ -99,6 +99,7 @@ export default function PosForm(props: {
   const isThursday = Boolean(date) && new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
   const [form, setForm] = useState(edit ? { ...edit.form, termsVia: "", amountPaid: "" } : { name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
   const [editResult, setEditResult] = useState<EditResult | null>(null);
+  const loadedAtRef = useRef<string | undefined>(edit?.loadedAt); // new plan WF-4.4: when the order was last changed, as seen here
   // deep check A-10: the answer to "this phone belongs to another customer" (sent with the next save)
   const choiceRef = useRef<"move" | "keep" | null>(null);
   useEffect(() => {
@@ -268,7 +269,8 @@ export default function PosForm(props: {
     start(async () => {
       if (edit) {
         setEditResult(null);
-        const r = await editOrderAction(edit.orderId, { date, items: qty, name: form.name, phone: form.phone, email: form.email, address: form.address, deliveryTime: form.deliveryTime, notes: form.notes, thuSun: thuSun && isThursday, ...(choiceRef.current ? { customerChoice: choiceRef.current } : {}) });
+        const r = await editOrderAction(edit.orderId, { date, items: qty, name: form.name, phone: form.phone, email: form.email, address: form.address, deliveryTime: form.deliveryTime, notes: form.notes, thuSun: thuSun && isThursday, ...(choiceRef.current ? { customerChoice: choiceRef.current } : {}), loadedAt: loadedAtRef.current });
+        if (r.ok && r.loadedAt) loadedAtRef.current = r.loadedAt;
         choiceRef.current = null;
         setEditResult(r);
         return;

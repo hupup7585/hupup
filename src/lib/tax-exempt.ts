@@ -221,3 +221,20 @@ export async function sendFormIfNeeded(orderId: number, userId: number | null) {
     return null;
   }
 }
+
+/**
+ * New plan WF-6 (Website-First p.7: "require a reason and permission for manual price/tax override", Dec 3, 2026). With
+ * the Owner's switch on, someone who is not the Owner needs the tick "Mark Orders Tax-Exempt", and the certificate
+ * number is required (the reason). Off (the default) = as today. Null = allowed, else the message.
+ */
+export async function taxExemptRefusal(staff: { userId: number | null; role: string }, on: boolean, number: string | null | false | undefined): Promise<string | null> {
+  const { getSettings } = await import("@/lib/settings");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  if (!(st.taxExemptRulesOn === true || st.taxExemptRulesOn === "true")) return null;
+  if (staff.role !== "owner") {
+    const no = await (await import("@/lib/staff-perms")).actionRefusal(staff as never, "action:taxExempt");
+    if (no) return no;
+  }
+  if (on && (number === null || number === undefined)) return "Enter the tax exempt certificate number (it is required for a tax-exempt order).";
+  return null;
+}

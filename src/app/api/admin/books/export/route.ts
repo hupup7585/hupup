@@ -19,7 +19,10 @@ export async function GET(req: Request) {
   const report = (u.searchParams.get("report") ?? "ledger") as BookReport;
   // item 71 (Dec 2, 2026): the Owner's own bookkeeping reports ("custom-<id>"), Excel or CSV
   const own = report.startsWith("custom-") ? (await import("@/lib/custom-book-reports")).customBookReports((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).find((r) => r.on && `custom-${r.id}` === report) : undefined;
-  if (!BOOK_REPORTS.includes(report) && !own) return new Response("Unknown report", { status: 400 });
+  // Books plan B10 (Dec 3, 2026): the new plan reports, each only while its Books Options switch shows it
+  const P = await import("@/lib/books-plan-exports");
+  const plan = !own && P.isPlanReport(report) ? report : null;
+  if (!BOOK_REPORTS.includes(report) && !own && !plan) return new Response("Unknown report", { status: 400 });
   await (await import("@/lib/export-audit")).logExport(s.userId, `books:${report}`, Object.fromEntries(new URL(req.url).searchParams)); // D23
   // Deep check A15 (Nov 27, 2026): today in New York (on Dec 31 evening the year was already the next one)
   const today = todayISO();
@@ -38,7 +41,7 @@ export async function GET(req: Request) {
     const xlsx = buildXlsx([{ name: "Journal", header: j.header, rows: j.rows as Cell[][] }]);
     return new Response(new Uint8Array(xlsx), { headers: { "Content-Type": XLSX_MIME, "Content-Disposition": `attachment; filename="${name}-quickbooks-online-journal.xlsx"`, "Cache-Control": "no-store" } });
   }
-  if (own && (format === "qbo" || format === "iif")) return new Response("Your own reports download as Excel or CSV.", { status: 400 });
+  if ((own || plan) && (format === "qbo" || format === "iif")) return new Response("This report downloads as Excel or CSV.", { status: 400 });
   if (format === "qbo") {
     const body = quickbooksCsv(await entriesBetween(from, to)).map((r) => r.map((c) => csvCell(c)).join(",")).join("\n");
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-online.csv"`, "Cache-Control": "no-store" } });
@@ -46,7 +49,9 @@ export async function GET(req: Request) {
   if (format === "iif") {
     return new Response(quickbooksIif(await entriesBetween(from, to), qbNames), { headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-desktop.iif"`, "Cache-Control": "no-store" } });
   }
-  const sheets = own ? await (await import("@/lib/custom-book-reports")).buildCustomBookReport(own, from, to, group) : await buildBookReport(report, from, to, group, payGroup);
+  const planSheets = plan ? await P.planReport(plan, from, to, today) : null;
+  if (plan && !planSheets) return new Response("This report is turned off (Books Options).", { status: 404 });
+  const sheets = planSheets ? planSheets : own ? await (await import("@/lib/custom-book-reports")).buildCustomBookReport(own, from, to, group) : await buildBookReport(report, from, to, group, payGroup);
   if (format === "csv") {
     const body = sheets.map((sh) => [sh.header, ...sh.rows].map((r) => r.map(csvCell).join(",")).join("\n")).join("\n\n");
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"`, "Cache-Control": "no-store" } });

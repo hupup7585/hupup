@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { toE164 } from "@/lib/phone";
 
 /**
@@ -14,7 +15,7 @@ export type PhonePromoMode = "off" | "owner_test" | "live";
 export const PHONE_PROMO_MODE: PhonePromoMode = "off"; // Abraham (Phone Menu v3): off until SMS Terms v3 is live and he approves the wording and a test recording
 
 export function phonePromoMode(): PhonePromoMode {
-  return PHONE_PROMO_MODE;
+  return codeSwitch<PhonePromoMode>("phone_promo", PHONE_PROMO_MODE); // O-20: Admin switch
 }
 
 export const OWNER_TEST_PHONE_FALLBACK = "+18457777585";

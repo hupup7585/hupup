@@ -10,8 +10,9 @@ const m = (c: number) => (c < 0 ? `-${formatMoney(-c)}` : formatMoney(c));
 
 /** Customer statement (Bookkeeping spec 3.1): every invoice, credit and payment with a running balance. */
 export default async function StatementPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
-  await requireBooks();
+  const s = await requireBooks();
   const name = ((await searchParams).c ?? "").slice(0, 200);
+  if (name) await (await import("@/lib/export-audit")).logExport(s.userId, "books:statement", { customer: name }); // Website-First p9 (Books plan B1)
   const rows = name ? await statement(name) : [];
   const balance = rows.at(-1)?.balanceCents ?? 0;
   return (

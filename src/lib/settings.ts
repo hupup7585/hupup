@@ -1,3 +1,4 @@
+import { rememberCodeSwitches } from "@/lib/code-switches";
 import { and, eq } from "drizzle-orm";
 import { SCHEMA_DEFAULTS } from "@/lib/site-schema";
 import { db, schema } from "@/lib/db";
@@ -82,6 +83,31 @@ export const SETTING_DEFAULTS = {
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptJobCost: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptOverdue: "",
+  booksRptFeesTips: "",
+  booksRptYearCompare: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptCustomers: "",
+  booksRptTowns: "",
+  booksRptStaff: "",
+  booksRptItems: "",
+  booksRptExpected: "",
+  booksRptOverpaid: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBusinessReports: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksUnitValues: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDocCategories: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBookkeeperRole: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMoneyDashboard: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMoneyExceptions: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksDepositRecognition: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
@@ -401,6 +427,14 @@ export const SETTING_DEFAULTS = {
   phoneScreensOldChangesOn: true,
   /** New plan WF-35 (Website-First p7, p10 test 9): a confirmed or paid order keeps its line prices and offer when prices change later. Off = today (repriced). */
   lockLinePricesWhenConfirmed: false,
+  /** New plan WF-16 (Website-First p6 §5, plan item 8): accessories that are limited stock (a blower for every bounce house) count in availability and the locked booking step. Off = today. */
+  accessoryStockCheck: false,
+  /** WF-16: JSON, item product id -> [{ accessoryProductId, qtyPerUnit }] (e.g. {"12": [{"accessoryProductId": 30, "qtyPerUnit": 1}]}). Empty = no needs. */
+  accessoryNeeds: "",
+  /** New plan CR-7 (Complete Rental p7, plan item 10): cleaning or turnaround days after pickup hold the unit. Off = today. */
+  rentalBuffersOn: false,
+  /** CR-7: JSON, product id (or "c:<category id>") -> days after pickup, e.g. {"12": 1, "c:3": 2}. An item's own entry wins. Empty = none. */
+  rentalBufferDays: "",
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -458,6 +492,19 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  packingListOn: false, // new plan WF-8-4: Deliveries shows the day's packing list; Off = as today
+  stockViewOn: false, // new plan WF-5-9: Stock by Day grid on Equipment Units (read only); Off = as today
+  taxConfirmOn: false, // new plan WF-6-10: Sales Tax shows who confirmed the rate, warning until confirmed; Off = as today
+  taxConfirmed: "", // {"percent","by","day","checkedWith"} of the last confirmation
+  mfaRequiredOn: false, // new plan WF-13-8: two-step sign-in (authenticator app) for the Owner and ticked roles; Off = as today
+  supportAccessOn: false, // new plan WF-13-6: time-limited staff access (Staff); Off = as today
+  overrideReasonRequiredOn: false, // new plan WF-6-13: every discount needs a reason; Off = optional, as today
+  priceHistoryOn: false, // new plan WF-6-1: scheduled price changes in Catalog (history is always kept); Off = as today
+  inspectOnReturnOn: false, // new plan WF-5-12: a picked-up unit waits for Inspected before its next booking; Off = as today
+  stockBufferOn: false, // new plan WF-5-4: keep spare units back (Equipment Units); Off = as today
+  stockBuffers: "", // "item ID: units" per line
+  stockBlocksOn: false, // new plan: Blocked dates (Equipment Units) take units out of stock; Off = as today
+  dashboardCardsOptIn: "", // new plan WF-4.1: Inventory Problems and Money Problems cards, off until ticked
   /** Settings plan step 4: the Calendar week lengths switched off, in days, one per line (empty: all on). */
   calendarSpansOff: "",
   /** Settings plan step 4: the Customers list shows matching directory households when a number is searched (on: as today). */
@@ -477,6 +524,9 @@ export const SETTING_DEFAULTS = {
   customServicePricesTick: false,
   /** Deep check A-22 (Dec 2, 2026): fees marked Every Order or Between Two Dates are added to new bookings (Off = never) */
   autoFeesOn: false,
+  taxExemptRulesOn: false, // new plan WF-6 (Dec 3, 2026): On = marking an order tax-exempt needs the tick "Mark Orders Tax-Exempt" (not the Owner) and a certificate number; Off = as today
+  ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
+  orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened
   askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
   confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
@@ -516,6 +566,8 @@ export const SETTING_DEFAULTS = {
   staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
   officeDiscountsOn: false, // order discounts (Dec 2, 2026): Off = only the Owner adds or removes a discount
   officeDiscountMax: "", // order discounts: the biggest discount the Secretary may give, in dollars; empty = no limit
+  optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today
+  settingChangeRoles: "{}", // deep check addendum (6): who may change a setting besides the Owner; none = the Owner only
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
@@ -537,10 +589,32 @@ export const SETTING_DEFAULTS = {
   emailAutoReplyTrustCatalog: false,
   // O-01 / OT-07 (Dec 2, 2026): the Cloudflare scheduler's timing, applied by the next live build; today every 5 minutes
   schedulerCron: "*/5 * * * *",
+  // O-03 (deep check, Dec 2, 2026): a Dashboard card with each scheduled job's last run; off by default
+  dashboardJobHealth: false,
+  /** O15: a preview or development build never sends a real text or email (off = today: its keys decide). */
+  previewNoRealSends: false,
+  /** O20: an email to the Owner when the website stops answering, and when it is back (the free Cloudflare scheduler). */
+  uptimeAlertsOn: false,
+  /** O47: no email to an address that bounced or marked us as spam (until cleared); sign-in codes always go. */
+  emailSkipBadAddresses: false,
+  /** O23: how often the backup runs: weekly on the backup day (Abraham's decision, item 70) or daily. */
+  backupHowOften: "weekly",
+  /** O24: read each backup back right after it is made and check every table's rows (off = today). */
+  backupCheckOn: false,
+  /** O6: the new-device email also goes to the staff member who signed in (off = only the Owner's alert, as today). */
+  newDeviceEmailToStaff: false,
+  /** O3: keep when each staff member last used Admin and show it on the Staff page (off = not kept, as today). */
+  staffLastActiveOn: false,
   // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
   fullJobsEveryHours: "3",
   // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address
   ownerCodeEmail: "",
+  // O-06 (Dec 2, 2026): a kept-signed-in device is signed out after this many unused days; blank = never (today)
+  keptDeviceIdleDays: "",
+  // O-07 (Dec 2, 2026): the staff sign-in code words; blank = today's words (must keep {code} and {minutes})
+  signInCodeTextWords: "",
+  signInCodeEmailSubject: "",
+  signInCodeEmailWords: "",
   /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
    *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
   messageTemplates: "",
@@ -555,6 +629,42 @@ export const SETTING_DEFAULTS = {
   /** New plan item 35 (Dec 2, 2026), Messages and triggers > Text rules (src/lib/text-rules.ts): today's values */
   orderStopGapDays: "30",
   helpReplyText: "",
+  // O-10 (Dec 2, 2026): Twilio has no API for its HELP reply; on = the app answers HELP itself with the words above
+  // (turn Twilio's HELP reply off in the Console first, or the customer gets two). Off = today: Twilio answers HELP.
+  helpReplyByApp: false,
+  // O-13 (Dec 2, 2026): days without an info@ email before the Owner's "no email received" alert (alert off by default)
+  inboundQuietDays: "3",
+  // O-15 / O-16 (Dec 2, 2026): backups. Blank / off = today (the weekly email with the data backup attached)
+  backupKeepWeeks: "",
+  backupFilesOn: false,
+  backupLockOn: false,
+  // O-20 (Dec 2, 2026): switches that were in the code; blank = today's values (src/lib/code-switches.ts)
+  codeSwitchOverrides: "",
+  // OT-15 (Dec 2, 2026): Google Maps first for addresses, only when on (needs a key with a card: costs past the free credit)
+  geoGoogleOn: false,
+  // OT-05 (Dec 2, 2026): text auto-replies while "texts to test numbers only" is on: "test" (today) or "send"
+  autoReplyTestWindow: "test",
+  // OT-06 (Dec 2, 2026): address re-check found another zone with the same delivery charge: "send" (today) or "skip"
+  zoneSameChargeEmail: "send",
+  payBreakdownPickupLine: "kept",
+  catalogTextMode: "series",
+  catalogJoinInvite: "none",
+  // Deep check addendum (Dec 2, 2026, 10:45 PM): more choices and custom values, all blank or off = today
+  catalogTextMaxPictures: "",
+  catalogJoinInviteWords: "",
+  payBreakdownPickupWords: "",
+  storageOldPhotoDays: "30",
+  storageRawCopyDays: "90",
+  settingScopes: "",
+  // Decided items, Other (Dec 2, 2026): Abraham's decision stays the default; the alternatives are choices, off
+  promoSecondNumber: "",
+  startJoinMode: "instant",
+  joinConfirmWhen: "first_time",
+  restTextHold: "promos_only",
+  stopFooterEvery: "first_text",
+  emailTagline: "slogan",
+  geoOrder: "google_census_osm",
+  jobEveryHours: "",
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",
@@ -721,6 +831,26 @@ export const SETTING_DEFAULTS = {
   /** Texting test window (Abraham, Nov 16, 2026). Off since Nov 25, 2026 ("You can turn on the text messages."): every
    * customer gets texts (consent rules unchanged). The Owner can switch it in Admin > Phone settings. */
   smsTestOnly: false,
+  /** O41: a test address; when set, every email (except sign-in codes) goes only there. Blank = today. */
+  emailTestOnlyTo: "",
+  /** O40: emergency pause: stop every text and email at once, sign-in codes excepted (off = today). */
+  emergencyPauseSends: false,
+  /** O18: a "Run Again" button on a failed timed job in System Status (off = today). */
+  jobRerunButtons: false,
+  /** O46: System Status checks the email domain's SPF, DKIM and DMARC records (off = today). */
+  emailDnsCheckOn: false,
+  /** O22: System Status shows the database size and the largest tables (off = today). */
+  usageDisplayOn: false,
+  /** O21: System Status lists which outside services have their keys set (names only; off = today). */
+  connectionsPanelOn: false,
+  /** O38: the Owner can download every texting consent record for a number as one file (off = today). */
+  consentEvidenceExport: false,
+  /** O8: internet addresses staff may use Admin from, one per line (blank = anywhere, today; the Owner is never blocked). */
+  adminIpAllowList: "",
+  /** O52: email the Owner when a serious weather alert covers a booked day in the next 3 days (off = today). */
+  weatherAlertsOn: false,
+  /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
+  duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",
   deliveryAreasLoadedAt: "",
   /** The $10 streets (Hark's Kiryas Joel list, Nov 15, 2026), one per line. Every other address in the delivery areas
@@ -1243,7 +1373,19 @@ export async function getBaseSettings(): Promise<Settings> {
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
   rememberPaymentTiming(out as Record<string, unknown>); // Payments deep check item 16
   rememberLocation(out); // Books item 55: one zmanim location everywhere
+  rememberCodeSwitches(out as unknown as Record<string, unknown>); // O-20: the switches that were in the code
   rememberPaOptions(out as Record<string, unknown>); // Pricing audit PA items: the Owner's choices for pure helpers
+  // Deep check addendum (Dec 2, 2026): the Owner's option rules that depend only on the time (a date range, weekdays,
+  // Shabbos and Yom Tov). Rules for a channel, category, item, customer or order apply where that is known
+  // (settingsFor). Nothing saved (the default) = nothing changes.
+  if (typeof out.optionRules === "string" && out.optionRules.trim() && out.optionRules.trim() !== "[]") {
+    try {
+      const { applyOptionRules } = await import("@/lib/setting-options");
+      return applyOptionRules(out as unknown as Record<string, unknown>, {}, new Date(), true) as unknown as Settings;
+    } catch (e) {
+      console.error("option rules not applied", e);
+    }
+  }
   return out;
 }
 

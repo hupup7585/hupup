@@ -443,6 +443,15 @@ export async function addCategoryAction(f: FormData) {
   });
 }
 
+/** Books plan B7 (Website-First p8, Complete Rental System p14): add the documents' missing expense categories. */
+export async function addDocCategoriesAction() {
+  return run("settings", async (userId) => {
+    const added = await (await import("@/lib/books-doc-categories")).addDocCategories(userId);
+    if (!added.length) throw new BooksError("Choose which names in Books Options first.");
+    return `Added or turned back on: ${added.join(", ")}.`;
+  });
+}
+
 export async function toggleCategoryAction(f: FormData) {
   return run("settings", async (userId) => {
     const id = Number(s(f, "id"));
@@ -960,6 +969,39 @@ export async function decidePaidServiceAction(f: FormData) {
     try {
       const r = await P.decidePaidService(Number(s(f, "id")), s(f, "status") as never, { role: st?.role ?? "", userId: st?.userId ?? null });
       return `${r.name}: ${P.SERVICE_STATUS[r.status as keyof typeof P.SERVICE_STATUS]}. Nothing was signed up for or turned on.`;
+    } catch (e) {
+      if (e instanceof P.PaidServiceError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}
+
+/** Books plan B6 (Website-First p9): add the ready-made Bookkeeper role to Staff > Roles (Owner only, once). */
+export async function addBookkeeperRoleAction() {
+  return run("settings", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const R = await import("@/lib/books-roles");
+    if (!(await R.bookkeeperRoleOffered())) throw new BooksError("The Bookkeeper role is not offered (Books Options).");
+    try {
+      const r = await R.addBookkeeperRole({ role: st?.role ?? "", userId: st?.userId ?? null });
+      return r.added ? "The Bookkeeper role was added to Staff > Roles. Give it to a person in Staff." : "The Bookkeeper role is already in Staff > Roles.";
+    } catch (e) {
+      if (e instanceof R.BookkeeperRoleError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}
+
+/** Books plan B5 (Website-First p9, p11): add the vendor accounts in use today to the paid services list (Owner only). */
+export async function addCurrentVendorsAction() {
+  return run("settings", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const P = await import("@/lib/paid-services");
+    try {
+      const added = await P.addCurrentVendors({ role: st?.role ?? "", userId: st?.userId ?? null });
+      return added.length ? `Added: ${added.join(", ")}. Enter each price from its billing page. Nothing was signed up for or changed.` : "They are all on the list already.";
     } catch (e) {
       if (e instanceof P.PaidServiceError) throw new BooksError(e.message);
       throw e;

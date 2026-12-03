@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { and, eq } from "drizzle-orm";
 import { after } from "next/server";
 import { db, schema } from "@/lib/db";
@@ -20,7 +21,7 @@ export function sttKey(env: Record<string, string | undefined> = process.env) {
 export function sttActive(env: Record<string, string | undefined> = process.env) {
   // Typing up needs a Speech-to-Text key; the read-back is made with GOOGLE_TTS_API_KEY (never Twilio's Say)
   if (!sttKey(env) || !env.GOOGLE_TTS_API_KEY) return false;
-  return STT_LIVE_APPROVED || env.VERCEL_ENV !== "production";
+  return codeSwitch("speech_to_text", STT_LIVE_APPROVED) || env.VERCEL_ENV !== "production";
 }
 
 /** Google Speech-to-Text (phone call model): the words, or "" when nothing was understood. */

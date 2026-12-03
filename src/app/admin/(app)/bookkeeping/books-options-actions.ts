@@ -13,6 +13,22 @@ const KEYS = [...BOOKS_OPTION_KEYS, "booksOptionsAccountantOk"] as const;
  * cannot be left without its Admin field: the type makes each key appear here once.
  */
 const EDITED_ON_BOOKS_OPTIONS = {
+  booksMoneyExceptions: true,
+  booksMoneyDashboard: true,
+  booksBookkeeperRole: true,
+  booksDocCategories: true,
+  booksUnitValues: true,
+  booksBusinessReports: true,
+  booksRptCustomers: true,
+  booksRptTowns: true,
+  booksRptStaff: true,
+  booksRptItems: true,
+  booksRptExpected: true,
+  booksRptOverpaid: true,
+  booksRptOverdue: true,
+  booksRptFeesTips: true,
+  booksRptYearCompare: true,
+  booksRptJobCost: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

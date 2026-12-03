@@ -1,0 +1,89 @@
+# Roles and Screens
+
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Who may open each Admin screen, from the check at the top of each page. The Owner can also tick an Owner screen for a Secretary (Admin > Staff > Roles); the server checks every action again (tests/o13-every-action-refuses-signed-out.test.ts).
+
+| Screen | Owner | Secretary | Delivery |
+| --- | --- | --- | --- |
+| /admin/account | yes | yes |  |
+| /admin/account/settings | yes | yes | yes |
+| /admin/activity | yes |  |  |
+| /admin/bookings-by-date | yes | yes |  |
+| /admin/bookkeeping/invoice/[id] | yes | if given Books |  |
+| /admin/bookkeeping | yes | if given Books |  |
+| /admin/bookkeeping/print | yes | if given Books |  |
+| /admin/bookkeeping/statement | yes | if given Books |  |
+| /admin/calendar | yes | yes |  |
+| /admin/calendar/weather | yes | yes |  |
+| /admin/calls | yes | yes |  |
+| /admin/campaigns | yes | yes |  |
+| /admin/catalog | yes |  |  |
+| /admin/catalog/types | yes |  |  |
+| /admin/catalog-send | yes |  |  |
+| /admin/compliance | yes | yes |  |
+| /admin/config/options | yes |  |  |
+| /admin/config | yes |  |  |
+| /admin/customers/[id] | yes | yes |  |
+| /admin/customers/directory | yes |  |  |
+| /admin/customers/duplicates | yes |  |  |
+| /admin/customers | yes | yes |  |
+| /admin/delivery-settings | yes |  |  |
+| /admin/design | yes | yes |  |
+| /admin/discounts | yes |  |  |
+| /admin/holidays | yes |  |  |
+| /admin/holidays/times | yes |  |  |
+| /admin/hours | yes |  |  |
+| /admin/inbox/[id] | yes |  |  |
+| /admin/inbox/labels | yes |  |  |
+| /admin/inbox/new | yes |  |  |
+| /admin/inbox | yes |  |  |
+| /admin/inbox/sent/[id] | yes |  |  |
+| /admin/inquiries | yes | yes |  |
+| /admin/keys | yes |  |  |
+| /admin/message-triggers | yes |  |  |
+| /admin/messages | yes | yes |  |
+| /admin/my-switches | yes | yes | yes |
+| /admin/offers | yes |  |  |
+| /admin/orders/[id] | yes | yes |  |
+| /admin/orders | yes | yes |  |
+| /admin/owner-settings/auto-replies | yes |  |  |
+| /admin/owner-settings/business-numbers | yes |  |  |
+| /admin/owner-settings/deposit | yes |  |  |
+| /admin/owner-settings/discount-combine | yes |  |  |
+| /admin/owner-settings/order-number | yes |  |  |
+| /admin/owner-settings | yes |  |  |
+| /admin/owner-settings/payment-link | yes |  |  |
+| /admin/owner-settings/saved-card | yes |  |  |
+| /admin/owner-settings/statuses | yes |  |  |
+| /admin/owner-settings/stripe-backup | yes |  |  |
+| /admin/owner-settings/words | yes |  |  |
+| /admin | yes |  |  |
+| /admin/phone/card-blocks | yes | yes |  |
+| /admin/phone/library | yes |  |  |
+| /admin/phone/menu-names | yes | yes |  |
+| /admin/phone/menu-order | yes |  |  |
+| /admin/phone/music | yes |  |  |
+| /admin/phone/offers | yes |  |  |
+| /admin/phone/phonepay | yes |  |  |
+| /admin/phone/prompts | (see page) |  |  |
+| /admin/phone/prompts/slots | yes |  |  |
+| /admin/phone/pronunciation | yes |  |  |
+| /admin/phone/screens/[id] | yes |  |  |
+| /admin/phone/screens/building-blocks | yes |  |  |
+| /admin/phone/screens/changing-parts | yes |  |  |
+| /admin/phone/screens/combined | yes |  |  |
+| /admin/phone/screens | yes |  |  |
+| /admin/phone/screens/recordings | yes |  |  |
+| /admin/phone/settings | yes |  |  |
+| /admin/phone/settings/voicemail-boxes | yes |  |  |
+| /admin/phone/timing | yes |  |  |
+| /admin/pos | yes | yes |  |
+| /admin/reports | yes | yes | yes |
+| /admin/search | yes | yes |  |
+| /admin/services | yes |  |  |
+| /admin/settings | yes |  |  |
+| /admin/staff | yes |  |  |
+| /admin/status | yes |  |  |
+| /admin/units | yes | yes |  |
+| /admin/voicemail | yes | yes |  |
+| /admin/website/online-booking | yes |  |  |
+| /admin/website | yes |  |  |

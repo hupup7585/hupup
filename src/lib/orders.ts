@@ -3,7 +3,7 @@ import { balanceDueCents } from "@/lib/balance-due";
 import { lockStock } from "@/lib/stock-lock";
 import { db, schema } from "@/lib/db";
 import { addDays } from "@/lib/dates";
-import { checkBookable, pickupDateFor } from "@/lib/availability";
+import { checkBookable, lastHeldDay, pickupDateFor } from "@/lib/availability";
 import { getSettings } from "@/lib/settings";
 import type { Channel, OrderStatus } from "@/lib/db/schema";
 import { orderPath } from "@/lib/order-path";
@@ -34,7 +34,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type ReserveResult =
   | { ok: true; orderId: number }
-  | { ok: false; reason: "unavailable"; free: number }
+  | { ok: false; reason: "unavailable"; free: number; /** WF-16: the plain reason when an accessory is short ("No blower free on Dec 11") */ message?: string }
   | { ok: false; reason: "inactive" | "date_mismatch" | "not_found" | "needs_maze" };
 
 /**
@@ -148,6 +148,12 @@ async function reserveInTx(
     // through that day (a rental with a different pickup goes on its own order)
     heldUntil = o.pickupDate;
   }
+
+  // WF-16 (accessoryStockCheck, Off = nothing checked): the accessories this item needs (a blower for every bounce house)
+  // must be free on every day it is out; they were locked with the item (lockStock), so two bookings never both take
+  // the last one
+  const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(tx, p.id, opts.qty, opts.eventDate, lastHeldDay(opts.eventDate, heldUntil));
+  if (acc && acc.limit < opts.qty) return { ok: false, reason: "unavailable", free: Math.min(acc.limit, await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil)), ...(acc.message ? { message: acc.message } : {}) };
 
   const free = await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil);
   if (free < opts.qty) return { ok: false, reason: "unavailable", free };
@@ -523,7 +529,11 @@ export async function createOrderWithItems(opts: {
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
     if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId))) && (await (await import("@/lib/laser-addon-rules")).addonsNeedMaze(db))) return { ok: false, reason: "needs_maze" };
   }
-  const autoFees = await (await import("@/lib/fees-tax")).autoFeesForBooking((await getSettings()) as unknown as Record<string, unknown>, opts.eventDate);
+  // deep check addendum: the Owner's option rules for this booking (its channel, items, categories and customer)
+  const so = await import("@/lib/setting-options");
+  const productIds = items.map((i) => i.productId);
+  const feeCtx = { channel: opts.channel === "PHONE" ? "phone" : opts.channel === "WEB" ? "website" : "admin", productIds, categoryIds: await so.categoriesOf(productIds).catch(() => []) } as const;
+  const autoFees = await (await import("@/lib/fees-tax")).autoFeesForBooking(so.applyOptionRules((await getSettings()) as unknown as Record<string, unknown>, feeCtx), opts.eventDate);
   try {
     return await db.transaction(async (tx) => {
       // K2 (deep check 06:00 M48): every item of the booking locked up front, in one id-ordered statement, so a later

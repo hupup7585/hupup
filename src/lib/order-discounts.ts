@@ -130,10 +130,21 @@ async function whoName(exec: Pick<typeof db, "select">, userId: number | null): 
 }
 
 /** Adds a discount (the permission is checked by the caller). Returns the amount taken off, in cents. */
+/**
+ * New plan WF-6-13 (Website-First p.7: "require a reason and permission for manual price/tax override", Dec 3, 2026):
+ * with the Owner's switch overrideReasonRequiredOn on, every discount needs a reason (Off = optional, as today).
+ */
+export const DISCOUNT_REASON_NEEDED = "Enter the reason for the discount. A reason is needed for every discount.";
+export function discountReasonRefusal(st: Record<string, unknown>, reason: string | null | undefined): string | null {
+  return st.overrideReasonRequiredOn === true && !String(reason ?? "").trim() ? DISCOUNT_REASON_NEEDED : null;
+}
+
 export async function addDiscount(orderId: number, input: DiscountInput, userId: number | null, opts: { maxCents?: number | null } = {}): Promise<{ cents: number; serviceId: number }> {
   const p = parseDiscount(input);
   if (!p.ok) throw new DiscountError(p.message);
   const spec = p.spec;
+  const needReason = discountReasonRefusal((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, spec.reason);
+  if (needReason) throw new DiscountError(needReason);
   const { syncServiceTotals } = await import("@/lib/order-services");
   return db.transaction(async (tx) => {
     const r = await tx.execute(sql`SELECT id, status, subtotal_cents, delivery_fee_cents FROM orders WHERE id = ${orderId} FOR UPDATE`);

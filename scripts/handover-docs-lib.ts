@@ -1,0 +1,159 @@
+/*
+ * Handover documents (Phase 1 items O61-O63; Website-First p11 §17 "Database ERD, data dictionary and migration
+ * history", "environment variable inventory without exposing secret values"; Complete Rental System p18 §23
+ * "role/permission matrix"). Generated from the code and the migrations, never written by hand, so they stay true:
+ * tests/o61-handover-docs.test.ts fails when one is out of date. Regenerate with: npx tsx scripts/handover-docs.ts
+ */
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+type Q = (sql: string) => Promise<{ rows: Record<string, unknown>[] }>;
+
+const HEAD = (title: string, what: string) =>
+  `# ${title}\n\nGenerated from the code by \`npx tsx scripts/handover-docs.ts\` (do not edit by hand). ${what}\n`;
+
+/** Every table and column, with types, required fields, defaults and links to other tables. */
+export async function databaseDictionary(q: Q): Promise<string> {
+  const cols = (await q(`select c.table_name t, c.column_name c, c.data_type d, c.is_nullable n, c.column_default f
+    from information_schema.columns c where c.table_schema = 'public' order by c.table_name, c.ordinal_position`)).rows;
+  const fks = await foreignKeys(q);
+  const pks = (await q(`select tc.table_name t, kcu.column_name c from information_schema.table_constraints tc
+    join information_schema.key_column_usage kcu on kcu.constraint_name = tc.constraint_name and kcu.table_schema = tc.table_schema
+    where tc.table_schema = 'public' and tc.constraint_type = 'PRIMARY KEY'`)).rows;
+  const pk = new Set(pks.map((r) => `${r.t}.${r.c}`));
+  const tables = [...new Set(cols.map((r) => String(r.t)))];
+  let out = HEAD("Database Dictionary", `${tables.length} tables. "Required" means the column can never be empty.`);
+  for (const t of tables) {
+    out += `\n## ${t}\n\n| Column | Type | Required | Default | Links to |\n| --- | --- | --- | --- | --- |\n`;
+    for (const r of cols.filter((x) => x.t === t)) {
+      const key = `${t}.${r.c}`;
+      const link = fks.find((f) => f.from === t && f.col === r.c);
+      const def = r.f == null ? "" : String(r.f).replace(/\|/g, "\\|").replace(/::[a-z ]+/g, "").slice(0, 60);
+      out += `| ${r.c}${pk.has(key) ? " (key)" : ""} | ${r.d} | ${r.n === "NO" ? "yes" : ""} | ${def} | ${link ? `${link.to}.${link.toCol}` : ""} |\n`;
+    }
+  }
+  return out;
+}
+
+async function foreignKeys(q: Q) {
+  const r = await q(`select tc.table_name f, kcu.column_name c, ccu.table_name t, ccu.column_name tc
+    from information_schema.table_constraints tc
+    join information_schema.key_column_usage kcu on kcu.constraint_name = tc.constraint_name and kcu.table_schema = tc.table_schema
+    join information_schema.constraint_column_usage ccu on ccu.constraint_name = tc.constraint_name and ccu.table_schema = tc.table_schema
+    where tc.table_schema = 'public' and tc.constraint_type = 'FOREIGN KEY' order by 1, 2`);
+  return r.rows.map((x) => ({ from: String(x.f), col: String(x.c), to: String(x.t), toCol: String(x.tc) }));
+}
+
+/** The diagram of how tables link (Mermaid, which GitHub draws as a picture). */
+export async function databaseDiagram(q: Q): Promise<string> {
+  const fks = await foreignKeys(q);
+  const seen = new Set<string>();
+  let out = HEAD("Database Diagram", "Each line is a link from one table to another (many to one). GitHub shows it as a picture.");
+  out += "\n```mermaid\nerDiagram\n";
+  for (const f of fks) {
+    const line = `  ${f.to} ||--o{ ${f.from} : "${f.col}"`;
+    if (!seen.has(line)) (seen.add(line), (out += `${line}\n`));
+  }
+  return `${out}\`\`\`\n`;
+}
+
+/** The migration history, in the order they run. */
+export function migrationHistory(root = "."): string {
+  const j = JSON.parse(readFileSync(join(root, "drizzle/meta/_journal.json"), "utf8")) as { entries: { idx: number; tag: string }[] };
+  let out = HEAD("Migration History", "Every database change, in the order it runs. Each one only adds (scripts/check-migrations.mjs).");
+  out += "\n| # | Migration |\n| --- | --- |\n";
+  for (const e of j.entries) out += `| ${e.idx} | ${e.tag} |\n`;
+  return out;
+}
+
+function files(dir: string, re: RegExp): string[] {
+  return readdirSync(dir).sort().flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? files(p, re) : re.test(n) ? [p] : [];
+  });
+}
+
+/** Every environment variable the code reads: names and where, never a value. */
+export function environmentVariables(root = "."): string {
+  const used = new Map<string, Set<string>>();
+  for (const f of files(join(root, "src"), /\.(ts|tsx)$/)) {
+    for (const m of readFileSync(f, "utf8").matchAll(/process\.env\.([A-Z][A-Z0-9_]+)/g)) {
+      const area = relative(join(root, "src"), f).split("/").slice(0, 2).join("/");
+      (used.get(m[1]) ?? used.set(m[1], new Set()).get(m[1])!).add(area);
+    }
+  }
+  let out = HEAD("Environment Variables", "Names only; the values live in Vercel (Settings > Environment Variables) and are never in the code.");
+  out += "\n| Name | Read in |\n| --- | --- |\n";
+  for (const [k, v] of [...used].sort(([a], [b]) => a.localeCompare(b))) out += `| ${k} | ${[...v].sort().join(", ")} |\n`;
+  return out;
+}
+
+/** Which roles may open each Admin screen, read from each page's own check. */
+export function rolesAndScreens(root = "."): string {
+  const base = join(root, "src/app/admin/(app)");
+  let out = HEAD(
+    "Roles and Screens",
+    "Who may open each Admin screen, from the check at the top of each page. The Owner can also tick an Owner screen for a Secretary (Admin > Staff > Roles); the server checks every action again (tests/o13-every-action-refuses-signed-out.test.ts).",
+  );
+  out += "\n| Screen | Owner | Secretary | Delivery |\n| --- | --- | --- | --- |\n";
+  for (const f of files(base, /^page\.tsx$/)) {
+    const src = readFileSync(f, "utf8");
+    const route = `/admin/${relative(base, f).replace(/\/?page\.tsx$/, "")}`.replace(/\/$/, "") || "/admin";
+    let roles: string[] = [];
+    if (/requireOwner\(/.test(src)) roles = ["owner"];
+    const m = src.match(/requireStaff\(\[([^\]]*)\]/);
+    if (m) roles = [...m[1].matchAll(/"(\w+)"/g)].map((x) => x[1]);
+    if (!roles.length && /requireAdmin\(/.test(src)) roles = ["owner", "secretary"];
+    if (!roles.length && /requireBooks(Write)?\(/.test(src)) roles = ["owner", "books"];
+    if (!roles.length && /^\s*redirect\(/m.test(src) && !/export default async function[^{]*\{[\s\S]*\breturn\b/.test(src)) continue; // a moved page
+    if (!roles.length && /currentStaff\(|requireSignedIn|requireUser/.test(src)) roles = ["owner", "secretary", "delivery"];
+    const mark = (r: string) => (roles.includes(r) ? "yes" : "");
+    const sec = roles.includes("books") ? "if given Books" : mark("secretary");
+    out += `| ${route} | ${roles.length ? mark("owner") : "(see page)"} | ${sec} | ${mark("delivery")} |\n`;
+  }
+  return out;
+}
+
+/** O65: every API address, its methods and how it checks the caller (read from each route file). */
+export function apiRoutes(root = "."): string {
+  const base = join(root, "src/app/api");
+  let out = HEAD(
+    "API Routes",
+    "Every address under /api, the methods it answers, and how it checks who is calling, read from each route file. There is no public API for customers (Abraham's rule): these serve the website, Admin, the phone line, payment and email providers, and the scheduler.",
+  );
+  out += "\n| Address | Methods | Caller check |\n| --- | --- | --- |\n";
+  const checks: [RegExp, string][] = [
+    [/cronAuthorized\(/, "scheduler secret"],
+    [/bridgeKeyOk\(|x-admin-api-key|apiKeyOk\(/i, "API key header"],
+    [/readTwilioRequest\(/, "Twilio signature"],
+    [/refuseBadInboundSecret\(/, "inbound email secret"],
+    [/verifyWatch\(|verifyPayToken\(|unsubscribe\(u\./, "signed link"],
+    [/unguessable token/i, "unguessable token"],
+    [/state.*cookie|googleState|oauth/i, "Google sign-in (state check)"],
+    [/validateRequest|twilioSignature|verifyTwilio|twilioValid/i, "Twilio signature"],
+    [/noticeSigned\(|svix/i, "Resend signature"],
+    [/stripe.*(constructEvent|signature)|webhooks\.constructEvent/i, "Stripe signature"],
+    [/sola.*(verify|signature|secret)|SOLA_WEBHOOK/i, "Sola check"],
+    [/require(Owner|Staff|Admin|Books)\(|currentStaff\(/, "staff sign-in"],
+    [/verify\w*Link\(|verifySigned|signedLink|verifyToken|hmac\(|signed-link/i, "signed link"],
+  ];
+  for (const f of files(base, /^route\.ts$/).sort()) {
+    const src = readFileSync(f, "utf8");
+    const addr = `/api/${relative(base, f).replace(/\/?route\.ts$/, "")}`;
+    const methods = [...src.matchAll(/export (?:async )?(?:function|const) (GET|POST|PUT|PATCH|DELETE)\b/g)].map((m) => m[1]);
+    const how = checks.filter(([re]) => re.test(src)).map(([, w]) => w);
+    out += `| ${addr} | ${[...new Set(methods)].join(", ") || "(none)"} | ${how.join(", ") || "open (public)"} |\n`;
+  }
+  return out;
+}
+
+export async function allHandoverDocs(q: Q, root = "."): Promise<Record<string, string>> {
+  return {
+    "docs/handover/database-dictionary.md": await databaseDictionary(q),
+    "docs/handover/database-diagram.md": await databaseDiagram(q),
+    "docs/handover/migration-history.md": migrationHistory(root),
+    "docs/handover/environment-variables.md": environmentVariables(root),
+    "docs/handover/roles-and-screens.md": rolesAndScreens(root),
+    "docs/handover/api-routes.md": apiRoutes(root),
+  };
+}

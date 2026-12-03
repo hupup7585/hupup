@@ -9,8 +9,9 @@ export const dynamic = "force-dynamic";
 
 /** Printable report: the browser's Print → Save as PDF makes the PDF (free, no service). */
 export default async function PrintReport({ searchParams }: { searchParams: Promise<{ report?: string; from?: string; to?: string; group?: string }> }) {
-  await requireBooks();
+  const s = await requireBooks();
   const sp = await searchParams;
+  await (await import("@/lib/export-audit")).logExport(s.userId, `books:print:${sp.report ?? "pnl"}`, { from: sp.from ?? null, to: sp.to ?? null, group: sp.group ?? null }); // Website-First p9 (Books plan B1)
   const report = (BOOK_REPORTS.includes(sp.report as BookReport) ? sp.report : "pnl") as BookReport;
   const today = todayISO();
   // Deep check Nov 29 14:58 V9 (U11 / T24 rest): only a real date (2026-02-31 gave a 500)

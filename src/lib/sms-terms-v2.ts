@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { config } from "@/lib/config";
 /**
  * SMS Terms Version 2 (Abraham Q, Nov 8, 2026). Built on previews only; it goes live only after Abraham approves the
@@ -17,7 +18,7 @@ export const SMS_TERMS_V2_LIVE = true;
 
 /** On for Vercel previews (and when SMS_TERMS_V2=1, used by tests); on the live site only once SMS_TERMS_V2_LIVE. */
 export function smsTermsV2Active(env: Record<string, string | undefined> = process.env): boolean {
-  return SMS_TERMS_V2_LIVE || env.VERCEL_ENV === "preview" || env.SMS_TERMS_V2 === "1";
+  return codeSwitch("sms_terms_v2", SMS_TERMS_V2_LIVE) || env.VERCEL_ENV === "preview" || env.SMS_TERMS_V2 === "1";
 }
 
 export const WEB_CONSENT_VERSION_V2 = "web-2026-11-10-v3-6yr";

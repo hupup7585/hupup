@@ -1,0 +1,71 @@
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { addDays } from "@/lib/dates";
+import { getUsage, usedOn } from "@/lib/availability";
+import { balanceDueCents } from "@/lib/balance-due";
+
+/**
+ * New plan WF-4.1 (Website-First p.5: the dashboard shows "inventory conflicts, low stock, damaged/missing equipment and
+ * maintenance blocks" and "payments due ... and reconciliation exceptions", Dec 3, 2026). Two Dashboard cards, each off
+ * until the Owner turns it on in "Cards shown". Read only: nothing here changes an order, a unit or money.
+ */
+
+export type InventoryProblems = {
+  /** a day where more units are booked than the item has (needs staff now) */
+  overbooked: { productId: number; name: string; day: string; booked: number; owned: number }[];
+  /** a day in the next 7 where every unit of an item is booked */
+  soldOut: { productId: number; name: string; day: string; owned: number }[];
+  /** equipment units that are not available (maintenance, damaged, missing, unavailable) */
+  units: { id: number; code: string; name: string; status: string; notes: string | null }[];
+};
+
+export async function inventoryProblems(today: string, days = 14): Promise<InventoryProblems> {
+  const to = addDays(today, days - 1);
+  const products = await db.select({ id: schema.products.id, name: schema.products.name, quantity: schema.products.quantity }).from(schema.products).where(eq(schema.products.active, true)).orderBy(asc(schema.products.name));
+  const usage = await getUsage(today, to);
+  const overbooked: InventoryProblems["overbooked"] = [];
+  const soldOut: InventoryProblems["soldOut"] = [];
+  for (const p of products) {
+    for (let i = 0; i < days; i++) {
+      const day = addDays(today, i);
+      const used = usedOn(usage, p.id, day);
+      if (used > p.quantity) overbooked.push({ productId: p.id, name: p.name, day, booked: used, owned: p.quantity });
+      else if (i < 7 && p.quantity > 0 && used === p.quantity) soldOut.push({ productId: p.id, name: p.name, day, owned: p.quantity });
+    }
+  }
+  const units = await db
+    .select({ id: schema.equipmentUnits.id, code: schema.equipmentUnits.code, name: schema.products.name, status: schema.equipmentUnits.status, notes: schema.equipmentUnits.notes })
+    .from(schema.equipmentUnits)
+    .innerJoin(schema.products, eq(schema.products.id, schema.equipmentUnits.productId))
+    .where(ne(schema.equipmentUnits.status, "available"))
+    .orderBy(asc(schema.equipmentUnits.code));
+  return { overbooked, soldOut, units };
+}
+
+export type MoneyProblems = {
+  /** orders the system put in Needs Attention (a payment after cutoff, a mismatch, a short payment and the like) */
+  needsAttention: { id: number; eventDate: string; notes: string | null }[];
+  /** booked orders with a balance due, event within the next 7 days */
+  balanceDue: { id: number; eventDate: string; dueCents: number }[];
+  /** paid more than the total (a discount or a change after payment): credit owed, never refunded by itself */
+  creditOwed: { id: number; eventDate: string; creditCents: number }[];
+};
+
+export async function moneyProblems(today: string): Promise<MoneyProblems> {
+  const soon = addDays(today, 7);
+  const rows = await db
+    .select({ id: schema.orders.id, status: schema.orders.status, eventDate: schema.orders.eventDate, notes: schema.orders.notes, totalCents: schema.orders.totalCents, subtotalCents: schema.orders.subtotalCents, paidCents: schema.orders.paidCents, refundedCents: schema.orders.refundedCents, refundDueAgainCents: schema.orders.refundDueAgainCents })
+    .from(schema.orders)
+    .where(and(inArray(schema.orders.status, ["CONFIRMED", "DELIVERED", "NEEDS_ATTENTION", "PENDING_PAYMENT"]), sql`${schema.orders.eventDate} >= ${addDays(today, -30)}`))
+    .orderBy(asc(schema.orders.eventDate));
+  const needsAttention = rows.filter((o) => o.status === "NEEDS_ATTENTION").map((o) => ({ id: o.id, eventDate: o.eventDate, notes: o.notes }));
+  const balanceDue = rows
+    .filter((o) => o.status !== "NEEDS_ATTENTION" && o.status !== "PENDING_PAYMENT" && o.eventDate >= today && o.eventDate <= soon)
+    .map((o) => ({ id: o.id, eventDate: o.eventDate, dueCents: balanceDueCents(o) }))
+    .filter((o) => o.dueCents > 0);
+  const creditOwed = rows
+    .filter((o) => o.status !== "PENDING_PAYMENT")
+    .map((o) => ({ id: o.id, eventDate: o.eventDate, creditCents: -balanceDueCents(o) }))
+    .filter((o) => o.creditCents > 0);
+  return { needsAttention, balanceDue, creditOwed };
+}

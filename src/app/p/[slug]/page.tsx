@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSiteContent } from "@/lib/site-content";
-import { getSettings } from "@/lib/settings";
+import { websiteSettings as getSettings } from "@/lib/setting-options"; // deep check addendum: Website channel rules
 import { pageDescription, sitePages } from "@/lib/site-pages";
 import { titleCase } from "@/lib/title-case";
 import SiteHeader from "@/components/site/SiteHeader";

@@ -26,9 +26,14 @@ export const JOB_LIST = [
   { name: "Address re-checks", locked: "" },
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },
-  { name: "Failed texts and emails report", locked: "" },
-  { name: "Daily money summary", locked: "" },
-  { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options) // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts) // audit Dec 2, 2026: it ran but could not be turned off
+  { name: "Failed texts and emails report", locked: "" }, // audit Dec 2, 2026: it ran but could not be turned off
+  { name: "No email received at info@", locked: "" }, // O-13 (its alert is off by default)
+  { name: "Weather alerts on booked days", locked: "" }, // O52 (off by default: weatherAlertsOn)
+  { name: "Problems summary and error log clean-up", locked: "" }, // O-21 (the summary is off by default)
+  { name: "Daily money summary", locked: "" }, // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts)
+  { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options)
+  { name: "Time-limited staff access", locked: "Ends staff access on the last day the Owner set; turning it off would leave that access open." }, // new plan WF-13-6
+  { name: "Scheduled prices", locked: "" }, // new plan WF-6-1 // audit Dec 2, 2026: it ran but could not be turned off
 ] as const;
 
 /** "Release ended holds (every 3 hours)" -> "Release ended holds". */
@@ -50,6 +55,42 @@ export function jobsOff(st: St): string[] {
 
 export const isJobOff = (name: string, st: St) => jobsOff(st).includes(jobBase(name));
 
+/**
+ * Decided item O23 alternative (Abraham, Nov 26, 2026: timed jobs every 3 hours): a job of its own may run less often
+ * (jobEveryHours, {"job name": hours}); blank = every run, as today. Jobs that protect stock or money are never slowed.
+ */
+export function jobEveryHours(st: St): Record<string, number> {
+  let v: unknown = st?.jobEveryHours;
+  if (typeof v === "string") {
+    try {
+      v = v.trim() ? JSON.parse(v) : {};
+    } catch {
+      return {};
+    }
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const allowed = new Set<string>(JOB_LIST.filter((j) => !j.locked).map((j) => j.name));
+  const out: Record<string, number> = {};
+  for (const [k, h] of Object.entries(v as Record<string, unknown>)) if (allowed.has(k) && Number.isInteger(Number(h)) && Number(h) >= 1 && Number(h) <= 168) out[k] = Number(h);
+  return out;
+}
+export function checkJobEveryHours(raw: string): string | null {
+  if (!raw.trim()) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return "The job hours could not be read.";
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return "The job hours could not be read.";
+  const names = new Set<string>(JOB_LIST.filter((j) => !j.locked).map((j) => j.name));
+  for (const [k, h] of Object.entries(v as Record<string, unknown>)) {
+    if (!names.has(k)) return `"${k}" is not a job that can be slowed.`;
+    if (!Number.isInteger(Number(h)) || Number(h) < 1 || Number(h) > 168) return `${k}: write whole hours from 1 to 168.`;
+  }
+  return null;
+}
+
 export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 export const backupDay = (st: St) => (WEEKDAY_NAMES as readonly string[]).includes(String(st?.backupWeekday ?? "")) ? String(st?.backupWeekday) : "Sunday";
 
@@ -58,6 +99,15 @@ export const backupDay = (st: St) => (WEEKDAY_NAMES as readonly string[]).includ
  * 3 days back: Yom Tov next to Shabbos) and every day since fell on Shabbos or Yom Tov at run time. Never during one:
  * the daily run is at 4:00 or 5:00 AM New York, so a Saturday (or Yom Tov) backup day used to email during it.
  */
+/**
+ * Phase 1 item O23 (Website-First p9 §14 "Daily automated backups"; Complete Rental System p16 "Back up the database
+ * daily at minimum"; checklist 730, 844). Abraham's decision (item 70) stays the default: weekly on the backup day.
+ * "daily" (off until chosen in All Settings): every day that is not Shabbos or Yom Tov.
+ */
+export function backupDueHow(how: unknown, now: Date, want: string, isRest: (d: Date) => boolean): boolean {
+  return how === "daily" ? !isRest(now) : backupDue(now, want, isRest);
+}
+
 export function backupDue(now: Date, want: string, isRest: (d: Date) => boolean): boolean {
   if (isRest(now)) return false;
   const weekday = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long" });
