@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -334,6 +334,27 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "", label: "Full: every tab (decided, Nov 8)", note: "Abraham's decision: 15 tabs in 5 groups." },
       { value: "simple", label: "Simple: money in and out only", note: "Overview, Income, Payments, Expenses, Reports, All Entries and Settings." },
     ],
+  },
+  {
+    key: "booksInvoiceStreet",
+    label: "Street Address Line on Invoices",
+    help: "Empty (decided, Nov 30): no street address on invoices and receipts. Or type the line to show under the tagline, like 1 Main Street, Monroe, NY 10950.",
+    text: { rows: 1, placeholder: "1 Main Street, Monroe, NY 10950", check: (v) => (v.trim().length <= 80 && !/[<>]/.test(v) ? null : "Up to 80 letters, no < or >.") },
+  },
+  {
+    key: "booksInvoiceTermsLine",
+    label: "Terms Line on Invoices",
+    help: "No terms line (decided, until the terms page is live). Show: Rental terms: hupupattractions.com/terms at the bottom (draft words: shown only once Abraham approves them).",
+    choices: [
+      { value: "", label: "No terms line (decided)" },
+      { value: "show", label: "Show the terms line", note: "Draft words until approved." },
+    ],
+  },
+  {
+    key: "booksInvoiceFooter",
+    label: "Footer on Invoices",
+    help: "Empty (decided): no footer. Or type a short line for the bottom of every invoice and receipt, like Thank you for your business.",
+    text: { rows: 2, placeholder: "Thank you for your business.", check: (v) => (v.trim().length <= 200 && !/[<>]/.test(v) ? null : "Up to 200 letters, no < or >.") },
   },
   {
     key: "booksTrackDeposits",

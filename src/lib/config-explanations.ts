@@ -739,6 +739,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The side menu and the Bookkeeping tab bar. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing in the books changes.",
   },
+  booksInvoiceStreet: {
+    what: "Empty (decided): no street address. Or the line the Owner types.",
+    where: "Invoices and receipts customers open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once on every invoice and receipt.",
+  },
+  booksInvoiceTermsLine: {
+    what: "Empty (decided): no terms line. Show: the terms line at the bottom (draft words until approved).",
+    where: "Invoices and receipts customers open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Only once the words are approved and the terms page is live.",
+  },
+  booksInvoiceFooter: {
+    what: "Empty (decided): no footer. Or a short line the Owner types.",
+    where: "Invoices and receipts customers open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once on every invoice and receipt.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

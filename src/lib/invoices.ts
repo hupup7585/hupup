@@ -300,6 +300,21 @@ export function cancelledInvoiceView(mode: CancelledInvoiceMode, amountCents: nu
   return { balanceCents: invoiceOwed(amountCents, paidCents, creditCents, o) - paidCents - creditCents, creditNoteCents: 0, refundDueCents: 0 };
 }
 
+/**
+ * Decided item B13 (invoice design, final Nov 30, 2026): no street address, no terms line, no footer (the default,
+ * kept). The alternatives, each Off to start (Books Options): a street address line the Owner types; the terms line
+ * (draft words, shown only once Abraham approves them and the terms page is live); a footer the Owner types.
+ */
+export const INVOICE_TERMS_LINE_APPROVED = false;
+export const INVOICE_TERMS_LINE_DRAFT = "Rental terms: hupupattractions.com/terms";
+export async function invoiceExtras(termsApproved = INVOICE_TERMS_LINE_APPROVED) {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const street = (await booksOptionNow("booksInvoiceStreet")).trim();
+  const terms = termsApproved && (await booksOptionNow("booksInvoiceTermsLine")) === "show" ? INVOICE_TERMS_LINE_DRAFT : "";
+  const footer = (await booksOptionNow("booksInvoiceFooter")).trim();
+  return { street, terms, footer };
+}
+
 export async function docDetail(id: number, approved = CANCELLED_INVOICE_APPROVED) {
   const [doc] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!doc) return null;
@@ -326,7 +341,8 @@ export async function docDetail(id: number, approved = CANCELLED_INVOICE_APPROVE
   const cancelled = mode !== null;
   const view = mode && doc.kind === "invoice" ? cancelledInvoiceView(mode, doc.amountCents, paidCents, creditCents, order) : null;
   const balanceCents = doc.kind === "invoice" ? (view ? view.balanceCents : doc.amountCents - paidCents - creditCents) : 0;
-  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, cancelledMode: mode, creditNoteCents: view?.creditNoteCents ?? 0, refundDueCents: view?.refundDueCents ?? 0, status: displayStatus(doc, paidCents, creditCents) };
+  const extras = await invoiceExtras();
+  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, cancelledMode: mode, extras, creditNoteCents: view?.creditNoteCents ?? 0, refundDueCents: view?.refundDueCents ?? 0, status: displayStatus(doc, paidCents, creditCents) };
 }
 
 export function displayStatus(doc: Invoice, paidCents: number, creditCents: number, today = todayISO()): DisplayStatus {

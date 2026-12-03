@@ -45,6 +45,7 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
         <div className="text-sm leading-6">
           <div className="text-2xl font-black" data-invoice-business>{word("invoice.businessName")}</div>
           <div className="italic" data-invoice-tagline>{word("invoice.tagline")}</div>
+          {d.extras?.street && <div data-invoice-street>{d.extras.street}</div>}
           <div className="mt-1">{word("invoice.phone")}</div>
           <div>{word("invoice.website")}</div>
           <div>{word("invoice.email")}</div>
@@ -129,6 +130,8 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
         )}
       </div>
       {doc.notes && d.lines.length > 0 && <p className="mt-6 text-sm">{doc.notes}</p>}
+      {d.extras?.terms && <p className="mt-6 text-xs text-muted" data-invoice-terms-line>{d.extras.terms}</p>}
+      {d.extras?.footer && <p className="mt-4 border-t border-line pt-3 text-center text-xs text-muted" data-invoice-footer>{d.extras.footer}</p>}
     </article>
   );
 }
