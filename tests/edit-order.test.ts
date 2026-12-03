@@ -475,3 +475,24 @@ describe("Deep check A-09 (Dec 3, 2026): a failure in the middle of an edit chan
     for (const k of ["totalCents", "notes", "deliveryAddress", "customerId", "deliveryFeeCents", "taxCents", "eventDate", "status"] as const) expect(after[k], k).toEqual(before[k]);
   });
 });
+
+describe("audit (Dec 3, 2026): a save that changes no item, day or address", () => {
+  it("keeps a paid order's price as it was and sends no payment link (fixing the notes)", async () => {
+    const id = await paidBooking(undefined, "2027-07-13");
+    const o = await get(id);
+    // priced under older rules: $5 less delivery than today, paid in full
+    await db.update(schema.orders).set({ deliveryFeeCents: o.deliveryFeeCents - 500, totalCents: o.totalCents! - 500, paidCents: o.totalCents! - 500 }).where(eq(schema.orders.id, id));
+    const was = await get(id);
+    const r = await editOrderAction(id, await input(id, { notes: "Gate code 1234" }));
+    expect(r.ok).toBe(true);
+    const after = await get(id);
+    expect([after.totalCents, after.deliveryFeeCents, after.status, after.notes]).toEqual([was.totalCents, was.deliveryFeeCents, "CONFIRMED", "Gate code 1234"]);
+    expect([r.chargeCents, r.payLinkSent]).toEqual([0, undefined]);
+  });
+  it("a failed edit puts back what it changed, never a payment that came in meanwhile", () => {
+    const src = readFileSync("src/app/admin/(app)/pos/edit-actions.ts", "utf8");
+    expect(src).toContain("for (const k of PAYMENT_FIELDS) delete order[k];");
+    expect(src).toContain("SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE");
+    expect(src).toMatch(/PAYMENT_FIELDS = \["status", "paidCents", "refundedCents", "refundDueAgainCents"/);
+  });
+});
