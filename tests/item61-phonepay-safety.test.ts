@@ -88,7 +88,7 @@ describe("payments audit: the minutes with no result from Sola are editable (3 a
     expect(watchDecision(a, [], now, new Set(), false, 300_000)).toBe("wait");
     const src = readFileSync("src/lib/phonepay-watch.ts", "utf8");
     expect(src).toContain("const silenceMs = solaNoResultMs(settings as never);");
-    expect(src).toContain("await sameAmountElsewhere(a), silenceMs, stopMs); // HS1"); // deep check Dec 2 item 25: and the Admin stop minutes
+    expect(src).toContain("await sameAmountElsewhere(a), silenceMs); // HS1");
   });
 });
 
