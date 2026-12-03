@@ -1853,6 +1853,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  siteAreaLineMode: {
+    what: "The line under the towns in the Service Area section. kept (now): All in Orange County, NY. Delivery fee applies, call for pricing. removed: Delivery fee applies, call for pricing. own: your own line from the box below (until you write it, today's line stays).",
+    where: "The home page's Service Area section.",
+    ifChanged: "The home page changes within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAreaLineOwn: {
+    what: "Your own line under the Service Area towns, used only when the choice above is own. Empty (now): today's line.",
+    where: "The home page's Service Area section.",
+    ifChanged: "The home page changes within about an hour. Every change is in the history and Undo puts back the words before.",
+  },
   receiptLastLine: {
     what: "The last line of the payment receipt email. due (now): Total due, as today. paid: when the order is paid in full, Total paid instead (with a balance left it still says Total due). both: paid in full, Total due and then a Total paid line. Total paid is new wording: pick paid or both once you approve it.",
     where: "Customers' payment receipt emails.",

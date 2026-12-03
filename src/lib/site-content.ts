@@ -22,6 +22,8 @@ export type SiteContent = {
   /** Website plan item 68: the style for changed brand colors ("" = today's colors) */
   colorsCss: string;
   serviceArea: { mainLabel: string; main: string; mainSub: string; officialName: string; alsoTitle: string; also: readonly string[]; region: string };
+  /** WB-39: the line under the towns, when Admin chose other than today's ("All in {region}. Delivery fee applies...") */
+  areaLine?: string;
   /** Business hours; null = hidden until set. */
   hours: string | null;
   /** Office hours from the shared business-hours settings (website Hours section and footer). */
@@ -102,6 +104,15 @@ export async function getSiteContent(): Promise<SiteContent> {
         return { ...SERVICE_AREA, mainLabel: a.mainLabel, main: a.main, mainSub: a.mainSub, alsoTitle: a.alsoTitle, also: a.towns, region: a.region };
       } catch {
         return SERVICE_AREA;
+      }
+    })(),
+    // WB-39 (Dec 2, 2026): keep "All in Orange County, NY." (today), take it out, or Abraham's own line
+    areaLine: await (async () => {
+      try {
+        const { areaLineFor } = await import("@/lib/area-line");
+        return areaLineFor((await getSettings()) as unknown as Record<string, unknown>) ?? undefined;
+      } catch {
+        return undefined;
       }
     })(),
     hours: str(settings.get(SITE_KEYS.hours)),

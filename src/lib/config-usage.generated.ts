@@ -2265,6 +2265,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "siteAreaLineMode": [
+  "lib/area-line.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaLineOwn": [
+  "lib/area-line.ts",
+  "lib/website-preview.ts"
+ ],
  "receiptLastLine": [
   "lib/phone-receipt.ts"
  ],
