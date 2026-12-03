@@ -54,7 +54,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ lt?: string; lts?: string; dup?: string; dups?: string; drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ lt?: string; lts?: string; dup?: string; dups?: string; drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string; ro?: string; ros?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -873,6 +873,30 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         })())}
         {/* new plan (Abraham's list, Dec 3, 2026): coordinator, lost, checklist, files, team notes; each switch Off */}
         <OrderExtrasBox orderId={o.id} customerId={o.customerId ?? null} role={staff.role} st={(await getSettings()) as unknown as Record<string, unknown>} />
+        {staff.role !== "delivery" && (await (async () => {
+          // Repeat Orders (recurringOrdersOn, Off): each date checked like New Booking; held, never charged or sent
+          const st = (await getSettings()) as unknown as Record<string, unknown>;
+          if (st.recurringOrdersOn !== true && st.recurringOrdersOn !== "true") return null;
+          const { repeatOrderAction } = await import("./repeat-actions");
+          const rsp = ((await searchParams) ?? {}) as { ro?: string; ros?: string };
+          const roMsg = (await import("@/lib/url-message")).trustedMsg(rsp.ro, rsp.ros);
+          return (
+            <section id="repeat-order" className="card mb-5 p-4 text-sm" data-repeat-order>
+              <h2 className="mb-2 text-lg font-extrabold">Repeat This Order</h2>
+              {roMsg && <p className="mb-2 font-semibold" role="status">{roMsg}</p>}
+              <p className="mb-2 text-muted">Each repeat is its own order, held for the hours you choose. Shabbos, Yom Tov and closed days are skipped, and so is a late delivery on Erev Shabbos or Erev Yom Tov. Nothing is charged or sent.</p>
+              <form action={repeatOrderAction} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="orderId" value={o.id} />
+                <label className="block"><span className="label">Every</span><select name="every" className="input"><option value="week">Week</option><option value="month">Month</option><option value="dates">Dates I Type</option></select></label>
+                <label className="block"><span className="label">Count From</span><input type="date" name="from" defaultValue={o.eventDate ?? ""} className="input" /></label>
+                <label className="block w-24"><span className="label">Repeats</span><input name="count" inputMode="numeric" defaultValue="4" className="input" /></label>
+                <label className="block"><span className="label">Or the Dates</span><input name="dates" placeholder="2027-06-06, 2027-06-13" className="input" /></label>
+                <label className="block w-28"><span className="label">Hold Hours</span><input name="holdHours" inputMode="numeric" defaultValue="48" className="input" /></label>
+                <button className="btn-ghost" type="submit">Make the Repeats</button>
+              </form>
+            </section>
+          );
+        })())}
         {staff.role !== "delivery" && (await (async () => {
           // New plan documents (Dec 3, 2026): make a document from a template for this order, its list and the download;
           // signDocsOn (Off). Nothing is sent from here: staff open the document to sign in person.
