@@ -26,3 +26,12 @@ describe("town pages: search description kept to 160 characters at a word (long 
     expect(src).toContain("<p className=\"mt-6 text-lg leading-relaxed\">{townDescription(s, town.name)}</p>");
   });
 });
+
+describe("item and category pages: search description kept to 160 characters at a word (long list A)", () => {
+  it("uses cutAtWord for the meta description only", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/rentals/[item]/page.tsx", "utf8")).toContain("description: cutAtWord(itemDescription(");
+    expect(readFileSync("src/app/categories/[category]/page.tsx", "utf8")).toContain("description: cutAtWord(seo.description) || null");
+    expect(cutAtWord("")).toBe("");
+  });
+});

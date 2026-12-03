@@ -1,3 +1,4 @@
+import { cutAtWord } from "@/lib/meta-description";
 import { notFound } from "next/navigation";
 import { brandTitle } from "@/lib/title-style";
 import type { Metadata } from "next";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
   const f = await find((await params).category);
   if (!f) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
   const seo = categorySeo(f.s, f.cat);
-  return { title: brandTitle(titleCase(seo.title), f.s as Record<string, unknown>), description: seo.description || null, alternates: { canonical: `/categories/${f.cat.slug}` } };
+  return { title: brandTitle(titleCase(seo.title), f.s as Record<string, unknown>), description: cutAtWord(seo.description) || null, alternates: { canonical: `/categories/${f.cat.slug}` } };
 }
 
 /** One category's page (Website: category pages, off by default). */
