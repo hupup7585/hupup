@@ -44,7 +44,7 @@ describe("website Phase W8: catalog card words in Admin", () => {
     for (const f of ["failed", "sent", "badEmail", "again", "textSent", "badPhone", "textAgain"]) expect(actions, f).toContain(`(await catalogWords()).${f}`);
     const card = readFileSync("src/components/site/CatalogRequest.tsx", "utf8");
     for (const s of ["{titleCase(words.email)}", "{titleCase(words.text)}", "placeholder={words.emailHint}", "placeholder={words.phoneHint}", "CATALOG_TEXT_CONSENT", "CATALOG_TEXT_FINE_PRINT"]) expect(card, s).toContain(s);
-    expect(readFileSync("src/app/page.tsx", "utf8")).toContain("<CatalogRequest codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()} words={c.words.catalog} textMode="); // WB-36: the catalog text way; WB-34: the code box words
+    expect(readFileSync("src/app/page.tsx", "utf8")).toContain('<CatalogRequest codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()} words={c.words.catalog} textMode='); // WB-36: the catalog text way; WB-34: the code box words
     expect([CATALOG_TEXT_CONSENT, CATALOG_TEXT_FINE_PRINT].every(Boolean)).toBe(true);
   });
 });
