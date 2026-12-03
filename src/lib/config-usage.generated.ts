@@ -3498,6 +3498,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneBox18NoKeyBooks": [
   "lib/ivr/flow.ts"
  ],
+ "phoneKey9Mode": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
  "staffDndPhones": [
   "app/admin/(app)/phone/dnd/actions.ts",
   "lib/ivr/routing.ts"

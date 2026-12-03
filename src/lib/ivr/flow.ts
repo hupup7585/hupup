@@ -4124,8 +4124,13 @@ const handlers: Record<string, Handler> = {
         return back(vr, "catalog");
       case "7": // hours of operation, read from Admin (never rings the operator)
         return back(vr, "hours");
-      case "9":
+      case "9": {
+        // P8 alternative (Admin "phoneKey9Mode", "voicemail" = today): "ring_in_hours" rings customer service (line 4)
+        // while the office is open; closed, the feedback box as today
+        const s9 = await getSettings();
+        if (String((s9 as Record<string, unknown>).phoneKey9Mode ?? "voicemail") === "ring_in_hours" && officeOpenNow(new Date(), s9)) return back(vr, "ring", { k: "4" });
         return back(vr, "voicemail", { x: "9" }); // feedback and comments: its own box, greeting and confirmation
+      }
       case "#": // PH-15: added extensions, only once their line is approved (today: not a menu choice)
         if (extKeyLive((await getSettings()) as Record<string, unknown>, (k) => promptWaiting(ctx.prompts, k))) return back(vr, "ext-pick");
         sp(vr, ctx, "not_valid");

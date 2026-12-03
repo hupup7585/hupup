@@ -303,6 +303,19 @@ describe("every key, office closed", () => {
   });
 });
 
+describe("P8 alternative: key 9 (Admin phoneKey9Mode)", () => {
+  it("today: the feedback voicemail open or closed; Ring Staff While Open rings customer service only while open", async () => {
+    h.open = true;
+    expect(redirect(await press("9"))).toBe("voicemail?x=9");
+    await saveSetting("phoneKey9Mode", "ring_in_hours");
+    expect(redirect(await press("9"))).toBe("ring?k=4");
+    h.open = false;
+    expect(redirect(await press("9"))).toBe("voicemail?x=9");
+    await saveSetting("phoneKey9Mode", "voicemail");
+    h.open = true;
+  });
+});
+
 describe("Terms switch for going live (Abraham: /terms stays on preview until filled in)", () => {
   it("on, everywhere except the live site while the Terms are a draft", async () => {
     const { termsActive } = await import("@/lib/rental-terms");

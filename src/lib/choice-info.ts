@@ -627,6 +627,10 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     delivery_key: { label: "Delivery Key Only (Key 5)", note: "On the delivery or pickup day, the driver rings first on key 5." },
     all_keys: { label: "Every Line", note: "On the delivery or pickup day, the driver rings first on every line." },
   },
+  phoneKey9Mode: {
+    voicemail: { label: "Feedback Voicemail", note: "Key 9 always goes to the feedback and comments voicemail, as today." },
+    ring_in_hours: { label: "Ring Staff While Open", note: "While the office is open key 9 rings customer service; closed, the feedback voicemail." },
+  },
   phonePayLinkMode: {
     send: { label: "Payment Link", note: "The caller gets a payment link by text or email, as today." },
     staff_confirm: { label: "Staff Call Back First", note: "No link on the call; staff are alerted to call back." },
