@@ -2719,6 +2719,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "sitePickupOffItems": [
   "lib/decided-alternatives.ts"
  ],
+ "websiteRabbeinuTamMinutes": [
+  "lib/website-checkout-window.ts"
+ ],
  "websiteCloseEarlyMinutes": [
   "lib/decided-alternatives.ts"
  ],

@@ -833,6 +833,7 @@ export const SETTING_DEFAULTS = {
   sitePickupAddress: "", // decided items
   sitePickupTimes: "", // decided items
   sitePickupOffItems: "", // decided items
+  websiteRabbeinuTamMinutes: "72", // long list item 1: Rabbeinu Tam, 72 minutes after sunset (today)
   websiteCloseEarlyMinutes: "0", // decided items
   siteCatalogLineMode: "mailto", // decided items
   signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)

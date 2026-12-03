@@ -2370,6 +2370,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website checkout with pickup.",
     ifChanged: "Takes effect at once. Undo puts back the list before.",
   },
+  websiteRabbeinuTamMinutes: {
+    what: "How many minutes after sunset the website checkout opens again on Mutze Shabbos and after Yom Tov (Rabbeinu Tam). 72 (now) is today's rule. From 30 to 120. The phone line keeps its own times.",
+    where: "The website checkout and the payment link pages.",
+    ifChanged: "The next Shabbos or Yom Tov opens at the new time. Every change is in the history and Undo puts back the number before.",
+  },
   websiteCloseEarlyMinutes: {
     what: "Closes the website checkout and the payment link this many minutes before shkiah on Erev Shabbos and Erev Yom Tov (W26). 0 (now) = at shkiah, Abraham's decision; it still opens again at Rabbeinu Tam.",
     where: "Customers paying on the website before Shabbos and Yom Tov.",
