@@ -1020,7 +1020,16 @@ export function reopenDay(opens: Date): string {
 async function hotlineClosed(ctx: Ctx, vr: VR, n = 0, over?: { locked: boolean; reason: "Shabbes" | "Yom Tov" | null; opensAt: Date | null }): Promise<VR | null> {
   const lock = over ?? bookingLock(calendarNow(), await getSettings());
   const closedKey = lock.reason === "Yom Tov" ? "closed_yomtov_greeting" : "closed_shabbos_greeting";
-  if (!lock.locked || (process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, closedKey))) return null;
+  if (!lock.locked) return null;
+  if (process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, closedKey)) {
+    // Deep check Dec 2 item 9: the closed greeting still waits for Abraham's OK: the Owner's choice (Phone settings):
+    // "menu" (today: the call goes on to the menus) or "voicemail" (the general voicemail's own approved greeting and
+    // the tone, so nobody browses the menus on Shabbes or Yom Tov)
+    if (String((await getSettings()).closedGreetingFallback ?? "menu") !== "voicemail") return null;
+    await updateSession(ctx.callSid, { data: { missed: "closed" } }, ctx.session);
+    await track(ctx.callSid, "step", `${lock.reason ?? "Shabbes"}: the closed greeting waits for approval, so the general voicemail`).catch(() => undefined);
+    return back(vr, "voicemail", { x: "9" });
+  }
   const opens = lock.opensAt ?? new Date();
   const vars = {
     day: reopenDay(opens),

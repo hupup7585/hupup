@@ -196,6 +196,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Any call where a step fails.",
     ifChanged: "Callers hear the chosen line instead of today's technical problem line.",
   },
+  closedGreetingFallback: {
+    what: "On Shabbos and Yom Tov the phone plays the closed greeting, but only once Abraham has approved its words. Until then: \"menu\" (today) lets the call go on to the menus (nothing rings and no booking can be finished); \"voicemail\" sends the caller to the general voicemail with its own approved greeting and the tone.",
+    where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",
+    ifChanged: "With voicemail, callers leave a message instead of browsing the menus.",
+  },
   phoneStepDeadlineSeconds: {
     what: "Twilio waits 15 seconds for each phone step. With a number here (11 is a good choice), a step that is still working after that many seconds answers on its own: a one-second pause, then the same step once more (a cart or payment step goes to the cart instead, so nothing is added twice); a second slow answer plays the system error lines. 0 = off, as today.",
     where: "Every phone call, only when a step is slow (a slow database or address lookup).",

@@ -580,6 +580,7 @@ export const SETTING_DEFAULTS = {
   phoneErrorLine: "tech_error",
   phoneErrorAction: "hangup",
   phoneStepDeadlineSeconds: "0", // deep check Dec 2 item 4: 0 = off (today)
+  closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
   phoneUnknownStepLine: "went_wrong",
   phoneUnknownStepAction: "menu",
   /** 9C item 25 (Dec 2, 2026): checkout steps the Owner can switch off (src/lib/checkout-steps.ts); all on as today */

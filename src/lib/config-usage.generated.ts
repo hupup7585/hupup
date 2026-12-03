@@ -1814,6 +1814,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneStepDeadlineSeconds": [
   "lib/ivr/flow.ts"
  ],
+ "closedGreetingFallback": [
+  "lib/ivr/flow.ts"
+ ],
  "phoneUnknownStepLine": [
   "app/admin/(app)/phone/settings/error-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
