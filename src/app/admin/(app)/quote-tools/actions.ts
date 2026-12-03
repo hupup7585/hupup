@@ -76,3 +76,31 @@ export async function quoteOnlineAcceptAction(fd: FormData) {
     }
   });
 }
+
+/** Turn a quote-extras error into the Quote Tools message (anything else is a real failure). */
+async function extra(fn: () => Promise<unknown>) {
+  const X = await import("@/lib/quote-extras");
+  try {
+    await fn();
+  } catch (e) {
+    if (e instanceof X.QuoteExtraError) throw new (await import("@/lib/quote-tools")).QuoteToolError(e.message);
+    throw e;
+  }
+}
+/** A427 (quoteHoldsInquiryOn): link or unlink a website inquiry this quote holds. */
+export async function quoteHoldInquiryAction(fd: FormData) {
+  const { who, id, run } = await start(fd);
+  const X = await import("@/lib/quote-extras");
+  if (!X.quoteHoldsInquiryOn((await getSettings()) as unknown as Record<string, unknown>)) return run("Not saved: linking inquiries is turned off in Settings.", async () => {});
+  const inq = Number(String(fd.get("inquiryId") ?? "").replace(/\D/g, "") || 0);
+  // record: setQuoteHoldsInquiry writes staff_entries "doc_quote_inquiry" and auditLog "quote.holds_inquiry"
+  await run(fd.get("hold") === "0" ? "Inquiry unlinked." : "Inquiry linked.", () => extra(() => X.setQuoteHoldsInquiry(id, isDbId(inq) ? inq : 0, fd.get("hold") !== "0", who)));
+}
+/** A430 (eventPlanFormOn): staff mark the customer's event details reviewed (the order is not changed). */
+export async function quoteEventPlanReviewedAction(fd: FormData) {
+  const { who, id, run } = await start(fd);
+  const X = await import("@/lib/quote-extras");
+  if (!X.eventPlanFormOn((await getSettings()) as unknown as Record<string, unknown>)) return run("Not saved: the event planning form is turned off in Settings.", async () => {});
+  // record: markEventPlanReviewed writes auditLog "quote.event_plan_reviewed"
+  await run("Marked as reviewed.", () => extra(() => X.markEventPlanReviewed(id, who)));
+}

@@ -8,7 +8,7 @@ import { dualDate, dualDateTime } from "@/lib/dual-date";
 import { formatMoney } from "@/lib/money";
 import { db, schema } from "@/lib/db";
 import { isDbId } from "@/lib/db-id";
-import { quoteChooseAction, quoteEventAction, quoteGroupAction, quoteMoveAction, quoteOptionalAction, quotePlannerAction, quoteOnlineAcceptAction } from "./actions";
+import { quoteChooseAction, quoteEventAction, quoteGroupAction, quoteMoveAction, quoteOptionalAction, quotePlannerAction, quoteOnlineAcceptAction, quoteHoldInquiryAction, quoteEventPlanReviewedAction } from "./actions";
 
 export const metadata = { title: "Quote Tools · Admin" };
 export const dynamic = "force-dynamic";
@@ -26,6 +26,9 @@ export default async function QuoteToolsPage({ searchParams }: { searchParams: P
   if (sp.id && !q) notFound();
   if (!q) {
     const due = await Q.remindersDue(st);
+    const X = await import("@/lib/quote-extras");
+    // A425 (quoteExpiryListOn): every open quote with an end date still to come, soonest first
+    const ends = X.quoteExpiryListOn(st) ? await X.upcomingExpirations(st, await (await import("@/lib/invoices")).quoteExpiryOn()) : null;
     return (
       <div className="w-full">
         <h1 className="mb-4 text-2xl font-black sm:text-3xl">Quote Tools</h1>
@@ -36,6 +39,14 @@ export default async function QuoteToolsPage({ searchParams }: { searchParams: P
           <ul>{due.map((d) => <li key={d.quote.id}><Link className="font-semibold text-navy underline" href={`/admin/quote-tools?id=${d.quote.id}`}>{d.quote.number ?? `Quote ${d.quote.id}`}</Link>, {d.quote.customerName}, ends {dualDate(d.expires)}</li>)}</ul>
           {!due.length && <p className="text-muted">None right now.</p>}
         </section>
+        {ends && (
+          <section className="card mt-4 p-4 text-sm" data-quote-end-dates>
+            <h2 className="mb-2 text-lg font-extrabold">Upcoming Quote End Dates ({ends.length})</h2>
+            <p className="mb-2 text-muted">Every open quote with an end date still to come, soonest first.</p>
+            <ul>{ends.map((d) => <li key={d.quote.id}>{dualDate(d.expires)}: <Link className="font-semibold text-navy underline" href={`/admin/quote-tools?id=${d.quote.id}`}>{d.quote.number ?? `Quote ${d.quote.id}`}</Link>, {d.quote.customerName}, {formatMoney(d.quote.amountCents)}</li>)}</ul>
+            {!ends.length && <p className="text-muted">No open quote has an end date still to come.</p>}
+          </section>
+        )}
       </div>
     );
   }
@@ -51,6 +62,10 @@ export default async function QuoteToolsPage({ searchParams }: { searchParams: P
   const onlineOn = A.quoteAcceptOnlineOn(st);
   const noOnline = onlineOn ? await A.noOnlineAccept(q.id) : false;
   const draftLine = exp ? Q.expiryLineDraft(st, dualDate(exp)) : null;
+  const X = await import("@/lib/quote-extras");
+  const held = X.quoteHoldsInquiryOn(st) ? await X.inquiriesHeldBy(q.id) : null; // A427
+  const plan = X.eventPlanFormOn(st) ? await X.eventPlanOf(q.id) : undefined; // A430
+  const { EVENT_LABEL } = await import("@/lib/event-details");
   const hid = <input type="hidden" name="quoteId" value={q.id} />;
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
@@ -131,6 +146,37 @@ export default async function QuoteToolsPage({ searchParams }: { searchParams: P
           <button className="btn-ghost" type="submit">Save Planner</button>
         </form>
       </section>
+      {held && (
+        <section className="card p-4 text-sm" data-quote-holds-inquiry>
+          <h2 className="mb-2 text-lg font-extrabold">Website Inquiries This Quote Holds</h2>
+          <ul className="mb-2">
+            {held.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-2">
+                <Link className="text-navy underline" href={`/admin/inquiries?status=#inquiry-${i.id}`}>Inquiry {i.id}</Link>, {i.name}
+                <form action={quoteHoldInquiryAction}>{hid}<input type="hidden" name="inquiryId" value={i.id} /><input type="hidden" name="hold" value="0" /><button className="btn-ghost px-2 py-0.5 text-xs" type="submit">Unlink</button></form>
+              </li>
+            ))}
+            {!held.length && <li className="text-muted">None yet.</li>}
+          </ul>
+          <form action={quoteHoldInquiryAction} className="flex flex-wrap items-end gap-2">
+            {hid}<input type="hidden" name="hold" value="1" />
+            <label className="block"><span className="label">Inquiry Number</span><input name="inquiryId" inputMode="numeric" maxLength={9} required className="input" /></label>
+            <button className="btn-ghost" type="submit">Link Inquiry</button>
+          </form>
+        </section>
+      )}
+      {plan !== undefined && (
+        <section className="card p-4 text-sm" data-quote-event-plan>
+          <h2 className="mb-2 text-lg font-extrabold">Event Details From the Customer</h2>
+          {!plan ? <p className="text-muted">The customer has not sent event details from their link yet.</p> : (
+            <>
+              <p className="mb-2 text-muted">Sent {dualDateTime(plan.at)}. The order is not changed by this: copy what you want into the order yourself.{plan.reviewedAt ? ` Reviewed ${dualDateTime(plan.reviewedAt)}.` : ""}</p>
+              <ul className="mb-2">{Object.entries(plan.details).map(([k, val]) => <li key={k}>{EVENT_LABEL[k as keyof typeof EVENT_LABEL] ?? k}: {val}</li>)}</ul>
+              {!plan.reviewedAt && <form action={quoteEventPlanReviewedAction}>{hid}<button className="btn-ghost" type="submit">Mark as Reviewed</button></form>}
+            </>
+          )}
+        </section>
+      )}
       {onlineOn && (
         <section className="card p-4 text-sm" data-quote-online-accept>
           <h2 className="mb-2 text-lg font-extrabold">Accepting Online</h2>
