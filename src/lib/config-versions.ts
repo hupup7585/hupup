@@ -94,6 +94,11 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     const others = (await Promise.all(EXTRA.filter((k) => k !== key).map((k) => rawSetting(k)))).flatMap((v) => splitWords(String(v ?? "")));
     const bad = checkExtraWords(String(unwrap(waiting.value) ?? ""), others);
     if (bad) throw new ConfigError(bad);
+    // audit (Dec 2, 2026): nor a text auto-reply keyword (the STOP/HELP/NOPROMO word would win and the reply never go out)
+    const { listAutoReplies, keywordsOf } = await import("@/lib/sms-auto-replies");
+    const used = new Set((await listAutoReplies("sms")).flatMap(keywordsOf));
+    const clash = splitWords(String(unwrap(waiting.value) ?? "")).find((w) => used.has(w));
+    if (clash) throw new ConfigError(`"${clash}" is the keyword of a text auto-reply (Messages and triggers > Auto-replies). Each word can mean only one thing. Nothing changed.`);
   }
   // audit (Dec 2, 2026): the promo sending hours must still leave a window (crossed hours would fall back to 8 AM - 9 PM)
   if (waiting && (key === "promoStartHour" || key === "promoEndHour") && waiting.status === "draft") {

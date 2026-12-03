@@ -769,6 +769,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffHoldMaxDays": [
   "lib/staff-hold.ts"
  ],
+ "directorySuggestMax": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/directory-address-query.ts"
+ ],
  "posItemPhotosOn": [
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx"
@@ -785,6 +789,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/page.tsx",
   "app/admin/(app)/page.tsx",
   "lib/pay-label.ts"
+ ],
+ "savedCardWaitsForSola": [
+  "lib/saved-card.ts"
  ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
@@ -1950,6 +1957,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/checkout-steps.ts"
  ],
  "phoneUnitRequiredOn": [
+  "app/admin/(app)/phone/settings/checkout-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/checkout-steps.ts"
+ ],
+ "phoneCheckoutSmsFirst": [
   "app/admin/(app)/phone/settings/checkout-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/checkout-steps.ts"
