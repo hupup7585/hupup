@@ -624,6 +624,7 @@ const EXACT: Record<string, Spec> = {
   phoneCouponOn: { mode: "edit", label: "Coupon by Phone Keypad", group: "Phone: booking", type: "bool" }, // A175
   phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
   callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
+  scheduledTextsOn: { mode: "edit", label: "Messages: Send Later", group: "Phone: call log", type: "bool" }, // A39
   paymentReminderTextWords: { mode: "edit", label: "Payment Reminder: Text Words (Empty = Email Only)", group: "Phone: call log", type: "text", rule: (v) => (v.length > 480 ? "Keep the text under 480 letters (three text parts)." : /[<>]/.test(v) ? "Plain words, without < or >." : null) }, // A45
   secondPhoneTextsOn: { mode: "edit", label: "Texts: a Customer's Extra Phones", group: "Phone: call log", type: "bool" }, // A43
   textingRegistryCheckOn: { mode: "edit", label: "Texting Registration: Check Status", group: "Phone: call log", type: "bool" }, // A52

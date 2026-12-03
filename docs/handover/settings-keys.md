@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1423 keys.
+1424 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -972,6 +972,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sameDayHoursFar | Same Day Hours Far | Hours and calendar | its own page |
 | savedCardWaitsForSola | Saved Card Charge: Wait for Sola's Records (Card Approved) | Payments | All Settings |
 | savedVenuesOn | Orders: link an order to one of its customer's saved venues | Customers | All Settings |
+| scheduledTextsOn | Messages: Send Later | Phone: call log | All Settings |
 | schedulerCron | Scheduler (free Cloudflare): how often it calls the site (applied at the next live build) | System | All Settings |
 | screenSafetyMode | Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only) | Phone: menus | All Settings |
 | searchKindsOff | Search: kinds of results switched off | Orders | its own page |

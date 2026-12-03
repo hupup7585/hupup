@@ -51,6 +51,9 @@ export async function sendReplyAction(_prev: { ok?: boolean; error?: string; not
   if (!phone) return { error: "Enter a valid US or Canada mobile number." };
   if (!body && !fileIds.length) return { error: "Type a message or attach a file first." };
   if (body.length > 1000) return { error: "Keep it under 1,000 characters." };
+  // A39 (Off): Send Later, a time typed in Eastern time; empty = now (today)
+  const later = await (await import("@/lib/scheduled-texts")).sendLaterTime(String(form.get("sendAt") ?? ""), (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  if (later.error) return { error: later.error };
   if (fileIds.length > MMS_MAX_FILES) return { error: `You can attach up to ${MMS_MAX_FILES} files to one text.` };
   // Only this Owner's own unsent files for this number
   const files = fileIds.length
@@ -71,7 +74,7 @@ export async function sendReplyAction(_prev: { ok?: boolean; error?: string; not
       if (id) c = { id };
     }
   }
-  const r = await sendMessage({ to: phone, body, mediaUrls: files.map((f) => messageFileLink(f.id)), kind: "transactional", event: "staff_reply", userId: s.userId, customerId: c?.id ?? null, orderId: files[0]?.orderId ?? null });
+  const r = await sendMessage({ to: phone, body, mediaUrls: files.map((f) => messageFileLink(f.id)), kind: "transactional", event: "staff_reply", ...(later.at ? { holdUntil: later.at } : {}), userId: s.userId, customerId: c?.id ?? null, orderId: files[0]?.orderId ?? null });
   // Every file stays with the message in the history, sent or not
   if (r.messageId) await linkFilesToMessage(files.map((f) => f.id), r.messageId);
   revalidatePath("/admin/messages");
