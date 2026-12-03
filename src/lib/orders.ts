@@ -980,10 +980,14 @@ async function underpaidAlert(orderId: number, paidCents: number, owedCents: num
   if (!to) return;
   const { sendEmail } = await import("@/lib/notify");
   const n = orderNumber(orderId);
-  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("paid_wrong", 
+  // Payments deep check Dec 2 item 9 (Admin payLinkAmountCheck, Off = today): a Sola card page payment for less than the
+  // link asked: the amount was probably changed on the card page (it can be made read only in Sola's PaymentSITE)
+  const st9 = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+  const changed = method === "sola" && (st9.payLinkAmountCheck === true || st9.payLinkAmountCheck === "true") ? [`The amount was probably changed on Sola's card page: the payment link asked for $${(owedCents / 100).toFixed(2)}. In Sola's PaymentSITE settings the amount can be made read only.`] : [];
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("paid_wrong",
     to,
     `${BUSINESS_NAME}: order #${n} paid less than the total`,
-    [`Order #${n} received a payment, but the total paid is $${(paidCents / 100).toFixed(2)} of $${(owedCents / 100).toFixed(2)}.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, "", "The order was NOT confirmed. It is marked Needs attention.", `${config.baseUrl()}${orderPath(orderId)}`].join("\n"),
+    [`Order #${n} received a payment, but the total paid is $${(paidCents / 100).toFixed(2)} of $${(owedCents / 100).toFixed(2)}.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, ...changed, "", "The order was NOT confirmed. It is marked Needs attention.", `${config.baseUrl()}${orderPath(orderId)}`].join("\n"),
   );
 }
 

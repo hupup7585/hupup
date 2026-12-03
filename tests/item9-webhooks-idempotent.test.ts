@@ -14,7 +14,7 @@ vi.mock("@/lib/db", async () => {
 });
 vi.mock("@/lib/notify", async (orig) => ({
   ...(await orig<typeof import("@/lib/notify")>()),
-  sendEmail: async (_to: string, subject: string) => (h.emails.push(subject), { sent: true }),
+  sendEmail: async (_to: string, subject: string, text?: string) => (h.emails.push(`${subject}\n${text ?? ""}`), { sent: true }),
   sendSms: async (_to: string, body: string) => (h.texts.push(body), { sent: true }),
   sendMessage: async () => ({ sent: true }),
 }));
@@ -102,6 +102,23 @@ describe("Sola webhook (long list item 9)", () => {
     const o = await get(id);
     expect(o.paidCents).toBe(10000);
     expect(o.status).not.toBe("CONFIRMED");
+  });
+
+  it("Payments deep check item 9: with payLinkAmountCheck on, the Owner's email says the amount was changed on the card page (Off: as before)", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    h.emails.length = 0;
+    await solaPost(sale(await waiting(15000), "I9-LESS1", "10.00"));
+    expect(h.emails.some((s) => /paid less than the total/.test(s))).toBe(true);
+    expect(h.emails.some((s) => /changed on Sola's card page/.test(s))).toBe(false);
+    await saveSetting("payLinkAmountCheck" as never, true as never);
+    try {
+      const id = await waiting(15000);
+      await solaPost(sale(id, "I9-LESS2", "10.00"));
+      expect((await get(id)).status).toBe("NEEDS_ATTENTION");
+      expect(h.emails.some((s) => /changed on Sola's card page: the payment link asked for \$150\.00/.test(s))).toBe(true);
+    } finally {
+      await saveSetting("payLinkAmountCheck" as never, false as never);
+    }
   });
 
   it("amount: a zero or missing amount is never counted", async () => {
