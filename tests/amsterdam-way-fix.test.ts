@@ -115,3 +115,12 @@ describe("Amsterdam fix: Kiryas Joel streets are never 'outside' because of a to
     vi.unstubAllGlobals();
   });
 });
+
+describe("Amsterdam fix: only whole places are rough", () => {
+  it("an isolated dwelling (one or two houses) or a house point places the house", async () => {
+    const f = (kind: Record<string, string>) => (async (url: string) => new Response(JSON.stringify(String(url).includes("census.gov") ? { result: { addressMatches: [] } } : [{ lat: "41.34", lon: "-74.16", address: { county: "Orange County", state: "New York" }, ...kind }]))) as unknown as typeof fetch;
+    expect((await lookupAddress("9 Farm Lane", f({ class: "place", type: "isolated_dwelling", addresstype: "isolated_dwelling" }), {})).found?.rough).toBeUndefined();
+    expect((await lookupAddress("9 Farm Lane", f({ class: "place", type: "house", addresstype: "place" }), {})).found?.rough).toBeUndefined();
+    expect((await lookupAddress("9 Farm Lane", f({ class: "place", type: "town", addresstype: "town" }), {})).found?.rough).toBe(true);
+  });
+});
