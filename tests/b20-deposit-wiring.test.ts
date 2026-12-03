@@ -268,3 +268,23 @@ describe("B-20: depositOn \"yes\" with approved words", () => {
     expect(h.emails).toHaveLength(0);
   });
 });
+
+describe("B-20 audit: a set-amount deposit split over several days adds up to exactly the deposit", () => {
+  it("largest remainder, never more than a day's total, at least 1 cent per day with a total", async () => {
+    const { splitSetDeposit } = await import("@/lib/deposit-rules");
+    expect(splitSetDeposit(10000, [10000, 10000, 10000])).toEqual([3334, 3333, 3333]);
+    expect(splitSetDeposit(100, [1, 99999])).toEqual([1, 99]);
+    expect(splitSetDeposit(5000, [0, 3000, 3000])).toEqual([0, 2500, 2500]);
+    expect(splitSetDeposit(9000, [2000, 3000])).toEqual([2000, 3000]); // more than the total: the whole total
+    let seed = 7;
+    const rnd = (n: number) => ((seed = (seed * 48271) % 2147483647), seed % n);
+    for (let k = 0; k < 500; k++) {
+      const totals = Array.from({ length: 1 + rnd(5) }, () => 1 + rnd(60000));
+      const D = 1 + rnd(totals.reduce((n, t) => n + t, 0));
+      const s = splitSetDeposit(D, totals);
+      expect(s.reduce((n, x) => n + x, 0)).toBe(D);
+      s.forEach((x, i) => expect(x).toBeLessThanOrEqual(totals[i]));
+      if (D >= totals.length) s.forEach((x) => expect(x).toBeGreaterThanOrEqual(1));
+    }
+  });
+});

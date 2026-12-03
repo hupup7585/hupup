@@ -65,6 +65,34 @@ type PlanDay = { total: number; paid: number; due: number };
  * `threshold` is the total paid on it that confirms it; `need` is what is still missing for that (never more than its
  * balance). Null when deposits are not active, nothing is due, or the deposit is already reached (pay as today).
  */
+/**
+ * A set-amount deposit D split over the days by their totals, adding up to exactly D (largest remainder, never more
+ * than a day's total). Each day with a total gets at least 1 cent while D allows it, so every paid day is confirmed
+ * at its own deposit. Audit fix (Dec 3, 2026): the earlier rounding could add up to one cent more or less than D.
+ */
+export function splitSetDeposit(D: number, totals: number[]): number[] {
+  const live = totals.map((t) => Math.max(0, t));
+  const T = live.reduce((n, t) => n + t, 0);
+  if (T <= 0 || D <= 0) return live.map(() => 0);
+  const want = Math.min(D, T);
+  const raw = live.map((t) => (want * t) / T);
+  const out = raw.map((r) => Math.floor(r));
+  let left = want - out.reduce((n, x) => n + x, 0);
+  const order = raw.map((r, i) => ({ i, f: r - Math.floor(r) })).sort((a, b) => b.f - a.f || a.i - b.i);
+  for (const { i } of order) {
+    if (left <= 0) break;
+    if (out[i] < live[i]) (out[i]++, left--);
+  }
+  // a day with a total but a zero share takes 1 cent from the largest share (only while that leaves it at least 1)
+  for (let i = 0; i < out.length; i++) {
+    if (live[i] > 0 && out[i] === 0) {
+      const j = out.reduce((b, x, k) => (x > out[b] ? k : b), 0);
+      if (out[j] > 1) (out[j]--, out[i]++);
+    }
+  }
+  return out;
+}
+
 export function depositPlan(days: PlanDay[], st: St): { thresholds: number[]; needs: number[]; needCents: number } | null {
   if (!depositActive(st) || !days.length) return null;
   const T = days.reduce((n, d) => n + Math.max(0, d.total), 0);
@@ -73,14 +101,7 @@ export function depositPlan(days: PlanDay[], st: St): { thresholds: number[]; ne
   let thresholds: number[];
   if (r.kind === "percent") thresholds = days.map((d) => (d.total > 0 ? depositFor(d.total, st)! : 0));
   else {
-    const D = depositFor(T, st)!;
-    let left = D;
-    thresholds = days.map((d, i) => {
-      if (d.total <= 0) return 0;
-      const share = i === days.length - 1 ? left : Math.min(left, Math.round((D * d.total) / T));
-      left -= share;
-      return Math.max(1, Math.min(d.total, share));
-    });
+    thresholds = splitSetDeposit(depositFor(T, st)!, days.map((d) => d.total));
   }
   const needs = days.map((d, i) => Math.max(0, Math.min(d.due, thresholds[i] - d.paid)));
   const needCents = needs.reduce((n, x) => n + x, 0);
