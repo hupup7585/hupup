@@ -109,7 +109,7 @@ import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, ringStepPhones, ringStepsPerRound, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -1389,7 +1389,7 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   const list = ringListFor(settings, k, s?.data?.ringFirst);
   const targets = ringableTargets(list, s?.fromNumber);
   if (!targets.length) return false;
-  const ring = list.mode === "simultaneous" ? targets : [targets[i % targets.length]];
+  const ring = ringStepPhones(list.mode, targets, i, false);
   const legs: string[] = [];
   for (const t of ring) {
     try {
@@ -3056,17 +3056,17 @@ function ringableTargets(list: ReturnType<typeof ringListFor>, from?: string | n
  *  rounds. */
 function ringSteps(settings: Awaited<ReturnType<typeof getSettings>>, k: RingKey, from?: string | null, first?: string | null) {
   const list = ringListFor(settings, k, first);
-  return (list.mode === "simultaneous" ? 1 : ringableTargets(list, from).length) * ringAttempts(settings, k);
+  return ringStepsPerRound(list.mode, ringableTargets(list, from).length) * ringAttempts(settings, k);
 }
 
 /** Ring one step of a key's list (one after another) or everyone at once. */
 function dialTargets(vr: VR, list: ReturnType<typeof ringListFor>, k: RingKey, i: number, from?: string | null): VR {
-  const simultaneous = list.mode === "simultaneous";
   // Hark's bug 12 (Nov 26, 2026): a staff phone calling in is never rung itself (it would be busy and waste a step)
   const targets = ringableTargets(list, from);
   // Abraham (Phone Menu v3): the list rings several times over (3 by default); step i goes round the list
   // item 21: everyone at once rings at most 10 numbers in one call (Twilio's limit)
-  const ring = simultaneous ? targets.slice(0, RING_AT_ONCE_MAX) : [targets[i % targets.length]];
+  // A6: "staggered" adds one more phone each step (the earlier ones keep ringing); RING_AT_ONCE_MAX applies
+  const ring = ringStepPhones(list.mode, targets, i);
   const dial = vr.dial({
     // Abraham: staff phones show the customer's own number (hotline if blocked or unknown); item 21: or always the
     // hotline number, per line (Phone settings)
@@ -9068,7 +9068,7 @@ const handlers: Record<string, Handler> = {
     // New plan 9A item 9: the lines that wait out a short call are chosen in Admin (customer service, ring key 4, today)
     if (waitOutLines(settings).includes(k) && ctx.query.get("w") !== "1" && i >= 0 && list.targets.length) {
       const can = ringableTargets(list, ctx.from);
-      const ring = list.mode === "simultaneous" ? can : [can[i % can.length]];
+      const ring = ringStepPhones(list.mode, can, i, false);
       const perCall = Math.max(...ring.map((t) => t.ringSeconds));
       const started = Number(ctx.session?.data.ringStart ?? 0);
       const elapsed = started ? Math.floor((Date.now() - started) / 1000) : perCall;

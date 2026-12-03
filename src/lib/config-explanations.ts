@@ -126,7 +126,7 @@ function ringFamily(k: string): Record<string, Explanation> {
         ifChanged: "The next call rings the new list. A wrong number means a staff phone will not ring, so test a call after changing it.",
       },
       [`ringMode${k}`]: {
-        what: `How the phones on the ${line} list ring: "sequential" rings them one after another in order; "simultaneous" rings them all at once and the first to accept gets the call.`,
+        what: `How the phones on the ${line} list ring: "sequential" rings them one after another in order; "simultaneous" rings them all at once and the first to accept gets the call; "staggered" rings the first phone, then adds the next phone each step while the earlier ones keep ringing (phones lower on the list ring later).`,
         where: `${caller} hears hold music either way.`,
         ifChanged: "Simultaneous reaches someone faster but rings everyone; sequential lets the first person on the list answer first.",
       },

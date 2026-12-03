@@ -37,7 +37,8 @@ export async function saveRoutingAction(_prev: { ok?: boolean; message?: string 
   const showHotline = form.get("showHotline") === "on";
   const roundsIn = Number(String(form.get("attempts") ?? "").trim() || "3");
   if (!(Number.isInteger(roundsIn) && roundsIn >= 1 && roundsIn <= RING_ROUNDS_MAX)) return { ok: false, message: `Times to ring the list: 1 to ${RING_ROUNDS_MAX}.` };
-  const mode = form.get("mode") === "simultaneous" ? "simultaneous" : "sequential";
+  const modeIn = String(form.get("mode") ?? "");
+  const mode = modeIn === "simultaneous" || modeIn === "staggered" ? modeIn : "sequential"; // A6: "staggered" rings later phones later
   const accept = form.get("accept") === "on";
   const name = String(form.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   const announce = String(form.get("announce") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);

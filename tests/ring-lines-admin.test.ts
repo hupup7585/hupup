@@ -128,8 +128,10 @@ describe("9C item 21: ring lines", () => {
     expect([st.ringAttempts6, st.ringNumber6, st.ringFallback6, st.ringShowHotline6, st.ringOn6]).toEqual(["3", "5", "operator", false, true]);
   });
   it("everyone at once rings at most 10 phones in one call", async () => {
-    const src = (await import("node:fs")).readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(src).toContain("targets.slice(0, RING_AT_ONCE_MAX)");
+    // A6 (Dec 3, 2026): the step's phones come from ringStepPhones in routing.ts (the cap moved there with it)
+    expect((await import("node:fs")).readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain("ringStepPhones(list.mode, targets, i)");
+    const { ringStepPhones, RING_AT_ONCE_MAX } = await import("@/lib/ivr/routing");
+    expect(ringStepPhones("simultaneous", Array.from({ length: 14 }, (_, i) => i), 0)).toHaveLength(RING_AT_ONCE_MAX);
   });
   it("added extensions are listed as Needs Claude to Connect; a number already used or a wrong line is refused", async () => {
     expect(parseExtraLines("6 | Party Planning\n7|Rentals")).toEqual({ lines: [{ number: "6", name: "Party Planning" }, { number: "7", name: "Rentals" }], problem: null });
