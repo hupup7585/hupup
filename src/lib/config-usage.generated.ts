@@ -737,6 +737,29 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms-auto-replies.ts",
   "lib/text-rules.ts"
  ],
+ "emailAutoReplyWho": [
+  "lib/email-auto-reply-trust.ts"
+ ],
+ "emailAutoReplyTrusted": [
+  "lib/email-auto-reply-trust.ts"
+ ],
+ "emailAutoReplyTrustCatalog": [
+  "app/admin/(app)/owner-settings/auto-replies/actions.ts",
+  "app/admin/(app)/owner-settings/auto-replies/page.tsx",
+  "lib/inbox.ts"
+ ],
+ "schedulerCron": [
+  "lib/scheduler-cron.ts"
+ ],
+ "fullJobsEveryHours": [
+  "app/admin/(app)/status/job-actions.ts",
+  "app/admin/(app)/status/page.tsx",
+  "app/api/cron/frequent/route.ts",
+  "lib/cron-schedule.ts"
+ ],
+ "ownerCodeEmail": [
+  "lib/auth.ts"
+ ],
  "messageTemplates": [
   "lib/message-templates.ts"
  ],

@@ -73,3 +73,28 @@ export async function deleteAutoReplyAction(fd: FormData) {
   revalidatePath(BACK);
   redirect(`${BACK}?${msgQuery("Deleted.", "ok")}`);
 }
+
+/** Who gets email automatic replies (Q64, Dec 2, 2026): the selector and the trusted list. Owner only; logged, with Undo in All Settings. */
+export async function saveEmailTrustAction(fd: FormData) {
+  const owner = await requireOwner();
+  const { TRUST_KEY, TRUST_LIST_KEY, trustOf, checkTrustedList, trustedEntries } = await import("@/lib/email-auto-reply-trust");
+  const { getSettings } = await import("@/lib/settings");
+  const { publishNow } = await import("@/lib/setting-publish");
+  const who = trustOf(fd.get("who"));
+  const list = trustedEntries(String(fd.get("trusted") ?? "")).join("\n");
+  const bad = checkTrustedList(list) ?? (who === "list" && !list ? "Add at least one address or domain to the list, or choose another option." : null);
+  if (bad) redirect(`${BACK}?${msgQuery(`Not saved: ${bad}`, "err")}#email-trust`);
+  const s = (await getSettings()) as unknown as Record<string, unknown>;
+  let msg = "Saved. It works from the next email.";
+  try {
+    if (list !== String(s[TRUST_LIST_KEY] ?? "")) await publishNow(TRUST_LIST_KEY, list, owner.userId, "Email auto-replies: trusted list changed");
+    if (who !== trustOf(s[TRUST_KEY])) await publishNow(TRUST_KEY, who, owner.userId, "Email auto-replies: who gets them changed");
+    const cat = fd.get("catalog") === "on";
+    if (cat !== (s.emailAutoReplyTrustCatalog === true || s.emailAutoReplyTrustCatalog === "true")) await publishNow("emailAutoReplyTrustCatalog", cat ? "true" : "false", owner.userId, "Email auto-replies: Catalog reply follows the choice changed");
+  } catch (e) {
+    msg = "";
+    redirect(`${BACK}?${msgQuery(`Not saved: ${(e as Error).message}`, "err")}#email-trust`);
+  }
+  revalidatePath(BACK);
+  redirect(`${BACK}?${msgQuery(msg, "ok")}#email-trust`);
+}

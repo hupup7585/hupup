@@ -10,7 +10,7 @@ vi.mock("@/lib/jobs", () => ({ runJob: async (_n: string, f: () => Promise<unkno
 vi.mock("@/lib/vm-boxes", () => ({ purgeOldDeleted: async () => 0 }));
 vi.mock("@/lib/inbox", () => ({ sendScheduledEmails: async () => 0 }));
 vi.mock("@/lib/address-checks", () => ({ recheckDue: async () => false, runAddressChecks: async () => ({ checked: 0 }) }));
-vi.mock("@/lib/wake-flags", () => ({ wakeDue: async () => false }));
+vi.mock("@/lib/wake-flags", () => ({ wakeDue: async () => false, wakeAt: async () => null, armWake: async () => undefined }));
 vi.mock("@/lib/known-devices", () => ({ sendPendingDeviceAlerts: async () => ({ sent: 0 }) })); // Nov 29, 2026: new-device alerts held for Shabbes
 vi.mock("@/lib/staff-hold", () => ({ expireStaffHolds: async () => 0 })); // staff holds (Nov 26, 2026)
 
@@ -24,9 +24,9 @@ describe("the short jobs", () => {
     expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ released: { ok: true, result: 2 } });
   });
-  it("the Worker runs every 3 hours, Workers only: no R2, no storage, no routes on the domain", () => {
+  it("the Worker runs on the live build's schedule (O-01: every 5 minutes), Workers only: no R2, no storage, no routes on the domain", () => {
     const toml = readFileSync("cloudflare/wrangler.scheduler.toml", "utf8");
-    expect(toml).toContain('crons = ["0 */3 * * *"]');
+    expect(toml).toContain('crons = ["*/5 * * * *"]');
     expect(toml).not.toMatch(/r2_buckets|kv_namespaces|d1_databases|^\s*routes?\s*=/m);
     const worker = readFileSync("cloudflare/scheduler-worker.js", "utf8");
     expect(worker).toContain("/api/cron/frequent");

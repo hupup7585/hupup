@@ -288,6 +288,16 @@ export const SETTING_DEFAULTS = {
    *  days (each reply can have its own on the Text auto-replies page); the catalog by text: 7 days */
   smsRepeatDays: "30",
   smsCatalogRepeatDays: "7",
+  // Q64 (Dec 2, 2026): who gets an email automatic reply; "real" = today, until Abraham picks
+  emailAutoReplyWho: "real",
+  emailAutoReplyTrusted: "",
+  emailAutoReplyTrustCatalog: false,
+  // O-01 / OT-07 (Dec 2, 2026): the Cloudflare scheduler's timing, applied by the next live build; today every 5 minutes
+  schedulerCron: "*/5 * * * *",
+  // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
+  fullJobsEveryHours: "3",
+  // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address
+  ownerCodeEmail: "",
   /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
    *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
   messageTemplates: "",

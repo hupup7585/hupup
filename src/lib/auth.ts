@@ -23,7 +23,6 @@ import { roleMayUse, signInNumbers, signInSettings } from "@/lib/sign-in-rules";
 const signInNums = async () => signInNumbers(await signInSettings());
 /** A session kept signed in has no end of its own (signed out or removed only); this is just a far date. */
 const KEPT_YEARS = 50;
-const SHORT_SESSION_HOURS = 12;
 export const MAX_PASSWORD_FAILURES = 5;
 export const LOCK_MINUTES = 15;
 export const MIN_PASSWORD_LENGTH = 10;
@@ -115,7 +114,18 @@ async function staffEmail(staff: StaffUser): Promise<string | null> {
     const [u] = await db.select({ email: adminUsers.email }).from(adminUsers).where(eq(adminUsers.id, staff.userId)).limit(1);
     if (u?.email?.trim()) return u.email.trim();
   }
-  return staff.role === "owner" ? OWNER_CODE_EMAIL : null;
+  return staff.role === "owner" ? await ownerCodeEmail() : null;
+}
+
+/** O-04 (Dec 2, 2026): the Owner's code email from All Settings > Sign-in (ownerCodeEmail); blank = OWNER_CODE_EMAIL (today). */
+export async function ownerCodeEmail(): Promise<string> {
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    const v = String(((await getSettings()) as unknown as Record<string, unknown>).ownerCodeEmail ?? "").trim();
+    return /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v) ? v : OWNER_CODE_EMAIL;
+  } catch {
+    return OWNER_CODE_EMAIL;
+  }
 }
 const GENERIC_EMAIL = "If that username has a staff account that can use this, the code is on its way. Check the email on your staff account, and your spam folder.";
 /**
