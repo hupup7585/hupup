@@ -1109,6 +1109,39 @@ async function MissingReceipts() {
   );
 }
 
+/** Books deep check B-43 (Dec 3, 2026): the year-end close checklist (last year). */
+async function CloseYear() {
+  const Y = await import("@/lib/books-year-close");
+  const year = Number(todayISO().slice(0, 4)) - 1;
+  const st = await Y.yearCloseStatus(year);
+  const fact: Record<string, string> = {
+    months: `${st.lockedMonths} of 12 locked now.`,
+    bank: st.unmatchedBankLines ? `${st.unmatchedBankLines} line${st.unmatchedBankLines === 1 ? "" : "s"} of ${year} not matched.` : "All matched.",
+    tax: `${st.taxFiled} of ${st.taxPeriods} marked filed (Sales tax tab).`,
+    "1099": "Staff & 1099 tab.",
+    opening: `Cash in the books on ${year}-12-31: ${money(st.closingCashCents)}. Opening balance set: ${st.nextOpening.date ? `${money(st.nextOpening.cents)} on ${st.nextOpening.date}` : "not set"}.`,
+  };
+  return (
+    <Card title={`Close the Year ${year}`} note="Tick each step when it is done. When all five are ticked, Close the Year locks every month of the year; corrections are then dated in an open month.">
+      {st.allLocked ? (
+        <p className="text-sm font-bold text-[#1F7A3D]" data-year-closed>{year} is closed: all twelve months are locked.</p>
+      ) : (
+        <form action={A.closeYearAction} className="space-y-2" data-close-year>
+          <input type="hidden" name="year" value={year} />
+          {Y.YEAR_CLOSE_STEPS.map((x) => (
+            <label key={x.key} className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="step" value={x.key} className="mt-1" />
+              <span>{x.label}. <span className="text-muted">{fact[x.key]}</span></span>
+            </label>
+          ))}
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="confirm" value="yes" /> Yes, Close the Year</label>
+          <Save label={`Close the Year ${year}`} />
+        </form>
+      )}
+    </Card>
+  );
+}
+
 /** Books deep check B-37 (Dec 3, 2026): each Stripe payout and Sola deposit against the bank. */
 async function CardVsBank({ from, to }: { from: string; to: string }) {
   const rows = await (await import("@/lib/books-reports")).payoutReconciliation(from, to);
@@ -1328,6 +1361,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
           ])}
         />
       </Card>
+      <CloseYear />
       <Card title="Lock a Month" note="After a month is closed with your accountant, lock it: nothing dated in that month can be added. Corrections are dated in an open month.">
         <form action={A.lockMonthAction} className="mb-4 flex flex-wrap items-end gap-3">
           <Field label="Month"><input type="month" name="month" className="input" required /></Field>

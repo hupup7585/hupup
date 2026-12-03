@@ -569,6 +569,17 @@ export async function markTaxFiledAction(f: FormData) {
   });
 }
 
+/** Books deep check B-43 (Dec 3, 2026): close the year (every step ticked and confirmed) = lock its twelve months. */
+export async function closeYearAction(f: FormData) {
+  return run("settings", async (userId) => {
+    if (s(f, "confirm") !== "yes") throw new BooksError("Tick Yes, Close the Year to confirm.");
+    const { closeYear } = await import("@/lib/books-year-close");
+    const year = Number(s(f, "year"));
+    await closeYear(year, f.getAll("step").map(String), userId, todayISO());
+    return `${year} is closed: its twelve months are locked.`;
+  });
+}
+
 export async function lockMonthAction(f: FormData) {
   return run("settings", async (userId) => {
     const month = s(f, "month");
