@@ -384,6 +384,9 @@ export async function publishDraftAction(fd: FormData) {
   if (!isDbId(draftId)) done("That draft is not on the list.", true);
   const [d] = await db.select().from(schema.catalogDrafts).where(eq(schema.catalogDrafts.id, draftId)).limit(1);
   if (!d || d.publishedAt || d.discardedAt) done("That draft was already published or discarded.", true);
+  // audit: an item put in Garbage after its draft was saved is not changed by the draft
+  const [item] = await db.select({ trashedAt: schema.products.trashedAt }).from(schema.products).where(eq(schema.products.id, d!.productId)).limit(1);
+  if (!item || item.trashedAt) done("That item is in Garbage. Restore it first, or discard the draft.", true);
   try {
     await saveProductAction(lib.draftForm(d!.productId, d!.fields as Record<string, unknown>));
   } catch (e) {
