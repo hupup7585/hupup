@@ -37,4 +37,18 @@ describe("O40 emergency pause", () => {
     expect((await sendSms("+18455550981", "Owner alert", { kind: "system", event: "owner_alert" })).error).not.toBe(PAUSED_NOTE);
     delete process.env.RESEND_API_KEY;
   });
+  it("audit Dec 3, 2026: held texts and held emails wait during the pause, and their tries are not used up", async () => {
+    await set(true);
+    const now = new Date("2026-12-08T16:00:00Z"); // a Tuesday, 11 AM New York
+    const [m] = await db.insert(schema.messages).values({ direction: "out", kind: "system", event: "owner_alert", toNumber: "+18455550982", contactPhone: "+18455550982", body: "Held alert", status: "held", sendAfter: new Date(now.getTime() - 60_000) }).returning();
+    const [e] = await db.insert(schema.heldEmails).values({ toAddress: "held@example.com", subject: "Held", body: "Hi", attachments: [], opts: {}, holdKind: "order", sendAt: new Date(now.getTime() - 60_000) } as never).returning();
+    const { processHeldPromotions } = await import("@/lib/sms");
+    const { sendHeldEmails } = await import("@/lib/held-emails");
+    expect(await processHeldPromotions(now)).toEqual({ sent: 0, canceled: 0, rescheduled: 0 });
+    for (let i = 0; i < 6; i++) expect(await sendHeldEmails(now)).toMatchObject({ sent: 0, waiting: "Emergency pause" });
+    expect((await db.select().from(schema.messages).where(eq(schema.messages.id, m.id)))[0].status).toBe("held");
+    const he = (await db.select().from(schema.heldEmails).where(eq(schema.heldEmails.id, e.id)))[0];
+    expect(he).toMatchObject({ tries: 0, sentAt: null });
+    await set(false);
+  });
 });
