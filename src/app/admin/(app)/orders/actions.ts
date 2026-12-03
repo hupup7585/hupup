@@ -56,6 +56,11 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   if (status === "CONFIRMED" && ["HOLD", "PENDING_PAYMENT", "ON_HOLD", "NEEDS_ATTENTION"].includes(full.order.status)) {
     const no = await (await import("@/lib/staff-perms")).actionRefusal(staff, "action:approveOrders");
     if (no) return { ok: false, message: no };
+    // Deep check A-11 (Dec 3, 2026): with the Owner's switch on, confirming while money is still owed needs a reason,
+    // kept in Status History (Off by default, as today)
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const due = (await import("@/lib/balance-due")).balanceDueCents(full.order);
+    if ((st.confirmUnpaidNeedsReason === true || st.confirmUnpaidNeedsReason === "true") && due > 0 && !why) return { ok: false, message: "Why is it confirmed without payment? Write the reason first." };
   }
   // Hark's Admin list 5 (Nov 26, 2026): a delivered order is out with the customer; it can't be cancelled
   // Deep check A2 (Nov 27, 2026): also after the pickup, and never by moving it back to Confirmed first (any order that

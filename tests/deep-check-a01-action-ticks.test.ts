@@ -113,3 +113,20 @@ describe("A-04: custom service amounts on an order", () => {
     expect((await addServiceAction(order, form())).message).not.toMatch(REFUSED);
   });
 });
+
+describe("A-11: a reason to confirm an unpaid order", () => {
+  const waiting = async () => (await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "POS", eventDate: "2030-08-20", pickupDate: "2030-08-20", subtotalCents: 5000, totalCents: 5000, holdExpiresAt: new Date(Date.now() + 3600_000) }).returning())[0].id;
+  it("Off (default): confirmed without a reason, as today", async () => {
+    asOwner();
+    expect((await updateStatusAction(await waiting(), "CONFIRMED")).message).not.toMatch(/Why is it confirmed/);
+  });
+  it("On: refused without a reason; with one it is kept in Status History; the order page shows the badge", async () => {
+    await saveSetting("confirmUnpaidNeedsReason", true as never);
+    const id = await waiting();
+    expect(await updateStatusAction(id, "CONFIRMED")).toEqual({ ok: false, message: "Why is it confirmed without payment? Write the reason first." });
+    expect((await updateStatusAction(id, "CONFIRMED", "Pays cash on delivery")).ok).toBe(true);
+    const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
+    expect(hist.map((x) => x.reason).join(" ")).toContain("Pays cash on delivery");
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain(">Confirmed Without Full Payment</span>");
+  });
+});

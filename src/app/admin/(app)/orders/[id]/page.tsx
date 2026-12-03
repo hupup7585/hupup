@@ -73,7 +73,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← All Orders</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
-        <StatusBadge status={o.status} paidCents={o.paidCents} paymentResult={o.paymentResult} solaRefNum={o.solaRefNum} /><CertificateMissing o={o as never} />{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
+        <StatusBadge status={o.status} paidCents={o.paidCents} paymentResult={o.paymentResult} solaRefNum={o.solaRefNum} /><CertificateMissing o={o as never} />{await unpaidConfirmedBadge(o)}{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
         <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>
       {await (async () => {
@@ -602,4 +602,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </div>
     </div>
   );
+}
+
+/** Deep check A-11 (Dec 3, 2026): with the Owner's switch on, a Confirmed order with money still owed says so. */
+async function unpaidConfirmedBadge(o: { status: string; totalCents: number | null; subtotalCents: number; paidCents: number; refundDueAgainCents?: number | null }) {
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  if (!(st.confirmUnpaidNeedsReason === true || st.confirmUnpaidNeedsReason === "true") || o.status !== "CONFIRMED") return null;
+  if ((await import("@/lib/balance-due")).balanceDueCents(o) <= 0) return null;
+  return <span className="ml-2 inline-block rounded-full bg-yellow-100 px-3 py-1 text-xs font-bold text-yellow-900" data-unpaid-confirmed>Confirmed Without Full Payment</span>;
 }

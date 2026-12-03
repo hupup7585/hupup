@@ -246,6 +246,7 @@ export const SETTING_DEFAULTS = {
   /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */
   deliveryPhotoRequired: false,
   customServicePricesTick: false,
+  confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
   deliveryMarkDaysAhead: "1", // AD-08: a stop can be marked done from the day before (today)
   deliveryPhotoStops: "both", // AD-09: when a photo is needed, for both stops (today)
