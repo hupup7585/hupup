@@ -4140,7 +4140,8 @@ const handlers: Record<string, Handler> = {
         // P8 alternative (Admin "phoneKey9Mode", "voicemail" = today): "ring_in_hours" rings customer service (line 4)
         // while the office is open; closed, the feedback box as today
         const s9 = await getSettings();
-        if (String((s9 as Record<string, unknown>).phoneKey9Mode ?? "voicemail") === "ring_in_hours" && officeOpenNow(new Date(), s9)) return back(vr, "ring", { k: "4" });
+        // audit: only when customer service itself rings now, so a closed line 4 never sends feedback to its voicemail box
+        if (String((s9 as Record<string, unknown>).phoneKey9Mode ?? "voicemail") === "ring_in_hours" && officeOpenNow(new Date(), s9) && ringListFor(s9, "4").targets.length > 0 && (await lineRingsNowFor("4", s9))) return back(vr, "ring", { k: "4" });
         return back(vr, "voicemail", { x: "9" }); // feedback and comments: its own box, greeting and confirmation
       }
       case "#": // PH-15: added extensions, only once their line is approved (today: not a menu choice)
