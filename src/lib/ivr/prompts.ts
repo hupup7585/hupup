@@ -1220,7 +1220,56 @@ async function recordingsWithAudio(ids: number[]): Promise<Set<number>> {
   return new Set(rows.map((x) => x.id));
 }
 
+/*
+ * Deep check Dec 2, 2026, item 6 (M): every phone step read every recording row again (3 or more queries). Admin
+ * "phoneCacheSeconds" (0 = off, today) keeps the built result for that many seconds. Nothing goes stale: each step
+ * still asks the database one cheap question (a fingerprint of everything the result is built from: the line rows,
+ * the uploads, the confirmed words, the switches it reads, the rental names), and any change there, from any Admin
+ * page, builds it again at once.
+ */
+let promptCache: { at: number; fp: string; out: PromptOverrides } | null = null;
+let cacheSecondsSeen = 0;
+const CACHE_KEYS = ["achirdWholeLine", "googleLiveVoice", "recordingFlags", "phoneCacheSeconds"];
+const cacheSecs = (v: unknown) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(Math.max(n, 0), 300) : 0;
+};
+async function promptsFingerprint(): Promise<{ fp: string; secs: number }> {
+  const r = (
+    await db.execute(sql`SELECT
+      (SELECT md5(coalesce(string_agg(v::text, '|' ORDER BY v.key), '')) FROM voice_prompts v) AS p,
+      (SELECT count(*)::text || ':' || coalesce(max(id), 0)::text || ':' || coalesce(sum(size_bytes), 0)::text || ':' || count(*) FILTER (WHERE complete)::text FROM prompt_recordings) AS r,
+      (SELECT md5(coalesce(string_agg(c::text, '|' ORDER BY c.key), '')) FROM recording_slots c) AS c,
+      (SELECT md5(coalesce(string_agg(s.key || '=' || s.value::text, '|' ORDER BY s.key), '')) FROM app_settings s WHERE s.key IN ('achirdWholeLine', 'googleLiveVoice', 'recordingFlags', 'phoneCacheSeconds')) AS s,
+      (SELECT md5(coalesce(string_agg(d.id::text || d.name, '|' ORDER BY d.id), '')) FROM products d) AS d,
+      (SELECT value::text FROM app_settings WHERE key = 'phoneCacheSeconds') AS secs`)
+  ).rows[0] as Record<string, string | null>;
+  const secs = r.secs == null ? 0 : cacheSecs(JSON.parse(r.secs));
+  return { fp: [r.p, r.r, r.c, r.s, r.d].join("/"), secs };
+}
+/** For tests: forget the cached recordings. */
+export function _resetPromptCacheForTests() {
+  promptCache = null;
+  cacheSecondsSeen = 0;
+}
+
 export async function loadPromptOverrides(): Promise<PromptOverrides> {
+  if (cacheSecondsSeen <= 0) return buildPromptOverrides(); // off (today): exactly as before
+  try {
+    const { fp, secs } = await promptsFingerprint();
+    cacheSecondsSeen = secs;
+    if (secs > 0 && promptCache && promptCache.fp === fp && Date.now() - promptCache.at < secs * 1000) return promptCache.out;
+    const out = await buildPromptOverrides();
+    promptCache = secs > 0 && EXTRAS.has(out) ? { at: Date.now(), fp, out } : null; // a failed build is never kept
+    return out;
+  } catch (e) {
+    console.error("[prompts] cache check failed, reading every recording row", e);
+    promptCache = null;
+    return buildPromptOverrides();
+  }
+}
+
+async function buildPromptOverrides(): Promise<PromptOverrides> {
   try {
     const rows0 = await db.select().from(schema.voicePrompts);
     // Nov 25, 2026 (stray numbers on the live line): a slot plays only a finished upload made FOR THAT SLOT and put on
@@ -1283,11 +1332,13 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     // a whole line used as another line's piece (PIECE_ALIAS, e.g. shabbes_cutoff_part1) is a clip too
     const aliasTargets = new Set(Object.values(PIECE_ALIAS));
     for (const r of rows) if (r.recordingId && (!(r.key in PROMPTS) || aliasTargets.has(r.key))) clips[r.key] = r.recordingId;
-    const [sw] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "achirdWholeLine")).limit(1);
-    const [gl] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "googleLiveVoice")).limit(1);
+    const sets = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, CACHE_KEYS));
+    const sw = sets.find((x) => x.key === "achirdWholeLine");
+    const gl = sets.find((x) => x.key === "googleLiveVoice");
+    cacheSecondsSeen = cacheSecs(sets.find((x) => x.key === "phoneCacheSeconds")?.value ?? 0);
     const items = (await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products)).map((p) => ({ id: p.id, name: p.name }));
     // Abraham, Nov 29, 2026, 3:40 PM: lines whose words a changed setting made wrong (src/lib/recording-flags.ts)
-    const [fl] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "recordingFlags")).limit(1);
+    const fl = sets.find((x) => x.key === "recordingFlags");
     let flags: FlagForPlay[] = [];
     try {
       const raw = fl?.value ?? "[]";

@@ -211,6 +211,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",
     ifChanged: "With voicemail, callers leave a message instead of browsing the menus.",
   },
+  phoneCacheSeconds: {
+    what: "How many seconds the phone line keeps the list of recordings and wordings it has loaded, instead of reading them all again on every key press. 0 (today) reads them every time; 30 is a good value.",
+    where: "Every step of every call.",
+    ifChanged: "Key presses answer faster. A change saved in Admin still reaches the very next step: the line checks for changes on every step and loads them at once.",
+  },
   payLegJoinMode: {
     what: "How the call to Sola learns that the caller's hold line has finished. \"poll\" (today): it checks every second, one request to our server each second. \"push\": our server tells the Sola call right away when the line ends, and the Sola call only checks every 5 seconds in case that message is lost.",
     where: "Card payments by phone with music for the payment line.",
