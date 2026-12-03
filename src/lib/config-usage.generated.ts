@@ -2744,6 +2744,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/a11y-statement.ts",
   "lib/website-preview.ts"
  ],
+ "siteClosuresOn": [
+  "lib/announcements.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteClosures": [
+  "lib/announcements.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAfterHoursLine": [
+  "lib/announcements.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",

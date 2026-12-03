@@ -1,4 +1,4 @@
-import { announcementNow } from "@/lib/announcements";
+import { afterHoursLine, announcementNow, closuresNow } from "@/lib/announcements";
 import { inquiryFormOn, inquiryWordsFor } from "@/lib/inquiries";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { Fragment } from "react";
@@ -363,11 +363,14 @@ export default async function Home() {
               })}
               {/* Abraham, Nov 25, 2026 (item 10 and 4:50 PM): customer service hours, from the same Hours page setting
                   the phone rings by; the same on Chanukah and Chol Hamoed */}
+              {/* New plan P1-12 (off by default; Abraham's decision today: no holidays on the website) */}
+              {closuresNow(settings as Record<string, unknown>).map((t) => <li key={`closure-${t}`} className="py-3 font-bold" data-hours-closure>{t}</li>)}
               {!csHiddenFor(settings as never) && <li className="py-3" data-hours-cs>
                 <span className="block text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.customerService)}</span>
                 <span className="block whitespace-pre-line font-semibold">{keepTimesTogether(customerServiceHours(settings))}</span>
               </li>}
             </ul>
+            {afterHoursLine(settings as Record<string, unknown>) && <p data-hours-after className="text-lg font-semibold md:col-start-2">{afterHoursLine(settings as Record<string, unknown>)}</p>}
           </div>
         </section>
       </>

@@ -839,6 +839,9 @@ export const SETTING_DEFAULTS = {
   signupYesPageLine: "", // decided item W18: the page line after it
   siteA11yStatementOn: false, // new plan P1-14: no accessibility page (today)
   siteA11yStatement: "", // new plan P1-14: draft words, preview only
+  siteClosuresOn: false, // new plan P1-12: no holidays or closures on the website (Abraham: the phone handles them)
+  siteClosures: "",
+  siteAfterHoursLine: "",
   siteFaqOn: false, // new plan P1-11: no FAQ page (today)
   siteFaq: "", // new plan P1-11: no questions yet
   siteFaqWords: "", // new plan P1-11: draft page words, preview only

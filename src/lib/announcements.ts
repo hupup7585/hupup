@@ -41,3 +41,19 @@ export function announcementNow(s: Record<string, unknown>, now = new Date()): s
   const today = todayISO(now);
   return parseAnnouncements(String(s.siteAnnouncements ?? "")).find((a) => a.start <= today && today <= a.end)?.text ?? null;
 }
+
+/**
+ * New plan P1-12 (Website-First p4 I; Dec 3, 2026). CONFLICT with Abraham's decision "No holidays on the website (the
+ * phone system handles them)": today stays (no closures shown); the document's version is a switch, OFF. When on, each
+ * closure line (same form: start date | end date | words) shows in the hours list only between its dates, and an
+ * after-hours line (the Owner's words) shows under the hours.
+ */
+export function closuresNow(s: Record<string, unknown>, now = new Date()): string[] {
+  if (!(s.siteClosuresOn === true || s.siteClosuresOn === "on" || s.siteClosuresOn === "true")) return [];
+  const today = todayISO(now);
+  return parseAnnouncements(String(s.siteClosures ?? "")).filter((a) => a.start <= today && today <= a.end).map((a) => a.text);
+}
+export const afterHoursLine = (s: Record<string, unknown>): string | null => {
+  if (!(s.siteClosuresOn === true || s.siteClosuresOn === "on" || s.siteClosuresOn === "true")) return null;
+  return String(s.siteAfterHoursLine ?? "").trim() || null;
+};

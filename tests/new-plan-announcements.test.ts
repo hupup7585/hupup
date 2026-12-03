@@ -35,3 +35,20 @@ describe("seasonal announcements", () => {
     expect(src.match(/<h1/g)).toHaveLength(1);
   });
 });
+
+import { afterHoursLine, closuresNow } from "@/lib/announcements";
+describe("P1-12 closures (conflict: off = Abraham's decision, no holidays on the website)", () => {
+  it("off by default: nothing shows", () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).siteClosuresOn).toBe(false);
+    expect(closuresNow({ siteClosures: "2026-12-24 | 2026-12-25 | Closed" }, at("2026-12-24"))).toEqual([]);
+    expect(afterHoursLine({ siteAfterHoursLine: "Leave a message" })).toBeNull();
+  });
+  it("on: a closure shows only between its dates; the after-hours line shows", () => {
+    const s = { siteClosuresOn: true, siteClosures: "2026-12-24 | 2026-12-25 | Closed Thursday and Friday", siteAfterHoursLine: "After hours, leave a message and we will call back." };
+    expect(closuresNow(s, at("2026-12-23"))).toEqual([]);
+    expect(closuresNow(s, at("2026-12-25"))).toEqual(["Closed Thursday and Friday"]);
+    expect(closuresNow(s, at("2026-12-26"))).toEqual([]);
+    expect(afterHoursLine(s)).toMatch(/After hours/);
+    expect(readFileSync("src/app/page.tsx", "utf8")).toContain("closuresNow(settings");
+  });
+});

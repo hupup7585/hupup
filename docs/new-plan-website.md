@@ -11,7 +11,7 @@ access to internal records, no online self-service booking, in any form.
   #137, #190-199, #217-239, #250, #320, #382-383, #446, #491-499, #535-539, #589, #792-798, #838-845; C and E website
   and backend lines).
 - Already exist: 24. Partly built: 11. New: 8. Future phase: 6. Not built, needs his specific approval: 1 (cart,
-  checkout, accounts, portal). Conflicts with live or decided: 4. Differences between the documents: 9.
+  checkout, accounts, portal). Conflicts with live or decided: 5. Differences between the documents: 9.
   Questions: 12. Costs: 9.
 
 ## A. Already exist (24, nothing to do)
@@ -72,7 +72,8 @@ force them off.
 | CF-2 | WF p2 | Main titles without decorative hyphens, slashes or dots | Page titles "Page \| Hup Up Attractions"; invoice title with a dot (his choice) | "Plain page titles" |
 | CF-3 | WF p3 | Footer has hours and service area | Footer is contact only (Abraham's decision) | "Footer hours and area" |
 | CF-4 | WF p8 (texts) | Offers sign-up needs JOIN then YES within 24 hours | Website sign-up with both boxes signs up at once (Decision 17, Nov 29) | Already built tonight: sign-up check "Reply YES" (off) |
-These switches are built only after the plan is approved.
+| CF-5 | WF p4 I | Hours: holidays, temporary closures, after-hours guidance | No holidays on the website; the phone system handles them (Abraham's decision, in the home page code) | "Holiday and closure lines" (siteClosuresOn) |
+Abraham, Dec 3, 2026: "It should work even they have questions": the plan is built around the open questions, each piece off or draft by default.
 
 ## F. Differences between the documents (9): not built until Abraham decides
 1. Hosting plan: D1 p18 says Vercel Pro ($20 a month, Hobby is non-commercial); WF p2 names Vercel without a plan; today Hobby.

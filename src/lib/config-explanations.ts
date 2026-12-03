@@ -2395,6 +2395,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The accessibility page.",
     ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
   },
+  siteClosuresOn: {
+    what: "Your decision today: no holidays on the website (the phone system handles them). The Website-First plan asks for holidays, temporary closures and an after-hours line in the hours section. Off (now): as today. On: each closure line below shows in the hours list only between its dates, and the after-hours line shows under the hours.",
+    where: "The hours section of the home page.",
+    ifChanged: "Shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteClosures: {
+    what: "Closure lines, one per line: start date | end date | words, for example 2026-12-24 | 2026-12-25 | Closed Thursday and Friday, December 24 and 25. Dates are New York days, both included. Empty (now): none.",
+    where: "The hours list, while closures are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteAfterHoursLine: {
+    what: "A line under the hours telling customers what to do after hours, in your own words. Empty (now): none.",
+    where: "The hours section, while closures are on.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",
