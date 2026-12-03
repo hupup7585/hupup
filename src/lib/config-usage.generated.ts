@@ -532,6 +532,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "editOrderAddedCollect": [
+  "app/admin/(app)/pos/edit-actions.ts"
+ ],
  "paymentReceivedTextOnShabbos": [
   "lib/payment-result.ts"
  ],
