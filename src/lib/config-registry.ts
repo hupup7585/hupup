@@ -1,3 +1,4 @@
+import { checkTakenPerCategory } from "@/lib/phone-offers";
 import { checkCheckoutStepOrder } from "@/lib/checkout-steps";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { checkCountiesSetting, checkMapUrlSetting, checkZoneListSetting } from "@/lib/delivery-zone-list";
@@ -369,6 +370,8 @@ const EXACT: Record<string, Spec> = {
   extMainKey: { mode: "edit", label: "Added Extensions: Main Menu Key", group: "Phone: ringing", type: "text", rule: (v) => checkExtMainKey(v) }, // PH-15
   checkoutOrderMode: { mode: "edit", label: "Checkout Steps: Which May Change Order", group: "Phone: checkout", type: "choice", choices: ["fixed", "movable", "full"] }, // PH-16
   checkoutStepOrder: { mode: "edit", label: "Checkout Steps: Order After the Address", group: "Phone: checkout", type: "text", rule: (v) => checkCheckoutStepOrder(v) }, // PH-16
+  phoneOfferTakenPerCategory: { mode: "edit", label: "Item Taken: Order per Category", group: "Phone: offers", type: "json", rule: (v) => checkTakenPerCategory(v) }, // PH-17
+  phoneOfferTakenDaysOnlySingle: { mode: "edit", label: "Item Taken: Nearest Days Only for Items With No Other Size", group: "Phone: offers", type: "bool" }, // PH-17
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

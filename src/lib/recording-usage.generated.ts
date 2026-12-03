@@ -676,7 +676,14 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "item_not_available": [
   "app/admin/(app)/phone/offers/page.tsx",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/phone-offers.ts"
+ ],
+ "item_not_available_dates_first": [
+  "lib/phone-offers.ts"
+ ],
+ "item_not_available_days_only": [
+  "lib/phone-offers.ts"
  ],
  "item_taken": [],
  "just_booked": [

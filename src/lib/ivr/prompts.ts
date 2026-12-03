@@ -501,6 +501,8 @@ export const PROMPTS = {
   // last one while the caller was choosing. Then the shared cart line and the shared star line.
   // Abraham's approved line (Nov 27, 2026, 12:01 AM): one recording, no changing parts
   item_not_available: { group: "Booking by item (key 1)", label: "Item taken (whole phone system, one recording)", text: "Sorry, that item is not available on that day. To hear the closest sizes, press 1. To hear the nearest days for this item, press 2." },
+  item_not_available_dates_first: { group: "Booking by item (key 1)", pending: true, label: "Item taken, nearest days first, for the categories chosen in Phone settings (draft, waiting for Abraham)", text: "Sorry, that item is not available on that day. To hear the nearest days for this item, press 1. To hear the closest sizes, press 2." },
+  item_not_available_days_only: { group: "Booking by item (key 1)", pending: true, label: "Item taken, nearest days only, for items with no other size (draft, waiting for Abraham)", text: "Sorry, that item is not available on that day. To hear the nearest days for this item, press 1." },
   item_taken: { group: "Booking by item (key 1)", label: "Old item-taken line (replaced by item_not_available, Nov 27, 2026)", text: "We are sorry, the {item} is no longer available for {date}. To check the closest available {category} on the same date, press 1. For the nearest available date, press 2.", vars: ["item", "date", "category"] },
   // Key 2 on item taken: NOT APPROVED yet (draft for Abraham), on preview only; the live line goes to the date prompt
   // Item taken, nearest options (Abraham, Nov 25, 2026, 8:08 PM). Waiting for his OK on the wording: until then the

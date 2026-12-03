@@ -105,7 +105,7 @@ import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, by
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
-import { takenKeys, phoneOffers } from "@/lib/phone-offers";
+import { takenKeys, takenPlan, phoneOffers } from "@/lib/phone-offers";
 import { attractionLines, attractionMenuKeys, parseAttractionTypes } from "@/lib/attraction-lines";
 import { heardWords } from "@/lib/menu-words";
 import { welcomeBack } from "@/lib/welcome-back";
@@ -2074,6 +2074,13 @@ function addAnotherCats(st: Record<string, unknown>): Set<number> {
 async function phoneProducts(categoryId: number) {
   // Every item (Abraham, Nov 17, 2026): item 10 is "press 10" (two keys); lists of 10 or more wait briefly for a second key
   return (await categoryProducts(categoryId)).slice(0, 99);
+}
+
+/** PH-17: the item taken menu for this item (today's unless the Owner chose a category's own approved line). */
+async function takenPlanFor(ctx: Ctx, p: { id: number; categoryId: number }) {
+  const s = (await getSettings()) as Record<string, unknown>;
+  const others = await db.select({ id: products.id }).from(products).where(and(eq(products.categoryId, p.categoryId), eq(products.active, true)));
+  return takenPlan(s, { categoryId: p.categoryId, single: !others.some((o) => o.id !== p.id) }, heardWords(ctx.prompts.item_not_available, promptText(ctx.prompts, "item_not_available")), (k) => promptWaiting(ctx.prompts, k));
 }
 
 async function getProduct(id: number) {
@@ -5198,7 +5205,9 @@ const handlers: Record<string, Handler> = {
     const date = ctx.query.get("d")!;
     if (!p) return back(vr, "menu");
     const g = keypad(vr, url("taken-choice", { p: p.id, d: date }));
-    sp(g, ctx, "item_not_available"); // Abraham's approved line (Nov 27, 2026, 12:01 AM): 1 closest sizes, 2 nearest days
+    // Abraham's approved line (Nov 27, 2026, 12:01 AM): 1 closest sizes, 2 nearest days; PH-17: a category's own
+    // approved line (nearest days first, or nearest days only) when the Owner chose one
+    sp(g, ctx, (await takenPlanFor(ctx, p)).line);
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
     return bookNoInput(vr, ctx, "booked", { p: p.id, d: date });
   },
@@ -5208,8 +5217,9 @@ const handlers: Record<string, Handler> = {
     const date = ctx.query.get("d")!;
     const d = ctx.body.Digits;
     // deep audit (item 24): the Owner's order of the two options, once the item taken line says it (else 1 sizes, 2 days)
-    const keys = takenKeys(phoneOffers((await getSettings()) as Record<string, unknown>), heardWords(ctx.prompts.item_not_available, promptText(ctx.prompts, "item_not_available")));
-    if (d === keys.sizes) return back(vr, "taken-size", { p, d: date });
+    const prod = await getProduct(p);
+    const keys = prod ? await takenPlanFor(ctx, prod) : takenKeys(phoneOffers((await getSettings()) as Record<string, unknown>), heardWords(ctx.prompts.item_not_available, promptText(ctx.prompts, "item_not_available")));
+    if (keys.sizes && d === keys.sizes) return back(vr, "taken-size", { p, d: date });
     if (d === keys.dates) return back(vr, "nearest-date", { p, d: date });
     if (d === "0") return back(vr, "cart");
     if (d === "*") return starToCategory(vr, p); // star: one menu back, the item's list

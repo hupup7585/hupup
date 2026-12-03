@@ -1912,6 +1912,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "checkoutStepOrder": [
   "lib/checkout-steps.ts"
  ],
+ "phoneOfferTakenPerCategory": [
+  "lib/phone-offers.ts"
+ ],
+ "phoneOfferTakenDaysOnlySingle": [
+  "lib/phone-offers.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],
