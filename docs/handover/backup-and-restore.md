@@ -25,14 +25,14 @@ true when the backup code changes.
 
 ## Known gap (open question for Abraham)
 A new database gets a few starter rows from its migrations, in these tables: app_settings, audit_log,
-book_categories, categories, products, recording_slots and staff_roles. The restore never overwrites, so in step 3
-those seven tables keep their starter rows instead of the backup's (the restored site would show the starter catalog
+book_categories, categories, paid_services, products, recording_slots and staff_roles. The restore never overwrites,
+so in step 3 those eight tables keep their starter rows instead of the backup's (the restored site would show the starter catalog
 and settings). Every other table restores exactly; this is proven by `tests/o24-backup-restore.test.ts`.
 Options for Abraham:
 - (a) A guarded "fresh" restore that clears those starter rows first, and refuses on any database that has
   customers, orders, payments, texts, books entries or calls.
 - (b) A way to create the empty database without the starter rows.
-- (c) Keep as is and fix those seven tables by hand after a restore.
+- (c) Keep as is and fix those eight tables by hand after a restore.
 
 ## Recovery targets (open question for Abraham)
 - (a) Weekly backup: up to a week of work could be lost, back within a day (today).

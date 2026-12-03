@@ -38,7 +38,7 @@ describe("O24 backups restore, and each backup can be checked", () => {
     // Finding (Dec 3, 2026, open question for Abraham): a new database gets starter rows from its migrations, and the
     // restore never overwrites, so these tables keep the starter rows instead of the backup's. Listed in the guide.
     const skippedAsFull = Object.keys(r.skipped);
-    expect(skippedAsFull.sort()).toEqual(["app_settings", "audit_log", "book_categories", "categories", "products", "recording_slots", "staff_roles"]);
+    expect(skippedAsFull.sort()).toEqual(["app_settings", "audit_log", "book_categories", "categories", "paid_services", "products", "recording_slots", "staff_roles"]);
     for (const [t, size] of Object.entries(b.sizes)) if (!skippedAsFull.includes(t)) expect(restored[t], t).toBe(size.rows);
     expect(restored.customers).toBe(live.customers);
     expect(restored.customers).toBeGreaterThanOrEqual(2);
