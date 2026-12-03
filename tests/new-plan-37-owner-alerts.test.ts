@@ -43,7 +43,7 @@ describe("with nothing changed (R5)", () => {
   it("the setting is empty and every alert is one email to the Owner", async () => {
     expect(SETTING_DEFAULTS.ownerAlertRoutes).toBe("");
     expect(await loadAlerts()).toEqual(EMPTY_ALERTS);
-    for (const a of OWNER_ALERT_LIST.filter((x) => !x.ownSwitch && !x.textOnly)) {
+    for (const a of OWNER_ALERT_LIST.filter((x) => !x.ownSwitch && !x.textOnly && !x.defaultOff)) {
       h.emails = [];
       expect((await ownerAlertEmail(a.id, "owner@example.com", "s", "b")).sent).toBe(true);
       expect(h.emails).toEqual(["owner@example.com"]);

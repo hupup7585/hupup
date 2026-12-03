@@ -106,7 +106,10 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           <label className="block"><span className="label">Mutze Shabbos After Midnight: Belongs to Saturday Until</span><input name="mutzeNightCutoff" type="time" defaultValue={String(settings.mutzeNightCutoff ?? "06:00")} className="input" data-mutze-night-cutoff /></label>
           <label className="block"><span className="label">Sunday Pickup Time (After Mutze Shabbos)</span><input name="holidaySundayPickup" type="time" defaultValue={String(settings.holidaySundayPickup)} className="input" /></label>
           <label className="block"><span className="label">Friday Plus Mutze Shabbos, Days Charged</span><input name="holidayFridayMutzeDays" type="number" step="0.5" min={1} max={3} defaultValue={String(settings.holidayFridayMutzeDays)} className="input" /></label>
-          <label className="block"><span className="label">Mutze Shabbos Alone, Days Charged</span><input name="holidayMutzeAloneDays" type="number" step="0.5" min={0.5} max={3} defaultValue={String(settings.holidayMutzeAloneDays)} className="input" /></label>
+          <label className="block" data-mutze-alone-days>
+            <span className="label">Mutze Shabbos Alone, Days Charged{String(settings.mutzeAloneDaysUse) === "retired" ? " (Retired)" : String(settings.mutzeAloneDaysUse ?? "off") === "off" ? " (Not Used)" : ""}</span>
+            <input name="holidayMutzeAloneDays" type="number" step="0.5" min={0.5} max={3} defaultValue={String(settings.holidayMutzeAloneDays)} className="input" />
+          </label>
           {/* Books bug 2 (parked Dec 2, 2026): how the days box is used; a draft until Abraham answers and approves the receipt line */}
           <label className="block" data-mutze-days-use>
             <span className="label">Mutze Shabbos Alone: How the Days Are Used</span>

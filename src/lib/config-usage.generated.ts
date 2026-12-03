@@ -222,10 +222,177 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksDepositRecognition": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-deposits-held.ts",
+  "lib/books-options.ts"
+ ],
+ "booksMoneyGuard": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/money-approval.ts"
+ ],
+ "booksMatchSuggestions": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/bank-suggest.ts",
+  "lib/books-options.ts"
+ ],
+ "booksReconciliation": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-reconcile.ts"
+ ],
+ "booksBankFileTypes": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-options.ts"
+ ],
+ "booksPaidServices": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/paid-services.ts"
+ ],
+ "booksRefundApproval": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/refund-requests.ts"
+ ],
+ "booksInvoiceFooter": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/invoices.ts"
+ ],
+ "booksInvoiceTermsLine": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/invoices.ts"
+ ],
+ "booksInvoiceStreet": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/invoices.ts"
+ ],
+ "booksSimpleMode": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/bookkeeping-tab-names.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDepositCategory": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksMissingOrders": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-missing-orders.ts",
+  "lib/books-options.ts"
+ ],
+ "booksOverpaymentCustom": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksOverpaymentName": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksChartLock": [
+  "app/admin/(app)/bookkeeping/Ledger.tsx",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-chart-lock.ts",
+  "lib/books-options.ts"
+ ],
+ "booksNotSalesCategories": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-reports.ts"
+ ],
+ "booksInterestOwnerMoney": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-reports.ts"
+ ],
+ "booksExtraKinds": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksEntryKinds": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksTaxPeriodEdit": [
+  "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-options.ts"
+ ],
+ "booksPhoneCardCustom": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksPhoneCardWord": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksReceiptOver": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-reports.ts"
+ ],
+ "booksTrackDeposits": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-deposits.ts",
+  "lib/books-options.ts"
+ ],
+ "booksOverpaidExtra": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksBankBalance": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-reports.ts"
+ ],
+ "booksInvoicePrefixes": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/invoices.ts"
+ ],
+ "booksInvoiceYear": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/invoices.ts"
+ ],
+ "booksLateFee": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/invoice/[id]/page.tsx",
+  "lib/books-options.ts",
+  "lib/invoices.ts"
+ ],
+ "taxRoundPerBooking": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/order-pricing.ts"
+ ],
+ "booksTaxBasis": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-reports.ts"
+ ],
+ "booksCorrectionDate": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-options.ts"
+ ],
  "booksQuickbooksAccounts": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "app/api/admin/books/export/route.ts",
-  "lib/books-options.ts"
+  "lib/books-options.ts",
+  "lib/books-year-end.ts"
  ],
  "booksSolaMatchTolerance": [
   "app/admin/(app)/bookkeeping/actions.ts",
@@ -298,6 +465,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "lib/books.ts",
   "lib/deposit-rules.ts",
   "lib/feature-switches.ts"
  ],
@@ -2080,6 +2248,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/hours-schedule.ts",
   "lib/jewish-calendar.ts"
  ],
+ "holidayEveBefore": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
+  "lib/hours-schedule.ts",
+  "lib/jewish-calendar.ts"
+ ],
+ "holidayEveHours": [
+  "app/admin/(app)/hours/actions.ts",
+  "app/admin/(app)/hours/page.tsx",
+  "lib/hours-schedule.ts",
+  "lib/jewish-calendar.ts"
+ ],
  "calendarOverrides": [
   "app/admin/(app)/holidays/actions.ts",
   "app/admin/(app)/holidays/data.ts",
@@ -2911,11 +3091,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "solaFeePercent": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-reports.ts",
   "lib/books.ts"
  ],
  "solaFeeCents": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-reports.ts",
   "lib/books.ts"
  ],
  "bookReminderDays": [
@@ -2925,12 +3107,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "bookOpeningCashCents": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
-  "lib/books-reports.ts"
+  "lib/books-reports.ts",
+  "lib/books-year-close.ts"
  ],
  "bookOpeningDate": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
-  "lib/books-reports.ts"
+  "lib/books-missing-orders.ts",
+  "lib/books-reports.ts",
+  "lib/books-year-close.ts"
  ],
  "glChartApprovedBy": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
@@ -2940,6 +3125,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "glChartApprovedOn": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-chart-lock.ts",
   "lib/gl.ts"
  ],
  "glFiscalYearStartMonth": [

@@ -10,7 +10,7 @@
 export const TITLE_CASE_SMALL_WORDS = ["a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "off", "on", "per", "to", "up", "via", "with"] as const;
 const SMALL = new Set<string>(TITLE_CASE_SMALL_WORDS);
 /** Rule 4: kept exactly as written (all capitals). */
-export const KEPT_CAPS = ["STOP", "HELP", "START", "UNSTOP", "JOIN", "NOPROMO", "PROMO", "SMS", "MMS", "FAQ", "NY", "AM", "PM", "ET", "ID", "PDF", "URL", "ZIP", "USA", "PIN", "CSV", "JPG", "JPEG", "PNG", "GIF", "HTTP", "HTTPS", "POST", "GET", "API", "IVR", "QR"] as const;
+export const KEPT_CAPS = ["STOP", "HELP", "START", "UNSTOP", "JOIN", "NOPROMO", "PROMO", "SMS", "MMS", "FAQ", "NY", "AM", "PM", "ET", "ID", "PDF", "URL", "ZIP", "USA", "PIN", "CSV", "OFX", "QFX", "JPG", "JPEG", "PNG", "GIF", "HTTP", "HTTPS", "POST", "GET", "API", "IVR", "QR"] as const;
 const KEPT = new Set<string>(KEPT_CAPS);
 
 function capWord(w: string, lower: boolean): string {

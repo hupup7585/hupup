@@ -113,10 +113,43 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
     .update(schema.orders)
     .set({ deliveryZone: w.zone, deliveryFeeCents: w.deliveryFeeCents, taxPercent: w.taxPercent, taxCents: w.taxCents, totalCents: w.totalCents, servicesCents: w.servicesCents, servicesTaxCents: w.servicesTaxCents, updatedAt: new Date() })
     .where(eq(schema.orders.id, orderId));
+  // Books deep check B-25 (Dec 3, 2026): "Round Sales Tax Once per Booking" (Off to start)
+  if (o.paymentGroupId) {
+    const { booksOption } = await import("@/lib/books-options");
+    if (booksOption(s0 as unknown as Record<string, unknown>, "taxRoundPerBooking") === "on") await roundGroupTaxOnce(o.paymentGroupId);
+  }
   // Address check with two backups (Abraham, Nov 27, 2026): which service placed the house, or the "not confirmed" mark
   const { noteAddressCheck } = await import("@/lib/address-checks");
   await noteAddressCheck(orderId);
   return true;
+}
+
+/**
+ * Books deep check B-25 (Dec 3, 2026): a booking of several days has its sales tax rounded once, on all its days
+ * together; the cent left over goes on the first day (each day rounded on its own could be a cent or two off "rate x
+ * the booking"). Only while no day is paid, every day has the same rate and no day has custom services; otherwise each
+ * day keeps its own rounding (today). Running it again changes nothing.
+ */
+export async function roundGroupTaxOnce(groupId: number): Promise<boolean> {
+  const days = (await db.select().from(schema.orders).where(eq(schema.orders.paymentGroupId, groupId)))
+    .filter((d) => d.status !== "CANCELLED")
+    .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
+  if (days.length < 2) return false;
+  if (days.some((d) => d.totalCents === null || d.paidCents > 0 || d.servicesCents !== 0 || d.taxPercent == null || d.taxPercent !== days[0].taxPercent)) return false;
+  const { taxOn } = await import("@/lib/pricing");
+  const rate = days[0].taxPercent!;
+  const own = days.map((d) => taxOn(d.subtotalCents + d.deliveryFeeCents, rate));
+  const whole = taxOn(days.reduce((n, d) => n + d.subtotalCents + d.deliveryFeeCents, 0), rate);
+  const firstTax = whole - own.slice(1).reduce((n, c) => n + c, 0);
+  if (firstTax < 0) return false;
+  const want = [firstTax, ...own.slice(1)];
+  let changed = false;
+  for (const [i, d] of days.entries()) {
+    if (d.taxCents === want[i]) continue;
+    await db.update(schema.orders).set({ taxCents: want[i], totalCents: d.subtotalCents + d.deliveryFeeCents + want[i], updatedAt: new Date() }).where(eq(schema.orders.id, d.id));
+    changed = true;
+  }
+  return changed;
 }
 
 /** Prices every order in a payment group (several rental days paid with one link). */

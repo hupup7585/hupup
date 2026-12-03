@@ -546,6 +546,18 @@ export const userPermissionOverrides = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.permission] })],
 );
 
+/** Books deep check B-19 (Dec 3, 2026): "only once" claims (double presses, one auto-reply per sender); may be cleaned. */
+export const actionClaims = pgTable(
+  "action_claims",
+  {
+    id: serial("id").primaryKey(),
+    key: text("key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("action_claims_key_idx").on(t.key, t.expiresAt)],
+);
+
 export const auditLog = pgTable(
   "audit_log",
   {
@@ -938,6 +950,8 @@ export const bookEntries = pgTable(
     fileId: integer("file_id"),
     /** Task Manager project this expense belongs to (Abraham DD) */
     projectId: integer("project_id"),
+    /** Books deep check B-31: the sales tax return a "Sales tax" payment is for, like "Mar - May 2027" */
+    taxPeriod: text("tax_period"),
     /** auto | manual */
     source: text("source").notNull().default("manual"),
     correctsId: integer("corrects_id"),
@@ -1068,6 +1082,31 @@ export const bookBankLines = pgTable(
   (t) => [index("book_bank_date_idx").on(t.lineDate)],
 );
 
+/**
+ * Books Spec (Dec 3, 2026), 4.3: a completed bank or card statement reconciliation, kept for good (a snapshot of its
+ * lines). Reopening needs the Owner and a reason; the snapshot stays. status: completed | reopened.
+ */
+export const bookReconciliations = pgTable("book_reconciliations", {
+  id: serial("id").primaryKey(),
+  account: text("account").notNull().default("bank"),
+  periodFrom: date("period_from", { mode: "string" }).notNull(),
+  statementDate: date("statement_date", { mode: "string" }).notNull(),
+  beginningCents: integer("beginning_cents").notNull(),
+  endingCents: integer("ending_cents").notNull(),
+  linesCents: integer("lines_cents").notNull(),
+  differenceCents: integer("difference_cents").notNull(),
+  adjustmentCents: integer("adjustment_cents").notNull().default(0),
+  adjustmentNote: text("adjustment_note"),
+  snapshot: jsonb("snapshot").$type<{ lines: { id: number; date: string; description: string; cents: number; status: string }[]; uncleared: { id: number; date: string; kind: string; cents: number; method: string | null }[] }>().notNull(),
+  statementFileId: integer("statement_file_id"),
+  status: text("status").notNull().default("completed"),
+  completedBy: integer("completed_by"),
+  completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+  reopenedBy: integer("reopened_by"),
+  reopenedAt: timestamp("reopened_at", { withTimezone: true }),
+  reopenReason: text("reopen_reason"),
+});
+
 /** Equipment purchases (rental items), for profit per item and the depreciation list. */
 export const bookEquipment = pgTable("book_equipment", {
   id: serial("id").primaryKey(),
@@ -1079,6 +1118,10 @@ export const bookEquipment = pgTable("book_equipment", {
   /** Straight-line years for the accountant's list (the accountant decides the actual tax method) */
   lifeYears: integer("life_years").notNull().default(5),
   notes: text("notes"),
+  /** Books deep check B-44: sold or thrown away (date, amount received, note); depreciation stops that month */
+  disposedOn: date("disposed_on", { mode: "string" }),
+  disposedCents: integer("disposed_cents"),
+  disposalNote: text("disposal_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -1518,6 +1561,56 @@ export const knownDevices = pgTable(
 );
 
 /* Stripe refunds, disputes, fees and payouts (Abraham, Nov 12, 2026). Nothing is ever deleted. */
+/**
+ * Books Spec (Dec 3, 2026), Phase 0 (D18 and the Owner authorization page): the paid services register. Each service
+ * the business uses or might use, with its price and terms. "Approve" only records the Owner's yes with the price seen;
+ * nothing here ever signs up, buys or turns a service on. status: listed | approved | declined | cancelled.
+ */
+export const paidServices = pgTable("paid_services", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  purpose: text("purpose").notNull().default(""),
+  plan: text("plan").notNull().default(""),
+  accounts: text("accounts").notNull().default(""),
+  billing: text("billing").notNull().default(""),
+  price: text("price").notNull().default(""),
+  monthlyCents: integer("monthly_cents"),
+  annualCents: integer("annual_cents"),
+  overage: text("overage").notNull().default(""),
+  trialEnds: date("trial_ends"),
+  renewsOn: date("renews_on"),
+  renewal: text("renewal").notNull().default(""),
+  cancellation: text("cancellation").notNull().default(""),
+  usage: text("usage").notNull().default(""),
+  status: text("status").notNull().default("listed"),
+  decidedBy: integer("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  priceSeen: text("price_seen"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Books Spec (Dec 3, 2026), rule 4 and the Additional Requirements, part 2: a refund someone other than the Owner
+ * prepares. Nothing is refunded until the Owner approves that exact refund (amount, payment, order); each request is
+ * used once. pending | approving | done | failed | declined.
+ */
+export const refundRequests = pgTable("refund_requests", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id),
+  paymentKey: text("payment_key").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  reason: text("reason").notNull(),
+  balanceMode: text("balance_mode"),
+  status: text("status").notNull().default("pending"),
+  requestedBy: integer("requested_by"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedBy: integer("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  refundId: integer("refund_id"),
+  error: text("error"),
+});
+
 export const orderRefunds = pgTable("order_refunds", {
   id: serial("id").primaryKey(),
   orderId: integer("order_id").notNull().references(() => orders.id),
@@ -2008,4 +2101,65 @@ export const siteVisitDays = pgTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ name: "site_visit_days_pk", columns: [t.day, t.kind] })],
+);
+
+/** Books deep check B-31 (Dec 3, 2026): a sales tax return marked filed and paid (one per period). */
+export const bookTaxFilings = pgTable(
+  "book_tax_filings",
+  {
+    id: serial("id").primaryKey(),
+    periodLabel: text("period_label").notNull(),
+    periodFrom: date("period_from", { mode: "string" }).notNull(),
+    periodTo: date("period_to", { mode: "string" }).notNull(),
+    filedOn: date("filed_on", { mode: "string" }).notNull(),
+    confirmation: text("confirmation"),
+    amountCents: integer("amount_cents").notNull().default(0),
+    entryId: integer("entry_id"),
+    filedBy: integer("filed_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("book_tax_filings_period_idx").on(t.periodLabel)],
+);
+
+/** Books deep check B-33 (Dec 3, 2026): cash and checks taken to the bank together (one bank deposit). */
+export const bookDeposits = pgTable("book_deposits", {
+  id: serial("id").primaryKey(),
+  depositDate: date("deposit_date", { mode: "string" }).notNull(),
+  totalCents: integer("total_cents").notNull(),
+  notes: text("notes"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const bookDepositItems = pgTable(
+  "book_deposit_items",
+  {
+    id: serial("id").primaryKey(),
+    depositId: integer("deposit_id").notNull(),
+    entryId: integer("entry_id").notNull(),
+  },
+  (t) => [uniqueIndex("book_deposit_items_entry_idx").on(t.entryId)],
+);
+
+/** Books deep check B-34 (Dec 3, 2026): card chargebacks (disputes); a lost one is booked once as money out. */
+export const bookChargebacks = pgTable(
+  "book_chargebacks",
+  {
+    id: serial("id").primaryKey(),
+    /** sola | stripe | other */
+    provider: text("provider").notNull(),
+    orderId: integer("order_id"),
+    amountCents: integer("amount_cents").notNull(),
+    feeCents: integer("fee_cents").notNull().default(0),
+    disputeDate: date("dispute_date", { mode: "string" }).notNull(),
+    reason: text("reason"),
+    /** open | won | lost */
+    status: text("status").notNull().default("open"),
+    stripeDisputeId: text("stripe_dispute_id"),
+    bookedAt: timestamp("booked_at", { withTimezone: true }),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("book_chargebacks_stripe_idx").on(t.stripeDisputeId)],
 );

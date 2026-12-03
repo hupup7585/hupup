@@ -176,7 +176,7 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
     return true;
   });
   if (!claimed) return { ok: false, message: "This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again." };
-  const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null);
+  const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null, { book: { userId: staff.userId ?? null } }); // B-45: who recorded it
   // Code audit M6: every payment recorded by hand is in the audit log (who, how much, how); confirmed only when paid in full
   if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}), ...(methodName ? { methodName } : {}) } });
   revalidatePath("/admin", "layout");
@@ -512,4 +512,14 @@ export async function correctPaymentAction(orderId: number, amount: string, reas
   const r = await correctPaidAmount(orderId, cents, reason, { userId: staff.userId, name: staff.name || "Owner" });
   if (r.ok) revalidatePath("/admin", "layout");
   return r;
+}
+
+/** Books deep check BK-02: tell the customer of a changed delivery time (no message by default; draft words until approved). */
+export async function notifyChangedTimeAction(orderId: number, form: FormData): Promise<ActionResult & { words?: string }> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" };
+  const staff = await requireAdmin();
+  const { notifyChangedTime } = await import("@/lib/changed-time-notice");
+  const r = await notifyChangedTime(orderId, String(form.get("time") ?? ""), String(form.get("mode") ?? "none"), staff.userId ?? null);
+  revalidatePath(`/admin/orders/${orderId}`);
+  return { ok: r.done !== "blocked", message: r.message, words: r.words };
 }

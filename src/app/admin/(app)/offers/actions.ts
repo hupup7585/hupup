@@ -64,7 +64,7 @@ export async function saveHolidayRentalsAction(fd: FormData) {
     holidayFridayMutzeDays: num("holidayFridayMutzeDays", 1, 3, "1.5"),
     holidayMutzeAloneDays: num("holidayMutzeAloneDays", 0.5, 3, "1"),
     // Books bug 2 (parked): a draft choice; prices follow it only once approved (MUTZE_DAYS_APPROVED)
-    mutzeAloneDaysUse: (["off", "daysTimesRule", "daysOnly"].includes(String(fd.get("mutzeAloneDaysUse"))) ? String(fd.get("mutzeAloneDaysUse")) : String(s.mutzeAloneDaysUse ?? "off")) as string,
+    mutzeAloneDaysUse: (["off", "daysTimesRule", "daysOnly", "retired"].includes(String(fd.get("mutzeAloneDaysUse"))) ? String(fd.get("mutzeAloneDaysUse")) : String(s.mutzeAloneDaysUse ?? "off")) as string,
   };
   // Pricing audit PA-27: "refuseNon1.5" keeps Friday plus Mutze Shabbos at one and a half days (its words say so)
   const { friMutzeDaysRefused } = await import("@/lib/pa-options");

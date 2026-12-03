@@ -137,12 +137,14 @@ export function phoneMutzeSaturday(saturday: string, s: { phoneMutzeRegularWeeks
  * Draft: the line it puts on the receipt and invoice is new customer wording, so the choice is saved but changes no
  * price until Abraham approves it (MUTZE_DAYS_APPROVED). Until then every booking is priced as today.
  */
-export const MUTZE_DAYS_USES = ["off", "daysTimesRule", "daysOnly"] as const;
+// Books BK-01 (Dec 3, 2026): "retired" = the percent-or-minus price only (as today) and the days box shown as Retired
+export const MUTZE_DAYS_USES = ["off", "daysTimesRule", "daysOnly", "retired"] as const;
 export type MutzeDaysUse = (typeof MUTZE_DAYS_USES)[number];
 export const MUTZE_DAYS_USE_LABEL: Record<MutzeDaysUse, string> = {
   off: "Not used (as today): the Mutze Shabbos price only",
   daysTimesRule: "Days times the one-day price, then the Mutze Shabbos price",
   daysOnly: "Days times the one-day price only (the Mutze Shabbos price is not used)",
+  retired: "Mutze Shabbos price only, and the days box retired",
 };
 /** Abraham's answer to bug 2 and the receipt line wording: false until he approves (then set true). */
 export const MUTZE_DAYS_APPROVED = false;
@@ -166,7 +168,7 @@ export function mutzeAloneAdjustment(
   approved = MUTZE_DAYS_APPROVED,
 ): { discountCents: number; note: string } | null {
   const use = parseMutzeDaysUse(s.mutzeAloneDaysUse);
-  if (!approved || use === "off") return mutzeAdjustment(lines, r);
+  if (!approved || use === "off" || use === "retired") return mutzeAdjustment(lines, r);
   const days = daysOf(s.holidayMutzeAloneDays);
   const unit = (oneDay: number) => {
     const base = Math.round(oneDay * days);

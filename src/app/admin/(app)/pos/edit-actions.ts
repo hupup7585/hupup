@@ -226,7 +226,8 @@ export async function editOrderAction(
   // Q23 (Hark for Abraham, Dec 1, 2026, 11:46 PM ET): items added to a booking already paid (or partly paid): the customer
   // gets a NEW payment link for the added amount only (the existing link, text and rules); no saved card is charged here
   let savedCardLast4: string | null | undefined;
-  if (money.chargeCents > 0 && session.role === "owner") {
+  // Books deep check B-21 (Dec 3, 2026): the Owner, or someone with Staff > Roles "Money and charges" (was the Owner only)
+  if (money.chargeCents > 0 && (await (await import("@/lib/staff-perms")).can(session, "action:charge"))) {
     const sc = await import("@/lib/saved-card");
     if (await sc.savedCardOn()) savedCardLast4 = (await sc.savedCardFor(orderId))?.last4 ?? undefined;
   }
