@@ -624,6 +624,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "payLinkReopenRule": [
+  "lib/config-versions.ts",
+  "lib/pay-link-reopen-guard.ts",
   "lib/payments-closed.ts"
  ],
  "phoneScreensEditorScope": [
