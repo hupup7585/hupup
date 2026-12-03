@@ -61,7 +61,8 @@ export function sumServices(list: Pick<OrderService, "amountCents" | "taxable">[
  */
 export function withServices<T extends { subtotalCents: number; deliveryFeeCents: number; taxPercent: string; taxCents: number; totalCents: number }>(t: T, sums: ServiceSums): T & { servicesCents: number; servicesTaxCents: number } {
   const base = t.subtotalCents + t.deliveryFeeCents;
-  const servicesTaxCents = sums.taxableCents ? taxOn(base + sums.taxableCents, t.taxPercent) - taxOn(base, t.taxPercent) : 0;
+  // a discount (a negative line) lowers the taxed amount, never below $0 (order discounts, Dec 2, 2026)
+  const servicesTaxCents = sums.taxableCents ? taxOn(Math.max(0, base + sums.taxableCents), t.taxPercent) - taxOn(base, t.taxPercent) : 0;
   return { ...t, servicesCents: sums.cents, servicesTaxCents, taxCents: t.taxCents + servicesTaxCents, totalCents: t.totalCents + sums.cents + servicesTaxCents };
 }
 
@@ -92,6 +93,8 @@ export async function syncServiceTotals(exec: Exec, orderId: number): Promise<vo
   const r = await exec.execute(sql`SELECT subtotal_cents, delivery_fee_cents, tax_percent, tax_cents, total_cents, services_cents, services_tax_cents, tax_exempt, delivery_zone FROM orders WHERE id = ${orderId} FOR UPDATE`);
   const o = r.rows[0] as { tax_exempt?: boolean | null; delivery_zone?: string | null; subtotal_cents: number; delivery_fee_cents: number; tax_percent: string | null; tax_cents: number; total_cents: number | null; services_cents: number; services_tax_cents: number } | undefined;
   if (!o) return;
+  // order discounts (Dec 2, 2026): every unpaid discount worked out again on the order as it is now ($0 floor)
+  await (await import("@/lib/order-discounts")).refreshDiscounts(exec as never, orderId, { subtotalCents: Number(o.subtotal_cents), deliveryFeeCents: Number(o.delivery_fee_cents) });
   const sums = sumServices(await listServices(orderId, exec));
   if (o.total_cents === null) {
     await exec.execute(sql`UPDATE orders SET services_cents = ${sums.cents}, services_tax_cents = 0, updated_at = now() WHERE id = ${orderId}`);
@@ -103,13 +106,13 @@ export async function syncServiceTotals(exec: Exec, orderId: number): Promise<vo
   const baseTotal = Number(o.total_cents) - Number(o.services_cents) - Number(o.services_tax_cents);
   let servicesTax = 0;
   if (sums.taxableCents) {
-    if (o.tax_percent !== null) servicesTax = taxOn(sub + fee + sums.taxableCents, String(o.tax_percent)) - taxOn(sub + fee, String(o.tax_percent));
+    if (o.tax_percent !== null) servicesTax = taxOn(Math.max(0, sub + fee + sums.taxableCents), String(o.tax_percent)) - taxOn(sub + fee, String(o.tax_percent));
     else if (!o.tax_exempt) {
       // An amount set by hand (no rentals priced): the services are taxed at today's sales tax rate for the order's
       // zone (item 51: a zone can have its own rate); a tax-exempt order pays no tax on them
       const { getSettings } = await import("@/lib/settings");
       const { taxPercentFor } = await import("@/lib/fees-tax");
-      servicesTax = taxOn(sums.taxableCents, taxPercentFor(o.delivery_zone, await getSettings()));
+      servicesTax = taxOn(Math.max(0, sums.taxableCents), taxPercentFor(o.delivery_zone, await getSettings()));
     }
   }
   await exec.execute(sql`UPDATE orders SET services_cents = ${sums.cents}, services_tax_cents = ${servicesTax}, tax_cents = ${baseTax + servicesTax}, total_cents = ${baseTotal + sums.cents + servicesTax}, updated_at = now() WHERE id = ${orderId}`);
@@ -191,7 +194,7 @@ export async function removeService(orderId: number, serviceId: number, userId: 
   });
 }
 
-const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+const money = (c: number) => `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toFixed(2)}`;
 
 /**
  * How a service reads to the customer: its name and amount only (no new words), with the note in brackets only when

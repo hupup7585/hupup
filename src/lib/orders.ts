@@ -441,6 +441,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
   const sub = Number(o.subtotal_cents);
   const fee = Number(o.delivery_fee_cents);
   const tax = taxOn(sub + fee, String(o.tax_percent));
+  // order discounts (Dec 2, 2026): worked out again on the new rentals amount ($0 floor)
+  await (await import("@/lib/order-discounts")).refreshDiscounts(tx as never, orderId, { subtotalCents: sub, deliveryFeeCents: fee });
   // Custom-amount services (Nov 26, 2026) stay in the total and the sales tax
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: String(o.tax_percent), taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId, tx as typeof db));
   await tx.execute(sql`UPDATE orders SET tax_cents = ${w.taxCents}, total_cents = ${w.totalCents}, services_cents = ${w.servicesCents}, services_tax_cents = ${w.servicesTaxCents} WHERE id = ${orderId}`);

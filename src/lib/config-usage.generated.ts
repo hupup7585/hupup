@@ -821,6 +821,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/staff-schedules.ts"
  ],
+ "officeDiscountsOn": [
+  "lib/order-discounts.ts"
+ ],
+ "officeDiscountMax": [
+  "app/admin/(app)/orders/[id]/discount-actions.ts",
+  "app/admin/(app)/pos/actions.ts",
+  "lib/order-discounts.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],

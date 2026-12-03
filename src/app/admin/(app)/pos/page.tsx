@@ -97,7 +97,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         const { listServices, SERVICE_FIELD_EXPLANATIONS } = await import("@/lib/order-services");
         const { listCatalog } = await import("@/lib/service-catalog");
         const ServicesPanel = (await import("../orders/[id]/ServicesPanel")).default;
-        const services = await listServices(editing.orderId);
+        const services = (await listServices(editing.orderId)).filter((s) => s.amountCents >= 0); // discounts have their own box
         return (
           <div className="mt-6" data-edit-services>
             <ServicesPanel
@@ -110,6 +110,12 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
               cardLast4={editing.cardLast4}
               paidCents={editing.paidCents}
             />
+            {/* Add Discount on Edit Order (Abraham, Dec 2, 2026) */}
+            {await (async () => {
+              const DiscountPanel = (await import("../orders/[id]/DiscountPanel")).default;
+              const props = await (await import("@/lib/order-discounts")).discountBoxProps(editing.orderId, staff);
+              return props ? <div className="mt-4" data-edit-discounts><DiscountPanel {...props} /></div> : null;
+            })()}
           </div>
         );
       })())}

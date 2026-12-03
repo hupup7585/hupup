@@ -156,8 +156,12 @@ export default function PosForm(props: {
   );
 
   // Live total (Nov 24, 2026): items, delivery, sales tax and total, the same math the saved booking gets
-  const [quote, setQuote] = useState<(BookingQuote & { setup?: { name: string; cents: number } }) | null>(null);
+  const [quote, setQuote] = useState<(BookingQuote & { setup?: { name: string; cents: number }; discountCents?: number; discountProblem?: string }) | null>(null);
   const [setupOn, setSetupOn] = useState(false);
+  // Add Discount on New Booking (Abraham, Dec 2, 2026): dollars or percent on the whole order, with a reason
+  const [disc, setDisc] = useState<{ open: boolean; type: "amount" | "percent"; value: string; after: boolean; reason: string }>({ open: false, type: "amount", value: "", after: false, reason: "" });
+  const discInput = !edit && disc.open && disc.value.trim() ? { type: disc.type, value: disc.value, afterDelivery: disc.after, reason: disc.reason } : null;
+  const discKey = JSON.stringify(discInput);
   const [quoting, setQuoting] = useState(false);
   const qtyKey = JSON.stringify(Object.entries(qty).filter(([, n]) => n > 0).sort(([a], [b]) => a.localeCompare(b)));
   useEffect(() => {
@@ -168,7 +172,7 @@ export default function PosForm(props: {
     let live = true;
     setQuoting(true);
     const t = window.setTimeout(() => {
-      quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on, setup: Boolean(props.setup) && setupOn })
+      quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on, setup: Boolean(props.setup) && setupOn, discount: discInput })
         .then((q) => live && setQuote(q))
         .catch(() => live && setQuote(null))
         .finally(() => live && setQuoting(false));
@@ -177,7 +181,7 @@ export default function PosForm(props: {
       live = false;
       window.clearTimeout(t);
     };
-  }, [date, qtyKey, form.address, form.phone, thuSun, isThursday, total, exempt.on, setupOn, setupKey]); // eslint-disable-line react-hooks/exhaustive-deps -- by value (Book It fix, Dec 2)
+  }, [date, qtyKey, form.address, form.phone, thuSun, isThursday, total, exempt.on, setupOn, setupKey, discKey]); // eslint-disable-line react-hooks/exhaustive-deps -- by value (Book It fix, Dec 2)
   // Edit order (deep audit, Dec 1, 2026): the order's services (Setup, Delivery...) and their tax count in the total shown,
   // so it is the order's real total next to what was already paid
   const svc = edit && edit.servicesCents > 0 ? { cents: edit.servicesCents, tax: edit.servicesTaxCents } : null;
@@ -273,12 +277,12 @@ export default function PosForm(props: {
       // the server's price for this booking, never the items-only total
       let amountPaid = form.amountPaid;
       if (quoting && !amountTyped && (payment === "cash" || payment === "check")) {
-        const q = await quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on, setup: Boolean(props.setup) && setupOn }).catch(() => null);
+        const q = await quoteAction({ date, items: qty, phone: form.phone, address: form.address, thuSun: thuSun && isThursday, taxExempt: exempt.on, setup: Boolean(props.setup) && setupOn, discount: discInput }).catch(() => null);
         const v = amountPrefill(payment, false, q?.totalCents ?? null, total);
         if (v !== null && q?.totalCents != null) amountPaid = v;
       }
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
-      const r = await createBookingAction({ date, items: qty, ...form, amountPaid, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn });
+      const r = await createBookingAction({ date, items: qty, ...form, amountPaid, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn, discount: discInput });
       setResult(r);
       if (r.ok) {
         setQty({});
@@ -585,6 +589,36 @@ export default function PosForm(props: {
           {quote?.setup && (
             <div className="flex justify-between"><span className="text-muted">{quote.setup.name}</span><span className="font-semibold" data-pos-setup-line>{money(quote.setup.cents)}</span></div>
           )}
+          {!edit && (
+            <div className="rounded-lg border border-line p-2" data-pos-discount>
+              {!disc.open ? (
+                <button type="button" className="text-sm font-semibold text-navy underline" data-pos-add-discount onClick={() => setDisc({ ...disc, open: true })}>Add Discount</button>
+              ) : (
+                <div className="grid gap-2">
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="block"><span className="label">Discount Type</span>
+                      <select className="input w-auto" value={disc.type} onChange={(e) => setDisc({ ...disc, type: e.target.value === "percent" ? "percent" : "amount" })} name="posDiscountType">
+                        <option value="amount">Dollar Amount ($)</option>
+                        <option value="percent">Percent (%)</option>
+                      </select>
+                    </label>
+                    <label className="block"><span className="label">{disc.type === "percent" ? "Percent (0 to 100)" : "Amount ($)"}</span><input className="input w-28" inputMode="decimal" value={disc.value} onChange={(e) => setDisc({ ...disc, value: e.target.value })} name="posDiscountValue" /></label>
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    <label className="flex items-center gap-1"><input type="radio" checked={!disc.after} onChange={() => setDisc({ ...disc, after: false })} /> Before the Delivery Fee (Usual)</label>
+                    <label className="flex items-center gap-1"><input type="radio" checked={disc.after} onChange={() => setDisc({ ...disc, after: true })} /> After the Delivery Fee</label>
+                  </div>
+                  <label className="block"><span className="label">Reason (Optional, the Customer Sees It)</span><input className="input" maxLength={120} value={disc.reason} onChange={(e) => setDisc({ ...disc, reason: e.target.value })} name="posDiscountReason" /></label>
+                  <p className="text-xs text-muted">On the whole order. For one item only, add it on the order page after booking.</p>
+                  <button type="button" className="text-xs font-semibold text-[#C83A2F] underline" onClick={() => setDisc({ open: false, type: "amount", value: "", after: false, reason: "" })}>Remove Discount</button>
+                </div>
+              )}
+            </div>
+          )}
+          {quote?.discountCents ? (
+            <div className="flex justify-between" data-pos-discount-line><span className="text-muted">Discount{disc.reason.trim() ? `: ${disc.reason.trim()}` : ""}</span><span className="font-semibold">−{money(quote.discountCents)}</span></div>
+          ) : null}
+          {quote?.discountProblem && <p className="text-xs font-bold text-[#b3261e]" role="alert">{quote.discountProblem}</p>}
           <div className="flex justify-between"><span className="text-muted">Delivery</span><span className="font-semibold" data-pos-delivery>{quote?.deliveryCents != null ? money(quote.deliveryCents) : "—"}</span></div>
           {svc && <div className="flex justify-between" data-pos-services><span className="text-muted">Services</span><span className="font-semibold">{money(svc.cents)}</span></div>}
           <div className="flex justify-between"><span className="text-muted">Sales tax{quote?.taxPercent != null ? ` (${quote.taxPercent}%)` : ""}</span><span className="font-semibold" data-pos-tax>{quote?.taxCents != null ? money(quote.taxCents + (svc?.tax ?? 0)) : "—"}</span></div>

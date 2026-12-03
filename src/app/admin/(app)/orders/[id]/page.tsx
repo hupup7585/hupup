@@ -15,6 +15,7 @@ import OrderActions from "./OrderActions";
 import OrderPaidRefresh from "@/components/staff/OrderPaidRefresh";
 import TaxExemptPanel from "./TaxExemptPanel";
 import HandPricePanel from "./HandPricePanel";
+import DiscountPanel from "./DiscountPanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
 import CorrectPaymentPanel from "./CorrectPaymentPanel";
 import ConsentPanel from "./ConsentPanel";
@@ -65,7 +66,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     // 5-minute Sola watch tries again, src/lib/sola-watch.ts)
     if (!r || r.result === "unavailable") console.warn(`[sola check] order ${orderNumber(full.order.id)} opened: Sola could not be checked (${r && "error" in r ? r.error : "error"})`);
   }
-  const { order: o, items, customer, services } = full;
+  const { order: o, items, customer, services: allServices } = full;
+  // Order discounts (Abraham, Dec 2, 2026): kept as their own lines; the Services box lists only the charges
+  const services = allServices.filter((s) => s.amountCents >= 0);
+  const discountLines = allServices.filter((s) => s.amountCents < 0);
+  const chargesCents = services.reduce((n, s) => n + s.amountCents, 0);
+  const discountCents = -discountLines.reduce((n, s) => n + s.amountCents, 0);
   const due = balanceDueCents(o); // decision 88: a refund added back to the balance is owed again
   const textStatus = !customer?.phone ? "none" : customer.smsOptOut ? "stopped" : (await hasTransactionalConsent(customer.phone)) ? "ok" : "none";
   return (
@@ -191,6 +197,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 {secondDayItemLines(items, o)?.lines.map((l, n) => (
                   <tr key={`sd${n}`} data-second-day-item><td className="td font-semibold">{(() => { const it = items.find((i) => i.name === l.name); return it ? itemDisplayName(it.categoryName, it.name) : l.name; })()}<span className="block text-xs font-normal text-muted">{secondDayItemLines(items, o)!.label}</span></td><td className="td">{l.qty}</td><td className="td">{l.cents % l.qty === 0 ? formatMoney(l.cents / l.qty) : "—"}</td><td className="td text-right">{formatMoney(l.cents)}</td></tr>
                 ))}
+                {/* Order discounts (Abraham, Dec 2, 2026): each its own line */}
+                {discountLines.map((d) => (
+                  <tr key={`disc${d.id}`} data-discount-line><td className="td font-semibold">Discount{d.note ? `: ${d.note}` : ""}</td><td className="td">1</td><td className="td">{formatMoney(d.amountCents)}</td><td className="td text-right">{formatMoney(d.amountCents)}</td></tr>
+                ))}
                 {/* One and a half days (Abraham, Nov 28, 2026, 11:35 PM): the extra half day as its own line */}
                 {o.offerDiscountCents < 0 && !secondDayItemLines(items, o) && (
                   <tr data-second-day><td className="td font-semibold">{extraLineLabel(o.offerNote)}</td><td className="td">1</td><td className="td">{formatMoney(-o.offerDiscountCents)}</td><td className="td text-right">{formatMoney(-o.offerDiscountCents)}</td></tr>
@@ -200,7 +210,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <div className="mt-3 space-y-1 text-right">
               {o.totalCents !== null ? (
                 <>
-                  <div className="text-sm text-muted">Rentals {formatMoney(o.subtotalCents)} · Delivery {formatMoney(o.deliveryFeeCents)}{o.servicesCents ? ` · Services ${formatMoney(o.servicesCents)}` : ""} · Sales tax ({o.taxPercent}%) {formatMoney(o.taxCents)}</div>
+                  <div className="text-sm text-muted">Rentals {formatMoney(o.subtotalCents)} · Delivery {formatMoney(o.deliveryFeeCents)}{chargesCents ? ` · Services ${formatMoney(chargesCents)}` : ""}{discountCents ? ` · Discounts ${formatMoney(-discountCents)}` : ""} · Sales tax ({o.taxPercent}%) {formatMoney(o.taxCents)}</div>
                   {o.offerNote && o.offerDiscountCents >= 0 && <div className="text-sm font-semibold text-navy" data-offer>Offer: {o.offerNote} ({o.offerDiscountCents >= 0 ? `${formatMoney(o.offerDiscountCents)} off` : `${formatMoney(-o.offerDiscountCents)} added`}, already in the rentals)</div>}
                   <div>Total <b className="ml-3 text-lg">{formatMoney(o.totalCents)}</b></div>
                 </>
@@ -332,6 +342,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}
           />
+          {/* Order discounts (Abraham, Dec 2, 2026, URGENT): Owner; Secretary only when the Owner allows it; never Delivery */}
+          {await (async () => {
+            const props = await (await import("@/lib/order-discounts")).discountBoxProps(o.id, staff);
+            return props ? <DiscountPanel {...props} /> : null;
+          })()}
           {o.paidCents > 0 && (await (await import("@/lib/refund-anytime")).canRefund(staff)) && (await (async () => {
             // REFUND ANYTIME, ANY AMOUNT (Hark for Abraham, Nov 30, 2026, 10:50 PM ET): every order with money on it, in any
             // status, any amount up to what each payment still has; Owner, and a Secretary the Owner allowed

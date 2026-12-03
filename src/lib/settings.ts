@@ -293,6 +293,8 @@ export const SETTING_DEFAULTS = {
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
   staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
+  officeDiscountsOn: false, // order discounts (Dec 2, 2026): Off = only the Owner adds or removes a discount
+  officeDiscountMax: "", // order discounts: the biggest discount the Secretary may give, in dollars; empty = no limit
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
