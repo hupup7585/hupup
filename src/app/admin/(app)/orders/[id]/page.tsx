@@ -600,6 +600,28 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </div>
             );
           })()}
+          {/* WF-12 field history (Dec 3, 2026): who changed which detail, from what to what; only while orderFieldHistoryOn is on */}
+          {await (async () => {
+            const fh = await import("@/lib/order-field-history");
+            if (!(await fh.fieldHistoryOn())) return null;
+            const rows = await fh.listOrderFieldHistory(o.id).catch(() => []);
+            if (!rows.length) return null;
+            const VIA: Record<string, string> = { admin: "Admin", phone: "Phone", website: "Website", system: "System" };
+            const show = (v: unknown) => (v === null || v === undefined || v === "" ? "empty" : String(v));
+            return (
+              <details className="card p-5" data-field-history>
+                <summary className="cursor-pointer font-bold">Change History ({rows.length})</summary>
+                <ol className="mt-3 space-y-2 text-sm">
+                  {[...rows].reverse().map((r, i) => (
+                    <li key={i}>
+                      <div><b>{r.label}:</b> {r.field === "total" && typeof r.from === "number" ? formatMoney(r.from) : show(r.from)} → {r.field === "total" && typeof r.to === "number" ? formatMoney(r.to) : show(r.to)}</div>
+                      <div className="text-muted"><DualDate at={r.at} /> · {r.byName ?? (r.by ? "Staff" : VIA[r.via] ?? r.via)}{r.byName && r.via !== "admin" ? ` · ${VIA[r.via] ?? r.via}` : ""}</div>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            );
+          })()}
           {/* Box 34 (Abraham, Nov 25, 2026): the caller's recorded delivery instructions, kept with the booking */}
           {await (async () => {
             const { deliveryInstructionsFor } = await import("@/lib/voicemail");

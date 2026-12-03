@@ -89,10 +89,20 @@ export async function saveQuoteVersion(form: QuoteForm, priced: Priced, quoteId:
     userId,
   );
   const version = (prev?.version ?? 0) + 1;
-  const [row] = await db
-    .insert(schema.posQuoteVersions)
-    .values({ quoteId: quoteId ?? null, version, bookInvoiceId: doc.id, eventDate: form.date, customerName: form.name, customerPhone: phone, form: form as unknown as Record<string, unknown>, totalCents: doc.amountCents, createdBy: userId })
-    .returning();
+  // Audit (Dec 3, 2026): two saves of the same quote at once both get the next version number; the second is refused
+  // by the database. Its Books draft is voided with a note (never deleted) and staff get a plain message.
+  let row: typeof schema.posQuoteVersions.$inferSelect;
+  try {
+    [row] = await db
+      .insert(schema.posQuoteVersions)
+      .values({ quoteId: quoteId ?? null, version, bookInvoiceId: doc.id, eventDate: form.date, customerName: form.name, customerPhone: phone, form: form as unknown as Record<string, unknown>, totalCents: doc.amountCents, createdBy: userId })
+      .returning();
+  } catch (e) {
+    const x = e as { code?: string; cause?: { code?: string } };
+    if ((x.code ?? x.cause?.code) !== "23505") throw e;
+    await db.update(schema.bookInvoices).set({ status: "void", notes: `Void: Saved twice at once; version ${version} was already saved` }).where(eq(schema.bookInvoices.id, doc.id));
+    throw new QuoteError(`Version ${version} of this quote was just saved by someone else. Open the quote again from Saved Quotes.`);
+  }
   const id = quoteId ?? row.id;
   if (!quoteId) await db.update(schema.posQuoteVersions).set({ quoteId: id }).where(eq(schema.posQuoteVersions.id, row.id));
   // the earlier version's Books quote is replaced: voided with a note, never deleted (as a replaced invoice is)

@@ -306,6 +306,7 @@ export async function schedulePriceAction(fd: FormData) {
 
 export async function cancelScheduledPriceAction(fd: FormData) {
   const me = await requireOwner("/admin/catalog");
+  // record: cancelScheduledPrice writes the auditLog row "catalog.price_schedule_cancelled"
   const ok = await (await import("@/lib/product-prices")).cancelScheduledPrice(Number(fd.get("scheduleId")), me.userId ?? null);
   done(ok ? "Scheduled price cancelled" : "That price was already applied or cancelled", !ok);
 }
@@ -333,4 +334,56 @@ export async function restoreCatalogChangeAction(fd: FormData) {
     throw e;
   }
   done(msg);
+}
+
+// New plan WF-3.3-2 (Dec 3, 2026): Save as Draft, Publish Draft and Discard Draft for a live item (Owner only, while
+// catalogDraftsOn is on). Publishing runs the same Save Item checks; a refused save keeps the draft open.
+async function draftsGate() {
+  const me = await requireOwner("/admin/catalog");
+  const { getSettings } = await import("@/lib/settings");
+  const lib = await import("@/lib/catalog-drafts");
+  if (!lib.catalogDraftsOn((await getSettings()) as unknown as Record<string, unknown>)) done("Catalog drafts are turned off in Settings.", true);
+  return { me, lib };
+}
+
+export async function saveProductDraftAction(fd: FormData) {
+  const { me, lib } = await draftsGate();
+  const id = Number(fd.get("id"));
+  if (!isDbId(id)) done("Item not found", true);
+  try {
+    await lib.saveDraft(id, lib.draftFields(fd), me.userId ?? null);
+  } catch (e) {
+    if (e instanceof lib.DraftError) done(`Draft not saved: ${e.message}`, true);
+    throw e;
+  }
+  done(`Draft saved for "${s(fd, "name")}". The live item is not changed until you publish it.`);
+}
+
+export async function publishDraftAction(fd: FormData) {
+  const { me, lib } = await draftsGate();
+  const draftId = Number(fd.get("draftId"));
+  if (!isDbId(draftId)) done("That draft is not on the list.", true);
+  const [d] = await db.select().from(schema.catalogDrafts).where(eq(schema.catalogDrafts.id, draftId)).limit(1);
+  if (!d || d.publishedAt || d.discardedAt) done("That draft was already published or discarded.", true);
+  try {
+    await saveProductAction(lib.draftForm(d!.productId, d!.fields as Record<string, unknown>));
+  } catch (e) {
+    // Save Item ends with a redirect: "ok=" means it went live, "error=" means it was refused (the draft stays open)
+    const x = e as { message?: unknown; digest?: unknown };
+    if (`${String(x.message ?? "")} ${String(x.digest ?? "")}`.includes("?ok=")) await lib.closeDraft(draftId, "published", me.userId ?? null).catch(() => undefined);
+    throw e;
+  }
+}
+
+export async function discardDraftAction(fd: FormData) {
+  const { me, lib } = await draftsGate();
+  const draftId = Number(fd.get("draftId"));
+  if (!isDbId(draftId)) done("That draft is not on the list.", true);
+  try {
+    await lib.closeDraft(draftId, "discarded", me.userId ?? null);
+  } catch (e) {
+    if (e instanceof lib.DraftError) done(e.message, true);
+    throw e;
+  }
+  done("Draft discarded. The live item is as it was.");
 }

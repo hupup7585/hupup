@@ -7,6 +7,7 @@ erDiagram
   orders ||--o{ address_checks : "order_id"
   book_deposits ||--o{ book_deposit_items : "deposit_id"
   orders ||--o{ call_sessions : "order_id"
+  products ||--o{ catalog_drafts : "product_id"
   catalog_files ||--o{ catalog_file_chunks : "file_id"
   customers ||--o{ customer_contacts : "customer_id"
   products ||--o{ equipment_units : "product_id"
