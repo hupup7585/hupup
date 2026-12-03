@@ -1704,6 +1704,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "orderFieldHistoryOn": [
   "app/admin/(app)/orders/[id]/customer-card-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/[id]/services-actions.ts",
   "app/admin/(app)/pos/edit-actions.ts",
   "lib/order-field-history.ts",
