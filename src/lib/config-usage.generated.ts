@@ -1843,6 +1843,31 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/cron/frequent/route.ts",
   "lib/call-journey.ts"
  ],
+ "twilioFallbackCheck": [
+  "lib/phone-health.ts"
+ ],
+ "ttsHealthCheck": [
+  "lib/phone-health.ts"
+ ],
+ "ttsHealthLast": [
+  "lib/phone-health.ts"
+ ],
+ "ttsFallbackVoice": [
+  "lib/ivr/flow.ts",
+  "lib/phone-health.ts"
+ ],
+ "slowStepAlertSeconds": [
+  "lib/phone-health.ts"
+ ],
+ "ivrErrorLog": [
+  "lib/phone-health.ts"
+ ],
+ "ivrLogKeepDays": [
+  "lib/phone-health.ts"
+ ],
+ "ivrProblemLog": [
+  "lib/phone-health.ts"
+ ],
  "stopInSentence": [
   "lib/sms-inbound.ts"
  ],

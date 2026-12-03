@@ -587,6 +587,14 @@ export const SETTING_DEFAULTS = {
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
   callEventsKeepDays: "0", // deep check Dec 2 item 30: 0 = keep call events forever (today)
+  twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
+  ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
+  ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)
+  ttsFallbackVoice: "none", // deep check Dec 2 item 27: the voice for names when Google fails ("none" = the hotline voice)
+  slowStepAlertSeconds: "0", // deep check Dec 2 item 28: keep phone steps slower than this (0 = off, today)
+  ivrErrorLog: false, // deep check Dec 2 item 28: keep phone steps that ended in a caught error (off, today)
+  ivrLogKeepDays: "30", // deep check Dec 2 item 28: days the kept slow or failed steps stay
+  ivrProblemLog: "[]", // deep check Dec 2 item 28: the kept steps (the last 200)
   stopInSentence: "promo", // deep check Dec 2 item 29: "promo" (today: promotional texts only) or "all" (a full STOP)
   ownerPhoneFallback: "+18457777585", // deep check Dec 2 item 24: the Owner's phone when ADMIN_PHONE is missing (today's)
   nameVoice: "en-US-Chirp3-HD-Puck", // deep check Dec 2 item 23: the Google voice for names and live lines (today Puck)

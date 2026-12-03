@@ -82,6 +82,8 @@ export async function GET(req: Request) {
     const { getSettings } = await import("@/lib/settings");
     return purgeOldCallEvents(new Date(), callEventsKeepDays((await getSettings()) as Record<string, unknown>));
   });
+  // Deep check Dec 2 item 27: one short Google voice check (off by default)
+  await runJob("Google voice check (Admin; off by default)", async () => (await import("@/lib/phone-health")).runTtsHealthCheck());
   const heldPromotions = await runJob("Held promotional texts (every 3 hours)", () => processHeldPromotions());
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)

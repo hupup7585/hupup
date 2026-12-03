@@ -321,6 +321,14 @@ const EXACT: Record<string, Spec> = {
   reopenNameAfterYomTov: { mode: "edit", label: "Closed greeting: the evening a weekday Yom Tov ends is called", group: "Phone: errors", type: "choice", choices: ["weekday", "mutzeYomTov"] },
   closedGreetingFallback: { mode: "edit", label: "Shabbos or Yom Tov while the closed greeting waits for approval", group: "Phone: errors", type: "choice", choices: ["menu", "voicemail"] }, // deep check Dec 2 item 9
   callEventsKeepDays: { mode: "edit", label: "Call Journey: Days to Keep Each Step (0 = Keep Forever)", group: "System", type: "int", min: 0, max: 3650 }, // deep check Dec 2 item 30
+  twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
+  ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
+  ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27
+  ttsFallbackVoice: { mode: "edit", label: "Voice for Names When Google Is Down", group: "Phone: voice", type: "choice", choices: ["none", "Polly.Matthew", "Polly.Joanna", "Google.en-US-Standard-D"] }, // item 27
+  slowStepAlertSeconds: { mode: "edit", label: "Keep Phone Steps Slower Than (Seconds, 0 = Off)", group: "System", type: "int", min: 0, max: 15 }, // deep check Dec 2 item 28
+  ivrErrorLog: { mode: "edit", label: "Keep Phone Steps That Ended in an Error", group: "System", type: "bool" }, // item 28
+  ivrLogKeepDays: { mode: "edit", label: "Days to Keep Slow or Failed Phone Steps", group: "System", type: "int", min: 1, max: 365 }, // item 28
+  ivrProblemLog: lock("Filled in by the phone line; shown on System status.", "System", { label: "Slow or Failed Phone Steps", page: "/admin/status" }), // item 28
   stopInSentence: { mode: "edit", label: "STOP Inside a Sentence", group: "Texts and promotions", type: "choice", choices: ["promo", "all"] }, // deep check Dec 2 item 29
   ownerPhoneFallback: { mode: "edit", label: "Owner's Phone for Payment Tests (When Not Set in Vercel)", group: "Payments", type: "text", rule: usPhoneRule }, // deep check Dec 2 item 24
   nameVoice: { mode: "edit", label: "Google Voice for Names and Live Lines", group: "Phone: voice", type: "choice", choices: ["en-US-Chirp3-HD-Puck", "en-US-Chirp3-HD-Achird"] }, // deep check Dec 2 item 23

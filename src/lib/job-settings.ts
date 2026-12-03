@@ -22,6 +22,9 @@ export const JOB_LIST = [
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },
   { name: "Failed texts and emails report", locked: "" }, // audit Dec 2, 2026: it ran but could not be turned off
+  { name: "Erase old call events", locked: "" }, // deep check Dec 2 item 30 (does nothing while its days are 0)
+  { name: "Google voice check", locked: "" }, // deep check Dec 2 item 27 (does nothing while its switch is off)
+  { name: "Slow or failed phone steps email", locked: "" }, // deep check Dec 2 item 28
 ] as const;
 
 /** "Release ended holds (every 3 hours)" -> "Release ended holds". */

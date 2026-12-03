@@ -216,6 +216,46 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The call journey on the Calls page, and the nightly cleanup.",
     ifChanged: "Steps older than that many days are erased each night and can no longer be seen on the Calls page. The table stays small, so the phone's hang-up checks stay fast.",
   },
+  twilioFallbackCheck: {
+    what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
+    where: "System status, Phone line health.",
+    ifChanged: "A red tile means callers would hear Twilio's error message if our server or database were down. Setting the backup address in Twilio is free.",
+  },
+  ttsHealthCheck: {
+    what: "Off (today): no check. On: each time the background jobs run (about every 3 hours, 9 AM to 11 PM), Google's voice makes one short word, and System status shows whether it worked.",
+    where: "System status, Phone line health, and the background jobs.",
+    ifChanged: "Each check is one very short Google voice request (within the free monthly amount).",
+  },
+  ttsHealthLast: {
+    what: "The result of the last Google voice check, filled in by the check itself.",
+    where: "System status, Phone line health.",
+    ifChanged: "Nothing; it is not changed by hand.",
+  },
+  ttsFallbackVoice: {
+    what: "The voice that says a caller's name when Google's voice does not answer in time. \"none\" (today) uses the hotline's regular computer voice. The others are Twilio voices.",
+    where: "Names said live on the phone, only when Google's voice fails.",
+    ifChanged: "On a Google failure the name is said in this voice instead.",
+  },
+  slowStepAlertSeconds: {
+    what: "0 (today): off. A number of seconds: any phone step that takes that long or longer is kept in a list on System status, with one summary email a day when there are any.",
+    where: "System status, Phone line health, and the Owner's daily email.",
+    ifChanged: "Slow steps are listed so they can be fixed before callers notice. Callers hear nothing different.",
+  },
+  ivrErrorLog: {
+    what: "Off (today): not kept. On: any phone step that ended in an error the phone recovered from is kept in the same list on System status.",
+    where: "System status, Phone line health, and the Owner's daily email.",
+    ifChanged: "Errors the caller never noticed become visible. Callers hear nothing different.",
+  },
+  ivrLogKeepDays: {
+    what: "How many days the slow or failed phone steps stay in the list (at most the last 200 are kept). Today: 30.",
+    where: "System status, Phone line health.",
+    ifChanged: "Older entries are dropped sooner or later.",
+  },
+  ivrProblemLog: {
+    what: "The list of slow or failed phone steps, filled in by the phone line itself.",
+    where: "System status, Phone line health.",
+    ifChanged: "Nothing; it is not changed by hand.",
+  },
   stopInSentence: {
     what: "What a text with the word STOP inside a sentence does (for example \"please stop sending these\"). \"promo\" (today): it stops promotional texts only, and order texts keep coming. \"all\": it stops every text, like a reply of STOP. A clear request to stop all texts always stops everything.",
     where: "Texts customers send to the texting number.",

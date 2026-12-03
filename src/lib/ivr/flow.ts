@@ -188,7 +188,9 @@ async function sayName(target: VR | Gather, text: string) {
     const { nameVoiceReady } = await import("@/lib/name-voice");
     if (await nameVoiceReady(t, rate)) return void target.play(nameVoiceLink(t, rate));
   }
-  target.say(voice(target), "").prosody({ rate: `${Math.round(rate * 100)}%` }, spokenSpelling(t));
+  // deep check Dec 2 item 27: an Admin fallback voice for names ("none" = the hotline voice, today)
+  const fb = (await import("@/lib/phone-health")).ttsFallbackVoice((await getSettings()) as Record<string, unknown>);
+  target.say(fb ? { voice: fb as never, language: "en-US" as never } : voice(target), "").prosody({ rate: `${Math.round(rate * 100)}%` }, spokenSpelling(t));
 }
 
 /** Speak a catalog prompt: uploaded recording if there is one, otherwise the (editable) text. */
@@ -8544,10 +8546,16 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   const keyed = starKeys(input);
   if (typeof keyed === "string") return keyed;
   const raw = { ...input, ...keyed };
+  const began = Date.now();
+  // deep check Dec 2 item 28: slow steps and caught errors are kept for System status (both off by default)
+  const note = (error?: unknown) => import("@/lib/phone-health").then((m) => m.noteStep({ callSid: raw.callSid, action: raw.action, ms: Date.now() - began, ...(error ? { error: (error as Error)?.message ?? String(error) } : {}) })).catch(() => false);
   try {
-    return starFallthrough(await handleVoiceInner(raw));
+    const xml = starFallthrough(await handleVoiceInner(raw));
+    await note();
+    return xml;
   } catch (e) {
     console.error("IVR set-up error", raw.action, e);
+    await note(e);
     const err = new twilio.twiml.VoiceResponse();
     // Deep check Nov 30 W (decision 45 rest): the recordings are used when they can still be read (they played in the
     // computer voice, the shared "Bye for now!" too); nothing read = the computer voice, as before
