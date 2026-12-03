@@ -68,7 +68,7 @@ export async function saveCategoryAction(fd: FormData) {
 }
 
 export async function saveProductAction(fd: FormData) {
-  await requireOwner("/admin/catalog");
+  const me = await requireOwner("/admin/catalog");
   const id = Number(fd.get("id") || 0);
   const name = s(fd, "name");
   const priceCents = parseMoneyToCents(s(fd, "price"));
@@ -97,6 +97,11 @@ export async function saveProductAction(fd: FormData) {
     ...(fd.has("stockGroup") ? { stockGroup: s(fd, "stockGroup").replace(/\s+/g, " ").slice(0, 40) || null } : {}),
   };
   const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId, stockGroup: schema.products.stockGroup }).from(schema.products).where(eq(schema.products.id, id)) : [];
+  // deep check A-01 (Dec 3, 2026): a new item or a changed price needs the Change Prices tick (Staff > Roles)
+  if (!was || was.priceCents !== priceCents) {
+    const noPrices = await (await import("@/lib/staff-perms")).actionRefusal(me, "action:prices");
+    if (noPrices) done(noPrices, true);
+  }
   // S22 (Nov 29, 2026): the jumping balloons phone menu finds each balloon by its name (each key has its own
   // recordings). Renaming a balloon that is on the phone menu takes it off the menu, so it needs a tick first.
   {

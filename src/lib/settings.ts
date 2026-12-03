@@ -245,6 +245,7 @@ export const SETTING_DEFAULTS = {
   posAvailableSize: "large",
   /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */
   deliveryPhotoRequired: false,
+  customServicePricesTick: false, // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
   cardApprovedShowPaid: false,
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
    *  phone stays at its 12 balloon keys (src/lib/ivr/balloon-menu.ts). On does nothing until Abraham approves the words

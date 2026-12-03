@@ -48,6 +48,23 @@ export async function canAny(s: StaffLike, sections: string[]): Promise<boolean>
   return false;
 }
 
+/**
+ * Deep check A-01 (Dec 3, 2026): a tick on Staff > Roles checked on the server. null = allowed (the Owner always is);
+ * else the message to show.
+ */
+export async function actionRefusal(s: StaffLike, key: string): Promise<string | null> {
+  if (await can(s, key)) return null;
+  const { ACTIONS } = await import("@/lib/permissions");
+  return `Only the Owner, or someone the Owner allowed (Staff > Roles: ${ACTIONS.find((a) => a.key === key)?.label ?? key}), can do this.`;
+}
+
+/** The same, for buttons that stop with an error: throws the message when the tick is missing. */
+export async function requireTick(s: StaffLike, key: string): Promise<void> {
+  const no = await actionRefusal(s, key);
+  if (no) throw new Error(no);
+}
+export const PRICES = "action:prices";
+
 /** The side menu for this person: null = the Owner (everything), else the sections they can open. */
 export async function allowedSections(s: StaffLike): Promise<string[] | null> {
   const p = await permsFor(s);

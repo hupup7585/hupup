@@ -27,6 +27,8 @@ export async function saveDraftWordsAction(id: string, text: string): Promise<Dr
 /** Abraham's OK: the draft becomes the approved words (still used only once the part is connected). Owner only, logged. */
 export async function approveDraftWordsAction(id: string): Promise<DraftWordsResult> {
   const me = await requireOwner("/admin/owner-settings");
+  const noWords = await (await import("@/lib/staff-perms")).actionRefusal(me, "action:approveWording"); // deep check A-01: the Approve Wording tick
+  if (noWords) return { ok: false, message: noWords };
   if (!known(id)) return { ok: false, message: "Unknown words." };
   const d = DRAFT_WORDS[id];
   const st = (await getSettings()) as unknown as Record<string, unknown>;

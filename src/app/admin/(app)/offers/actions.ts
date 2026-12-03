@@ -28,6 +28,7 @@ export async function saveOffersAction(fd: FormData) {
 /** Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026): switches and numbers, Owner only, audited. */
 export async function saveHolidayRentalsAction(fd: FormData) {
   const owner = await requireOwner("/admin/offers");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const s = await getSettings();
   // Extra check F8 (Nov 27, 2026): a blank box keeps the saved value (it used to save 0); a number out of range is
   // refused with a message and nothing is saved (it used to be swapped for the default while saying "saved")
@@ -82,6 +83,7 @@ export async function saveHolidayRentalsAction(fd: FormData) {
  */
 export async function saveMutzePriceAction(fd: FormData) {
   const owner = await requireOwner("/admin/offers");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const s = await getSettings();
   const { MUTZE_PERIODS, MUTZE_PRICE_KEY, MUTZE_PERIOD_LABEL, PHONE_MUTZE_REGULAR_WORDING_APPROVED, ruleFromForm, ruleToSetting } = await import("@/lib/mutze-price");
   const bad: string[] = [];
@@ -121,6 +123,7 @@ export async function saveOffersIntroAction(fd: FormData) {
  */
 export async function saveOfferNumbersAction(fd: FormData) {
   const owner = await requireOwner("/admin/offers");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const cur = (await getSettings()) as Record<string, unknown>;
   const bad: string[] = [];
   const spec: [string, number, number, boolean, string][] = [

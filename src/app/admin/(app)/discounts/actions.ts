@@ -15,6 +15,7 @@ const back = (m: string) => redirect(`/admin/discounts?${msgQuery(m)}`);
 /** Owner: a discount for a customer's phone number (Abraham, Nov 17-18, 2026). Logged. */
 export async function addDiscountAction(form: FormData) {
   const owner = await requireOwner("/admin/discounts");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const d = parseDiscountForm({
     phone: String(form.get("phone") ?? ""),
     kind: String(form.get("kind") ?? "amount"),
@@ -57,6 +58,7 @@ const RULES = async () => ({ key: "discountRules" as const, path: "/admin/discou
 /** Item 50 (Abraham, Dec 2, 2026): add or edit a discount rule (everyone, first booking, a school or organization, a coupon). Owner only, logged. */
 export async function saveDiscountRuleAction(fd: FormData) {
   const owner = await requireOwner("/admin/discounts");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const { saveListEntry } = await import("@/lib/offer-list-admin");
   await saveListEntry(await RULES(), fd, owner.userId);
 }
@@ -64,6 +66,7 @@ export async function saveDiscountRuleAction(fd: FormData) {
 /** Item 50: On/Off, combine, move up or down, remove. Owner only, logged. */
 export async function discountRuleCommandAction(fd: FormData) {
   const owner = await requireOwner("/admin/discounts");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const { listCommand } = await import("@/lib/offer-list-admin");
   await listCommand(await RULES(), fd, owner.userId);
 }
@@ -78,6 +81,7 @@ export async function undoDiscountRulesAction() {
 /** Item 50 (R1, turn off and keep): turn a per-phone discount back on. Owner only, logged. */
 export async function turnOnDiscountAction(form: FormData) {
   const owner = await requireOwner("/admin/discounts");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const id = Number(form.get("id"));
   if (!isDbId(id)) return back("Not found.");
   await db.update(schema.customerDiscounts).set({ active: true, turnedOffAt: null }).where(and(eq(schema.customerDiscounts.id, id), eq(schema.customerDiscounts.active, false)));

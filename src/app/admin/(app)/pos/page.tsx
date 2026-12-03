@@ -37,10 +37,12 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const payOff = posPayChoicesOff(settings.posPayChoicesOff);
   // Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): the same first page, filled in with the order (Owner, Secretary)
   const editId = sp.edit && /^\d{1,9}$/.test(sp.edit) ? Number(sp.edit) : null;
-  const { canEditOrder, editPrefill } = await import("@/lib/edit-order");
-  const editing = editId ? await editPrefill(editId) : null;
+  const { canEditOrder, editPrefill, editRights } = await import("@/lib/edit-order");
+  const editSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const rights = editId ? await editRights(staff, editSt) : undefined;
+  const editing = editId ? await editPrefill(editId, rights) : null;
   const editStatus = editing ? (await db.select({ status: schema.orders.status, customerId: schema.orders.customerId }).from(schema.orders).where(eq(schema.orders.id, editing.orderId)).limit(1))[0] : null;
-  if (editId && (!editing || !editStatus || !canEditOrder(staff.role, editStatus.status, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>))) {
+  if (editId && (!editing || !editStatus || !canEditOrder(staff.role, editStatus.status, editSt, rights))) {
     return (
       <div className="w-full">
         <h1 className="mb-5 text-2xl font-black sm:text-3xl">Edit Order</h1>

@@ -24,6 +24,18 @@ const fromForm = (f: FormData): ServiceInput => ({
   taxable: f.get("taxable") === "on",
 });
 
+/**
+ * Deep check A-04 (Dec 3, 2026): typing a service amount on an order is setting a price. With the Owner's switch
+ * customServicePricesTick on, it needs the Change Prices tick (Staff > Roles); off (default) = as today, any office staff.
+ * Picking a service from the Services list at its set price is never blocked.
+ */
+async function amountRefusal(s: { userId: number | null; role: "owner" | "secretary" | "delivery" }): Promise<string | null> {
+  if (s.role === "owner") return null;
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  if (!(st.customServicePricesTick === true || st.customServicePricesTick === "true")) return null;
+  return (await import("@/lib/staff-perms")).actionRefusal(s, "action:prices");
+}
+
 async function run(fn: () => Promise<unknown>, done: string): Promise<ServiceResult> {
   try {
     await fn();
@@ -39,18 +51,24 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<ServiceRes
 export async function addServiceAction(orderId: number, form: FormData): Promise<ServiceResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
+  const noPrices = await amountRefusal(s);
+  if (noPrices) return { ok: false, message: noPrices };
   return run(() => addService(orderId, fromForm(form), s.userId ?? null), "Service added. The total and sales tax are updated.");
 }
 
 export async function updateServiceAction(orderId: number, serviceId: number, form: FormData): Promise<ServiceResult> {
   if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
+  const noPrices = await amountRefusal(s);
+  if (noPrices) return { ok: false, message: noPrices };
   return run(() => updateService(orderId, serviceId, fromForm(form), s.userId ?? null), "Service saved. The total and sales tax are updated.");
 }
 
 export async function removeServiceAction(orderId: number, serviceId: number): Promise<ServiceResult> {
   if (!isDbId(serviceId)) return { ok: false, message: "Service not found on this order." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const s = await requireAdmin();
+  const noPrices = await amountRefusal(s);
+  if (noPrices) return { ok: false, message: noPrices };
   const r = await run(() => removeService(orderId, serviceId, s.userId ?? null), "Service removed. The total and sales tax are updated.");
   if (!r.ok) return r;
   return { ...r, ...(await refundAsk(orderId)) };

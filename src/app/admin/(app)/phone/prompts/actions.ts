@@ -27,6 +27,8 @@ export async function savePromptAction(key: string, text: string): Promise<{ ok:
 
 export async function approveDraftAction(versionId: number): Promise<{ ok: boolean; message: string }> {
   const s = await requireOwner("/admin/phone/prompts");
+  const noWords = await (await import("@/lib/staff-perms")).actionRefusal(s, "action:approveWording"); // deep check A-01: the Approve Wording tick
+  if (noWords) return { ok: false, message: noWords };
   try {
     const r = await approveDraft(versionId, s.userId);
     revalidatePath("/admin/phone/prompts");
@@ -139,6 +141,8 @@ export async function makeGoogleRecordingAction(key: string, wording: string): P
 
 export async function approvePromptAction(key: string): Promise<R> {
   const s = await requireOwner("/admin/phone/prompts");
+  const noWords = await (await import("@/lib/staff-perms")).actionRefusal(s, "action:approveWording"); // deep check A-01: the Approve Wording tick
+  if (noWords) return { ok: false, message: noWords };
   if (!(key in PROMPTS)) return { ok: false, message: "Unknown prompt" };
   await approvePrompt(key, s.userId);
   await log(s.userId, "voice_prompt.approved", key, { wording: PROMPTS[key as PromptKey].text });

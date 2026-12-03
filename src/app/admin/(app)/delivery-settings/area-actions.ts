@@ -84,6 +84,7 @@ const isoDate = (v: FormDataEntryValue | null) => {
  */
 export async function saveZonePricesAction(form: FormData) {
   const owner = await requireOwner("/admin/delivery-settings");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const kj = toCents(form.get("kj"));
   const area = toCents(form.get("area"));
   const outside = toCents(form.get("outside"));
@@ -152,6 +153,7 @@ export async function saveAddressCheckAction(form: FormData) {
  */
 export async function saveFlatDeliveryAction(form: FormData) {
   const owner = await requireOwner("/admin/delivery-settings");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const keys = ["deliveryBounceKjCents", "deliveryBounceOutCents", "deliveryLaserKjCents", "deliveryLaserOutCents", "deliveryPaddleKjCents", "deliveryPaddleOutCents", "deliveryExtraBoatCents", "deliveryExtraItemCents"] as const;
   const after: Record<string, string | boolean> = {};
   for (const k of keys) {

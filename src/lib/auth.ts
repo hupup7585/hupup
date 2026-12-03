@@ -558,8 +558,23 @@ export async function requireOwner(at: string) {
   const s = await currentStaff();
   if (!s) redirect("/admin/login");
   if (s.role === "owner") return s;
-  if (s.role !== "delivery" && (await sectionGate(s, true, at)) === true) return s;
+  if (s.role !== "delivery" && (await sectionGate(s, true, at)) === true) {
+    // deep check A-01 (Dec 3, 2026): on an Owner screen the Owner ticked for them, a button that changes something live
+    // (a server action) also needs the "Approve settings" tick; without it the screen is view only
+    if (!(await isButtonPress())) return s;
+    const { can } = await import("@/lib/staff-perms");
+    if (await can(s, "action:approveSettings")) return s;
+  }
   redirect(homeFor(s.role));
+}
+
+/** A button press (a Next.js server action post), as opposed to opening a page. */
+async function isButtonPress(): Promise<boolean> {
+  try {
+    return Boolean((await headers()).get("next-action"));
+  } catch {
+    return false;
+  }
 }
 
 /** Any of the given roles. */

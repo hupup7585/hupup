@@ -136,6 +136,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "customReports": [
   "app/admin/(app)/reports/actions.ts",
   "app/admin/(app)/reports/page.tsx",
+  "app/api/admin/export/[report]/route.ts",
   "lib/custom-reports.ts"
  ],
  "customBookReports": [
@@ -671,6 +672,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryPhotoRequired": [
   "app/admin/deliveries/actions.ts"
  ],
+ "customServicePricesTick": [
+  "app/admin/(app)/orders/[id]/services-actions.ts"
+ ],
  "cardApprovedShowPaid": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/page.tsx",
@@ -926,6 +930,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/holiday-rentals.ts"
  ],
  "editDeliveredOrders": [
+  "app/admin/(app)/pos/edit-actions.ts",
   "lib/edit-order.ts"
  ],
  "closedDayHolidayTimes": [

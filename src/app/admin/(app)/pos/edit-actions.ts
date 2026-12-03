@@ -13,7 +13,7 @@ import { editOrderItems, orderNumber, upsertCustomer } from "@/lib/orders";
 import { toE164 } from "@/lib/phone";
 import { dualDate } from "@/lib/dual-date";
 import { isDbId } from "@/lib/db-id";
-import { addOnly, canEditOrder, describeEdit, editMoney } from "@/lib/edit-order";
+import { addOnly, addOnlyFor, canEditOrder, describeEdit, editMoney, editRights } from "@/lib/edit-order";
 import { formatPhone } from "@/lib/phone";
 const formatPhoneOrEmpty = (p: string | null) => (p ? formatPhone(p) : "");
 import { availabilityFor } from "./actions";
@@ -81,14 +81,16 @@ export async function editOrderAction(
   const session = await requireAdmin();
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return { ok: false, message: "Order not found." };
-  if (!canEditOrder(session.role, o.status, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? addOnly(o.status) ? "Editing Delivered and Picked-up orders is turned off (All Settings, Bookings)." : o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
+  const editSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const rights = await editRights(session, editSt);
+  if (!canEditOrder(session.role, o.status, editSt, rights)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? addOnly(o.status) ? editSt.editDeliveredOrders === "no" ? "Editing Delivered and Picked-up orders is turned off (All Settings, Bookings)." : "Only the Owner, or someone the Owner allowed (Staff > Roles: Edit Order on Delivered or Picked-up orders), can do this." : o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
   const s = await getSettings();
   // before, for the history (and the add-only check)
   const beforeLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
   const [cBefore] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
   const qtyOf = (lines: { productId: number; qty: number }[]) => lines.reduce<Record<string, number>>((m, l) => ((m[l.productId] = (m[l.productId] ?? 0) + l.qty), m), {});
   // Add items (Abraham, Nov 30, 10:35 PM ET): a delivered or picked-up order only gets more items; its date and customer stay
-  const onlyAdd = addOnly(o.status);
+  const onlyAdd = addOnlyFor(o.status, rights);
   if (onlyAdd) {
     const was = qtyOf(beforeLines);
     if (Object.entries(was).some(([id, q]) => Number(input.items[id] ?? 0) < q)) return { ok: false, message: "Not saved. This order was already delivered, so items can only be added (none taken off or lowered)." };
@@ -148,7 +150,8 @@ export async function editOrderAction(
   const priced = await ensurePriced(orderId);
   // units: a booking that holds units gets them again for the new items and days
   const { assignUnits, holdsUnits, releaseUnits } = await import("@/lib/units");
-  if (["CONFIRMED", "NEEDS_ATTENTION"].includes(o.status)) {
+  // a full edit of a Delivered order (A-01 full-edit right) books its units again like a confirmed one
+  if (["CONFIRMED", "NEEDS_ATTENTION"].includes(o.status) || (addOnly(o.status) && !onlyAdd && holdsUnits(o))) {
     await releaseUnits(orderId);
     await assignUnits(orderId);
   } else if (holdsUnits(o)) {

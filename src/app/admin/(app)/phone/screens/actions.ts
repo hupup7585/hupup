@@ -126,7 +126,14 @@ async function draftAction(fd: FormData, fn: (userId: number | null) => Promise<
   return screen ? back(screen, q) : redirect(`/admin/phone/screens?${q}`);
 }
 export async function publishScreensAction(fd: FormData) {
-  await draftAction(fd, (u) => publishScreens(u, String(fd.get("reason") ?? ""), { approveWords: fd.get("approveWords") === "on" }), "Published. Callers hear the new screens from the next call step.");
+  await draftAction(fd, async (u) => {
+    // deep check A-01 (Dec 3, 2026): approving the words needs the Approve Wording tick
+    if (fd.get("approveWords") === "on") {
+      const no = await (await import("@/lib/staff-perms")).actionRefusal(await requireOwner("/admin/phone/screens"), "action:approveWording");
+      if (no) throw new ScreenDraftError(no);
+    }
+    return publishScreens(u, String(fd.get("reason") ?? ""), { approveWords: fd.get("approveWords") === "on" });
+  }, "Published. Callers hear the new screens from the next call step.");
 }
 export async function discardScreensAction(fd: FormData) {
   await draftAction(fd, (u) => discardScreens(u), "Draft discarded. The live screens did not change.");

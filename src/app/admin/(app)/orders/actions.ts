@@ -51,6 +51,12 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   if (status === "CANCELLED" && !why) return { ok: false, message: "Please write the reason for cancelling." };
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found" };
+  // Deep check A-01 (Dec 3, 2026): confirming an order that was waiting (a hold, payment pending, on hold or needs
+  // attention) is approving it: the "Approve orders" tick on Staff > Roles (the Secretary preset has it, as today)
+  if (status === "CONFIRMED" && ["HOLD", "PENDING_PAYMENT", "ON_HOLD", "NEEDS_ATTENTION"].includes(full.order.status)) {
+    const no = await (await import("@/lib/staff-perms")).actionRefusal(staff, "action:approveOrders");
+    if (no) return { ok: false, message: no };
+  }
   // Hark's Admin list 5 (Nov 26, 2026): a delivered order is out with the customer; it can't be cancelled
   // Deep check A2 (Nov 27, 2026): also after the pickup, and never by moving it back to Confirmed first (any order that
   // was ever delivered, from its status history, can't be cancelled)

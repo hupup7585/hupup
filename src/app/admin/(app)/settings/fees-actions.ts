@@ -21,6 +21,7 @@ async function log(userId: number | null, action: string, before: unknown, after
 /** The delivery promo price per zone (dollars typed; blank "anywhere else" = no promo there). */
 export async function savePromoPricesAction(fd: FormData) {
   const owner = await requireOwner("/admin/settings");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const cur = (await getSettings()) as Record<string, unknown>;
   const bad: string[] = [];
   const after: Record<string, string> = {};
@@ -44,6 +45,7 @@ export async function savePromoPricesAction(fd: FormData) {
 /** Sales tax per delivery zone: each row a zone and a percent; a blank percent removes the zone's own rate. */
 export async function saveZoneTaxAction(fd: FormData) {
   const owner = await requireOwner("/admin/settings");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const { parseTaxRates } = await import("@/lib/fees-tax");
   const s = await getSettings();
   const zones = fd.getAll("zone").map((x) => String(x).trim());
@@ -67,6 +69,7 @@ export async function saveZoneTaxAction(fd: FormData) {
 /** Add or edit one added fee. */
 export async function saveFeeAction(fd: FormData) {
   const owner = await requireOwner("/admin/settings");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const { feeFromForm, parseFees } = await import("@/lib/fees-tax");
   const list = parseFees((await getSettings()).addedFees);
   const editId = String(fd.get("id") ?? "").trim();
@@ -86,6 +89,7 @@ export async function saveFeeAction(fd: FormData) {
 /** On/Off, Move Up/Down or Remove one added fee. */
 export async function feeCommandAction(fd: FormData) {
   const owner = await requireOwner("/admin/settings");
+  await (await import("@/lib/staff-perms")).requireTick(owner, "action:prices"); // deep check A-01: the Change Prices tick
   const { parseFees } = await import("@/lib/fees-tax");
   const list = parseFees((await getSettings()).addedFees);
   const i = list.findIndex((f) => f.id === String(fd.get("id") ?? ""));
