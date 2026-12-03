@@ -84,6 +84,8 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const dndLink = staff.role === "owner" || ((await (await import("@/lib/settings")).getSettings()) as { staffDndWho?: unknown }).staffDndWho === "staff"; // new plan C1: the Do Not Disturb page
   const identityOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).identityCheckOn === true; // new plan WF-4.2-8
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
+  // CR-B85: with "More Call Statistics" on, the calls placed from Admin are listed too, marked Outgoing
+  const outgoing = ringLog ? await (await import("@/lib/outgoing-calls")).outgoingCalls(50) : [];
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
   const tz = BUSINESS_TZ;
   // Q54 (Abraham, Dec 1, 2026): the phone menus by their current names (renamed by the Owner in Phone System > Menu Names)
@@ -190,6 +192,31 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
           </tbody>
         </table>
       </div>
+      {ringLog && (
+        <section className="card mt-4 overflow-x-auto p-4" data-outgoing-calls>
+          <h2 className="mb-1 text-lg font-black">Outgoing Calls</h2>
+          <p className="mb-2 text-sm text-muted">The calls above are all incoming (to the hotline). These are the calls placed from Admin, showing the business&rsquo;s callback number.</p>
+          {outgoing.length === 0 ? (
+            <p className="text-sm text-muted">No outgoing calls yet.</p>
+          ) : (
+            <table className="w-full min-w-[560px] text-sm">
+              <thead>
+                <tr><th className="th">When</th><th className="th">Direction</th><th className="th">Number Called</th><th className="th">Placed With</th></tr>
+              </thead>
+              <tbody>
+                {outgoing.map((o, i) => (
+                  <tr key={i} data-outgoing-call>
+                    <td className="td whitespace-nowrap"><DualDate at={o.at} /></td>
+                    <td className="td">Outgoing</td>
+                    <td className="td">{o.to ? formatPhone(o.to) : "—"}</td>
+                    <td className="td">{o.how}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
     </div>
   );
 }
