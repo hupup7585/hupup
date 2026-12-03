@@ -1190,6 +1190,7 @@ export const SETTING_DEFAULTS = {
   siteCatalogLineMode: "mailto", // decided items
   signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
   signupYesPageLine: "", // decided item W18: the page line after it
+  siteFaqDatesOn: false, // new plan P1-15 follow-up: FAQ question dates not used (today: every question shows)
   siteFooterHoursAreaOn: false, // new plan CF-3: footer is contact only (today, Abraham's decision)
   siteA11yStatementOn: false, // new plan P1-14: no accessibility page (today)
   siteA11yStatement: "", // new plan P1-14: draft words, preview only

@@ -67,7 +67,7 @@ Website sessions pause for Shabbos (15 minutes before candle lighting to 10 minu
 | P1-12 | e52d7a21 | siteClosuresOn, siteClosures, siteAfterHoursLine | CONFLICT CF-5 with "No holidays on the website": stays off |
 | P1-13 | 66408da2 | siteAreaUnsupported, siteAreaZips, siteAreaZipLabel | Draft ZIP label |
 | P1-14 | ec967a1e | siteA11yStatementOn, siteA11yStatement | Draft words (preview only) |
-| P1-15 | e89404a4 | sitePageScheduleOn, sitePageSchedule | Owner pages; announcements and closures already have dates. FAQ entries have no dates yet (question: needed?) |
+| P1-15 | e89404a4 | sitePageScheduleOn, sitePageSchedule | Owner pages; announcements and closures already have dates. FAQ questions: optional Dates line, switch siteFaqDatesOn (Off); question for Abraham: are they needed? |
 | P1-16 | 13ec3026 | siteMediaLibraryOn | Pictures were already never deleted; details are kept from the next upload on |
 | P1-17 | a56ec535 | sitePageSeoOn, sitePageSeo, sitePageMoves | Next.js sends 308 for a permanent move (Google treats it like 301); each page keeps its own canonical address |
 | P1-18 | f154f83d | (buttons under Your pages) | Template words are placeholders in a draft, the page is off |

@@ -2864,6 +2864,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  siteFaqDatesOn: {
+    what: "Dates for single FAQ questions. Under a question's answer you can write a line like Dates: 2026-12-10 to 2027-01-02 (or to - for no end). Off (now): the dates line is ignored and every question shows. On: a question with dates shows only from its start to its end day (New York days, both included); questions without dates always show. The dates line itself never shows to customers.",
+    where: "The FAQ page (/faq) and its Google questions list.",
+    ifChanged: "The questions shown change at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteFooterHoursAreaOn: {
     what: "The website footer under Contact. Off (now, your decision): phone and email only. On: the footer also shows the office hours and the service area towns, in the same words as the Hours and Service Area sections (no new words; Middletown stays hidden).",
     where: "The website footer, on every page.",
