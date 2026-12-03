@@ -335,6 +335,7 @@ const EXACT: Record<string, Spec> = {
   rentalBufferDays: { mode: "edit", label: "Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days)", group: "Bookings", type: "text", rule: (v) => rentalBufferDaysRule(v) }, // CR-7
   packagesOn: { mode: "edit", label: "Packages Count the Items in Them (a Package Needs Every Item in It Free)", group: "Bookings", type: "bool" }, // CR-2
   packageContents: { mode: "edit", label: "What Each Package Contains (Package Item Number: Item Numbers and How Many)", group: "Bookings", type: "text", rule: (v) => packageContentsRule(v) }, // CR-2
+  blockPickupDay: { mode: "edit", label: "Pickup Day Counts as Booked", group: "Bookings", type: "bool" }, // WF-19 (On reverses the Nov 24 rule)
   orderFieldHistoryOn: { mode: "edit", label: "Keep a Change History for Every Order Field", group: "Bookings", type: "bool" }, // WF-12
   priceTraceOn: { mode: "edit", label: "Show Why This Price on the Order Page", group: "Bookings", type: "bool" }, // WF-36
   uniformTenMinutePaymentHold: { mode: "edit", label: "Every Payment Hold Lasts Exactly 10 Minutes", group: "Payments", type: "bool" }, // WF-21

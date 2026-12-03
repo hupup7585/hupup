@@ -631,6 +631,8 @@ export const SETTING_DEFAULTS = {
   packagesOn: false,
   /** CR-2: JSON, package product id -> { item product id: units per package } (e.g. {"40": {"12": 1, "13": 2}}). Empty = no packages. */
   packageContents: "",
+  /** New plan WF-19 (Website-First p6 §5, p10 test 6; plan item 4): the pickup day also counts against stock, on every channel. Reverses Abraham's Nov 24, 2026 rule (the pickup day is free for a new booking) only while On. Off = today. */
+  blockPickupDay: false,
   /** New plan WF-12 (Website-First p6, plan item 13): one audit line per changed order field (who, from, to, how). Off = today (nothing new written). */
   orderFieldHistoryOn: false,
   /** New plan WF-36 (Website-First p7 §6, plan item 18): "Why This Price" on the Admin order page, each price step with its rule and amount (read only). Off = today. */
