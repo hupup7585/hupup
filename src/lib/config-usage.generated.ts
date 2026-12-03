@@ -3463,6 +3463,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/signup-yes.ts",
   "lib/website-preview.ts"
  ],
+ "siteFooterHoursAreaOn": [
+  "components/site/SiteFooter.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-content.ts",
+  "lib/website-preview.ts"
+ ],
  "siteA11yStatementOn": [
   "lib/a11y-statement.ts",
   "lib/choice-notes.ts",
@@ -3667,6 +3673,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/account/settings/page.tsx",
   "app/admin/(app)/config/options-actions.ts",
   "app/admin/(app)/config/page.tsx",
+  "lib/option-layers-convert.ts",
   "lib/option-layers.ts"
  ],
  "signupCodeMode": [

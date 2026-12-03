@@ -2713,6 +2713,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  siteFooterHoursAreaOn: {
+    what: "The website footer under Contact. Off (now, your decision): phone and email only. On: the footer also shows the office hours and the service area towns, in the same words as the Hours and Service Area sections (no new words; Middletown stays hidden).",
+    where: "The website footer, on every page.",
+    ifChanged: "The footer changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteA11yStatementOn: {
     what: "An accessibility page at /accessibility saying how to reach us for help with anything on the website that is hard to read or use, with the phone number. Off (now): no page. On: the preview site shows the draft words; the live site shows the page only with your own words below.",
     where: "The website (/accessibility).",

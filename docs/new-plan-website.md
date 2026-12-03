@@ -89,9 +89,9 @@ force them off.
 ## E. Conflicts with live or decided (4): today stays on, the document version is a switch, default OFF
 | # | Document and page | Document says | Live today | Switch |
 |---|---|---|---|---|
-| CF-1 | WF p2, D1 p10 | Slogan in capitals | Capitals style guide (Nov 30): no ALL CAPS | "Slogan in capitals" |
-| CF-2 | WF p2 | Main titles without decorative hyphens, slashes or dots | Page titles "Page \| Hup Up Attractions"; invoice title with a dot (his choice) | "Plain page titles" |
-| CF-3 | WF p3 | Footer has hours and service area | Footer is contact only (Abraham's decision) | "Footer hours and area" |
+| CF-1 | WF p2, D1 p10 | Slogan in capitals | Capitals style guide (Nov 30): no ALL CAPS | Not built: the capitals style guide forbids ALL CAPS even behind a switch (question for Abraham) |
+| CF-2 | WF p2 | Main titles without decorative hyphens, slashes or dots | Page titles "Page \| Hup Up Attractions"; invoice title with a dot (his choice) | Not built yet: question for Abraham, what goes in place of " \| " (nothing, a comma, or the page name alone) |
+| CF-3 | WF p3 | Footer has hours and service area | Footer is contact only (Abraham's decision) | Built: siteFooterHoursAreaOn (Off); same words as the Hours and Service Area sections, never Middletown |
 | CF-4 | WF p8 (texts) | Offers sign-up needs JOIN then YES within 24 hours | Website sign-up with both boxes signs up at once (Decision 17, Nov 29) | Already built tonight: sign-up check "Reply YES" (off) |
 | CF-5 | WF p4 I | Hours: holidays, temporary closures, after-hours guidance | No holidays on the website; the phone system handles them (Abraham's decision, in the home page code) | "Holiday and closure lines" (siteClosuresOn) |
 Abraham, Dec 3, 2026: "It should work even they have questions": the plan is built around the open questions, each piece off or draft by default.
