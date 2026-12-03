@@ -719,7 +719,7 @@ export const SETTING_DEFAULTS = {
   deliveryMethodsOn: false,
   /** CR-B59: one method a line, "pickup: $0" or "staffed: $75 items 12, 13". Empty = only delivery. Fees proposed, waiting for Abraham. */
   deliveryMethodRules: "",
-  /** Main proof CR-B60 (Complete Rental p9 §7, checklist A170-A174): coupon conditions after the amount (from, min, uses, items, only, per unit) (src/lib/coupons.ts). Off = today (a coupon with conditions is refused). */
+  /** Coupon conditions, one module (Main proof 2 CR-B60 and Main proof 3 A170-A174, consolidated Dec 3, 2026; src/lib/coupons.ts): from, min, uses, per customer, items, days, only (phones), per unit. Off = today (a coupon without conditions works as now; one with conditions is refused). */
   couponRulesOn: false,
   /** Main proof CR-B105 / ED-18 (Complete Rental p12 §12; Driver App p4 §10, migration 0192): a delivery photo's type and the phone's upload id, so a retried upload is saved once (src/lib/delivery-photos.ts). Off = today. */
   photoTypesOn: false,
@@ -849,7 +849,6 @@ export const SETTING_DEFAULTS = {
   extraCategories: "", // one item a line: Castle Bounce House: Water Rides, Party Packages
   feeRulesOn: false, // A150-A152, A164, A165, A189: automatic surface, sandbag, guest, item and category fees; Off = none
   feeRules: "", // customer wording (line names): surface concrete: Hard Surface Fee = $25
-  couponRulesOn: false, // A170-A174: coupon start date, use limits, minimum, items and weekdays; Off = today
   discountAfterTaxOn: false, // A131: new discounts come off after the sales tax; Off = before it, as today
   damageWaiverOptional: false, // A158: the waiver is offered (staff add it on the customer's yes); Off = added by itself while the waiver is on
   damageWaiverExcludedItems: "", // A159: items left out of the waiver, one a line (empty = none)

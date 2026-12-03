@@ -269,7 +269,7 @@ const EXACT: Record<string, Spec> = {
   extraCategories: { mode: "edit", label: "Other Categories of an Item, One Item a Line (Castle Bounce House: Water Rides)", group: "Bookings", type: "list", rule: (v) => checkExtraCategories(v) },
   feeRulesOn: { mode: "edit", label: "Automatic Surface, Sandbag, Guest, Item and Category Fees (Charges the Customer)", group: "Payments", type: "bool" },
   feeRules: { mode: "edit", label: "Automatic Fees, One a Line (Draft Until Approved; surface concrete: Hard Surface Fee = $25)", group: "Payments", type: "list", wording: true, rule: (v) => checkFeeRules(v) },
-  couponRulesOn: { mode: "edit", label: "Coupon Conditions (Start Date, Uses, Minimum, Items, Weekdays)", group: "Payments", type: "bool" },
+  couponRulesOn: { mode: "edit", label: "Coupon Conditions (Start Date, Minimum, Uses, Items, Weekdays, Customers, per Unit)", group: "Payments", type: "bool" }, // A170-A174 / CR-B60 (Main proof 2 and 3, one module)
   discountAfterTaxOn: { mode: "edit", label: "Discounts Come Off After the Sales Tax", group: "Payments", type: "bool" },
   damageWaiverOptional: { mode: "edit", label: "Damage Waiver: the Customer Chooses (Staff Add It on a Yes)", group: "Payments", type: "bool" },
   damageWaiverExcludedItems: { mode: "edit", label: "Damage Waiver: Items Left Out, One a Line", group: "Payments", type: "list", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "Item names or # and the item number, one a line, without < or >.") },
@@ -453,7 +453,6 @@ const EXACT: Record<string, Spec> = {
   optionalQuoteLinesOn: { mode: "edit", label: "Optional Lines on Saved Quotes (Not in the Total)", group: "Bookings", type: "bool" }, // Main proof CR-B51
   deliveryMethodsOn: { mode: "edit", label: "Delivery Methods: Customer Pickup and Staffed Service with Their Own Fees", group: "Delivery", type: "bool" }, // Main proof CR-B59
   deliveryMethodRules: { mode: "edit", label: "Delivery Methods, One a Line (pickup: $0, staffed: $75 Items 12, 13)", group: "Delivery", type: "list", rule: (v) => methodRulesRule(v) }, // Main proof CR-B59
-  couponRulesOn: { mode: "edit", label: "Coupon Conditions (Start Date, Minimum, Uses, Items, Customers, per Unit)", group: "Payments", type: "bool" }, // Main proof CR-B60
   photoTypesOn: { mode: "edit", label: "Delivery Photos Keep Their Type, and a Resent Upload Is Saved Once", group: "Delivery", type: "bool" }, // Main proof CR-B105 / ED-18, migration 0192
   apiOfflineSyncOn: { mode: "edit", label: "Staff App: a Resent Change Counts Once and Never Overwrites a Later Office Change", group: "System", type: "bool" }, // Main proof ED-25, migration 0192
   eventFeedOn: { mode: "edit", label: "Staff App: Event List of Order, Delivery, Lead and Consent Changes (Read Only)", group: "System", type: "bool" }, // Main proof CR-B138 / ED-26
