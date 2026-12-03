@@ -999,6 +999,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Payments. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once.",
   },
+  booksSupplies: {
+    what: "Empty (today): not shown. On: Equipment lists consumable supplies with on hand, reserved, available, damaged, reorder point and low-stock reminders; below zero only with the Owner's override and reason.",
+    where: "Bookkeeping, Equipment, and Overview reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing is ordered by itself.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

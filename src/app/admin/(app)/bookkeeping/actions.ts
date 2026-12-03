@@ -417,6 +417,30 @@ export async function reviewCashCountAction(f: FormData) {
   });
 }
 
+/** Books Spec P4-16 to P4-18: supplies and their movements (Books Options, off to start). */
+async function suppliesLib() {
+  const S = await import("@/lib/books-supplies");
+  if (!(await S.suppliesOn())) throw new BooksError("Turn on Supplies Stock in Books Options first.");
+  return S;
+}
+
+export async function addSupplyAction(f: FormData) {
+  return run("equipment", async (userId) => {
+    const s0 = await (await suppliesLib()).addSupply(s(f, "name"), s(f, "unit"), Number(s(f, "reorderAt") || 0), userId);
+    return `${s0.name} added to supplies.`;
+  });
+}
+
+export async function moveSupplyAction(f: FormData) {
+  return run("equipment", async () => {
+    const S = await suppliesLib();
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    await S.moveSupply({ supplyId: Number(s(f, "id")), kind: s(f, "kind"), qty: Number(s(f, "qty")), reason: s(f, "reason") || null, orderId: bookingId(f), override: s(f, "override") === "on" }, { role: st?.role ?? "", userId: st?.userId ?? null });
+    return "Stock updated.";
+  });
+}
+
 /** Books Spec P2-39, P2-40: the Owner approves a bill at or above the amount in Books Options. */
 export async function approveBillAction(f: FormData) {
   return run("bills", async () => {

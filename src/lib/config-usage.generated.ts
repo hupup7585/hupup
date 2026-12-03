@@ -198,6 +198,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksSupplies": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-supplies.ts"
+ ],
  "booksCashCount": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-cash-count.ts",

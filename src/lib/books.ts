@@ -621,6 +621,8 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
   for (const s of await (await import("@/lib/paid-services")).serviceReminders(today)) out.push({ kind: "service", ...s });
   // Books Spec P2-60: policies and permits ending, and follow-ups (only while Books Records is shown)
   for (const r of await (await import("@/lib/books-records")).recordReminders(today, until)) out.push({ kind: "record", ...r });
+  // Books Spec P4-17: supplies at or below their reorder point (only while Supplies Stock is shown)
+  for (const r of await (await import("@/lib/books-supplies")).lowStockReminders(today)) out.push({ kind: "record", ...r });
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 

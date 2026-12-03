@@ -2161,3 +2161,31 @@ export const bookRecords = pgTable(
   },
   (t) => [index("book_records_kind_idx").on(t.kind, t.status)],
 );
+
+/** Books Spec (Dec 3, 2026) P4-16 to P4-18: consumable supplies, apart from rental equipment. */
+export const bookSupplies = pgTable("book_supplies", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  unit: text("unit").notNull().default("each"),
+  reorderAt: integer("reorder_at").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Every stock movement; kind: received | used | reserved | released | damaged | counted. Never changed or deleted. */
+export const bookSupplyMoves = pgTable(
+  "book_supply_moves",
+  {
+    id: serial("id").primaryKey(),
+    supplyId: integer("supply_id").notNull(),
+    kind: text("kind").notNull(),
+    qty: integer("qty").notNull(),
+    reason: text("reason"),
+    orderId: integer("order_id"),
+    override: boolean("override").notNull().default(false),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("book_supply_moves_supply_idx").on(t.supplyId)],
+);

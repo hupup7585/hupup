@@ -120,6 +120,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "bank" && <Reconcile sp={sp as Record<string, string | undefined>} />}
       {tab === "tax" && <Tax year={yearOf(sp.year)} />}
       {tab === "equipment" && <Equipment year={Number(today.slice(0, 4))} />}
+      {tab === "equipment" && <Supplies />}
       {tab === "people" && <People year={yearOf(sp.year)} />}
       {tab === "mileage" && <Mileage from={from} to={to} />}
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
@@ -2131,6 +2132,48 @@ async function NotDeposited() {
       <p className="text-lg font-bold" data-not-deposited>
         {money(open.reduce((t, e) => t + e.amountCents, 0))} ({open.length} item{open.length === 1 ? "" : "s"}) <Link className="ml-2 text-sm text-navy underline" href="/admin/bookkeeping?tab=payments">Make a Bank Deposit</Link>
       </p>
+    </Card>
+  );
+}
+
+/** Books Spec P4-16 to P4-18: supplies stock, apart from rental equipment (only with the option on). */
+async function Supplies() {
+  const S = await import("@/lib/books-supplies");
+  if (!(await S.suppliesOn())) return null;
+  const list = await S.supplyStock();
+  const kindLabel: Record<string, string> = { received: "Received", used: "Used", damaged: "Damaged", reserved: "Reserved for a Booking", released: "Released From a Booking", counted: "Counted (Set on Hand)" };
+  return (
+    <Card title={`Supplies (${list.length})`} note="Consumable supplies, kept apart from rental equipment. Every change is kept. Stock goes below zero only with the Owner's override and a reason. Nothing is ordered by itself.">
+      <form action={A.addSupplyAction} className="mb-3 flex flex-wrap items-end gap-3" data-supply-form>
+        <Field label="Supply"><input name="name" className="input" required /></Field>
+        <Field label="Unit"><input name="unit" className="input w-24" placeholder="each" /></Field>
+        <Field label="Reorder At"><input name="reorderAt" inputMode="numeric" className="input w-24" placeholder="0" /></Field>
+        <Save label="Add Supply" />
+      </form>
+      <div data-supplies>
+        <Table
+          head={["Supply", "On Hand", "Reserved", "Available", "Damaged", "Reorder At", "Record a Change"]}
+          empty="No supplies yet."
+          minWidth={900}
+          rows={list.map((x) => [
+            <>{x.name}{x.low ? <span className="ml-2 rounded bg-[#C83A2F] px-1 text-xs font-bold text-white">Low</span> : null}</>,
+            `${x.onHand} ${x.unit}`,
+            x.reserved,
+            <b key="a" className={x.available < 0 ? "text-[#C83A2F]" : ""}>{x.available}</b>,
+            x.damaged,
+            x.reorderAt || "None",
+            <form key="m" action={A.moveSupplyAction} className="flex flex-wrap gap-1">
+              <input type="hidden" name="id" value={x.id} />
+              <select name="kind" className="input w-40 py-1 text-xs" aria-label="What happened" defaultValue="received">{S.MOVE_KINDS.map((k) => <option key={k} value={k}>{kindLabel[k]}</option>)}</select>
+              <input name="qty" inputMode="numeric" placeholder="Qty" aria-label="Quantity" className="input w-16 py-1 text-xs" />
+              <input name="reason" placeholder="Reason" aria-label="Reason" className="input w-28 py-1 text-xs" />
+              <input name="orderId" placeholder="Booking" aria-label="Booking number" className="input w-20 py-1 text-xs" />
+              <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="override" /> Owner Override</label>
+              <button className="text-xs font-bold text-navy">Save</button>
+            </form>,
+          ])}
+        />
+      </div>
     </Card>
   );
 }

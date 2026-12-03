@@ -54,6 +54,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksCashCushion: true,
   booksDisasterExport: true,
   booksCashCount: true,
+  booksSupplies: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
