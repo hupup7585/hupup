@@ -89,6 +89,7 @@ const EXACT: Record<string, Spec> = {
   smsCatalogRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the catalog again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   phoneExtraBalloonsOn: { mode: "edit", label: "Extra balloons on the phone", group: "Phone: booking", type: "bool" },
   phoneScreensEditorOn: { mode: "edit", label: "Use the Phone screens editor (its new controls on the phone line)", group: "Phone: booking", type: "bool" },
+  phoneScreensEditorScope: { mode: "edit", label: "Phone screens editor switch covers (new = only the new controls, all = every Phone screens change)", group: "Phone: booking", type: "choice", choices: ["new", "all"] },
   payStartMinutes: { mode: "edit", label: "Payment link: minutes when the customer starts paying", group: "Payments", type: "int", min: 1, max: 60 },
   payStartEachTime: { mode: "edit", label: "Payment link: the start-paying minutes each time (off = once per link)", group: "Payments", type: "bool" },
   payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },

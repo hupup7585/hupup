@@ -392,14 +392,16 @@ const editorOf = (ctx: { prompts: PromptOverrides }) => EDITOR.get(ctx.prompts) 
 
 async function loadEditor(): Promise<{ e: Editor; texts: Record<string, string>; on?: boolean }> {
   try {
-    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn"]));
+    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn", "phoneScreensEditorScope"]));
     const get = (k: string) => rows.find((r) => r.key === k)?.value;
     const custom = Array.isArray(get("customRecordingSlots")) ? (get("customRecordingSlots") as { key: string; text: string }[]) : [];
     // New plan 3J item 2: the editor's new controls (a pause after a line) reach callers only with the Owner's switch on
     const sw = unwrapValue(get("phoneScreensEditorOn"));
     const on = sw === true || sw === "true";
     const e = parseEditor(get("screenEditor"));
-    return { on, e: on ? e : stripPauses(e), texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
+    // Open question built both ways (Dec 2, 2026): scope "all" + switch off = the phone exactly as built
+    const scopeAll = unwrapValue(get("phoneScreensEditorScope")) === "all";
+    return { on, e: on ? e : scopeAll ? EMPTY_EDITOR : stripPauses(e), texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
   } catch {
     return { e: EMPTY_EDITOR, texts: {} };
   }
@@ -5070,6 +5072,10 @@ const handlers: Record<string, Handler> = {
     if (!r.ok) {
       if (r.reason === "unavailable") {
         await track(ctx.callSid, "unavailable", r.free > 0 ? `Only ${r.free} ${p.name} left on ${spokenDate(date)} (asked for ${q})` : `${p.name} was just booked for ${spokenDate(date)}`, { item: p.name, productId: p.id, date, asked: q, free: r.free });
+        // 9C item 22 audit: some were booked while the caller chose how many, but some are still free: one free goes in
+        // as one; more than one asks again, up to the number still free (never the item taken line while any is free)
+        if (q > 1 && r.free === 1) return back(vr, "add", { p: p.id, d: date, q: 1 });
+        if (q > 1 && r.free >= 2) return back(vr, "qty-ask", { p: p.id, d: date, m: Math.min(r.free, QTY_MAX) });
         // Abraham, Nov 20, 2026: someone just booked the last one: the same item taken prompt
         return back(vr, "booked", { p: p.id, d: date });
       }

@@ -223,6 +223,8 @@ export const SETTING_DEFAULTS = {
    *  what comes next) reach the phone line only when this is on. Off: the phone line plays exactly as today, including
    *  every change already made live on Phone screens. */
   phoneScreensEditorOn: false,
+  /** Open question (Dec 2, 2026), built both ways: what the editor switch covers. "new" = only the new-plan controls (today); "all" = every Phone screens change (off = the phone exactly as built). */
+  phoneScreensEditorScope: "new" as "new" | "all",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
