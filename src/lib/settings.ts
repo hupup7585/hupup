@@ -298,6 +298,7 @@ export const SETTING_DEFAULTS = {
   zoneSameChargeEmail: "send",
   payBreakdownPickupLine: "kept",
   catalogTextMode: "series",
+  catalogJoinInvite: "none",
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",

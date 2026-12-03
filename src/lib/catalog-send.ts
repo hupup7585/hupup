@@ -198,7 +198,7 @@ export async function replyToCatalogText(
   });
   if (claimId === null) return { replied: false, reason: "already_today" as const };
   const { messageText } = await import("@/lib/ivr/prompts");
-  const r = await sendCatalogMessages(await messageText("msg_catalog_text"), (body, media) => opts.send(from, body, media)).catch((): { sent: boolean; reason?: string; quiet?: boolean } => ({ sent: false, reason: "send_failed" }));
+  const r = await sendCatalogMessages(await messageText("msg_catalog_text"), (body, media) => opts.send(from, body, media), { to: from }).catch((): { sent: boolean; reason?: string; quiet?: boolean } => ({ sent: false, reason: "send_failed" }));
   // not sent: the mark is released, so a later try today can still send it
   if (!r.sent) await db.update(schema.auditLog).set({ action: "catalog.text_claim_released" }).where(eq(schema.auditLog.id, claimId));
   await recordCatalogRequest({ callerPhone: from, channel: "text", to: from, sent: r.sent, source: "text_keyword", reason: r.reason, quiet: r.quiet });
@@ -306,7 +306,7 @@ export const MAX_CATALOG_PICTURES = 10;
  * with `later` (the phone), the pictures after the first text are sent after the call step has answered, so the
  * caller never waits while they go out.
  */
-export async function sendCatalogMessages(words: string, send: (body: string, mediaUrls: string[]) => Promise<{ sent: boolean }>, opts: { later?: (fn: () => Promise<unknown>) => void } = {}): Promise<{ sent: boolean; reason?: string; quiet?: boolean }> {
+export async function sendCatalogMessages(words: string, send: (body: string, mediaUrls: string[]) => Promise<{ sent: boolean }>, opts: { later?: (fn: () => Promise<unknown>) => void; to?: string } = {}): Promise<{ sent: boolean; reason?: string; quiet?: boolean }> {
   const msgs = await catalogTextMessages(words);
   if (!msgs.length) {
     // No catalog photos in Admin (Abraham, Nov 18, 2026): nothing is sent; the Owner sees it in Admin
@@ -317,9 +317,14 @@ export async function sendCatalogMessages(words: string, send: (body: string, me
     await saveSetting("catalogTextMissingAt", new Date().toISOString());
     return { sent: false, reason: "No catalog photos are uploaded in Admin, so the catalog was not sent.", quiet };
   }
-  const first = await send(msgs[0].body, msgs[0].mediaUrls);
+  // OT-12: the JOIN invite with the catalog (catalogJoinInvite; "none" by default = today)
+  const { catalogInvite, markCatalogInvite } = await import("@/lib/catalog-join-invite");
+  const invite = await catalogInvite(opts.to).catch(() => null);
+  const first = await send(invite?.mode === "appended" ? `${msgs[0].body}\n\n${invite.words}` : msgs[0].body, msgs[0].mediaUrls);
+  if (first.sent && invite?.mode === "appended") await markCatalogInvite(opts.to!, invite.mode);
   const rest = async () => {
     for (const m of msgs.slice(1)) await send(m.body, m.mediaUrls);
+    if (invite?.mode === "separate" && (await send(invite.words, [])).sent) await markCatalogInvite(opts.to!, invite.mode);
   };
   if (first.sent) {
     if (opts.later) opts.later(rest);

@@ -782,6 +782,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "catalogTextMode": [
   "lib/catalog-send.ts"
  ],
+ "catalogJoinInvite": [
+  "lib/catalog-join-invite.ts",
+  "lib/catalog-send.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
@@ -803,6 +807,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "joinInviteOn": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/catalog-join-invite.ts",
   "lib/code-switches.ts",
   "lib/feature-switches.ts",
   "lib/join-invite.ts"
@@ -2227,6 +2232,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "joinInviteText": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/catalog-join-invite.ts",
   "lib/join-invite.ts"
  ],
  "mutzePriceChanukah": [
