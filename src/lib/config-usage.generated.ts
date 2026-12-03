@@ -363,6 +363,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
   "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "lib/config-versions.ts",
   "lib/delivery-areas.ts",
   "lib/delivery-zone-list.ts"
  ],
@@ -666,6 +667,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryPhotoRequired": [
   "app/admin/deliveries/actions.ts"
  ],
+ "cardApprovedShowPaid": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/page.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/pay-label.ts"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"
@@ -737,11 +744,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "promoStartHour": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/config-versions.ts",
   "lib/sms.ts"
  ],
  "promoEndHour": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/config-versions.ts",
   "lib/sms.ts"
  ],
  "adminLinkHoldMinutes": [
@@ -1210,6 +1219,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
   "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "lib/config-versions.ts",
   "lib/delivery-areas.ts"
  ],
  "achirdWholeLine": [
@@ -2260,25 +2270,32 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "legalPrivacyText": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalPrivacyDate": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalTermsText": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalTermsDate": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalSmsTermsText": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "legalSmsTermsDate": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "termsLiveOn": [
-  "lib/legal-pages.ts"
+  "lib/legal-pages.ts",
+  "lib/website-preview.ts"
  ],
  "disconnectSilenceMinutes": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",

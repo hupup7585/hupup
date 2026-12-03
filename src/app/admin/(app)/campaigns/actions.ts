@@ -92,15 +92,8 @@ export async function savePromoRuleAction(form: FormData) {
   try {
     if (!PROMO_RULES.includes(key)) throw new Error("Unknown setting.");
     const { publishNow } = await import("@/lib/setting-publish");
+    // the other hour must still leave a window (start before end): checked in the publish step, for every page
     await publishNow(key, String(form.get("value") ?? "").trim(), s.userId, "Changed on Campaigns");
-    // the other hour must still leave a window (start before end)
-    const { getSettings } = await import("@/lib/settings");
-    const st = await getSettings();
-    if (Number(st.promoStartHour) >= Number(st.promoEndHour)) {
-      const { undoNow } = await import("@/lib/setting-publish");
-      await undoNow(key, s.userId);
-      throw new Error("The earliest hour must be before the stop hour. Nothing changed.");
-    }
     (await import("@/lib/sms")).refreshSmsCalendar(true);
   } catch (e) {
     msg = (e as Error).message ? `Not saved: ${(e as Error).message}` : "Not saved.";

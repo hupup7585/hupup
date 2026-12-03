@@ -79,6 +79,15 @@ describe("item 57: delivery zones", () => {
     expect(s.deliveryZoneList).toBe("");
     expect(JSON.parse(String(s.deliveryAreas))[0].name).toBe("Kiryas Joel");
   });
+  it("every zone off is refused on every page (All Settings publishes through the same step)", async () => {
+    const { publishNow } = await import("@/lib/setting-publish");
+    const allOff = JSON.stringify({ zones: Object.fromEntries(AREAS.map((a) => [a.id, { off: true }])), order: [] });
+    await expect(publishNow("deliveryZoneList", allOff, null, "All settings")).rejects.toThrow(/at least one delivery zone/i);
+    const oneOff = JSON.stringify({ zones: { "Monroe#0": { off: true } }, order: [] });
+    await publishNow("deliveryZoneList", oneOff, null, "All settings");
+    clearSettingsCache();
+    expect((await getSettings()).deliveryZoneList).toBe(oneOff);
+  });
   it("move up and down; the first one cannot move up", async () => {
     await call(() => moveZoneAction(fd({ move: "Chester#0|-1" })));
     const list = parseZoneList(String((await getSettings()).deliveryZoneList));

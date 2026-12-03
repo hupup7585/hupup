@@ -12,7 +12,7 @@ vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/aut
 const sent = vi.hoisted(() => [] as string[]);
 vi.mock("@/lib/notify", async (orig) => ({ ...(await orig<typeof import("@/lib/notify")>()), sendSms: async (to: string) => { sent.push(to); return { ok: true }; } }));
 
-import { getSettings } from "@/lib/settings";
+import { getSettings, saveSetting } from "@/lib/settings";
 import { businessNumber, parseSharedNumbers, usNumber } from "@/lib/business-numbers";
 import { handleMoreRequest } from "@/lib/inbox";
 import { saveBusinessNumbersAction, undoBusinessNumbersAction } from "@/app/admin/(app)/owner-settings/business-numbers/actions";
@@ -28,18 +28,21 @@ describe("Item 65: business numbers", () => {
   });
 
   it("saves numbers and shared numbers with checks, and undo puts them back", async () => {
-    expect((await saveBusinessNumbersAction({ ...blank, infoAlertPhone: "12345" })).ok).toBe(false);
+    expect((await saveBusinessNumbersAction({ ...blank, hotline: "12345" })).ok).toBe(false);
     expect((await saveBusinessNumbersAction({ ...blank, shared: [{ label: "Warehouse", number: "" }] })).ok).toBe(false);
+    // audit Dec 2: the moved info@ number has no field here, so a bad old value never blocks a save and is never touched
+    await saveSetting("infoAlertPhone" as never, "12345" as never, null, "test");
     expect((await saveBusinessNumbersAction({ ...blank, infoAlertPhone: "845-555-0199", shared: [{ label: "Warehouse", number: "(845) 555-0100" }, { label: "", number: "" }] })).ok).toBe(true);
     const st = (await getSettings()) as unknown as Record<string, unknown>;
-    expect(st.infoAlertPhone).toBe("+18455550199");
+    expect(st.infoAlertPhone).toBe("12345");
+    await saveSetting("infoAlertPhone" as never, "+18455550199" as never, null, "test");
     expect(parseSharedNumbers(st.sharedNumbers)).toEqual([{ label: "Warehouse", number: "+18455550100" }]);
     // the info@ alert number moved to Messages and Triggers > Owner Alerts (item 37), one place: MORE follows that
     expect(await handleMoreRequest("+18455550199", "MORE")).toBe(false);
     expect(await handleMoreRequest("+18457777585", "MORE")).toBe(true);
     expect(sent).toContain("+18457777585");
     expect((await undoBusinessNumbersAction()).ok).toBe(true);
-    expect(((await getSettings()) as unknown as Record<string, unknown>).infoAlertPhone).toBe("");
+    expect(parseSharedNumbers(((await getSettings()) as unknown as Record<string, unknown>).sharedNumbers)).toEqual([]);
   });
 
   it("the old info@ field is locked in All Settings and says where the number moved", async () => {
