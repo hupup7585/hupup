@@ -562,7 +562,7 @@ export async function importStatementAction(f: FormData) {
     if (fresh.length) await db.insert(schema.bookBankLines).values(fresh.map((l) => ({ ...l, account, importName: file.name.slice(0, 200) })));
     await bookAudit(userId, "statement_imported", "book_bank_lines", null, { file: file.name, lines: lines.length, added: fresh.length, account });
     const st = await getSettings();
-    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>));
+    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
     return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.`;
   });
 }
@@ -570,7 +570,7 @@ export async function importStatementAction(f: FormData) {
 export async function autoMatchAction() {
   return run("bank", async (userId) => {
     const st = await getSettings();
-    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>));
+    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
     await bookAudit(userId, "auto_match", "book_bank_lines", null, { matched });
     return `${matched} line${matched === 1 ? "" : "s"} matched.`;
   });
@@ -774,5 +774,21 @@ export async function addSolaFeesAction(f: FormData) {
     const fileId = await saveFile(f, "file", userId);
     const row = await (await import("@/lib/books")).addMonthlySolaFees(month, cents, fileId, userId);
     return `Saved: Sola fees for ${month}, entry number ${row.id}.`;
+  });
+}
+
+/** Books deep check B-17: the Sola deposit match options (Books Options), read once before matching. */
+async function solaMatchNow() {
+  const { booksOption } = await import("@/lib/books-options");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  return (await import("@/lib/books")).solaMatchOptions({ booksSolaMatchTolerance: booksOption(st, "booksSolaMatchTolerance"), booksSolaBatchDays: booksOption(st, "booksSolaBatchDays") });
+}
+
+/** B-17: add the difference of a Sola deposit matched within the tolerance as a Sola fee (one click, once). */
+export async function addSolaDifferenceAction(f: FormData) {
+  return run("bank", async (userId) => {
+    const st = await getSettings();
+    const row = await (await import("@/lib/books")).addSolaDifference(Number(s(f, "lineId")), st.solaFeePercent, st.solaFeeCents, userId);
+    return `Saved: the difference as a Sola fee, entry number ${row.id}.`;
   });
 }

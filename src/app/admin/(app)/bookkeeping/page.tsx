@@ -631,7 +631,12 @@ async function Bank({ cats }: { cats: string[] }) {
         />
       </Card>
       <Card title="Matched and Ignored">
-        <Table head={["Date", "Account", "Description From the Bank", "Amount", "Matched To"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), l.description, money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}</span>])} />
+        <Table head={["Date", "Account", "Description From the Bank", "Amount", "Matched To"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), l.description, money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}{/less than the estimate\)$/.test(l.matchNote ?? "") && (
+              <form action={A.addSolaDifferenceAction} className="mt-1" data-sola-difference>
+                <input type="hidden" name="lineId" value={l.id} />
+                <button className="text-navy underline">Add the Difference as a Sola Fee</button>
+              </form>
+            )}</span>])} />
       </Card>
     </>
   );

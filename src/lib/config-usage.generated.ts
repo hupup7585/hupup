@@ -198,24 +198,41 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksSolaMatchTolerance": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksSolaBatchDays": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
  "booksSolaFees": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-options.ts"
  ],
  "booksReuseExemptCert": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
   "lib/tax-exempt.ts"
  ],
  "booksFilesBackup": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-files-backup.ts",
   "lib/books-options.ts"
  ],
  "salesTaxByCounty": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
   "lib/fees-tax.ts",
   "lib/order-pricing.ts"
  ],
  "salesTaxCountyRates": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
   "lib/fees-tax.ts"
  ],
@@ -224,18 +241,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/books-options.ts"
  ],
  "booksCancelFeeTax": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
   "lib/cancel-refund.ts"
  ],
  "booksEstimatedTax": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
   "lib/books.ts"
  ],
  "booksMoveDueDates": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
   "lib/books.ts"
  ],
  "booksGovHolidays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
   "lib/books.ts"
  ],

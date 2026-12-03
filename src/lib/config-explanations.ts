@@ -595,6 +595,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Sola fees tab. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The monthly form shows or hides; entries already made stay.",
   },
+  booksSolaMatchTolerance: {
+    what: "Empty or 0 (today): a Sola deposit matches only at the exact estimate. An amount like 1.00: it matches within that amount; the difference is offered as a Sola fee.",
+    where: "Staff only: Bookkeeping, Bank and card matching. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next match (statement upload or Match Again) uses it; lines already matched stay.",
+  },
+  booksSolaBatchDays: {
+    what: "1 (today): a Sola deposit is matched to one day's card payments. 2 or 3: to the payments of up to that many days in a row, with their refunds.",
+    where: "Staff only: Bookkeeping, Bank and card matching. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next match uses it; lines already matched stay.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

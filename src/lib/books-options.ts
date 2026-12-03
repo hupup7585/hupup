@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -130,6 +130,22 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     choices: [
       { value: "", label: "Estimate only (today)" },
       { value: "monthly", label: "Monthly total from the statement" },
+    ],
+  },
+  {
+    key: "booksSolaMatchTolerance",
+    label: "Sola Deposit Match Tolerance ($)",
+    help: "Empty or 0: a Sola deposit matches only when it equals the estimate to the cent (today). For example 1.00: it matches within $1.00, and a deposit less than the estimate offers the difference as a Sola fee you add with one click. Refunds in the batch come off the estimate.",
+    text: { rows: 1, placeholder: "0.00", check: (v) => (!v.trim() || (/^\d{1,2}(\.\d{1,2})?$/.test(v.trim()) && Number(v) <= 50) ? null : "Write an amount up to 50.00, like 1.00.") },
+  },
+  {
+    key: "booksSolaBatchDays",
+    label: "Days a Sola Batch Can Cover",
+    help: "1: a Sola deposit is matched to one day's card payments (today). 2 or 3: also to the payments of 2 or 3 days in a row, with their refunds.",
+    choices: [
+      { value: "", label: "1 day (today)" },
+      { value: "2", label: "Up to 2 days" },
+      { value: "3", label: "Up to 3 days" },
     ],
   },
 ];

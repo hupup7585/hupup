@@ -1,8 +1,9 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { addDays, todayISO } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
 import { DEFAULT_AGING_DAYS, bucketFor } from "@/lib/books-settings";
 import { COUNTY_TOWNS, REPLACES_BUILT_IN, countyFor, countyListFor } from "@/lib/county-towns";
 export { COUNTY_TOWNS, REPLACES_BUILT_IN, countyFor };
@@ -767,6 +768,37 @@ export async function addMonthlySolaFees(month: string, cents: number, fileId: n
   return addEntry({ entryDate: monthEnd(month), kind: "processor_fee", category: "Sola fees", amountCents: cents, method: "sola", ref, notes: "Sola monthly statement", fileId, source: "manual" }, userId);
 }
 
+/** Books deep check B-17: how Sola deposits are matched (Books Options); nothing set = today (exact, one day). */
+export type SolaMatch = { toleranceCents?: number; batchDays?: number };
+export function solaMatchOptions(st: Record<string, unknown>): SolaMatch {
+  const tol = String(st.booksSolaMatchTolerance ?? "").trim();
+  const cents = tol ? Math.round(Number(tol) * 100) : 0;
+  const days = Number(String(st.booksSolaBatchDays ?? "").trim() || 1);
+  return { toleranceCents: Number.isFinite(cents) && cents > 0 && cents <= 5000 ? cents : 0, batchDays: [1, 2, 3].includes(days) ? days : 1 };
+}
+
+/**
+ * B-17: a Sola deposit matched within the tolerance for less than the estimate: the difference, as a Sola fee the
+ * Owner adds with one click (once per bank line; the amount is read again from the matched payments).
+ */
+export async function solaDifference(lineId: number, feePercent: string, feeCents: string) {
+  const [l] = await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.id, lineId));
+  if (!l || l.status !== "matched" || !String(l.matchNote ?? "").startsWith("Sola deposit")) return 0;
+  const es = l.matchedEntryIds.length ? await db.select().from(schema.bookEntries).where(inArray(schema.bookEntries.id, l.matchedEntryIds)) : [];
+  const net = es.reduce((s, e) => s + (e.kind === "refund" ? -e.amountCents : e.amountCents - solaFee(e.amountCents, feePercent, feeCents)), 0);
+  return Math.max(0, net - l.amountCents);
+}
+
+export async function addSolaDifference(lineId: number, feePercent: string, feeCents: string, userId: number | null) {
+  const diff = await solaDifference(lineId, feePercent, feeCents);
+  if (diff <= 0) throw new BooksError("This deposit has no difference to add.");
+  const ref = `sola-diff:${lineId}`;
+  const [dupe] = await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(eq(schema.bookEntries.ref, ref));
+  if (dupe) throw new BooksError(`The difference is already in the books (entry number ${dupe.id}).`);
+  const [l] = await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.id, lineId));
+  return addEntry({ entryDate: l.lineDate, kind: "processor_fee", category: "Sola fees", amountCents: diff, method: "sola", ref, notes: "Sola deposit less than the estimate", source: "manual" }, userId);
+}
+
 /** Estimated Sola fee for a card payment, from the Owner's rate in Settings. */
 export function solaFee(cents: number, percent: string, fixedCents: string) {
   const p = Number(percent) || 0;
@@ -779,12 +811,18 @@ export function solaFee(cents: number, percent: string, fixedCents: string) {
  * 72: the days come from Bookkeeping > Settings),
  * or (money in) the net of the Sola payments made 0-4 days before it (one batch deposit).
  */
-export async function autoMatch(feePercent: string, feeCents: string, matchDays = 5) {
+export async function autoMatch(feePercent: string, feeCents: string, matchDays = 5, sola: SolaMatch = {}) {
   const lines = await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched"));
   if (!lines.length) return 0;
+  const tolerance = Math.max(0, Math.round(sola.toleranceCents ?? 0));
+  const batchDays = Math.min(3, Math.max(1, Math.round(sola.batchDays ?? 1)));
+  // Books deep check B-17 (Dec 3, 2026): only entries from 60 days before the earliest unmatched line (it read the
+  // whole table every time)
+  const earliest = lines.reduce((m, l) => (l.lineDate < m ? l.lineDate : m), lines[0].lineDate);
+  const since = new Date(Date.parse(`${earliest}T12:00:00Z`) - (60 + matchDays) * 86_400_000).toISOString().slice(0, 10);
   // Books audit Dec 2, 2026: an entry that was corrected (cancelled out) and its correction are never a bank line's
   // match: a payment booked twice and corrected matched the line to the cancelled copy, leaving the real one unmatched
-  const all = await db.select().from(schema.bookEntries);
+  const all = await db.select().from(schema.bookEntries).where(gte(schema.bookEntries.entryDate, since));
   const corrected = new Set(all.filter((e) => e.correctsId != null).map((e) => e.correctsId!));
   const entries = all.filter((e) => e.correctsId == null && !corrected.has(e.id));
   const used = new Set<number>();
@@ -802,16 +840,28 @@ export async function autoMatch(feePercent: string, feeCents: string, matchDays 
       ids = [one.id];
       note = `${KIND_LABEL[one.kind as EntryKind] ?? one.kind} #${one.id}`;
     } else if (l.amountCents > 0) {
-      const sola = entries.filter((e) => !used.has(e.id) && e.kind === "income" && (e.method === "sola" || e.method === "sola_phonepay") && near(e.entryDate, 4, 0));
-      const byDay = new Map<string, typeof sola>();
-      for (const e of sola) byDay.set(e.entryDate, [...(byDay.get(e.entryDate) ?? []), e]);
-      for (const [day, group] of byDay) {
-        const net = group.reduce((s, e) => s + e.amountCents - solaFee(e.amountCents, feePercent, feeCents), 0);
-        if (net === l.amountCents) {
-          ids = group.map((e) => e.id);
-          note = `Sola deposit for ${group.length} payment${group.length === 1 ? "" : "s"} on ${day}`;
-          break;
-        }
+      const isSola = (e: { method: string | null }) => e.method === "sola" || e.method === "sola_phonepay";
+      const sola = entries.filter((e) => !used.has(e.id) && isSola(e) && (e.kind === "income" || (batchDays > 1 || tolerance > 0 ? e.kind === "refund" : false)) && near(e.entryDate, 4 + batchDays - 1, 0));
+      const days = [...new Set(sola.map((e) => e.entryDate))].sort();
+      // B-17: a batch can cover 1 to 3 days (1 = today: one day), refunds in it come off; exact matches first, then
+      // the closest within the tolerance ($0 = today: exact only)
+      let best: { group: typeof sola; first: string; last: string; diff: number } | null = null;
+      for (const first of days) {
+        const end = new Date(Date.parse(`${first}T12:00:00Z`) + (batchDays - 1) * 86_400_000).toISOString().slice(0, 10);
+        const group = sola.filter((e) => e.entryDate >= first && e.entryDate <= end);
+        if (!group.some((e) => e.kind === "income")) continue;
+        const net = group.reduce((s, e) => s + (e.kind === "refund" ? -e.amountCents : e.amountCents - solaFee(e.amountCents, feePercent, feeCents)), 0);
+        const diff = net - l.amountCents;
+        if (Math.abs(diff) <= tolerance && (!best || Math.abs(diff) < Math.abs(best.diff))) best = { group, first, last: group.reduce((m, e) => (e.entryDate > m ? e.entryDate : m), first), diff };
+        if (best?.diff === 0) break;
+      }
+      if (best) {
+        const pays = best.group.filter((e) => e.kind === "income").length;
+        const refunds = best.group.length - pays;
+        ids = best.group.map((e) => e.id);
+        note = `Sola deposit for ${pays} payment${pays === 1 ? "" : "s"}${refunds ? ` and ${refunds} refund${refunds === 1 ? "" : "s"}` : ""} on ${best.first === best.last ? best.first : `${best.first} to ${best.last}`}`;
+        if (best.diff > 0) note += ` (${formatMoney(best.diff)} less than the estimate)`;
+        else if (best.diff < 0) note += ` (${formatMoney(-best.diff)} more than the estimate)`;
       }
     }
     if (ids.length) {

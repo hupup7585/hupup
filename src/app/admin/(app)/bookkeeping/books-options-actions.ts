@@ -23,6 +23,8 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksFilesBackup: true,
   booksReuseExemptCert: true,
   booksSolaFees: true,
+  booksSolaMatchTolerance: true,
+  booksSolaBatchDays: true,
 } satisfies Record<(typeof BOOKS_OPTION_KEYS)[number], true>;
 void EDITED_ON_BOOKS_OPTIONS; // a "use server" file exports only actions
 
