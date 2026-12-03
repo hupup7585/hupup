@@ -11,7 +11,7 @@ export type PageSeo = { slug: string; noindex: boolean; image: string | null };
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const on = (s: Record<string, unknown>) => s.sitePageSeoOn === true || s.sitePageSeoOn === "on" || s.sitePageSeoOn === "true";
 const lines = (v: unknown) => String(v ?? "").replace(/\r/g, "").split("\n").filter((l) => l.trim());
-const okImage = (u: string) => /^https:\/\/[^\s<>"]+$/.test(u) || /^\/[^\s<>"]*$/.test(u);
+const okImage = (u: string) => /^https:\/\/[^\s<>"]+$/.test(u) || /^\/(?!\/)[^\s<>"\\]*$/.test(u); // a path here, never //other-site
 
 export function checkPageSeo(v: string): string | null {
   const ls = lines(v);

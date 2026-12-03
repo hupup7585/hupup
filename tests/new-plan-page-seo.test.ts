@@ -23,6 +23,7 @@ describe("page search settings", () => {
     expect(checkPageSeo(s.sitePageSeo)).toBeNull();
     expect(checkPageSeo("a | maybe | -")).toMatch(/index or noindex/);
     expect(checkPageSeo("a | index | javascript:x")).toMatch(/https/);
+    expect(checkPageSeo("a | index | //evil.example/x.jpg")).toMatch(/https/);
     expect(checkPageMoves(s.sitePageMoves)).toBeNull();
     expect(checkPageMoves("a | b\nb | a")).toMatch(/circle/);
     expect(checkPageMoves("a | a")).toMatch(/same/);
