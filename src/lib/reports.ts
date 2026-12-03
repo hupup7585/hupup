@@ -167,6 +167,53 @@ export const REPORTS: Record<string, Report> = {
       ];
     },
   },
+
+  // New plan WF-11-1 (Dec 3, 2026): customers who booked more than once (booked orders only, event dates in the range)
+  "repeat-customers": {
+    title: "Repeat Customers",
+    file: "hupup-repeat-customers",
+    roles: ["owner"],
+    build: async (p) => {
+      const to = p.to || todayISO();
+      const from = p.from || addDays(to, -364);
+      const list = await rows<{ name: string | null; phone: string; bookings: number; first_event: string; last_event: string; cents: number }>(sql`
+        SELECT c.name, c.phone, COUNT(*)::int AS bookings, MIN(o.event_date)::text AS first_event, MAX(o.event_date)::text AS last_event, COALESCE(SUM(o.subtotal_cents),0)::int AS cents
+        FROM orders o JOIN customers c ON c.id = o.customer_id
+        WHERE o.status IN ('CONFIRMED','DELIVERED','PICKED_UP') AND o.event_date BETWEEN ${from}::date AND ${to}::date
+        GROUP BY c.id, c.name, c.phone HAVING COUNT(*) > 1
+        ORDER BY COUNT(*) DESC, SUM(o.subtotal_cents) DESC LIMIT 5000`);
+      const [all] = await rows<{ n: number }>(sql`SELECT COUNT(DISTINCT o.customer_id)::int AS n FROM orders o WHERE o.status IN ('CONFIRMED','DELIVERED','PICKED_UP') AND o.event_date BETWEEN ${from}::date AND ${to}::date`);
+      const share = all?.n ? Math.round((list.length / all.n) * 1000) / 10 : 0;
+      return [
+        { name: "Summary", header: ["Measure", "Value"], rows: [["From", from], ["To", to], ["Customers who booked", all?.n ?? 0], ["Booked more than once", list.length], ["Share who came back", `${share}%`]] },
+        { name: "Repeat Customers", header: ["Customer", "Phone", "Bookings", "First event date", "Last event date", "Rentals ($)"], rows: [...list.map((r) => [r.name, r.phone, r.bookings, r.first_event, r.last_event, money(r.cents)]), ...capNote(list.length, 5000)] },
+      ];
+    },
+  },
+
+  // New plan WF-11-1 (Dec 3, 2026): how much each item was out (unit-days booked / unit-days owned), counted the same
+  // way as the Dashboard's utilization (event day up to the day before pickup, booked orders, active items)
+  "item-use": {
+    title: "Item Use",
+    file: "hupup-item-use",
+    roles: ["owner"],
+    build: async (p) => {
+      const to = p.to || todayISO();
+      const from = p.from || addDays(to, -29);
+      const len = Math.max(1, daysBetween(from, to).length);
+      const list = await rows<{ name: string; category: string | null; quantity: number; booked: number }>(sql`
+        SELECT p.name, c.name AS category, p.quantity,
+          (SELECT COALESCE(SUM(oi.qty),0)::int FROM order_items oi JOIN orders o ON o.id = oi.order_id
+             CROSS JOIN LATERAL generate_series(o.event_date::timestamp, GREATEST(o.event_date, o.pickup_date - 1)::timestamp, interval '1 day') d(day)
+             WHERE oi.product_id = p.id AND o.status IN ('CONFIRMED','DELIVERED','PICKED_UP') AND d.day::date BETWEEN ${from}::date AND ${to}::date) AS booked
+        FROM products p LEFT JOIN categories c ON c.id = p.category_id
+        WHERE p.active ORDER BY c.name NULLS LAST, p.name LIMIT 2000`);
+      const pct = (b: number, q: number) => (q > 0 ? `${Math.round((b / (q * len)) * 1000) / 10}%` : "");
+      return [
+        { name: "Item Use", header: ["Item", "Category", "Units owned", "Days in range", "Unit-days booked", "Use (%)"], rows: list.map((r) => [r.name, r.category, r.quantity, len, r.booked, pct(r.booked, r.quantity)]) },
+      ];
+    },
+  },
 };
 
 /** The Admin screen each report belongs to (deep check A-03): its download needs that screen's tick. */
@@ -177,6 +224,8 @@ export const REPORT_SECTION: Record<string, string> = {
   deliveries: "/admin/deliveries",
   calls: "/admin/calls",
   dashboard: "/admin",
+  "repeat-customers": "/admin/customers",
+  "item-use": "/admin/catalog",
 };
 
 export function reportFor(key: string, role: Role): { report: Report } | { error: string; status: number } {
