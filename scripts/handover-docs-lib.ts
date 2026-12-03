@@ -159,6 +159,29 @@ export async function settingsKeys(): Promise<string> {
   return out;
 }
 
+/**
+ * WF-227 (register proof pass, Dec 3, 2026): the Owner's launch checklist, made from the code so it never goes out of
+ * date: the fixed approval areas, every customer-words approval tick still unticked by default, and every switch that
+ * starts Off (with the ones that cost money marked). Tick each in Admin when Abraham decides; nothing turns on by itself.
+ */
+export async function launchChecklist(): Promise<string> {
+  const { SETTING_DEFAULTS } = await import("../src/lib/settings");
+  const { CONFIG_EXPLANATIONS } = await import("../src/lib/config-explanations");
+  const d = SETTING_DEFAULTS as unknown as Record<string, unknown>;
+  const cell = (t: string) => t.replace(/\s+/g, " ").trim();
+  let out = HEAD("Launch Checklist", "What the Owner approves before each part goes live. New customer words stay drafts and new features stay Off until the Owner says yes; this list is made from the code, so it is always current.");
+  out += "\n## Approval Areas\n\n";
+  for (const a of ["Website wording", "Fees and money rules (deposits, refunds, discounts, damage waiver)", "Terms, SMS Terms and Privacy", "Phone prompts (IVR)", "Text and email templates", "Sales tax", "Paid services (see services-and-costs.md)", "Feature switches (below)", "Launch date"]) out += `- [ ] ${a}\n`;
+  const approve = Object.keys(d).filter((k) => /Approved$/.test(k) && d[k] === false).sort();
+  out += `\n## Customer Words Waiting for a Yes (${approve.length})\n\n`;
+  for (const k of approve) out += `- [ ] ${k}${CONFIG_EXPLANATIONS[k] ? `: ${cell(CONFIG_EXPLANATIONS[k].what)}` : ""}\n`;
+  const off = Object.keys(d).filter((k) => d[k] === false && !/Approved$/.test(k) && CONFIG_EXPLANATIONS[k]).sort();
+  const costs = (k: string) => /\$\d|costs? (about|money)|paid plan/i.test(`${CONFIG_EXPLANATIONS[k].what} ${CONFIG_EXPLANATIONS[k].ifChanged}`);
+  out += `\n## Switches That Start Off (${off.length}; money or costs: ${off.filter(costs).length})\n\n`;
+  for (const k of off) out += `- [ ] ${k}${costs(k) ? " (money or costs)" : ""}: ${cell(CONFIG_EXPLANATIONS[k].what).slice(0, 220)}\n`;
+  return out;
+}
+
 /** Plan O66 (Dec 3, 2026): how to produce the test evidence, and the open defects (every skipped or to-do test). */
 export function testEvidence(root = "."): string {
   let out = HEAD(
@@ -203,6 +226,7 @@ export async function allHandoverDocs(q: Q, root = "."): Promise<Record<string, 
     "docs/handover/roles-and-screens.md": rolesAndScreens(root),
     "docs/handover/api-routes.md": apiRoutes(root),
     "docs/handover/settings-keys.md": await settingsKeys(),
+    "docs/handover/launch-checklist.md": await launchChecklist(),
     "docs/handover/test-evidence.md": testEvidence(root),
     "src/lib/guides.generated.ts": guidesModule(root),
   };
