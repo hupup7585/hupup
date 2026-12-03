@@ -1443,6 +1443,15 @@ async function MoreReports({ from, to, today }: { from: string; to: string; toda
       </Card>,
     );
   }
+  if (await R.routeCostOn()) {
+    const rows = await R.routeCosts(from, to);
+    out.push(
+      <Card key="rc" title="Delivery Day Costs" note={`From ${from} to ${to}. Fuel and vehicle and labor are the expenses entered on that day; miles are from the mileage log (no rate per mile is used).`}>
+        <PlanDownloads report="route-cost" from={from} to={to} />
+        <div data-rpt-route-cost><Table head={["Day", "Deliveries", "Pickups", "Miles", "Fuel and Vehicle", "Labor", "Cost per Stop"]} empty="No delivery days." minWidth={620} rows={rows.map((r) => [r.day, String(r.deliveries), String(r.pickups), (r.milesTenths / 10).toFixed(1), money(r.vehicleCents), money(r.laborCents), r.perStopCents == null ? "" : money(r.perStopCents)])} /></div>
+      </Card>,
+    );
+  }
   if (await R.jobCostOn()) {
     const j = await R.jobCostReport(from, to);
     out.push(

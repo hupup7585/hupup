@@ -297,3 +297,42 @@ export async function telecomCosts(from: string, to: string) {
   }
   return [...m.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
+
+/* ---- delivery day costs (A550; Books plan N62; Dec 3, 2026) ---- */
+export async function routeCostOn(): Promise<boolean> {
+  return (await (await import("@/lib/books-options")).booksOptionNow("booksRptRouteCost")) === "on";
+}
+
+/**
+ * Per delivery day in the dates: stops (deliveries on event days, pickups on pickup days; not cancelled or expired),
+ * miles from the mileage log, fuel and vehicle expenses, and contractor and wage costs entered that day, with the cost
+ * per stop. Miles are shown as miles: no rate per mile is guessed (the accountant decides one).
+ */
+export async function routeCosts(from: string, to: string) {
+  const os = await db
+    .select({ eventDate: schema.orders.eventDate, pickupDate: schema.orders.pickupDate })
+    .from(schema.orders)
+    .where(and(lte(schema.orders.eventDate, to), gte(schema.orders.pickupDate, from), NOT_DEAD));
+  const miles = await db.select({ day: schema.bookMileage.tripDate, tenths: schema.bookMileage.milesTenths, correctsId: schema.bookMileage.correctsId, id: schema.bookMileage.id }).from(schema.bookMileage).where(and(gte(schema.bookMileage.tripDate, from), lte(schema.bookMileage.tripDate, to)));
+  const corrected = new Set(miles.map((x) => x.correctsId).filter((x): x is number => x != null));
+  const { entriesBetween } = await import("@/lib/books-reports");
+  const entries = await entriesBetween(from, to);
+  const m = new Map<string, { day: string; deliveries: number; pickups: number; milesTenths: number; vehicleCents: number; laborCents: number }>();
+  const row = (d: string) => m.get(d) ?? (m.set(d, { day: d, deliveries: 0, pickups: 0, milesTenths: 0, vehicleCents: 0, laborCents: 0 }), m.get(d)!);
+  for (const o of os) {
+    if (o.eventDate >= from && o.eventDate <= to) row(o.eventDate).deliveries++;
+    if (o.pickupDate >= from && o.pickupDate <= to) row(o.pickupDate).pickups++;
+  }
+  for (const x of miles) if (!corrected.has(x.id)) row(x.day).milesTenths += x.tenths;
+  for (const e of entries) {
+    if (e.kind === "contractor" || (e.kind === "expense" && /wage|labor|payroll|contractor/i.test(e.category ?? ""))) row(e.entryDate).laborCents += e.amountCents;
+    else if (e.kind === "expense" && /fuel|vehicle|gas/i.test(e.category ?? "")) row(e.entryDate).vehicleCents += e.amountCents;
+  }
+  return [...m.values()]
+    .filter((r) => r.deliveries || r.pickups || r.milesTenths || r.vehicleCents || r.laborCents)
+    .map((r) => {
+      const stops = r.deliveries + r.pickups;
+      return { ...r, stops, costCents: r.vehicleCents + r.laborCents, perStopCents: stops ? Math.round((r.vehicleCents + r.laborCents) / stops) : null };
+    })
+    .sort((a, b) => a.day.localeCompare(b.day));
+}

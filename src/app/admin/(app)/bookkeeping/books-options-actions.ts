@@ -31,6 +31,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksRptJobCost: true,
   booksRptKpi: true,
   booksRptTelecom: true,
+  booksRptRouteCost: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

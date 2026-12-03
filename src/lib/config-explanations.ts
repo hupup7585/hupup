@@ -882,6 +882,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "At once; nothing changes.",
     askAccountant: true,
   },
+  booksRptRouteCost: {
+    what: "Empty (today): not shown. On: Reports shows per delivery day the stops, miles logged, fuel and vehicle expenses and labor entered that day, and the cost per stop. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
