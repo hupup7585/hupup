@@ -605,6 +605,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Bank and card matching. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The next match uses it; lines already matched stay.",
   },
+  booksQuickbooksAccounts: {
+    what: "The account each part goes to in the QuickBooks files (Desktop IIF and the Online journal). Empty (today): Checking, Rental Income for rentals, delivery, services and tips, and the entry type for the rest.",
+    where: "Staff only: the QuickBooks downloads in Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next QuickBooks download uses the new names.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

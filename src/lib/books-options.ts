@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -148,7 +148,22 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "3", label: "Up to 3 days" },
     ],
   },
+  {
+    key: "booksQuickbooksAccounts",
+    label: "QuickBooks Account Names",
+    help: "Empty: the names the QuickBooks files always used (today). Write only the ones to change, one per line, like Delivery: Delivery Income. The names: Bank account, Rentals, Delivery, Services, Tips, Deposits, Cancellation fees, Refunds, Processor fees, Staff, Sales tax, Uncategorized expense.",
+    text: { rows: 4, placeholder: "Delivery: Delivery Income", check: (v) => (qbAccountsOk(v) ? null : "Write each line as one of the names, a colon, then the QuickBooks account, like Delivery: Delivery Income.") },
+  },
 ];
+
+const QB_NAMES = ["bank account", "rentals", "delivery", "services", "tips", "deposits", "cancellation fees", "refunds", "processor fees", "staff", "sales tax", "uncategorized expense"];
+function qbAccountsOk(v: string): boolean {
+  for (const line of v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([^:]{1,40}):\s*(.{1,60})$/.exec(line);
+    if (!m || !QB_NAMES.includes(m[1].trim().toLowerCase()) || !m[2].trim() || /[\t:]/.test(m[2])) return false;
+  }
+  return true;
+}
 
 function parseCountyRatesText(v: string): boolean {
   for (const line of v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {

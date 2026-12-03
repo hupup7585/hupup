@@ -644,24 +644,95 @@ export function quickbooksCsv(entries: Entry[]) {
   return [["Date", "Description", "Amount"], ...entries.map((e) => [fmt(e.entryDate), desc(e), (sign(e) / 100).toFixed(2)])];
 }
 
-/** QuickBooks Desktop IIF general journal: each entry as a two-line transaction (bank account vs income/expense account). */
-export function quickbooksIif(entries: Entry[]) {
+/**
+ * Books deep check B-18 (Dec 3, 2026): the QuickBooks account names (Bookkeeping, Settings, Books Options). The
+ * defaults are the names the exports always used, so with nothing changed every file is byte for byte as before.
+ */
+export const QB_ACCOUNT_DEFAULTS = {
+  "Bank account": "Checking",
+  Rentals: "Rental Income",
+  Delivery: "Rental Income",
+  Services: "Rental Income",
+  Tips: "Rental Income",
+  Deposits: KIND_LABEL.deposit,
+  "Cancellation fees": KIND_LABEL.cancellation_fee,
+  Refunds: KIND_LABEL.refund,
+  "Processor fees": KIND_LABEL.processor_fee,
+  Staff: KIND_LABEL.contractor,
+  "Sales tax": "Sales Tax Payable",
+  "Uncategorized expense": "Uncategorized Expense",
+} as const;
+export type QbAccounts = Record<keyof typeof QB_ACCOUNT_DEFAULTS, string>;
+
+/** "Delivery: Delivery Income" per line; only the lines written change (null when a line is wrong). */
+export function parseQbAccounts(raw: unknown): QbAccounts | null {
+  const out: QbAccounts = { ...QB_ACCOUNT_DEFAULTS };
+  const keys = Object.keys(QB_ACCOUNT_DEFAULTS) as (keyof QbAccounts)[];
+  for (const line of String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([^:]{1,40}):\s*(.{1,60})$/.exec(line);
+    const k = m && keys.find((x) => x.toLowerCase() === m[1].trim().toLowerCase());
+    const name = m?.[2].trim() ?? "";
+    if (!k || !name || /[\t\r\n:]/.test(name)) return null;
+    out[k] = name;
+  }
+  return out;
+}
+
+/** The lines of one entry: the bank side (+ money in) and each account it goes to (the opposite sign), merged by name. */
+export function qbSplits(e: Entry, names: QbAccounts = { ...QB_ACCOUNT_DEFAULTS }) {
+  const clean = (s: string | null | undefined) => (s ?? "").replace(/[\t\r\n]/g, " ");
+  const inflow = ["income", "deposit", "cancellation_fee"].includes(e.kind);
+  const sign = inflow ? 1 : -1;
+  const bank = sign * e.amountCents;
+  // Deep check Nov 30 15:00 C18: the sales tax in a payment or a refund goes to Sales Tax Payable, never to income
+  const tax = (e.kind === "income" || e.kind === "refund") && (e.taxCents ?? 0) > 0 && (e.taxCents ?? 0) <= e.amountCents ? e.taxCents! : 0;
+  const parts: [string, number][] = [];
+  if (e.kind === "income") {
+    const delivery = Math.max(0, e.deliveryCents ?? 0);
+    const tips = Math.max(0, e.tipCents ?? 0);
+    const services = Math.max(0, e.servicesCents ?? 0);
+    const rest = e.amountCents - tax - delivery - tips - services;
+    if (rest >= 0) parts.push([names.Rentals, rest], [names.Delivery, delivery], [names.Services, services], [names.Tips, tips]);
+    else parts.push([names.Rentals, e.amountCents - tax]); // parts that do not add up: all to rentals, as before
+  } else {
+    const acct = e.kind === "expense" ? clean(e.category) || names["Uncategorized expense"] : ({ deposit: names.Deposits, cancellation_fee: names["Cancellation fees"], refund: names.Refunds, processor_fee: names["Processor fees"], contractor: names.Staff } as Record<string, string>)[e.kind] ?? KIND_LABEL[e.kind as EntryKind] ?? e.kind;
+    parts.push([acct, e.amountCents - tax]);
+  }
+  const merged = new Map<string, number>();
+  for (const [a, c] of parts) if (c || !merged.size) merged.set(a, (merged.get(a) ?? 0) + c);
+  const lines = [...merged].filter(([, c], i) => c || i === 0).map(([account, c]) => ({ account, cents: -sign * c }));
+  if (tax) lines.push({ account: names["Sales tax"], cents: -sign * tax });
+  return { bankAccount: names["Bank account"], bankCents: bank, lines };
+}
+
+/** QuickBooks Desktop IIF general journal: each entry as a transaction (bank account vs income/expense accounts). */
+export function quickbooksIif(entries: Entry[], names?: QbAccounts) {
   const lines = ["!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO", "!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO", "!ENDTRNS"];
   const clean = (s: string | null | undefined) => (s ?? "").replace(/[\t\r\n]/g, " ");
   for (const e of entries) {
     const d = `${e.entryDate.slice(5, 7)}/${e.entryDate.slice(8, 10)}/${e.entryDate.slice(0, 4)}`;
-    const inflow = ["income", "deposit", "cancellation_fee"].includes(e.kind);
-    const amt = (inflow ? e.amountCents : -e.amountCents) / 100;
-    const acct = e.kind === "income" ? "Rental Income" : e.kind === "expense" ? clean(e.category) || "Uncategorized Expense" : KIND_LABEL[e.kind as EntryKind] ?? e.kind;
     const memo = clean(e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`);
-    lines.push(`TRNS\tGENERAL JOURNAL\t${d}\tChecking\t${clean(e.party || e.personName)}\t${amt.toFixed(2)}\t${memo}`);
-    // Deep check Nov 30 15:00 C18: the sales tax in a payment or a refund goes to Sales Tax Payable, never to income
-    // (the app's own P&L leaves it out of income); the rest goes to the entry's account
-    const tax = (e.kind === "income" || e.kind === "refund") && (e.taxCents ?? 0) > 0 && (e.taxCents ?? 0) <= e.amountCents ? e.taxCents! : 0;
-    const taxAmt = ((inflow ? 1 : -1) * tax) / 100;
-    lines.push(`SPL\tGENERAL JOURNAL\t${d}\t${acct}\t${clean(e.party || e.personName)}\t${(-(amt - taxAmt)).toFixed(2)}\t${memo}`);
-    if (tax) lines.push(`SPL\tGENERAL JOURNAL\t${d}\tSales Tax Payable\t${clean(e.party || e.personName)}\t${(-taxAmt).toFixed(2)}\t${memo}`);
+    const who = clean(e.party || e.personName);
+    const s = qbSplits(e, names);
+    lines.push(`TRNS\tGENERAL JOURNAL\t${d}\t${s.bankAccount}\t${who}\t${(s.bankCents / 100).toFixed(2)}\t${memo}`);
+    for (const l of s.lines) lines.push(`SPL\tGENERAL JOURNAL\t${d}\t${l.account}\t${who}\t${(l.cents / 100).toFixed(2)}\t${memo}`);
     lines.push("ENDTRNS");
   }
   return lines.join("\r\n") + "\r\n";
+}
+
+/** B-18: a journal for QuickBooks Online's journal import (Excel): Journal No, Date, Account, Debits, Credits, Description, Name. */
+export function quickbooksJournalRows(entries: Entry[], names?: QbAccounts) {
+  const fmt = (d: string) => `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}`;
+  const rows: (string | number | null)[][] = [];
+  for (const e of entries) {
+    const s = qbSplits(e, names);
+    const desc = (e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`).replace(/[\r\n]/g, " ");
+    const who = e.party || e.personName || "";
+    for (const [account, cents] of [[s.bankAccount, s.bankCents] as [string, number], ...s.lines.map((l) => [l.account, l.cents] as [string, number])]) {
+      if (!cents) continue;
+      rows.push([`B${e.id}`, fmt(e.entryDate), account, cents > 0 ? cents / 100 : null, cents < 0 ? -cents / 100 : null, desc, who]);
+    }
+  }
+  return { header: ["Journal No", "Date", "Account", "Debits", "Credits", "Description", "Name"], rows };
 }
