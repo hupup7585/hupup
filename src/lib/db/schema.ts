@@ -1534,6 +1534,28 @@ export const knownDevices = pgTable(
 );
 
 /* Stripe refunds, disputes, fees and payouts (Abraham, Nov 12, 2026). Nothing is ever deleted. */
+/**
+ * Books Spec (Dec 3, 2026), rule 4 and the Additional Requirements, part 2: a refund someone other than the Owner
+ * prepares. Nothing is refunded until the Owner approves that exact refund (amount, payment, order); each request is
+ * used once. pending | approving | done | failed | declined.
+ */
+export const refundRequests = pgTable("refund_requests", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id),
+  paymentKey: text("payment_key").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  reason: text("reason").notNull(),
+  balanceMode: text("balance_mode"),
+  status: text("status").notNull().default("pending"),
+  requestedBy: integer("requested_by"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedBy: integer("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  refundId: integer("refund_id"),
+  error: text("error"),
+});
+
 export const orderRefunds = pgTable("order_refunds", {
   id: serial("id").primaryKey(),
   orderId: integer("order_id").notNull().references(() => orders.id),

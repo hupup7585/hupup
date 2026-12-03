@@ -30,6 +30,25 @@ export async function refundOfferAction(orderId: number, upToCents?: number): Pr
 export async function confirmRefundOfferAction(orderId: number, amounts: { ref: string; cents: number }[], mode: RefundMode): Promise<R> {
   const s = await requireRefunder();
   if (!isDbId(orderId) || !modeOk(mode) || !Array.isArray(amounts)) return { ok: false, message: "Order not found" };
+  // Books Spec rule 4 (Dec 3, 2026): anyone but the Owner sends the Owner a request for each card; nothing is refunded yet
+  const RR = await import("@/lib/refund-requests");
+  if (await RR.mustRequest(s)) {
+    const sent: string[] = [];
+    const failed: string[] = [];
+    for (const a of amounts) {
+      const cents = Number(a?.cents);
+      if (!Number.isInteger(cents) || cents <= 0) continue;
+      try {
+        await RR.requestRefund({ orderId, key: `card:${String(a?.ref ?? "")}`, cents, reason: mode === "cancel" ? "order cancelled" : "order changed", mode: "final", userId: s.userId ?? null });
+        sent.push(`$${(cents / 100).toFixed(2)}`);
+      } catch (e) {
+        failed.push(e instanceof RR.RefundRequestError ? e.message : "Something went wrong.");
+      }
+    }
+    revalidatePath("/admin", "layout");
+    if (!sent.length) return { ok: false, message: failed[0] ? `Not sent: ${failed[0]}` : "Enter an amount to refund." };
+    return { ok: failed.length === 0, message: [`Sent to the Owner to approve: ${sent.join(", ")}. Nothing is refunded until the Owner approves it.`, ...failed.map((f) => `Not sent: ${f}`)].join(" ") };
+  }
   try {
     const r = await confirmRefundOffer(orderId, amounts.map((a) => ({ ref: String(a?.ref ?? ""), cents: Number(a?.cents) })), s.userId, mode);
     revalidatePath("/admin", "layout");

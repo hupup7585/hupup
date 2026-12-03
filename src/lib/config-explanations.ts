@@ -754,6 +754,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Invoices and receipts customers open and print. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once on every invoice and receipt.",
   },
+  booksRefundApproval: {
+    what: "Empty (Books Spec rule 4): the Owner approves every refund; others with Can Refund only prepare a request. Or a Secretary the Owner allowed refunds directly (the Nov 30 decision; Owner only).",
+    where: "Orders, the Refund box and the cancel refund question; Bookkeeping, Refunds, Refund Requests. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once for new refunds; refunds already given do not change.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

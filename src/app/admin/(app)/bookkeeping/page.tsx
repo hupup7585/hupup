@@ -1074,6 +1074,7 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
   const provider = (p: string) => (p === "sola" ? "Sola" : p === "stripe" ? "Stripe" : "Other");
   return (
     <>
+      <RefundRequests />
       <Card title="Add a Chargeback" note="When a customer disputes a card payment with their bank. Open and Won book nothing; Lost books the money taken back (and the fee) as money out, once. Stripe disputes are added by themselves.">
         <form action={A.addChargebackAction} className="space-y-3">
           <Grid>
@@ -1240,6 +1241,53 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
               : []),
           ])}
         />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec rule 4 (Dec 3, 2026): refunds prepared by staff, waiting for the Owner's approval of each exact refund. */
+async function RefundRequests() {
+  const RR = await import("@/lib/refund-requests");
+  const list = await RR.pendingRefundRequests();
+  if (!list.length) return null;
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  const fmt = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return (
+    <Card title="Refund Requests" note="Prepared by staff. Nothing is refunded until the Owner approves that exact refund. Each request is used once; a failed refund is never tried again by itself.">
+      <div className="space-y-3" data-refund-requests>
+        {list.map((r) => (
+          <div key={r.id} className="rounded-lg border border-black/10 p-3 text-sm" data-refund-request={r.id}>
+            <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+              <div><dt className="inline font-bold">Customer: </dt><dd className="inline">{r.customer ?? "Not on file"}</dd></div>
+              <div><dt className="inline font-bold">Original Payment: </dt><dd className="inline">{r.payment}</dd></div>
+              <div><dt className="inline font-bold">Amount Paid: </dt><dd className="inline">{money(r.paidCents)}</dd></div>
+              <div><dt className="inline font-bold">Earlier Refunds: </dt><dd className="inline">{r.earlierRefunds.length ? `${money(r.earlierRefundsCents)} (${r.earlierRefunds.length})` : "None"}</dd></div>
+              <div><dt className="inline font-bold">Proposed Refund: </dt><dd className="inline font-bold">{money(r.proposedCents)}</dd></div>
+              <div><dt className="inline font-bold">Reason: </dt><dd className="inline">{r.reason}</dd></div>
+              <div><dt className="inline font-bold">Booking: </dt><dd className="inline"><Link className="text-navy underline" href={orderPath(r.orderId)}>{r.orderNo}</Link>{r.invoice ? `, invoice ${r.invoice}` : ""}</dd></div>
+              <div><dt className="inline font-bold">Sent To: </dt><dd className="inline">{r.destination}</dd></div>
+            </dl>
+            <p className="mt-1 text-xs text-black/60">Asked by {r.requestedBy ?? "staff"}, {fmt(r.requestedAt)}. {r.status === "failed" ? `Not refunded: ${r.error ?? ""}` : r.status === "approving" ? "Being refunded now." : "Waiting for the Owner."}</p>
+            {owner && r.status !== "approving" && (
+              <div className="mt-2 flex flex-wrap gap-3">
+                {r.status === "pending" && (
+                  <form action={A.approveRefundRequestAction}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="cents" value={r.proposedCents} />
+                    <ConfirmSubmit message={`Approve and refund ${money(r.proposedCents)} on booking ${r.orderNo}? ${r.destination}.`} className="btn-dark">Approve This Refund</ConfirmSubmit>
+                  </form>
+                )}
+                <form action={A.declineRefundRequestAction} className="flex gap-1">
+                  <input type="hidden" name="id" value={r.id} />
+                  <input name="note" placeholder="Note" aria-label="Note for declining" className="input w-36 py-1 text-xs" />
+                  <ConfirmSubmit message="Decline this request? Nothing is refunded." className="text-sm font-bold text-[#C83A2F]">Decline</ConfirmSubmit>
+                </form>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </Card>
   );

@@ -883,3 +883,34 @@ export async function addMissingOrderAction(f: FormData) {
     return `Added ${(cents / 100).toFixed(2)} to the books.`;
   });
 }
+
+/** Books Spec rule 4 (Dec 3, 2026): the Owner approves one exact refund request (Owner only; checked again in the library). */
+export async function approveRefundRequestAction(f: FormData) {
+  return run("refunds", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const RR = await import("@/lib/refund-requests");
+    try {
+      const row = await RR.approveRefundRequest(Number(s(f, "id")), { role: st?.role ?? "", userId: st?.userId ?? null }, { amountCents: Number(s(f, "cents")) });
+      return `${row.status === "pending" ? "Refund sent" : "Refunded"} ${(row.amountCents / 100).toFixed(2)}.`;
+    } catch (e) {
+      if (e instanceof RR.RefundRequestError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}
+
+export async function declineRefundRequestAction(f: FormData) {
+  return run("refunds", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const RR = await import("@/lib/refund-requests");
+    try {
+      await RR.declineRefundRequest(Number(s(f, "id")), { role: st?.role ?? "", userId: st?.userId ?? null }, s(f, "note"));
+      return "Request declined. Nothing was refunded.";
+    } catch (e) {
+      if (e instanceof RR.RefundRequestError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}
