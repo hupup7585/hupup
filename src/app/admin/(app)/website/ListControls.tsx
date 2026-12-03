@@ -51,7 +51,7 @@ export function SectionsControl({ initial }: { initial: { key: string; name: str
               <ArrowDown className="h-4 w-4" aria-hidden />
             </button>
             <label className="flex items-center gap-1">
-              <input type="checkbox" checked={r.on} disabled={r.key === "top"} onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, on: e.target.checked } : x)))} /> On
+              <input type="checkbox" aria-label={`Show ${r.name}`} checked={r.on} disabled={r.key === "top"} onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, on: e.target.checked } : x)))} /> On
             </label>
           </li>
         ))}

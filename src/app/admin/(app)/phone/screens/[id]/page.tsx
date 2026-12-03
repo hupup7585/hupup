@@ -12,7 +12,7 @@ import { catalogItems } from "@/lib/slot-status";
 import { MENU_COMBOS, PROMPTS, loadPromptOverrides, promptArea, wholeCurrent } from "@/lib/ivr/prompts";
 import { RING_KEYS, RING_KEY_LABELS } from "@/lib/ivr/routing";
 import { LINE_PAUSES, LINE_WHENS, PAUSE_LABEL, WHEN_LABEL, KEY_ACTIONS, PROTECTED_REASON, applyLayout, defaultLayout, isProtectedScreen, protectedKeys, layoutIdFor, parseEditor, type KeyDef, type Line } from "@/lib/ivr/menu-editor";
-import { GO_TO_SCREENS, SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
+import { ALSO_KEY_STEPS, GO_TO_SCREENS, SCREENS, screenArea, screenLabel } from "@/lib/ivr/screens";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import { changedSteps, previewScreen } from "@/lib/ivr/screen-preview";
 import { draftChanges, editingEditor } from "@/lib/screen-drafts";
@@ -291,6 +291,17 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
             {liveKeys.rows.map((r) => <li key={r.key}><b>{r.key}</b>: {r.does}</li>)}
           </ul>
           {liveKeys.waiting && <p className="mt-1 text-xs font-semibold text-[#8A6A00]" data-live-keys-waiting>A changed list is saved, but callers still get the keys above until this screen&rsquo;s approved words name the new list (<Link className="text-navy underline" href={liveKeys.settingsHref}>See the List</Link>).</p>}
+        </section>
+      )}
+      {Object.entries(ALSO_KEY_STEPS).some(([, a]) => a.screen === id) && (
+        <section className="card mt-3 p-4 text-sm" data-also-key-steps>
+          <h2 className="font-black">Also Waits for a Key Here</h2>
+          <ul className="mt-1 grid gap-0.5">
+            {Object.entries(ALSO_KEY_STEPS).filter(([, a]) => a.screen === id).map(([step, a]) => (
+              <li key={step}><span className="font-mono text-xs">{step}</span>: {a.what}</li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-muted">This key step is part of this screen in the call flow. Its keys stay as built; keys you set above apply to this screen&rsquo;s main key step only.</p>
         </section>
       )}
       {/* New plan 3A item 3f: the screens that lead here and the screens it leads to, worked out from the call flow */}

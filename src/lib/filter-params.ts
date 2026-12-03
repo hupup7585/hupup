@@ -7,7 +7,8 @@ import { isValidISO } from "@/lib/dates";
  */
 export function cleanFilters<T extends { status?: string; from?: string; to?: string }>(f: T): T {
   const out = { ...f };
-  if (out.status && out.status !== "OPEN" && out.status !== "ALL" && !(ORDER_STATUSES as readonly string[]).includes(out.status)) delete out.status;
+  // Card statuses (Dec 2, 2026): CARD_APPROVED, CARD_DECLINED and ORDER_CONFIRMED can be chosen too
+  if (out.status && out.status !== "OPEN" && out.status !== "ALL" && !(ORDER_STATUSES as readonly string[]).includes(out.status) && !["CARD_APPROVED", "CARD_DECLINED", "ORDER_CONFIRMED"].includes(out.status)) delete out.status;
   if (out.from && !isValidISO(out.from)) delete out.from;
   if (out.to && !isValidISO(out.to)) delete out.to;
   return out;

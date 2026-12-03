@@ -34,6 +34,14 @@ export const WEBSITE_LOCKS: readonly WebsiteLock[] = [
     why: "Every pair of text and background colors must be easy to read (at least 4.5 to 1); Admin refuses colors below that.",
   },
   {
+    what: "Text message terms page text without STOP, HELP, message and data rates, or message frequency",
+    why: "The texting approval checks the page for these; Admin refuses text that leaves any of them out.",
+  },
+  {
+    what: "Privacy Policy text without the promise that text sign-up data will not be shared with any third parties",
+    why: "The texting approval checks the Privacy Policy for it; Admin refuses text that leaves it out.",
+  },
+  {
     what: "More than 8 links in the menu",
     why: "The menu keeps up to 8 links so it fits on one line on a computer. Your own pages set to menu are added after the menu links while there is room; a page past that still works at its own address and in Google, it is only left out of the menu.",
   },
