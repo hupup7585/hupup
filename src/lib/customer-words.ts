@@ -185,6 +185,11 @@ export const WORD_DEFS: WordDef[] = [
   W("stages", "stage.delivered", "Delivered", "Delivered", "The items were delivered.", "Delivered", 40),
   W("stages", "stage.out_for_pickup", "Out for pickup", "Out for pickup", "The driver is on the way to pick up.", "Out for pickup", 40),
   W("stages", "stage.picked_up", "Picked up", "Picked up", "The items were picked up.", "Picked up", 40),
+  W("stages", "stage.accepted", "Accepted by the driver", "Accepted by the driver", "The driver took this stop (only with More Driver Steps on).", "Accepted by the driver", 40),
+  W("stages", "stage.loaded", "Loaded", "Loaded", "The items are on the truck (only with More Driver Steps on).", "Loaded", 40),
+  W("stages", "stage.arrived", "Arrived", "Arrived", "The driver is at the address (only with More Driver Steps on).", "Arrived", 40),
+  W("stages", "stage.returned", "Back at the warehouse", "Back at the warehouse", "The picked-up items are back at the warehouse (only with More Driver Steps on).", "Back at the warehouse", 40),
+  W("stages", "stage.inspected", "Checked after return", "Checked after return", "The returned items were checked (only with More Driver Steps on).", "Checked after return", 40),
   W("stages", "stage.problem", "Problem reported", "Problem reported", "The driver reported a problem (the office gets an email).", "Problem reported", 40),
   // Staff role names (settings plan, step 4 / section 8; the Staff page)
   W("roles", "roles.owner", "Owner", "Owner", "The role that can do everything (Abraham).", "Owner", 40),

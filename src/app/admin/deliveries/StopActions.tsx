@@ -19,7 +19,8 @@ async function shrink(file: File): Promise<Blob> {
 /** `labels`: the stage names in the Owner's words (Settings > Wording, Delivery stage names), from the server page. */
 /** `choices`: the driver's list from Messages and triggers > Templates (order, on/off, the Owner's own); today's list if not given. */
 /** `stagesOff` (item 44): stages the Owner turned off in Settings > Statuses hide their buttons. */
-export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[] }) {
+/** `extraStages` (new plan WF-8-7): the extra driver steps for this stop while More Driver Steps is on; none = today. */
+export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[] }) {
   const [problem, setProblem] = useState<string | null>(null);
   const list = choices ?? Object.entries(DELIVERY_TEMPLATES).map(([key, t]) => ({ key, label: t.label }));
   const first = stop === "delivery" ? "on_the_way" : "pickup_reminder";
@@ -78,6 +79,17 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
         <button type="button" className="btn-ghost w-full" data-stage-out disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, stop === "delivery" ? "out_for_delivery" : "out_for_pickup")))}>
           <Truck className="h-4 w-4" aria-hidden /> {stop === "delivery" ? (labels?.out_for_delivery ?? "Out for delivery") : (labels?.out_for_pickup ?? "Out for pickup")}
         </button>
+      )}
+      {extraStages && extraStages.length > 0 && (
+        <div className="flex flex-wrap gap-2" data-extra-stages>
+          {extraStages
+            .filter((s) => ((s === "returned" || s === "inspected") === done) && s !== stage)
+            .map((s) => (
+              <button key={s} type="button" className="btn-ghost flex-1 text-sm" disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, s as never)))} data-extra-stage={s}>
+                {labels?.[s] ?? s}
+              </button>
+            ))}
+        </div>
       )}
       <button type="button" className="btn-dark w-full" disabled={pending || done} onClick={() => start(async () => setMsg(await markDoneAction(orderId, stop)))}>
         <CheckCircle2 className="h-4 w-4" aria-hidden /> {done ? (stop === "delivery" ? (labels?.delivered ?? "Delivered") : (labels?.picked_up ?? "Picked up")) : stop === "delivery" ? (labels?.markDelivered ?? "Mark delivered") : (labels?.markPickedUp ?? "Mark picked up")}

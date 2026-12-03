@@ -144,6 +144,30 @@ export async function stageAction(orderId: number, stop: "delivery" | "pickup", 
   if (!full) return { ok: false, message: "Order not found." };
   if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
   if (stage === "delivered" || stage === "picked_up") return markDoneAction(orderId, stop);
+  // New plan WF-8-7: the extra driver steps, only while the Owner's switch is on; a record only, the status stays
+  {
+    const { isExtraStage, EXTRA_STAGES, STAGE_LABEL } = await import("@/lib/delivery-stages");
+    if (isExtraStage(stage)) {
+      const on = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).moreDriverStagesOn === true;
+      if (!on || !EXTRA_STAGES[stop].includes(stage)) return { ok: false, message: "That step isn't used for this stop." };
+      const st = full.order.status;
+      const afterPickup = stage === "returned" || stage === "inspected";
+      const fits = afterPickup ? st === "PICKED_UP" : stop === "delivery" ? toDeliver(full.order) : st === "DELIVERED";
+      if (!fits) return { ok: false, message: afterPickup ? "Mark it picked up first." : stop === "delivery" ? "Only confirmed (paid) orders can be marked for delivery." : "Mark it delivered first." };
+      const { todayISO, addDays } = await import("@/lib/dates");
+      const day = stop === "delivery" ? full.order.eventDate : full.order.pickupDate;
+      if (day > addDays(todayISO(), 1)) return { ok: false, message: `This ${stop} is for ${day}. It can be marked from the day before.` };
+      try {
+        await recordStage(orderId, stop, stage, staff.userId, note, staff.name, true);
+      } catch (e) {
+        return { ok: false, message: (e as Error).message };
+      }
+      await db.insert(schema.auditLog).values({ userId: staff.userId, action: `delivery.${stage}`, entityType: "order", entityId: String(orderId), after: { stop, stage } });
+      revalidatePath("/admin/deliveries");
+      await (await import("@/lib/customer-words")).loadWords().catch(() => null);
+      return { ok: true, message: `${STAGE_LABEL[stage]}.` };
+    }
+  }
   // item 44 (Dec 2, 2026): a stage the Owner turned off in Settings > Statuses is not used
   const { statusOn } = await import("@/lib/status-lists");
   if (!statusOn("stage", stage, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) return { ok: false, message: "This stage is turned off in Settings, Statuses." };
