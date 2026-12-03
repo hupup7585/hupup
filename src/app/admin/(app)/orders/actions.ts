@@ -498,3 +498,13 @@ export async function correctPaymentAction(orderId: number, amount: string, reas
   if (r.ok) revalidatePath("/admin", "layout");
   return r;
 }
+
+/** Books deep check BK-02: tell the customer of a changed delivery time (no message by default; draft words until approved). */
+export async function notifyChangedTimeAction(orderId: number, form: FormData): Promise<ActionResult & { words?: string }> {
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found" };
+  const staff = await requireAdmin();
+  const { notifyChangedTime } = await import("@/lib/changed-time-notice");
+  const r = await notifyChangedTime(orderId, String(form.get("time") ?? ""), String(form.get("mode") ?? "none"), staff.userId ?? null);
+  revalidatePath(`/admin/orders/${orderId}`);
+  return { ok: r.done !== "blocked", message: r.message, words: r.words };
+}
