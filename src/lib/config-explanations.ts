@@ -2165,6 +2165,127 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff who can see Reports.",
     ifChanged: "The buttons show or hide right away. Every change is in the history and Undo puts back the switch before.",
   },
+  siteIconStyle: {
+    what: "The line weight of the website's icons (W2). regular (now): today's icons. bold: thicker lines. thin: lighter lines. The icons stay the same professional set; no emoji.",
+    where: "Website visitors: every icon on the website.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteLogoSizePct: {
+    what: "The size of the logo in the website header and footer, in percent of today's size (W3). 100 (now) = today; 60 to 160.",
+    where: "Website visitors: the logo on every page.",
+    ifChanged: "The website changes within about a minute. Undo puts back the size before.",
+  },
+  siteShowMiddletown: {
+    what: "Adds Middletown to the Service Area towns on the website (W7). Off (now): Middletown is served but never shown on the website, the standing rule.",
+    where: "Website visitors: the Service Area section.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteAreaLayout: {
+    what: "How the nearby towns are laid out (W8). grid (now): even tiles, 2 or 3 per row. list: one town per row.",
+    where: "Website visitors: the Service Area section.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteNavLayout: {
+    what: "How the menu links sit in the website header on a computer (W8). even (now): spread evenly. left: close together on the left.",
+    where: "Website visitors: the header menu.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteHoursHidden: {
+    what: "Hours lines to leave off the website's Our Hours list (W9), by the name before the colon, one per line, for example Sunday, or Customer Service. Empty (now) = every line shows.",
+    where: "Website visitors: the Our Hours section.",
+    ifChanged: "The website changes within about a minute. Undo puts back the list before.",
+  },
+  siteMotzeiLineOn: {
+    what: "Adds the Mutze Shabbos line to Our Hours in Abraham's November 6 format: 2 hours after Shabbos until 11:00 PM in winter, until 12:00 AM in summer (the times from the Hours page) (W9). Off (now): no Mutze Shabbos line, customer service is closed then.",
+    where: "Website visitors: the Our Hours section.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteCatalogPreset: {
+    what: "The look of the catalog card on the home page (W11). today (now): today's light blue card. compact: less space around it. bright: a yellow card with a yellow border.",
+    where: "Website visitors: Our Rentals, the catalog card.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteErrorHeadingOwn: {
+    what: "Your own heading for the page-not-found page (W13). Empty (now) = Abraham's words. The page shown when the website itself breaks keeps his words, because it must show even with the database down.",
+    where: "Website visitors who open a page that is not there.",
+    ifChanged: "The page changes within about a minute after you approve the exact words.",
+  },
+  siteErrorTextOwn: {
+    what: "Your own line on the page-not-found page, followed by the phone number (W13). Empty (now) = Abraham's words.",
+    where: "Website visitors who open a page that is not there.",
+    ifChanged: "The page changes within about a minute after you approve the exact words.",
+  },
+  greyLineHome: {
+    what: "The small grey line under the home page sign-up box (W16). short (now): Message and data rates may apply. long: the same plus Reply STOP to stop, or HELP for help.",
+    where: "Website visitors: Stay Informed on the home page.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  greyLineTextAlerts: {
+    what: "The small grey line on the Text Updates sign-up page (W16). short (now) or long, as on the home page.",
+    where: "Website visitors: the Text Updates page.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  greyLinePay: {
+    what: "The small grey line under the text boxes on the payment page (W16). short (now) or long.",
+    where: "Customers paying by link: the payment page.",
+    ifChanged: "The page changes within about a minute. Undo puts back the choice before.",
+  },
+  siteSamplePhoneOn: {
+    what: "The very light grey sample number 845-415-7585 inside the empty phone box of the sign-up forms (W17). On (now, Abraham's decision). Off: an empty box.",
+    where: "Website visitors: the sign-up boxes.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  signupConfirmEveryJoin: {
+    what: "Sends the sign-up confirmation text each time a number signs up again on the website (W20). Off (now, Abraham's decision): only the first time a number ever signs up.",
+    where: "Customers who sign up for texts on the website.",
+    ifChanged: "Takes effect within about a minute. Undo puts back the choice before.",
+  },
+  catalogOldLinkMode: {
+    what: "What an old catalog link does (W23). current (now, Abraham's decision): it opens the current catalog right away. notice: a short page says the catalog was updated, with a button to the new one (draft words, waiting for Abraham).",
+    where: "Customers opening a catalog link from an older email or text.",
+    ifChanged: "Takes effect at once. Undo puts back the choice before.",
+  },
+  sitePickupOn: {
+    what: "Offers customer pickup with no delivery charge in website checkout (W25), now in the Owner's online booking preview. Off (now). Needs the pickup address below.",
+    where: "The Owner's online booking preview; website checkout once it is turned on.",
+    ifChanged: "Takes effect at once. Undo puts back the choice before.",
+  },
+  sitePickupAddress: {
+    what: "Where customers pick up (W25). Used for the sales tax area too. Empty (now) = no pickup.",
+    askAccountant: true,
+    where: "Website checkout with pickup.",
+    ifChanged: "Takes effect at once. Undo puts back the address before.",
+  },
+  sitePickupTimes: {
+    what: "The pickup times customers see (W25), for example Sunday to Thursday, 9:00 AM to 5:00 PM. Empty (now) = none shown.",
+    where: "Website checkout with pickup.",
+    ifChanged: "Shows after you approve the exact words. Undo puts back the words before.",
+  },
+  sitePickupOffItems: {
+    what: "Items that are delivery only, by item number (W25). Empty (now) = every item can be picked up when pickup is on.",
+    where: "Website checkout with pickup.",
+    ifChanged: "Takes effect at once. Undo puts back the list before.",
+  },
+  websiteCloseEarlyMinutes: {
+    what: "Closes the website checkout and the payment link this many minutes before shkiah on Erev Shabbos and Erev Yom Tov (W26). 0 (now) = at shkiah, Abraham's decision; it still opens again at Rabbeinu Tam.",
+    where: "Customers paying on the website before Shabbos and Yom Tov.",
+    ifChanged: "Takes effect at once. Undo puts back the minutes before.",
+  },
+  siteCatalogLineMode: {
+    what: "The catalog line in Our Rentals (W29). mailto (now, Abraham's decision): email info@hupupattractions.com with subject Catalog (automatic reply). form: only the catalog card's form, while the card is on.",
+    where: "Website visitors: Our Rentals.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  sitePhotosOn: {
+    what: "Shows the photos you upload at Admin > Website on the home page (W2). Off (now, Abraham's decision): no photos on the website.",
+    where: "Website visitors: the home page, above Stay Informed.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  sitePhotos: {
+    what: "The website photos you uploaded, each with words saying what it shows (for screen readers and Google). Set by Upload Photo at Admin > Website. Empty (now) = none.",
+    where: "Website visitors: the home page, while Website photos is on.",
+    ifChanged: "The website changes within about a minute. Undo puts back the list before.",
+  },
   optionLayers: {
     what: "Extra options for every setting: rules that give a setting another value only on one channel (website, phone line, staff and Admin), for some categories, items, customers or orders, between two dates, on some weekdays and hours, or only or never on Shabbos and Yom Tov; and who besides the Owner may change it. Each setting's own box has an Extra Options part to add or remove rules. None (now) = every setting works as today.",
     where: "Wherever the setting with a rule is used.",

@@ -741,6 +741,30 @@ export const SETTING_DEFAULTS = {
   siteAreaCardStyle: "today", // WB-38: Service Area cards in today's hero style (Option C)
   adminExportExcelOn: false, // WB-38: All Orders Excel button (off = today, CSV only)
   adminExportSheetsOn: false, // WB-38: Reports Google Sheets buttons (off = today)
+  siteIconStyle: "regular", // decided items
+  siteLogoSizePct: "100", // decided items
+  siteShowMiddletown: false, // decided items
+  siteAreaLayout: "grid", // decided items
+  siteNavLayout: "even", // decided items
+  siteHoursHidden: "", // decided items
+  siteMotzeiLineOn: false, // decided items
+  siteCatalogPreset: "today", // decided items
+  siteErrorHeadingOwn: "", // decided items
+  siteErrorTextOwn: "", // decided items
+  greyLineHome: "short", // decided items
+  greyLineTextAlerts: "short", // decided items
+  greyLinePay: "short", // decided items
+  siteSamplePhoneOn: true, // decided items
+  signupConfirmEveryJoin: false, // decided items
+  catalogOldLinkMode: "current", // decided items
+  sitePickupOn: false, // decided items
+  sitePickupAddress: "", // decided items
+  sitePickupTimes: "", // decided items
+  sitePickupOffItems: "", // decided items
+  websiteCloseEarlyMinutes: "0", // decided items
+  siteCatalogLineMode: "mailto", // decided items
+  sitePhotosOn: false, // decided item W2: no photos (Abraham, Nov 3, 2026)
+  sitePhotos: "", // decided item W2: set by Upload Photo
   optionLayers: "", // DEEP CHECK addendum: extra option rules per DEEP CHECK setting (none = today)
   signupCodeMode: "today", // WB-34: the code box (today = open sign-up on the live site until the words are approved)
   signupCodeOwnWords: "", // WB-34: own code box words (name: words per line)

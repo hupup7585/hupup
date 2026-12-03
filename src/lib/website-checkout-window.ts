@@ -1,3 +1,4 @@
+import { closeEarlyMinutes } from "@/lib/decided-alternatives";
 import { addDaysISO, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sunsetOn, type CalendarSettings } from "@/lib/jewish-calendar";
 
 /** Rabbeinu Tam: 72 minutes after sunset (Abraham, Nov 28, 2026). */
@@ -28,7 +29,9 @@ export function websiteCheckoutWindow(at: Date, s: CalendarSettings): { closed: 
   }
   if (erevCandleLighting(iso, s)) {
     const shkiah = sunsetOn(iso, s);
-    if (at >= shkiah) {
+    // W26 (decided items, Dec 2, 2026): the Owner can close it some minutes earlier (0 = at shkiah, today)
+    const early = closeEarlyMinutes(s as unknown as Record<string, unknown>);
+    if (at.getTime() >= shkiah.getTime() - early * 60_000) {
       const next = addDaysISO(iso, 1);
       return { closed: true, reason: reasonOf(next), opensAt: endOfRun(next) };
     }

@@ -243,7 +243,9 @@ async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: st
   if (promoNew && (await websiteJoinConfirmOn())) {
     // deep check Nov 30 11:58 B24: under the per-number claim JOIN uses, so two sign-ups at once send one text
     await withSeasonalConfirmClaim(phone, async () => {
-      if (await gotSeasonalJoinConfirm(phone)) return;
+      // W20 (decided items): the Owner can send it on every re-join (off = the first time ever only, today)
+      const every = (await import("@/lib/decided-alternatives")).confirmEveryJoin((await (await import("@/lib/settings")).getSettings()) as never);
+      if (!every && (await gotSeasonalJoinConfirm(phone))) return;
       const r = await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
       if (r.sent) await markSeasonalConfirmSent(phone);
     });

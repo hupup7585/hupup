@@ -1490,12 +1490,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "hoursMotzeiCloseWinter": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/business-hours.ts"
+  "lib/business-hours.ts",
+  "lib/decided-alternatives.ts"
  ],
  "hoursMotzeiCloseSummer": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/business-hours.ts"
+  "lib/business-hours.ts",
+  "lib/decided-alternatives.ts"
  ],
  "hoursMotzeiSeason": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
@@ -2434,6 +2436,115 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-notes.ts",
   "lib/export-buttons.ts",
   "lib/option-layers.ts"
+ ],
+ "siteIconStyle": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoSizePct": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteShowMiddletown": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaLayout": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteNavLayout": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteHoursHidden": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMotzeiLineOn": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogPreset": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteErrorHeadingOwn": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteErrorTextOwn": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "greyLineHome": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "greyLineTextAlerts": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "greyLinePay": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts"
+ ],
+ "siteSamplePhoneOn": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupConfirmEveryJoin": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts"
+ ],
+ "catalogOldLinkMode": [
+  "app/catalog/[file]/route.ts",
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts"
+ ],
+ "sitePickupOn": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts"
+ ],
+ "sitePickupAddress": [
+  "lib/decided-alternatives.ts"
+ ],
+ "sitePickupTimes": [
+  "lib/decided-alternatives.ts"
+ ],
+ "sitePickupOffItems": [
+  "lib/decided-alternatives.ts"
+ ],
+ "websiteCloseEarlyMinutes": [
+  "lib/decided-alternatives.ts"
+ ],
+ "siteCatalogLineMode": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePhotosOn": [
+  "app/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePhotos": [
+  "app/admin/(app)/website/logo-actions.ts",
+  "app/admin/(app)/website/page.tsx",
+  "app/page.tsx",
+  "lib/decided-alternatives.ts",
+  "lib/logo-upload.ts",
+  "lib/website-preview.ts"
  ],
  "optionLayers": [
   "app/admin/(app)/account/settings/page.tsx",

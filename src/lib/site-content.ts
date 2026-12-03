@@ -96,7 +96,9 @@ export async function getSiteContent(): Promise<SiteContent> {
     colorsCss: await (async () => {
       try {
         const m = await import("@/lib/site-colors");
-        return m.colorsCss(m.siteColors(((await getSettings()) as Record<string, unknown>).siteColors));
+        const st = (await getSettings()) as Record<string, unknown>;
+        const d = await import("@/lib/decided-alternatives"); // decided items: look alternatives (none = today)
+        return [m.colorsCss(m.siteColors(st.siteColors)), d.decidedCss(d.decidedLook(st))].filter(Boolean).join("\n");
       } catch {
         return "";
       }
@@ -105,7 +107,9 @@ export async function getSiteContent(): Promise<SiteContent> {
     serviceArea: await (async () => {
       try {
         const a = siteWordsFrom(await getSettings()).area;
-        return { ...SERVICE_AREA, mainLabel: a.mainLabel, main: a.main, mainSub: a.mainSub, alsoTitle: a.alsoTitle, also: a.towns, region: a.region };
+        const st = (await getSettings()) as Record<string, unknown>;
+        const { townsShown } = await import("@/lib/decided-alternatives"); // W7: Middletown only when turned on
+        return { ...SERVICE_AREA, mainLabel: a.mainLabel, main: a.main, mainSub: a.mainSub, alsoTitle: a.alsoTitle, also: townsShown(a.towns, st), region: a.region };
       } catch {
         return SERVICE_AREA;
       }

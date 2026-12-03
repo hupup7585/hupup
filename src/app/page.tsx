@@ -11,6 +11,9 @@ import { theme } from "@/lib/theme";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import ServiceAreaC from "@/components/site/ServiceAreaC";
+import { catalogLineMode as catalogLineModeFor, csHidden as csHiddenFor, greyLineFor, hoursShown as hoursShownLines, mutzeLine as mutzeLineFor, samplePhoneOn } from "@/lib/decided-alternatives";
+import { SMS_GREY_LINE as SMS_GREY_LINE_SHORT } from "@/lib/sms-grey-line";
+import { sitePhotos as sitePhotosList } from "@/lib/logo-upload";
 import StayInformed from "@/components/site/StayInformed";
 import { smsSignupNotActive, smsTermsV2Active, webConsentCopy } from "@/lib/sms-terms-v2";
 import { smsNumberDisplay } from "@/lib/sms-number";
@@ -193,13 +196,13 @@ export default async function Home() {
             {websiteCatalogFormShown() && settings.siteCatalogCardOn !== false ? (
               <div data-catalog-card className="mt-8 rounded-xl border border-[#BFE0FF] bg-[#EEF7FF] p-5 text-hu-deep shadow-[0_2px_8px_rgba(18,61,115,0.08)] sm:p-7">
                 <span aria-hidden className="mb-4 block h-1.5 w-20 rounded-full bg-hu-yellow" />
-                <p data-catalog-line className="text-[17px] leading-relaxed text-hu-deep sm:text-lg">
+                {catalogLineModeFor(settings as never) === "mailto" && <p data-catalog-line className="text-[17px] leading-relaxed text-hu-deep sm:text-lg">
                   {CATALOG_LINE.before}
                   <a href={`mailto:${CATALOG_LINE.email}?subject=Catalog`} className="font-bold text-hu-deep underline decoration-hu-yellow decoration-[3px] underline-offset-4 [text-decoration-skip-ink:none]">
                     {CATALOG_LINE.email}
                   </a>
                   {CATALOG_LINE.after}
-                </p>
+                </p>}
                 <CatalogRequest codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()} words={c.words.catalog} textMode={await (await import("@/lib/catalog-text-mode")).catalogTextModeForPage()} />
               </div>
             ) : (
@@ -347,7 +350,7 @@ export default async function Home() {
               </a>
             </div>
             <ul data-hours-list className="divide-y-2 divide-hu-deep/10 rounded-2xl border-2 border-hu-deep/10 bg-white px-5 text-lg">
-              {websiteHoursLines(settings).map(writtenShabbos).map((line) => { /* written: Shabbos (Abraham, Nov 30, 2026, 12:42 AM ET); the phone speaks the same list with Shabbes */
+              {[...hoursShownLines(websiteHoursLines(settings), settings as never), ...(mutzeLineFor(settings as never) ? [mutzeLineFor(settings as never)!] : [])].map(writtenShabbos).map((line) => { /* written: Shabbos (Abraham, Nov 30, 2026, 12:42 AM ET); the phone speaks the same list with Shabbes */
                 const i = line.indexOf(": ");
                 return (
                   <li key={line} className="py-3">
@@ -358,10 +361,10 @@ export default async function Home() {
               })}
               {/* Abraham, Nov 25, 2026 (item 10 and 4:50 PM): customer service hours, from the same Hours page setting
                   the phone rings by; the same on Chanukah and Chol Hamoed */}
-              <li className="py-3" data-hours-cs>
+              {!csHiddenFor(settings as never) && <li className="py-3" data-hours-cs>
                 <span className="block text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.customerService)}</span>
                 <span className="block whitespace-pre-line font-semibold">{keepTimesTogether(customerServiceHours(settings))}</span>
-              </li>
+              </li>}
             </ul>
           </div>
         </section>
@@ -450,7 +453,7 @@ export default async function Home() {
       <>
         {/* Stay Informed (Abraham, SMS v3): promo sign-up above the footer, only with the v3 SMS Terms */}
         {smsTermsV2Active() && !(await import("@/lib/signup-code-mode")).stayBoxHidden((await getSettings()) as Record<string, unknown>) && (
-          <StayInformed codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()} phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null} marketingText={(await (await import("@/lib/website-promo-consent")).websitePromoConsent()).marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
+          <StayInformed greyLine={greyLineFor("home", settings as never, SMS_GREY_LINE_SHORT)} samplePhone={samplePhoneOn(settings as never)} codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()} phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null} marketingText={(await (await import("@/lib/website-promo-consent")).websitePromoConsent()).marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
         )}
       </>
     ),
@@ -470,6 +473,23 @@ export default async function Home() {
         ))}
       </main>
 
+      {/* Decided item W2: the Owner's photos, only while Website photos is on (off = no photos, as decided) */}
+      {(() => {
+        const on = settings.sitePhotosOn === true || (settings.sitePhotosOn as unknown) === "on";
+        const photos = on ? sitePhotosList(settings as never) : [];
+        return photos.length ? (
+          <section aria-label="Photos" data-site-photos className="bg-white py-10">
+            <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 sm:px-6 md:grid-cols-3">
+              {photos.map((p) => (
+                <li key={p.url}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt={p.alt} loading="lazy" className="aspect-[4/3] w-full rounded-2xl object-cover" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null;
+      })()}
       {sectionList.some((x) => x.key === "stay" && x.on) && SECTIONS.stay}
       <SiteFooter c={c} />
     </div>
