@@ -50,6 +50,7 @@ export async function moreAction(tool: string, f: F): Promise<MoreResult> {
     case "confirmOnPolicy": {
       const P = await import("@/lib/payment-policies");
       if (!P.policiesOn(st)) return { ok: false, message: OFF };
+      if (me.role !== "owner" && me.role !== "secretary") return { ok: false, message: "Only the Owner or the Secretary can confirm an order on a payment policy." };
       if (!orderId) return { ok: false, message: "Order not found." };
       const op = await P.orderPolicy(orderId);
       if (!op) return { ok: false, message: "This customer has no payment policy." };

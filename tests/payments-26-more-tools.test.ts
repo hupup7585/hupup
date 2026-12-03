@@ -106,6 +106,9 @@ describe("A63/A67/A68/A73/A60 payment policies", () => {
     clearSettingsCache();
     const id = JSON.parse(String((await (await import("@/lib/settings")).getSettings() as unknown as Record<string, unknown>).paymentPolicies))[0].id as string;
     expect((await moreAction("customerPolicy", { customerId: String(customerId), policyId: id })).ok).toBe(true);
+    h.role = "staff";
+    expect((await moreAction("confirmOnPolicy", { orderId: String(orderId) })).ok).toBe(false);
+    h.role = "owner";
     const r = await moreAction("confirmOnPolicy", { orderId: String(orderId) });
     expect(r.message).toContain("Confirmed");
     expect(r.ok).toBe(true);

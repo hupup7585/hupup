@@ -24,7 +24,7 @@ export default async function MorePaymentPanel({ o, st, role, due, methods }: { 
       <div key="policy" className="space-y-2" data-more-part="policy">
         <h3 className="font-bold">Payment Policy</h3>
         {op ? <p className="text-sm">{op.terms.line}</p> : <p className="text-sm text-muted">This customer has no payment policy (paid as usual).</p>}
-        {op?.terms.confirmWithoutPayment && ["PENDING_PAYMENT", "ON_HOLD"].includes(o.status) && <ToolForm tool="confirmOnPolicy" button="Confirm on Payment Policy" hidden={{ orderId: o.id }} confirm="Confirm this order with nothing paid, on the customer's payment policy?" />}
+        {lead && op?.terms.confirmWithoutPayment && ["PENDING_PAYMENT", "ON_HOLD"].includes(o.status) && <ToolForm tool="confirmOnPolicy" button="Confirm on Payment Policy" hidden={{ orderId: o.id }} confirm="Confirm this order with nothing paid, on the customer's payment policy?" />}
       </div>,
     );
   }
