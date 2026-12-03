@@ -44,4 +44,10 @@ describe("O52 weather alerts", () => {
     expect(await runWeatherAlerts({ fetcher: other, now })).toEqual({ checked: 1, emailed: 1 });
     expect(await runWeatherAlerts({ fetcher: other, now })).toEqual({ checked: 1, emailed: 0 });
   });
+  it("audit Dec 3, 2026: how many days ahead is a setting (3 by default)", () => {
+    expect(SETTING_DEFAULTS.weatherAlertDays).toBe("3");
+    const far = { id: "a", event: "", severity: "Severe", headline: "", onset: "2026-12-08T05:00:00Z", ends: "2026-12-08T20:00:00Z" };
+    expect(alertDays(far, now)).toEqual([]);
+    expect(alertDays(far, now, 5)).toEqual(["2026-12-08"]);
+  });
 });

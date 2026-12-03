@@ -26,12 +26,12 @@ export async function fetchAlerts(lat: number, lon: number, fetcher: typeof fetc
 
 const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
-/** Days (YYYY-MM-DD, Eastern) an alert covers, limited to the next 3 days. */
-export function alertDays(a: WeatherAlert, now = new Date()): string[] {
+/** Days (YYYY-MM-DD, Eastern) an alert covers, limited to the next N days (weatherAlertDays, 3 by default). */
+export function alertDays(a: WeatherAlert, now = new Date(), ahead = 3): string[] {
   const start = a.onset ? new Date(a.onset) : now;
   const end = a.ends ? new Date(a.ends) : new Date(now.getTime() + 24 * 3600_000);
   const out: string[] = [];
-  for (let k = 0; k <= 3; k++) {
+  for (let k = 0; k <= ahead; k++) {
     const d = new Date(now.getTime() + k * 86_400_000);
     const dk = day(d);
     if (dk >= day(start) && dk <= day(end)) out.push(dk);
@@ -49,7 +49,7 @@ export async function runWeatherAlerts(deps: { fetcher?: typeof fetch; now?: Dat
   const alerts = (await fetchAlerts(lat, lon, deps.fetcher)).filter((a) => a.id && SERIOUS.has(a.severity));
   let emailed = 0;
   for (const a of alerts) {
-    const days = alertDays(a, now);
+    const days = alertDays(a, now, Math.min(7, Math.max(1, Math.floor(Number(s.weatherAlertDays)) || 3)));
     if (!days.length) continue;
     const booked = await db
       .select({ d: schema.orders.eventDate, n: sql<number>`count(*)::int` })

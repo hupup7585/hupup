@@ -3423,6 +3423,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/job-settings.ts",
   "lib/weather-alerts.ts"
  ],
+ "weatherAlertDays": [
+  "lib/weather-alerts.ts"
+ ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
   "lib/notify.ts",
