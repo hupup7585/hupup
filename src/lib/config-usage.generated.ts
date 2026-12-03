@@ -2796,6 +2796,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/page-schedule.ts",
   "lib/website-preview.ts"
  ],
+ "sitePageSeoOn": [
+  "lib/choice-notes.ts",
+  "lib/page-seo.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePageSeo": [
+  "lib/page-seo.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePageMoves": [
+  "lib/page-seo.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",

@@ -2455,6 +2455,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Your own pages on the website, the menu and the list for Google.",
     ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
   },
+  sitePageSeoOn: {
+    what: "Search settings for each of your own pages, and moves from old page addresses. Off (now): every page is shown to Google on the live site with the website's usual sharing picture, and an old address shows Page Not Found. On: the two lists below are used. Preview sites are never shown to Google, whatever is set.",
+    where: "Your own pages (/p/name) and the list for Google.",
+    ifChanged: "Takes effect at once; Google sees it the next time it visits. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePageSeo: {
+    what: "One line per page: the page name from its address, index (Google may show it) or noindex (Google is asked not to show it, and it leaves the list for Google), and the address of the picture shown when the page is shared, or - for the usual one. For example party-tips | index | /photos/castle.jpg. Each page keeps its own address as its main address. Empty (now): none.",
+    where: "Your own pages (/p/name) and the list for Google.",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
+  },
+  sitePageMoves: {
+    what: "When you rename a page, add a line old name | new name, so the old address sends visitors and Google to the new page for good (a permanent move, which Google treats like a 301). For example tips | party-tips. Only used when the old name is no longer a page. Empty (now): none.",
+    where: "Old page addresses (/p/name).",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",

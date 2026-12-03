@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSiteContent } from "@/lib/site-content";
 import { getSettings } from "@/lib/settings";
@@ -11,6 +11,7 @@ import { jsonLdHtml } from "@/lib/json-ld";
 import { TEXTING_NUMBER_E164 } from "@/lib/sms-number";
 import { priceLine } from "@/lib/price-display";
 import { pageShownNow } from "@/lib/page-schedule";
+import { pageMovedTo, pageSeo } from "@/lib/page-seo";
 
 export const dynamic = "force-dynamic";
 
@@ -24,13 +25,24 @@ async function findPage(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await findPage((await params).slug);
   if (!p) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
-  return { title: `${titleCase(p.title)} | Hup Up Attractions`, description: pageDescription(p), alternates: { canonical: `/p/${p.slug}` } };
+  const seo = pageSeo((await getSettings()) as Record<string, unknown>, p.slug); // P1-17 (off by default)
+  const base: Metadata = { title: `${titleCase(p.title)} | Hup Up Attractions`, description: pageDescription(p), alternates: { canonical: `/p/${p.slug}` } };
+  return {
+    ...base,
+    ...(seo?.noindex ? { robots: { index: false, follow: true } } : {}),
+    ...(seo?.image ? { openGraph: { images: [seo.image] } } : {}),
+  };
 }
 
 /** One of the Owner's pages (Admin > All settings > Website: pages), shown only while it is on. */
 export default async function OwnerPage({ params }: { params: Promise<{ slug: string }> }) {
-  const p = await findPage((await params).slug);
-  if (!p) notFound();
+  const slug = (await params).slug;
+  const p = await findPage(slug);
+  if (!p) {
+    const to = pageMovedTo((await getSettings()) as Record<string, unknown>, slug); // P1-17: old address moved (off by default)
+    if (to) permanentRedirect(`/p/${to}`);
+    notFound();
+  }
   const c = await getSiteContent();
   const faq = faqJsonLd(p.blocks);
   const prices = (await getSettings()) as unknown as Record<string, unknown>; // W-06 / new plan P1-9: the price display setting (today: as the prices switch)

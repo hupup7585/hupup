@@ -851,6 +851,9 @@ export const SETTING_DEFAULTS = {
   siteCatalogApiOn: false, // new plan P1-19: the app catalog address answers "not available" (today)
   sitePageScheduleOn: false, // new plan P1-15: every page that is on shows (today)
   sitePageSchedule: "",
+  sitePageSeoOn: false, // new plan P1-17: pages indexed as today, the site sharing picture, no moves
+  sitePageSeo: "",
+  sitePageMoves: "",
   siteFaqOn: false, // new plan P1-11: no FAQ page (today)
   siteFaq: "", // new plan P1-11: no questions yet
   siteFaqWords: "", // new plan P1-11: draft page words, preview only
