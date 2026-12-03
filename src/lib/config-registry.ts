@@ -17,6 +17,8 @@ import { checkAlertsSetting } from "@/lib/owner-alert-routes";
 import { checkMessageDatesSetting } from "@/lib/message-dates";
 import { checkEmailLookSetting } from "@/lib/email-look";
 import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
+/** Deep check Dec 2 item 24 / 20: a US phone number with 10 digits (for example (845) 777-7585). */
+const usPhoneRule = (v: string) => (/^\+?1?\D*\d{3}\D*\d{3}\D*\d{4}\D*$/.test(v.trim()) && v.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10 ? null : "Type a US phone number with 10 digits, for example (845) 777-7585.");
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
@@ -320,11 +322,11 @@ const EXACT: Record<string, Spec> = {
   closedGreetingFallback: { mode: "edit", label: "Shabbos or Yom Tov while the closed greeting waits for approval", group: "Phone: errors", type: "choice", choices: ["menu", "voicemail"] }, // deep check Dec 2 item 9
   callEventsKeepDays: { mode: "edit", label: "Call Journey: Days to Keep Each Step (0 = Keep Forever)", group: "System", type: "int", min: 0, max: 3650 }, // deep check Dec 2 item 30
   stopInSentence: { mode: "edit", label: "STOP Inside a Sentence", group: "Texts and promotions", type: "choice", choices: ["promo", "all"] }, // deep check Dec 2 item 29
-  ownerPhoneFallback: { mode: "edit", label: "Owner's Phone for Payment Tests (When Not Set in Vercel)", group: "Payments", type: "text" }, // deep check Dec 2 item 24
+  ownerPhoneFallback: { mode: "edit", label: "Owner's Phone for Payment Tests (When Not Set in Vercel)", group: "Payments", type: "text", rule: usPhoneRule }, // deep check Dec 2 item 24
   nameVoice: { mode: "edit", label: "Google Voice for Names and Live Lines", group: "Phone: voice", type: "choice", choices: ["en-US-Chirp3-HD-Puck", "en-US-Chirp3-HD-Achird"] }, // deep check Dec 2 item 23
   pricesFromCatalogInLines: { mode: "edit", label: "Delivery Prices Follow Admin in Recorded Lines", group: "Phone: voice", type: "bool" }, // deep check Dec 2 item 17
   hoursLineFromSchedule: { mode: "edit", label: "Hours Follow the Hours Page in the Whole Key 7 Recording", group: "Phone: voice", type: "bool" }, // deep check Dec 2 item 18
-  textingNumber: { mode: "edit", label: "Texting Number Said in the Opted-Out Line", group: "Phone: voice", type: "text" }, // deep check Dec 2 item 20
+  textingNumber: { mode: "edit", label: "Texting Number Said in the Opted-Out Line", group: "Phone: voice", type: "text", rule: usPhoneRule }, // deep check Dec 2 item 20
   allowLetsInPrompts: { mode: "edit", label: "Allow \"Let's\" in Phone Lines", group: "Phone: voice", type: "bool" }, // deep check Dec 2 item 22
   addOfferSaysPrice: { mode: "edit", label: "Add Offers Say the Price", group: "Phone: booking", type: "bool" }, // deep check Dec 2 item 15
   phoneCacheSeconds: { mode: "edit", label: "Phone Recordings: Seconds to Keep the Loaded List (0 = Off)", group: "Phone: timing", type: "int", min: 0, max: 300 }, // deep check Dec 2 item 6
