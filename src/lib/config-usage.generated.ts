@@ -92,7 +92,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/business-numbers/NumbersForm.tsx",
   "app/admin/(app)/owner-settings/business-numbers/actions.ts",
   "app/admin/(app)/owner-settings/business-numbers/page.tsx",
-  "lib/business-numbers.ts"
+  "lib/business-numbers.ts",
+  "lib/ivr/flow.ts"
  ],
  "sharedNumbers": [
   "app/admin/(app)/owner-settings/business-numbers/actions.ts",
@@ -1830,6 +1831,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
+ ],
+ "ownerPhoneFallback": [
+  "lib/ivr/flow.ts",
+  "lib/phone-pay.ts",
+  "lib/sola-phonepay.ts"
  ],
  "nameVoice": [
   "app/api/voice-audio/live/route.ts",

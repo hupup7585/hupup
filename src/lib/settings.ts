@@ -583,6 +583,7 @@ export const SETTING_DEFAULTS = {
   closedGreetingSaysDate: false, // deep check Dec 2 item 10 (draft words)
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
+  ownerPhoneFallback: "+18457777585", // deep check Dec 2 item 24: the Owner's phone when ADMIN_PHONE is missing (today's)
   nameVoice: "en-US-Chirp3-HD-Puck", // deep check Dec 2 item 23: the Google voice for names and live lines (today Puck)
   pricesFromCatalogInLines: false, // deep check Dec 2 item 17: delivery prices linked to the lines that say them (off, today)
   hoursLineFromSchedule: false, // deep check Dec 2 item 18: the hours linked to the whole key 7 recording too (off, today)

@@ -33,12 +33,14 @@ export type PhonePaySettings = {
   solaPhonePayBackup: string;
   solaPhonePayDigits: string;
   paymentTestNumbers?: string;
+  /** Deep check Dec 2 item 24: the Owner's phone when ADMIN_PHONE is missing (Admin; default today's number) */
+  ownerPhoneFallback?: string;
 };
 
 /** The payment test list: the Owner's phone plus each number in Admin (one per line). */
 export function paymentTestList(s: Partial<PhonePaySettings>, env: Record<string, string | undefined> = process.env): string[] {
   const list = String(s.paymentTestNumbers ?? "").split(/[\n,;]+/).map((x) => toE164(x.trim())).filter((x): x is string => Boolean(x));
-  const owner = toE164(env.ADMIN_PHONE) ?? "+18457777585";
+  const owner = toE164(env.ADMIN_PHONE) ?? toE164(String(s.ownerPhoneFallback ?? "")) ?? "+18457777585";
   return [...new Set([owner, ...list])];
 }
 

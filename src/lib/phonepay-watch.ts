@@ -259,7 +259,13 @@ export async function runWatchChunk(
 /* ---- Sola hang-up helper (Abraham, Nov 18, 2026, option a) ---- */
 
 /** The helper on our free Cloudflare account (workers.dev address; no DNS). */
-export const LISTEN_HOST = "hupup-sola-listen.hupup-attractions.workers.dev";
+export const LISTEN_HOST_DEFAULT = "hupup-sola-listen.hupup-attractions.workers.dev";
+/** Deep check Dec 2 item 24: SOLA_LISTEN_HOST in Vercel moves the helper without a code change (a bare host name only). */
+export const listenHost = (env: Record<string, string | undefined> = process.env) => {
+  const h = String(env.SOLA_LISTEN_HOST ?? "").trim().toLowerCase();
+  return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(h) ? h : LISTEN_HOST_DEFAULT;
+};
+export const LISTEN_HOST = LISTEN_HOST_DEFAULT;
 /** How long the watcher waits for the helper's hang-up before falling back to option c. */
 export const HELPER_GRACE_MS = 15_000;
 /** "About half a second" of no Sola voice = the end of Sola's sentence. */
@@ -296,7 +302,7 @@ export function listenKey(attemptId: number, env: Record<string, string | undefi
 export function startSolaListen(vr: { start: () => { stream: (a: Record<string, unknown>) => { parameter: (p: { name: string; value: string }) => unknown } } }, attemptId: number, solaTrack: "inbound" | "outbound", s: Record<string, unknown>) {
   // Without SOLA_LISTEN_KEY the Worker refuses the stream (Twilio only logs it; the call goes on) and the watcher's own
   // timing is used. The stream is still started so the later <Stop><Stream> by name always has one to stop.
-  const stream = vr.start().stream({ url: `wss://${LISTEN_HOST}/stream/${attemptId}/${listenKey(attemptId) ?? "0".repeat(32)}`, track: "both_tracks", name: `sola-${attemptId}` });
+  const stream = vr.start().stream({ url: `wss://${listenHost()}/stream/${attemptId}/${listenKey(attemptId) ?? "0".repeat(32)}`, track: "both_tracks", name: `sola-${attemptId}` });
   stream.parameter({ name: "hangup", value: helperUrl(attemptId, "hangup") });
   stream.parameter({ name: "silence", value: helperUrl(attemptId, "silence") });
   stream.parameter({ name: "solaTrack", value: solaTrack });
@@ -309,7 +315,7 @@ export async function tellHelper(attemptId: number, fetcher: typeof fetch = fetc
   const key = listenKey(attemptId, env);
   if (!key) return false; // no key: the helper can't be listening; the watcher's own timing is used
   try {
-    const r = await fetcher(`https://${LISTEN_HOST}/result/${attemptId}/${key}`, { method: "POST", signal: AbortSignal.timeout(3000) });
+    const r = await fetcher(`https://${listenHost()}/result/${attemptId}/${key}`, { method: "POST", signal: AbortSignal.timeout(3000) });
     const j = (await r.json().catch(() => ({}))) as { listening?: boolean };
     return r.ok && j.listening === true;
   } catch {

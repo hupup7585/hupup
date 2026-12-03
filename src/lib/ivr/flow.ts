@@ -8106,7 +8106,9 @@ const handlers: Record<string, Handler> = {
     }
     await track(ctx.callSid, "vm_access", `Called out to ${to} from voicemail by phone`, { to });
     // Shows (845) 777-7585; after the call, back to the box menu
-    vr.dial({ callerId: CALLBACK_CALLER_ID, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
+    // Deep check Dec 2 item 24: the number shown, from Admin "callbackCallerId" (Business numbers; empty = (845) 777-7585, today)
+    const shown = toE164(String((await getSettings()).callbackCallerId ?? "")) ?? CALLBACK_CALLER_ID;
+    vr.dial({ callerId: shown, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
     return vr;
   },
 
@@ -8431,7 +8433,7 @@ async function cardPayRoute(ctx: Ctx, caller: string | null | undefined): Promis
     const handoffs = Number(ctx.session?.data.stripeHandoffs ?? 0);
     const { MAX_TRIES: perHandoff } = await import("@/lib/stripe-pay-voice");
     if (handoffs * perHandoff >= phonePayLimits(payCfg).triesPerCall || (await isPhonePayBlocked(callerPhoneOf(ctx)))) return null;
-    return keypadPayFor(caller, mode, process.env, payCfg.paymentTestNumbers) && PAY_PROMPTS.every((k) => mode !== "live" || !promptWaiting(ctx.prompts, k)) ? "pay-keypad" : null;
+    return keypadPayFor(caller, mode, process.env, payCfg.paymentTestNumbers, String((payCfg as Record<string, unknown>).ownerPhoneFallback ?? "")) && PAY_PROMPTS.every((k) => mode !== "live" || !promptWaiting(ctx.prompts, k)) ? "pay-keypad" : null;
   }
   if (phonePayOffered(caller, payCfg) && !(await isPhonePayBlocked(callerPhoneOf(ctx))) && (payCfg.solaPhonePayOwnerOnly || PHONEPAY_PROMPTS.every((k) => !promptWaiting(ctx.prompts, k)))) return "phonepay-go";
   return null;

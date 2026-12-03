@@ -4,13 +4,14 @@
  *  - infoAlertPhone: the old info@ texts number. It moved to Owner Alerts (item 37, src/lib/owner-alert-routes.ts),
  *    and nothing reads this one now.
  *  - callbackCallerId: the number customers see when called back from the voicemail menu. The phone reads it once
- *    Claude connects it (CALLBACK_ID_CONNECTED); the call-back itself is off until Abraham approves it.
+ *    Claude connects it (CALLBACK_ID_CONNECTED; connected Dec 2, deep check item 24: the voicemail call-out by phone
+ *    shows it); the call-back itself is off until Abraham approves it.
  *  - hotline: the number printed on the website, texts and emails. Kept here; changing where customers see it waits
  *    for Abraham's OK on the wording (HOTLINE_CONNECTED).
  *  - sharedNumbers: other numbers staff share (label and number), for the Owner's own list.
  */
 export const BUSINESS_NUMBER_DEFAULTS = { hotline: "+18457777585", infoAlertPhone: "+18457777585", callbackCallerId: "+18457777585" } as const;
-export const CALLBACK_ID_CONNECTED = false;
+export const CALLBACK_ID_CONNECTED = true; // deep check Dec 2 item 24: the voicemail call-out reads it (blank = today's number)
 export const HOTLINE_CONNECTED = false;
 export type SharedNumber = { label: string; number: string };
 type St = Record<string, unknown> | null | undefined;
