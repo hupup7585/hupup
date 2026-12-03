@@ -1,3 +1,4 @@
+import { CHOICE_NOTES } from "@/lib/choice-notes";
 /**
  * Addendum 2 and 3 (Abraham, Dec 2, 2026, 10:49-10:50 PM ET): every choice of every selector shows in Admin with a
  * plain-English label and a one-line note of what it does, with the one on now and the default marked. Every choice
@@ -512,6 +513,15 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
 };
 
 /** The label and note for one choice; a choice with no entry shows its saved value (the test keeps this from happening). */
+// One source of words (Website session, Dec 3, 2026): every selector with website choice notes and no entry above takes
+// those notes (Title Case labels, one-line notes), so Admin and this list never disagree. On/off switches are left out.
+for (const [k, m] of Object.entries(CHOICE_NOTES)) {
+  const keys = Object.keys(m).sort().join(",");
+  if (keys === "off,on") continue;
+  CHOICE_INFO[k] = { ...(m as Record<string, ChoiceInfo>), ...(CHOICE_INFO[k] ?? {}) }; // an entry above wins; new choices are added
+}
+
 export function choiceInfo(key: string, choice: string): ChoiceInfo {
-  return CHOICE_INFO[key]?.[choice] ?? { label: choice, note: "" };
+  // one source: the website choice notes fill any choice not listed here (Website session, Dec 3, 2026)
+  return CHOICE_INFO[key]?.[choice] ?? CHOICE_NOTES[key]?.[choice] ?? { label: choice, note: "" };
 }

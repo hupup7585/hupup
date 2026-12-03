@@ -2743,6 +2743,337 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff who can see Reports.",
     ifChanged: "The buttons show or hide right away. Every change is in the history and Undo puts back the switch before.",
   },
+  siteIconStyle: {
+    what: "The line weight of the website's icons (W2). regular (now): today's icons. bold: thicker lines. thin: lighter lines. The icons stay the same professional set; no emoji.",
+    where: "Website visitors: every icon on the website.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteLogoSizePct: {
+    what: "The size of the logo in the website header and footer, in percent of today's size (W3). 100 (now) = today; 60 to 160.",
+    where: "Website visitors: the logo on every page.",
+    ifChanged: "The website changes within about a minute. Undo puts back the size before.",
+  },
+  siteShowMiddletown: {
+    what: "Adds Middletown to the Service Area towns on the website (W7). Off (now): Middletown is served but never shown on the website, the standing rule.",
+    where: "Website visitors: the Service Area section.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteAreaLayout: {
+    what: "How the nearby towns are laid out (W8). grid (now): even tiles, 2 or 3 per row. list: one town per row.",
+    where: "Website visitors: the Service Area section.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteNavLayout: {
+    what: "How the menu links sit in the website header on a computer (W8). even (now): spread evenly. left: close together on the left.",
+    where: "Website visitors: the header menu.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteHoursHidden: {
+    what: "Hours lines to leave off the website's Our Hours list (W9), by the name before the colon, one per line, for example Sunday, or Customer Service. Empty (now) = every line shows.",
+    where: "Website visitors: the Our Hours section.",
+    ifChanged: "The website changes within about a minute. Undo puts back the list before.",
+  },
+  siteMotzeiLineOn: {
+    what: "Adds the Mutze Shabbos line to Our Hours in Abraham's November 6 format: 2 hours after Shabbos until 11:00 PM in winter, until 12:00 AM in summer (the times from the Hours page) (W9). Off (now): no Mutze Shabbos line, customer service is closed then.",
+    where: "Website visitors: the Our Hours section.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteCatalogPreset: {
+    what: "The look of the catalog card on the home page (W11). today (now): today's light blue card. compact: less space around it. bright: a yellow card with a yellow border.",
+    where: "Website visitors: Our Rentals, the catalog card.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  siteErrorHeadingOwn: {
+    what: "Your own heading for the page-not-found page (W13). Empty (now) = Abraham's words. The page shown when the website itself breaks keeps his words, because it must show even with the database down.",
+    where: "Website visitors who open a page that is not there.",
+    ifChanged: "The page changes within about a minute after you approve the exact words.",
+  },
+  siteErrorTextOwn: {
+    what: "Your own line on the page-not-found page, followed by the phone number (W13). Empty (now) = Abraham's words.",
+    where: "Website visitors who open a page that is not there.",
+    ifChanged: "The page changes within about a minute after you approve the exact words.",
+  },
+  greyLineHome: {
+    what: "The small grey line under the home page sign-up box (W16). short (now): Message and data rates may apply. long: the same plus Reply STOP to stop, or HELP for help.",
+    where: "Website visitors: Stay Informed on the home page.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  greyLineTextAlerts: {
+    what: "The small grey line on the Text Updates sign-up page (W16). short (now) or long, as on the home page.",
+    where: "Website visitors: the Text Updates page.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  greyLinePay: {
+    what: "The small grey line under the text boxes on the payment page (W16). short (now) or long.",
+    where: "Customers paying by link: the payment page.",
+    ifChanged: "The page changes within about a minute. Undo puts back the choice before.",
+  },
+  siteSamplePhoneOn: {
+    what: "The very light grey sample number 845-415-7585 inside the empty phone box of the sign-up forms (W17). On (now, Abraham's decision). Off: an empty box.",
+    where: "Website visitors: the sign-up boxes.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  signupConfirmEveryJoin: {
+    what: "Sends the sign-up confirmation text each time a number signs up again on the website (W20). Off (now, Abraham's decision): only the first time a number ever signs up.",
+    where: "Customers who sign up for texts on the website.",
+    ifChanged: "Takes effect within about a minute. Undo puts back the choice before.",
+  },
+  catalogOldLinkMode: {
+    what: "What an old catalog link does (W23). current (now, Abraham's decision): it opens the current catalog right away. notice: a short page says the catalog was updated, with a button to the new one (draft words, waiting for Abraham).",
+    where: "Customers opening a catalog link from an older email or text.",
+    ifChanged: "Takes effect at once. Undo puts back the choice before.",
+  },
+  sitePickupOn: {
+    what: "Offers customer pickup with no delivery charge in website checkout (W25), now in the Owner's online booking preview. Off (now). Needs the pickup address below.",
+    where: "The Owner's online booking preview; website checkout once it is turned on.",
+    ifChanged: "Takes effect at once. Undo puts back the choice before.",
+  },
+  sitePickupAddress: {
+    what: "Where customers pick up (W25). Used for the sales tax area too. Empty (now) = no pickup.",
+    askAccountant: true,
+    where: "Website checkout with pickup.",
+    ifChanged: "Takes effect at once. Undo puts back the address before.",
+  },
+  sitePickupTimes: {
+    what: "The pickup times customers see (W25), for example Sunday to Thursday, 9:00 AM to 5:00 PM. Empty (now) = none shown.",
+    where: "Website checkout with pickup.",
+    ifChanged: "Shows after you approve the exact words. Undo puts back the words before.",
+  },
+  sitePickupOffItems: {
+    what: "Items that are delivery only, by item number (W25). Empty (now) = every item can be picked up when pickup is on.",
+    where: "Website checkout with pickup.",
+    ifChanged: "Takes effect at once. Undo puts back the list before.",
+  },
+  websiteRabbeinuTamMinutes: {
+    what: "How many minutes after sunset the website checkout opens again on Mutze Shabbos and after Yom Tov (Rabbeinu Tam). 72 (now) is today's rule. From 30 to 120. The phone line keeps its own times.",
+    where: "The website checkout and the payment link pages.",
+    ifChanged: "The next Shabbos or Yom Tov opens at the new time. Every change is in the history and Undo puts back the number before.",
+  },
+  websiteCloseEarlyMinutes: {
+    what: "Closes the website checkout and the payment link this many minutes before shkiah on Erev Shabbos and Erev Yom Tov (W26). 0 (now) = at shkiah, Abraham's decision; it still opens again at Rabbeinu Tam.",
+    where: "Customers paying on the website before Shabbos and Yom Tov.",
+    ifChanged: "Takes effect at once. Undo puts back the minutes before.",
+  },
+  siteCatalogLineMode: {
+    what: "The catalog line in Our Rentals (W29). mailto (now, Abraham's decision): email info@hupupattractions.com with subject Catalog (automatic reply). form: only the catalog card's form, while the card is on.",
+    where: "Website visitors: Our Rentals.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  signupYesAskText: {
+    what: "The text asking a website sign-up to reply YES (W18). Used only when the code box is set to yes. Empty (now) = the YES way cannot run and sign-ups stay as decided, with no YES. It must name Hup Up Attractions, ask for YES and say how to stop.",
+    where: "Customers who sign up for texts on the website, by text.",
+    ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
+  },
+  siteA11yStatementOn: {
+    what: "An accessibility page at /accessibility saying how to reach us for help with anything on the website that is hard to read or use, with the phone number. Off (now): no page. On: the preview site shows the draft words; the live site shows the page only with your own words below.",
+    where: "The website (/accessibility).",
+    ifChanged: "The page shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteA11yStatement: {
+    what: "Your own words for the accessibility page (a blank line starts a new paragraph). The phone number is added under them by the page. Empty (now): the draft words, on the preview site only.",
+    where: "The accessibility page.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteClosuresOn: {
+    what: "Your decision today: no holidays on the website (the phone system handles them). The Website-First plan asks for holidays, temporary closures and an after-hours line in the hours section. Off (now): as today. On: each closure line below shows in the hours list only between its dates, and the after-hours line shows under the hours.",
+    where: "The hours section of the home page.",
+    ifChanged: "Shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteClosures: {
+    what: "Closure lines, one per line: start date | end date | words, for example 2026-12-24 | 2026-12-25 | Closed Thursday and Friday, December 24 and 25. Dates are New York days, both included. Empty (now): none.",
+    where: "The hours list, while closures are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteAfterHoursLine: {
+    what: "A line under the hours telling customers what to do after hours, in your own words. Empty (now): none.",
+    where: "The hours section, while closures are on.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteAreaUnsupported: {
+    what: "Places you do not serve, one per line. A place on this list never shows in the Service Area towns, never gets a town page and is never in the sitemap, even if it is in the town list. Empty (now): none.",
+    where: "The Service Area section, the town pages and the sitemap.",
+    ifChanged: "The place disappears from the website at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteAreaZips: {
+    what: "The ZIP codes you serve, separated by commas or one per line (5 digits each). When filled, they show under the Service Area towns. Empty (now): no ZIP line, as today.",
+    where: "The Service Area section of the home page.",
+    ifChanged: "Shows at once (on the live site only once your words before them are saved). Every change is in the history and Undo puts back the list before.",
+  },
+  siteAreaZipLabel: {
+    what: "Your words before the ZIP codes. Empty (now): the draft words ZIP codes we serve, on the preview site only.",
+    where: "The Service Area section, under the towns.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteItemDetailsOn: {
+    what: "Public details on each item page, from the list below: capacity, ages, space needed, power, surface and anchoring, wet or dry, safety, what is included, add-ons, getting ready and rental conditions. A detail left empty shows nothing. Off (now): no details. On: the preview site shows them with draft field names; the live site only with your own field names below. Item pages themselves have their own switch.",
+    where: "The website's item pages.",
+    ifChanged: "Shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemDetails: {
+    what: "The details, one block per item. Each block starts with the item's name on its own line, then one line per detail, written as the field, a colon and the words, for example power: One outlet within 50 feet. Fields: capacity, age, space, power, surface, wetdry, safety, included, addons, prep, conditions. Put a line with only --- between items. Only words you approve are published. Empty (now): none.",
+    where: "The website's item pages.",
+    ifChanged: "The pages show the new details at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteItemDetailLabels: {
+    what: "Your own names for the detail fields on the page, one per line as field: name, for example space: Room Needed. A field you leave out keeps the draft name. Empty (now): the draft names, on the preview site only.",
+    where: "The website's item pages.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the names before.",
+  },
+  siteCatalogApiOn: {
+    what: "A read-only list of your categories and items for the future customer and employee apps, at the address /api/v1/catalog. It has only what the website shows: names, descriptions, sizes, pictures, order, and the price words the website shows. Never the count owned, costs, notes, bookings or customers. Off (now): the address answers not available. Nothing uses it yet.",
+    where: "The address /api/v1/catalog only; no page changes.",
+    ifChanged: "Opens or closes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePageScheduleOn: {
+    what: "Publish and unpublish dates for your own pages. Off (now): every page that is on shows, as today. On: a page listed below shows only between its dates and goes away by itself after the end date; a page not listed shows as before. A date never turns on a page that is off.",
+    where: "Your own pages on the website, the menu and the list for Google.",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePageSchedule: {
+    what: "One line per page: the page name from its address (/p/name), its first day and its last day, with a bar between them, for example chanukah | 2026-12-10 | 2027-01-02. Write - instead of the last day for no end. New York days, both included. Empty (now): no dates.",
+    where: "Your own pages on the website, the menu and the list for Google.",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
+  },
+  sitePageSeoOn: {
+    what: "Search settings for each of your own pages, and moves from old page addresses. Off (now): every page is shown to Google on the live site with the website's usual sharing picture, and an old address shows Page Not Found. On: the two lists below are used. Preview sites are never shown to Google, whatever is set.",
+    where: "Your own pages (/p/name) and the list for Google.",
+    ifChanged: "Takes effect at once; Google sees it the next time it visits. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePageSeo: {
+    what: "One line per page: the page name from its address, index (Google may show it) or noindex (Google is asked not to show it, and it leaves the list for Google), and the address of the picture shown when the page is shared, or - for the usual one. For example party-tips | index | /photos/castle.jpg. Each page keeps its own address as its main address. Empty (now): none.",
+    where: "Your own pages (/p/name) and the list for Google.",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
+  },
+  sitePageMoves: {
+    what: "When you rename a page, add a line old name | new name, so the old address sends visitors and Google to the new page for good (a permanent move, which Google treats like a 301). For example tips | party-tips. Only used when the old name is no longer a page. Empty (now): none.",
+    where: "Old page addresses (/p/name).",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteMediaLibraryOn: {
+    what: "A media library under Website Photos at Admin > Website: each uploaded picture with its title, type, size, width and height, upload date and where it is used (home page, logo, your pages). Pictures are never deleted: Remove takes a photo off the home page and it shows as Archived, and a page that uses it still shows it. Off (now): the photos show as today.",
+    where: "Admin > Website only; the website does not change.",
+    ifChanged: "Shows or hides the list at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteMediaDetails: {
+    what: "The details of each uploaded picture, written by Upload Photo: its address, type, size in bytes, width and height, upload date and title. You do not need to type here. Empty (now): no pictures uploaded since the library was added.",
+    where: "Admin > Website, the media library.",
+    ifChanged: "The library shows the new details. Every change is in the history and Undo puts back the list before.",
+  },
+  siteCategoryPagesOn: {
+    what: "A page for each active catalog category, at /categories/name: the category's name, icon, picture and description from the catalog, and its items with their pictures and the price as your price setting shows it (with links to the item pages while those are on). A hidden category has no page and is not given to Google. Off (now): no category pages.",
+    where: "The website and the list for Google.",
+    ifChanged: "The pages open or close at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteCategorySeo: {
+    what: "Your own search title and description for a category page, one line per category: the category's name, the title and the description, with a bar between them. For example Jumping Balloons | Bounce House Rentals | Bounce houses for parties in Monroe and Kiryas Joel. Up to 60 letters for the title and 160 for the description. A category with no line uses its name and its own description. Empty (now): none.",
+    where: "The category pages' titles and descriptions for Google.",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteFaqSearchFrom: {
+    what: "The questions and answers page shows a search box once it has at least this many questions. 11 (now), so a page with 10 or fewer has no box. From 1 to 200.",
+    where: "The website's questions and answers page (/faq).",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the number before.",
+  },
+  siteFaqOn: {
+    what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
+    where: "The website (/faq).",
+    ifChanged: "The page shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteFaq: {
+    what: "The questions and answers, each written as Q: the question, then A: the answer on the next line, with a blank line between them. Only words you approve are published. Empty (now): none.",
+    where: "The questions and answers page.",
+    ifChanged: "The page shows the new list at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteFaqWords: {
+    what: "Your own words for the questions and answers page, one per line as name: words. Names: heading, intro, search, none (shown when a search finds nothing), call (the button). A name you leave out keeps the draft. Empty (now): the draft words, on the preview site only.",
+    where: "The questions and answers page.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteAnnouncementsOn: {
+    what: "A short announcement at the top of the home page, such as a holiday reminder, that shows only between its start and end dates and goes away by itself. Off (now): no announcement. On: the first announcement whose dates include today shows.",
+    where: "The top of the home page.",
+    ifChanged: "Shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAnnouncements: {
+    what: "The announcements, one per line: start date | end date | words, for example 2026-12-20 | 2027-01-02 | Book early for Chanukah parties. Dates are New York days and both are included. Empty (now): none.",
+    where: "The top of the home page, while announcements are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
+  sitePriceDisplay: {
+    what: "How prices show on the item pages and in the Items block of your pages. As the switch (now): the Your pages show prices switch decides (off = no price, on = the exact price). None: never a price. Call for pricing: those words instead of a price. From: the word From and the item's price. Exact: the exact price. The price always comes from the catalog.",
+    where: "The website's item pages and the Items block on your own pages.",
+    ifChanged: "Shows at once. Call for pricing and From are draft words: the live site shows them only once you save your own words below. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePriceCallWords: {
+    what: "Your words shown instead of a price when Prices is set to Call for pricing. Empty (now): the draft words Call for pricing, on the preview site only; the live site shows no price.",
+    where: "The website's item pages and Items blocks.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
+  sitePriceFromWord: {
+    what: "Your word shown before the price when Prices is set to From. Empty (now): the draft word From, on the preview site only; the live site shows no price.",
+    where: "The website's item pages and Items blocks.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the word before.",
+  },
+  sitePhase1Lock: {
+    what: "The Website-First plan keeps the website to information and inquiries in Phase 1: no online booking, cart or checkout. On: online booking (today only a try-out page for the Owner in Admin) and its pickup option are off, whatever their own switches say. Off (now): each switch works as it is set.",
+    where: "Admin, Website (the online booking preview) and the website's booking addresses.",
+    ifChanged: "The lock applies at once. Nothing saved is lost; turning it off puts every switch back as it was set. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInquiryFormOn: {
+    what: "A contact inquiry form on its own page (/contact): name, phone, email, event date, town, the rental they are asking about, a message and the best time to call back, with two text boxes that are never ticked in advance. Each form makes a lead in Admin, Website Inquiries, and the Owner gets an alert. It never books, holds an item or takes a payment. Off (now): no form. On: the form shows on the preview site with the draft words; the live site shows it only once your own words below are saved and approved.",
+    where: "The website (/contact) and Admin, Website Inquiries.",
+    ifChanged: "The form shows or goes away at once. Leads already sent stay in Admin. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInquiryOrgFormOn: {
+    what: "A form for schools, camps, shuls, companies and organizations (/contact/organizations): organization name, contact person, phone, email, event date, location, about how many people, the rentals they are asking about, whether they need a purchase order, and a message. It makes an organization lead in the same Website Inquiries list. No prices or terms are shown. Off (now): no form. On: as the contact form (preview site with the draft words, live site only with your approved words).",
+    where: "The website (/contact/organizations) and Admin, Website Inquiries.",
+    ifChanged: "The form shows or goes away at once; leads already sent stay. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteOrgCalloutOn: {
+    what: "A short line on the home page for schools, camps, shuls and companies, with a button to the organizations form. It shows only while the organizations form shows (its switch on, and on the live site your approved words). Off (now): no line.",
+    where: "Near the top of the home page.",
+    ifChanged: "Shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInquiryWords: {
+    what: "Your own words for the two inquiry forms, one per line, written as name: words (for example, send: Send My Question). Names: contactHeading, contactIntro, orgHeading, orgIntro, name, phone, email, eventDate, town, address, interest, message, callbackTime, orgName, contactPerson, location, attendance, poRequired, orderTexts, promoTexts, consentNote, send, done, doneLine, limit, orgCallout, orgButton. A name you leave out keeps the draft. Empty (now): the draft words, used on the preview site only. Saving words here, with your approval, lets the live site show a form that is switched on.",
+    where: "The inquiry forms on the website.",
+    ifChanged: "The forms use the new words at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteInquiryPerPhoneHour: {
+    what: "The most inquiry forms one phone number can send in an hour; the next one is refused. 3 (now). From 1 to 20.",
+    where: "The website's contact and organizations forms.",
+    ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
+  siteInquiryDuplicateDays: {
+    what: "A form from the same phone or email as an open inquiry from the last this many days is kept and linked to the first one, with no second alert to you. 30 (now). From 1 to 365.",
+    where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
+    ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
+  siteInquiryPerIpHour: {
+    what: "The most inquiry forms one internet address may send in an hour, against floods of fake forms. One phone number may send 3 an hour. Now: 10.",
+    where: "The inquiry forms on the website.",
+    ifChanged: "The new limit applies to the next form. Every change is in the history and Undo puts back the setting before.",
+  },
+  signupYesPageLine: {
+    what: "The line the sign-up page shows after the YES text is sent (W18). Empty (now) = the YES way cannot run.",
+    where: "Website visitors who sign up for texts.",
+    ifChanged: "Shows after you approve the exact words. Undo puts back the words before.",
+  },
+  sitePhotosOn: {
+    what: "Shows the photos you upload at Admin > Website on the home page (W2). Off (now, Abraham's decision): no photos on the website.",
+    where: "Website visitors: the home page, above Stay Informed.",
+    ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
+  },
+  sitePhotos: {
+    what: "The website photos you uploaded, each with words saying what it shows (for screen readers and Google). Set by Upload Photo at Admin > Website. Empty (now) = none.",
+    where: "Website visitors: the home page, while Website photos is on.",
+    ifChanged: "The website changes within about a minute. Undo puts back the list before.",
+  },
+  optionLayers: {
+    what: "Extra options for every setting: rules that give a setting another value only on one channel (website, phone line, staff and Admin), for some categories, items, customers or orders, between two dates, on some weekdays and hours, or only or never on Shabbos and Yom Tov; and who besides the Owner may change it. Each setting's own box has an Extra Options part to add or remove rules. None (now) = every setting works as today.",
+    where: "Wherever the setting with a rule is used.",
+    ifChanged: "A new rule takes effect within about a minute. Every change is in the history and Undo puts back the rules before. Rules with customer words wait until you approve the exact words; money settings stay Owner only.",
+  },
   signupCodeMode: {
     what: "The website text sign-up code box. today (now): the live site keeps the open sign-up with no code until the code box words are approved; the preview checks the phone with a code. draft: the live site checks the phone with a 6-digit code, with the draft words. own: the same, with your own words (Text sign-up code box: your own words). off: the homepage Stay Informed sign-up box is hidden on the live site (the Text Updates page, catalog and order texts stay as they are).",
     where: "Website visitors who sign up for texts: the homepage and the Text Updates page.",

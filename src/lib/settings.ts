@@ -1165,6 +1165,72 @@ export const SETTING_DEFAULTS = {
   siteAreaCardStyle: "today", // WB-38: Service Area cards in today's hero style (Option C)
   adminExportExcelOn: false, // WB-38: All Orders Excel button (off = today, CSV only)
   adminExportSheetsOn: false, // WB-38: Reports Google Sheets buttons (off = today)
+  siteIconStyle: "regular", // decided items
+  siteLogoSizePct: "100", // decided items
+  siteShowMiddletown: false, // decided items
+  siteAreaLayout: "grid", // decided items
+  siteNavLayout: "even", // decided items
+  siteHoursHidden: "", // decided items
+  siteMotzeiLineOn: false, // decided items
+  siteCatalogPreset: "today", // decided items
+  siteErrorHeadingOwn: "", // decided items
+  siteErrorTextOwn: "", // decided items
+  greyLineHome: "short", // decided items
+  greyLineTextAlerts: "short", // decided items
+  greyLinePay: "short", // decided items
+  siteSamplePhoneOn: true, // decided items
+  signupConfirmEveryJoin: false, // decided items
+  catalogOldLinkMode: "current", // decided items
+  sitePickupOn: false, // decided items
+  sitePickupAddress: "", // decided items
+  sitePickupTimes: "", // decided items
+  sitePickupOffItems: "", // decided items
+  websiteRabbeinuTamMinutes: "72", // long list item 1: Rabbeinu Tam, 72 minutes after sunset (today)
+  websiteCloseEarlyMinutes: "0", // decided items
+  siteCatalogLineMode: "mailto", // decided items
+  signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
+  signupYesPageLine: "", // decided item W18: the page line after it
+  siteA11yStatementOn: false, // new plan P1-14: no accessibility page (today)
+  siteA11yStatement: "", // new plan P1-14: draft words, preview only
+  siteClosuresOn: false, // new plan P1-12: no holidays or closures on the website (Abraham: the phone handles them)
+  siteClosures: "",
+  siteAfterHoursLine: "",
+  siteAreaUnsupported: "", // new plan P1-13: none
+  siteAreaZips: "", // new plan P1-13: no ZIP line (today)
+  siteAreaZipLabel: "",
+  siteItemDetailsOn: false, // new plan P1-8: no details on item pages (today)
+  siteItemDetails: "",
+  siteItemDetailLabels: "",
+  siteCatalogApiOn: false, // new plan P1-19: the app catalog address answers "not available" (today)
+  sitePageScheduleOn: false, // new plan P1-15: every page that is on shows (today)
+  sitePageSchedule: "",
+  sitePageSeoOn: false, // new plan P1-17: pages indexed as today, the site sharing picture, no moves
+  sitePageSeo: "",
+  sitePageMoves: "",
+  siteMediaLibraryOn: false, // new plan P1-16: Admin > Website shows the photos as today
+  siteMediaDetails: "", // filled in by Upload Photo
+  siteCategoryPagesOn: false, // new plan P1-7: no category pages (today)
+  siteCategorySeo: "",
+  siteFaqSearchFrom: "11", // long list C: the search box from 11 questions (more than 10, today)
+  siteFaqOn: false, // new plan P1-11: no FAQ page (today)
+  siteFaq: "", // new plan P1-11: no questions yet
+  siteFaqWords: "", // new plan P1-11: draft page words, preview only
+  siteAnnouncementsOn: false, // new plan P1-10: no announcements (today)
+  siteAnnouncements: "", // new plan P1-10: none
+  sitePriceDisplay: "switch", // new plan P1-9: as the prices switch (today)
+  sitePriceCallWords: "", // new plan P1-9: draft "Call for pricing", preview only
+  sitePriceFromWord: "", // new plan P1-9: draft "From", preview only
+  sitePhase1Lock: false, // new plan NP-W09: each switch works as today
+  siteInquiryFormOn: false, // new plan NP-W28: no contact inquiry form (today)
+  siteInquiryOrgFormOn: false, // new plan NP-W33: no organizations inquiry form (today)
+  siteOrgCalloutOn: false, // new plan P1-6: no organizations line on the home page (today)
+  siteInquiryWords: "", // new plan NP-W28: empty = the draft words, preview site only
+  siteInquiryPerPhoneHour: "3", // long list C: 3 forms an hour from one phone (today)
+  siteInquiryDuplicateDays: "30", // long list C: same person within 30 days is linked (today)
+  siteInquiryPerIpHour: "10", // new plan NP-W31: 10 forms an hour from one internet address
+  sitePhotosOn: false, // decided item W2: no photos (Abraham, Nov 3, 2026)
+  sitePhotos: "", // decided item W2: set by Upload Photo
+  optionLayers: "", // DEEP CHECK addendum: extra option rules per DEEP CHECK setting (none = today)
   signupCodeMode: "today", // WB-34: the code box (today = open sign-up on the live site until the words are approved)
   signupCodeOwnWords: "", // WB-34: own code box words (name: words per line)
   siteLogoSource: "url", // WB-51: the logo link field (today)
@@ -1258,7 +1324,30 @@ async function settingRows(): Promise<{ key: string; value: unknown }[]> {
   return rows;
 }
 
+/**
+ * The settings in force now: the saved values, with the DEEP CHECK option rules on top (option-layers.ts: channel,
+ * category, item, customer, order, dates, weekdays and times, Shabbos/Yom Tov). No rules (the default) = the saved values.
+ */
 export async function getSettings(): Promise<Settings> {
+  const base = await getBaseSettings();
+  const raw = (base as Record<string, unknown>).optionLayers;
+  if (!raw || raw === "{}") return base;
+  try {
+    const L = await import("@/lib/option-layers");
+    const layers = L.parseLayers(raw);
+    if (!Object.keys(layers).length) return base;
+    const at = new Date();
+    let shabbos = false;
+    if (L.usesShabbos(layers)) shabbos = (await import("@/lib/website-checkout-window")).websiteCheckoutWindow(at, base as never).closed;
+    return L.applyLayers(base as Record<string, unknown>, layers, L.currentLayerCtx(), L.layerNow(at, shabbos)) as Settings;
+  } catch (e) {
+    console.error("option rules not applied", e);
+    return base;
+  }
+}
+
+/** The saved values only, without option rules (Admin editors show and change these). */
+export async function getBaseSettings(): Promise<Settings> {
   const out = { ...SETTING_DEFAULTS } as Settings;
   try {
     const rows = await settingRows();

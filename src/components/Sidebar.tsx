@@ -65,6 +65,7 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/pos", PlusCircle, "New booking", OS],
       ["/admin/customers", Contact, "Customers", OS],
       ["/admin/customers/directory", BookUser, "Directory list", O], // Abraham, Nov 23, 2026: Owner only, under Customers
+      ["/admin/inquiries", Inbox, "Website inquiries", OS], // new plan NP-W32 (Dec 3, 2026): leads from the website forms
       ["/admin/catalog", Package, "Catalog", O],
       ["/admin/services", Wrench, "Services", O], // the Services list (Abraham, Nov 30, 2026, 10:38 PM ET)
       ["/admin/catalog-send", FileText, "Catalog email & text", O], // Abraham, Nov 17, 2026: catalog PDF + text pictures
