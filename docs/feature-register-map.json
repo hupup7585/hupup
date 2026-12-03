@@ -360,10 +360,10 @@
   "note": "Payments: waived deposit on a customer's policy (Confirm on Payment Policy)"
  },
  "A61": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Owner decision",
+  "where": "paymentPoliciesOn; src/lib/payment-policies.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: a deposit can be waived through the customer's policy; typing a different deposit amount for one order is not built (asks Abraham)"
  },
  "A62": {
   "status": "Behind switch",
@@ -378,22 +378,22 @@
   "note": "Payments > More Payment Tools: named policies"
  },
  "A64": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Included",
+  "where": "depositOn; depositKind; depositValue; src/lib/deposit-rules.ts",
+  "test": "tests/b20-balance-by-link.test.ts",
+  "note": "Payments: one deposit rule applies to every new order (a named default policy is not built)"
  },
  "A65": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Owner decision",
+  "where": "paymentPoliciesOn; src/lib/payment-policies.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: a policy is per customer; a different policy for one order is not built (asks Abraham)"
  },
  "A66": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Owner decision",
+  "where": "paymentPoliciesOn; src/app/admin/(app)/payments/more/actions.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: policies are made on Payments > More Payment Tools, not inside an order (asks Abraham)"
  },
  "A67": {
   "status": "Behind switch",
@@ -414,16 +414,16 @@
   "note": "payment plans in parts, Owner only"
  },
  "A70": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentPlanOn; depositBalanceByLink; chargeCardAnyAmountOn; src/lib/payment-plan.ts",
+  "test": "tests/payment-plan.test.ts, tests/y-money-alternatives.test.ts",
+  "note": "Payments: staff record or charge part of the balance; the customer cannot type their own amount on the pay page"
  },
  "A71": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "depositBalanceByLink; src/lib/deposit-balance-link.ts",
+  "test": "tests/b20-balance-by-link.test.ts",
+  "note": "Payments: after the deposit the customer can pay the whole balance by link"
  },
  "A72": {
   "status": "Included",
@@ -462,16 +462,16 @@
   "note": "payment reminder emails"
  },
  "A78": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentRemindersOn; src/lib/payment-reminders.ts",
+  "test": "tests/wf-payment-reminders.test.ts",
+  "note": "Payments: Send Reminder Now on the order page"
  },
  "A79": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentRemindersOn; src/lib/payment-reminders.ts",
+  "test": "tests/wf-payment-reminders.test.ts",
+  "note": "Payments: the order page shows the next reminder days and the ones sent"
  },
  "A80": {
   "status": "Included",
@@ -498,16 +498,16 @@
   "note": "cash and check today; bank transfer behind its switch"
  },
  "A84": {
-  "status": "Needs section check",
-  "where": "",
+  "status": "Owner decision",
+  "where": "src/app/admin/(app)/orders/actions.ts",
   "test": "",
-  "note": "Owner: Payments"
+  "note": "Payments: no receipt to the customer when cash or check is recorded; new customer words (asks Abraham)"
  },
  "A85": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Owner decision",
+  "where": "hideCashInstructions; src/lib/payment-methods.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: cash can be hidden for every order only, not for one order (asks Abraham)"
  },
  "A86": {
   "status": "Behind switch",
@@ -522,22 +522,22 @@
   "note": ""
  },
  "A88": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Included",
+  "where": "src/lib/refund-anytime.ts; src/lib/refunds.ts",
+  "test": "tests/refund-anytime.test.ts",
+  "note": "Payments: a cash or check refund is recorded on the order and in Books"
  },
  "A89": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Included",
+  "where": "src/lib/pay-label.ts",
+  "test": "tests/nov25-pay-label.test.ts, tests/paid-status-every-path.test.ts",
+  "note": "Payments: Paid in full / Not paid / Paid and due on every order; an Overpaid label is not shown (the Owner is emailed)"
  },
  "A90": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Included",
+  "where": "src/lib/books.ts; src/lib/invoices.ts",
+  "test": "tests/invoices.test.ts",
+  "note": "Payments: an order's payments count toward its invoices; a payment goes to one invoice when recorded from Books"
  },
  "A91": {
   "status": "Behind switch",
@@ -576,10 +576,10 @@
   "note": "Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval (gift card sales, #718)"
  },
  "A97": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Owner decision",
+  "where": "giftCardsOn; src/lib/gift-cards.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: gift cards are used by the Owner on the order; a code box for customers on the pay page is new customer words (asks Abraham)"
  },
  "A98": {
   "status": "Behind switch",
@@ -594,10 +594,10 @@
   "note": "Payments: gift card balance and history"
  },
  "A100": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Owner decision",
+  "where": "giftCardsOn; src/lib/gift-cards.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: issuing a gift card is a record only, with no tax; tax rules for a sold card are for Abraham and Books"
  },
  "A101": {
   "status": "Behind switch",
@@ -624,10 +624,10 @@
   "note": "Payments: a statement for one month"
  },
  "A105": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "combinedBillingOn; monthlyBillingOn; src/lib/combined-billing.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: statements per customer (an organization is a customer)"
  },
  "A106": {
   "status": "Behind switch",
@@ -636,22 +636,22 @@
   "note": "Payments: charges after the event, Owner review"
  },
  "A107": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "postEventChargesOn; src/lib/post-event-charges.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: a late return charge proposed by staff, approved by the Owner; no automatic overtime rate"
  },
  "A108": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Owner decision",
+  "where": "damageWaiverOn; src/lib/rule-types/damage-waiver.ts",
+  "test": "tests/rule-types-damage-waiver.test.ts",
+  "note": "Payments: giving back a damage waiver as a discount line is not built (asks Abraham)"
  },
  "A109": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Owner decision",
+  "where": "src/lib/books.ts",
+  "test": "tests/bookkeeping.test.ts",
+  "note": "Payments: tips are in Books only (money paid above the total); a tip line on the order is not built (asks Abraham)"
  },
  "A110": {
   "status": "Needs section check",
