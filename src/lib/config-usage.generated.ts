@@ -532,6 +532,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "payLinkTextFailEmail": [
+  "lib/ivr/flow.ts"
+ ],
  "pciReminderMonth": [
   "lib/payments-daily.ts"
  ],

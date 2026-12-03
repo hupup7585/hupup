@@ -127,6 +127,7 @@ const EXACT: Record<string, Spec> = {
   dailySolaReconcile: { mode: "edit", label: "Daily Money Check Email", group: "Payments", type: "bool" },
   dailySolaReconcileTime: { mode: "edit", label: "Daily Money Check: Send Time (Eastern, HH:MM)", group: "Payments", type: "text", rule: (v) => (/^([01]?\d|2[0-3]):[0-5]\d$/.test(v.trim()) ? null : "A time like 08:00 (24-hour, Eastern).") },
   dailyPaymentsExport: { mode: "edit", label: "Daily Export of Payment Records", group: "Payments", type: "bool" },
+  payLinkTextFailEmail: { mode: "edit", label: "Payment Link Text Failed: Send to the Email on File", group: "Payments", type: "bool" },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
   phoneHangupCheck1Minutes: { mode: "edit", label: "Caller hung up during a phone card payment: first Sola check (minutes after the hang-up)", group: "Payments", type: "int", min: 1, max: 60 },

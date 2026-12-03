@@ -3064,6 +3064,23 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
     return back(vr, "promo-consent");
   }
   if (!sent) {
+    // Payments deep check Dec 2 item 21 (Admin switch payLinkTextFailEmail, Off): the text failed and the customer has
+    // an email on file: the link goes there by itself, and the caller hears the approved "payment link sent" line
+    if ((await getSettings()).payLinkTextFailEmail) {
+      const email = (await getPaymentGroup(o))?.primary.customer?.email?.trim();
+      if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        const byEmail = await deliverPayLink(ctx, o, { email });
+        await track(ctx.callSid, "step", `Payment link text failed: ${byEmail === true ? "sent to the email on file instead" : "the email on file failed too"} (order #${orderNumber(o)})`).catch(() => undefined);
+        if (byEmail === true) {
+          sp(vr, ctx, "pay_link_sent");
+          return back(vr, "promo-consent");
+        }
+        if (byEmail === "taken") {
+          sp(vr, ctx, "link_failed");
+          return back(vr, "promo-consent");
+        }
+      }
+    }
     sp(vr, ctx, "catalog_text_not_yet"); // "Sorry, we cannot send it by text just yet. Let us send it by email instead."
     return back(vr, "catalog-email", { p: "pay", o });
   }
