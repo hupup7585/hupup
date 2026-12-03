@@ -197,6 +197,7 @@ const EXACT: Record<string, Spec> = {
   posQuotesOn: { mode: "edit", label: "New Booking: Save as Quote, with a version for each save", group: "Bookings", type: "bool" }, // new plan WF-4.4-7 / WF-4.4-8
   dashboardFiltersOn: { mode: "edit", label: "Dashboard: filters for item category, placed by, how it came in, status and area", group: "Orders", type: "bool" }, // new plan WF-4.1-7
   catalogHistoryOn: { mode: "edit", label: "Catalog: change history with Put Back", group: "Catalog", type: "bool" }, // new plan WF-3.3-4
+  catalogDraftsOn: { mode: "edit", label: "Catalog: Save as Draft and Publish Draft for items", group: "Catalog", type: "bool" }, // new plan WF-3.3-2
   customerContactsOn: { mode: "edit", label: "Customers: more phones, emails, addresses and people, and a customer type", group: "Customers", type: "bool" }, // new plan WF-4.2-3 / WF-4.2-4
   customerTypes: { mode: "edit", label: "Customer types staff choose from, one a line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 40 || /[<>]/.test(t)) ? "One type a line, up to 40 letters each, without < or >." : null) }, // new plan WF-4.2-4
   vehiclesOn: { mode: "edit", label: "Vehicles and helpers on deliveries and pickups", group: "Delivery", type: "bool" }, // new plan WF-8-2 / WF-8-6

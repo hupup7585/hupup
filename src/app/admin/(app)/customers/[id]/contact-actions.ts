@@ -41,10 +41,12 @@ export async function removeContactAction(form: FormData) {
   const { id, userId, lib } = await start(form);
   const contactId = Number(form.get("contactId"));
   if (!isDbId(contactId)) return back(id, "That contact is not on this customer.");
+  // record: removeContact writes the auditLog row "customer.contact_removed" (who, when, the old contact)
   await run(id, "Contact removed.", lib, () => lib.removeContact(id, contactId, userId));
 }
 
 export async function setCustomerTypeAction(form: FormData) {
   const { id, userId, st, lib } = await start(form);
+  // record: setCustomerType writes the auditLog row "customer.type_changed" (old and new type)
   await run(id, "Customer type saved.", lib, () => lib.setCustomerType(id, form.get("type"), lib.customerTypes(st.customerTypes), userId));
 }

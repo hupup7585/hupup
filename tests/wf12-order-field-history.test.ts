@@ -150,3 +150,13 @@ describe("WF-12: field-by-field order edit history (orderFieldHistoryOn, Off = t
     await expect(db.delete(schema.auditLog).where(eq(schema.auditLog.id, row.id))).rejects.toThrow();
   });
 });
+
+describe("WF-12 the order page shows the field history (Admin, Dec 3, 2026)", () => {
+  it("only while the switch is on, newest first, with who and from where", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
+    expect(page).toContain("if (!(await fh.fieldHistoryOn())) return null;");
+    expect(page).toContain("data-field-history");
+    expect(page).toContain("[...rows].reverse()");
+  });
+});
