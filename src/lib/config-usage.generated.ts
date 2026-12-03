@@ -2435,6 +2435,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "configDetailedView": [
   "app/admin/(app)/config/page.tsx"
  ],
+ "configCompareOn": [
+  "app/admin/(app)/config/page.tsx",
+  "lib/word-diff.ts"
+ ],
  "posPickerStyle": [
   "app/admin/(app)/pos/page.tsx",
   "lib/choice-info.ts"

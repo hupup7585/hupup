@@ -108,3 +108,16 @@ describe("A3: All Settings for the Secretary", () => {
     for (const f of ["actions.ts", "code-switch-actions.ts", "options-actions.ts"]) expect(readFileSync(`src/app/admin/(app)/config/${f}`, "utf8")).toContain('requireOwner("/admin/config")');
   });
 });
+
+describe("A2: settings history", () => {
+  it("history with Undo and Reset by default; Compare With Now is Off; the word comparison", async () => {
+    expect(D.configCompareOn).toBe(false);
+    const { wordDiff } = await import("@/lib/word-diff");
+    const parts = wordDiff("Thank you for calling Hup Up Attractions", "Thank you so much for calling Hup Up Attractions today");
+    expect(parts.filter((p) => p.kind === "added").map((p) => p.text.trim())).toEqual(["so much", "today"]);
+    expect(parts.filter((p) => p.kind === "removed")).toEqual([]);
+    expect(parts.map((p) => p.text).join("").replace(/so much |\s*today/g, "")).toBe("Thank you for calling Hup Up Attractions");
+    expect(wordDiff("a b c", "a c").filter((p) => p.kind === "removed").map((p) => p.text.trim())).toEqual(["b"]);
+    expect(readFileSync("src/app/admin/(app)/config/page.tsx", "utf8")).toContain("{compareOn && d.type !== \"bool\" && JSON.stringify(unwrap(v.value)) !== JSON.stringify(live[d.key]) && (");
+  });
+});

@@ -9,6 +9,7 @@ import { ACCOUNTANT_NOTE } from "@/lib/config-explanations";
 import { db, schema } from "@/lib/db";
 import { featureRows } from "@/lib/feature-switches";
 import { unwrap } from "@/lib/config-versions";
+import { wordDiff } from "@/lib/word-diff";
 import { discardAction, publishAction, resetAction, saveDraftAction, undoAction } from "./actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { SETTING_DEFAULTS } from "@/lib/settings";
@@ -60,6 +61,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   // decided item A6 (Nov 26-29, 2026): short, simple explanations (the decision); the alternative, a detailed view
   // (configDetailedView, Off), also shows each setting's own name and the screens and files that read it
   const detailed = live.configDetailedView === true;
+  const compareOn = live.configCompareOn === true; // decided item A2 (Off): Compare With Now in each history
   const usage = detailed ? (await import("@/lib/config-usage.generated")).CONFIG_USAGE : {};
   return (
     <div className="w-full" data-config-page>
@@ -239,6 +241,17 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                           {hist.slice(0, 10).map((v) => (
                             <li key={v.id} className="flex flex-wrap items-center gap-2">
                               <span>{new Date(v.createdAt).toLocaleString("en-US", { timeZone: "America/New_York" })}: {v.status} · {show(unwrap(v.previous))} → {show(unwrap(v.value))}{v.reason ? ` · ${v.reason}` : ""}</span>
+                              {compareOn && d.type !== "bool" && JSON.stringify(unwrap(v.value)) !== JSON.stringify(live[d.key]) && (
+                                <details className="w-full" data-config-compare={v.id}>
+                                  <summary className="cursor-pointer font-semibold text-navy">Compare With Now</summary>
+                                  <p className="mt-1 whitespace-pre-wrap rounded-lg bg-bg p-2">
+                                    {wordDiff(show(unwrap(v.value)), show(live[d.key])).map((p, i) =>
+                                      p.kind === "same" ? <span key={i}>{p.text}</span> : p.kind === "removed" ? <del key={i} className="bg-[#FDE2E0] text-[#8A1C14]">{p.text}</del> : <ins key={i} className="bg-[#DDF5E8] text-[#0B5C3A] no-underline">{p.text}</ins>,
+                                    )}
+                                  </p>
+                                  <p className="text-muted">Red: only in this version. Green: only in the live value now.</p>
+                                </details>
+                              )}
                               {/* Hark's review item 10: put an older version back (as a draft, then publish) */}
                               {d.mode === "edit" && !draft && v.status !== "draft" && JSON.stringify(unwrap(v.value)) !== JSON.stringify(live[d.key]) && (
                                 <form action={saveDraftAction} className="inline">
