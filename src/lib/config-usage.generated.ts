@@ -1374,6 +1374,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/rental-buffer-days.ts",
   "lib/rental-buffers.ts"
  ],
+ "packagesOn": [
+  "lib/availability.ts",
+  "lib/orders.ts",
+  "lib/packages.ts",
+  "lib/stock-lock.ts"
+ ],
+ "packageContents": [
+  "lib/package-contents.ts",
+  "lib/packages.ts"
+ ],
  "orderFieldHistoryOn": [
   "app/admin/(app)/orders/[id]/customer-card-actions.ts",
   "app/admin/(app)/orders/[id]/services-actions.ts",
