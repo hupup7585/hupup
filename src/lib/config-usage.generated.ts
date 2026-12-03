@@ -89,6 +89,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "jobFailureEmails": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",
+  "lib/automations.ts",
   "lib/job-settings.ts",
   "lib/jobs.ts"
  ],
@@ -2922,6 +2923,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/campaigns/email/page.tsx",
   "lib/email-blast.ts"
  ],
+ "automationListOn": [
+  "app/admin/(app)/automations/page.tsx",
+  "lib/automations.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",
@@ -3031,6 +3036,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts"
  ],
  "jobEveryHours": [
+  "lib/automations.ts",
   "lib/job-settings.ts",
   "lib/jobs.ts"
  ],

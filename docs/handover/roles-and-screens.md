@@ -6,6 +6,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | --- | --- | --- | --- |
 | /admin/account | yes | yes |  |
 | /admin/activity | yes |  |  |
+| /admin/automations | yes |  |  |
 | /admin/bookings-by-date | yes | yes |  |
 | /admin/bookkeeping/invoice/[id] | yes | if given Books |  |
 | /admin/bookkeeping | yes | if given Books |  |

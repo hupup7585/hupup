@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1387 keys.
+1388 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -29,6 +29,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | assignedStaffRoute | Known Caller: Their Own Staff Member Rings First | Phone: ringing | All Settings |
 | attractionMenuWordsMode | Key 2 and key 6: a changed attraction list (as_today = once the menu words say it, none = added attractions never offered, draft_voice = suggested words in the computer voice until recorded, approved_only = only once recorded) | Phone: menus | All Settings |
 | autoFeesOn | Automatic added fees: add Every Order and Between Two Dates fees to new bookings | Payments | All Settings |
+| automationListOn | Automations list (every job: schedule, on or off, last run, failures) | System | All Settings |
 | autoReplyTestWindow | Text auto-replies while texts go to test numbers only: test numbers only (today) or send to everyone who asked | Texts and emails | All Settings |
 | backupCheckOn | Backups: check each backup right after it is made | System | All Settings |
 | backupFilesOn | Backups: back up the files too (receipts, certificates, catalog files, pictures, inbox attachments; kept in storage) | Backups | All Settings |
