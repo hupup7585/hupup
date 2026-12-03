@@ -64,3 +64,11 @@ describe("A28: who uses Edit Order", () => {
     expect(readFileSync("src/app/admin/(app)/pos/edit-actions.ts", "utf8")).toContain('if (session.role !== "owner" && editOwnerOnly(editSt)) return');
   });
 });
+
+describe("A22: duplicate customers", () => {
+  it("Merge buttons by default; Suggest Only (Off) hides them and the merge itself refuses", () => {
+    expect(D.duplicatesSuggestOnly).toBe(false);
+    expect(readFileSync("src/app/admin/(app)/customers/duplicates/page.tsx", "utf8")).toMatch(/suggestOnly \? \(\s*<p className="mt-2 text-sm text-muted" data-suggest-only>/);
+    expect(readFileSync("src/app/admin/(app)/customers/duplicates/actions.ts", "utf8")).toContain("Merging is turned off (All Settings, Customers: Duplicate Customers: Suggest Only). Nothing was changed.");
+  });
+});

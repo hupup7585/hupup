@@ -2485,6 +2485,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/setting-choices.ts",
   "lib/setup-addon.ts"
  ],
+ "duplicatesSuggestOnly": [
+  "app/admin/(app)/customers/duplicates/actions.ts",
+  "app/admin/(app)/customers/duplicates/page.tsx"
+ ],
  "mergeConsentRecords": [
   "lib/choice-info.ts",
   "lib/duplicate-customers.ts",

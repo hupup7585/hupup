@@ -777,6 +777,7 @@ export const SETTING_DEFAULTS = {
   setupTempPrice: "", // AD-01: a Setup price for everyone (e.g. "150"); empty = the Services price (today)
   setupTempUntil: "", // AD-01: until when (Eastern date or date and time); empty = until changed back
   setupPriceMode: "tiered", // AD-01: "tiered" first + each additional (today) or "flat" one price whatever the item count
+  duplicatesSuggestOnly: false, // decided item A22: Off = Merge buttons on Possible Duplicate Customers (the decision)
   mergeConsentRecords: "keep", // AD-06: keep (today), show (read-only copy on the kept record) or refuse the merge
   staffPageVersion: "full", // AD-10: full (today), simple, or per_person
   staffPageSimpleFor: "", // AD-10: names or staff ids (or "owner") who get the simpler Staff page, when per_person
