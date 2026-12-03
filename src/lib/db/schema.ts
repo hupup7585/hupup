@@ -524,6 +524,12 @@ export const adminUsers = pgTable("admin_users", {
   roleId: integer("role_id"),
   /** The person's PIN (kept as a hash), set by the Owner. */
   pinHash: text("pin_hash"),
+  /** New plan WF-13-6: the moment this account's access ends (only while supportAccessOn is on); null = no end. */
+  accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }),
+  /** New plan WF-13-8: the authenticator-app secret (sealed), when it was turned on, and the recovery code hashes. */
+  totpSecret: text("totp_secret"),
+  totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
+  totpRecoveryHashes: jsonb("totp_recovery_hashes").$type<string[]>(),
 });
 
 /** Staff roles (Abraham, Dec 1, 2026): any name; perms = the sections and actions ticked. preset = secretary/delivery. */

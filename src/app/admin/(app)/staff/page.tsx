@@ -27,7 +27,7 @@ const ROLE_TABLE: [string, string, string, string][] = [
 
 import { loadWords, word } from "@/lib/customer-words";
 
-export default async function StaffPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
+export default async function StaffPage({ searchParams }: { searchParams: Promise<{ new?: string; access?: string }> }) {
   const me = await requireOwner("/admin/staff");
   await loadWords(); // the role names in the Owner's words (Settings > Wording, Staff role names)
   const n = { owner: word("roles.owner"), secretary: word("roles.secretary"), delivery: word("roles.delivery") };
@@ -49,6 +49,36 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       const roleName = roles.find((r) => (u.roleId ? r.id === u.roleId : r.preset === u.role))?.name ?? u.role;
       return { id: u.id, name: u.name, kind: u.role, roleId: u.roleId, overrides: own, email: u.email, hasPin: Boolean(u.pinHash), roleName };
     });
+  // New plan WF-13-6 (Website-First p.9, Dec 3, 2026): time-limited access, shown while the switch is on (Owner only)
+  const accessOn = me.role === "owner" && (settings as { supportAccessOn?: unknown }).supportAccessOn === true;
+  const accessMsg = accessOn ? (await searchParams).access : undefined;
+  const { setAccessEndAction } = await import("./access-actions");
+  const { dualDateTime } = await import("@/lib/dual-date");
+  const accessSection = accessOn ? (
+    <Section title="Time-Limited Access">
+      <p className="text-sm text-muted">Give someone access until a set day (a helper for a busy week, or an outside support person). After the end of that day they are signed out everywhere and can&rsquo;t sign in. Every change is in the Activity log.</p>
+      {accessMsg && <p className="mt-2 text-sm font-semibold text-navy" data-access-message>{accessMsg}</p>}
+      <ul className="mt-3 divide-y divide-line" data-access-list>
+        {users.filter((u) => u.role !== "owner" && u.active).map((u) => {
+          const ended = Boolean(u.accessExpiresAt && u.accessExpiresAt <= new Date());
+          return (
+            <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-access-row={u.id}>
+              <span>
+                <b>{u.name}</b>{" "}
+                <span className="text-sm text-muted">{u.accessExpiresAt ? `${ended ? "Access ended" : "Access ends"} ${dualDateTime(u.accessExpiresAt)}` : "No end day"}</span>
+              </span>
+              <form action={setAccessEndAction} className="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="userId" value={u.id} />
+                <label className="text-sm"><span className="sr-only">Last Day of Access</span><input name="lastDay" type="date" className="input" aria-label="Last Day of Access" /></label>
+                <button className="btn-ghost text-sm">Set Last Day</button>
+                {u.accessExpiresAt && <button className="btn-ghost text-sm" name="clear" value="1">Remove End Day</button>}
+              </form>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  ) : null;
   const rolesSection = (
     <Section title="Roles and Permissions">
       <RolesSection roles={roles} screens={SECTIONS.map(({ key, label, group }) => ({ key, label, group }))} actions={ACTIONS} people={people} canRoles={canRoles} canStaff={canStaff} />
@@ -95,6 +125,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           </ul>
         </details>
         {rolesSection}
+        {accessSection}
         {signInSection}
         {me.role === "owner" && <DevicesSection />}
       </div>
@@ -137,6 +168,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         Sign-in locks after {tries.password} wrong passwords in a row (for {signNums.lockMinutes} minutes) or {tries.code} wrong codes in 24 hours (for 24 hours).{me.role === "owner" && <> Change these numbers in Sign-in Rules on this page.</>}
       </p>
       {rolesSection}
+      {accessSection}
       {signInSection}
       {/* Sign-ins and devices (Abraham, Nov 29, 2026) */}
       {me.role === "owner" && <DevicesSection />}

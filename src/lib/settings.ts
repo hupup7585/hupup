@@ -299,6 +299,7 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  supportAccessOn: false, // new plan WF-13-6: time-limited staff access (Staff); Off = as today
   overrideReasonRequiredOn: false, // new plan WF-6-13: every discount needs a reason; Off = optional, as today
   priceHistoryOn: false, // new plan WF-6-1: scheduled price changes in Catalog (history is always kept); Off = as today
   inspectOnReturnOn: false, // new plan WF-5-12: a picked-up unit waits for Inspected before its next booking; Off = as today

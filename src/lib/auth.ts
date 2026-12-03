@@ -501,6 +501,11 @@ export async function currentStaff(): Promise<(StaffUser & { sessionId: number }
   if (!s.userId) return { userId: null, role: "owner", name: OWNER_FULL_NAME, phone: toE164(config.adminPhone()) ?? "", sessionId: s.id };
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.id, s.userId)).limit(1);
   if (!u?.active) return null;
+  // New plan WF-13-6: an account whose access ended is signed out at once (only while the switch supportAccessOn is on)
+  if (u.accessExpiresAt && u.accessExpiresAt <= new Date() && (await (await import("@/lib/staff-access")).supportAccessOn())) {
+    await revokeSessions(u.id);
+    return null;
+  }
   return { userId: u.id, role: await workingRole(u.id, u.role), name: u.name, phone: u.phone, sessionId: s.id };
 }
 
