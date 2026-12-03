@@ -63,6 +63,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   fractionalSpanOn: "CR-5 closed-day spans saved as exact numbers",
   equipmentDetailsPublicOn: "WF-26 equipment details marked public show on the website",
   featureRegisterPageOn: "WF-215 / CR-B112 / CR-B157 the Owner's read-only Feature Register page",
+  surfaceAccessoriesOn: "A458 setup surface adds free stakes or sandbags (staff only)",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {

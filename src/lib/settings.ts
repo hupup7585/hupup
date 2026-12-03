@@ -696,6 +696,13 @@ export const SETTING_DEFAULTS = {
   equipmentDetailsPublicOn: false,
   /** Main WF-215 / CR-B112 / CR-B157 (Dec 3, 2026): the Owner's read-only Feature Register page (/admin/owner-settings/feature-register): every one of the 849 checklist items with its status, filtered by section and status. Off = no page, as today. */
   featureRegisterPageOn: false,
+  /** New plan A458 (Dec 3, 2026): staff pick the setup surface on New Booking and Edit Order, and the free accessories for that surface (stakes, sandbags) are added to the order (src/lib/surface-accessories.ts). Off = today (nothing picked, nothing added). */
+  surfaceAccessoriesOn: false,
+  /** A458: one rule per line, "surface: Accessory xN per item kind" (e.g. "grass: Stakes x4 per bounce house"), or "surface: no stakes". Surfaces: grass, concrete (or asphalt), indoor, sand, other. Numbers proposed, waiting for Abraham. */
+  surfaceAccessoryRules: "grass: Stakes x4 per bounce house\nconcrete: Sandbags x4 per bounce house\nindoor: no stakes",
+  /** A458: draft website words asking the customer for the setup surface, waiting for Abraham's OK (src/lib/draft-words.ts); the approved copy is empty, so nothing is asked. */
+  surfaceQuestionWordsDraft: "Where will the rental be set up? Grass, concrete or asphalt, indoors, sand, or something else.",
+  surfaceQuestionWords: "",
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -1176,6 +1183,8 @@ export const SETTING_DEFAULTS = {
   weatherAlertDays: "3",
   /** Plan O68 (Dec 3, 2026): target seconds for a public page to load on a phone ("" = no target, as today; Abraham: 2 or 3?). */
   pageLoadTargetSeconds: "",
+  /** CR-B141 (Dec 3, 2026): the load test's targets, passed by hand to scripts/load-test.ts --targets ("" = docs/performance-targets.md defaults). */
+  loadTestTargets: "",
   /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
   duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",

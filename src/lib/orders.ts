@@ -615,6 +615,8 @@ export async function createOrderWithItems(opts: {
   paidCents?: number;
   /** Thursday to Sunday (Abraham, Nov 17, 2026): the Monday pickup instead of the next open day */
   pickupDate?: string;
+  /** New plan A458 (surfaceAccessoriesOn, Off = ignored): the setup surface staff picked; its free accessories are added in the same transaction */
+  surface?: string | null;
 }): Promise<ReserveResult> {
   const refused = await previewRefused("createOrderWithItems"); // WF-4
   if (refused) return refused;
@@ -632,11 +634,13 @@ export async function createOrderWithItems(opts: {
   const productIds = items.map((i) => i.productId);
   const feeCtx = { channel: opts.channel === "PHONE" ? "phone" : opts.channel === "WEB" ? "website" : "admin", productIds, categoryIds: await so.categoriesOf(productIds).catch(() => []) } as const;
   const autoFees = await (await import("@/lib/fees-tax")).autoFeesForBooking(so.applyOptionRules((await getSettings()) as unknown as Record<string, unknown>, feeCtx), opts.eventDate);
+  // A458 (surfaceAccessoriesOn, Off = none): the surface's accessories are locked with the items, in the same statement
+  const surfaceIds = opts.surface ? await (await import("@/lib/surface-accessories")).surfaceAccessoryIdsFor(db as never, opts.surface) : [];
   try {
     return await db.transaction(async (tx) => {
       // K2 (deep check 06:00 M48): every item of the booking locked up front, in one id-ordered statement, so a later
       // item never takes a lower-numbered lock after a higher one (two bookings at once could deadlock)
-      await lockStock(tx, items.map((it) => it.productId));
+      await lockStock(tx, [...items.map((it) => it.productId), ...surfaceIds]);
       let orderId: number | null = null;
       for (const it of items) {
         const r = await reserveInTx(tx, {
@@ -679,6 +683,12 @@ export async function createOrderWithItems(opts: {
       // Main plan row 24 (WF-33 / CR-14): the Owner's damage waiver line (damageWaiverOn, Owner only, default Off = none,
       // as today; no line until the Owner approves its name). src/lib/rule-types/damage-waiver.ts
       await (await import("@/lib/rule-types/damage-waiver")).addWaiverInTx(tx, orderId!);
+      // New plan A458 (surfaceAccessoriesOn, Off = nothing): the free accessories for the surface staff picked; not
+      // enough of them free (with accessoryStockCheck On) refuses the whole booking with the reason
+      if (opts.surface) {
+        const sr = await (await import("@/lib/surface-accessories")).applySurfaceInTx(tx as never, orderId!, opts.surface);
+        if (!sr.ok) throw new RollbackSignal({ ok: false, reason: "unavailable", free: 0, message: sr.message });
+      }
       return { ok: true as const, orderId: orderId! };
     });
   } catch (e) {
@@ -702,6 +712,9 @@ export async function editOrderItems(
     pickupDate: string;
     /** New plan WF-12: who made the change, for the field history (orderFieldHistoryOn); `skip` = fields the caller's own log keeps. Edit Order keeps its own. */
     history?: { by: number | null; via: import("@/lib/order-field-history").FieldVia; skip?: readonly import("@/lib/order-field-history").OrderField[] };
+    /** New plan A458 (surfaceAccessoriesOn, Off = ignored): the surface staff picked (undefined = the saved one, worked out again for the new items and days; null = none) */
+    surface?: string | null;
+    userId?: number | null;
   },
 ): Promise<ReserveResult> {
   const refused = await previewRefused(`editOrderItems #${orderId}`); // WF-4
@@ -714,7 +727,7 @@ export async function editOrderItems(
   return r;
 }
 
-async function editOrderItemsInTx(orderId: number, items: { productId: number; qty: number }[], opts: { eventDate: string; pickupDate: string }): Promise<ReserveResult> {
+async function editOrderItemsInTx(orderId: number, items: { productId: number; qty: number }[], opts: { eventDate: string; pickupDate: string; surface?: string | null; userId?: number | null }): Promise<ReserveResult> {
   {
     let addon = false;
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
@@ -722,12 +735,15 @@ async function editOrderItemsInTx(orderId: number, items: { productId: number; q
   }
   try {
     return await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
+      const locked = (await tx.execute(sql`SELECT id, event_details FROM orders WHERE id = ${orderId} FOR UPDATE`)).rows[0] as { event_details?: Record<string, unknown> | null } | undefined;
       const before = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
       const oldPrice = new Map<number, number>();
       for (const l of before) if (!oldPrice.has(l.productId)) oldPrice.set(l.productId, l.unitPriceCents);
+      // A458 (surfaceAccessoriesOn, Off = none): the surface's accessories (the one picked, or the one saved) are locked too
+      const SA = await import("@/lib/surface-accessories");
+      const surfaceIds = await SA.surfaceAccessoryIdsFor(tx as never, opts.surface === undefined ? locked?.event_details?.surfaceKey : opts.surface);
       // the same lock order as a new booking (old and new items together, id order), so two edits never deadlock
-      await lockStock(tx, [...new Set([...before.map((l) => l.productId), ...items.map((i) => i.productId)])]);
+      await lockStock(tx, [...new Set([...before.map((l) => l.productId), ...items.map((i) => i.productId), ...surfaceIds])]);
       await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
       await tx.update(orders).set({ eventDate: opts.eventDate, pickupDate: opts.pickupDate, updatedAt: new Date() }).where(eq(orders.id, orderId));
       for (const it of items) {
@@ -737,6 +753,9 @@ async function editOrderItemsInTx(orderId: number, items: { productId: number; q
       }
       for (const [productId, cents] of oldPrice) await tx.update(orderItems).set({ unitPriceCents: cents }).where(and(eq(orderItems.orderId, orderId), eq(orderItems.productId, productId)));
       await recalcSubtotal(tx, orderId, { itemsEdited: true });
+      // A458: the surface's accessories for the new items and days (Off = nothing); not enough free undoes the whole edit
+      const sr = await SA.applySurfaceInTx(tx as never, orderId, opts.surface, opts.userId ?? null);
+      if (!sr.ok) throw new RollbackSignal({ ok: false, reason: "unavailable", free: 0, message: sr.message });
       return { ok: true as const, orderId };
     });
   } catch (e) {
