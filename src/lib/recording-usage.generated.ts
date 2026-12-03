@@ -28,7 +28,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "addr_rb_intro": [
   "lib/ivr/flow.ts"
  ],
- "addr_saved": [],
+ "addr_saved": [
+  "lib/ivr/flow.ts"
+ ],
+ "addr_saved_free": [
+  "lib/ivr/flow.ts"
+ ],
  "addr_saved_price": [
   "lib/ivr/flow.ts"
  ],
@@ -67,7 +72,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "address_keypad_help": [],
  "address_not_found": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "address_outside_area": [],
  "after_add": [],
@@ -91,7 +97,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "ask_directions": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "ask_email": [
   "lib/ivr/flow.ts"
@@ -120,6 +127,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "automated_only": [],
  "back_to_menu": [],
  "balloon_extra": [
+  "lib/ivr/flow.ts"
+ ],
+ "balloon_extra_info": [
   "lib/ivr/flow.ts"
  ],
  "balloon_key_1": [
@@ -343,6 +353,15 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "callback_shabbes": [
   "lib/ivr/flow.ts"
  ],
+ "callback_verify_fail": [
+  "lib/ivr/flow.ts"
+ ],
+ "callback_verify_house": [
+  "lib/ivr/flow.ts"
+ ],
+ "callback_verify_order": [
+  "lib/ivr/flow.ts"
+ ],
  "callback_yomtov": [
   "lib/ivr/flow.ts"
  ],
@@ -380,6 +399,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "cart_ocean": [
   "lib/ivr/flow.ts"
  ],
+ "cart_ocean_price": [
+  "lib/ivr/flow.ts"
+ ],
  "cart_options": [
   "lib/ivr/flow.ts"
  ],
@@ -388,6 +410,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "cart_updated": [
+  "lib/ivr/flow.ts"
+ ],
+ "catalog_add_more_3": [
   "lib/ivr/flow.ts"
  ],
  "catalog_back_to_menu": [
@@ -422,6 +447,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "catalog_got": [
+  "lib/ivr/flow.ts"
+ ],
+ "catalog_got_heard": [
   "lib/ivr/flow.ts"
  ],
  "catalog_keypad_help": [
@@ -464,6 +492,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "cats_more": [
   "lib/ivr/flow.ts"
  ],
+ "cats_more_8": [
+  "lib/ivr/flow.ts"
+ ],
  "cats_more_item": [
   "lib/ivr/flow.ts"
  ],
@@ -478,6 +509,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "clear_cart_confirm": [
+  "lib/ivr/flow.ts"
+ ],
+ "clear_cart_press1": [
   "lib/ivr/flow.ts"
  ],
  "closed_book_it": [
@@ -496,11 +530,21 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "closed_shabbos_greeting": [
   "lib/ivr/flow.ts"
  ],
+ "closed_shabbos_greeting_dated": [
+  "lib/ivr/flow.ts"
+ ],
  "closed_yomtov_greeting": [
+  "lib/ivr/flow.ts"
+ ],
+ "closed_yomtov_greeting_dated": [
   "lib/ivr/flow.ts"
  ],
  "closing_line": [
   "lib/ivr/flow.ts"
+ ],
+ "closing_line_nwd": [
+  "lib/ivr/flow.ts",
+  "lib/pay-link-reopen-guard.ts"
  ],
  "closing_p1": [],
  "closing_p2_at": [],
@@ -510,7 +554,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "confirm_ending": [
-  "lib/ivr/flow.ts"
+  "lib/config-registry.ts",
+  "lib/ivr/flow.ts",
+  "lib/settings.ts"
  ],
  "confirmation_text_failed": [
   "lib/ivr/flow.ts"
@@ -529,6 +575,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "consent_marketing_yes": [],
  "consent_stopped": [
+  "lib/ivr/flow.ts"
+ ],
+ "consent_stopped_number": [
   "lib/ivr/flow.ts"
  ],
  "consent_transactional": [
@@ -557,10 +606,14 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "day_choice": [],
  "delivery_charges": [
   "app/admin/deliveries/actions.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/recording-flags.ts"
  ],
  "delivery_someone_home": [
   "app/admin/deliveries/actions.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "dir_same_none": [
   "lib/ivr/flow.ts"
  ],
  "directions_saved": [],
@@ -584,6 +637,18 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx"
  ],
+ "ext_enter_number": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ext_main_key": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ext_submenu_entry": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/routing.ts"
+ ],
  "field_trouble": [
   "lib/ivr/flow.ts"
  ],
@@ -600,7 +665,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "fri_only": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "goodbye_bye_for_now": [
   "lib/ivr/flow.ts"
@@ -614,6 +680,21 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/vmail.ts"
  ],
+ "hall_got": [
+  "lib/ivr/flow.ts"
+ ],
+ "hall_letters": [
+  "lib/ivr/flow.ts"
+ ],
+ "hall_none": [
+  "lib/ivr/flow.ts"
+ ],
+ "hall_press": [
+  "lib/ivr/flow.ts"
+ ],
+ "hall_say": [
+  "lib/ivr/flow.ts"
+ ],
  "heard": [
   "lib/ivr/flow.ts",
   "lib/ivr/screen-explanations.ts"
@@ -626,7 +707,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "instr_intro": [],
  "instr_laser": [
-  "lib/prompt-recordings.ts"
+  "lib/prompt-recordings.ts",
+  "lib/prompt-status.ts"
  ],
  "instr_laser_1": [
   "lib/attraction-lines.ts",
@@ -657,7 +739,14 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "item_not_available": [
   "app/admin/(app)/phone/offers/page.tsx",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/phone-offers.ts"
+ ],
+ "item_not_available_dates_first": [
+  "lib/phone-offers.ts"
+ ],
+ "item_not_available_days_only": [
+  "lib/phone-offers.ts"
  ],
  "item_taken": [],
  "just_booked": [
@@ -725,7 +814,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "lookup_for": [
   "lib/ivr/flow.ts"
  ],
- "lookup_hall": [],
+ "lookup_hall": [
+  "lib/ivr/flow.ts"
+ ],
  "lookup_hold": [
   "lib/ivr/flow.ts"
  ],
@@ -857,6 +948,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "lset_nomaze_third_no6_full": [
   "lib/ivr/flow.ts"
  ],
+ "main_key8_schools": [
+  "lib/ivr/flow.ts"
+ ],
+ "main_key8_submenu": [
+  "lib/ivr/flow.ts"
+ ],
  "main_menu": [
   "lib/ivr/flow.ts"
  ],
@@ -917,7 +1014,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/prompt-status.ts"
  ],
  "mutze_delivery_lead": [],
- "nearest_date": [],
+ "nearest_date": [
+  "lib/prompt-status.ts"
+ ],
  "no_choice": [
   "lib/ivr/flow.ts",
   "lib/ivr/no-key.ts",
@@ -962,6 +1061,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/y-options.ts"
  ],
  "ocean_offer": [
+  "lib/ivr/flow.ts"
+ ],
+ "ocean_offer_price": [
   "lib/ivr/flow.ts"
  ],
  "office_closed": [
@@ -1069,6 +1171,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
+ "paylink_staff_call": [
+  "lib/ivr/flow.ts"
+ ],
  "phone_bad": [
   "lib/ivr/flow.ts"
  ],
@@ -1089,7 +1194,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "phonepay_approved_bye": [],
  "phonepay_approved_join": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "phonepay_approved_star": [
   "lib/ivr/flow.ts"
@@ -1098,7 +1204,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "phonepay_back": [],
- "phonepay_blocked": [],
+ "phonepay_blocked": [
+  "lib/prompt-status.ts"
+ ],
  "phonepay_choice": [
   "lib/ivr/flow.ts",
   "lib/recording-slots.ts"
@@ -1119,7 +1227,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "phonepay_retry_last": [
   "lib/ivr/flow.ts"
  ],
- "phonepay_third_decline": [],
+ "phonepay_third_decline": [
+  "lib/prompt-status.ts"
+ ],
  "phonepay_unclear": [
   "lib/ivr/flow.ts"
  ],
@@ -1176,6 +1286,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
  ],
+ "remove_all_option": [
+  "lib/ivr/flow.ts"
+ ],
  "remove_count": [
   "lib/ivr/flow.ts"
  ],
@@ -1206,6 +1319,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "resume_offer": [
   "lib/ivr/flow.ts"
  ],
+ "resume_taken_all": [
+  "lib/ivr/flow.ts"
+ ],
  "retry_spoken": [],
  "same_day_closed": [
   "lib/ivr/flow.ts"
@@ -1226,12 +1342,24 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "second_laser": [
   "lib/ivr/flow.ts"
  ],
+ "second_laser_price": [
+  "lib/ivr/flow.ts"
+ ],
  "second_paddle": [
+  "lib/ivr/flow.ts"
+ ],
+ "second_paddle_price": [
   "lib/ivr/flow.ts"
  ],
  "shabbes_cutoff_part1": [],
  "shabbes_cutoff_part2": [],
  "shabbes_cutoff_saved": [],
+ "site_power": [
+  "lib/ivr/flow.ts"
+ ],
+ "site_surface": [
+  "lib/ivr/flow.ts"
+ ],
  "skip_pound": [
   "lib/ivr/flow.ts"
  ],
@@ -1246,6 +1374,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/actions.ts",
   "lib/ivr/flow.ts"
  ],
+ "staff_whisper_caller": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/ivr/flow.ts"
+ ],
  "staff_whisper_no_number": [
   "app/admin/(app)/pos/actions.ts",
   "lib/ivr/flow.ts"
@@ -1254,26 +1386,32 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "street_keys_intro": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "street_none": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "street_pick_item": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "taken_choose_press1": [],
  "taken_choose_press2": [],
  "taken_day_after": [
   "lib/ivr/flow.ts",
+  "lib/prompt-status.ts",
   "lib/taken-old-slots.ts"
  ],
  "taken_day_after_only": [
   "lib/ivr/flow.ts",
+  "lib/prompt-status.ts",
   "lib/taken-old-slots.ts"
  ],
  "taken_day_before": [
   "lib/ivr/flow.ts",
+  "lib/prompt-status.ts",
   "lib/taken-old-slots.ts"
  ],
  "taken_larger_after": [
@@ -1284,10 +1422,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "taken_nearest_after": [
   "lib/ivr/flow.ts",
+  "lib/prompt-status.ts",
   "lib/taken-old-slots.ts"
  ],
  "taken_nearest_before": [
   "lib/ivr/flow.ts",
+  "lib/prompt-status.ts",
   "lib/taken-old-slots.ts"
  ],
  "taken_no_dates": [
@@ -1307,6 +1447,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/settings.ts"
  ],
+ "tech_error_paid": [
+  "lib/ivr/flow.ts"
+ ],
  "terms_link_no_text": [
   "lib/ivr/flow.ts"
  ],
@@ -1316,6 +1459,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "terms_notice": [
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
+ ],
+ "terms_notice_pound": [
+  "lib/ivr/flow.ts"
  ],
  "terms_required": [
   "lib/ivr/flow.ts"
@@ -1391,6 +1537,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/vmail.ts"
  ],
  "vm_deleted_count": [
+  "lib/ivr/vmail.ts"
+ ],
+ "vm_deleted_count_days": [
   "lib/ivr/vmail.ts"
  ],
  "vm_during": [
@@ -1574,6 +1723,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/settings.ts"
  ],
+ "went_wrong_plain": [
+  "lib/ivr/flow.ts"
+ ],
  "went_wrong_try": [
   "lib/ivr/flow.ts"
  ],
@@ -1721,6 +1873,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/combined-ready.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/menu-editor.ts",
+  "lib/recording-flags.ts",
   "lib/recording-library.ts"
  ],
  "whole_instr_menu": [
@@ -1797,6 +1950,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "yomtov_cutoff_saved": [],
  "yt_closing_line": [
   "lib/ivr/flow.ts"
+ ],
+ "yt_closing_line_nwd": [
+  "lib/ivr/flow.ts",
+  "lib/pay-link-reopen-guard.ts"
  ],
  "yt_closing_p1": [],
  "yt_closing_p2_at": [],

@@ -46,7 +46,7 @@ export async function moveForWeather(orderId: number, newDay: string, who: { use
   for (const l of lines) qty.set(l.productId, (qty.get(l.productId) ?? 0) + l.qty);
   const length = o.pickupDate ? Math.max(0, Math.round((Date.parse(o.pickupDate) - Date.parse(o.eventDate)) / 86400000)) : 1;
   const { editOrderItems } = await import("@/lib/orders");
-  const r = await editOrderItems(orderId, { items: [...qty].map(([productId, n]) => ({ productId, qty: n })), eventDate: newDay, pickupDate: addDays(newDay, length) });
+  const r = await editOrderItems(orderId, { items: [...qty].map(([productId, n]) => ({ productId, qty: n })), eventDate: newDay, pickupDate: addDays(newDay, length), history: { by: who.userId, via: "admin", skip: (await import("@/lib/order-field-history")).KEPT_BY_WEATHER_MOVE } });
   if (!r.ok) return { ok: false, message: r.reason === "unavailable" ? `Not moved. Not enough units free on ${newDay}. The order was not changed.` : "Not moved. The order was not changed." };
   const units = await import("@/lib/units");
   if (units.holdsUnits(o)) {

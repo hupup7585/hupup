@@ -2,131 +2,53 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireOwner, requireStaff } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { msgQuery } from "@/lib/url-message";
 
 /**
- * DEEP CHECK addendum: extra options per deep check setting (rules by channel, category, item, customer, order, dates,
- * weekdays and times, Shabbos/Yom Tov; who may change it). Saved into optionLayers through the usual draft and publish
- * steps (kept in the history, Undo works). A rule whose value is customer words stays a draft until the Owner ticks the
- * approval of the exact words.
+ * The move onto Admin's one option list (main and Admin, Dec 3, 2026): the website's own extra-option rules (saved in
+ * optionLayers) are copied into optionRules (Options screen) and who may change a setting into settingChangeRoles
+ * (My Settings). Owner only. Copy only: the website's saved rules stay where they were (never deleted), and a rule
+ * already copied is not copied again. Rules Admin's list cannot take (customer words) are listed, not copied.
  */
-const ANCHOR = "\u0023";
-const back = (key: string, ok: boolean, msg: string, page = "/admin/config"): never =>
-  redirect(ok ? `${page}?ok=published&k=${encodeURIComponent(key)}${ANCHOR}${encodeURIComponent(key)}` : `${page}?${msgQuery(`Not saved: ${msg}`, "err")}&k=${encodeURIComponent(key)}${ANCHOR}${encodeURIComponent(key)}`);
-
-const nums = (v: FormDataEntryValue | null) => {
-  const t = String(v ?? "").trim();
-  if (!t) return undefined;
-  return t.split(/[\s,]+/).filter(Boolean).map(Number);
-};
-
-/** The rule typed in the form (conditions left empty match everything). */
-async function ruleFromForm(f: FormData) {
-  const L = await import("@/lib/option-layers");
-  const when: import("@/lib/option-layers").LayerWhen = {};
-  const channels = f.getAll("channels").map(String).filter((c) => (L.CHANNELS as readonly string[]).includes(c)) as import("@/lib/option-layers").Channel[];
-  if (channels.length) when.channels = channels;
-  for (const k of ["categories", "items", "customers", "orders"] as const) {
-    const n = nums(f.get(k));
-    if (n) when[k] = n;
-  }
-  for (const k of ["from", "to", "start", "end"] as const) {
-    const t = String(f.get(k) ?? "").trim();
-    if (t) when[k] = t;
-  }
-  const days = f.getAll("days").map(Number).filter((d) => Number.isInteger(d));
-  if (days.length) when.days = days;
-  const sh = String(f.get("shabbos") ?? "");
-  if (sh === "only" || sh === "never") when.shabbos = sh;
-  const raw = String(f.get("value") ?? "");
-  const note = String(f.get("note") ?? "").trim().slice(0, 200);
-  return { when, value: raw === "on" ? true : raw === "off" ? false : raw, ...(note ? { note } : {}) };
-}
-
-/** Saves new layers: draft, then published (unless words wait for approval). Returns null or the reason. */
-async function saveLayers(next: import("@/lib/option-layers").Layers, userId: number | null, reason: string, approve: boolean): Promise<string | null> {
-  const { ConfigError, publishDraft, saveDraft } = await import("@/lib/config-versions");
-  const { db, schema } = await import("@/lib/db");
-  const { and, eq, desc } = await import("drizzle-orm");
+export async function copyWebsiteRulesAction() {
+  const owner = await requireOwner("/admin/config");
+  const { rawSetting, saveSetting } = await import("@/lib/settings");
+  const { parseLayers } = await import("@/lib/option-layers");
+  const { layersToAdminRules, mergeCopied } = await import("@/lib/option-layers-convert");
+  const { parseOptionRules } = await import("@/lib/setting-options");
+  const { checkRuleList, ruleEligible } = await import("@/lib/setting-options-check");
+  const { parseChangeRoles } = await import("@/lib/setting-change-roles");
+  const { configDef } = await import("@/lib/config-registry");
+  const layers = parseLayers(await rawSetting("optionLayers"));
+  const r = layersToAdminRules(layers, (k) => Boolean(configDef(k)?.wording), (k) => configDef(k)?.type, (k) => ruleEligible(configDef(k)));
+  const before = parseOptionRules(await rawSetting("optionRules"));
+  const next = mergeCopied(before, r.rules);
+  const added = next.length - before.length;
+  let msg = `Copied ${added} rule${added === 1 ? "" : "s"} to the Options screen.`;
   try {
-    await saveDraft("optionLayers", JSON.stringify(next), userId, reason);
-    if (approve) {
-      const [d] = await db.select().from(schema.configVersions).where(and(eq(schema.configVersions.key, "optionLayers"), eq(schema.configVersions.status, "draft"))).orderBy(desc(schema.configVersions.id)).limit(1);
-      if (d) await publishDraft("optionLayers", d.id, userId, { approveWords: true });
+    if (added > 0) {
+      const json = JSON.stringify(next);
+      const bad = checkRuleList(json);
+      if (bad) throw new Error(bad);
+      await saveSetting("optionRules" as never, json as never, owner.userId ?? null, "Copied from the website's own extra options");
     }
-    return null;
+    const roles = parseChangeRoles(await rawSetting("settingChangeRoles"));
+    const newRoles = Object.fromEntries(Object.entries(r.changeRoles).filter(([k]) => !roles[k]));
+    if (Object.keys(newRoles).length) {
+      await saveSetting("settingChangeRoles" as never, JSON.stringify({ ...roles, ...newRoles }) as never, owner.userId ?? null, "Copied from the website's own extra options");
+      msg += ` Who may change it: ${Object.keys(newRoles).length} setting${Object.keys(newRoles).length === 1 ? "" : "s"}.`;
+    }
+    // kept in the audit log too (who copied, how many, what was left Off or not copied)
+    const { db, schema } = await import("@/lib/db");
+    await db.insert(schema.auditLog).values({ userId: owner.userId ?? null, action: "settings.website_rules_copied", entityType: "setting", entityId: "optionRules", before: { rules: before.length }, after: { added, roles: Object.keys(newRoles), keptOff: r.keptOff, notCopied: r.notCopied } });
+    if (r.keptOff.length) msg += ` Kept Off (please check): ${r.keptOff.join(", ")}.`;
+    if (r.notCopied.length) msg += ` Not copied (customer words keep their own approval steps): ${r.notCopied.join(", ")}.`;
   } catch (e) {
-    if (e instanceof ConfigError) return e.message;
-    console.error("options save failed", e);
-    return "something went wrong. Nothing changed.";
-  }
-}
-
-async function liveLayers() {
-  const { rawSetting } = await import("@/lib/settings");
-  return (await import("@/lib/option-layers")).parseLayers(await rawSetting("optionLayers"));
-}
-
-export async function addRuleAction(f: FormData) {
-  const owner = await requireOwner("/admin/config");
-  const key = String(f.get("key") ?? "");
-  const L = await import("@/lib/option-layers");
-  const { configDef } = await import("@/lib/config-registry");
-  if (!L.layerAllowed(key, configDef(key))) back(key, false, "this setting has no extra options.");
-  const words = Boolean(configDef(key)?.wording);
-  const layers = await liveLayers();
-  const rule = await ruleFromForm(f);
-  const next = { ...layers, [key]: { ...(layers[key] ?? {}), rules: [...(layers[key]?.rules ?? []), rule] } };
-  const err = await saveLayers(next, owner.userId, `Option rule added for ${key}`, !words || f.get("approveWords") === "on");
-  revalidatePath("/", "layout");
-  back(key, !err, err ?? "");
-}
-
-export async function removeRuleAction(f: FormData) {
-  const owner = await requireOwner("/admin/config");
-  const key = String(f.get("key") ?? "");
-  const i = Number(f.get("index"));
-  const layers = await liveLayers();
-  const rules = [...(layers[key]?.rules ?? [])];
-  if (!Number.isInteger(i) || i < 0 || i >= rules.length) back(key, false, "that rule is gone already.");
-  rules.splice(i, 1);
-  const next = { ...layers, [key]: { ...(layers[key] ?? {}), rules } };
-  const err = await saveLayers(next, owner.userId, `Option rule ${i + 1} removed for ${key}`, true);
-  revalidatePath("/", "layout");
-  back(key, !err, err ?? "");
-}
-
-export async function setRolesAction(f: FormData) {
-  const owner = await requireOwner("/admin/config");
-  const key = String(f.get("key") ?? "");
-  const roles = ["owner", ...f.getAll("roles").map(String).filter((r) => r === "secretary" || r === "delivery")];
-  const layers = await liveLayers();
-  const mode = String(f.get("who") ?? "today");
-  const layer = { ...(layers[key] ?? {}) };
-  if (mode === "today") delete layer.editRoles;
-  else layer.editRoles = mode === "owner" ? ["owner"] : roles;
-  const err = await saveLayers({ ...layers, [key]: layer }, owner.userId, `Who may change ${key}`, true);
-  back(key, !err, err ?? "");
-}
-
-/** A chosen role changes a setting it was given (Settings I May Change). Customer words still wait for the Owner. */
-export async function staffChangeAction(f: FormData) {
-  const s = await requireStaff(["owner", "secretary", "delivery"]);
-  const key = String(f.get("key") ?? "");
-  const L = await import("@/lib/option-layers");
-  const page = "/admin/account/settings";
-  if (!L.mayChange(key, s.role, await liveLayers())) back(key, false, "you may not change this setting.", page);
-  const { configDef } = await import("@/lib/config-registry");
-  const def = configDef(key);
-  const raw = def?.type === "bool" ? (f.get("value") === "on" ? "on" : "off") : String(f.get("value") ?? "");
-  const { ConfigError, publishDraft, saveDraft } = await import("@/lib/config-versions");
-  try {
-    const v = await saveDraft(key, raw, s.userId ?? null, String(f.get("reason") ?? "") || `Changed by ${s.role}`);
-    if (!def?.wording) await publishDraft(key, (v as { id: number }).id, s.userId ?? null, {});
-  } catch (e) {
-    back(key, false, e instanceof ConfigError ? e.message : "something went wrong. Nothing changed.", page);
+    console.error("website rules copy failed", e);
+    redirect(`/admin/config/options?${msgQuery(`Nothing copied: ${e instanceof Error ? e.message : "something went wrong"}`, "err")}`);
   }
   revalidatePath("/", "layout");
-  back(key, true, "", page);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/config/options?${msgQuery(msg)}`);
 }

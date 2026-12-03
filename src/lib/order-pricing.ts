@@ -252,6 +252,8 @@ export type BookingQuote = {
   problem: string | null;
   /** "Your free fourth Sunday was applied. Only one discount ..." when a discount was left out (null = none) */
   oneDiscount?: string | null;
+  /** New plan WF-4.4-7: the priced item lines (laser sets one by one, paddle boats split by price), for a saved quote */
+  lines?: { productId: number; name: string; category: string; qty: number; unitPriceCents: number }[];
 };
 
 /**
@@ -321,6 +323,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   const untaxed = untaxedCents(lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, qty: l.qty, unitPriceCents: l.unitPriceCents })), s as unknown as Record<string, unknown>, subtotalCents); // Books B4
   const t = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known, { phone: input.phone, untaxedCents: untaxed }) : null;
   return {
+    lines: lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, category: l.category, qty: l.qty, unitPriceCents: l.unitPriceCents })),
     itemsCents,
     offerCents: offer.discountCents,
     offerNote: offer.note,

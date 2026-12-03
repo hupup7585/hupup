@@ -39,8 +39,9 @@ export async function readTwilioRequest(
   });
   const token = authToken;
   if (!token) {
-    // Allowed only for local development / the simulate-call script.
-    return { ok: !config.isProd(), body, query: u.searchParams };
+    // Allowed only for local development / the simulate-call script. Deep check Dec 2 item 13 (M): never on a Vercel
+    // server (preview or live), even when it is not built in production mode, so a missing token never opens the line
+    return { ok: !config.isProd() && !process.env.VERCEL, body, query: u.searchParams };
   }
   const sig = req.headers.get("x-twilio-signature") || "";
   const ok = Boolean(sig) && candidateUrls(req).some((url) => twilio.validateRequest(token, sig, url, body));

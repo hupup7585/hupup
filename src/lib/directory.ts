@@ -47,7 +47,7 @@ export async function lookupByPhone(phone: string | null | undefined): Promise<D
  * ignored). Each apartment is its own household, matched only by its own unit; no unit matches only an entry with no
  * unit. Two different households at the very same address and unit (pending Abraham) = no match.
  */
-export async function matchDirectoryAddress(a: { house: string; street: string; unit?: string | null; zip: string }): Promise<DirectoryEntry | null> {
+export async function matchDirectoryAddress(a: { house: string; street: string; unit?: string | null; zip: string; same?: string }): Promise<DirectoryEntry | null> {
   const { houseKey, streetKey, unitKey } = await import("@/lib/street-search");
   const zip = a.zip.replace(/\D/g, "");
   if (!zip || !houseKey(a.house) || !streetKey(a.street)) return null;
@@ -59,7 +59,45 @@ export async function matchDirectoryAddress(a: { house: string; street: string; 
   }
   const hits = rows.filter((r) => houseKey(r.house) === houseKey(a.house) && streetKey(r.street) === streetKey(a.street) && unitKey(r.unit) === unitKey(a.unit));
   const households = new Set(hits.map((r) => `${r.lastName.trim().toUpperCase()}|${r.firstName.trim().toUpperCase()}`));
-  return households.size === 1 ? hits[0] : null;
+  if (households.size === 1) return hits[0];
+  // PH-29 (Dec 2, 2026): two households at the very same address and unit: no match (today), or the newest entry
+  if (households.size > 1 && a.same === "newest") return [...hits].sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime() || y.id - x.id)[0];
+  return null;
+}
+
+/** PH-29: the different households listed at the very same address and unit (one entry each, newest first). */
+export async function directoryHouseholdsAt(a: { house: string; street: string; unit?: string | null; zip: string }): Promise<DirectoryEntry[]> {
+  const { houseKey, streetKey, unitKey } = await import("@/lib/street-search");
+  const zip = a.zip.replace(/\D/g, "");
+  if (!zip || !houseKey(a.house) || !streetKey(a.street)) return [];
+  let rows: DirectoryEntry[] = [];
+  try {
+    rows = await db.select().from(schema.directoryEntries).where(eq(schema.directoryEntries.zip, zip));
+  } catch {
+    return [];
+  }
+  const seen = new Set<string>();
+  return rows
+    .filter((r) => houseKey(r.house) === houseKey(a.house) && streetKey(r.street) === streetKey(a.street) && unitKey(r.unit) === unitKey(a.unit))
+    .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime() || y.id - x.id)
+    .filter((r) => {
+      const k = `${r.lastName.trim().toUpperCase()}|${r.firstName.trim().toUpperCase()}`;
+      return seen.has(k) ? false : (seen.add(k), true);
+    });
+}
+
+/** PH-29: how many different units the directory lists at this house (0 = none, or the house is not listed). */
+export async function directoryUnitCount(a: { house: string; street: string; zip?: string | null }): Promise<number> {
+  const { houseKey, streetKey, unitKey } = await import("@/lib/street-search");
+  if (!houseKey(a.house) || !streetKey(a.street)) return 0;
+  const zip = a.zip?.replace(/\D/g, "");
+  let rows: DirectoryEntry[] = [];
+  try {
+    rows = zip ? await db.select().from(schema.directoryEntries).where(eq(schema.directoryEntries.zip, zip)) : await db.select().from(schema.directoryEntries);
+  } catch {
+    return 0;
+  }
+  return new Set(rows.filter((r) => houseKey(r.house) === houseKey(a.house) && streetKey(r.street) === streetKey(a.street) && (r.unit ?? "").trim()).map((r) => unitKey(r.unit))).size;
 }
 
 /** Is any household listed at this house number and street (any unit; the zip too when given)? (Nov 25, 2026, unit step) */

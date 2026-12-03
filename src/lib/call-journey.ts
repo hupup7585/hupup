@@ -210,3 +210,24 @@ export async function journeyStats(days = 30, now = new Date()): Promise<Journey
     finished: n(fin?.n),
   };
 }
+
+/**
+ * Deep check Dec 2 item 30: every step writes a call event, so over a season the table grows and the hang-up checks
+ * slow down. Admin "callEventsKeepDays" (0 = keep forever, today): call events older than that many days are erased
+ * each night, except the summary lines (booking finished, hung up, staff voicemail access), which are always kept.
+ * At most 50,000 rows a run, so one night never runs too long. Returns how many were erased.
+ */
+export const CALL_EVENT_SUMMARY_KINDS = ["booking_finished", "hung_up", "vm_access"] as const;
+export async function purgeOldCallEvents(now: Date, keepDays: number): Promise<number> {
+  if (!Number.isInteger(keepDays) || keepDays < 1) return 0;
+  const before = new Date(now.getTime() - keepDays * 86_400_000);
+  const keep = sql.join(CALL_EVENT_SUMMARY_KINDS.map((k) => sql`${k}`), sql`, `);
+  const rows = await db.execute(sql`DELETE FROM call_events WHERE id IN (SELECT id FROM call_events WHERE at < ${before.toISOString()}::timestamptz AND kind NOT IN (${keep}) ORDER BY id LIMIT 50000) RETURNING id`);
+  return rows.rows.length;
+}
+
+/** The days from Admin: 0 (keep forever, today) or 7 to 3650. */
+export function callEventsKeepDays(st: Record<string, unknown>): number {
+  const n = Number(String(st?.callEventsKeepDays ?? "0").trim());
+  return Number.isInteger(n) && n >= 7 && n <= 3650 ? n : 0;
+}

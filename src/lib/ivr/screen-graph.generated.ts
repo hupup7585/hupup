@@ -16,6 +16,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "learn",
    "nearest-date",
    "paylink",
+   "phonepay-retry",
    "product",
    "qty-ask",
    "resume",
@@ -44,10 +45,20 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  "tx-which": {
   "from": [
    "catalog",
+   "catalog-final",
+   "catalog-final-choice",
+   "pay-approved",
+   "pay-choice",
    "pay-confirm-how",
    "pay-consent",
    "pay-unconfirmed",
    "paylink",
+   "phonepay-go",
+   "promo-consent",
+   "promo-enter",
+   "promo-heard",
+   "promo-which",
+   "terms",
    "tx-enter",
    "tx-heard-again"
   ],
@@ -146,7 +157,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "catalog-final-choice",
    "catalog-part",
    "catalog-save",
-   "promo-consent"
+   "promo-consent",
+   "tx-which"
   ]
  },
  "catalog-save": {
@@ -263,6 +275,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "closed-offer",
    "date-ask",
    "nearest-date",
+   "ocean",
    "qty-ask",
    "resume-added",
    "taken-size"
@@ -533,6 +546,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "next": [
    "added-menu",
    "cart",
+   "cats",
    "resume-added"
   ]
  },
@@ -651,13 +665,10 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "directions": {
   "from": [
-   "sms-consent",
    "terms"
   ],
   "next": [
-   "addr-readback",
-   "directions-setup",
-   "sms-consent"
+   "directions-setup"
   ]
  },
  "catalog-final-choice": {
@@ -670,17 +681,15 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "catalog-part",
    "catalog-save",
    "phonepay-go",
-   "promo-consent"
+   "promo-consent",
+   "tx-which"
   ]
  },
  "directions-setup": {
   "from": [
    "directions"
   ],
-  "next": [
-   "addr-readback",
-   "sms-consent"
-  ]
+  "next": []
  },
  "addr-lookup": {
   "from": [
@@ -711,16 +720,12 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "addr-phone"
   ],
   "next": [
-   "addr-house",
    "addr-lookup",
-   "addr-phone",
-   "addr-readback",
-   "addr-street"
+   "addr-phone"
   ]
  },
  "addr-house": {
   "from": [
-   "addr-found",
    "addr-readback",
    "addr-unit",
    "addr-unit-ask",
@@ -733,7 +738,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "addr-unit-ask": {
   "from": [
-   "addr-street-rb"
+   "addr-street-rb",
+   "addr-unit"
   ],
   "next": [
    "addr-house",
@@ -749,7 +755,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "next": [
    "addr-house",
    "addr-readback",
-   "addr-street"
+   "addr-street",
+   "addr-unit-ask"
   ]
  },
  "addr-zip": {
@@ -779,7 +786,6 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "addr-street": {
   "from": [
-   "addr-found",
    "addr-street-keys",
    "addr-street-none",
    "addr-street-pick",
@@ -856,12 +862,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "addr-readback": {
   "from": [
-   "addr-found",
    "addr-unit",
-   "addr-unit-ask",
-   "directions",
-   "directions-setup",
-   "sms-consent"
+   "addr-unit-ask"
   ],
   "next": [
    "addr-house"
@@ -886,7 +888,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "pay-approved",
    "paylink",
    "phonepay-go",
-   "sms-consent"
+   "sms-consent",
+   "tx-which"
   ]
  },
  "phone": {
@@ -924,16 +927,11 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "sms-consent": {
   "from": [
-   "directions",
-   "directions-setup",
    "phone",
    "phone-heard",
    "terms"
   ],
-  "next": [
-   "addr-readback",
-   "directions"
-  ]
+  "next": []
  },
  "paylink": {
   "from": [
@@ -965,7 +963,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "next": [
    "pay-approved",
    "paylink",
-   "phonepay-go"
+   "phonepay-go",
+   "tx-which"
   ]
  },
  "phonepay-go": {
@@ -981,7 +980,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "pay-unconfirmed",
    "paylink",
    "phonepay-retry",
-   "promo-consent"
+   "promo-consent",
+   "tx-which"
   ]
  },
  "pay-approved": {
@@ -995,7 +995,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   ],
   "next": [
    "pay-approved-text",
-   "promo-consent"
+   "promo-consent",
+   "tx-which"
   ]
  },
  "pay-approved-text": {
@@ -1038,6 +1039,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "phonepay-go"
   ],
   "next": [
+   "menu",
    "paylink",
    "phonepay-go"
   ]
@@ -1053,12 +1055,15 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "receipt-email",
    "tx-which"
   ],
-  "next": []
+  "next": [
+   "tx-which"
+  ]
  },
  "promo-which": {
   "from": [],
   "next": [
-   "promo-enter"
+   "promo-enter",
+   "tx-which"
   ]
  },
  "promo-enter": {
@@ -1067,7 +1072,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "promo-which"
   ],
   "next": [
-   "promo-heard"
+   "promo-heard",
+   "tx-which"
   ]
  },
  "promo-heard": {
@@ -1075,7 +1081,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "promo-enter"
   ],
   "next": [
-   "promo-enter"
+   "promo-enter",
+   "tx-which"
   ]
  },
  "vma-charge": {

@@ -1,0 +1,91 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+/* P67 (decided items, Dec 2, 2026): the setup offer stays on for every category (the decision); the Owner can turn it
+   off on the phone or keep it for some categories. Setup on the phone line (Abraham, Tue Dec 1, 2026, 4:38-4:44 PM ET). With an active Setup service, Box 34 becomes
+   "To add setup for {price}, press 1. To add any special delivery instructions, press 2. To go back, press star. To skip,
+   press pound." at the same price as the pay page (first item + each additional item, Outside KJ extra outside Kiryas
+   Joel). Key 1 puts one Setup line on the order (as the pay page), then "To add any special delivery instructions, press
+   1. To skip, press pound."; key 2 = the Box 34 recording steps. No Setup service: the old Box 34. Simulated calls. */
+const h = vi.hoisted(() => ({
+  session: { callSid: "CAsetup67", fromNumber: "+18455550160", orderId: null as number | null, data: {} as Record<string, unknown>, status: "in_progress", outcome: "carted", startedAt: new Date() },
+}));
+vi.mock("@/lib/db", async () => {
+  const { createMemoryDb } = await import("./helpers/memory-db");
+  const m = await createMemoryDb();
+  return { db: m.db, schema: m.schema };
+});
+vi.mock("@/lib/ivr/session", () => ({
+  ensureSession: async () => h.session,
+  getSession: async () => h.session,
+  updateSession: async (_s: string, patch: Record<string, unknown> & { data?: Record<string, unknown> }) => Object.assign(h.session, { ...patch, data: { ...h.session.data, ...(patch.data ?? {}) } }),
+}));
+vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
+vi.mock("@/lib/notify", () => ({ sendSms: async () => ({ sent: true }), sendEmail: async () => ({ sent: true }) }));
+
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { handleVoice } from "@/lib/ivr/flow";
+import { PROMPTS } from "@/lib/ivr/prompts";
+
+const call = (action: string, body: Record<string, string> = {}, q = "") =>
+  handleVoice({ action, query: new URLSearchParams(q), body: { CallSid: "CAsetup67", ...body }, callSid: "CAsetup67", from: "+18455550160" });
+const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace(/^.*\/api\/voice\//, "").replace(/&amp;/g, "&");
+const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].map((m) => m[1]).join(" ");
+
+const KJ = "4 Garfield Road, Kiryas Joel, NY 10950";
+const OUTSIDE = "12 Forest Road, Monroe, NY 10950";
+// Abraham's corrections (Dec 1, 2026, 4:46 PM ET and correction 2): instructions = key 1, setup = key 2; after setup,
+// Box 34 again without the setup option
+const MENU = (price: string) => `To add any special delivery instructions, press 1. To add setup for ${price}, press 2. To go back, press star. To skip, press pound.`;
+const AFTER = "To add any special delivery instructions, press 1. To go back, press star. To skip, press pound.";
+
+let pid = 0;
+beforeAll(async () => {
+  process.env.PUBLIC_BASE_URL = "https://hupup.example";
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-01T21:00:00Z"));
+  const [c] = await db.insert(schema.categories).values({ name: "Jumping Balloons", ivrDigit: 1, sortOrder: 1, active: true }).returning();
+  pid = (await db.insert(schema.products).values({ categoryId: c.id, name: "Royal Castle", priceCents: 20000, quantity: 20, active: true }).returning())[0].id;
+});
+afterAll(() => vi.useRealTimers());
+
+async function setupService(on: boolean) {
+  await db.delete(schema.serviceCatalog);
+  // Abraham, Dec 1, 2026: $90 for the first item, $35 for each additional, $15 more for the first item outside KJ
+  if (on) await db.insert(schema.serviceCatalog).values({ name: "Setup", priceCents: 9000, additionalPriceCents: 3500, outsideKjExtraCents: 1500, taxable: true, active: true });
+}
+
+/** A held cart for one day with `qty` items, at this address (as after the address-saved line). */
+async function cart(qty: number, address: string) {
+  const [o] = await db.insert(schema.orders).values({ status: "HOLD", channel: "PHONE", eventDate: "2026-12-16", pickupDate: "2026-12-17", subtotalCents: 20000 * qty, holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
+  await db.insert(schema.orderItems).values({ orderId: o.id, productId: pid, qty, unitPriceCents: 20000 });
+  h.session.data = { dayOrderIds: [o.id], address, town: address.includes("Kiryas") ? "Kiryas Joel" : "Monroe" };
+  return o.id;
+}
+const setupLines = async (orderId: number) => (await db.select().from(schema.orderServices).where(eq(schema.orderServices.orderId, orderId))).filter((s) => s.name === "Setup");
+
+beforeEach(async () => setupService(true));
+
+import { saveSetting } from "@/lib/settings";
+describe("P67: setup offer on the phone", () => {
+  it("decided: offered for every category", async () => {
+    await cart(1, KJ);
+    expect(said(await call("directions"))).toBe(MENU("90 dollars"));
+  });
+  it("off: Box 34 without setup", async () => {
+    await saveSetting("phoneSetupOfferOn" as never, false as never);
+    await cart(1, KJ);
+    expect(said(await call("directions"))).not.toContain("setup");
+    await saveSetting("phoneSetupOfferOn" as never, true as never);
+  });
+  it("only some categories: offered when an item is in them, not otherwise", async () => {
+    const [p] = await db.select().from(schema.products).where(eq(schema.products.id, pid));
+    await saveSetting("phoneSetupCats" as never, String(p.categoryId) as never);
+    await cart(1, KJ);
+    expect(said(await call("directions"))).toBe(MENU("90 dollars"));
+    await saveSetting("phoneSetupCats" as never, String(p.categoryId + 100) as never);
+    await cart(1, KJ);
+    expect(said(await call("directions"))).not.toContain("setup");
+    await saveSetting("phoneSetupCats" as never, "" as never);
+  });
+});

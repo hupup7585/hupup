@@ -156,6 +156,11 @@ async function reserveInTx(
   const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(tx, p.id, opts.qty, opts.eventDate, lastHeldDay(opts.eventDate, heldUntil));
   if (acc && acc.limit < opts.qty) return { ok: false, reason: "unavailable", free: Math.min(acc.limit, await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil)), ...(acc.message ? { message: acc.message } : {}) };
 
+  // CR-2 (packagesOn, Off = not a package): a package needs its contents free on every day it is out; they were locked
+  // with it (lockStock), so two packages sharing the only maze, or a package and the maze itself, never both take it
+  const pkg = await (await import("@/lib/packages")).packageCheck(tx, p.id, opts.qty, opts.eventDate, lastHeldDay(opts.eventDate, heldUntil));
+  if (pkg && pkg.limit < opts.qty) return { ok: false, reason: "unavailable", free: Math.min(pkg.limit, await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil)), ...(pkg.message ? { message: pkg.message } : {}) };
+
   const free = await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil);
   if (free < opts.qty) return { ok: false, reason: "unavailable", free };
 
@@ -502,8 +507,10 @@ async function pricesFrozen(tx: Tx | typeof db, orderId: number): Promise<boolea
   return Boolean(o && (Number(o.paid_cents) > 0 || ["CONFIRMED", "DELIVERED", "PICKED_UP"].includes(o.status)));
 }
 
-export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
-  const frozen = await pricesFrozen(tx, orderId);
+export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: { itemsEdited?: boolean } = {}) {
+  // Audit D (Dec 3, 2026): an edit of the items is a new pricing of those items (the tiers of paddle boats and laser
+  // sets are worked out again, as with the switch off); only a later catalog, rule or offer change is kept out
+  const frozen = !opts.itemsEdited && (await pricesFrozen(tx, orderId));
   if (!frozen) await repriceLaserAddOns(tx, orderId);
   // Price on an order by hand (new plan item 58, Dec 2, 2026): the Owner's rentals amount, no offer on top; the sales
   // tax below is worked out on it as usual. Null = the usual price.
@@ -661,9 +668,25 @@ export async function createOrderWithItems(opts: {
  * enough stock (or a gun pack without a maze) rolls the whole edit back, so the order stays exactly as it was. Items
  * that were already on the order keep the price they were booked at; added items take the Catalog price.
  */
-export async function editOrderItems(orderId: number, opts: { items: { productId: number; qty: number }[]; eventDate: string; pickupDate: string }): Promise<ReserveResult> {
+export async function editOrderItems(
+  orderId: number,
+  opts: {
+    items: { productId: number; qty: number }[];
+    eventDate: string;
+    pickupDate: string;
+    /** New plan WF-12: who made the change, for the field history (orderFieldHistoryOn); `skip` = fields the caller's own log keeps. Edit Order keeps its own. */
+    history?: { by: number | null; via: import("@/lib/order-field-history").FieldVia; skip?: readonly import("@/lib/order-field-history").OrderField[] };
+  },
+): Promise<ReserveResult> {
   const items = [...opts.items].filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId);
   if (!items.length) return { ok: false, reason: "not_found" };
+  const fieldTrack = opts.history ? await (await import("@/lib/order-field-history")).trackOrderFields(orderId, opts.history) : null;
+  const r = await editOrderItemsInTx(orderId, items, opts);
+  if (r.ok) await fieldTrack?.done();
+  return r;
+}
+
+async function editOrderItemsInTx(orderId: number, items: { productId: number; qty: number }[], opts: { eventDate: string; pickupDate: string }): Promise<ReserveResult> {
   {
     let addon = false;
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
@@ -685,7 +708,7 @@ export async function editOrderItems(orderId: number, opts: { items: { productId
         if (!r.ok) throw new RollbackSignal(r);
       }
       for (const [productId, cents] of oldPrice) await tx.update(orderItems).set({ unitPriceCents: cents }).where(and(eq(orderItems.orderId, orderId), eq(orderItems.productId, productId)));
-      await recalcSubtotal(tx, orderId);
+      await recalcSubtotal(tx, orderId, { itemsEdited: true });
       return { ok: true as const, orderId };
     });
   } catch (e) {
@@ -757,7 +780,10 @@ export async function getOrderWithItems(orderId: number) {
   return { order: o, items, customer, services };
 }
 
-export async function setOrderStatus(orderId: number, status: OrderStatus, extra: Partial<typeof orders.$inferInsert> = {}, why?: { reason: string; userId?: number | null }) {
+export async function setOrderStatus(orderId: number, status: OrderStatus, extra: Partial<typeof orders.$inferInsert> = {}, why?: { reason: string; userId?: number | null }): Promise<{ ok: true } | { ok: false; message: string }> {
+  // New plan WF-17 (orderStatusRulesOn, Off = today): a change outside the allowed table is refused and logged
+  const refused = await (await import("@/lib/order-status-rules")).checkStatusChange(orderId, status, { by: why?.userId ?? null, via: why?.userId ? "admin" : "system" });
+  if (refused) return { ok: false, message: refused };
   await db
     .update(orders)
     .set({ status, updatedAt: new Date(), ...extra })
@@ -773,6 +799,7 @@ export async function setOrderStatus(orderId: number, status: OrderStatus, extra
     if (o && u.holdsUnits(o)) await u.assignUnits(orderId, { quiet: true });
   }
   if (status === "CANCELLED") await (await import("@/lib/units")).releaseUnits(orderId);
+  return { ok: true };
 }
 
 /** Empty a held cart (keeps the order row as CANCELLED for the call log). */

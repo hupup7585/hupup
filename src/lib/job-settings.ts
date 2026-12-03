@@ -34,6 +34,10 @@ export const JOB_LIST = [
   { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options)
   { name: "Time-limited staff access", locked: "Ends staff access on the last day the Owner set; turning it off would leave that access open." }, // new plan WF-13-6
   { name: "Scheduled prices", locked: "" }, // new plan WF-6-1 // audit Dec 2, 2026: it ran but could not be turned off
+  { name: "Erase old call events", locked: "" }, // deep check Dec 2 item 30 (does nothing while its days are 0)
+  { name: "Google voice check", locked: "" }, // deep check Dec 2 item 27 (does nothing while its switch is off)
+  { name: "Slow or failed phone steps email", locked: "" }, // deep check Dec 2 item 28
+  { name: "Old call recordings", locked: "" }, // new plan C3 (does nothing while its days are 0)
   { name: "Balance due after a deposit", locked: "" }, // Books request B-20 (Dec 3, 2026): emails the Owner only; does nothing while deposits are off
   { name: "Payment reminders", locked: "" }, // Complete Rental System #75-#79: emails only, never charges; does nothing while Payment Reminder Emails is Off
 ] as const;

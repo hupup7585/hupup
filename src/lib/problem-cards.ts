@@ -69,3 +69,46 @@ export async function moneyProblems(today: string): Promise<MoneyProblems> {
     .filter((o) => o.creditCents > 0);
   return { needsAttention, balanceDue, creditOwed };
 }
+
+/**
+ * New plan WF-4.1-1 / 4.1-5 / 4.1-6 (Dec 3, 2026): the Office To-Do card. Each part shows only to someone who may open
+ * that screen (Orders, Voicemail, Tasks); the Owner's personal voicemail box is never counted for anyone else.
+ */
+export type OfficeQueue = {
+  holds: { id: number; customer: string | null; eventDate: string; expiresAt: string }[] | null;
+  unheardVoicemails: number | null;
+  tasks: { name: string; open: number; overdue: number }[] | null;
+};
+export async function officeQueue(staff: { userId: number | null; role: string }, today: string): Promise<OfficeQueue> {
+  const { can } = await import("@/lib/staff-perms");
+  const [seeOrders, seeVm, seeTasks] = await Promise.all([can(staff as never, "/admin/orders"), can(staff as never, "/admin/voicemail"), can(staff as never, "/admin/tasks")]);
+  const rows = async <T>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows as T[];
+  const holds = seeOrders
+    ? (
+        await rows<{ id: number; customer: string | null; event_date: string; expires: string }>(sql`
+          SELECT o.id, c.name AS customer, o.event_date::text AS event_date, o.hold_expires_at::text AS expires
+          FROM orders o LEFT JOIN customers c ON c.id = o.customer_id
+          WHERE o.status = 'ON_HOLD' AND o.hold_expires_at > now() ORDER BY o.hold_expires_at, o.id LIMIT 50`)
+      ).map((r) => ({ id: Number(r.id), customer: r.customer, eventDate: r.event_date, expiresAt: r.expires }))
+    : null;
+  let unheardVoicemails: number | null = null;
+  if (seeVm) {
+    const { hiddenBoxIds } = await import("@/lib/vm-privacy");
+    const hidden = await hiddenBoxIds(staff);
+    const [r] = await rows<{ n: number }>(sql`
+      SELECT COUNT(*)::int AS n FROM voicemails v
+      WHERE v.state = 'submitted' AND v.heard_at IS NULL AND v.deleted_at IS NULL AND v.purged_at IS NULL
+        ${hidden.length ? sql`AND v.box_id NOT IN (${sql.join(hidden.map((h) => sql`${h}`), sql`, `)})` : sql``}`);
+    unheardVoicemails = Number(r?.n ?? 0);
+  }
+  const tasks = seeTasks
+    ? (
+        await rows<{ name: string | null; open: number; overdue: number }>(sql`
+          SELECT COALESCE(u.name, 'Not assigned') AS name, COUNT(*)::int AS open,
+                 COUNT(*) FILTER (WHERE t.due_date < ${today}::date)::int AS overdue
+          FROM tasks t LEFT JOIN admin_users u ON u.id = t.assigned_to
+          WHERE t.status <> 'done' GROUP BY u.name ORDER BY COUNT(*) DESC, u.name LIMIT 30`)
+      ).map((r) => ({ name: r.name ?? "Not assigned", open: Number(r.open), overdue: Number(r.overdue) }))
+    : null;
+  return { holds, unheardVoicemails, tasks };
+}

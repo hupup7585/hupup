@@ -160,6 +160,12 @@ export async function bookingFlatDelivery(lines: FlatLine[], zoneKind: "local" |
   // An order with no item lines (staff custom-amount orders, older orders) is delivered like one bounce house, as before
   if (!lines.some((l) => l.qty > 0)) count.bounce = 1;
   const f = flatDelivery(count, zoneKind === "local", s);
+  // New plan WF-6-8: free delivery once the rentals reach the Owner's amount (switch, Off = as today)
+  {
+    const { freeDeliveryOver, rentalsCents } = await import("@/lib/order-thresholds");
+    const over = freeDeliveryOver(s as Record<string, unknown>);
+    if (over !== null && f.cents > 0 && (await rentalsCents(lines, exec as never)) >= over) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 };
+  }
   // Pricing audit PA-19: the Owner may stop the promo in Chanukah and Chol Hamoed weeks ("allowed" = today)
   const { holidayStopsDeliveryPromo } = await import("@/lib/pa-options");
   const { holidayWeek } = await import("@/lib/holiday-rentals");

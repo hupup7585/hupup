@@ -17,11 +17,12 @@ import { savePosPayChoicesAction } from "./pay-choices-actions";
 import { itemPhoto } from "@/lib/item-name";
 import { orderNumber } from "@/lib/orders";
 import { writtenShabbos } from "@/lib/written-shabbos";
+import { formatMoney } from "@/lib/money";
 
 /** Month calendar date picker (Abraham, Nov 17, 2026): preview only until he approves the screenshot. */
 const MONTH_CALENDAR_LIVE_APPROVED = true; // approved by Abraham, Nov 17, 2026
 
-export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string; edit?: string }> }) {
+export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string; edit?: string; quote?: string }> }) {
   const staff = await requireAdmin(); // Code audit M9
   await loadWords(); // New booking's words in the Owner's words (Settings > Wording)
   const sp = await searchParams;
@@ -56,6 +57,12 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const offOnOrder = offIds.length ? (await db.select().from(schema.products).where(inArray(schema.products.id, offIds))).map((p) => ({ ...p, name: `${p.name} (turned off in Catalog)` })) : [];
   const shownProds = [...prods, ...offOnOrder];
   const [homeRow] = editing && editStatus?.customerId ? await db.select({ address: schema.customers.address }).from(schema.customers).where(eq(schema.customers.id, editStatus.customerId)).limit(1) : [];
+  // New plan WF-4.4-7 / WF-4.4-8: Save as Quote and the saved quotes (only when the Owner turned it on; new bookings only)
+  const pq = await import("@/lib/pos-quotes");
+  const quotesOn = !editing && pq.posQuotesOn(settings as unknown as Record<string, unknown>);
+  const quoteId = quotesOn && sp.quote && /^\d{1,9}$/.test(sp.quote) ? Number(sp.quote) : null;
+  const quotePrefill = quoteId ? await pq.quotePrefill(quoteId) : null;
+  const savedQuotes = quotesOn ? await pq.recentQuotes(20) : [];
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
   return (
@@ -85,12 +92,32 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         products={shownProds.map((p) => ({ id: p.id, categoryId: p.categoryId, name: p.name, priceCents: p.priceCents, quantity: p.quantity }))}
         askTerms={await (await import("@/lib/terms-scope")).termsOnFor("booking")}
         offerThuSun={Boolean(settings.offerThuSunOn)}
+        alternatives={(settings as unknown as Record<string, unknown>).posAlternativesOn === true}
+        readBack={(settings as unknown as Record<string, unknown>).posReadBackOn === true}
+        quotes={quotesOn ? { prefill: quotePrefill } : undefined}
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
         edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}
         consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }}
         // Setup (Abraham, Dec 1, 2026): the Owner's Setup service, new bookings only; none with a price = no box
         setup={editing ? null : await (async () => { const m = await import("@/lib/setup-addon"); const s = await m.setupService(); return s ? { name: s.name, firstCents: s.priceCents, additionalCents: s.additionalCents } : null; /* the KJ price until the address is checked: then the live total's price */ })().then(async (x) => ((await (await import("@/lib/money-alternatives")).setupOfferedOn("admin")) ? x : null) /* Y47: Setup off in Admin */)}
       />
+      {quoteId && !quotePrefill && <p className="card mt-4 p-3 text-sm font-semibold" data-pos-quote-missing>That quote is not on the list.</p>}
+      {quotesOn && savedQuotes.length > 0 && (
+        <section className="card mt-6 p-4 text-sm" data-pos-saved-quotes>
+          <h2 className="mb-2 font-bold">Saved Quotes</h2>
+          <ul className="space-y-1">
+            {savedQuotes.map((q) => (
+              <li key={q.id} className="flex flex-wrap items-center gap-2">
+                <a className="font-semibold text-navy underline" href={`/admin/pos?quote=${q.quoteId}`}>{q.customerName}</a>
+                <span>for {q.eventDate}</span>
+                <span className="text-muted">version {q.version}{q.totalCents != null ? `, ${formatMoney(q.totalCents)}` : ""}</span>
+                {q.doc && <a className="text-navy underline" href={`/admin/bookkeeping/invoice/${q.doc.id}`}>{q.doc.number ?? `Number ${q.doc.id}`}</a>}
+                {q.doc?.relatedInvoiceId ? <span className="text-xs font-semibold text-[#13895C]">Became an Invoice</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {editing && editStatus && (await (async () => {
         // Edit order: Add Service (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET): the order's services and the Services list
         const { listServices, SERVICE_FIELD_EXPLANATIONS } = await import("@/lib/order-services");

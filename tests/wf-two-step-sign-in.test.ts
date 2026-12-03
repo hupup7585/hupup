@@ -96,6 +96,18 @@ describe("two-step sign-in (switch Off by default)", () => {
       expect(last.message).toMatch(/Too many wrong codes/);
       expect((await db.select().from(schema.adminSessions).where(eq(schema.adminSessions.id, s5))).length).toBe(0);
 
+      // the emergency way back in: TWO_STEP_OFF=1 in Vercel asks for no code, even on a sign-in already waiting for one
+      const s6 = await session(owner, "verify");
+      expect(await currentStaff()).toBeNull();
+      process.env.TWO_STEP_OFF = "1";
+      try {
+        expect(await stateForNewSession({ userId: owner, role: "owner" })).toBeNull();
+        expect((await currentStaff())?.sessionId).toBe(s6);
+      } finally {
+        delete process.env.TWO_STEP_OFF;
+      }
+      expect(await currentStaff()).toBeNull();
+
       // a reset makes them set it up again
       expect(await resetTwoStep(owner, null)).toBe(true);
       expect(await stateForNewSession({ userId: owner, role: "owner" })).toBe("setup");

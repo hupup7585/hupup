@@ -389,10 +389,12 @@ export const PROMPTS = {
   no_choice: { group: "Errors & retries", label: "No key pressed (every key menu, after 5 seconds; then the same screen)", text: "We did not get your choice. Please try again." },
   no_input_final: { group: "Errors & retries", label: "Disconnect line (no key after 3 plays of a menu, or 10 minutes idle in a booking)", text: "It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now!" },
   tech_error: { group: "Errors & retries", label: "Technical problem", text: "Oops, something went wrong on our end. Please call back in a few minutes. Sorry about that!" },
+  tech_error_paid: { group: "Errors & retries", pending: true, label: "Technical problem after the payment was approved (draft, waiting for Abraham)", text: "Oops, something went wrong on our end, but your payment was approved and your booking is confirmed. Your order number is {number}.", vars: ["number"] }, // PH-30 (c)
   // Hotline A item 40 (Dec 1, 2026): a booking step that failed and stays in booking (cart, categories, box 25):
   // went_wrong says "back to the main menu", which was untrue there. Waits for Abraham's words (silent until approved).
   went_wrong_try: { group: "Errors & retries", pending: true, label: "Something went wrong, staying in booking (not the main menu)", text: "Sorry, something went wrong. Please try again." },
   went_wrong: { group: "Errors & retries", label: "Something went wrong, back to menu", text: "Sorry, something went wrong. Let us head back to the main menu." },
+  went_wrong_plain: { group: "Errors & retries", pending: true, label: "Something went wrong, with no word of where the call goes (draft, waiting for Abraham; PH-21)", text: "Sorry, something went wrong." },
 
   // Browsing
   category_intro: { group: "Browsing", label: "Category intro", text: "Awesome, {category}!", vars: ["category"] },
@@ -420,6 +422,10 @@ export const PROMPTS = {
   box25_added: { group: "Booking by item (key 1)", label: "Box 25: Successfully added to your cart (every item)", text: "Successfully added to your cart: {qty} {item}.", vars: ["qty", "item"] }, // Nov 25, 2026, 2:02 PM: no date, no item number
   second_laser: { group: "Booking by item (key 1)", label: "Box 25, laser tag: To add another, press 1 (while another set is free)", text: "To add another, press 1." },
   second_paddle: { group: "Booking by item (key 1)", label: "Box 25, paddle boats: To add a second one, press 1", text: "To add a second one, press 1." },
+  // Deep check Dec 2 item 15 (rule: the price in every add offer): drafts, played only with Admin "addOfferSaysPrice"
+  // on and once Abraham approves the exact words; until then the lines above
+  second_laser_price: { group: "Booking by item (key 1)", label: "Box 25, laser tag, with the price (draft for Abraham; plays with Add Offers Say the Price on)", text: "To add another for {price}, press 1.", vars: ["price"], pending: true },
+  second_paddle_price: { group: "Booking by item (key 1)", label: "Box 25, paddle boats, with the price (draft for Abraham; plays with Add Offers Say the Price on)", text: "To add a second one for {price}, press 1.", vars: ["price"], pending: true },
   stay_on_line: { group: "Booking by item (key 1)", label: "Shared: Otherwise, stay on the line (add-on offers)", text: "Otherwise, stay on the line." },
   box25_keep: { group: "Booking by item (key 1)", label: "Box 25: keep shopping (every item)", text: "To keep shopping, for same day, press 1. For another day, press 2." },
   // Jumping balloons list (Nov 19, 2026, replaces box 153): the opening, then one line per balloon, then the cart line
@@ -452,11 +458,14 @@ export const PROMPTS = {
   // Abraham's words (no item number in Admin): read on preview only until approved
   // New plan 9C item 22 (Dec 2, 2026): categories without a key 1 to 7, behind key 9 (Phone settings, off by default)
   cats_more: { group: "Booking by item (key 1)", pending: true, label: "Categories menu: more categories (key 9)", text: "For more categories, press 9." },
+  cats_more_8: { group: "Booking by item (key 1)", pending: true, label: "Categories menu: more categories on key 8 (PH-12, draft, waiting for Abraham)", text: "For more categories, press 8." },
   cats_more_item: { group: "Booking by item (key 1)", pending: true, label: "More categories: one category", text: "For {category}, press {key}.", vars: ["category", "key"] },
   // New plan 9C item 22 (Dec 2, 2026): asked only in a category set to ask the quantity (Phone settings, off by default)
   qty_ask: { group: "Booking by item (key 1)", pending: true, label: "How many (a category that asks the quantity)", text: "How many would you like? Please enter a number from 1 to {max}.", vars: ["max"] },
   // Hotline item 47 (Abraham, Dec 2, 2026): "a balloon with no recording uses TTS in the current voice": the approved box
   // 153 pieces ("For the Soft-Hop," and "press 1.") with the balloon's name and key; live (no longer waiting)
+  // PH-11 (Dec 2, 2026): an added balloon's own short screen (Admin "extraBalloonsMode" = describe); draft
+  balloon_extra_info: { group: "Booking by item (key 1)", pending: true, label: "Jumping balloons: an added balloon's short screen (draft, waiting for Abraham)", text: "You chose the {item}. To book it, press 1. To go back to the balloons, press star.", vars: ["item"] },
   balloon_extra: { group: "Booking by item (key 1)", label: "Jumping balloons list: a balloon with no recording (added in Admin)", text: "For the {item}, press {key}.", vars: ["item", "key"] },
   balloon_key_1: { group: "Booking by item (key 1)", label: "Jumping balloons list: press 1", text: "press 1." },
   balloon_key_2: { group: "Booking by item (key 1)", label: "Jumping balloons list: press 2", text: "press 2." },
@@ -494,6 +503,8 @@ export const PROMPTS = {
   // last one while the caller was choosing. Then the shared cart line and the shared star line.
   // Abraham's approved line (Nov 27, 2026, 12:01 AM): one recording, no changing parts
   item_not_available: { group: "Booking by item (key 1)", label: "Item taken (whole phone system, one recording)", text: "Sorry, that item is not available on that day. To hear the closest sizes, press 1. To hear the nearest days for this item, press 2." },
+  item_not_available_dates_first: { group: "Booking by item (key 1)", pending: true, label: "Item taken, nearest days first, for the categories chosen in Phone settings (draft, waiting for Abraham)", text: "Sorry, that item is not available on that day. To hear the nearest days for this item, press 1. To hear the closest sizes, press 2." },
+  item_not_available_days_only: { group: "Booking by item (key 1)", pending: true, label: "Item taken, nearest days only, for items with no other size (draft, waiting for Abraham)", text: "Sorry, that item is not available on that day. To hear the nearest days for this item, press 1." },
   item_taken: { group: "Booking by item (key 1)", label: "Old item-taken line (replaced by item_not_available, Nov 27, 2026)", text: "We are sorry, the {item} is no longer available for {date}. To check the closest available {category} on the same date, press 1. For the nearest available date, press 2.", vars: ["item", "date", "category"] },
   // Key 2 on item taken: NOT APPROVED yet (draft for Abraham), on preview only; the live line goes to the date prompt
   // Item taken, nearest options (Abraham, Nov 25, 2026, 8:08 PM). Waiting for his OK on the wording: until then the
@@ -528,6 +539,8 @@ export const PROMPTS = {
   sold_out_options_cart: { group: "Date & quantity", label: "Booked-up options (has cart)", text: "To look at other rentals, press 1. To hear your cart, press 9." }, // star line approved Nov 18, 2026
   sold_out_options: { group: "Date & quantity", label: "Booked-up options (no cart)", text: "To try a different date, press 1. To look at other rentals, press 2." }, // star line approved Nov 18, 2026
   only_some_left: { group: "Date & quantity", label: "Fewer left than asked", text: "Oh, only {count} are left for that date.", vars: ["count"] },
+  // PH-04 (Dec 2, 2026): welcome back, other old items taken meanwhile, named in one line (draft, waiting for Abraham)
+  resume_taken_all: { group: "Date & quantity", pending: true, label: "Welcome back: the old items no longer free, in one line (draft, waiting for Abraham)", text: "Sorry, {items} are not available on your date.", vars: ["items"] },
   just_booked: { group: "Date & quantity", label: "Someone just booked it", text: "Oh no, someone just grabbed the last {item} for that date.", vars: ["item"] },
 
   // Cart
@@ -539,6 +552,7 @@ export const PROMPTS = {
   // Ocean balls v2 (Abraham, Nov 25, 2026, 14:08-14:12): once per call after the first jumping balloon, 9 opens the
   // amounts menu; the cart offers it while a balloon is in the cart. Each line its own slot.
   ocean_offer: { group: "Cart", label: "Ocean balls: offer after the first jumping balloon of the call", text: "To add ocean balls, press 9." },
+  ocean_offer_price: { group: "Cart", label: "Ocean balls offer with the starting price (draft for Abraham; plays with Add Offers Say the Price on)", text: "To add ocean balls, starting at {price}, press 9.", vars: ["price"], pending: true }, // deep check Dec 2 item 15
   ocean_200: { group: "Cart", label: "Ocean balls menu: 200 balls", text: "To add 200 balls for only {price}, press 1.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
   ocean_200_full: { group: "Cart", label: "Ocean balls menu: 200 balls (charged its full price: no \"only\")", text: "To add 200 balls for {price}, press 1.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   ocean_500: { group: "Cart", label: "Ocean balls menu: 500 balls", text: "To add 500 balls for only {price}, press 2.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
@@ -546,6 +560,7 @@ export const PROMPTS = {
   ocean_700: { group: "Cart", label: "Ocean balls menu: 700 balls", text: "To add 700 balls for only {price}, press 3.", vars: ["price"] } /* decision 29 (Abraham, Nov 29, 2026): the real price, from Admin, for every day of the booking */,
   ocean_700_full: { group: "Cart", label: "Ocean balls menu: 700 balls (charged its full price: no \"only\")", text: "To add 700 balls for {price}, press 3.", vars: ["price"] }, // Abraham, Nov 30, 2026, 10:24 PM ET: "For the days what is charged full price you can take off the word 'only'."
   cart_ocean: { group: "Cart", label: "Cart: add ocean balls (while a jumping balloon is in the cart)", text: "To add ocean balls, press 9." },
+  cart_ocean_price: { group: "Cart", label: "Cart: add ocean balls with the starting price (draft for Abraham; plays with Add Offers Say the Price on)", text: "To add ocean balls, starting at {price}, press 9.", vars: ["price"], pending: true }, // deep check Dec 2 item 15
   ocean_balls: { group: "Cart", label: "Ocean balls (after every jumping balloon)", text: "Would you like to add ocean balls? To add 200 balls for $10, press 1. To add 500 balls for $15, press 2. To add 700 balls for $20, press 3." }, // then the shared skip line (Nov 19, 2026)
   // The one shared skip recording (Abraham, Nov 19, 2026): after every add-on offer with a skip
   skip_pound: { group: "Cart", label: "Shared: skip (after ocean balls, laser guns, delivery directions, promo texts)", text: "To skip, press pound." },
@@ -619,6 +634,9 @@ export const PROMPTS = {
   delivery_charges: { group: "Welcome & main menu", label: "Delivery charges (key 7, after the hours)", text: "Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price." },
   voicemail_off: { group: "Voicemail", label: "Voicemail switched off, and the main voicemail too (then the call ends)", text: "Sorry, we are not able to take a message right now. Please call us back during our business hours. Thank you for calling Hup Up Attractions." }, // Abraham y, Nov 27, 2026, 10:34 AM ET
   clear_cart_confirm: { group: "Cart", label: "Cart key 4: the warning before the cart is cleared", text: "This will remove every item from your cart." }, // Abraham y, Nov 27, 2026, 10:31 AM ET
+  // PH-02 (Dec 2, 2026): cart key 4 options (Admin "cartKey4Mode"); drafts, waiting for Abraham's exact words
+  clear_cart_press1: { group: "Cart", pending: true, label: "Cart key 4: press 1 to clear (draft, waiting for Abraham)", text: "To clear your cart, press 1. To keep your cart, press star." },
+  remove_all_option: { group: "Cart", pending: true, label: "Cart key 4 as the remove list: the last choice, remove everything (draft, waiting for Abraham)", text: "To remove every item, press {key}.", vars: ["key"] },
   cart_cleared: { group: "Cart", label: "Cart emptied (cart key 4: the cart was just cleared)", text: "Your cart has been cleared. It is now empty. Let us start shopping." } /* Nov 30, 10:19 PM ET: no short forms */, // Abraham, Nov 26, 2026, 11:32 PM; words Nov 27, 12:01 AM
   cart_expired: { group: "Cart", label: "Cart timed out", text: "Sorry, your cart timed out. Let us start again." },
 
@@ -669,6 +687,8 @@ export const PROMPTS = {
   // Abraham, Nov 15, 2026: optional directions for the driver after the address (drafts for his OK)
   // Box 34 (Abraham, Nov 21, 2026, 23:26 and 23:27; Nov 24, 20:51): delivery instructions as a recorded message
   box34_menu: { group: "Checkout", label: "Box 34: delivery instructions menu", text: "To add any special delivery instructions, press 1. To skip, press pound. To go back, press star." },
+  site_surface: { group: "Checkout", pending: true, label: "Site question: the setup surface (new plan RS 10.3; draft, waiting for Abraham)", text: "Where will the rental be set up? For grass, press 1. For concrete, asphalt, or pavers, press 2. For indoors, press 3. If you are not sure, press 4." },
+  site_power: { group: "Checkout", pending: true, label: "Site question: power near the setup spot (new plan RS 10.3; draft, waiting for Abraham)", text: "Is there a power outlet near the setup spot? For yes, press 1. For no, press 2. If you are not sure, press 3." },
   // Setup on the phone (Abraham, Tue Dec 1, 2026, 4:38-4:44 PM ET; corrected 4:46 PM ET, approved word for word):
   // replaces box34_menu when the Owner's Setup service is active (Admin > Services); {price} = Setup's price for this
   // order (first item + each additional item, Outside KJ extra outside Kiryas Joel), recorded in two pieces around it
@@ -685,6 +705,7 @@ export const PROMPTS = {
   addr_saved_price_two: { group: "Checkout", label: "Menu 2: address saved, exactly 2 items (first item and second item prices)", text: "Your delivery address has been saved, delivery to {town} is {price} for the first item, and {extra} for the second item.", vars: ["town", "price", "extra"] },
   addr_saved_price_more: { group: "Checkout", label: "Menu 2: address saved, 3 or more items (first item and each additional item)", text: "Your delivery address has been saved, delivery to {town} is {price} for the first item, and {extra} for each additional item.", vars: ["town", "price", "extra"] },
   addr_saved_price: { group: "Checkout", label: "Menu 2: address saved, delivery to {town} is {price}", text: "Your delivery address has been saved, delivery to {town} is {price}.", vars: ["town", "price"] },
+  addr_saved_free: { group: "Checkout", pending: true, label: "Menu 2: address saved, delivery is free (ocean balls only; draft, waiting for Abraham; PH-22)", text: "Your delivery address has been saved, delivery to {town} is free.", vars: ["town"] },
   ask_directions: { group: "Checkout", label: "Ask for delivery directions (optional)", text: "Is there anything our delivery team should know, like a gate code, where to park, or where to set up? Please say it now.", pending: true },
   directions_saved: { group: "Checkout", label: "Delivery directions saved", text: "Thank you, we saved that for our delivery team.", pending: true },
   // Abraham, Nov 15, 2026: payment can never be skipped; no texts and no email means the email is required
@@ -783,8 +804,8 @@ export const PROMPTS = {
   // Hark for Abraham, Nov 30, 2026, 1:04 AM ET (final, one recording): a Saturday picked when Mutze Shabbes is offered
   // for it (Chanukah, Chol Hamoed; regular weeks only with the Offers switch On): this line with the delivery clock
   // time, then delivery_someone_home; no key
-  saturday_mutze_notice: { group: "Booking by item (key 1)", label: "Saturday picked, Mutze Shabbes offered: we deliver Mutze Shabbos (one recording; the time is spoken after it; then the someone-home line)", text: "We are closed on Shabbes. We will deliver your rental on Mutze Shabbes, about two and a half hours after the zman, at {time}.", vars: ["time"] },
-  mutze_delivery_lead: { group: "Checkout", label: "Mutze Shabbes delivery time (then the someone-home line)", text: "We will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.", vars: ["time"] }, // Abraham, Nov 30, 2026, 3:01 PM ET (approved, exact): Mutze said once; {time} spoken live, then a period
+  saturday_mutze_notice: { group: "Booking by item (key 1)", label: "Saturday picked, Mutze Shabbes offered: we deliver Mutze Shabbos (one recording; the time is spoken after it; the someone-home line plays once at the end of a paid call, not here)", text: "We are closed on Shabbes. We will deliver your rental on Mutze Shabbes, about two and a half hours after the zman, at {time}.", vars: ["time"] },
+  mutze_delivery_lead: { group: "Checkout", label: "Mutze Shabbes delivery time (retired Dec 1: the phone says the Saturday Mutze Shabbes line instead)", text: "We will deliver your rental on Mutze Shabbes, starting about two and a half hours after the zman, at {time}.", vars: ["time"] }, // Abraham, Nov 30, 2026, 3:01 PM ET (approved, exact): Mutze said once; {time} spoken live, then a period
   disconnect_check: { group: "Checkout", label: "Disconnect check: a caller with items in the cart was silent (any key = back to the same step; no key = the disconnect line and the call ends)", text: "It sounds like we got disconnected. To continue, press any key." },
   disconnect_goodbye: { group: "Checkout", label: "After payment, Line 7: the last line of a paid call, after Line 8 (never on silent or dropped calls)", text: "We look forward to serving you again. You can call us back at any time. Thank you for choosing Hup Up Attractions! Bye for now!" },
   promo_ask: { group: "Promo texts by phone (keys only)", label: "Step 1: after the order", text: "To get seasonal offers, discounts, and deals by text, up to 5 a year, press 1." },
@@ -795,9 +816,18 @@ export const PROMPTS = {
   promo_final: { group: "Promo texts by phone (keys only)", label: "Final line", text: "Thanks! We just sent a text. Reply YES within 24 hours to finish signing up." },
   promo_disclosure: { group: "Promo texts by phone (keys only)", label: "Disclosure line (right after the Final line)", text: "Message and data rates may apply, and you are signed up only after you reply YES to our confirmation text." },
   consent_unclear: { group: "Text message consent", label: "Didn't understand the answer", text: "Sorry, I did not get that. Please press 1 for yes, or 2 for no." },
+  // Deep check Dec 2 item 20: the texting number from Admin (textingNumber), digit by digit; draft for Abraham, played
+  // only when Admin's texting number is not the one the approved line says
+  consent_stopped_number: { group: "Text message consent", label: "Number replied STOP before, with the texting number from Admin (draft for Abraham; plays only when the texting number changes)", text: "This number has opted out of our messages. To get messages again, text the word START to {number}.", vars: ["number"], pending: true },
   consent_stopped: { group: "Text message consent", label: "Number replied STOP before", text: "This number has opted out of our messages. To get messages again, text the word START to 8 4 5 4 1 5 7 5 8 5." }, // approved Nov 24, 2026, 8:38 PM (one recording)
   // Lookup screen 1, key 4 (Abraham, Nov 25, 2026: approved and recorded); NOT on the menu yet, what it does is pending
   lookup_hall: { group: "Checkout", label: "Lookup screen 1: key 4 hall line (not on the menu yet)", text: "To find an address for a hall, press 4." },
+  hall_say: { group: "Checkout", pending: true, label: "Hall lookup: say the name (draft, waiting for Abraham)", text: "Please say the name of the hall." }, // PH-28 (b)
+  hall_letters: { group: "Checkout", pending: true, label: "Hall lookup: type the first letters (draft, waiting for Abraham)", text: "Please use the keypad to type the first letters of the hall name, then press pound." }, // PH-28 (d)
+  hall_got: { group: "Checkout", pending: true, label: "Hall lookup: the hall found, before its address (draft, waiting for Abraham)", text: "We found {hall}.", vars: ["hall"] }, // PH-28
+  hall_press: { group: "Checkout", pending: true, label: "Hall lookup: each hall and its key (draft, waiting for Abraham)", text: "For {hall}, press {key}.", vars: ["hall", "key"] }, // PH-28 (c)
+  hall_none: { group: "Checkout", pending: true, label: "Hall lookup: no hall found (draft, waiting for Abraham)", text: "Sorry, we could not find that hall." }, // PH-28
+  dir_same_none: { group: "Checkout", pending: true, label: "Two households at one address: none of these (draft, waiting for Abraham)", text: "If none of these is you, press {key}.", vars: ["key"] }, // PH-29
   consent_marketing_yes: { group: "Text message consent", label: "Signed up for promotional texts", text: "Thank you, you are signed up for promotional texts. We just texted you a confirmation." },
   consent_marketing_no: { group: "Text message consent", label: "Said no to promotional texts", text: "No problem, you will not get promotional texts." },
   // No booking on Shabbes or Yom Tov (Abraham, Nov 14, 2026): the day and time booking opens again
@@ -815,6 +845,10 @@ export const PROMPTS = {
   // Shabbos / Yom Tov closing line and call-back line (Abraham, Dec 1, 2026, 11:35 PM to 11:46 PM ET, approved, exact;
   // Hark recorded every clip). src/lib/closing-line.ts has the timing.
   closing_line: { group: "Welcome & main menu", label: "Shabbes closing line (a caller in the middle of an order when the phone closes; pieces closing_p1 to p4, the date and the end time from the date and time recordings)", text: "Our orders and payments are closing soon for Shabbes, so we are not able to take an order or card payment at this time. Your order is reserved for you until two hours after the zman of Mutze Shabbes, {date} at {time}. You can call us back right after Shabbes to finish your order, or we can send you a secure payment link by text or email. The link will open right after Shabbes, and will stay open for two hours, until {end}. To receive a payment link by text or email, press 1 now. To hear this message again, press the star key.", vars: ["date", "time", "end"] },
+  // Item 10 (Dec 3, 2026): the closing line when Admin's payment link reopen rule is "next working day" (the link opens
+  // when customer service opens on the first open day, not right after Shabbes). Drafts, waiting for Abraham.
+  closing_line_nwd: { group: "Welcome & main menu", pending: true, label: "Shabbes closing line when the link opens on the next working day (draft, waiting for Abraham)", text: "Our orders and payments are closing soon for Shabbes, so we are not able to take an order or card payment at this time. Your order is reserved for you until {date} at {time}. You can call us back when our office opens to finish your order, or we can send you a secure payment link by text or email. The link will open when our office opens, and will stay open until {end}. To receive a payment link by text or email, press 1 now. To hear this message again, press the star key.", vars: ["date", "time", "end"] },
+  yt_closing_line_nwd: { group: "Welcome & main menu", pending: true, label: "Yom Tov closing line when the link opens on the next working day (draft, waiting for Abraham)", text: "Our orders and payments are closing soon for Yom Tov, so we are not able to take an order or card payment at this time. Your order is reserved for you until {date} at {time}. You can call us back when our office opens to finish your order, or we can send you a secure payment link by text or email. The link will open when our office opens, and will stay open until {end}. To receive a payment link by text or email, press 1 now. To hear this message again, press the star key.", vars: ["date", "time", "end"] },
   closing_p1: { group: "Welcome & main menu", label: "Shabbes closing line, part 1 (before the date)", text: "Our orders and payments are closing soon for Shabbes, so we are not able to take an order or card payment at this time. Your order is reserved for you until two hours after the zman of Mutze Shabbes," },
   closing_p2_at: { group: "Welcome & main menu", label: "Shabbes closing line, part 2 (between the date and the end time)", text: "at" },
   closing_p3: { group: "Welcome & main menu", label: "Shabbes closing line, part 3 (before the end time again)", text: "You can call us back right after Shabbes to finish your order, or we can send you a secure payment link by text or email. The link will open right after Shabbes, and will stay open for two hours, until" },
@@ -826,12 +860,24 @@ export const PROMPTS = {
   yt_closing_p3: { group: "Welcome & main menu", label: "Yom Tov closing line, part 3 (before the end time again)", text: "You can call us back right after Yom Tov to finish your order, or we can send you a secure payment link by text or email. The link will open right after Yom Tov, and will stay open for two hours, until" },
   yt_closing_p4: { group: "Welcome & main menu", label: "Yom Tov closing line, part 4 (the keys)", text: "To receive a payment link by text or email, press 1 now. To hear this message again, press the star key." },
   yt_closing_p5: { group: "Welcome & main menu", label: "Yom Tov closing line, part 5 (after a 2-second pause; then the call ends)", text: "A good Yom Tov!" },
+  callback_verify_order: { group: "Welcome & main menu", pending: true, label: "Call-back line: identity check by order number (new plan WF p.5; draft, waiting for Abraham)", text: "To continue with your order, please enter the last four digits of your order number, then press the pound key." },
+  callback_verify_house: { group: "Welcome & main menu", pending: true, label: "Call-back line: identity check by house number (new plan WF p.5; draft, waiting for Abraham)", text: "To continue with your order, please enter the house number of the delivery address, then press the pound key." },
+  callback_verify_fail: { group: "Welcome & main menu", pending: true, label: "Call-back line: identity check did not match (new plan WF p.5; draft, waiting for Abraham)", text: "Sorry, that does not match our records. Our team will be happy to help you." },
   callback_shabbes: { group: "Welcome & main menu", label: "Call-back line after Shabbes (the same number with an order held by the closing line; 1 = pay it, no key = the main menu)", text: "Welcome back. We kept your order from before Shabbes reserved, and it is still waiting for you. To finish your order and pay, please press 1." },
   callback_yomtov: { group: "Welcome & main menu", label: "Call-back line after Yom Tov (the same number with an order held by the closing line; 1 = pay it, no key = the main menu)", text: "Welcome back. We kept your order from before Yom Tov reserved, and it is still waiting for you. To finish your order and pay, please press 1." },
   shabbes_cutoff_part1: { group: "Welcome & main menu", label: "Shabbes cut-off, part 1 (before the time)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, on Mutze Shabbes, at" },
   shabbes_cutoff_part2: { group: "Welcome & main menu", label: "Shabbes cut-off, part 2 (after the time; ends the call)", text: "Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes." },
   closed_shabbos_greeting: { group: "Welcome & main menu", label: "Whole hotline on Shabbes: closed greeting (approved Nov 16)", text: "Thank you for calling Hup Up Attractions. We are closed now for Shabbes, and we will be open again on {day} at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Shabbes. Good Shabbes!", vars: ["day", "time"] },
   closed_yomtov_greeting: { group: "Welcome & main menu", label: "Whole hotline on Yom Tov: closed greeting (approved Nov 16)", text: "Thank you for calling Hup Up Attractions. We are closed now for Yom Tov, and we will be open again on {day} at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Yom Tov. Good Yom Tov!", vars: ["day", "time"] },
+  // Deep check Dec 2 item 10 (drafts, NOT APPROVED): the closed greetings with the date ("weekday, month ordinal")
+  closed_shabbos_greeting_dated: { group: "Welcome & main menu", pending: true, label: "Whole hotline on Shabbes: closed greeting with the date (draft, waiting for Abraham)", text: "Thank you for calling Hup Up Attractions. We are closed now for Shabbes, and we will be open again on {day}, {date}, at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Shabbes. Good Shabbes!", vars: ["day", "date", "time"] },
+  closed_yomtov_greeting_dated: { group: "Welcome & main menu", pending: true, label: "Whole hotline on Yom Tov: closed greeting with the date (draft, waiting for Abraham)", text: "Thank you for calling Hup Up Attractions. We are closed now for Yom Tov, and we will be open again on {day}, {date}, at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Yom Tov. Good Yom Tov!", vars: ["day", "date", "time"] },
+  // PH-01 (Dec 2, 2026): main menu key 8 options (Admin "mainKey8Action"); drafts, waiting for Abraham's exact words
+  main_key8_schools: { group: "Welcome & main menu", pending: true, label: "Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham)", text: "For schools, corporate events and organizations, press 8." },
+  ext_main_key: { group: "Welcome & main menu", pending: true, label: "Main menu: pound for the added extensions (draft, waiting for Abraham)", text: "If you know your party's extension, press pound." },
+  ext_enter_number: { group: "Welcome & main menu", pending: true, label: "Added extensions: type the extension number (draft, waiting for Abraham)", text: "Please enter the extension number, then press pound." },
+  ext_submenu_entry: { group: "Welcome & main menu", pending: true, label: "Added extensions small menu: one line for each extension (draft, waiting for Abraham)", text: "For {name}, press {key}.", vars: ["name", "key"] },
+  main_key8_submenu: { group: "Welcome & main menu", pending: true, label: "Main menu key 8 as a small menu (draft, waiting for Abraham)", text: "For our catalog, press 1. For schools, corporate events and organizations, press 2." },
   // Main menu key 7 (Abraham, Nov 26, 2026): the customer service hours with Friday, instead of the office hours
   key7_cs_hours: { group: "Welcome & main menu", label: "Main menu key 7: customer service hours with Friday", text: "Our customer service is open Sunday through Thursday, from 11 AM to 2 PM, and at night from 7:30 PM to 10:30 PM. Friday, from 10:30 AM till chatzos." },
   office_closed: { group: "Welcome & main menu", label: "Office closed (after the greeting, only when the office is closed; also key 7)", text: "Our office is closed right now, but you can still book anytime using our automated system." },
@@ -873,6 +919,15 @@ export const PROMPTS = {
     textOnly: true,
     text: "By pressing #, you agree to our Terms and Conditions. To review them, go to hupupattractions.com/terms. To get the link by text message, press 1. To continue, press #.",
   },
+  // Deep check Dec 2 item 16: the voice reads "#" as "hash" or "number sign"; every other line says "pound". Draft for
+  // Abraham: plays instead of the line above once he approves these exact words
+  terms_notice_pound: {
+    group: "Checkout",
+    label: "Terms notice saying \"pound\" instead of \"#\" (draft for Abraham; replaces the Terms notice once approved)",
+    textOnly: true,
+    text: "By pressing pound, you agree to our Terms and Conditions. To review them, go to hupupattractions.com/terms. To get the link by text message, press 1. To continue, press pound.",
+    pending: true,
+  },
   terms_link_sent: { group: "Checkout", label: "Terms link texted", text: "We just texted you the link to our Terms and Conditions." },
   terms_link_no_text: { group: "Checkout", label: "Can't text the Terms link (no text consent)", text: "We cannot text you, because you did not agree to text messages, but you can read our Terms at hupupattractions.com/terms." },
   terms_required: { group: "Checkout", label: "Terms not accepted", text: "To finish your booking, you need to accept our Terms and Conditions. Please call us back anytime. Goodbye!" },
@@ -894,11 +949,12 @@ export const PROMPTS = {
   pay_card_line: { group: "Pay by card (Sola PhonePay)", label: "Box 140: card line (no key: the hold line, then the payment line; 0: a payment link)", text: "If you would like to pay by credit or debit card, please stay on the line. To receive a payment link instead, press 0." }, // approved Nov 24, 2026
   // Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): the line before the payment link in the last minutes before the Shabbos cut-off;
   // his exact words are coming (Hark sends them): not played until approved in Admin
-  card_cutoff_soon: { group: "Pay by card (Sola PhonePay)", label: "Card payment too close to the Shabbos or Yom Tov cut-off (before the payment link), NOT APPROVED yet: Abraham's words are coming", text: "Card payments by phone are closed now before Shabbos. We will send you the payment link instead.", pending: true },
+  card_cutoff_soon: { group: "Pay by card (Sola PhonePay)", label: "Card payment too close to the Shabbos or Yom Tov cut-off (before the payment link), NOT APPROVED yet: Abraham's words are coming", text: "Card payments by phone are closed now before {reason}. We will send you the payment link instead.", vars: ["reason"], pending: true }, // deep check Dec 2 item 14: draft, {reason} = "Shabbes" or "Yom Tov"
   // Books request B-20, phone (Dec 3, 2026): with "Phone Card Payment Takes the Deposit" on and deposits on, the phone
   // charges only the deposit. Draft words: never played, and the phone charges the whole amount as today, until approved
   pay_deposit_line: { group: "Pay by card (Sola PhonePay)", label: "Deposit line before the card payment (the deposit charged now, the balance and its due day), a draft waiting for Abraham's approval", text: "To confirm your booking, we will charge a deposit of {deposit} now. The remaining balance of {balance} is due by {date}.", vars: ["deposit", "balance", "date"], pending: true },
   pay_link_how: { group: "Pay by card (Sola PhonePay)", label: "Box 141: payment link by text or email", text: "To receive the payment link by text, press 1. To receive by email, press 2." },
+  paylink_staff_call: { group: "Pay by card (Sola PhonePay)", pending: true, label: "Staff confirm before a payment link (new plan WF p.1; draft, waiting for Abraham)", text: "Thank you. Your order is reserved for now. A member of our team will call you back shortly to confirm the details and help you finish your order." },
   pay_link_sent: { group: "Pay by card (Sola PhonePay)", label: "Box 146: payment link sent", text: "Done! We just sent you your payment link. Please complete your payment to keep your booking reserved within the next ten minutes. Otherwise, the booking will be released. Thank you for calling Hup Up Attractions!" } /* Abraham's exact words, Nov 30, 2026, 10:25 PM ET (approved); the whole recording at hold minutes 10 */,
   // Box 56's last line (Abraham, Nov 25, 2026, approved): one recording, right before the secure payment line
   pay_hold_secure: { group: "Pay by card (Sola PhonePay)", label: "Box 56: connecting to the secure payment line", text: "We will now connect you to our secure payment line. All card information is processed securely and directly by our provider, to ensure your card details remain private and protected. This may take a few moments. Please stay on the line while we connect you. Once your payment has been processed, please remain on the line to receive your booking confirmation." },
@@ -992,6 +1048,7 @@ export const PROMPTS = {
   vm_msg_sent: { group: "Voicemail", label: "Full voicemail: sent", text: "Message sent." },
   vm_canceled: { group: "Voicemail", label: "Full voicemail: canceled", text: "Message canceled." },
   vm_deleted_count: { group: "Voicemail", label: "Full voicemail: deleted messages", text: "You have {count} deleted messages. They are kept for 30 days.", vars: ["count"] },
+  vm_deleted_count_days: { group: "Voicemail", label: "Full voicemail: deleted messages, with the days set in Admin (draft for Abraham; plays only when the days are not 30)", text: "You have {count} deleted messages. They are kept for {days} days.", vars: ["count", "days"], pending: true }, // deep check Dec 2 item 20
   vm_deleted_after: { group: "Voicemail", label: "Full voicemail: after a deleted message", text: "To restore this message to saved messages, press 9. To erase it forever, press 7. For the next message, press pound." },
   vm_erase_confirm: { group: "Voicemail", label: "Full voicemail: erase forever, confirm", text: "To erase this message forever, press 7 again." },
   vm_restored: { group: "Voicemail", label: "Full voicemail: restored", text: "Message restored." },
@@ -1059,6 +1116,8 @@ export const PROMPTS = {
   // Address typing (Abraham, Nov 22, 2026): the box 103 how-to, the space line, then the pound line
   address_keypad_help: { group: "Checkout", label: "Address: keypad directions", text: "Press a key once for the first letter, twice for the second letter, and three times for the third letter. Example, to type letter C, press 2 three times. To type a number, press it one more time after the last letter. Example, to type number 7, press 7 five times. For 0, press 0 once. For number 1, press 1 once. For a dot, press 1 twice. For a dash, press 1 three times. For an underscore, press 1 four times. If the next letter is on the same key, wait one second first. To go back one letter, press star one time. To add a space between words, press star twice. When you are done, press pound, or you can hang up." },
   catalog_got: { group: "Catalog (key 8)", label: "Email: read back what we got", text: "We got {letters}. To continue, press pound. To start over, press 1. To add more, press 2.", vars: ["letters"] },
+  catalog_got_heard: { group: "Catalog (key 8)", pending: true, label: "Email: read back what we got, before the shared confirm ending (draft, waiting for Abraham)", text: "We got {letters}.", vars: ["letters"] },
+  catalog_add_more_3: { group: "Catalog (key 8)", pending: true, label: "Email read-back: add more on key 3, after the shared confirm ending (draft, waiting for Abraham)", text: "To add more, press 3." },
   catalog_ending: { group: "Catalog (key 8)", label: "Email: choose the ending", text: "Now choose the ending. For at gmail dot com, press 1. For at outlook dot com, press 2. For at yahoo dot com, press 3. For at icloud dot com, press 4. For a different ending, press 5." },
   catalog_domain: { group: "Catalog (key 8)", label: "Email: a different ending", text: "Please give us the ending, after the at symbol. To type it, start pressing keys now. To say it, wait for the tone. When you are finished, please press pound." },
   catalog_final: { group: "Catalog (key 8)", label: "Email: final check", text: "Your email address is {email}.", vars: ["email"] }, // Nov 23, 2026: ends with the shared Confirm ending (no pound to continue)
@@ -1109,6 +1168,7 @@ export const PROMPTS = {
 
   // Staff announcement when a staff phone answers (Abraham). Each extension can still have its own in Phone settings.
   staff_whisper: { group: "Ringing staff", label: "Staff hear when they answer (extensions with a number)", text: "Call from Hup Up Attractions, extension {number}, {name}. Press 1 to accept, or press 2 to reject.", vars: ["number", "name"] },
+  staff_whisper_caller: { group: "Ringing staff", pending: true, label: "Staff hear who is calling, before the extension (draft, waiting for Abraham)", text: "Caller {caller}.", vars: ["caller"] }, // PH-25 (b)
   staff_whisper_no_number: { group: "Ringing staff", label: "Staff hear when they answer (Schools and Corporate, no extension number)", text: "Call from Hup Up Attractions, {name} extension. Press 1 to accept, or press 2 to reject.", vars: ["name"] },
 
   // Texts and emails the phone system sends (Abraham, Nov 13, 2026: every word on this page)
@@ -1137,7 +1197,7 @@ export const PROMPTS = {
  *  (Dec 2026): second_laser was listed here but still plays (a laser set whose name gives no 6 or 4 size, after it is
  *  added), so Admin showed it as "Not used"; it is no longer listed. */
 // Hark's audit items 12 and 14 (Nov 24, 2026): lines no step plays any more were still shown as Live
-export const RETIRED_PROMPTS = new Set<string>(["catalog_main_star", "book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "item_taken", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "addr_saved", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "laser_third_set", "laser_packs", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help", "taken_size_down", "taken_size_up", "mutze_delivery_lead"]); // mutze_delivery_lead: the phone says saturday_mutze_notice instead (Abraham, Dec 1, 2026, 12:58 AM final); kept with its history
+export const RETIRED_PROMPTS = new Set<string>(["catalog_main_star", "book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "item_taken", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "laser_third_set", "laser_packs", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help", "taken_size_down", "taken_size_up", "mutze_delivery_lead"]); // mutze_delivery_lead: the phone says saturday_mutze_notice instead (Abraham, Dec 1, 2026, 12:58 AM final); kept with its history
 
 /** The extension (or part of the call) each group of lines belongs to, for the Admin filter. New groups fall into "Other". */
 export const PROMPT_AREAS: Record<string, string> = {
@@ -1224,7 +1284,56 @@ async function recordingsWithAudio(ids: number[]): Promise<Set<number>> {
   return new Set(rows.map((x) => x.id));
 }
 
+/*
+ * Deep check Dec 2, 2026, item 6 (M): every phone step read every recording row again (3 or more queries). Admin
+ * "phoneCacheSeconds" (0 = off, today) keeps the built result for that many seconds. Nothing goes stale: each step
+ * still asks the database one cheap question (a fingerprint of everything the result is built from: the line rows,
+ * the uploads, the confirmed words, the switches it reads, the rental names), and any change there, from any Admin
+ * page, builds it again at once.
+ */
+let promptCache: { at: number; fp: string; out: PromptOverrides } | null = null;
+let cacheSecondsSeen = 0;
+const CACHE_KEYS = ["achirdWholeLine", "googleLiveVoice", "recordingFlags", "phoneCacheSeconds"];
+const cacheSecs = (v: unknown) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(Math.max(n, 0), 300) : 0;
+};
+async function promptsFingerprint(): Promise<{ fp: string; secs: number }> {
+  const r = (
+    await db.execute(sql`SELECT
+      (SELECT md5(coalesce(string_agg(v::text, '|' ORDER BY v.key), '')) FROM voice_prompts v) AS p,
+      (SELECT count(*)::text || ':' || coalesce(max(id), 0)::text || ':' || coalesce(sum(size_bytes), 0)::text || ':' || count(*) FILTER (WHERE complete)::text FROM prompt_recordings) AS r,
+      (SELECT md5(coalesce(string_agg(c::text, '|' ORDER BY c.key), '')) FROM recording_slots c) AS c,
+      (SELECT md5(coalesce(string_agg(s.key || '=' || s.value::text, '|' ORDER BY s.key), '')) FROM app_settings s WHERE s.key IN ('achirdWholeLine', 'googleLiveVoice', 'recordingFlags', 'phoneCacheSeconds')) AS s,
+      (SELECT md5(coalesce(string_agg(d.id::text || d.name, '|' ORDER BY d.id), '')) FROM products d) AS d,
+      (SELECT value::text FROM app_settings WHERE key = 'phoneCacheSeconds') AS secs`)
+  ).rows[0] as Record<string, string | null>;
+  const secs = r.secs == null ? 0 : cacheSecs(JSON.parse(r.secs));
+  return { fp: [r.p, r.r, r.c, r.s, r.d].join("/"), secs };
+}
+/** For tests: forget the cached recordings. */
+export function _resetPromptCacheForTests() {
+  promptCache = null;
+  cacheSecondsSeen = 0;
+}
+
 export async function loadPromptOverrides(): Promise<PromptOverrides> {
+  if (cacheSecondsSeen <= 0) return buildPromptOverrides(); // off (today): exactly as before
+  try {
+    const { fp, secs } = await promptsFingerprint();
+    cacheSecondsSeen = secs;
+    if (secs > 0 && promptCache && promptCache.fp === fp && Date.now() - promptCache.at < secs * 1000) return promptCache.out;
+    const out = await buildPromptOverrides();
+    promptCache = secs > 0 && EXTRAS.has(out) ? { at: Date.now(), fp, out } : null; // a failed build is never kept
+    return out;
+  } catch (e) {
+    console.error("[prompts] cache check failed, reading every recording row", e);
+    promptCache = null;
+    return buildPromptOverrides();
+  }
+}
+
+async function buildPromptOverrides(): Promise<PromptOverrides> {
   try {
     const rows0 = await db.select().from(schema.voicePrompts);
     // Nov 25, 2026 (stray numbers on the live line): a slot plays only a finished upload made FOR THAT SLOT and put on
@@ -1287,11 +1396,13 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     // a whole line used as another line's piece (PIECE_ALIAS, e.g. shabbes_cutoff_part1) is a clip too
     const aliasTargets = new Set(Object.values(PIECE_ALIAS));
     for (const r of rows) if (r.recordingId && (!(r.key in PROMPTS) || aliasTargets.has(r.key))) clips[r.key] = r.recordingId;
-    const [sw] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "achirdWholeLine")).limit(1);
-    const [gl] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "googleLiveVoice")).limit(1);
+    const sets = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, CACHE_KEYS));
+    const sw = sets.find((x) => x.key === "achirdWholeLine");
+    const gl = sets.find((x) => x.key === "googleLiveVoice");
+    cacheSecondsSeen = cacheSecs(sets.find((x) => x.key === "phoneCacheSeconds")?.value ?? 0);
     const items = (await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products)).map((p) => ({ id: p.id, name: p.name }));
     // Abraham, Nov 29, 2026, 3:40 PM: lines whose words a changed setting made wrong (src/lib/recording-flags.ts)
-    const [fl] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "recordingFlags")).limit(1);
+    const fl = sets.find((x) => x.key === "recordingFlags");
     let flags: FlagForPlay[] = [];
     try {
       const raw = fl?.value ?? "[]";
@@ -1581,6 +1692,15 @@ export function promptRecordable(key: PromptKey): boolean {
 /** Waiting for Abraham's OK: never plays on the phone line until he approves it in Admin. */
 export function promptWaiting(overrides: PromptOverrides, key: PromptKey): boolean {
   return Boolean((PROMPTS[key] as PromptDef).pending) && !overrides[key]?.approvedAt;
+}
+
+/**
+ * Item 10 (for Admin's publish check on payLinkReopenRule "next_working_day"): the next working day closing line slots
+ * whose words Abraham approved, by the same test the phone uses before it plays them (promptWaiting).
+ */
+export async function approvedNwdLines(overrides?: PromptOverrides): Promise<Set<string>> {
+  const o = overrides ?? (await loadPromptOverrides());
+  return new Set((["closing_line_nwd", "yt_closing_line_nwd"] as const).filter((k) => !promptWaiting(o, k)));
 }
 
 /** A text or email wording from Hotline prompts (Admin edits included), filled in. */

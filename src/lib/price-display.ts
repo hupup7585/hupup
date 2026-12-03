@@ -28,7 +28,10 @@ export function priceLine(s: Record<string, unknown>, cents: number, env: Record
     const t = String(own ?? "").trim();
     return t || (live ? null : draft);
   };
-  switch (priceDisplayMode(s)) {
+  const mode = priceDisplayMode(s);
+  // long list A (Dec 3, 2026): an item with no price saved ($0) never shows "$0"; only the call words can show
+  if (!(cents > 0) && mode !== "call") return null;
+  switch (mode) {
     case "switch":
       return s.sitePageItemPricesOn === true ? formatMoney(cents) : null;
     case "none":

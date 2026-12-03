@@ -6,7 +6,7 @@ import { scanAdmin } from "../scripts/admin-a11y-scan";
  * without a readable label may only go down (50 after the Dec 3, 2026 06:46 merge, owned by several sections; list them with
  * `npx tsx scripts/admin-a11y-scan.ts`). Lower BASELINE when some are fixed.
  */
-const BASELINE = 57; // 43 on Dec 3, 2026 at first; 50 after the 06:46 merge (Books screens added 7); 54 after Admin 1c0ab10f (08:46 batch); 57 after Website 04789273 (08:46 batch)
+const BASELINE = 28; // 43 on Dec 3, 2026 at first; 50 after the 06:46 merge (Books screens added 7); 54 after Admin 1c0ab10f (08:46 batch); 57 after Website 04789273 (08:46 batch); 29 after Admin labelled 28 fields (Dec 3; account settings left for its removal)
 
 describe("O67 Admin accessibility", () => {
   const found = scanAdmin();

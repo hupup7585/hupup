@@ -3,11 +3,16 @@
  * questions and answers are the Owner's own words (siteFaq, saved with his approval), written as
  *     Q: question
  *     A: answer
- * with a blank line between them. A search box shows when there are more than 10. The page's own words (heading,
+ * with a blank line between them. A question may have a line "Dates: 2026-12-10 to 2027-01-02" (or "to -"), used only
+ * while siteFaqDatesOn is on (Off = every question shows, as today); the dates line never shows to customers. A search box shows when there are more than 10. The page's own words (heading,
  * search label, "no match" line, the call line) are DRAFT until the Owner saves his own (siteFaqWords): the live site
  * shows the page only with both his questions and his page words. Client-safe (no server imports).
  */
-export type FaqItem = { q: string; a: string };
+export type FaqItem = { q: string; a: string; from?: string; to?: string | null };
+/** Optional dates for one question (Dec 3, 2026, used only with siteFaqDatesOn): "Dates: 2026-12-10 to 2027-01-02" or "to -". */
+const DATES_LINE = /^[ \t]*Dates:[ \t]*(\S+)[ \t]+to[ \t]+(\S+)[ \t]*$/im;
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const okDay = (d: string) => ISO.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 export type FaqWords = { heading: string; intro: string; search: string; none: string; call: string };
 export const FAQ_WORD_NAMES = ["heading", "intro", "search", "none", "call"] as const;
 export const DRAFT_FAQ_WORDS: FaqWords = {
@@ -24,9 +29,16 @@ export function parseFaq(v: string): FaqItem[] {
   return String(v ?? "")
     .replace(/\r/g, "")
     .split(/\n\s*\n/)
-    .map((b) => /^\s*Q:\s*([\s\S]+?)\n\s*A:\s*([\s\S]+?)\s*$/.exec(b))
-    .filter((m): m is RegExpExecArray => Boolean(m))
-    .map((m) => ({ q: m[1].replace(/\s*\n\s*/g, " ").trim(), a: m[2].replace(/\s*\n\s*/g, " ").trim() }));
+    .map((b) => {
+      // the dates line is never part of the answer the customer reads
+      const d = DATES_LINE.exec(b);
+      const m = /^\s*Q:\s*([\s\S]+?)\n\s*A:\s*([\s\S]+?)\s*$/.exec(d ? b.replace(DATES_LINE, "") : b);
+      if (!m) return null;
+      const item: FaqItem = { q: m[1].replace(/\s*\n\s*/g, " ").trim(), a: m[2].replace(/\s*\n\s*/g, " ").trim() };
+      if (d && okDay(d[1]) && (d[2] === "-" || okDay(d[2]))) Object.assign(item, { from: d[1], to: d[2] === "-" ? null : d[2] });
+      return item;
+    })
+    .filter((x): x is FaqItem => Boolean(x));
 }
 
 export function checkFaq(v: string): string | null {
@@ -38,6 +50,9 @@ export function checkFaq(v: string): string | null {
   if (blocks.length > FAQ_MAX) return `Up to ${FAQ_MAX} questions.`;
   for (const b of blocks) {
     if (!/^\s*Q:\s*\S[\s\S]*\n\s*A:\s*\S/.test(b)) return `"${b.trim().slice(0, 40)}": write each one as Q: the question, then A: the answer on the next line, with a blank line between them.`;
+    const d = DATES_LINE.exec(b);
+    if (d && (!okDay(d[1]) || (d[2] !== "-" && !okDay(d[2])))) return `"${b.trim().slice(0, 40)}": write the dates as Dates: 2026-12-10 to 2027-01-02 (or to - for no end).`;
+    if (d && d[2] !== "-" && d[2] < d[1]) return `"${b.trim().slice(0, 40)}": the end date is before the start date.`;
     if (b.length > 2000) return `"${b.trim().slice(0, 40)}": keep each question and answer under 2,000 characters.`;
   }
   return null;
@@ -81,9 +96,14 @@ export function faqSearchFrom(s: Record<string, unknown>): number {
   return Number.isFinite(n) && n >= 1 && n <= 200 ? n : FAQ_SEARCH_FROM;
 }
 
-export function faqPage(s: Record<string, unknown>, env: Record<string, string | undefined> = process.env): { items: FaqItem[]; words: FaqWords; searchFrom: number } | null {
+/** Whether a question shows on this New York day (no dates = always; both dates included). */
+export const faqShownOn = (x: FaqItem, day: string) => !x.from || (x.from <= day && (x.to == null || day <= x.to));
+const todayNY = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+
+export function faqPage(s: Record<string, unknown>, env: Record<string, string | undefined> = process.env, now: Date = new Date()): { items: FaqItem[]; words: FaqWords; searchFrom: number } | null {
   if (!(s.siteFaqOn === true || s.siteFaqOn === "on" || s.siteFaqOn === "true")) return null;
-  const items = parseFaq(String(s.siteFaq ?? ""));
+  const datesOn = s.siteFaqDatesOn === true || s.siteFaqDatesOn === "on" || s.siteFaqDatesOn === "true";
+  const items = parseFaq(String(s.siteFaq ?? "")).filter((x) => !datesOn || faqShownOn(x, todayNY(now)));
   if (!items.length) return null;
   const own = String(s.siteFaqWords ?? "").trim();
   if (env.VERCEL_ENV === "production" && !own) return null;
