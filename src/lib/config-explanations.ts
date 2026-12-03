@@ -1025,6 +1025,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once.",
     askAccountant: true,
   },
+  booksHealthCheck: {
+    what: "Empty (today): not shown. On: Overview lists possible duplicate payments, invoices and bills, journal entries that do not balance, expenses with no category, and unusual refunds and expenses. Read only.",
+    where: "Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is changed.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

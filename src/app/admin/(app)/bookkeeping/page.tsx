@@ -102,6 +102,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <MoneyDashboard today={today} />}
       {tab === "overview" && <MoneyExceptions today={today} />}
       {tab === "overview" && staff.role === "owner" && <ReopenedNotice />}
+      {tab === "overview" && <BooksCheck today={today} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
       {tab === "overview" && <ToCollect />}
@@ -1585,6 +1586,20 @@ async function BooksSetup({ today }: { today: string }) {
         )}
       </Card>
     </>
+  );
+}
+
+/** Books Spec P5-12, P5-27: what looks wrong in the books (only with "Books Check" on); read only. */
+async function BooksCheck({ today }: { today: string }) {
+  const H = await import("@/lib/books-health");
+  if (!(await H.healthOn())) return null;
+  const list = await H.booksCheck(today);
+  return (
+    <Card title={`Books Check (${list.length})`} note="Possible duplicates, entries that do not balance, expenses with no category, and unusual refunds and expenses from the last 13 months. Look at each; nothing is changed here.">
+      <div data-books-check>
+        <Table head={["Date", "What", "Amount", "Open"]} empty="Nothing looks wrong." minWidth={560} rows={list.map((x, i) => [x.date, x.label, x.cents == null ? "" : money(x.cents), <Link key={i} className="text-navy underline" href={x.ref}>Open</Link>])} />
+      </div>
+    </Card>
   );
 }
 
