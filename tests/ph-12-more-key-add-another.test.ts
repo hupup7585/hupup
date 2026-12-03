@@ -80,11 +80,12 @@ describe("PH-12: more categories key", () => {
 });
 
 describe("PH-12 (c): add another per category", () => {
+  let day = 0;
   const added = async (cat: number) => {
     const { db, schema } = await import("@/lib/db");
     const { eq } = await import("drizzle-orm");
     const [p] = await db.select().from(schema.products).where(eq(schema.products.categoryId, cat));
-    const d = `2027-04-${10 + Math.floor(Math.random() * 15)}`;
+    const d = `2027-04-${10 + day++}`; // a new date each time, so one call never fills the next call's date
     await call("add", {}, `p=${p.id}&d=${d}&q=1`);
     return { p, d, xml: await call("added-second", {}, `p=${p.id}&d=${d}`) };
   };
