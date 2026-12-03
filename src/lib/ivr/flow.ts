@@ -87,6 +87,7 @@ const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", 
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
 import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
 import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
+import { parseMenuPauses } from "@/lib/ivr/menu-pauses";
 import { PUCK_VOICE, parseSlotVoices, slotVoiceNow } from "@/lib/slot-voices";
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
@@ -510,6 +511,23 @@ const LAST_GATHER = new WeakMap<VR, Gather>();
  * its half pause, "pause" = a half pause).
  */
 function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts: readonly string[]) {
+  // M8 alternative (Dec 3, 2026): this menu's own pause length, when the Owner set one (none: today's half pause)
+  const was = MENU_PAUSE_NOW;
+  MENU_PAUSE_NOW = MENU_PAUSE.get(ctx.prompts)?.[id] ?? null;
+  try {
+    menuRunInner(g, ctx, id, parts);
+  } finally {
+    MENU_PAUSE_NOW = was;
+  }
+}
+/** M8 alternative: the Owner's pause length per menu (menuPauseMs), and the one of the menu playing now. */
+const MENU_PAUSE = new WeakMap<PromptOverrides, Record<string, number>>();
+let MENU_PAUSE_NOW: number | null = null;
+/** For tests: the Owner's pause per menu (M8), as handleVoice sets it from the settings. */
+export const _setMenuPausesForTests = (prompts: PromptOverrides, raw: unknown) => void MENU_PAUSE.set(prompts, parseMenuPauses(raw));
+/** For tests: a menu run (M8). */
+export const _menuRunForTests = (g: Gather, prompts: PromptOverrides, id: string, parts: readonly string[]) => menuRun(g, { prompts }, id, parts);
+function menuRunInner(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts: readonly string[]) {
   const whole = `whole_${id}` as PromptKey;
   const combo = MENU_COMBOS[id];
   // The Owner's order, on/off and added lines for this menu (Admin > Phone > Screens), else exactly as built
@@ -2464,6 +2482,7 @@ function linePause(target: VR | Gather, part: string) {
 /** Abraham (Nov 11, 2026 menu): pauses between greeting and menu lines are half a second or less. */
 export const HALF_PAUSE_FILE = "/audio/pause-500ms.wav";
 function halfPause(target: VR | Gather) {
+  if (MENU_PAUSE_NOW !== null) return void target.play(`${config.baseUrl()}${silencePath(MENU_PAUSE_NOW)}`); // M8 alternative
   target.play(`${config.baseUrl()}${pauseFile(target, "timerHalfPauseMs", HALF_PAUSE_FILE)}`);
 }
 
@@ -8509,6 +8528,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const prompts = await loadPromptOverrides();
   VOICE_MODE.set(prompts, voiceModeOf(allSettings.voiceSwitchMode)); // MN-08
   SLOT_VOICE.set(prompts, parseSlotVoices(allSettings.slotVoices)); // M4 alternative: blank = today
+  MENU_PAUSE.set(prompts, parseMenuPauses(allSettings.menuPauseMs)); // M8 alternative: blank = today
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));

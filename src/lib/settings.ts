@@ -301,6 +301,9 @@ export const SETTING_DEFAULTS = {
   /** M7 alternative (Owner options, Dec 3, 2026): a changing part with a missing word clip. "computer_word" = that word in
    *  the computer voice (today); "skip_word" = left out; "whole_line" = the whole line the usual way. src/lib/ivr/prompts.ts */
   missingClipMode: "computer_word" as "computer_word" | "skip_word" | "whole_line",
+  /** M8 alternative (Owner options, Dec 3, 2026): a pause length per menu, as JSON (menu -> milliseconds). Blank = every
+   *  menu keeps today's half-second pause. Per line: Phone screens; every menu: Phone timing. src/lib/ivr/menu-pauses.ts */
+  menuPauseMs: "",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

@@ -813,6 +813,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/ivr/prompts.ts"
  ],
+ "menuPauseMs": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
+ ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
   "app/admin/(app)/orders/page.tsx",
