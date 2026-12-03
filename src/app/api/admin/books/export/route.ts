@@ -57,6 +57,18 @@ export async function GET(req: Request) {
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"`, "Cache-Control": "no-store" } });
   }
   // Books Spec P1-8: the Excel file says its method on a last "About" sheet (CSV files stay exactly as before)
-  const about = { name: "About", header: ["About this report"], rows: [[await (await import("@/lib/books-basis")).basisLine()], [`${await (await import("@/lib/books-basis")).profileLine()}, ${from} to ${to}, made ${today}`]] };
+  // Books Spec P5-4: also the report, the time it was made (New York) and the filters used
+  const filters = [...u.searchParams.entries()].filter(([k]) => !["report", "from", "to", "format"].includes(k)).map(([k, v]) => `${k}: ${v}`);
+  const madeAt = new Date().toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
+  const about = {
+    name: "About",
+    header: ["About this report"],
+    rows: [
+      [await (await import("@/lib/books-basis")).basisLine()],
+      [`${await (await import("@/lib/books-basis")).profileLine()}, ${from} to ${to}, made ${today}`],
+      [`Report: ${report}. Made ${madeAt} (New York time).`],
+      [filters.length ? `Filters: ${filters.join("; ")}` : "Filters: none"],
+    ],
+  };
   return new Response(new Uint8Array(buildXlsx([...sheets, about])), { headers: { "Content-Type": XLSX_MIME, "Content-Disposition": `attachment; filename="${name}.xlsx"`, "Cache-Control": "no-store" } });
 }
