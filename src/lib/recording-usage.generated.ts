@@ -1310,6 +1310,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "removed": [
+  "app/admin/(app)/account/page.tsx",
   "app/admin/(app)/config/page.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
   "lib/area-line.ts",

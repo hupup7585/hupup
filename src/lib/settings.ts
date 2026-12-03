@@ -51,6 +51,8 @@ export const SETTING_DEFAULTS = {
   callbackCallerId: "",
   sharedNumbers: "[]",
   orderWatchNumbers: "",
+  authAppOn: false, // decided item A35: password or a sent code (the decision); an authenticator app is the alternative (Owner and Secretary)
+  authAppSecrets: "", // decided item A35: each person's authenticator key, encrypted (set up under My Account; never shown in All Settings)
   staffSendNowOn: false, // decided item A44: held texts and info@ emails wait until after Shabbos or Yom Tov (the decision); the Owner's Send Now is the alternative
   deliveryFreeTextOn: false, // decided item A42: template texts only (the decision); a driver's own words after the Owner's OK is the alternative
   quoteSendOn: false, // decided item A19: the Quote tab is read only (the decision); emailing it is the alternative

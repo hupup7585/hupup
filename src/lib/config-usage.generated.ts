@@ -122,6 +122,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderWatchNumbers": [
   "lib/shared-phones.ts"
  ],
+ "authAppOn": [
+  "app/admin/(app)/account/actions.ts",
+  "app/admin/(app)/account/page.tsx",
+  "app/admin/login/page.tsx",
+  "lib/auth-app.ts",
+  "lib/auth.ts"
+ ],
+ "authAppSecrets": [
+  "app/admin/(app)/account/actions.ts",
+  "lib/auth-app.ts"
+ ],
  "staffSendNowOn": [
   "app/admin/(app)/inbox/actions.ts",
   "app/admin/(app)/inbox/page.tsx",
