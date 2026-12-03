@@ -14,6 +14,9 @@ export const JOB_LIST = [
   { name: "Payment checks", locked: "Runs only the payment checks switched on in Payments (Sola health check, daily money check, daily export, yearly card security reminder), all Off by default; never moves money." },
   { name: "Phone card tries never checked", locked: "Checks card payments that were never confirmed; protects customers' money." },
   { name: "Sola sales not on their order", locked: "Matches card payments to their orders; protects money." },
+  // Sola auto-match (Abraham, Dec 3, 2026): its own switch is in Payments (Sola Auto-Match, On)
+  { name: "Sola auto-match", locked: "Matches a Card Approved order to its Sola sale; protects money. It has its own switch in Payments; never moves money." },
+  { name: "Card Approved banners on orders paid in full", locked: "" },
   { name: "Voicemail alerts safety net", locked: "" },
   { name: "Erase deleted voicemails after 30 days", locked: "" },
   { name: "Held promotional texts", locked: "" },
