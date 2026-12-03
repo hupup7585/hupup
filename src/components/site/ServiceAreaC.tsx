@@ -3,12 +3,13 @@ import type { SiteContent } from "@/lib/site-content";
 import { titleCase } from "@/lib/title-case";
 import { DELIVERY_FEE_SHORT, SERVICE_AREA_MAP_URL, noLonelyWord } from "@/lib/site-copy";
 import { CallButton, ICON_STROKE, IconTile, SectionTitle } from "./parts";
+import { AREA_CARD_CLASS } from "@/lib/site-logo-look";
 
 /**
  * Hero-board look (Abraham): one solid navy border, the same thickness on every side (even edge contrast, 19b49c6),
  * plus the same solid navy offset shadow as the hero "Call to book" card.
  */
-const CARD = "relative flex flex-col rounded-[2rem] border-4 border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8";
+const CARD_C = "relative flex flex-col rounded-[2rem] border-4 border-hu-deep bg-white p-6 shadow-[8px_8px_0_#123D73] sm:p-8";
 const EYEBROW = "text-sm font-extrabold tracking-[0.18em] text-hu-deep/70"; // white card: the kicker's soft color (KICKER_COLOR.white)
 
 /**
@@ -16,8 +17,11 @@ const EYEBROW = "text-sm font-extrabold tracking-[0.18em] text-hu-deep/70"; // w
  * light-blue icon tiles beside each line, thin dividers (no badge on this card, Abraham). Same wording as the live section.
  */
 export default function ServiceAreaC({ c, badge }: { c: SiteContent; badge?: string }) {
+  // WB-38: the card style chosen in Admin (today = this hero card style, Option C)
+  const style = c.areaCardStyle ?? "today";
+  const CARD = style === "today" ? CARD_C : AREA_CARD_CLASS[style];
   return (
-    <section id={badge ? undefined : "service-area"} data-sa-option="C" className="scroll-mt-20 bg-hu-sky py-14 sm:py-16">
+    <section id={badge ? undefined : "service-area"} data-sa-option={style === "today" ? "C" : style} className="scroll-mt-20 bg-hu-sky py-14 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {badge && <p className="mb-6 inline-block rounded-full bg-hu-deep px-4 py-1.5 text-sm font-bold text-white">{badge}</p>}
         <SectionTitle kicker={c.words.sections.areaKicker} title={titleCase(c.words.sections.areaTitle)} on="sky" />
@@ -69,7 +73,7 @@ export default function ServiceAreaC({ c, badge }: { c: SiteContent; badge?: str
               ))}
             </ul>
             {/* Abraham, Nov 30, 2026, 11:16 PM ET: the delivery prices are off this section again; the line as it was before them (6eaf41fa^) */}
-            <p className="mt-5 border-t-2 border-hu-deep/10 pt-4 text-base lg:mt-auto font-medium leading-7">{noLonelyWord(`All in ${c.serviceArea.region}. ${DELIVERY_FEE_SHORT}`)}</p>
+            <p className="mt-5 border-t-2 border-hu-deep/10 pt-4 text-base lg:mt-auto font-medium leading-7">{noLonelyWord(c.areaLine ?? `All in ${c.serviceArea.region}. ${DELIVERY_FEE_SHORT}`)}</p>
           </div>
         </div>
       </div>

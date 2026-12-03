@@ -10,7 +10,8 @@ import { approvePrompt, getRecording, makeGoogleRecording, saveRecordingChunk, s
 
 /** Edit (Abraham, Nov 13, 2026): saves a new draft "Waiting for approval"; the live wording keeps playing. */
 export async function savePromptAction(key: string, text: string): Promise<{ ok: boolean; message: string }> {
-  const s = await requireOwner("/admin/phone/prompts");
+  // M1 alternative (Dec 3, 2026): with the Owner's switch on, a Secretary may save a draft too (never approve it)
+  const { s } = await (await import("@/lib/prompt-drafters")).promptsAccess();
   // Spoken lines: no contractions, straight or curly apostrophes (Hark's review item 12); texts and emails are not spoken
   const { PROMPTS } = await import("@/lib/ivr/prompts");
   const def = (PROMPTS as Record<string, { message?: boolean }>)[key];
@@ -93,6 +94,8 @@ export async function recordingChunkAction(form: FormData): Promise<R> {
       await log(s.userId, "voice_prompt.recording_uploaded", rec?.promptKey ?? "", { recordingId: id, fileName: rec?.fileName, sizeBytes: rec?.sizeBytes });
       revalidatePath("/admin/phone/prompts");
       revalidatePath("/admin/phone/prompts/slots"); // the Recording text list shows it too, with Use this one (Nov 20, 2026)
+      // M5 alternative: the automatic check (Owner switch, off by default) found a problem; the file is kept
+      if (r.warning) return { ok: true, message: `Uploaded, but the automatic check found a problem: ${r.warning}` };
       return { ok: true, message: "Uploaded. It is waiting for you: listen to it below, then press Use this one to put it on the line." };
     }
     return { ok: true, message: "" };

@@ -19,8 +19,7 @@ import { addDays, isValidISO, todayISO } from "@/lib/dates";
 import { createOrderWithItems, getOrderWithItems, minutesFromNow, orderNumber, PAYMENT_HOLD_MINUTES, POS_LINK_HOLD_MINUTES } from "@/lib/orders";
 import { parseMoneyToCents } from "@/lib/money";
 import { toE164 } from "@/lib/phone";
-import { CURRENT_TERMS_VERSION, payPageLink, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
-import { TERMS_TEXT } from "@/lib/terms-content";
+import { payPageLink, recordTermsAcceptance } from "@/lib/rental-terms";
 
 const TERMS_VIA = ["phone", "text", "email", "in_person"] as const;
 import { sendOrderText } from "@/lib/notify";
@@ -177,7 +176,8 @@ export async function createBookingAction(input: {
   if (items.some((i) => !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99 || !Number.isInteger(i.productId))) return { ok: false, message: "Each quantity must be a whole number from 1 to 99." };
   if (!items.length) return { ok: false, message: "Add at least one item." };
   if (!input.name.trim()) return { ok: false, message: "Enter the customer's name." };
-  if (termsActive() && !TERMS_VIA.includes(input.termsVia as (typeof TERMS_VIA)[number])) return { ok: false, message: "Choose how the customer accepted the Terms and Conditions." };
+  const termsOn = await (await import("@/lib/terms-scope")).termsOnFor("booking"); // WB-49
+  if (termsOn && !TERMS_VIA.includes(input.termsVia as (typeof TERMS_VIA)[number])) return { ok: false, message: "Choose how the customer accepted the Terms and Conditions." };
   const phone = input.phone ? toE164(input.phone) : null;
   if (input.phone && !phone) return { ok: false, message: "Phone number doesn't look right." };
   if (input.payment === "link" && !phone) return { ok: false, message: "A phone number is needed to text a payment link." };
@@ -317,20 +317,22 @@ export async function createBookingAction(input: {
         .where(eq(schema.orders.id, r.orderId));
     }
     const { markPaid } = await import("@/lib/orders");
-    await markPaid(r.orderId, paidCents, input.payment);
+    await markPaid(r.orderId, paidCents, input.payment, null, { book: { userId: session.userId ?? null } }); // B-45: who recorded it
     await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.payment_recorded", entityType: "order", entityId: String(r.orderId), after: { cents: paidCents, method: input.payment, at: "new booking" } });
   }
 
   // Log the customer's acceptance of the Terms, as chosen by staff (only while the Terms flow is on).
   const reqHeaders = await headers();
-  if (termsActive()) await recordTermsAcceptance({
+  const termsOnNow = await (await import("@/lib/terms-scope")).termsOnFor("booking"); // WB-49
+  const shown = termsOnNow ? await (await import("@/lib/terms-scope")).termsToRecord() : null;
+  if (termsOnNow && shown) await recordTermsAcceptance({
     orderId: r.orderId,
     phone,
     // The staff member's device (who entered it is userId); the customer's own channel is in the method
     ip: (reqHeaders.get("x-forwarded-for") || "").split(",")[0].trim() || null,
     userAgent: reqHeaders.get("user-agent")?.slice(0, 500) ?? null,
-    termsVersion: CURRENT_TERMS_VERSION,
-    termsText: TERMS_TEXT,
+    termsVersion: shown.version,
+    termsText: shown.text,
     method: `staff_${input.termsVia}` as "staff_phone",
     acceptanceStatement: `Staff recorded that the customer accepted the Terms and Conditions by ${input.termsVia.replace("_", " ")} for reservation #${orderNumber(r.orderId)}`,
     userId: session.userId ?? null,

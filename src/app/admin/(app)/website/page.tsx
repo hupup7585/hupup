@@ -6,6 +6,8 @@ import { COLOR_LABELS, COLOR_NAMES, readability } from "@/lib/site-colors";
 import { homeSectionName, homeSections } from "@/lib/home-sections";
 import { MenuLinksControl, SectionsControl } from "./ListControls";
 import { WEBSITE_LOCKS } from "@/lib/website-locks";
+import { turnAllTermsOnAction } from "./terms-actions";
+import { uploadLogoAction } from "./logo-actions";
 
 export const metadata = { title: "Website preview | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -33,9 +35,18 @@ function Side({ live, draft }: { live: string; draft: string }) {
  * listing and the website switches as live now, beside how they will be when the open drafts in All settings are
  * published. It only reads; nothing is saved, published or shown to visitors.
  */
-export default async function WebsitePreviewPage() {
+export default async function WebsitePreviewPage({ searchParams }: { searchParams: Promise<{ logoOk?: string; logoErr?: string }> }) {
+  const sp = (await searchParams) ?? {};
   await requireOwner("/admin/website");
   const p: WebsitePreview = await websitePreview();
+  const settingsNow = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+  const bookingPreview = (await import("@/lib/online-booking")).onlineBookingMode(settingsNow) === "preview";
+  const { termsScope, termsSwitchOn } = await import("@/lib/terms-scope");
+  const termsSeparate = termsScope(settingsNow) === "separate";
+  const { logoSource, uploadedLogo } = await import("@/lib/logo-upload");
+  const logoMode = logoSource(settingsNow); // WB-51
+  const logoNow = uploadedLogo(settingsNow);
+  const termsAllOn = (["website", "pay", "booking", "phone"] as const).every((c) => termsSwitchOn(c, settingsNow));
   return (
     <div className="w-full" data-website-preview>
       <h1 className="text-2xl font-black sm:text-3xl">Website Preview</h1>
@@ -43,6 +54,33 @@ export default async function WebsitePreviewPage() {
         The website as it is now, beside how it will be once the drafts you saved in All settings are published. This page only shows: nothing here is saved,
         published or seen by visitors. To change words, choose Change; publishing customer words needs your &ldquo;I approve these exact words&rdquo;.
       </p>
+      {logoMode !== "url" && (
+        <section id="logo-upload" className="mb-4 rounded-lg border border-line bg-white p-3" data-logo-upload>
+          <h2 className="font-bold">Website Logo Upload</h2>
+          <p className="text-sm text-muted">A PNG, JPG or WebP picture, at most 1 MB. {logoMode === "both" ? "It is used instead of the logo link while there is one." : "With none uploaded, the website keeps today's logo."}</p>
+          {logoNow && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoNow} alt="The uploaded logo" className="mt-2 h-16 w-auto rounded bg-hu-sky p-1" />
+          )}
+          {sp.logoOk && <p role="status" className="mt-2 text-sm font-semibold text-[#13895C]">{sp.logoOk}</p>}
+          {sp.logoErr && <p role="alert" className="mt-2 text-sm font-semibold text-[#C83A2F]">{sp.logoErr}</p>}
+          <form action={uploadLogoAction} className="mt-2 flex flex-wrap items-center gap-2">
+            <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required />
+            <button className="rounded border border-line px-3 py-1 font-semibold">Upload Logo</button>
+          </form>
+        </section>
+      )}
+      {bookingPreview && (
+        <p className="mb-4" data-online-booking-link>
+          <Link href="/admin/website/online-booking" className="font-semibold underline">Try Online Booking (Only You See It)</Link>
+        </p>
+      )}
+      {termsSeparate && (
+        <form action={turnAllTermsOnAction} className="mb-4 flex flex-wrap items-center gap-3" data-terms-all-on>
+          <span>Terms and Conditions: {termsAllOn ? "on in all four places (website, payment page, New booking, phone line)." : "separate switches (website, payment page, New booking, phone line)."}</span>
+          {!termsAllOn && <button className="rounded border border-line px-3 py-1 font-semibold">Turn All On</button>}
+        </form>
+      )}
       <p className="mb-6 font-semibold" data-draft-count>
         {p.draftCount === 0 ? "No website drafts are waiting: both sides are the same." : `${p.draftCount} website ${p.draftCount === 1 ? "draft is" : "drafts are"} waiting to be published.`}
       </p>

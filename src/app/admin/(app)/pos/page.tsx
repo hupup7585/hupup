@@ -7,7 +7,6 @@ import { webConsentCopy } from "@/lib/sms-terms-v2";
 import { smsNumberDisplay } from "@/lib/sms-number";
 import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
-import { termsActive } from "@/lib/rental-terms";
 import PosForm from "./PosForm";
 import { loadWords, word } from "@/lib/customer-words";
 /** The New booking words passed to the form (Settings > Wording, New booking words). */
@@ -84,7 +83,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         rentalTimes={(await import("@/lib/rental-days")).rentalTimes(settings as unknown as Record<string, unknown>)}
         itemTypes={String((settings as { itemTypes?: unknown }).itemTypes ?? "")}
         products={shownProds.map((p) => ({ id: p.id, categoryId: p.categoryId, name: p.name, priceCents: p.priceCents, quantity: p.quantity }))}
-        askTerms={termsActive()}
+        askTerms={await (await import("@/lib/terms-scope")).termsOnFor("booking")}
         offerThuSun={Boolean(settings.offerThuSunOn)}
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
         edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}

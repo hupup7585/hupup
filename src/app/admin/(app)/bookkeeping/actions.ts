@@ -98,7 +98,9 @@ async function chosenMethod(f: FormData, fallback: string, booking = false) {
 export async function addEntryAction(f: FormData) {
   const tab = s(f, "tab") || "income";
   return run(tab, async (userId) => {
-    const kind = s(f, "kind") as EntryKind;
+    // BK-05: the Owner's own type is booked as Income or Expense with its name as the category
+    const picked = await (await import("@/lib/books-options")).resolveEntryKind(s(f, "kind"), s(f, "category") || null);
+    const kind = picked.kind as EntryKind;
     const amountCents = money(f, "amount");
     const taxCents = optMoney(f, "tax");
     const tipCents = optMoney(f, "tip");
@@ -112,7 +114,7 @@ export async function addEntryAction(f: FormData) {
       {
         entryDate: date(f, "date"),
         kind,
-        category: s(f, "category") || null,
+        category: picked.category,
         amountCents,
         taxCents,
         tipCents,
@@ -140,7 +142,16 @@ export async function addEntryAction(f: FormData) {
 
 export async function reverseEntryAction(f: FormData) {
   return run(s(f, "tab") || "ledger", async (userId) => {
-    const r = await reverseEntry(Number(s(f, "id")), s(f, "reason"), userId);
+    // Books deep check B-22: the original date, only with that option on (else today, as before); a locked month is refused
+    let when: string | undefined;
+    if (s(f, "when") === "original") {
+      const { booksOption } = await import("@/lib/books-options");
+      if (booksOption((await getSettings()) as unknown as Record<string, unknown>, "booksCorrectionDate") === "choose") {
+        const [o] = await db.select({ d: schema.bookEntries.entryDate }).from(schema.bookEntries).where(eq(schema.bookEntries.id, Number(s(f, "id"))));
+        if (o) when = o.d;
+      }
+    }
+    const r = await reverseEntry(Number(s(f, "id")), s(f, "reason"), userId, when);
     return `Correction number ${r.id} added. The original entry is kept.`;
   });
 }
@@ -180,18 +191,19 @@ export async function addInvoiceAction(f: FormData) {
  * Bookkeeping Save buttons do not grey out). The same rule and words as Record payment on the order page (M54, Z2).
  */
 async function claimOnce<T>(key: string, what: { cents: string; method: string }, userId: number | null, save: () => Promise<T>): Promise<T> {
+  // Books deep check B-19 (Dec 3, 2026): the claim is in action_claims (the activity log is never deleted from)
+  const { claimKey, releaseClaim } = await import("@/lib/action-claims");
   const claimed = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
-    const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'books.payment_claim' AND entity_id = ${key} AND after->>'cents' = ${what.cents} AND after->>'method' = ${what.method} AND created_at > now() - interval '15 seconds' LIMIT 1`);
-    if (recent.rows.length) return false;
-    const [row] = await tx.insert(schema.auditLog).values({ userId, action: "books.payment_claim", entityType: "book", entityId: key, after: what }).returning({ id: schema.auditLog.id });
-    return row;
+    return claimKey(tx, `books.payment:${key}:${what.cents}:${what.method}`, 15);
   });
   if (!claimed) throw new BooksError("This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again.");
   try {
-    return await save();
+    const out = await save();
+    await db.insert(schema.auditLog).values({ userId, action: "books.payment_claim", entityType: "book", entityId: key, after: what });
+    return out;
   } catch (e) {
-    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claimed.id)); // refused (e.g. a wrong tax amount): a corrected retry is not a double press
+    await releaseClaim(claimed); // refused (e.g. a wrong tax amount): a corrected retry is not a double press
     throw e;
   }
 }
@@ -220,21 +232,24 @@ export async function payInvoiceAction(f: FormData) {
         // Deep check Nov 30 11:58 B13: the form is checked before the claim, and a refused save lets the claim go, so a
         // corrected retry is never told "pressed twice" (as claimOnce does for the other invoices)
         const bookDate = date(f, "date");
+        // Books deep check B-19: the claim is in action_claims; the order page's own claims (in the activity log) are
+        // still seen, and a recorded payment writes its claim line there so the order page sees it too
+        const { claimKey, releaseClaim } = await import("@/lib/action-claims");
         const claimed = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE`);
           const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.payment_claim' AND entity_type = 'order' AND entity_id = ${String(o.id)} AND after->>'cents' = ${String(cents)} AND after->>'method' = ${payMethod} AND created_at > now() - interval '15 seconds' LIMIT 1`);
-          if (recent.rows.length) return false;
-          const [row] = await tx.insert(schema.auditLog).values({ userId, action: "order.payment_claim", entityType: "order", entityId: String(o.id), after: { cents: String(cents), method: payMethod, invoiceId: inv.id } }).returning({ id: schema.auditLog.id });
-          return row.id;
+          if (recent.rows.length) return null;
+          return claimKey(tx, `order.payment:${o.id}:${cents}:${payMethod}`, 15);
         });
         if (!claimed) throw new BooksError("This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again.");
         const { markPaid } = await import("@/lib/orders");
         try {
-          await markPaid(o.id, cents, payMethod, ref, { bookDate, book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: paidByNote(s(f, "notes") || null, how.name) } });
+          await markPaid(o.id, cents, payMethod, ref, { bookDate, book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: paidByNote(s(f, "notes") || null, how.name), userId } });
         } catch (e) {
-          await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claimed)).catch(() => undefined);
+          await releaseClaim(claimed).catch(() => undefined);
           throw e;
         }
+        await db.insert(schema.auditLog).values({ userId, action: "order.payment_claim", entityType: "order", entityId: String(o.id), after: { cents: String(cents), method: payMethod, invoiceId: inv.id } });
         const [e] = await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.orderId, o.id), eq(schema.bookEntries.ref, ref)));
         await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method: payMethod, invoiceId: inv.id, ...(how.name ? { methodName: how.name } : {}) } });
         return `Payment${e ? ` number ${e.id}` : ""} recorded on invoice number ${inv.id} and on its booking.`;
@@ -462,6 +477,12 @@ export async function saveBookSettingsAction(f: FormData) {
     const opening = parseMoney(typedOpening || "0");
     if (opening === null) throw new BooksError("Enter the opening cash balance, for example 2500.00 (or -250.00 if the account was overdrawn).");
     const openingDate = isoDate(s(f, "openingDate")) ?? "";
+    // decision B3 (Q58): the opening cash is Owner only; BK-07: locked after the accountant's approval when chosen
+    const was = await getSettings();
+    if (String(was.bookOpeningCashCents ?? "0") !== String(opening) || String(was.bookOpeningDate ?? "") !== openingDate) {
+      const { currentStaff } = await import("@/lib/auth");
+      await (await import("@/lib/books-chart-lock")).assertChartEditable({ role: (await currentStaff())?.role, unlockTyped: s(f, "unlock") });
+    }
     // Deep check Nov 30 06:00 A32: everything is checked before anything is saved (a wrong opening balance said "Nothing
     // was saved" after the Sola rate and reminder days had been saved)
     await saveSetting("solaFeePercent", pct, userId);
@@ -487,7 +508,7 @@ export async function saveCancelledInvoiceAction(f: FormData) {
     const me = await currentStaff();
     if (me?.role !== "owner") throw new BooksError("Only the Owner can change this.");
     const v = s(f, "invoiceCancelledBooking");
-    if (v !== "asToday" && v !== "nothingOwed") throw new BooksError("Choose one of the two.");
+    if (!["asToday", "nothingOwed", "voidCredit", "refundDue"].includes(v)) throw new BooksError("Choose one of the four.");
     const before = (await getSettings()).invoiceCancelledBooking;
     await saveSetting("invoiceCancelledBooking", v, userId);
     await bookAudit(userId, "cancelled_invoice_saved", "settings", null, { before, after: v });
@@ -515,6 +536,58 @@ export async function saveRefundSwitchesAction(f: FormData) {
   });
 }
 
+/** Books deep check B-34 (Dec 3, 2026): a card chargeback added by hand (Sola), and its status. */
+export async function addChargebackAction(f: FormData) {
+  return run("refunds", async (userId) => {
+    const { addChargeback } = await import("@/lib/books-chargebacks");
+    const cb = await addChargeback({ provider: s(f, "provider"), orderId: bookingId(f), amountCents: money(f, "amount"), feeCents: optMoney(f, "fee"), disputeDate: s(f, "date"), reason: s(f, "reason"), status: s(f, "status") }, userId);
+    return `Chargeback of ${formatMoney(cb.amountCents)} added${cb.status === "lost" ? " and booked as money out" : ""}.`;
+  });
+}
+
+export async function setChargebackStatusAction(f: FormData) {
+  return run("refunds", async (userId) => {
+    const { setChargebackStatus } = await import("@/lib/books-chargebacks");
+    const cb = await setChargebackStatus(Number(s(f, "id")), s(f, "status"), userId);
+    return cb.status === "lost" ? "Marked lost and booked as money out." : `Marked ${cb.status}.`;
+  });
+}
+
+/** Books deep check B-33 (Dec 3, 2026): the cash and checks ticked went to the bank in one deposit (a record). */
+export async function makeDepositAction(f: FormData) {
+  return run("payments", async (userId) => {
+    const { makeDeposit } = await import("@/lib/books-deposits");
+    const ids = f.getAll("entryId").map((v) => Number(v));
+    const dep = await makeDeposit(ids, s(f, "depositDate"), userId, s(f, "notes"));
+    return `Deposit of ${formatMoney(dep.totalCents)} on ${dep.depositDate} recorded (${ids.length} item${ids.length === 1 ? "" : "s"}).`;
+  });
+}
+
+/** Books deep check B-31 (Dec 3, 2026): a sales tax return marked filed and paid (a record; no money moves). */
+export async function markTaxFiledAction(f: FormData) {
+  return run("tax", async (userId) => {
+    const { findTaxPeriod, markTaxFiled } = await import("@/lib/books-tax-filings");
+    const { booksSettings, salesTaxFrequency } = await import("@/lib/books-settings");
+    const label = s(f, "period");
+    const period = findTaxPeriod(label, Number(s(f, "year")) || Number(todayISO().slice(0, 4)), salesTaxFrequency(await booksSettings()));
+    if (!period) throw new BooksError("Choose a sales tax period.");
+    const amountCents = optMoney(f, "amount");
+    await markTaxFiled({ period, filedOn: s(f, "filedOn"), confirmation: s(f, "confirmation"), amountCents, method: s(f, "method") || "bank" }, userId);
+    return `${period.label} is marked filed${amountCents ? ` and paid (${formatMoney(amountCents)}, entered as a Sales tax payment)` : ""}.`;
+  });
+}
+
+/** Books deep check B-43 (Dec 3, 2026): close the year (every step ticked and confirmed) = lock its twelve months. */
+export async function closeYearAction(f: FormData) {
+  return run("settings", async (userId) => {
+    if (s(f, "confirm") !== "yes") throw new BooksError("Tick Yes, Close the Year to confirm.");
+    const { closeYear } = await import("@/lib/books-year-close");
+    const year = Number(s(f, "year"));
+    await closeYear(year, f.getAll("step").map(String), userId, todayISO());
+    return `${year} is closed: its twelve months are locked.`;
+  });
+}
+
 export async function lockMonthAction(f: FormData) {
   return run("settings", async (userId) => {
     const month = s(f, "month");
@@ -537,7 +610,12 @@ export async function importStatementAction(f: FormData) {
     const file = f.get("file");
     if (!(file instanceof File) || !file.size) throw new BooksError("Choose a CSV file.");
     if (file.size > MAX_FILE) throw new BooksError("That file is too large.");
-    const lines = parseStatementCsv(await file.text());
+    const text = await file.text();
+    // Books Spec P1-21 (Dec 3, 2026): OFX and QFX too, when Books Options allows them (CSV only to start)
+    const O = await import("@/lib/bank-ofx");
+    const ofx = O.looksLikeOfx(file.name, text);
+    if (ofx && (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileTypes")) !== "csvOfx") throw new BooksError("OFX and QFX files are off. Turn them on in Books Options (Bank File Types), or download a CSV from the bank.");
+    const lines = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text);
     if (!lines.length) throw new BooksError("No transactions found in that file.");
     const account = s(f, "account") === "card" ? "card" : "bank";
     // Skip lines already imported (same date, description and amount). Deep check Nov 30 11:58 B26: by count, so two
@@ -559,11 +637,15 @@ export async function importStatementAction(f: FormData) {
       }
       return true;
     });
-    if (fresh.length) await db.insert(schema.bookBankLines).values(fresh.map((l) => ({ ...l, account, importName: file.name.slice(0, 200) })));
+    // Books Spec P1-12 (Dec 3, 2026): a line dated in a locked month is flagged for review, never booked into that month
+    const locked = new Set<string>();
+    for (const m of new Set(fresh.map((l) => l.lineDate.slice(0, 7)))) if (await isLocked(`${m}-01`)) locked.add(m);
+    if (fresh.length) await db.insert(schema.bookBankLines).values(fresh.map((l) => ({ ...l, account, importName: file.name.slice(0, 200), ...(locked.has(l.lineDate.slice(0, 7)) ? { matchNote: "Dated in a locked month: review it; nothing is booked into that month" } : {}) })));
+    const lateCount = fresh.filter((l) => locked.has(l.lineDate.slice(0, 7))).length;
     await bookAudit(userId, "statement_imported", "book_bank_lines", null, { file: file.name, lines: lines.length, added: fresh.length, account });
     const st = await getSettings();
     const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
-    return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.`;
+    return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.${lateCount ? ` ${lateCount} dated in a locked month: review ${lateCount === 1 ? "it" : "them"}.` : ""}`;
   });
 }
 
@@ -628,6 +710,15 @@ export async function addEquipmentAction(f: FormData) {
     const [q] = await db.insert(schema.bookEquipment).values({ productId, name, purchaseDate, costCents: money(f, "cost", "cost per unit"), qty, lifeYears: life, notes: s(f, "notes") || null }).returning();
     await bookAudit(userId, "equipment_added", "book_equipment", q.id, { ...q });
     return `${name} added to equipment.`;
+  });
+}
+
+/** Books deep check B-44 (Dec 3, 2026): equipment sold or thrown away (once): depreciation stops that month. */
+export async function disposeEquipmentAction(f: FormData) {
+  return run("equipment", async (userId) => {
+    const { disposeEquipment } = await import("@/lib/books-equipment");
+    const q = await disposeEquipment(Number(s(f, "id")), date(f, "disposedOn", "date it was sold or thrown away"), optMoney(f, "amount"), s(f, "note") || null, userId);
+    return `${q.name}: ${q.disposedCents ? `sold for ${formatMoney(q.disposedCents)}` : "thrown away"} on ${q.disposedOn}.`;
   });
 }
 
@@ -790,5 +881,114 @@ export async function addSolaDifferenceAction(f: FormData) {
     const st = await getSettings();
     const row = await (await import("@/lib/books")).addSolaDifference(Number(s(f, "lineId")), st.solaFeePercent, st.solaFeeCents, userId);
     return `Saved: the difference as a Sola fee, entry number ${row.id}.`;
+  });
+}
+
+/** BK-09: Owner only, one click per order: books the money missing on it (Orders Missing From the Books). */
+export async function addMissingOrderAction(f: FormData) {
+  return run("reports", async (userId) => {
+    const { currentStaff } = await import("@/lib/auth");
+    const cents = await (await import("@/lib/books-missing-orders")).addMissingOrderToBooks(Number(s(f, "orderId")), userId, (await currentStaff())?.role);
+    return `Added ${(cents / 100).toFixed(2)} to the books.`;
+  });
+}
+
+/** Books Spec rule 4 (Dec 3, 2026): the Owner approves one exact refund request (Owner only; checked again in the library). */
+export async function approveRefundRequestAction(f: FormData) {
+  return run("refunds", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const RR = await import("@/lib/refund-requests");
+    try {
+      const row = await RR.approveRefundRequest(Number(s(f, "id")), { role: st?.role ?? "", userId: st?.userId ?? null }, { amountCents: Number(s(f, "cents")) });
+      return `${row.status === "pending" ? "Refund sent" : "Refunded"} ${(row.amountCents / 100).toFixed(2)}.`;
+    } catch (e) {
+      if (e instanceof RR.RefundRequestError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}
+
+export async function declineRefundRequestAction(f: FormData) {
+  return run("refunds", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const RR = await import("@/lib/refund-requests");
+    try {
+      await RR.declineRefundRequest(Number(s(f, "id")), { role: st?.role ?? "", userId: st?.userId ?? null }, s(f, "note"));
+      return "Request declined. Nothing was refunded.";
+    } catch (e) {
+      if (e instanceof RR.RefundRequestError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}
+
+/** Books Spec Phase 0 (Dec 3, 2026): the paid services register (Owner only; checked again in the library). */
+export async function savePaidServiceAction(f: FormData) {
+  return run("settings", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const P = await import("@/lib/paid-services");
+    const cents = (k: string) => {
+      const v = s(f, k);
+      if (!v) return null;
+      const n = parseMoney(v);
+      if (n === null) throw new BooksError("Enter the cost as an amount like 12.50.");
+      return n;
+    };
+    const id = s(f, "id") ? Number(s(f, "id")) : null;
+    try {
+      await P.savePaidService(
+        id,
+        { name: s(f, "name"), purpose: s(f, "purpose"), plan: s(f, "plan"), accounts: s(f, "accounts"), billing: s(f, "billing"), price: s(f, "price"), overage: s(f, "overage"), renewal: s(f, "renewal"), cancellation: s(f, "cancellation"), usage: s(f, "usage"), monthlyCents: cents("monthly"), annualCents: cents("annual"), trialEnds: s(f, "trialEnds") || null, renewsOn: s(f, "renewsOn") || null },
+        { role: st?.role ?? "", userId: st?.userId ?? null },
+      );
+    } catch (e) {
+      if (e instanceof P.PaidServiceError) throw new BooksError(e.message);
+      throw e;
+    }
+    return id ? "Service saved." : "Service added.";
+  });
+}
+
+export async function decidePaidServiceAction(f: FormData) {
+  return run("settings", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const P = await import("@/lib/paid-services");
+    try {
+      const r = await P.decidePaidService(Number(s(f, "id")), s(f, "status") as never, { role: st?.role ?? "", userId: st?.userId ?? null });
+      return `${r.name}: ${P.SERVICE_STATUS[r.status as keyof typeof P.SERVICE_STATUS]}. Nothing was signed up for or turned on.`;
+    } catch (e) {
+      if (e instanceof P.PaidServiceError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}
+
+/** Books Spec 4.3 (Dec 3, 2026): complete or reopen a statement reconciliation. */
+export async function completeReconciliationAction(f: FormData) {
+  return run("bank", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const begin = parseMoney(s(f, "begin"));
+    const end = parseMoney(s(f, "end"));
+    if (begin === null || end === null) throw new BooksError("Enter the statement's beginning and ending balances.");
+    const fileId = await saveFile(f, "file", st?.userId ?? null);
+    const r = await (await import("@/lib/books-reconcile")).completeReconciliation(
+      { account: s(f, "account") === "card" ? "card" : "bank", from: s(f, "from"), to: s(f, "to"), beginningCents: begin, endingCents: end, adjustmentNote: s(f, "note"), statementFileId: fileId },
+      { role: st?.role ?? "", userId: st?.userId ?? null },
+    );
+    return r.adjustmentCents ? `Reconciled with an adjustment of ${(r.adjustmentCents / 100).toFixed(2)} (Owner approved).` : "Reconciled. The difference is zero.";
+  });
+}
+
+export async function reopenReconciliationAction(f: FormData) {
+  return run("bank", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    await (await import("@/lib/books-reconcile")).reopenReconciliation(Number(s(f, "id")), s(f, "reason"), { role: st?.role ?? "", userId: st?.userId ?? null });
+    return "Reconciliation reopened. Its record stays.";
   });
 }

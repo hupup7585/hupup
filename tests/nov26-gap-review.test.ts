@@ -118,6 +118,8 @@ describe("backups: a tested restore", () => {
     for (let pass = 0; pass < 10; pass++) {
       for (const t of all) await fresh.db.execute(`DELETE FROM "${t}"` as never).catch(() => null); // linked rows clear on a later pass
     }
+    // Books deep check B-19: the activity log refuses DELETE (append-only); a brand-new database starts it empty
+    await fresh.db.execute(`TRUNCATE audit_log` as never);
     const r = await restoreBackup(b.gz, fresh.db as never);
     const count = async (exec: { execute: typeof db.execute }, t: string) => Number(((await exec.execute(`SELECT count(*)::int AS n FROM "${t}"` as never)).rows[0] as { n: number }).n);
     for (const t of ["customers", "orders", "order_items", "products", "categories", "audit_log", "messages"]) {
@@ -190,7 +192,7 @@ function files(dir: string): string[] {
 }
 
 describe("server-side guards", () => {
-  const GUARD = /require(Owner|Admin|Staff|Books)\(|currentStaff\(|bridgeKeyOk\(|setOwnPassword\(/;
+  const GUARD = /require(Owner|Admin|Staff|Books)\(|promptsAccess\(|currentStaff\(|bridgeKeyOk\(|setOwnPassword\(/;
   it("every Admin server action checks who is signed in (Delivery and Secretary are turned away from Owner-only ones)", () => {
     const missing: string[] = [];
     for (const f of files("src/app/admin").filter((p) => /\.tsx?$/.test(p))) {

@@ -116,8 +116,20 @@ export async function addFeeServiceAction(orderId: number, feeId: string): Promi
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
   const s = await requireAdmin();
   const { getSettings } = await import("@/lib/settings");
-  const { parseFees } = await import("@/lib/fees-tax");
-  const f = parseFees(((await getSettings()) as unknown as Record<string, unknown>).addedFees).find((x) => x.id === String(feeId ?? "") && x.on && x.when === "manual");
+  const { parseFees, staffFees } = await import("@/lib/fees-tax");
+  const set = (await getSettings()) as unknown as Record<string, unknown>;
+  // Pricing audit PA-23 (c): with "off" the automatic fees are added by hand too ("waiting" = today: staff fees only)
+  const f = staffFees(parseFees(set.addedFees), String(set.addedFeesAutomatic)).find((x) => x.id === String(feeId ?? ""));
   if (!f) return { ok: false, message: "That fee is not on the Added Fees list for staff (or is turned off)." };
+  // PA-23 (b): the Owner's switch (off = today) adds each fee only once per order
+  if (set.feeAddOncePerOrder === true && (await alreadyHasService(orderId, f.name))) return { ok: false, message: `${f.name} is already on this order.` };
   return run(() => addService(orderId, { name: f.name, amount: (f.amountCents / 100).toFixed(2), taxable: f.taxed }, s.userId ?? null), `${f.name} added. The total and sales tax are updated.`);
+}
+
+/** PA-23 (b): is a service of this name already on the order (any line, paid or not)? */
+async function alreadyHasService(orderId: number, name: string): Promise<boolean> {
+  const { db, schema } = await import("@/lib/db");
+  const { and, eq } = await import("drizzle-orm");
+  const rows = await db.select({ id: schema.orderServices.id }).from(schema.orderServices).where(and(eq(schema.orderServices.orderId, orderId), eq(schema.orderServices.name, name))).limit(1);
+  return rows.length > 0;
 }

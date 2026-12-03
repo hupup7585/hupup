@@ -56,5 +56,9 @@ export async function GET(req: Request) {
   // New plan WF-6-1: scheduled catalog prices that start today (does nothing while "Scheduled price changes" is off)
   await runJob("Scheduled prices", async () => (await import("@/lib/product-prices")).applyDuePrices());
   const failedSends = await runJob("Failed texts and emails report", async () => (await import("@/lib/ops-alerts")).failedSendsReport());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends });
+  // Books deep check B-41 (Dec 3, 2026): the daily money summary for the day before (Off until turned on in Owner alerts)
+  const dailyMoney = await runJob("Daily money summary", async () => (await import("@/lib/books-daily-summary")).sendDailySummaries());
+  // Books deep check BK-09: the weekly list of orders missing from the books (Off until chosen in Books Options)
+  const missingOrders = await runJob("Orders missing from the books", async () => (await import("@/lib/books-missing-orders")).weeklyMissingOrdersEmail());
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders });
 }

@@ -231,17 +231,27 @@ export async function editOrderAction(
   }
   // Q23 (Hark for Abraham, Dec 1, 2026, 11:46 PM ET): items added to a booking already paid (or partly paid): the customer
   // gets a NEW payment link for the added amount only (the existing link, text and rules); no saved card is charged here
-  let payLinkSent: boolean | undefined;
-  if (money.chargeCents > 0 && o.paidCents > 0) {
-    const { sendPayLinkAction } = await import("../orders/actions");
-    const sent = await sendPayLinkAction(orderId);
-    payLinkSent = sent.ok;
-    message += sent.ok ? ` New payment link for the added items sent to the customer: ${sent.message}.` : ` No new payment link sent: ${sent.message}`;
-  }
   let savedCardLast4: string | null | undefined;
-  if (money.chargeCents > 0 && session.role === "owner") {
+  // Books deep check B-21 (Dec 3, 2026): the Owner, or someone with Staff > Roles "Money and charges" (was the Owner only)
+  if (money.chargeCents > 0 && (await (await import("@/lib/staff-perms")).can(session, "action:charge"))) {
     const sc = await import("@/lib/saved-card");
     if (await sc.savedCardOn()) savedCardLast4 = (await sc.savedCardFor(orderId))?.last4 ?? undefined;
+  }
+  // Payments open question PA-04 (Dec 2, 2026): how the added amount is collected (Admin selector, default "link", today).
+  // Nothing is ever charged by itself: "chargeNow" and "savedCard" only leave the Charge buttons below for staff to press.
+  let payLinkSent: boolean | undefined;
+  if (money.chargeCents > 0 && o.paidCents > 0) {
+    const mode = editOrderCollectMode(((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).editOrderAddedCollect);
+    const sendLink = mode === "link" || (mode === "savedCard" && !savedCardLast4);
+    if (sendLink) {
+      const { sendPayLinkAction } = await import("../orders/actions");
+      const sent = await sendPayLinkAction(orderId);
+      payLinkSent = sent.ok;
+      message += sent.ok ? ` New payment link for the added items sent to the customer: ${sent.message}.` : ` No new payment link sent: ${sent.message}`;
+    } else {
+      payLinkSent = false;
+      message += mode === "balanceDue" ? " No payment link sent (Admin setting: balance due). The balance shows on the order to collect later." : mode === "savedCard" ? " No payment link sent (Admin setting: saved card). Charge the saved card below." : " No payment link sent (Admin setting: charge card now). Charge the card below.";
+    }
   }
   return { ok: true, message, orderId, loadedAt: new Date((await db.select({ u: schema.orders.updatedAt }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1))[0]?.u ?? Date.now()).toISOString(), chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents, payLinkSent, savedCardLast4 };
 }
@@ -255,6 +265,11 @@ function deliveryTimeAfterEdit(onlyAdd: boolean, mutzeLabel: string | null, curr
   if (onlyAdd) return current;
   if (mutzeLabel) return mutzeLabel;
   return /^Mutze Shabbos\b/i.test(current ?? "") ? null : current;
+}
+
+/** PA-04: the Edit Order collect choice; anything unknown is "link" (today). */
+function editOrderCollectMode(v: unknown): "link" | "chargeNow" | "savedCard" | "balanceDue" {
+  return v === "chargeNow" || v === "savedCard" || v === "balanceDue" ? v : "link";
 }
 
 /** Deep check A-09: the order, its items, its customer and its units exactly as they were before a failed edit. */

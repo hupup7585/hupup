@@ -56,3 +56,34 @@ describe("Deep check Nov 30 (06:15 merge, items 13 + 25): the one hour after Sha
     expect((await order(id)).holdExpiresAt!.getTime()).toBe(until.getTime());
   });
 });
+
+describe("PA-25: extra minutes past {end} (Admin choice, default: {end} wins)", () => {
+  const setRule = async (v: string) => (await import("@/lib/settings")).saveSetting("payWindowEndRule" as never, v as never);
+  it("default end: start paying at {end} - 2 minutes stays at {end}", async () => {
+    expect(((await import("@/lib/settings")).SETTING_DEFAULTS as Record<string, unknown>).payWindowEndRule).toBe("end");
+    const { id, until } = await refusedLink();
+    await holdForCardPage([id], min(until, -2));
+    expect((await order(id)).holdExpiresAt!.getTime()).toBe(until.getTime());
+  });
+  it("startOnce: start paying at {end} - 2 minutes gets the full 5 minutes past {end}, once; add and decline stay capped", async () => {
+    await setRule("startOnce");
+    const { id, until } = await refusedLink();
+    await holdForCardPage([id], min(until, -2));
+    expect((await order(id)).holdExpiresAt!.getTime()).toBe(min(until, 3).getTime());
+    const b = await refusedLink();
+    await holdAfterDecline([b.id], "pa25-dec", min(b.until, -2));
+    expect((await order(b.id)).holdExpiresAt!.getTime()).toBe(b.until.getTime());
+    await setRule("end");
+  });
+  it("addPast: the add button at {end} - 40 seconds runs past {end}; start paying and a decline stay capped", async () => {
+    await setRule("addPast");
+    const { id, until } = await refusedLink();
+    const r = await addMinutesToHold([id], new Date(until.getTime() - 40_000));
+    expect(r.ok).toBe(true);
+    expect((await order(id)).holdExpiresAt!.getTime()).toBe(min(until, 3).getTime());
+    const b = await refusedLink();
+    await holdForCardPage([b.id], min(b.until, -2));
+    expect((await order(b.id)).holdExpiresAt!.getTime()).toBe(b.until.getTime());
+    await setRule("end");
+  });
+});

@@ -71,6 +71,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
     ...vms.map((v) => ({ at: v.at, kind: "Voicemail", text: v.transcription || `${v.durationSec}s message`, href: "/admin/voicemail" })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
   const showMoney = staff.role === "owner";
+  const payOpts = (await import("@/lib/pay-label")).payStateOpts((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, staff.role); // PA-13
   const { mergeLinks } = await import("@/lib/duplicate-customers");
   const merges = await mergeLinks(c.id).catch(() => ({ mergedIn: [] as number[], mergedInto: null as number | null }));
   // Deep check A-33: the Owner's customer data box (download always; erase only while the switch is on)
@@ -189,7 +190,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                 </Link>
                 <span className="text-sm text-muted">
                   <DualDate iso={o.eventDate} /> · {o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"}
-                  {showMoney && ` · ${payState(o).label}`}
+                  {showMoney && ` · ${payState(o, payOpts).label}`}
                 </span>
                 {/* Send invoice (Abraham, Nov 29, 2026, 12:19 AM): any order, any time; logged on the order */}
                 {o.status !== "CANCELLED" && (

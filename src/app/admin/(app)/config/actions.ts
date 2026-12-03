@@ -46,7 +46,7 @@ export async function publishAction(f: FormData) {
       const no = await (await import("@/lib/staff-perms")).actionRefusal(await requireOwner("/admin/config"), "action:approveWording");
       if (no) throw new ConfigError(no);
     }
-    return publishDraft(key, version, u, { approveWords: f.get("approveWords") === "on" });
+    return publishDraft(key, version, u, { approveWords: f.get("approveWords") === "on", confirmPhrase: String(f.get("confirmPhrase") ?? "") });
   }, "published");
 }
 export async function discardAction(f: FormData) {

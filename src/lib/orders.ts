@@ -200,7 +200,16 @@ export const LASER_ADDONS_GROUP = "Laser tag add-ons";
 export async function laserThirdSetHalfOn(tx: { execute: typeof db.execute }): Promise<boolean> {
   const r = await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'laserThirdSetHalfOn'`);
   const v = (r.rows[0] as { value: unknown } | undefined)?.value;
-  return !(v === false || v === "false");
+  // Pricing audit PA-11: "ruleOnly" follows the every Nth pack numbers whatever this switch says ("today" = the switch)
+  const { laserPackOn } = await import("@/lib/pa-options");
+  return laserPackOn(!(v === false || v === "false"), await laserPackSwitchMode(tx));
+}
+
+/** PA-11: the Owner's choice between the old third pack switch and the every Nth pack numbers ("today" to start). */
+async function laserPackSwitchMode(tx: { execute: typeof db.execute }) {
+  const { paChoice } = await import("@/lib/pa-options");
+  const r = await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'laserPackOldSwitch' LIMIT 1`);
+  return paChoice("laserPackOldSwitch", { laserPackOldSwitch: (r.rows[0] as { value?: unknown } | undefined)?.value });
 }
 
 /**
@@ -212,10 +221,13 @@ export async function laserPackRule(tx: { execute: typeof db.execute }): Promise
   const m = new Map((r.rows as { key: string; value: unknown }[]).map((x) => [x.key, Number(x.value)]));
   const every = m.get("laserPackEvery");
   const percent = m.get("laserPackPercent");
-  return {
+  const rule = {
     every: every !== undefined && Number.isInteger(every) && every >= 2 && every <= 20 ? every : 3,
     percent: percent !== undefined && Number.isFinite(percent) && percent > 0 && percent <= 100 ? percent : 50,
   };
+  // Pricing audit PA-11: "oldFixed" keeps the old switch's every 3rd pack at 50 percent
+  const { laserPackNumbers } = await import("@/lib/pa-options");
+  return laserPackNumbers(rule, await laserPackSwitchMode(tx));
 }
 
 /**
@@ -288,7 +300,7 @@ export async function laserAddonPrices(tx: { execute: typeof db.execute }, rows:
  * discount (outside the combine rules).
  */
 export async function paddleTierRule(tx: { execute: typeof db.execute }): Promise<{ first: number | null; later: number; from: number }> {
-  const r = await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('paddleBoatPriceCents', 'paddleBoatLaterPriceCents', 'paddleBoatLaterFrom')`);
+  const r = await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('paddleBoatPriceCents', 'paddleBoatLaterPriceCents', 'paddleBoatLaterFrom', 'paddleBoatPriceMode')`);
   const m = new Map((r.rows as { key: string; value: unknown }[]).filter((x) => x.value !== "" && x.value !== null).map((x) => [x.key, Number(x.value)]));
   const cents = (k: string) => {
     const v = m.get(k);
@@ -296,7 +308,10 @@ export async function paddleTierRule(tx: { execute: typeof db.execute }): Promis
   };
   const from = m.get("paddleBoatLaterFrom");
   // the first price: the Admin price when set, else the boat's own catalog price ($60)
-  return { first: cents("paddleBoatPriceCents"), later: cents("paddleBoatLaterPriceCents") ?? 4500, from: from !== undefined && Number.isInteger(from) && from >= 1 && from <= 100 ? from : 3 };
+  // Pricing audit PA-12: "fixed60" always charges $60 for the first boats ("today" = the Admin price, else the catalog)
+  const { paChoice, paddleFirstPrice } = await import("@/lib/pa-options");
+  const mode = paChoice("paddleBoatPriceMode", { paddleBoatPriceMode: (r.rows as { key: string; value: unknown }[]).find((x) => x.key === "paddleBoatPriceMode")?.value });
+  return { first: paddleFirstPrice(cents("paddleBoatPriceCents"), mode), later: cents("paddleBoatLaterPriceCents") ?? 4500, from: from !== undefined && Number.isInteger(from) && from >= 1 && from <= 100 ? from : 3 };
 }
 
 /** A paddle boat (its category is Paddle Boats). */
@@ -403,20 +418,37 @@ export async function addOnChargeCents(orderId: number, productId: number): Prom
   return out;
 }
 
+/**
+ * New plan WF-35 (Website-First p7 §6, p10 test 9; switch lockLinePricesWhenConfirmed, Off = today): once an order is
+ * confirmed or has money on it, a later change of a catalog price, a laser or paddle boat rule or an offer never
+ * rewrites its lines or its offer. Lines added later (Edit Order) are priced as usual and summed with the kept ones.
+ */
+async function pricesFrozen(tx: Tx | typeof db, orderId: number): Promise<boolean> {
+  const sw = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'lockLinePricesWhenConfirmed'`)).rows[0] as { value: unknown } | undefined;
+  const v = sw?.value && typeof sw.value === "object" && "value" in (sw.value as object) ? (sw.value as { value: unknown }).value : sw?.value;
+  if (!(v === true || v === "true")) return false;
+  const o = (await tx.execute(sql`SELECT status, paid_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { status: string; paid_cents: number } | undefined;
+  return Boolean(o && (Number(o.paid_cents) > 0 || ["CONFIRMED", "DELIVERED", "PICKED_UP"].includes(o.status)));
+}
+
 export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
-  await repriceLaserAddOns(tx, orderId);
+  const frozen = await pricesFrozen(tx, orderId);
+  if (!frozen) await repriceLaserAddOns(tx, orderId);
   // Price on an order by hand (new plan item 58, Dec 2, 2026): the Owner's rentals amount, no offer on top; the sales
   // tax below is worked out on it as usual. Null = the usual price.
   const handRow = (await tx.execute(sql`SELECT hand_price_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { hand_price_cents: number | null } | undefined;
   const hand = handRow?.hand_price_cents === null || handRow?.hand_price_cents === undefined ? null : Number(handRow.hand_price_cents);
   // Offers (Abraham, Nov 17, 2026; Owner switches, all off by default): the rentals total after the one offer
   const { bestOfferChoice, offerSwitches } = await import("@/lib/offers");
-  const offer = hand !== null ? { discountCents: 0, note: null, applied: [], leftOut: [] } : await bestOfferChoice(tx, orderId, await offerSwitches(tx));
+  const kept = frozen ? ((await tx.execute(sql`SELECT offer_discount_cents, offer_note FROM orders WHERE id = ${orderId}`)).rows[0] as { offer_discount_cents: number | null; offer_note: string | null } | undefined) : undefined;
+  const offer = hand !== null ? { discountCents: 0, note: null, applied: [], leftOut: [] } : kept ? { discountCents: Number(kept.offer_discount_cents ?? 0), note: kept.offer_note, applied: [], leftOut: [] } : await bestOfferChoice(tx, orderId, await offerSwitches(tx));
   // One discount per order (Abraham, Dec 2, 2026, 12:04 AM): what was applied when another discount was left out, for
   // the "Only one discount can be used per order" line on the pay page, the receipt and the phone's read-back
   const { oneDiscountKind } = await import("@/lib/discount-combine");
   const kind = oneDiscountKind(offer.applied, offer.leftOut);
-  if (kind) await tx.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`one_discount:order:${orderId}`}, ${JSON.stringify({ kind, applied: offer.applied, leftOut: offer.leftOut })}::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`);
+  if (frozen) {
+    // the one-discount note stays as it was when the order was priced
+  } else if (kind) await tx.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`one_discount:order:${orderId}`}, ${JSON.stringify({ kind, applied: offer.applied, leftOut: offer.leftOut })}::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`);
   else await tx.execute(sql`DELETE FROM app_settings WHERE key = ${`one_discount:order:${orderId}`}`);
   const was = (await tx.execute(sql`SELECT offer_note FROM orders WHERE id = ${orderId}`)).rows[0] as { offer_note: string | null } | undefined;
   await tx.execute(sql`
@@ -703,7 +735,7 @@ export async function releaseExpired(): Promise<number> {
     const tries = await db
       .select({ id: schema.phonepayAttempts.id, result: schema.phonepayAttempts.result })
       .from(schema.phonepayAttempts)
-      .where(and(inArray(schema.phonepayAttempts.orderId, carts), sql`${schema.phonepayAttempts.startedAt} > ${new Date(now.getTime() - 48 * 3600_000)}`));
+      .where(and(inArray(schema.phonepayAttempts.orderId, carts), sql`${schema.phonepayAttempts.startedAt} > ${new Date(now.getTime() - (await import("@/lib/payment-timing")).paymentTiming("payTryLookbackHours") * 3600_000)}`));
     const open = tries.filter((a) => a.result !== "paid" && a.result !== "not_connected").map((a) => a.id);
     if (open.length) await (await import("@/lib/sola-phonepay")).recheckUnconfirmedPhoneTries(carts, { alsoTryIds: open }).catch((e) => console.error("[release: phone tries]", (e as Error).message));
   }
@@ -723,7 +755,7 @@ export async function releaseExpired(): Promise<number> {
 export const RESUME_AFTER_MS = 20_000;
 
 /** Mark an order paid (from Sola webhook or manual entry). Idempotent. */
-export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null } } = {}) {
+export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null; userId?: number | null } } = {}) {
   // Hark's backend list 1 (Nov 26, 2026): two payment callbacks at the same moment could both read the old amount (one
   // payment lost) or both count the same reference (counted twice). The amount is now added in one locked step: the
   // order row is locked, a reference already recorded on this order is ignored, and paid = paid + this payment.
@@ -1058,9 +1090,10 @@ export async function getPaymentGroup(orderId: number): Promise<{ primary: FullO
  * One payment for a group: each order gets its own amount due (primary first), any remainder goes to the last one.
  * Idempotent: a repeated Sola notice (same reference) changes nothing. Returns the orders that were updated.
  */
-export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string } = {}) {
+export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; userId?: number | null } = {}) {
   // Deep check Nov 30 W: a sale found later (Sola sweep, safety net) is booked on the New York day it was charged
-  const book = opts.bookDate ? { bookDate: opts.bookDate } : {};
+  // Books deep check B-45: and who recorded it (the saved card charge)
+  const book = { ...(opts.bookDate ? { bookDate: opts.bookDate } : {}), ...(opts.userId !== undefined ? { book: { userId: opts.userId } } : {}) };
   const group = await getPaymentGroup(orderId);
   if (!group) return [];
   if (group.orders.length === 1) {

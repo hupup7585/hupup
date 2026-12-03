@@ -351,6 +351,26 @@ async function stretchHolds(at: Date): Promise<number[]> {
 }
 
 /**
+ * Payments open question PA-01 (Dec 2, 2026): how many minutes before the Shabbos / Yom Tov cut-off the payment link
+ * stops taking payments. payLinkCutoffMode: "atCutoff" (the default, today: 0), "phoneMinutes" (the phone card stop,
+ * phoneCardStopMinutes), "ownMinutes" (payLinkCloseBeforeCutoffMinutes, 0 to 60).
+ */
+export function payLinkLeadMinutes(st: Record<string, unknown>): number {
+  const mode = String(st.payLinkCutoffMode ?? "atCutoff");
+  const raw = mode === "phoneMinutes" ? st.phoneCardStopMinutes ?? 10 : mode === "ownMinutes" ? st.payLinkCloseBeforeCutoffMinutes ?? 0 : 0;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 && n <= 60 ? n : 0;
+}
+
+/** The payment link's own closed check: closed now, or within the lead minutes chosen in Admin (PA-01). */
+export async function payLinkClosed(at: Date = calendarNow()): ReturnType<typeof paymentsClosed> {
+  const now = await paymentsClosed(at);
+  if (now) return now;
+  const lead = payLinkLeadMinutes((await getSettings()) as unknown as Record<string, unknown>);
+  return lead ? paymentsClosed(new Date(at.getTime() + lead * 60_000)) : null;
+}
+
+/**
  * Q19 (Abraham, Tue Dec 1, 2026, 11:05 PM ET): no new card payment starts on the phone in the last minutes before the
  * Shabbos / Yom Tov cut-off (Admin "phoneCardStopMinutes", 10 by default; 0 = off). A caller who reaches payment then
  * keeps the order held and gets the payment link, which pauses over Shabbos and reopens after it (Q18 / Q21).

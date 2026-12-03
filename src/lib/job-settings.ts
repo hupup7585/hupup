@@ -11,12 +11,14 @@ export const JOB_LIST = [
   { name: "Staff holds whose time is up", locked: "Frees stock held by staff; turning it off could block bookings." },
   { name: "Phone hang-up checks", locked: "Checks card payments when a caller hung up; protects customers' money." },
   { name: "Unmatched phone charges", locked: "Tells the Owner about a phone card charge on no order (it has its own switch in Payments, Off by default); never moves money." },
+  { name: "Payment checks", locked: "Runs only the payment checks switched on in Payments (Sola health check, daily money check, daily export, yearly card security reminder), all Off by default; never moves money." },
   { name: "Phone card tries never checked", locked: "Checks card payments that were never confirmed; protects customers' money." },
   { name: "Sola sales not on their order", locked: "Matches card payments to their orders; protects money." },
   { name: "Voicemail alerts safety net", locked: "" },
   { name: "Erase deleted voicemails after 30 days", locked: "" },
   { name: "Held promotional texts", locked: "" },
   { name: "Held texts", locked: "" },
+  { name: "Order emails held for Shabbos", locked: "" }, // deep check W-03 (only while order emails are held)
   { name: "New-device alerts held for Shabbos", locked: "" },
   { name: "Scheduled emails", locked: "" },
   { name: "Your own triggers", locked: "" }, // deep check A-23
@@ -25,6 +27,8 @@ export const JOB_LIST = [
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },
   { name: "Failed texts and emails report", locked: "" },
+  { name: "Daily money summary", locked: "" },
+  { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options) // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts) // audit Dec 2, 2026: it ran but could not be turned off
   { name: "Time-limited staff access", locked: "Ends staff access on the last day the Owner set; turning it off would leave that access open." }, // new plan WF-13-6
   { name: "Scheduled prices", locked: "" }, // new plan WF-6-1 // audit Dec 2, 2026: it ran but could not be turned off
 ] as const;

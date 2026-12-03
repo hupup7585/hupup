@@ -21,6 +21,7 @@ import { dualDate } from "@/lib/dual-date";
 import { callAnalytics } from "@/lib/call-analytics";
 import CallsCard from "./CallsCard";
 import JourneyCard from "./JourneyCard";
+import VisitsCard from "./VisitsCard";
 import { journeyStats } from "@/lib/call-journey";
 import { solaMissing } from "@/lib/sola";
 import { orderPath } from "@/lib/order-path";
@@ -84,7 +85,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const csvOk = staff.role === "owner" || (await (await import("@/lib/books")).canUseBooks(staff));
   const off = dashboardCardsOff((await getSettings()).dashboardCardsOff);
   if (!moneyOk) for (const c of ["numbers", "charts"] as DashboardCard[]) off.add(c);
-  const cap = { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }; // Card statuses: Admin setting, Off by default // the cards the Owner switched off
+  const cap = (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role); // Card statuses and PA-13: Admin settings, as today by default // the cards the Owner switched off
   const on = (c: DashboardCard) => !off.has(c);
   const optIn = dashboardCardsOptIn((await getSettings()).dashboardCardsOptIn); // new plan WF-4.1: off until ticked
   const onOpt = (c: OptInCard) => optIn.has(c) && (c !== "moneyProblems" || moneyOk);
@@ -204,6 +205,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>}
 
       {!on("calls") ? null : calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline Calls" reason={calls.reason} />}
+      <VisitsCard days={range === "week" ? 7 : range === "year" ? 365 : 30} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} />
       {!on("journey") ? null : journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What Callers Ask For" reason={journey.reason} />}
 
       {on("upcoming") && <div className="card overflow-x-auto p-5">

@@ -17,6 +17,7 @@ import TaxExemptPanel from "./TaxExemptPanel";
 import HandPricePanel from "./HandPricePanel";
 import DiscountPanel from "./DiscountPanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
+import ChangedTimePanel from "./ChangedTimePanel";
 import CorrectPaymentPanel from "./CorrectPaymentPanel";
 import ConsentPanel from "./ConsentPanel";
 import PromoSignupPanel from "./PromoSignupPanel";
@@ -226,7 +227,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   })())}
                 </>
               )}
-              <div className={`text-sm ${payState(o).declined ? "font-bold text-coral-dark" : "text-muted"}`} data-pay-state>{o.paidCents > 0 ? `Paid ${formatMoney(o.paidCents)}` : payState(o, { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }).state}{o.paymentMethod ? ` (${paymentSourceLabel(o.paymentMethod)})` : ""}{o.solaRefNum ? ` · Sola ref ${o.solaRefNum}` : ""}</div>
+              <div className={`text-sm ${payState(o).declined ? "font-bold text-coral-dark" : "text-muted"}`} data-pay-state>{o.paidCents > 0 ? `Paid ${formatMoney(o.paidCents)}` : payState(o, (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role)).state}{o.paymentMethod ? ` (${paymentSourceLabel(o.paymentMethod)})` : ""}{o.solaRefNum ? ` · Sola ref ${o.solaRefNum}` : ""}</div>
               {/* Correct (Q57, Abraham, Dec 1, 2026): Owner only; fixes the recorded amount, never charges or refunds */}
               {(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment")) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} />}
               {o.paymentResult && (
@@ -337,7 +338,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               const st = await (await import("@/lib/setting-options")).settingsForOrder(o.id, "admin"); // AD-01 (and the Owner's option rules for this order)
               return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor(m.withSetupOptions({ name: c.name, priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, st as never), items, inKj), taxable: c.taxable }));
             })()}
-            fees={(await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees).filter((f) => f.on && f.when === "manual").map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed }))}
+            fees={((fl: import("@/lib/fees-tax").AddedFee[], auto: string) => [...fl.filter((f) => f.on && f.when === "manual"), ...(auto === "off" ? fl.filter((f) => f.on && f.when !== "manual") : [])])((await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees), String((await getSettings()).addedFeesAutomatic)).map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed }))}
             isOwner={staff.role === "owner"}
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}
@@ -600,6 +601,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const last = await lastDeliveryInfoEdit(o.id);
           return <DeliveryInfoPanel orderId={o.id} text={o.deliveryInfo ?? ""} lastEdit={last ? `Last changed${last.by ? ` by ${last.by}` : ""}${last.at ? ` on ${last.at}` : ""}.` : null} />;
         })()}
+        {!["CANCELLED", "HOLD_EXPIRED"].includes(o.status) && <ChangedTimePanel orderId={o.id} time={o.deliveryTime ?? ""} />}
         <OrderActions
           rentalTimes={(await import("@/lib/rental-days")).rentalTimes((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)}
           orderId={o.id}

@@ -199,8 +199,13 @@ export async function uploadCatalogPhotoAction(fd: FormData): Promise<{ ok: bool
   else await db.update(schema.products).set({ imageUrl }).where(eq(schema.products.id, id));
   revalidatePath("/admin", "layout");
   revalidatePath("/");
+  // Deep check W-16 (Dec 2, 2026): a big photo slows the website on phones; saved, with a warning to use a smaller one
+  if (data.length > PHOTO_WARN_BYTES) return { ok: true, message: `Photo saved. It is ${(data.length / 1_048_576).toFixed(1)} MB, over 1 MB, so it may load slowly on phones. A smaller photo (under 1 MB) loads faster.` };
   return { ok: true, message: "Photo saved." };
 }
+
+/** Deep check W-16: photos over this size are saved with a warning (1 MB). */
+const PHOTO_WARN_BYTES = 1_048_576;
 
 /** Owner only: put an item in Garbage (off the catalog list, website and phone menu) or restore it. Audited. */
 export async function trashProductAction(fd: FormData) {

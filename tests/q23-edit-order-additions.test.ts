@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
  * needs Sola card saving, agreement words on the pay page (not live: waiting for Abraham) and the Owner's OK on each
  * charge with the exact amount.
  */
-const h = vi.hoisted(() => ({ role: "owner" as string, texts: [] as { body: string }[], sola: [] as Record<string, unknown>[] }));
+const h = vi.hoisted(() => ({ role: "owner" as string, userId: null as number | null, texts: [] as { body: string }[], sola: [] as Record<string, unknown>[] }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
@@ -16,7 +16,7 @@ vi.mock("@/lib/db", async () => {
 });
 vi.mock("@/lib/auth", async (orig) => ({
   ...(await orig<typeof import("@/lib/auth")>()),
-  requireAdmin: async () => ({ userId: null, role: h.role, name: h.role === "owner" ? "Owner" : "Secretary" }),
+  requireAdmin: async () => ({ userId: h.userId, role: h.role, name: h.role === "owner" ? "Owner" : "Secretary" }),
   requireStaff: async () => ({ userId: null, role: h.role, name: "Owner" }),
   requireOwner: async () => {
     if (h.role !== "owner") throw new Error("owner only");
@@ -158,7 +158,13 @@ describe("Q23: Charge saved card for Edit Order additions (Owner only, OFF by de
     h.role = "secretary";
     expect((await editOrderAction(id, await input(id, { notes: "x" }))).savedCardLast4).toBeUndefined();
     const { chargeSavedCardAction } = await import("@/app/admin/(app)/owner-settings/saved-card/actions");
-    await expect(chargeSavedCardAction(id, r.chargeCents!)).rejects.toThrow(/owner only/);
+    expect(await chargeSavedCardAction(id, r.chargeCents!)).toMatchObject({ ok: false, message: expect.stringContaining("Money and charges") }); // B-21: no tick, no charge
+    // Books deep check B-21: a Secretary the Owner gave "Money and charges" sees the saved card after an edit
+    const [sec] = await db.insert(schema.adminUsers).values({ name: "Secretary", role: "secretary", phone: "+18455550977" }).returning();
+    await db.insert(schema.userPermissionOverrides).values({ userId: sec.id, permission: "action:charge", allowed: true });
+    h.userId = sec.id;
+    expect((await editOrderAction(id, await input(id, { notes: "y" }))).savedCardLast4).toBe("1111");
+    h.userId = null;
     h.role = "owner";
     // the exact amount only
     expect((await chargeSavedCardAction(id, r.chargeCents! + 1)).ok).toBe(false);
@@ -177,3 +183,28 @@ describe("Q23: Charge saved card for Edit Order additions (Owner only, OFF by de
     sc._approveWordsForTest(false);
   });
 });
+
+describe("PA-04: Edit Order collect choice (default: payment link, today)", () => {
+  it("default link; chargeNow and balanceDue send no link and charge nothing; savedCard with no saved card sends the link", async () => {
+    const { SETTING_DEFAULTS, saveSetting } = await import("@/lib/settings");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).editOrderAddedCollect).toBe("link");
+    const sola = h.sola.length;
+    for (const [mode, link, words] of [
+      ["chargeNow", false, /charge card now/],
+      ["balanceDue", false, /balance shows on the order/],
+      ["savedCard", true, /New payment link for the added items/],
+    ] as const) {
+      await saveSetting("editOrderAddedCollect" as never, mode as never);
+      const id = await paidBooking(`2028-03-${String(6 + 7 * ["chargeNow", "balanceDue", "savedCard"].indexOf(mode)).padStart(2, "0")}`);
+      h.texts = [];
+      const r = await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+      expect(r.payLinkSent).toBe(link);
+      expect(h.texts).toHaveLength(link ? 1 : 0);
+      expect(r.message).toMatch(words);
+      expect(r.chargeCents).toBeGreaterThan(0); // the balance stays due on the order
+    }
+    expect(h.sola).toHaveLength(sola); // nothing charged by itself
+    await saveSetting("editOrderAddedCollect" as never, "link" as never);
+  });
+});
+

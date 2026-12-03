@@ -1,8 +1,9 @@
+import { jsonLdHtml } from "@/lib/json-ld";
 import { Fragment } from "react";
 import { seoMetadata } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { customerServiceHours, websiteHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
-import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Store, Truck } from "lucide-react";
+import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Star, Store, Truck } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import { config } from "@/lib/config";
 import { BUSINESS_NAME_NB, CATALOG_LINE, keepName, whyLabel, whyRows, keepTimesTogether, noLonelyWord, serviceAreaPlaces, SERVICE_AREA_MAP_URL } from "@/lib/site-copy";
@@ -21,9 +22,10 @@ import CatalogRequest from "@/components/site/CatalogRequest";
 const RENTAL_TILES_LIVE_APPROVED = true; // Abraham approved, Nov 19, 2026
 const rentalTilesOneColor = () => RENTAL_TILES_LIVE_APPROVED || process.env.VERCEL_ENV !== "production";
 import { websiteCatalogFormShown } from "@/lib/catalog-request";
-import { CallButton, ICON_STROKE, IconTile, SectionTitle, Wave, categoryIcon } from "@/components/site/parts";
+import { CallButton, ICON_STROKE, IconTile, SectionBreak, SectionTitle, Wave, categoryIcon } from "@/components/site/parts";
 import { titleCase } from "@/lib/title-case";
 import { writtenShabbos } from "@/lib/written-shabbos";
+import { breakAfter, parseSectionBreaks } from "@/lib/section-breaks";
 
 export const revalidate = 60; // hours and catalog come from Admin; saves also refresh right away
 
@@ -52,17 +54,24 @@ export default async function Home() {
   /** The line under the slogan, split after its first sentence (wording unchanged). */
   const INTRO_FIRST = w.intro.slice(0, w.intro.indexOf("!") + 1);
   const INTRO_REST = w.intro.slice(w.intro.indexOf("!") + 1).trim();
+  // Deep check W-05: description, town, price range, profile links and map pin from Admin (defaults = today's data)
+  const { schemaParts } = await import("@/lib/site-schema");
+  const { description: schemaDescription, town: schemaTown, ...schemaExtra } = schemaParts(settings as unknown as Record<string, unknown>, (await import("@/lib/business-location")).businessLocation());
+  const { reviewsJsonLd, shownReviews } = await import("@/lib/site-reviews");
+  const reviews = shownReviews(settings as unknown as Record<string, unknown>);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     name: "Hup Up Attractions",
-    description:
-      "Jumping Balloon (bounce house) rental in Kiryas Joel, plus laser tag, inflatable maze and paddle boat rentals for birthday parties, schools and celebrations across Orange County, NY. Reservations by phone; delivery available for an additional fee.",
+    description: schemaDescription,
     telephone: c.phoneE164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1-$1-$2-$3"), // the website's phone (Admin, item 68)
     email: c.email,
     url: config.siteUrl(),
     logo: c.logoUrl || `${config.siteUrl()}/brand/hupup-logo-320.png`, // deep check 08:58 D27: the site logo (site.logoUrl is never set)
-    address: { "@type": "PostalAddress", ...(c.words.business.address ? { streetAddress: c.words.business.address } : {}), addressLocality: "Kiryas Joel", addressRegion: "NY", addressCountry: "US" },
+    address: { "@type": "PostalAddress", ...(c.words.business.address ? { streetAddress: c.words.business.address } : {}), addressLocality: schemaTown, addressRegion: "NY", addressCountry: "US" },
+    ...schemaExtra,
+    // Deep check W-10: rating data only while the reviews section is on and has real reviews (Off = none, as today)
+    ...reviewsJsonLd(reviews),
     areaServed: [
       { "@type": "Place", name: `${c.serviceArea.main}, NY`, alternateName: `${c.serviceArea.officialName}, NY` },
       ...serviceAreaPlaces(c.serviceArea) // the towns from Admin (website plan item 66)
@@ -72,11 +81,32 @@ export default async function Home() {
     ],
     // Regular weekly hours from the Hours page, the same schedule as the Our Hours list (Friday closes at midday, so it is
     // listed in the Hours section; closed Shabbes, Yom Tov and the night after them).
-    openingHoursSpecification: websiteOpeningHoursSpec(settings),
+    // WB-53: Friday too when Admin chose so (out = left out, as today)
+    openingHoursSpecification: await (async () => {
+      const base = websiteOpeningHoursSpec(settings);
+      const st = settings as unknown as Record<string, unknown>;
+      const fri = await (await import("@/lib/google-friday")).googleFridaySpec(st);
+      return fri ? [...base, fri] : base;
+    })(),
+    // Long list item 6 (Abraham, Dec 2, 2026, 8:20 PM ET): what the business rents, as shown in Our Rentals (the same
+    // names and descriptions as the page, from the Admin catalog; no prices, as the page shows none)
+    ...(c.categories.length
+      ? {
+          hasOfferCatalog: {
+            "@type": "OfferCatalog",
+            name: "Rentals",
+            itemListElement: c.categories.map((cat) => ({
+              "@type": "Offer",
+              itemOffered: { "@type": "Service", name: cat.name, ...(cat.description ? { description: cat.description } : {}), url: `${config.siteUrl()}/#${cat.slug}` },
+            })),
+          },
+        }
+      : {}),
   };
 
   // Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, in the Owner's order, each on or off
   const sectionList = (await import("@/lib/home-sections")).homeSections((await getSettings())["siteHomeSections" as never]);
+  const breakSpots = parseSectionBreaks((await getSettings())["siteSectionBreaks" as never]).spots; // WB-37
   const SECTIONS: Record<string, React.ReactNode> = {
     top: (
       <>
@@ -170,7 +200,7 @@ export default async function Home() {
                   </a>
                   {CATALOG_LINE.after}
                 </p>
-                <CatalogRequest words={c.words.catalog} />
+                <CatalogRequest codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()} words={c.words.catalog} textMode={await (await import("@/lib/catalog-text-mode")).catalogTextModeForPage()} />
               </div>
             ) : (
               <p data-catalog-line className="mt-8 text-lg leading-relaxed text-hu-deep/85">
@@ -264,6 +294,26 @@ export default async function Home() {
       <>
         {/* SERVICE AREA: main area first and prominent, nearby towns clearly secondary */}
         <ServiceAreaC c={c} />
+      </>
+    ),
+    // Deep check W-10: What Customers Say, only the reviews Abraham pasted in and turned on (Off = nothing, as today)
+    reviews: (
+      <>
+      {reviews.length > 0 && <section id="reviews" className="scroll-mt-20 bg-white py-14 sm:py-20" data-reviews>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-center text-3xl font-extrabold sm:text-4xl">{titleCase(String((settings as unknown as Record<string, unknown>).siteReviewsTitle ?? "What Customers Say"))}</h2>
+          <ul className="mt-10 grid gap-6 md:grid-cols-3">
+            {reviews.map((r, i) => (
+              <li key={i} className="rounded-3xl border border-hu-deep/10 bg-hu-tint p-6">
+                <p className="flex gap-1 text-hu-deep" role="img" aria-label={`${r.stars} out of 5 stars`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} aria-hidden className={`h-5 w-5 ${n <= r.stars ? "fill-current" : "opacity-20"}`} />)}</p>
+                <blockquote className="mt-3 text-lg">{r.text}</blockquote>
+                <p className="mt-4 font-bold">{r.name}</p>
+                <p className="text-sm opacity-70">{r.source}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>}
       </>
     ),
     call: (
@@ -399,20 +449,24 @@ export default async function Home() {
     stay: (
       <>
         {/* Stay Informed (Abraham, SMS v3): promo sign-up above the footer, only with the v3 SMS Terms */}
-        {smsTermsV2Active() && (
-          <StayInformed marketingText={webConsentCopy().marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
+        {smsTermsV2Active() && !(await import("@/lib/signup-code-mode")).stayBoxHidden((await getSettings()) as Record<string, unknown>) && (
+          <StayInformed codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()} phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null} marketingText={(await (await import("@/lib/website-promo-consent")).websitePromoConsent()).marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
         )}
       </>
     ),
   };
   return (
     <div id="top" className="font-display text-hu-deep">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
 
-      <main>
-        {sectionList.filter((x) => x.on && x.key !== "stay").map((x) => (
-          <Fragment key={x.key}>{SECTIONS[x.key]}</Fragment>
+      <main id="main-content">
+        {sectionList.filter((x) => x.on && x.key !== "stay").map((x, i, shown) => (
+          <Fragment key={x.key}>
+            {SECTIONS[x.key]}
+            {/* WB-37: a section break with the logo at the spots the Owner chose (none today) */}
+            {breakAfter(breakSpots, i, shown.length) && <SectionBreak logoUrl={c.logoUrl} />}
+          </Fragment>
         ))}
       </main>
 

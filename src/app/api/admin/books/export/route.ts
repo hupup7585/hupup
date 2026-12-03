@@ -26,6 +26,8 @@ export async function GET(req: Request) {
   const from = iso(u.searchParams.get("from"), `${today.slice(0, 4)}-01-01`);
   const to = iso(u.searchParams.get("to"), today);
   const group = (["month", "quarter", "year"].includes(u.searchParams.get("group") ?? "") ? u.searchParams.get("group") : "month") as "month";
+  // Books deep check B-32: Payments by method by day or week (the Payments tab)
+  const payGroup = (["day", "week"].includes(u.searchParams.get("group") ?? "") ? u.searchParams.get("group") : undefined) as "day" | undefined;
   const format = u.searchParams.get("format") ?? "xlsx";
   const name = `hup-up-${report}-${from}-to-${to}`;
   await bookAudit(s.userId, "export", "report", report, { from, to, format });
@@ -44,7 +46,7 @@ export async function GET(req: Request) {
   if (format === "iif") {
     return new Response(quickbooksIif(await entriesBetween(from, to), qbNames), { headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-desktop.iif"`, "Cache-Control": "no-store" } });
   }
-  const sheets = own ? await (await import("@/lib/custom-book-reports")).buildCustomBookReport(own, from, to, group) : await buildBookReport(report, from, to, group);
+  const sheets = own ? await (await import("@/lib/custom-book-reports")).buildCustomBookReport(own, from, to, group) : await buildBookReport(report, from, to, group, payGroup);
   if (format === "csv") {
     const body = sheets.map((sh) => [sh.header, ...sh.rows].map((r) => r.map(csvCell).join(",")).join("\n")).join("\n\n");
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"`, "Cache-Control": "no-store" } });

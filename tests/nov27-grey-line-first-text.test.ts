@@ -17,7 +17,7 @@ vi.mock("@/lib/twilio-client", () => ({
 }));
 vi.mock("@/app/pay/[orderId]/actions", () => ({ agreeAndPayAction: async () => ({}) }));
 vi.mock("@/app/text-alerts/actions", () => ({ signUpForTexts: async () => ({}) }));
-vi.mock("@/app/catalog-actions", () => ({ requestCatalogAction: async () => null, textCatalogAction: async () => null }));
+vi.mock("@/app/catalog-actions", () => ({ requestCatalogAction: async () => null, textCatalogAction: async () => null, verifyCatalogCodeAction: async () => null }));
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

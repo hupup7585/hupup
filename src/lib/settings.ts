@@ -1,12 +1,18 @@
 import { and, eq } from "drizzle-orm";
+import { SCHEMA_DEFAULTS } from "@/lib/site-schema";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
 import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
+import { rememberPaymentTiming } from "@/lib/payment-timing";
+import { rememberPaOptions } from "@/lib/pa-options";
 import { TIMER_DEFAULTS } from "@/lib/ivr/timers";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
 import { HOME_SECTIONS_DEFAULT } from "@/lib/home-sections";
 import { COLORS_DEFAULT_TEXT } from "@/lib/site-colors";
+import { PREVIEW_BOTS_DEFAULT } from "@/lib/pay-link-bots";
+import { HOLD_KINDS_DEFAULT } from "@/lib/held-email-kinds";
+import { LANDING_DEFAULTS } from "@/lib/seo-landing-defaults";
 
 /** Admin-editable settings with defaults. Stored in app_settings (key -> jsonb). */
 export const SETTING_DEFAULTS = {
@@ -76,6 +82,70 @@ export const SETTING_DEFAULTS = {
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDepositRecognition: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMoneyGuard: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMatchSuggestions: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReconciliation: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBankFileTypes: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPaidServices: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRefundApproval: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksInvoiceFooter: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksInvoiceTermsLine: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksInvoiceStreet: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSimpleMode: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDepositCategory: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMissingOrders: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksOverpaymentCustom: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksOverpaymentName: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksChartLock: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksNotSalesCategories: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksInterestOwnerMoney: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksExtraKinds: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksEntryKinds: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTaxPeriodEdit: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPhoneCardCustom: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPhoneCardWord: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReceiptOver: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTrackDeposits: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksOverpaidExtra: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBankBalance: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksInvoicePrefixes: "",
+  booksInvoiceYear: "",
+  booksLateFee: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  taxRoundPerBooking: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTaxBasis: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksCorrectionDate: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksQuickbooksAccounts: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
@@ -209,7 +279,70 @@ export const SETTING_DEFAULTS = {
   payAddMaxUses: "2",
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
+  /** Pricing audit open questions (PA items, Dec 3, 2026; src/lib/pa-options.ts): each starts at today's behavior */
+  phoneDiscountSay: "always", // PA-07: box 156 for every customer discount (or percent ones only, or Admin only)
+  offerWordsOnNumberChange: "fixed", // PA-08: offer words stay as written when an offer number changes
+  laserPackMultiDay: "kept", // PA-09: the laser pack price on a booking of several days
+  phoneSaysWhichDiscount: "nothing", // PA-10: the phone does not say which discount was used (draft lines)
+  laserPackOldSwitch: "today", // PA-11: the old third pack switch turns the every Nth pack price on or off
+  paddleBoatPriceMode: "today", // PA-12: the Admin price, else the catalog price
+  paddlePriceMismatchWarn: false, // PA-12: Admin warning when the catalog price is not the price charged
+  discountEndRule: "drop", // PA-17: a customer discount past its end date drops off when the order is priced again
+  mutzeOverHundredScope: "rentals", // PA-18: a Mutze Shabbos price over 100 percent covers the rentals only
+  holidayDeliveryPromo: "allowed", // PA-19: the free delivery promo also runs in Chanukah and Chol Hamoed weeks
+  deliveryOtherPrice: "bounce", // PA-20: "Other" catalog items are delivered at the bounce house price
+  deliveryOtherKjCents: "1000", // PA-20: their own price in Kiryas Joel (only with "own")
+  deliveryOtherOutCents: "1500", // PA-20: their own price outside Kiryas Joel (only with "own")
+  deliveryLaserPackExtra: "each", // PA-21: every laser set and pack counts for the extra item amount
+  deliveryPromoWaivesExtraItem: false, // PA-21: the promo does not waive the extra item amount
+  setupCountRule: "all", // PA-22: Setup counts every item by quantity
+  setupDaysRule: "firstUnpaidDay", // PA-22: one Setup line on the first day still waiting for payment
+  feeAddOncePerOrder: false, // PA-23: staff may add the same added fee to an order again
+  addedFeesAutomatic: "waiting", // PA-23: Every Order and Between Two Dates fees wait to be connected
+  secondDayLineDate: "today", // PA-26: the date on the second-day line as today
+  friMutzeFactorWords: "fixed", // PA-27: Friday plus Mutze Shabbos words as today
+  mutzeDeliveryLabel: "today", // PA-29: "Mutze Shabbos, delivery from 8:10 PM" as today
+  mutzeDeliveryLabelDraft: "Mutze Shabbos delivery: from {time}", // PA-29: draft words (not used until chosen)
   cardApprovedKeepMinutes: "60",
+  solaPhonePayOwnerNumberOnly: false,
+  payWindowEndRule: "end",
+  liveRefundsWho: "permitted",
+  oldSolaSalesMode: "list",
+  cardApprovedShowPaidWho: "everyone",
+  declinedLineStyle: "today",
+  phonePaySameAmountRoute: "today",
+  editOrderAddedCollect: "link",
+  paymentReceivedTextOnShabbos: "send",
+  payLinkCutoffMode: "atCutoff",
+  payLinkCloseBeforeCutoffMinutes: "0",
+  phonePayMatchByOrder: false,
+  payLinkTextFailEmail: false,
+  pciReminderMonth: "",
+  pciSaqNote: "",
+  solaHealthCheck: false,
+  solaDownAutoLinkOnly: false,
+  solaHealthDown: false,
+  dailySolaReconcile: false,
+  dailySolaReconcileTime: "08:00",
+  dailyPaymentsExport: false,
+  phonePayPinOneTimeUrl: false,
+  payCheckBudgetMs: "9000",
+  payAnswerBudgetMs: "12000",
+  payVoidTimeoutMs: "5000",
+  payEndLegWaitMs: "3000",
+  payDialTimeoutSeconds: "30",
+  payDialTimeLimitSeconds: "900",
+  payWatchStopMinutes: "16",
+  payPreviousTrySlackSeconds: "5",
+  payTryLookbackHours: "48",
+  payCheckFailedWindowMinutes: "60",
+  stripePayMaxTries: "3",
+  stripePayCardWaitSeconds: "10",
+  stripePayRetryWaitSeconds: "8",
+  paySolaNoticeAlertMinutes: "60",
+  cardRetryNoKey: "end",
+  afterLastTry: "end",
+  taxRounding: "perDay",
   payLinkAmountCheck: false,
   phonePayDeclinesBlockOn: false,
   voidNoInvoiceAfterDecline: true,
@@ -266,6 +399,8 @@ export const SETTING_DEFAULTS = {
   phoneScreensEditorScope: "new" as "new" | "all" | "split",
   /** Deep check MN-02 option c: with the scope "split", whether the changes made with the Nov 26 editor play (on = today). */
   phoneScreensOldChangesOn: true,
+  /** New plan WF-35 (Website-First p7, p10 test 9): a confirmed or paid order keeps its line prices and offer when prices change later. Off = today (repriced). */
+  lockLinePricesWhenConfirmed: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -293,6 +428,30 @@ export const SETTING_DEFAULTS = {
    *  recordings for fixed parts, the computer voice (Puck) for every changing part; "achird_everywhere" = Achird for every
    *  part with no recording, only with the paid Google voice already on (Admin refuses it otherwise). src/lib/voice-mode.ts */
   voiceSwitchMode: "puck_until_all" as "puck_until_all" | "achird_fixed_puck_live" | "achird_everywhere",
+  /** M1 alternative (Owner options, Dec 3, 2026): a Secretary may save draft wording on Hotline prompts (never approve or
+   *  publish). Off = today: only the Owner drafts and approves. src/lib/prompt-drafters.ts */
+  officeDraftPrompts: false,
+  /** M3 alternative (Owner options, Dec 3, 2026): a Make Recording button on each confirmed slot (Google Text-to-Speech,
+   *  saved waiting for Use This One). Costs money: off, turned on only on the slots page with the safety check.
+   *  Off = today: Hark makes every recording outside the app. src/lib/make-recording.ts */
+  makeRecordingOn: false,
+  /** M4 alternative (Owner options, Dec 3, 2026): the voice per slot for a line with no recording, as JSON (slot -> puck or
+   *  achird; achird only while the paid Google voice is already on). Blank = default for every slot = today. src/lib/slot-voices.ts */
+  slotVoices: "",
+  /** M5 alternative (Owner options, Dec 3, 2026): check each upload automatically (the file loads and has a sensible
+   *  length); a failed file is kept and its slot shows a warning. Off = today: Hark verifies every upload plays. src/lib/audio-check.ts */
+  checkUploadsOn: false,
+  /** M7 alternative (Owner options, Dec 3, 2026): a changing part with a missing word clip. "computer_word" = that word in
+   *  the computer voice (today); "skip_word" = left out; "whole_line" = the whole line the usual way. src/lib/ivr/prompts.ts */
+  missingClipMode: "computer_word" as "computer_word" | "skip_word" | "whole_line",
+  /** M8 alternative (Owner options, Dec 3, 2026): a pause length per menu, as JSON (menu -> milliseconds). Blank = every
+   *  menu keeps today's half-second pause. Per line: Phone screens; every menu: Phone timing. src/lib/ivr/menu-pauses.ts */
+  menuPauseMs: "",
+  /** M11 alternative (Owner options, Dec 3, 2026): the Google voice characters used (the tally; each Google voice call adds
+   *  to it, Admin can correct it), and an alert email to the Owner at a chosen percent of 999,000 (off). src/lib/tts-tally.ts */
+  ttsCharsUsed: "0",
+  ttsAlertOn: false,
+  ttsAlertPercent: "90",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
@@ -620,6 +779,12 @@ export const SETTING_DEFAULTS = {
   /** Books item 53 (Abraham, Dec 2, 2026): "yes" closes every phone line on Mutze Shabbos and on the evening after a
    * Yom Tov ends (switch on the Hours page). "no" (the starting value): each line follows its own Mutze Shabbos hours. */
   closeMutzeShabbos: "no",
+  /** BK-10 (Dec 3, 2026): the evening before a closed Purim or Tisha B'Av (the day starts the evening before). "" (as
+   *  today): the normal evening hours, closed from midnight. "closedAtSunset": closed from sunset. "ownHours": the
+   *  hours in holidayEveHours. */
+  holidayEveBefore: "",
+  /** BK-10: own hours for those evenings, one per line: "Purim: 19:00-21:00" or "Tisha B'Av: closed". */
+  holidayEveHours: "",
   /** Owner overrides, one per line: "2027-01-01 closed" or "2027-04-25 open" (optionally followed by a note) */
   calendarOverrides: "",
   /** Books item 54 (Abraham, Dec 2, 2026): the business's own days on Business hours & holidays: a name, and which
@@ -810,6 +975,11 @@ export const SETTING_DEFAULTS = {
   /** Admin plan Phase 2 (Nov 28, 2026): the seasonal offers sign-up confirmation text (approved and on since Nov 27,
    *  2026) was switched on in code; now an Owner setting, at today's value (on). */
   seasonalJoinConfirmOn: true,
+  seasonalJoinConfirmScope: "asBuilt", // WB-45: website sign-ups always get the confirmation (today)
+  startReplyMode: "console", // WB-35: the Twilio console reply unchanged (today)
+  unprovenSignupMode: "leave", // WB-54: as today
+  unprovenAskText: "", // WB-54 ask: the Owner's approved words (empty = nothing can be sent)
+  firstTextEndingMode: "today", // WB-47: short ending for brand-new numbers, long footer on the first order text after consent
   /** Admin plan (Nov 28, 2026): the pay page's notice from the Shabbes / Yom Tov cut-off until the phone reopens. Starts
    *  as today's placeholder (PAYMENTS_CLOSED_PLACEHOLDER, not approved); the Owner can publish his own exact words. */
   payClosedNotice: "Payments are closed at this time.",
@@ -874,10 +1044,64 @@ export const SETTING_DEFAULTS = {
    *  catalog sends from one internet address in 24 hours (10, as today). */
   siteCatalogCardOn: true,
   siteCatalogSendsPerAddressPerDay: "10",
+  siteLogoSkyHeader: false, // WB-38: logo on light blue, each a switch (off = today)
+  siteLogoSkyFooter: false,
+  siteLogoSkyTab: false,
+  siteAreaCardStyle: "today", // WB-38: Service Area cards in today's hero style (Option C)
+  adminExportExcelOn: false, // WB-38: All Orders Excel button (off = today, CSV only)
+  adminExportSheetsOn: false, // WB-38: Reports Google Sheets buttons (off = today)
+  signupCodeMode: "today", // WB-34: the code box (today = open sign-up on the live site until the words are approved)
+  signupCodeOwnWords: "", // WB-34: own code box words (name: words per line)
+  siteLogoSource: "url", // WB-51: the logo link field (today)
+  siteLogoUploaded: "", // WB-51: set by Upload Logo (Admin > Website)
+  siteSectionBreaks: "", // WB-37: no section break (today); 2 = between Our Rentals and Why Choose
+  siteCatalogTextMode: "today", // WB-36: the ticked box, then the catalog texts (today)
+  siteCatalogReplyAskText: "", // WB-36 reply way: the Owner's approved words (empty = off on the live site)
+  siteCatalogReplyAskedLine: "",
   /** Website plan items 67-69 (Abraham, Dec 2, 2026), each starting as today's website: the home page sections in
    *  order, the Owner's own pages (none), the logo (today's) and brand colors (today's), the legal pages' own text and
    *  effective date (empty = today's) and Terms on the live website (off, as today). */
   siteHomeSections: HOME_SECTIONS_DEFAULT,
+  ...SCHEMA_DEFAULTS, // deep check W-05: Google business details (today's structured data)
+  webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
+  webConsentMarketingWebOn: false,
+  siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  guardPhraseStyle: "caps", // WB-42: TURN ON CALL RECORDING (today)
+  siteFormDownLine: "today", // WB-46: as today (the error page)
+  siteFormDownLineOwn: "", // WB-46: none yet
+  siteGoogleFriday: "out", // WB-53: Friday left out of Google's hours (today)
+  siteAreaLineMode: "kept", // WB-39: today's line
+  siteAreaLineOwn: "", // WB-39: none yet
+  receiptLastLine: "due", // WB-48: Total due (today)
+  siteInvoiceTitleStyle: "dot", // WB-43: today's title
+  siteUnsubscribeDescription: "", // WB-44: none (today)
+  sitePayDescription: "", // WB-44: none (today)
+  siteInvoiceDescription: "", // WB-44: none (today); draft: Your invoice from Hup Up Attractions. View or print it here.
+  paidCalendarOn: false, // deep check W-15: no calendar file (today)
+  paidReceiptPdfOn: false, // deep check W-15: no receipt PDF (today)
+  paidCalendarLabel: "Add to Calendar", // deep check W-15: draft
+  paidReceiptPdfLabel: "Download Receipt (PDF)", // deep check W-15: draft
+  siteReviewsOn: false, // deep check W-10: no reviews section (today)
+  siteReviews: "", // deep check W-10: none until Abraham pastes them in
+  siteReviewsTitle: "What Customers Say", // deep check W-10: draft
+  siteVisitsOn: false, // deep check W-09: no counting (today)
+  siteItemPagesOn: false, // deep check W-08: no item pages (today)
+  siteTownPagesOn: false, // deep check W-08: no town pages (today)
+  siteItemPageSizeOn: false, // deep check W-08: sizes are not on the website yet
+  ...LANDING_DEFAULTS, // deep check W-08: draft titles and descriptions
+  sitePageItemPricesOn: false, // deep check W-06: no prices on the website, as today
+  helpReplyUsesSiteContact: false, // deep check W-13: today's fixed HELP reply
+  invoiceLinkDays: "0", // deep check W-04: never (today)
+  invoiceLinkExpiredOn: false, // deep check W-04: the not-found page until Abraham approves the words
+  invoiceLinkExpiredText: "This invoice link has expired. Please call us at {phone}.", // draft (W-04), needs approval
+  emailHoldRestOn: true, // deep check W-03: Abraham decided On (Nov 30, 2026, 4:09 PM ET)
+  emailHoldRestKinds: HOLD_KINDS_DEFAULT, // deep check W-03: every order email kind ticked
+  payLinkRealOpenOnly: false, // deep check W-02: any open counts, as today
+  payLinkPreviewBots: PREVIEW_BOTS_DEFAULT, // deep check W-02: the robots ignored once the switch is on
+  siteA11yExtrasOn: false, // deep check W-11: Off until Abraham approves the words
+  siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
+  siteOnlineBooking: "off", // W-07: today no online booking; preview = Owner-only try-out page, never saves an order
+  websiteHoldMode: "phone", // WB-41: as a phone-line link (10 minutes) until a website checkout exists
   sitePages: "",
   siteLogoUrl: "",
   siteColors: COLORS_DEFAULT_TEXT,
@@ -888,6 +1112,12 @@ export const SETTING_DEFAULTS = {
   legalSmsTermsText: "",
   legalSmsTermsDate: "",
   termsLiveOn: false,
+  termsSwitchScope: "website", // WB-49: the Terms switch covers the website only (today)
+  termsLivePayOn: false, // WB-49: separate switches only
+  termsLiveBookingOn: false,
+  termsLivePhoneOn: false,
+  payReviewPageMode: "direct", // WB-52: today, with no Terms box and no delivery address the link goes straight to the card page
+  smsTermsLock: "editable", // WB-50: the texting terms page is edited with versions like the other legal pages (today)
   /** Search listing (website Phase W3, Nov 27, 2026): each public page's title and description, starting as today's. */
   ...(SEO_DEFAULTS as Record<"seoHomeTitle" | "seoHomeDescription" | "seoPrivacyTitle" | "seoPrivacyDescription" | "seoTermsTitle" | "seoTermsDescription" | "seoSmsTermsTitle" | "seoSmsTermsDescription" | "seoTextAlertsTitle" | "seoTextAlertsDescription", string>),
   disconnectSilenceMinutes: "3",
@@ -933,7 +1163,9 @@ export async function getSettings(): Promise<Settings> {
   out.sensitiveSwitchGuard = true;
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
+  rememberPaymentTiming(out as Record<string, unknown>); // Payments deep check item 16
   rememberLocation(out); // Books item 55: one zmanim location everywhere
+  rememberPaOptions(out as Record<string, unknown>); // Pricing audit PA items: the Owner's choices for pure helpers
   // Deep check addendum (Dec 2, 2026): the Owner's option rules that depend only on the time (a date range, weekdays,
   // Shabbos and Yom Tov). Rules for a channel, category, item, customer or order apply where that is known
   // (settingsFor). Nothing saved (the default) = nothing changes.

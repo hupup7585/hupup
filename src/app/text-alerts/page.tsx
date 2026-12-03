@@ -21,16 +21,19 @@ export const dynamic = "force-dynamic";
 export default async function TextAlerts() {
   const c = await getSiteContent();
   const copy = webConsentCopy();
+  const promoWords = (await (await import("@/lib/website-promo-consent")).websitePromoConsent()).marketing; // deep check W-01
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
-      <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <main id="main-content" className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
         <h1 className="text-4xl font-extrabold">{titleCase(c.words.textUpdatesHeading)}</h1>
         <p className="mt-3 text-lg leading-relaxed">{keepName(c.words.textUpdatesIntro)}</p>
         <div className="mt-8">
           <SignUpForm
+            codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()}
             transactionalText={copy.transactional}
-            marketingText={copy.marketing}
+            marketingText={promoWords}
+            phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null}
             smsNumber={smsNumberDisplay()}
             disabledReason={await signUpsDisabledReason()}
             v3={smsTermsV2Active()}

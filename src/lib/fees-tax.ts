@@ -102,6 +102,9 @@ export const FEE_PENDING = "Needs Claude to connect";
  * Every Order and Between Two Dates fees still wait as FEE_PENDING (new customer words and other screens).
  */
 export const FEE_MANUAL_CONNECTED = "On the Order Page: Add Service";
+export const FEE_AUTO_OFF = "Automatic Off: Staff Add It on the Order";
+/** PA-23: the fees staff can add on the order page: "Added by Staff on an Order", and with "off" the automatic ones too. */
+export const staffFees = (list: AddedFee[], automatic: string = "waiting") => list.filter((f) => f.on && (f.when === "manual" || automatic === "off"));
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parseFees(raw: unknown): AddedFee[] {
@@ -174,9 +177,12 @@ export function autoFeesFor(fees: AddedFee[], eventDate: string): AddedFee[] {
 }
 
 /** Deep check A-22/A-27: where a fee stands. Saying it on the phone still waits (it needs phone words Abraham approves). */
-export function feeStatus(f: Pick<AddedFee, "when" | "on">, autoOn = false): { connected: boolean; label: string } {
+export function feeStatus(f: Pick<AddedFee, "when" | "on">, mode: boolean | string = false): { connected: boolean; label: string } {
   if (f.when === "manual") return { connected: true, label: f.on ? FEE_MANUAL_CONNECTED : `${FEE_MANUAL_CONNECTED} (Off)` };
-  if (autoOn) return { connected: true, label: "Added to New Bookings" };
+  // Admin A-22 (autoFeesOn): added to new bookings by themselves
+  if (mode === true || mode === "true") return { connected: true, label: "Added to New Bookings" };
+  // Payments PA-23 (addedFeesAutomatic "off"): never charged by themselves; staff add them on the order
+  if (mode === "off") return { connected: true, label: f.on ? FEE_AUTO_OFF : `${FEE_AUTO_OFF} (Off)` };
   return { connected: false, label: "Waiting: Automatic Added Fees Is Off" };
 }
 export const isAutoFeesOn = (st: Record<string, unknown> | null | undefined) => st?.autoFeesOn === true || st?.autoFeesOn === "true";

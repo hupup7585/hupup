@@ -13,7 +13,7 @@ import { INBOUND_REFUSED_ACTION, inboundEmailHealth, resetInboundRefusalMemory, 
 import { inboundEmailSecret } from "@/lib/signed-link";
 import { POST as inboundRaw } from "@/app/api/email/inbound-raw/route";
 import { POST as inboundCatalog } from "@/app/api/email/inbound/route";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 const saved = { i: process.env.INBOUND_EMAIL_SECRET, a: process.env.AUTH_SECRET };
 const restore = (k: "INBOUND_EMAIL_SECRET" | "AUTH_SECRET", v: string | undefined) => (v === undefined ? delete process.env[k] : (process.env[k] = v));
@@ -22,7 +22,7 @@ beforeEach(async () => {
   errors = [];
   resetInboundRefusalMemory();
   vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => void errors.push(a.join(" ")));
-  await db.delete(schema.auditLog).where(eq(schema.auditLog.action, INBOUND_REFUSED_ACTION));
+  await db.execute(sql`TRUNCATE audit_log`); // Books deep check B-19: the activity log refuses DELETE; this test DB is emptied instead
 });
 afterEach(() => {
   vi.restoreAllMocks();

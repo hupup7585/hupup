@@ -134,11 +134,24 @@ export async function cardPageExtraGiven(orderIds: number[], now = new Date()): 
   return extraGiven(await heldNow(orderIds, now), "order.hold_card_page");
 }
 
+/**
+ * Payments open question PA-25 (Dec 2, 2026): the hour after Shabbos / Yom Tov ({end}) and the hold's extra minutes.
+ * payWindowEndRule "end" (the default, today): {end} wins for every extra. "startOnce": the start-paying minutes may run
+ * past {end}, once per link. "addPast": the add-minutes button may run past {end}; the start-paying and declined-card
+ * minutes may not.
+ */
+async function windowEndRule(): Promise<"end" | "startOnce" | "addPast"> {
+  const v = ((await getSettings()) as unknown as Record<string, unknown>).payWindowEndRule;
+  return v === "startOnce" || v === "addPast" ? v : "end";
+}
+
 /** "Agree and pay" pressed (the customer starts paying): the hold restarts at 5 minutes, never shorter than what was left. Once per link (Q17). */
 export async function holdForCardPage(orderIds: number[], now = new Date()) {
   const t = await payTimer();
   let rows = await heldNow(orderIds, now);
-  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const rawCap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  // PA-25 (b): once per link past {end} (a second start, with "each time" on, stays inside {end})
+  const cap = rawCap && (await windowEndRule()) === "startOnce" && !(await extraGiven(rows, "order.hold_card_page")) ? null : rawCap;
   const start = inMinutes(t.start, now);
   const until = cap && cap < start ? cap : start; // never past the hour after Shabbes / Yom Tov
   const longer = rows.filter((o) => o.holdExpiresAt! < until);
@@ -177,7 +190,8 @@ export async function addMinutesOffer(orderIds: number[], now = new Date(), read
   const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
   const usesLeft = primary ? Math.max(0, t.maxUses - (await addsUsed(primary, rows.map((o) => o.id)))) : 0;
   // never past the hour after Shabbes / Yom Tov ({end}): the button is not offered when the hold already ends there
-  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  // (PA-25 (c) "addPast": the button may run past {end})
+  const cap = (await windowEndRule()) === "addPast" ? null : await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const show = Boolean(end && end.getTime() - now.getTime() <= t.warn * 60_000 && usesLeft > 0 && !(cap && end >= cap));
   return { show, usesLeft, until: end, minutes: t.add };
 }
@@ -191,7 +205,7 @@ export async function addMinutesToHold(orderIds: number[], now = new Date()): Pr
   const offer = await addMinutesOffer(orderIds, now, rows);
   if (!offer.show) return { ok: false };
   const ids = rows.map((o) => o.id);
-  const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
+  const cap = (await windowEndRule()) === "addPast" ? null : await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const added = sql`${schema.orders.holdExpiresAt} + make_interval(mins => ${offer.minutes})`;
   const primary = rows.find((o) => o.id === orderIds[0]) ?? rows[0];
   const plus = new Date(offer.until!.getTime() + offer.minutes * 60_000);
@@ -565,7 +579,7 @@ export async function handleLatePayment(orderId: number, cents: number, method: 
     ).catch((e) => console.error("[late payment] owner email failed:", e));
   if (!stillFree && (LATE_EMAIL_APPROVED || env.VERCEL_ENV !== "production")) {
     const full = await getOrderWithItems(orderId);
-    if (full?.customer?.email) await sendEmail(full.customer.email, LATE_EMAIL.subject(num), LATE_EMAIL.body(num)).catch(() => null);
+    if (full?.customer?.email) await sendEmail(full.customer.email, LATE_EMAIL.subject(num), LATE_EMAIL.body(num), [], { hold: "latePayment" }).catch(() => null);
   }
 }
 

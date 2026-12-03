@@ -64,8 +64,11 @@ export async function saveHolidayRentalsAction(fd: FormData) {
     holidayFridayMutzeDays: num("holidayFridayMutzeDays", 1, 3, "1.5"),
     holidayMutzeAloneDays: num("holidayMutzeAloneDays", 0.5, 3, "1"),
     // Books bug 2 (parked): a draft choice; prices follow it only once approved (MUTZE_DAYS_APPROVED)
-    mutzeAloneDaysUse: (["off", "daysTimesRule", "daysOnly"].includes(String(fd.get("mutzeAloneDaysUse"))) ? String(fd.get("mutzeAloneDaysUse")) : String(s.mutzeAloneDaysUse ?? "off")) as string,
+    mutzeAloneDaysUse: (["off", "daysTimesRule", "daysOnly", "retired"].includes(String(fd.get("mutzeAloneDaysUse"))) ? String(fd.get("mutzeAloneDaysUse")) : String(s.mutzeAloneDaysUse ?? "off")) as string,
   };
+  // Pricing audit PA-27: "refuseNon1.5" keeps Friday plus Mutze Shabbos at one and a half days (its words say so)
+  const { friMutzeDaysRefused } = await import("@/lib/pa-options");
+  if (friMutzeDaysRefused(after.holidayFridayMutzeDays, cur)) bad.push(`Friday plus Mutze Shabbos days ${after.holidayFridayMutzeDays} (only 1.5 while its words say one and a half days)`);
   if (bad.length) redirect(`/admin/offers?${msgQuery(`Not saved: ${bad.join(", ")}. Nothing was changed.`)}`);
   const before = Object.fromEntries(Object.keys(after).map((k) => [k, (s as Record<string, unknown>)[k]]));
   const tag = pageSaveTag("Offers page");
@@ -140,13 +143,17 @@ export async function saveOfferNumbersAction(fd: FormData) {
     if (Number.isFinite(v) && v >= min && v <= max && (!whole || Number.isInteger(v))) after[k] = String(v);
     else bad.push(`${label}: ${raw} (allowed ${min} to ${max}${whole ? ", whole numbers" : ""})`);
   }
+  // Pricing audit PA-08: the Owner's choice when an offer number changes while its words stay fixed ("fixed" = today)
+  const { offerNumberCheck } = await import("@/lib/pa-options");
+  const words = offerNumberCheck(after, cur);
+  if (words.refuse) bad.push(`${words.refuse}. Change the words first (they wait for Abraham's OK)`);
   if (bad.length) redirect(`/admin/offers?${msgQuery(`Not saved: ${bad.join("; ")}. Nothing was changed.`)}`);
   const before = Object.fromEntries(Object.keys(after).map((k) => [k, cur[k]]));
   const tag = pageSaveTag("Offers page");
   for (const [k, v] of Object.entries(after)) await saveSetting(k as never, v as never, owner.userId, tag);
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.offer_numbers", entityType: "settings", entityId: "offers", before, after });
   revalidatePath("/admin", "layout");
-  redirect(`/admin/offers?${msgQuery("Offer numbers saved. They apply to new bookings.", "ok")}`);
+  redirect(`/admin/offers?${msgQuery(`Offer numbers saved. They apply to new bookings.${words.warn ? ` Please note: ${words.warn}.` : ""}`, "ok")}`);
 }
 
 const OFFERS_LIST = async () => ({ key: "customOffers" as const, path: "/admin/offers", page: "Offers page", keys: (await import("@/lib/custom-offers")).OFFERS_PAGE_KEYS });

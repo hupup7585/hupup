@@ -38,8 +38,8 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
             Charge Card Now ({money(props.chargeCents)})
           </button>
         )}
-        {/* Q23: Owner only, option On, a card saved on this booking: the exact amount, then the Owner's Confirm */}
-        {props.isOwner && props.savedCardLast4 !== undefined && props.savedCardLast4 !== null && !savedDone && !card && ask !== "saved" && (
+        {/* Q23: option On, a card saved on this booking: the exact amount, then Confirm (B-21: the server returns the card only to the Owner or someone with "Money and charges") */}
+        {props.savedCardLast4 !== undefined && props.savedCardLast4 !== null && !savedDone && !card && ask !== "saved" && (
           <button type="button" className="btn-secondary w-full" onClick={() => setAsk("saved")} data-edit-saved-card-button>
             Charge Saved Card Ending {props.savedCardLast4} ({money(props.chargeCents)})
           </button>

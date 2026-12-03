@@ -66,7 +66,7 @@ describe("item 51: added fees", () => {
   it("nothing charges a fee by itself; automatic fees only while the Owner's switch is on (deep check A-22)", () => {
     for (const f of ["src/lib/pricing.ts", "src/lib/order-pricing.ts", "src/lib/orders.ts"]) expect(readFileSync(f, "utf8"), f).not.toContain("addedFees");
     expect(readFileSync("src/lib/orders.ts", "utf8")).toContain("autoFeesForBooking(");
-    expect(readFileSync("src/app/admin/(app)/settings/FeesTaxSection.tsx", "utf8")).toContain("feeStatus(f, autoOn)");
+    expect(readFileSync("src/app/admin/(app)/settings/FeesTaxSection.tsx", "utf8")).toContain("feeStatus(f, autoOn ? true : String(s.addedFeesAutomatic))");
   });
 });
 

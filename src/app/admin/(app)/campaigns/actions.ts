@@ -117,3 +117,14 @@ export async function undoPromoRuleAction(form: FormData) {
   revalidatePath("/admin/campaigns");
   back(msg, err);
 }
+
+
+/** WB-54 ask: the Owner sends the keep-offers text, once per unproven website sign-up. */
+export async function sendKeepOffersAction() {
+  const { requireOwner } = await import("@/lib/auth");
+  const me = await requireOwner("/admin/campaigns");
+  const { sendKeepOffersAsks } = await import("@/lib/unproven-signups");
+  const r = await sendKeepOffersAsks(me.userId ?? null);
+  const { redirect } = await import("next/navigation");
+  redirect(r.error ? `/admin/campaigns?err=${encodeURIComponent(r.error)}` : `/admin/campaigns?msg=${encodeURIComponent(`Sent ${r.sent} keep-offers ${r.sent === 1 ? "text" : "texts"}.`)}`);
+}

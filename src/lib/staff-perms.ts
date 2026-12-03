@@ -82,6 +82,12 @@ export async function homeOf(s: StaffLike): Promise<string> {
  */
 export async function pathAllowed(s: StaffLike, path: string | null, ownerPage: boolean): Promise<boolean | null> {
   if (s.role === "owner" || !path) return null;
+  // M1 alternative (Dec 3, 2026): the Owner switch lets a Secretary open Hotline prompts for drafts only (the page
+  // itself hides every approve button; those actions stay requireOwner)
+  if (!ownerPage && s.role === "secretary") {
+    const { isPromptDraftPath, secretaryDraftsOn } = await import("@/lib/prompt-drafters");
+    if (isPromptDraftPath(path) && (await secretaryDraftsOn())) return true;
+  }
   const sec = sectionFor(path);
   if (!sec) return null;
   const ok = await can(s, sec);

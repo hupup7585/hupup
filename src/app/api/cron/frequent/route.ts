@@ -48,8 +48,13 @@ export async function GET(req: Request) {
       // Deep check Nov 29 14:58 V28: invoice emails held over Shabbes / Yom Tov (and other scheduled emails now due) go
       // out with the same wake right after it ends (they waited for the 3-hourly run, up to 3 hours late)
       out.scheduledEmails = await runJob("Scheduled emails (when due)", () => sendScheduledEmails());
+      // Deep check W-03: order emails held over Shabbos / Yom Tov go out with the same wake right after it ends
+      out.heldEmails = await runJob("Order emails held for Shabbos (when due)", async () => (await import("@/lib/held-emails")).sendHeldEmails());
     }
     // Q24 (Abraham, Dec 2, 2026): Sola checks 5, 10 and 60 minutes after a caller hung up during a phone card payment
+    // Payments deep check Dec 2 items 19, 20, 22, 24: the Sola health check (every 15 minutes) and the daily payment
+    // checks, only while one of them is switched on (a small file says when; the database sleeps otherwise)
+    if (await wakeDue("payments-daily")) out.paymentsDaily = await runJob("Payment checks (when due)", async () => (await import("@/lib/payments-daily")).runPaymentsDaily());
     if (await wakeDue("phone-hangup-checks")) out.hangupChecks = await runJob("Phone hang-up checks (when due)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
     if (await recheckDue()) {
       out.addressChecks = await runJob("Address re-checks (when due)", () => runAddressChecks());
@@ -67,6 +72,7 @@ export async function GET(req: Request) {
   const addressChecks = await runJob("Address re-checks (every 3 hours, and when due)", () => runAddressChecks());
   const released = await runJob("Release ended holds (every 3 hours)", () => releaseExpired());
   await runJob("Unmatched phone charges (every 3 hours)", async () => (await import("@/lib/unmatched-phone-charges")).runUnmatchedPhoneChargeReport());
+  await runJob("Payment checks (every 3 hours)", async () => (await import("@/lib/payments-daily")).runPaymentsDaily());
   // Staff holds (Nov 26, 2026): the items are free at the end time anyway; this shows the order as Hold expired
   const staffHolds = await runJob("Staff holds whose time is up (every 3 hours)", async () => (await import("@/lib/staff-hold")).expireStaffHolds());
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded
@@ -85,6 +91,7 @@ export async function GET(req: Request) {
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)
   const scheduledEmails = await runJob("Scheduled emails (every 3 hours)", () => sendScheduledEmails());
+  await runJob("Order emails held for Shabbos (every 3 hours)", async () => (await import("@/lib/held-emails")).sendHeldEmails());
   // Extra check G7 (Nov 27, 2026): the JOIN invitation also runs here, in the daytime runs; the daily run is at 4-5 AM,
   // outside promo hours, so it could never send one. Still switched off until Abraham picks the wording.
   const joinInvites = await runJob("JOIN invitations (every 3 hours)", async () => (await import("@/lib/join-invite")).sendJoinInvites());

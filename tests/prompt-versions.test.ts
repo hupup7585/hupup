@@ -31,9 +31,11 @@ describe("every line is on the page", () => {
   it("the page reads the prompt list itself, and is Owner only", () => {
     const page = readFileSync("src/app/admin/(app)/phone/prompts/page.tsx", "utf8");
     expect(page).toContain("Object.entries(PROMPTS)");
-    expect(page).toContain("await requireOwner(");
+    // M1 alternative (Dec 3, 2026): Owner only unless the Owner's switch lets a Secretary save drafts (off by default)
+    expect(page).toContain("await promptsAccess()");
+    expect(readFileSync("src/lib/prompt-drafters.ts", "utf8")).toContain('return { s: await requireOwner("/admin/phone/prompts"), draftOnly: false }');
     const actions = readFileSync("src/app/admin/(app)/phone/prompts/actions.ts", "utf8");
-    for (const fn of actions.match(/export async function \w+/g)!) expect(actions.slice(actions.indexOf(fn)).slice(0, 400), fn).toContain("requireOwner(");
+    for (const fn of actions.match(/export async function \w+/g)!) expect(actions.slice(actions.indexOf(fn)).slice(0, 400), fn).toMatch(fn.endsWith("savePromptAction") ? /promptsAccess\(\)/ : /requireOwner\("/);
   });
   it("the staff announcement and the texts and emails are lines too", () => {
     expect(staffAnnouncement("4", "Customer Service", null, { withNumber: PROMPTS.staff_whisper.text, noNumber: PROMPTS.staff_whisper_no_number.text })).toBe("Call from Hup Up Attractions, extension 3, Customer Service. Press 1 to accept, or press 2 to reject.");
