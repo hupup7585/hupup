@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import PhoneAutoFormat from "@/components/PhoneAutoFormat";
 import VisitBeacon from "@/components/site/VisitBeacon";
+import CookieConsent from "@/components/site/CookieConsent";
 import { isLiveSite } from "@/lib/seo";
 import { config } from "@/lib/config";
 
@@ -38,6 +39,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const skip = await a11y.a11yExtrasOn();
   // Deep check W-09: the visit counter, Off by default, live site only
   const visits = isLiveSite() && (await (await import("@/lib/site-visits")).visitsOn());
+  // New plan (switch siteAnalyticsOn, Off): Google or Meta only after the visitor accepts the cookie notice, live site only
+  const analytics = await (async () => {
+    try {
+      return (await import("@/lib/site-analytics")).analyticsSetup((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    } catch {
+      return null;
+    }
+  })();
   return (
     <html lang="en" className={`${poppins.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
@@ -48,6 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <PhoneAutoFormat />
         {visits && <VisitBeacon />}
+        {analytics && <CookieConsent words={analytics.words} ga4={analytics.ga4} ads={analytics.ads} pixel={analytics.pixel} />}
         {children}
       </body>
     </html>

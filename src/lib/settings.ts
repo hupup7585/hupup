@@ -1597,6 +1597,11 @@ export const SETTING_DEFAULTS = {
   siteReviewsTitle: "What Customers Say", // deep check W-10: draft
   siteVisitsOn: false, // deep check W-09: no counting (today)
   siteSloganCapsOn: false, // new plan CF-1: Title Case (today, capitals style guide)
+  siteAnalyticsOn: false, // new plan difference 8: no third-party analytics (today)
+  siteGa4Id: "",
+  siteAdsId: "",
+  siteMetaPixelId: "",
+  siteCookieWords: "", // empty = the notice and analytics never show or load
   siteAnnouncementStyle: "banner", // new plan future phase: today's banner
   siteContactButtonOn: false, // new plan future phase: no corner button (today)
   siteWidgetWords: "", // empty = the draft words (preview site only)

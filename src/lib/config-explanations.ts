@@ -3757,6 +3757,31 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteAnalyticsOn: {
+    what: "Turns on Google Analytics, Google Ads or the Meta (Facebook) pixel on the live website, for the codes typed below. All three are free. A cookie notice asks each visitor first; nothing from Google or Meta loads unless they tap Accept. Off (now): no outside analytics, only our own daily counts. Please add a line about it to the Privacy Policy before turning it on.",
+    where: "Every public website page (never Admin or a customer's pay, invoice or unsubscribe links).",
+    ifChanged: "The notice shows from the next page (only once the notice words and at least one code are filled in). Every change is in the history and Undo puts back the setting before.",
+  },
+  siteGa4Id: {
+    what: "Your Google Analytics 4 measurement code, like G-ABC123XYZ. Empty (now): none.",
+    where: "Loaded only after a visitor accepts the cookie notice, while the analytics switch is on.",
+    ifChanged: "Used from the next page. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAdsId: {
+    what: "Your Google Ads conversion code, like AW-123456789. Empty (now): none.",
+    where: "Loaded only after a visitor accepts the cookie notice, while the analytics switch is on.",
+    ifChanged: "Used from the next page. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteMetaPixelId: {
+    what: "Your Meta (Facebook) pixel code, numbers only. Empty (now): none.",
+    where: "Loaded only after a visitor accepts the cookie notice, while the analytics switch is on.",
+    ifChanged: "Used from the next page. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteCookieWords: {
+    what: "Your words for the cookie notice, one per line as name: words (text, accept, decline). Empty (now): no notice and nothing loads. A draft to start from: text: We use cookies to see how our website is used and to improve it. Is that OK with you? / accept: Accept / decline: No thanks.",
+    where: "The bottom of the website, once per visitor, while the analytics switch is on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteAnnouncementStyle: {
     what: "How the announcement shows on the home page. banner (now): a yellow line at the top, as today. popup: a small window with the same words and a close button, once per visit. On the live site the popup shows only once the popup words are yours; until then the banner shows.",
     where: "The home page, while an announcement is showing.",

@@ -5523,6 +5523,29 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/slogan-caps.ts",
   "lib/website-preview.ts"
  ],
+ "siteAnalyticsOn": [
+  "app/layout.tsx",
+  "components/site/CookieConsent.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGa4Id": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAdsId": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMetaPixelId": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCookieWords": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
  "siteAnnouncementStyle": [
   "app/page.tsx",
   "components/site/AnnouncementPopup.tsx",
