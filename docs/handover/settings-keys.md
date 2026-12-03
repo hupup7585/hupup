@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1451 keys.
+1453 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -78,8 +78,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksCommissions | Bookkeeping: commissions | Bookkeeping | its own page |
 | booksConfirmAgain | Bookkeeping: confirm again before reopening | Bookkeeping | its own page |
 | booksContractorSplit | Bookkeeping: contractor split by item | Bookkeeping | its own page |
+| booksContractRemindDays | Bookkeeping: days before a vendor contract ends to show it | Bookkeeping | its own page |
 | booksCorrectionDate | Bookkeeping: corrections may use the original date | Bookkeeping | its own page |
 | booksCostPackets | Bookkeeping: cost approval packets | Bookkeeping | its own page |
+| booksCostScenarios | Bookkeeping: cost packet order counts | Bookkeeping | its own page |
 | booksCountyTowns | Bookkeeping: towns added to the sales tax county list | Bookkeeping | its own page |
 | booksCountyTownsAll | Bookkeeping: towns and their counties (the whole list) | Bookkeeping | its own page |
 | booksCustomerGroups | Bookkeeping: customer groups | Bookkeeping | its own page |

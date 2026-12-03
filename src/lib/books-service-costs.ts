@@ -153,7 +153,16 @@ export function costAtOrders(m: Pick<Meter, "baseCents" | "perOrderCents" | "fre
   return m.baseCents + Math.max(0, orders - m.freeOrders) * m.perOrderCents;
 }
 
+/** "100, 500, 1000" → [100, 500, 1000] (1 to 1,000,000 orders, up to 5, sorted). Empty = 100, 500, 1,000. */
+export function parseScenarios(v: string): { scenarios: number[]; error: string | null } {
+  if (!v.trim()) return { scenarios: [...ORDER_SCENARIOS], error: null };
+  const n = v.split(",").map((x) => Number(x.trim().replace(/_/g, "")));
+  if (n.length > 5 || n.some((x) => !Number.isInteger(x) || x < 1 || x > 1_000_000)) return { scenarios: [...ORDER_SCENARIOS], error: "Write up to 5 whole numbers of orders, like 100, 500, 1000." };
+  return { scenarios: [...new Set(n)].sort((a, b) => a - b), error: null };
+}
+
 export async function costPackets() {
+  const scen = parseScenarios(await (await import("@/lib/books-options")).booksOptionNow("booksCostScenarios")).scenarios;
   const ms = new Map((await meters()).map((m) => [m.serviceId, m]));
   return (await db.select().from(schema.paidServices)).map((s) => {
     const m = ms.get(s.id) ?? null;
@@ -165,7 +174,7 @@ export async function costPackets() {
       baseCents: m?.baseCents ?? s.monthlyCents ?? 0,
       perOrderCents: m?.perOrderCents ?? 0,
       freeOrders: m?.freeOrders ?? 0,
-      scenarios: ORDER_SCENARIOS.map((n) => ({ orders: n, cents: costAtOrders({ baseCents: m?.baseCents ?? s.monthlyCents ?? 0, perOrderCents: m?.perOrderCents ?? 0, freeOrders: m?.freeOrders ?? 0 }, n) })),
+      scenarios: scen.map((n) => ({ orders: n, cents: costAtOrders({ baseCents: m?.baseCents ?? s.monthlyCents ?? 0, perOrderCents: m?.perOrderCents ?? 0, freeOrders: m?.freeOrders ?? 0 }, n) })),
       overage: s.overage,
       cancellation: s.cancellation,
       privacy: m?.privacy ?? "",

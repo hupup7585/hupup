@@ -57,9 +57,14 @@ export async function listContracts() {
   return db.select().from(schema.bookRecords).where(eq(schema.bookRecords.kind, CONTRACT)).orderBy(asc(schema.bookRecords.endsOn), asc(schema.bookRecords.id));
 }
 
-/** Open contracts ending from today to 30 days ahead (or already past their end date and not marked ended). */
-export async function contractsEndingSoon(today: string, days = 30) {
+/** Open contracts ending from today to the Owner's days ahead (Books Options, empty 30), or already past their end date
+ *  and not marked ended. */
+export async function contractsEndingSoon(today: string, days?: number) {
   if (!(await vendorContractsOn())) return [];
+  if (days === undefined) {
+    const { parseDays } = await import("@/lib/books-list-parse");
+    days = parseDays(await (await import("@/lib/books-options")).booksOptionNow("booksContractRemindDays"), 1, 180).days ?? 30;
+  }
   const { addDaysISO } = await import("@/lib/jewish-calendar");
   const until = addDaysISO(today, days);
   return (await listContracts()).filter((c) => c.status === "open" && c.endsOn && c.endsOn <= until);

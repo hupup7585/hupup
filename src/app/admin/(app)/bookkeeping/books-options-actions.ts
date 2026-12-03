@@ -132,6 +132,8 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksTaxOverrideFlag: true,
   booksOrderListDue: true,
   booksRptFulfillment: true,
+  booksContractRemindDays: true,
+  booksCostScenarios: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
