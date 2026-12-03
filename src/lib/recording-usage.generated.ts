@@ -1017,6 +1017,11 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/stripe-pay-voice.ts"
  ],
+ "pay_deposit_line": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "lib/ivr/flow.ts",
+  "lib/phone-deposit.ts"
+ ],
  "pay_expiration": [
   "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts",

@@ -253,6 +253,7 @@ const EXACT: Record<string, Spec> = {
   depositBalanceByLink: { mode: "edit", label: "Balance After a Deposit Paid by the Payment Link", group: "Payments", type: "bool" },
   depositSplitRule: { mode: "edit", label: "Set-Dollar Deposit Over Several Days: Leftover Cent", group: "Payments", type: "choice", choices: ["firstDay", "largestRemainder"] },
   receiptRefLineOn: { mode: "edit", label: "Receipt Shows the Transaction Number and Balance", group: "Payments", type: "bool" },
+  phoneDepositOn: { mode: "edit", label: "Phone Card Payment Takes the Deposit", group: "Payments", type: "bool" },
   paymentPlanOn: { mode: "edit", label: "Payment Plans in Parts (Owner Only)", group: "Payments", type: "bool" },
   offlineBankTransferOn: { mode: "edit", label: "Bank Transfer as a Way to Record a Payment", group: "Payments", type: "bool" },
   offlineReferenceRequired: { mode: "edit", label: "Reference Number for Offline Payments", group: "Payments", type: "choice", choices: ["never", "checkAndBank", "allOffline"] },

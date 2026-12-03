@@ -235,10 +235,15 @@ describe("B-20: depositOn \"yes\" with approved words", () => {
   });
 
   it("the phone charges the full amount (no new spoken words) and that confirms as today", async () => {
+    // B-20 phone (Dec 3, 2026): the phone takes the deposit only behind its own Admin switch (phoneDepositOn, Off) and
+    // only once its spoken line is approved; otherwise the whole amount due, as before (tests/b20-phone-deposit.test.ts)
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow).toContain("startAttempt(o, ctx.callSid, group.due)");
-    expect(flow).toContain("amountCents: group.due, orderNumber: orderNumber(o)");
-    expect(flow).not.toMatch(/deposit/i);
+    expect(flow).toContain("const charge = await phoneCharge(ctx, group);\n    const attempt = await startAttempt(o, ctx.callSid, charge);");
+    expect(flow).toContain("amountCents: charge, orderNumber: orderNumber(o)");
+    const pd = readFileSync("src/lib/phone-deposit.ts", "utf8");
+    expect(pd).toContain("if (group.due <= 0 || !phoneDepositLive(st, prompts)) return group.due;");
+    expect(pd).toContain("return switchOn(st) && depositActive(st) && !promptWaiting(prompts, PHONE_DEPOSIT_PROMPT);");
+    expect((await import("@/lib/settings")).SETTING_DEFAULTS).toMatchObject({ phoneDepositOn: false });
     const id = await mkOrder(30000, "2027-07-20");
     await markGroupPaid(id, 30000, "sola_phonepay", "PHONE-1");
     const o = await row(id);

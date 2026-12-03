@@ -493,7 +493,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/deposit-balance.ts",
   "lib/deposit-rules.ts",
   "lib/feature-switches.ts",
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/phone-deposit.ts"
  ],
  "depositKind": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
@@ -1120,6 +1121,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "receiptRefLineOn": [
   "app/admin/(app)/owner-settings/receipt-line/page.tsx",
   "lib/phone-receipt.ts"
+ ],
+ "phoneDepositOn": [
+  "lib/phone-deposit.ts"
  ],
  "paymentPlanOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
