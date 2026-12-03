@@ -21,7 +21,7 @@ const send = async (bytes: Uint8Array, type: string) => {
   const f = new FormData();
   f.set("kind", "insurance");
   f.set("title", "Liability");
-  f.set("file", new File([bytes], "receipt.png", { type }));
+  f.set("file", new File([bytes as BlobPart], "receipt.png", { type }));
   try {
     await addRecordAction(f);
   } catch (e) {
