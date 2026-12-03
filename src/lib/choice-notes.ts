@@ -15,6 +15,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
     draft: { label: "Code With Draft Words", note: "Live site checks the phone with a 6-digit code, using the draft words." },
     own: { label: "Code With Your Words", note: "Live site checks with a code, using your own words for the box." },
     off: { label: "Homepage Box Off", note: "The homepage sign-up box is hidden on the live site until the words are approved." },
+    yes: { label: "Reply YES", note: "The sign-up finishes only when the customer replies YES within 24 hours (needs the two approved lines)." },
   },
   startReplyMode: {
     console: { label: "Twilio Console Reply", note: "The reply set in Twilio stays as it is (today)." },

@@ -326,6 +326,7 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   signup_code: { afterStop: false }, // Nov 30, 2026: the 6-digit code a website text sign-up must type back (src/lib/signup-code.ts); never after STOP
   seasonal_join_confirm: { afterStop: false }, // Nov 27, 2026: the approved seasonal offers sign-up confirmation, once per number (src/lib/seasonal-confirm.ts)
   catalog_reply_ask: { afterStop: false }, // WB-36 reply way: one text asking to reply CATALOG (off by default)
+  signup_yes_ask: { afterStop: false }, // decided item W18: the YES way asks once (off by default)
   keep_offers_ask: { afterStop: false }, // WB-54 ask: one keep-offers text the Owner sends (off by default)
   opt_out_confirmation: { afterStop: true }, // the single permitted confirmation of an opt-out
   reenroll_request: { afterStop: true }, // the START confirmation asking the customer to reply YES

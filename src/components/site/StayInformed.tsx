@@ -63,6 +63,8 @@ function StayInformedRound({ greyLine = SMS_GREY_LINE, samplePhone = true, codeW
         <p className="mt-1 text-sm font-semibold opacity-80">Up to {PROMOS_PER_YEAR} promo texts a year, never more.</p>
         {state.ok ? (
           doneView(state)
+        ) : state.yesAsked ? (
+          <p role="status" data-signup-yes className="rounded-xl bg-white/70 p-4 text-lg font-semibold">{state.message}</p>
         ) : state.codeSent ? (
           <div className="mt-6">
             <SignUpCodeStep words={codeWords} phone={state.phone ?? ""} idPrefix="stay" onStartOver={onStartOver} done={doneView} />

@@ -2276,6 +2276,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors: Our Rentals.",
     ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
   },
+  signupYesAskText: {
+    what: "The text asking a website sign-up to reply YES (W18). Used only when the code box is set to yes. Empty (now) = the YES way cannot run and sign-ups stay as decided, with no YES. It must name Hup Up Attractions, ask for YES and say how to stop.",
+    where: "Customers who sign up for texts on the website, by text.",
+    ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
+  },
+  signupYesPageLine: {
+    what: "The line the sign-up page shows after the YES text is sent (W18). Empty (now) = the YES way cannot run.",
+    where: "Website visitors who sign up for texts.",
+    ifChanged: "Shows after you approve the exact words. Undo puts back the words before.",
+  },
   sitePhotosOn: {
     what: "Shows the photos you upload at Admin > Website on the home page (W2). Off (now, Abraham's decision): no photos on the website.",
     where: "Website visitors: the home page, above Stay Informed.",

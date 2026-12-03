@@ -2532,6 +2532,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/decided-alternatives.ts",
   "lib/website-preview.ts"
  ],
+ "signupYesAskText": [
+  "lib/signup-yes.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupYesPageLine": [
+  "lib/signup-yes.ts",
+  "lib/website-preview.ts"
+ ],
  "sitePhotosOn": [
   "app/page.tsx",
   "lib/choice-notes.ts",
@@ -2556,6 +2564,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-notes.ts",
   "lib/option-layers.ts",
   "lib/signup-code-mode.ts",
+  "lib/signup-yes.ts",
   "lib/website-preview.ts"
  ],
  "signupCodeOwnWords": [

@@ -64,6 +64,7 @@ function SignUpRound({ greyLine = SMS_GREY_LINE, samplePhone = true, codeWords, 
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   // Phone check (Abraham, Nov 30, 2026, 10:14 PM ET): nothing is signed up until the code texted to the number is typed
   if (state.ok) return <DoneView state={state} done={done} smsNumber={smsNumber} joinedLine={joinedLine} />;
+  if (state.yesAsked) return <p role="status" data-signup-yes className="rounded-xl bg-hu-tint p-4 text-lg font-semibold">{state.message}</p>; // decided item W18
   if (state.codeSent) return <SignUpCodeStep words={codeWords} phone={state.phone ?? ""} idPrefix="signup" onStartOver={onStartOver} done={(s) => <DoneView state={s} done={done} smsNumber={smsNumber} joinedLine={joinedLine} />} />;
 
   return (

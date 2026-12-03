@@ -1,6 +1,7 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { checkOwnCodeWords } from "@/lib/signup-code-mode";
 import { checkSitePhotos } from "@/lib/logo-upload";
+import { checkYesAsk } from "@/lib/signup-yes";
 import { checkLayers, layerAllowed } from "@/lib/option-layers";
 import { checkAreaLine } from "@/lib/area-line";
 import { checkPageDescription } from "@/lib/page-meta";
@@ -541,7 +542,9 @@ EXACT.websiteCloseEarlyMinutes = { mode: "edit", label: "Website checkout and pa
 EXACT.siteCatalogLineMode = { mode: "edit", label: "Catalog line: email us (today) or the catalog card's form only", group: "Website: look", type: "choice", choices: ["mailto", "form"] };
 EXACT.sitePhotosOn = { mode: "edit", label: "Website photos: show the uploaded photos on the home page (off = no photos, as decided)", group: "Website: look", type: "bool" };
 EXACT.sitePhotos = { mode: "edit", label: "Website photos: the uploaded photos (set by Upload Photo at Admin > Website)", group: "Website: look", type: "text", rule: (v) => checkSitePhotos(String(v)) };
-EXACT.signupCodeMode = { mode: "edit", label: "Text sign-up code box: today (open sign-up on the live site), draft (code check with the draft words), own (code check with your own words), off (homepage sign-up box hidden)", group: "Website: text updates page", type: "choice", choices: ["today", "draft", "own", "off"] };
+EXACT.signupYesAskText = { mode: "edit", label: "Text sign-up, YES way: the text asking to reply YES (empty = the YES way cannot run)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkYesAsk(String(v)) };
+EXACT.signupYesPageLine = { mode: "edit", label: "Text sign-up, YES way: the line on the page after that text (empty = the YES way cannot run)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => (String(v).length > 200 ? "Keep it under 200 letters." : /[<>]|\n/.test(String(v)) ? "One line of plain words." : null) };
+EXACT.signupCodeMode = { mode: "edit", label: "Text sign-up code box: today (open sign-up on the live site), draft (code check with the draft words), own (code check with your own words), off (homepage sign-up box hidden)", group: "Website: text updates page", type: "choice", choices: ["today", "draft", "own", "off", "yes"] };
 EXACT.signupCodeOwnWords = { mode: "edit", label: "Text sign-up code box: your own words, one \"name: words\" per line (used with own; empty = today)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkOwnCodeWords(String(v)) };
 EXACT.siteLogoSource = { mode: "edit", label: "Website logo: by link (today), by upload, or both (upload first)", group: "Website: business details", type: "choice", choices: ["url", "upload", "both"] };
 EXACT.siteLogoUploaded = { mode: "edit", label: "Website logo: the uploaded picture (set by Upload Logo at Admin > Website; empty = none)", group: "Website: business details", type: "text", rule: (v) => (!String(v).trim() || /^\/api\/catalog-photo\/catalog\/logo\/[a-z0-9-]+\.(jpg|png|webp)$/.test(String(v).trim()) ? null : "Use Upload Logo at Admin > Website, or leave it empty.") };

@@ -763,6 +763,8 @@ export const SETTING_DEFAULTS = {
   sitePickupOffItems: "", // decided items
   websiteCloseEarlyMinutes: "0", // decided items
   siteCatalogLineMode: "mailto", // decided items
+  signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
+  signupYesPageLine: "", // decided item W18: the page line after it
   sitePhotosOn: false, // decided item W2: no photos (Abraham, Nov 3, 2026)
   sitePhotos: "", // decided item W2: set by Upload Photo
   optionLayers: "", // DEEP CHECK addendum: extra option rules per DEEP CHECK setting (none = today)
