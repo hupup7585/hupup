@@ -98,6 +98,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {sp.msg && <p className="mb-4 rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
+      {tab === "overview" && <MoneyDashboard today={today} />}
       {tab === "overview" && <MoneyExceptions today={today} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
@@ -1269,6 +1270,26 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
               : []),
           ])}
         />
+      </div>
+    </Card>
+  );
+}
+
+/** Website-First p5 (Books plan B4, N5; Dec 3, 2026): the money dashboard (only while Books Options shows it). */
+async function MoneyDashboard({ today }: { today: string }) {
+  const M = await import("@/lib/money-dashboard");
+  if (!(await M.dashboardOn())) return null;
+  const d = await M.moneyDashboard(today);
+  return (
+    <Card title="Money Dashboard" note="Read only. Bookings not cancelled; money held is money received for events after today (the books are not changed).">
+      <div data-money-dashboard className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Paid in Full" value={`${d.paidFull} (${money(d.paidFullCents)})`} />
+        <Stat label="Partly Paid" value={`${d.partly} (${money(d.partlyCents)} paid)`} />
+        <Stat label="Balances Due" value={money(d.dueCents)} />
+        <Stat label="Held for Future Events" value={money(d.heldCents)} />
+        <Stat label="Refunds Waiting for You" value={`${d.refundsWaiting} (${money(d.refundsWaitingCents)})`} />
+        <Stat label="Cash and Checks Not Deposited" value={d.offlineTracking ? `${d.offline} (${money(d.offlineCents)})` : "Tracking is off"} />
+        <Stat label="Payouts Not in the Bank" value={`${d.payoutExceptions} (${money(d.payoutExceptionsCents)})`} />
       </div>
     </Card>
   );
