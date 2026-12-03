@@ -663,6 +663,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Overview and Payments, and the bank matcher. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing in the books changes.",
   },
+  booksReceiptOver: {
+    what: "Empty (today): off. An amount: expenses above it with no receipt file are listed on Overview under Missing Receipts.",
+    where: "Staff only: Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

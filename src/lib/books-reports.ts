@@ -426,6 +426,23 @@ export async function payoutReconciliation(from: string, to: string): Promise<Pa
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.provider.localeCompare(b.provider));
 }
 
+/**
+ * Books deep check B-38 (Dec 3, 2026): expenses above the Owner's amount ("Ask for a Receipt Over", Books Options; empty
+ * = off, today) that have no receipt file, from the given date on. Corrected expenses are left out.
+ */
+export function parseReceiptOver(raw: unknown): number | null {
+  const m = /^\s*\$?(\d{1,7}(?:\.\d{1,2})?)\s*$/.exec(String(raw ?? ""));
+  return m ? Math.round(Number(m[1]) * 100) : null;
+}
+export async function missingReceipts(from: string, to = todayISO()) {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const over = parseReceiptOver(await booksOptionNow("booksReceiptOver"));
+  if (over == null) return null;
+  const list = (await entriesBetween(from, to)).filter((e) => (e.kind === "expense" || e.kind === "contractor") && e.amountCents > over && e.fileId == null);
+  const corrected = new Set((await entriesBetween(from, "2999-12-31")).filter((e) => e.correctsId != null).map((e) => e.correctsId!));
+  return { overCents: over, rows: list.filter((e) => e.correctsId == null && !corrected.has(e.id)) };
+}
+
 export async function receivablesAging(today = todayISO(), asOf?: string) {
   const edges = agingDays(await booksSettings());
   return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today, edges) }));

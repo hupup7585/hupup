@@ -95,6 +95,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
       {tab === "overview" && <ToCollect />}
+      {tab === "overview" && <MissingReceipts />}
       {tab === "income" && <Income cats={activeCats} />}
       {tab === "payments" && <PaymentsTab from={from} to={to} group={(["day", "week", "month", "year"].includes(sp.group ?? "") ? sp.group : "day") as "day"} />}
       {tab === "invoices" && <Invoices today={today} />}
@@ -1084,6 +1085,21 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
         <p className="mt-3 text-sm">Download: <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=xlsx`}>Excel</a> · <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=csv`}>CSV</a></p>
       </Card>
     </>
+  );
+}
+
+/** Books deep check B-38 (Dec 3, 2026): Overview, expenses over the Owner's amount with no receipt (only when set). */
+async function MissingReceipts() {
+  const start = await fiscalStart();
+  const from = datePresets(todayISO(), start).find((x) => x.key === "ytd")!.from;
+  const m = await (await import("@/lib/books-reports")).missingReceipts(from);
+  if (!m) return null;
+  return (
+    <Card title="Missing Receipts" note={`Expenses over ${money(m.overCents)} this year with no receipt file. Fix the entry and add the receipt, or keep the receipt with your papers.`}>
+      <div data-missing-receipts>
+        <Table head={["Date", "Category", "Paid To", "Amount"]} empty="Every expense over the amount has its receipt." minWidth={460} rows={m.rows.map((e) => [e.entryDate, e.category ?? "", e.party ?? e.personName ?? "", money(e.amountCents)])} />
+      </div>
+    </Card>
   );
 }
 
