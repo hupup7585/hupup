@@ -54,7 +54,7 @@ describe("home page sections", () => {
     expect(configExplanation("siteHomeSections")!.what).toMatch(/top stays first and on/);
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(page).toContain('homeSections((await getSettings())["siteHomeSections" as never])');
-    expect(page).toContain('sectionList.filter((x) => x.on && x.key !== "stay").map((x) => (');
+    expect(page).toContain('sectionList.filter((x) => x.on && x.key !== "stay").map((x, i, shown) => ('); // WB-37: section breaks between shown sections
     expect(page).toContain('sectionList.some((x) => x.key === "stay" && x.on) && SECTIONS.stay');
     for (const k of HOME_SECTIONS.map((s) => s.key)) expect(page, k).toMatch(new RegExp(`\\n    ${k}: \\(`));
     expect(page.match(/<h1/g)).toHaveLength(1); // still one main heading, in the top section
