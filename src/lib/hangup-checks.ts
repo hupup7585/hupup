@@ -20,7 +20,7 @@ import { config } from "@/lib/config";
  *  No customer text or email is sent for a rebooking.
  */
 const PREFIX = "hangup-check:";
-type Rec = { attemptId: number; orderId: number; callSid: string; hungUpAt: string; stage: 0 | 1 | 2; released?: boolean };
+type Rec = { attemptId: number; orderId: number; callSid: string; hungUpAt: string; stage: 0 | 1 | 2; released?: boolean; declinedOnly?: boolean };
 
 export async function hangupTimes(): Promise<{ first: number; second: number; backup: number }> {
   const { getSettings } = await import("@/lib/settings");
@@ -58,7 +58,10 @@ export async function unfinishedTries(callSid: string): Promise<number[]> {
     .select({ id: schema.phonepayAttempts.id, result: schema.phonepayAttempts.result, endedAt: schema.phonepayAttempts.endedAt, orderId: schema.phonepayAttempts.orderId, kind: schema.phonepayAttempts.kind })
     .from(schema.phonepayAttempts)
     .where(eq(schema.phonepayAttempts.callSid, callSid));
-  return rows.filter((a) => a.orderId && a.kind !== "custom" && ((a.result === null && a.endedAt === null) || a.result === "unclear" || a.result === "check_failed" || a.result === "check_failed_seen")).map((a) => a.id);
+  // Payments deep check Dec 2 item 1: a try recorded "declined" in the last 15 minutes too (Sola's report can show the
+  // approval a few seconds after our check): it gets one look at the first check only, nothing released
+  const recent = Date.now() - 15 * 60_000;
+  return rows.filter((a) => a.orderId && a.kind !== "custom" && ((a.result === null && a.endedAt === null) || a.result === "unclear" || a.result === "check_failed" || a.result === "check_failed_seen" || (a.result === "declined" && (a.endedAt?.getTime() ?? 0) >= recent))).map((a) => a.id);
 }
 
 /**
@@ -74,6 +77,14 @@ export async function startHangupChecks(tryIds: number[], hungUpAt = new Date())
   for (const a of tries) {
     if (!a.orderId || a.result === "paid") continue;
     const g = await getPaymentGroup(a.orderId);
+    if (a.result === "declined") {
+      // item 1: one look only; the order may be back in the cart (On hold), so its hold is left as it is
+      if (!g || g.paid) continue;
+      await save({ attemptId: a.id, orderId: a.orderId, callSid: a.callSid, hungUpAt: hungUpAt.toISOString(), stage: 0, declinedOnly: true });
+      await db.insert(schema.auditLog).values({ action: "pay.hangup_checks_started", entityType: "order", entityId: String(a.orderId), after: { attempt: a.id, callSid: a.callSid, checksAt: [t.first], declined: true } });
+      n++;
+      continue;
+    }
     if (!g || g.paid || g.due <= 0) continue;
     const r: Rec = { attemptId: a.id, orderId: a.orderId, callSid: a.callSid, hungUpAt: hungUpAt.toISOString(), stage: 0 };
     await save(r);
@@ -153,6 +164,11 @@ export async function runHangupChecks(deps: { fetcher?: typeof fetch; now?: Date
       if (dueAt(r, t) > now) continue;
       try {
         const paid = await solaPaid(r, deps.fetcher, now);
+        if (r.declinedOnly) {
+          await drop(r); // one look only
+          out.push({ attemptId: r.attemptId, step: paid ? "declined try found paid" : "declined try: nothing in Sola" });
+          continue;
+        }
         if (r.stage === 0) {
           if (paid) {
             await drop(r);

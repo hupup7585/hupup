@@ -23,3 +23,19 @@ describe("1099 list", () => {
     ]);
   });
 });
+
+describe("mileage by vehicle", () => {
+  it("the same vehicle in other capitals or spacing is one vehicle", async () => {
+    const { db, schema } = await import("@/lib/db");
+    const { mileageSummary } = await import("@/lib/books-reports");
+    await db.insert(schema.bookMileage).values([
+      { tripDate: "2027-09-01", vehicle: "Van 1", milesTenths: 125, purpose: "Delivery" },
+      { tripDate: "2027-09-02", vehicle: " van  1 ", milesTenths: 75, purpose: "Delivery" },
+      { tripDate: "2027-09-03", vehicle: "Truck", milesTenths: 100, purpose: "Delivery" },
+      { tripDate: "2027-09-04", vehicle: null, milesTenths: 10, purpose: "Delivery" },
+    ] as never);
+    const m = await mileageSummary("2027-09-01", "2027-09-30");
+    expect(m.totalTenths).toBe(310);
+    expect(m.byVehicle).toEqual([{ vehicle: "Van 1", tenths: 200 }, { vehicle: "Truck", tenths: 100 }, { vehicle: "Unnamed vehicle", tenths: 10 }]);
+  });
+});

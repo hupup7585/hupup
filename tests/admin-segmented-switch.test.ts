@@ -52,6 +52,16 @@ describe("every on/off switch in Admin uses it", () => {
       for (const m of s.matchAll(/<input type="checkbox"[^>]*name="([^"]+)"/g)) expect(SWITCHES, `${f}: ${m[1]}`).not.toContain(m[1]);
     }
   });
+  // Long list item 8 (Abraham, Dec 2, 2026, 8:20 PM): every On/Off in Admin is the shared pill, also the controlled
+  // ones in lists (item types, statuses, reports, pronunciation, services, hold music) and New Booking's directory switch
+  it("no checkbox in Admin is labelled On (or Use the Directory): those are the shared On | Off pill", () => {
+    for (const f of files) {
+      const s = readFileSync(f, "utf8");
+      expect(s, f).not.toMatch(/<input type="checkbox"[^>]*\/>\s*On\s*<\/label>/);
+      expect(s, f).not.toMatch(/<input type="checkbox"[^>]*\/>\s*Offers Cover It/);
+      expect(s, f).not.toMatch(/<input type="checkbox"[^>]*data-dir-switch/);
+    }
+  });
   it("the switches use the shared component (Settings, offers, hours, delivery, voicemail, staff, phone, bookkeeping)", () => {
     const n = files.reduce((t, f) => t + (readFileSync(f, "utf8").match(/<Segmented\b/g) ?? []).length, 0);
     expect(n).toBeGreaterThanOrEqual(42);

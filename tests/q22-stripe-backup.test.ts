@@ -364,6 +364,23 @@ describe("Q22 no double charge", () => {
     await turn(false);
   });
 
+  it("payments audit Dec 2: the same late Sola sale found by the Sola watch / sweep (no notice): voided in Sola too, the Owner emailed", async () => {
+    await setupKeys();
+    await turn(true);
+    S.solaPage = "down";
+    const o = await newOrder();
+    await finishCheckout(await pay(o), o);
+    S.voids = [];
+    const { confirmFromSola } = await import("@/lib/sola-confirm");
+    const txn = { refNum: "SOLALATE3", amountCents: 15000, at: new Date(), invoice: `HU-${orderNumber(o)}`, last4: "1111", cardType: "Visa", approved: true, command: "cc:sale", voided: false, refundedCents: 0, origRefNum: null };
+    expect((await confirmFromSola(o, { source: "test", txns: [txn] as never })).result).toBe("already_paid");
+    expect(S.voids).toEqual(["SOLALATE3"]);
+    expect((await order(o)).paidCents).toBe(15000);
+    expect((await confirmFromSola(o, { source: "test", txns: [txn] as never })).result).not.toBe("recorded");
+    expect(S.voids).toEqual(["SOLALATE3"]); // never twice
+    await turn(false);
+  });
+
   it("an order already paid in Sola is never sent to Stripe's page", async () => {
     await setupKeys();
     await turn(true);

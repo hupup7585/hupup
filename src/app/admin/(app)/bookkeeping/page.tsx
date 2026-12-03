@@ -8,7 +8,7 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { isDbId } from "@/lib/db-id";
 import { getSettings } from "@/lib/settings";
-import { KIND_LABEL, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
+import { BOOKS_READ_ONLY, KIND_LABEL, canWriteBooks, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
 import {
   BOOK_REPORTS,
   BOOK_REPORT_LABEL,
@@ -21,6 +21,7 @@ import {
   expensesByCategory,
   incomeByChannel,
   incomeByItem,
+  paymentsByMethod,
   mileageSummary,
   payablesAging,
   people1099,
@@ -41,11 +42,13 @@ import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
 import { orderNumber } from "@/lib/orders";
 import { agingBuckets, agingDays, bankMatchDays, fiscalStart, law1099Cents, salesTaxFrequency, threshold1099For } from "@/lib/books-settings";
 import BooksNumbersForm from "./BooksNumbersForm";
+import BooksOptionsForm from "./BooksOptionsForm";
 import CustomReportsEditor from "../reports/CustomReportsEditor";
 import { saveCustomBookReportsAction, undoCustomBookReportsAction } from "./custom-report-actions";
 import { orderPath } from "@/lib/order-path";
 import Segmented from "@/components/Segmented";
 import CardStatuses from "./CardStatuses";
+import OrderTotalsCheck from "./OrderTotalsCheck";
 
 export const dynamic = "force-dynamic";
 
@@ -85,9 +88,11 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
           </Link>
         ))}
       </nav>
+      {!(await canWriteBooks(staff)) && <p className="mb-4 rounded-xl bg-bg px-4 py-3 text-sm font-semibold text-navy" data-books-read-only>Read only: you can see the books. {BOOKS_READ_ONLY}</p>}
       {sp.msg && <p className="mb-4 rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
+      {tab === "overview" && <OrderTotalsCheck />}
       {tab === "income" && <Income cats={activeCats} />}
       {tab === "invoices" && <Invoices today={today} />}
       {tab === "expenses" && <Expenses cats={activeCats} />}
@@ -147,6 +152,7 @@ async function Overview({ today, days }: { today: string; days: number }) {
   const ap = (await openBills()).reduce((s, b) => s + Math.max(0, b.balanceCents), 0);
   return (
     <>
+      <SolaRateWarning />
       <Steps steps={["Check the numbers for this year at a glance.", "Look at Reminders: anything red is overdue and should be paid or followed up today.", "Use the side menu to record money in (Income, Invoices) or money out (Expenses, Bills I owe).", "At the end of each month, upload the bank statement under Bank & card so everything matches."]} />
       <Card title={`${year} so far`} note={`From ${startName} 1 until today. Income is shown before sales tax.`}>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
@@ -482,6 +488,37 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
   );
 }
 
+/** Books deep check B-16 (Dec 3, 2026): no Sola rate = every estimated fee is $0; said on the Overview and here. */
+async function SolaRateWarning() {
+  const { SOLA_RATE_MISSING, solaRateMissing } = await import("@/lib/books");
+  if (!solaRateMissing(await getSettings())) return null;
+  return (
+    <p className="card mb-4 border-l-4 border-sun p-4 text-sm" data-sola-rate-missing>
+      {SOLA_RATE_MISSING}
+    </p>
+  );
+}
+
+/** B-16: with "Sola fees in the books" set to the monthly statement (Books Options), the month's real fees in one step. */
+async function SolaMonthlyFees() {
+  const { booksOption } = await import("@/lib/books-options");
+  if (booksOption((await getSettings()) as unknown as Record<string, unknown>, "booksSolaFees") !== "monthly") return null;
+  const last = todayISO().slice(0, 7);
+  const prev = new Date(Date.UTC(Number(last.slice(0, 4)), Number(last.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  return (
+    <Card title="Add This Month's Sola Fees From the Statement" note="One entry for the month, dated its last day, with the statement attached. Each month can be entered once.">
+      <form action={A.addSolaFeesAction} className="space-y-3" data-sola-monthly>
+        <Grid>
+          <Field label="Month" hint="The month on the Sola statement."><input type="month" name="month" defaultValue={prev} className="input" required /></Field>
+          <Field label="Total Fees ($)" hint="The total fees on the statement, for example 84.37."><input name="amount" inputMode="decimal" placeholder="0.00" className="input" required /></Field>
+          <Field label="Statement" hint="The Sola statement, PDF or photo."><FileInput /></Field>
+        </Grid>
+        <Save label="Add Sola Fees" />
+      </form>
+    </Card>
+  );
+}
+
 async function Processor({ from, to, pct, fixed }: { from: string; to: string; pct: string; fixed: string }) {
   const v = processorView(await entriesBetween(from, to), pct, fixed);
   return (
@@ -489,6 +526,8 @@ async function Processor({ from, to, pct, fixed }: { from: string; to: string; p
       <Steps steps={["Pick the dates to check.", "Card payments made through Sola are listed with the estimated fee and the amount expected at the bank.", "When the Sola monthly statement comes, add the real fee as an expense with the type Processor fee.", "Compare Expected deposits with the bank statement."]} />
       <RangeForm tab="processor" from={from} to={to} />
       <NotActive k="payments" />
+      <SolaRateWarning />
+      <SolaMonthlyFees />
       <Card title="Sola Payments, Fees and Net Deposits" note={`Estimated with your Sola rate (${pct}% + ${money(Number(fixed) || 0)} per payment; change it under Settings). Enter the actual monthly fees from the Sola statement as a "Processor fee" expense so the books match the bank.`}>
         <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Stat label="Card Payments" value={money(v.grossCents)} />
@@ -593,9 +632,77 @@ async function Bank({ cats }: { cats: string[] }) {
         />
       </Card>
       <Card title="Matched and Ignored">
-        <Table head={["Date", "Account", "Description From the Bank", "Amount", "Matched To"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), l.description, money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}</span>])} />
+        <Table head={["Date", "Account", "Description From the Bank", "Amount", "Matched To"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), l.description, money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}{/less than the estimate\)$/.test(l.matchNote ?? "") && (
+              <form action={A.addSolaDifferenceAction} className="mt-1" data-sola-difference>
+                <input type="hidden" name="lineId" value={l.id} />
+                <button className="text-navy underline">Add the Difference as a Sola Fee</button>
+              </form>
+            )}</span>])} />
       </Card>
     </>
+  );
+}
+
+/**
+ * Books deep check B-08 (Dec 3, 2026): the sales of this year whose town is on no list ("Orange (check)"), each with its
+ * booking and address; choosing the county adds the town to the list, and earlier sales from it move to that county.
+ */
+async function UnplacedTowns({ year }: { year: number }) {
+  const { countyFor, ownerCountyTowns } = await import("@/lib/books");
+  const extra = await ownerCountyTowns();
+  const rows = (await db.execute(sql`SELECT DISTINCT ON (o.id) o.id, o.delivery_address FROM book_entries e JOIN orders o ON o.id = e.order_id WHERE e.entry_date BETWEEN ${`${year - 1}-12-01`}::date AND ${`${year}-11-30`}::date AND e.kind IN ('income', 'deposit', 'cancellation_fee', 'refund') ORDER BY o.id LIMIT 2000`)).rows as { id: number; delivery_address: string | null }[];
+  const list = rows.filter((r) => countyFor(r.delivery_address, extra) === "Orange (check)").slice(0, 100);
+  if (!list.length) return null;
+  const counties = [...new Set([...Object.keys((await import("@/lib/books")).COUNTY_TOWNS), ...Object.keys(extra)])];
+  const townOf = (a: string | null) => (a ?? "").split(",").map((x) => x.trim()).filter(Boolean).slice(-2, -1)[0] ?? "";
+  return (
+    <Card title="Sales with a Town We Could Not Place" note="These sales count as Orange (check) until you say which county the town is in. Choosing it adds the town to the list.">
+      <div data-unplaced-towns>
+        <Table
+          head={["Booking", "Address", "This Town Is In"]}
+          empty=""
+          rows={list.map((r) => [
+            <a key="o" className="text-navy underline" href={orderPath(r.id)}>Order Number {orderNumber(r.id)}</a>,
+            r.delivery_address ?? "",
+            <form key="f" action={A.placeTownAction} className="flex flex-wrap gap-1">
+              <input name="town" defaultValue={townOf(r.delivery_address)} aria-label="Town" className="input w-36 py-1 text-xs" />
+              <select name="county" aria-label="County" className="input w-32 py-1 text-xs">{counties.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+              <button className="text-xs font-bold text-navy underline">Save</button>
+            </form>,
+          ])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** Books deep check B-13 (Dec 3, 2026): the tax-exempt sales of the year (Dec to Nov), without a certificate first. */
+async function TaxExemptList({ year }: { year: number }) {
+  const { taxExemptSales } = await import("@/lib/books-reports");
+  const from = `${year - 1}-12-01`;
+  const to = `${year}-11-30`;
+  const x = await taxExemptSales(from, to);
+  if (!x.rows.length) return null;
+  return (
+    <Card title="Tax-Exempt Sales" note={`Each tax-exempt sale from ${from} to ${to}, with the exempt number and the certificate. Sales without a certificate on file are first, in red.`}>
+      <div data-tax-exempt-sales>
+        <Table
+          head={["Date Paid", "Booking", "Organization", "Exempt Number", "Amount", "County", "Certificate", "Form Sent"]}
+          empty=""
+          rows={x.rows.map((r) => [
+            r.date,
+            r.orderId ? <a key="o" className="text-navy underline" href={orderPath(r.orderId)}>Order Number {orderNumber(r.orderId)}</a> : "",
+            r.organization,
+            r.exemptNumber ?? "",
+            money(r.cents),
+            r.county,
+            r.certificateOnFile ? <a key="f" className="text-navy underline" href={`/admin/bookkeeping/files/${r.fileId}`}>View</a> : <b key="n" className="text-[#C83A2F]">Not on file</b>,
+            r.formSent ?? "",
+          ])}
+        />
+        <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/api/admin/books/export?report=tax-exempt&from=${from}&to=${to}&format=xlsx`}>Excel</a>
+      </div>
+    </Card>
   );
 }
 
@@ -610,8 +717,10 @@ async function Tax({ year }: { year: number }) {
         <Field label="Year"><input name="year" type="number" defaultValue={year} className="input w-28" /></Field>
         <button className="btn-dark">Show</button>
       </form>
+      <UnplacedTowns year={year} />
+      <TaxExemptList year={year} />
       {periods.map((p, i) => (
-        <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`Quarterly return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.`}>
+        <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`${p.kind === "annual" ? "Annual" : p.kind === "monthly" ? "Part-quarterly (monthly)" : "Quarterly"} return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.`}>
           <div className="mb-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Stat label="Taxable Sales" value={money(sums[i].taxableCents)} />
             <Stat label="Tax-Exempt Sales" value={money(sums[i].exemptCents)} />
@@ -657,7 +766,7 @@ async function Equipment({ year }: { year: number }) {
         </form>
       </Card>
       <Card title="Profit per Item (All Time)">
-        <Table head={["Item", "Times Rented", "Income", "Repairs", "Purchase Cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
+        <Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Purchase Cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
       </Card>
       <Card title={`Depreciation list ${year} (for the accountant)`} note="Straight-line, by month of purchase. Your accountant chooses the actual tax method.">
         <Table head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so Far", "Value Now"]} empty="No equipment entered yet." rows={dep.map((q) => [q.name, q.purchaseDate, q.qty, money(q.totalCostCents), q.lifeYears, money(q.thisYearCents), money((nowDep?.get(q.id) ?? q).accumulatedCents), money((nowDep?.get(q.id) ?? q).bookValueCents)])} />
@@ -745,6 +854,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
   const byCat = expensesByCategory(entries);
   const byCh = await incomeByChannel(entries);
   const byItem = await incomeByItem(entries);
+  // Books deep check B-32 (Dec 3, 2026): money received by method, by day (or month or year), refunds minus
+  const byMethod = paymentsByMethod(entries, group === "year" ? "year" : group === "quarter" ? "month" : "day");
   // Deep check Nov 30 15:00 C16: a past period shows the invoices open on its last day, as the balance sheet does
   const ar = await receivablesAging(to, to < todayISO() ? to : undefined);
   const q = (r: string, f = "xlsx") => `/api/admin/books/export?report=${r}&from=${from}&to=${to}&group=${group}&format=${f}`;
@@ -771,7 +882,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           minWidth={560}
           rows={[
             ...BOOK_REPORTS.map((r) => [BOOK_REPORT_LABEL[r], <a className="text-navy underline" href={q(r)}>Excel</a>, <a className="text-navy underline" href={q(r, "csv")}>CSV</a>, <a className="text-navy underline" href={`/admin/bookkeeping/print?report=${r}&from=${from}&to=${to}&group=${group}`} target="_blank">Print</a>]),
-            ["QuickBooks", <a className="text-navy underline" href={q("ledger", "qbo")}>QuickBooks Online CSV</a>, <a className="text-navy underline" href={q("ledger", "iif")}>QuickBooks Desktop IIF</a>, ""],
+            ["QuickBooks", <a className="text-navy underline" href={q("ledger", "qbo")}>QuickBooks Online CSV</a>, <a className="text-navy underline" href={q("ledger", "iif")}>QuickBooks Desktop IIF</a>, <a className="text-navy underline" href={q("ledger", "qbj")}>QuickBooks Online Journal (Excel)</a>],
           ]}
         />
       </Card>
@@ -784,6 +895,11 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           rows={rows.map((r) => [r.period, money(r.totalIncome), ...cats.map((c) => money(r.expenses[c] ?? 0)), money(r.processorFees), money(r.contractors), money(r.totalExpenses), <b>{money(r.net)}</b>, money(r.taxCollected)])}
         />
       </Card>
+      <Card title="Payments by Method" note="Money received on each day by how it was paid (each payment by its own method), refunds as minus. Payments Received under Download lists each one.">
+        <div data-payments-by-method>
+          <Table head={["Period", ...byMethod.methods, "Refunds", "Net"]} empty="No payments in this range." minWidth={560} rows={byMethod.rows.map((r) => [r.period, ...byMethod.methods.map((m) => money(r.byMethod[m] ?? 0)), money(r.refundsCents), <b key="n">{money(r.netCents)}</b>])} />
+        </div>
+      </Card>
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Cash Flow"><Table head={["Month", "Money In", "Money Out", "Difference", "Running Total"]} empty="—" minWidth={420} rows={flow.map((r) => [r.month, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
         <Card title="Expenses by Category"><Table head={["Category", "Amount"]} empty="—" minWidth={300} rows={byCat.map((r) => [r.category, money(r.cents)])} /></Card>
@@ -792,7 +908,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         </Card>
         <Card title="Receivables Aging" note="Open invoices customers still owe."><Table head={["Invoice", "Customer", "Still Owed", "How Late"]} empty="Nothing owed." minWidth={400} rows={ar.map((i) => [<a key="i" className="text-navy underline" href={`/admin/bookkeeping/invoice/${i.id}`}>Invoice {i.id}</a>, i.customerName, money(i.balanceCents), agingName(i.bucket)])} /></Card>
       </div>
-      <Card title="Income by Item" note="Income minus repairs for each rental item in this period."><Table head={["Item", "Times Rented", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
+      <Card title="Income by Item" note="What customers really paid for each rental item (after offers and discounts, with the second day), minus repairs, in this period."><Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
     </>
   );
 }
@@ -896,6 +1012,8 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
       </Card>
       {/* item 72 (Dec 2, 2026): the aging buckets, the bank match days and the 1099 amount */}
       <BooksNumbersCard />
+      {/* Books deep check (Dec 3, 2026): every open Books choice, today's behavior to start */}
+      <BooksOptionsCard />
       <Card title="Expense Categories" note="Rename, turn off, or add categories. Categories are never deleted, so old entries keep theirs.">
         <form action={A.addCategoryAction} className="mb-4 flex flex-wrap items-end gap-3">
           <Field label="New Category"><input name="name" className="input" required /></Field>
@@ -942,6 +1060,22 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
         )}
       </Card>
     </>
+  );
+}
+
+/** Books deep check (Abraham, Dec 2, 2026, 8:40 PM ET): the Books options. Owner only. */
+async function BooksOptionsCard() {
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const { BOOKS_OPTIONS, accountantOkKeys, optionsForForm } = await import("@/lib/books-options");
+  const initial = Object.fromEntries(BOOKS_OPTIONS.map((o) => [o.key, String(st[o.key] ?? "")]));
+  // the town list shows the original list until the Owner changes it (B-08)
+  if (!initial.booksCountyTownsAll) initial.booksCountyTownsAll = (await import("@/lib/books-settings")).formatCountyTowns((await import("@/lib/books")).COUNTY_TOWNS);
+  return (
+    <Card title="Books Options" note="Each choice starts at today's. A choice that changes how tax is counted works only after you tick that the accountant said OK.">
+      <BooksOptionsForm options={optionsForForm()} initial={initial} accountant={[...accountantOkKeys(st)]} />
+      {/* Books deep check B-14: the Books files (receipts, certificates) as one zip, any time (Owner only) */}
+      <a className="mt-3 inline-block text-sm font-bold text-navy underline" href="/api/admin/books/files-backup" data-books-files-backup>Download All Books Files (Zip)</a>
+    </Card>
   );
 }
 

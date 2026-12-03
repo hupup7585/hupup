@@ -37,7 +37,7 @@ export type CardApprovedInfo = { cents: number | null; ref: string; at: string; 
  * was checked in Sola's report and the sale was not found yet). Marks the waiting days of this booking Card Approved,
  * keeps their hold, and logs it. Never counts money, never books, never confirms. Returns the days marked.
  */
-export async function markCardApproved(orderId: number, a: { ref: string; cents: number | null; source: string; now?: Date }): Promise<number[]> {
+export async function markCardApproved(orderId: number, a: { ref: string; cents: number | null; source: string; now?: Date; ip?: string | null; userAgent?: string | null; fetcher?: typeof fetch }): Promise<number[]> {
   const ref = a.ref.trim();
   if (!/^\d{1,20}$/.test(ref)) return [];
   const now = a.now ?? new Date();
@@ -51,7 +51,32 @@ export async function markCardApproved(orderId: number, a: { ref: string; cents:
   // the same approval seen again (the customer reloads the page) changes nothing
   const seen = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'payment.card_approved' AND after->>'solaRef' = ${ref} LIMIT 1`);
   if (seen.rows.length) return [];
-  const keep = keepMinutesOf((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>);
+  const st = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+  const who = { ip: a.ip?.slice(0, 100) ?? null, userAgent: a.userAgent?.slice(0, 300) ?? null };
+  // Payments deep check Dec 2 item 3: the /paid link carries the pay link's own token, so a made-up Sola reference could
+  // hold the items again and again. (b) at most cardApprovedMaxPerOrder different references per booking (0 = no limit,
+  // today); (a) with cardApprovedVerifyRef on, only a reference Sola itself knows, approved, for this booking's invoice
+  const allIds = group.orders.map((d) => d.order.id);
+  const max = Math.floor(Number(st.cardApprovedMaxPerOrder ?? 0));
+  if (Number.isFinite(max) && max > 0) {
+    const used = await db.execute(sql`SELECT COUNT(DISTINCT after->>'solaRef')::int AS n FROM audit_log WHERE action = 'payment.card_approved' AND entity_type = 'order' AND entity_id IN (${sql.join(allIds.map((i) => sql`${String(i)}`), sql`, `)})`);
+    if (Number((used.rows[0] as { n: number } | undefined)?.n ?? 0) >= max) {
+      await db.insert(schema.auditLog).values({ action: "payment.card_approved_refused", entityType: "order", entityId: String(orderId), after: { solaRef: ref, reason: `more than ${max} Card Approved reference(s) on this booking`, source: a.source, ...who } });
+      return [];
+    }
+  }
+  if (st.cardApprovedVerifyRef === true || st.cardApprovedVerifyRef === "true") {
+    const { invoiceFor } = await import("@/lib/sola");
+    const invoices = new Set(allIds.map((i) => invoiceFor(i).toUpperCase()));
+    const t = await solaTransactionByRef(ref, a.fetcher).catch((e: Error) => ({ error: e.message }) as const);
+    const ok = t && !("error" in t) && t.approved && t.invoice !== null && invoices.has(t.invoice.trim().toUpperCase());
+    if (!ok) {
+      const reason = !t ? "Sola does not know this reference" : "error" in t ? `Sola could not be checked (${t.error})` : !t.approved ? "not approved in Sola" : "Sola has it on another invoice";
+      await db.insert(schema.auditLog).values({ action: "payment.card_approved_refused", entityType: "order", entityId: String(orderId), after: { solaRef: ref, reason, source: a.source, ...who } });
+      return [];
+    }
+  }
+  const keep = keepMinutesOf(st);
   const until = new Date(now.getTime() + keep * 60_000);
   await db
     .update(schema.orders)
@@ -64,7 +89,7 @@ export async function markCardApproved(orderId: number, a: { ref: string; cents:
     .where(and(inArray(schema.orders.id, ids), sql`${schema.orders.paidCents} <= 0`));
   const cents = a.cents !== null && Number.isInteger(a.cents) && a.cents > 0 && a.cents <= 10_000_000 ? a.cents : null;
   for (const id of ids)
-    await db.insert(schema.auditLog).values({ action: "payment.card_approved", entityType: "order", entityId: String(id), after: { solaRef: ref, cents, source: a.source, keepMinutes: keep, note: "Sola returned approved; not found in Sola's records yet. Nothing counted as paid until it is." } });
+    await db.insert(schema.auditLog).values({ action: "payment.card_approved", entityType: "order", entityId: String(id), after: { solaRef: ref, cents, source: a.source, keepMinutes: keep, ...who, note: "Sola returned approved; not found in Sola's records yet. Nothing counted as paid until it is." } });
   return ids;
 }
 
@@ -115,4 +140,28 @@ export async function holdUnverifiedApprovals(orderIds: number[]): Promise<numbe
     ).catch(() => null);
   }
   return flagged.map((f) => f.id);
+}
+
+/**
+ * Payments deep check Dec 2 item 3: one Sola transaction by its reference (Sola's reporting API, read-only,
+ * "Report:Transaction" with xRefNum). Null when Sola does not know it. Throws when Sola cannot be read.
+ */
+export async function solaTransactionByRef(ref: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env): Promise<{ invoice: string | null; approved: boolean; cents: number } | null> {
+  const key = env.SOLA_API_KEY;
+  if (!key) throw new Error("SOLA_API_KEY is not set");
+  const res = await fetcher("https://x1.cardknox.com/reportjson", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ xKey: key, xVersion: "5.0.0", xSoftwareName: "Hup Up Attractions", xSoftwareVersion: "1.0", xCommand: "Report:Transaction", xRefNum: ref }),
+    signal: AbortSignal.timeout(5_000),
+  });
+  const j = (await res.json().catch(() => ({}))) as { xResult?: string; xError?: string; xReportData?: Record<string, string>[] };
+  if (j.xResult && j.xResult !== "S") {
+    if (/not found|no record/i.test(j.xError ?? "")) return null;
+    throw new Error(j.xError || j.xResult);
+  }
+  const r = (j.xReportData ?? []).find((x) => String(x.xRefNum ?? "") === ref);
+  if (!r) return null;
+  const status = String(r.xResponseResult ?? r.xStatus ?? "");
+  return { invoice: r.xInvoice ? String(r.xInvoice) : null, approved: /^approv/i.test(status) && !/void/i.test(String(r.xStatus ?? "")), cents: Math.round(Number(r.xAmount ?? 0) * 100) };
 }

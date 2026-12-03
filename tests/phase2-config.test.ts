@@ -59,7 +59,9 @@ describe("the registry: an explicit entry for every setting", () => {
     for (const k of ["operatorAcceptText", "offersIntro", "ringAnnounce0"]) expect(configDef(k)?.wording, k).toBe(false);
   });
   it("M8: settings nothing reads are locked as not in use", () => {
-    for (const k of ["smsHelpText", "smsHelpReplyEnabled", "supportPhone", "operatorAcceptText", "phonePayDeclinesPerDay"]) expect(configDef(k)?.locked, k).toMatch(/Not in use/);
+    for (const k of ["smsHelpText", "smsHelpReplyEnabled", "supportPhone", "operatorAcceptText"]) expect(configDef(k)?.locked, k).toMatch(/Not in use/);
+    // Payments deep check Dec 2 item 7: the declines limit is read again (enforced only with phonePayDeclinesBlockOn, Off)
+    expect(configDef("phonePayDeclinesPerDay")).toMatchObject({ mode: "edit", type: "int" });
   });
   it("editable ones: numbers checked strictly within the code's limits (L3); on/off; no stray line endings", () => {
     const hold = configDef("phoneLinkHoldMinutes")!;

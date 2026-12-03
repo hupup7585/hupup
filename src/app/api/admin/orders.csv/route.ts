@@ -27,12 +27,15 @@ export async function GET(req: Request) {
   // the columns the Owner switched off on the Orders page are left out (settings plan, step 4)
   const off = csvColumnsOff((await getSettings()).ordersCsvColumnsOff);
   const header = keepOnColumns([...ORDERS_CSV_COLUMNS], off);
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): Sola said approved, not in Sola's records yet (the Owner's name for it)
+  await (await import("@/lib/customer-words")).loadWords();
+  const cardApprovedName = (await import("@/lib/customer-words")).word("status.CARD_APPROVED");
   const lines = list.map((o) =>
     keepOnColumns([orderNumber(o.id), o.status, o.channel, o.event_date, o.pickup_date, o.customer_name, o.customer_phone, o.delivery_address,
       // One and a half days (Abraham, Nov 28, 2026): the extra half day is its own part of the items
       Number(o.offer_discount_cents ?? 0) < 0 ? `${o.items}, ${extraLineLabel(o.offer_note)} ${(-Number(o.offer_discount_cents) / 100).toFixed(2)}` : o.items,
       ((o.total_cents ?? o.subtotal_cents) / 100).toFixed(2), (o.paid_cents / 100).toFixed(2),
-      o.payment_result === "approved" ? "Paid" : o.payment_result === "declined" ? "Declined" : "",
+      o.payment_result === "approved" ? "Paid" : o.payment_result === "declined" ? "Declined" : o.payment_result === "card_approved" ? cardApprovedName : "", // card statuses (Dec 2, 2026)
       o.payment_result_at ? new Date(o.payment_result_at).toLocaleString("en-US", { timeZone: "America/New_York", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "",
       o.card_last4 ?? "",
       o.stripe_payment_id ?? o.sola_ref_num ?? "",

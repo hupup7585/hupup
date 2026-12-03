@@ -95,10 +95,14 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
     const o = await orderForPayment(d.charge, d.payment_intent);
     const due = d.evidence_details?.due_by ? new Date(d.evidence_details.due_by * 1000) : null;
     const [existing] = await db.select().from(schema.orderDisputes).where(eq(schema.orderDisputes.stripeDisputeId, d.id)).limit(1);
+    // Long list item 9 (Dec 2, 2026): the same notice sent again changes nothing and writes nothing again
+    if (existing && existing.status === d.status && existing.amountCents === d.amount && existing.reason === d.reason && (existing.evidenceDueBy?.getTime() ?? null) === (due?.getTime() ?? null)) return;
     if (existing) {
       await db.update(schema.orderDisputes).set({ status: d.status, amountCents: d.amount, reason: d.reason, evidenceDueBy: due, updatedAt: new Date() }).where(eq(schema.orderDisputes.id, existing.id));
     } else {
-      await db.insert(schema.orderDisputes).values({ stripeDisputeId: d.id, orderId: o?.id ?? null, amountCents: d.amount, reason: d.reason, status: d.status, evidenceDueBy: due });
+      // two copies at the same moment: only the one that saves the dispute emails the Owner (the other changes nothing)
+      const [made] = await db.insert(schema.orderDisputes).values({ stripeDisputeId: d.id, orderId: o?.id ?? null, amountCents: d.amount, reason: d.reason, status: d.status, evidenceDueBy: due }).onConflictDoNothing().returning({ id: schema.orderDisputes.id });
+      if (!made) return;
       const owner = process.env.ADMIN_EMAIL;
       if (owner) {
         await sendEmail(

@@ -12,6 +12,8 @@ export default function VoiceSwitches(p: { achird: boolean; allUploaded: boolean
   const run = (fn: () => Promise<{ ok: boolean; message: string }>) => start(async () => setMsg(await fn()));
   return (
     <section className="card mb-4 grid gap-3 p-4 text-sm" data-voice-switches>
+      {/* MN-08: the count of recording slots with no recording yet (each is said by the computer voice until it has one) */}
+      <p className="font-semibold" data-missing-clips={p.missing}>Missing Clips: {p.missing}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <b>Achird for the whole line</b>{" "}

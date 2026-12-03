@@ -27,6 +27,8 @@ type Report = { title: string; file: string; roles: Role[]; build: (p: ReportPar
 
 const money = (cents: number | null | undefined) => (cents == null ? null : Math.round(cents) / 100);
 const rows = async <T>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows as T[];
+/** Books deep check B-06 (Dec 3, 2026): a report that reached its row limit says so in a last row (it stopped silently). */
+export const capNote = (n: number, cap: number): (string | null)[][] => (n >= cap ? [[`More rows than shown (the first ${cap.toLocaleString("en-US")}): narrow the dates.`]] : []);
 
 export const REPORTS: Record<string, Report> = {
   bookings: {
@@ -39,7 +41,7 @@ export const REPORTS: Record<string, Report> = {
         {
           name: "Bookings",
           header: ["Order", "Status", "Channel", "Event date", "Pickup date", "Customer", "Phone", "Address", "Items", "Subtotal ($)", "Paid ($)", "Notes"],
-          rows: list.map((o) => [orderNumber(o.id), o.status, o.channel, o.event_date, o.pickup_date, o.customer_name, o.customer_phone, o.delivery_address, o.items, money(o.subtotal_cents), money(o.paid_cents), o.notes]),
+          rows: [...list.map((o) => [orderNumber(o.id), o.status, o.channel, o.event_date, o.pickup_date, o.customer_name, o.customer_phone, o.delivery_address, o.items, money(o.subtotal_cents), money(o.paid_cents), o.notes]), ...capNote(list.length, 10000)],
         },
       ];
     },
@@ -63,7 +65,7 @@ export const REPORTS: Record<string, Report> = {
           // Deep check A5 (Nov 27, 2026): the balance is the order total (rentals, delivery, services and tax) less what
           // was paid and kept (paid minus refunded); refunds have their own column
           header: ["Order", "Event date", "Status", "Customer", "Phone", "Subtotal ($)", "Total ($)", "Paid ($)", "Refunded ($)", "Balance ($)", "Method", "Sola reference", "Last updated"],
-          rows: list.map((o) => [orderNumber(o.id), o.event_date, o.status, o.name, o.phone, money(o.subtotal_cents), money(o.total_cents), money(o.paid_cents), money(o.refunded_cents), money(o.total_cents - (o.paid_cents - o.refunded_cents)), o.payment_method, o.sola_ref_num, nyStamp(o.updated_at)]),
+          rows: [...list.map((o) => [orderNumber(o.id), o.event_date, o.status, o.name, o.phone, money(o.subtotal_cents), money(o.total_cents), money(o.paid_cents), money(o.refunded_cents), money(o.total_cents - (o.paid_cents - o.refunded_cents)), o.payment_method, o.sola_ref_num, nyStamp(o.updated_at)]), ...capNote(list.length, 10000)],
         },
       ];
     },

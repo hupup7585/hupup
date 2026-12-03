@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { addCatalogServiceAction, updateCatalogServiceAction, type CatalogResult } from "./actions";
+import Segmented from "@/components/Segmented";
 
 type Row = { id: number; name: string; priceCents: number; additionalPriceCents: number | null; outsideKjExtraCents: number | null; taxable: boolean; active: boolean };
 const dollars = (c: number) => (c / 100).toFixed(2);
@@ -20,7 +21,7 @@ function RowForm({ row }: { row: Row }) {
       {/* Abraham, Dec 1, 2026, 3:53 PM ET: outside Kiryas Joel the first item costs this much more (blank = no extra) */}
       <input className="input" inputMode="decimal" placeholder="Outside KJ extra" value={v.outsideExtra} onChange={(e) => setV({ ...v, outsideExtra: e.target.value })} aria-label="Outside KJ extra for first item ($)" title="Outside KJ extra for first item ($): added to the first item's price when the delivery address is outside Kiryas Joel; blank = no extra" data-catalog-outside-extra />
       <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={v.taxable} onChange={(e) => setV({ ...v, taxable: e.target.checked })} /> Taxable</label>
-      <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={v.active} onChange={(e) => { const next = { ...v, active: e.target.checked }; setV(next); save(next); }} data-catalog-active /> On</label>
+      <Segmented on={v.active} onChange={(on) => { const next = { ...v, active: on }; setV(next); save(next); }} ariaLabel="On or off" data-switch="catalog-active" />
       <button type="button" className="btn-dark" disabled={pending} onClick={() => save()}>Save</button>
       {msg && <p className={`text-sm font-semibold sm:col-span-7 ${msg.ok ? "text-[#13895C]" : "text-coral-dark"}`} role="status">{msg.message}</p>}
     </li>

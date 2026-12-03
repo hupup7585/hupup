@@ -188,7 +188,7 @@ Nothing was changed until you decide.
     times that ($15, $22.50, $30), and the total read back at checkout already includes it. Proposed, for your OK (the
     same words, the one-and-a-half-day amount, only on such a booking): "To add 200 balls for $15, press 1." "To add 500
     balls for $22.50, press 2." "To add 700 balls for $30, press 3." Nothing is spoken differently until you approve.
-    **Until you approve these words, the ocean balls second day is held on every channel** (they are charged one day, as
+    **ANSWERED (Dec 3, 2026 check): the ocean balls second day is live** (it was held on every channel until the words were approved) (they are charged one day, as
     before and as the menu says; one switch turns it on with the words). The rest of the rule is ready and tested.
 30. **Thursday to Sunday: which date the second-day lines show.** Each item's "Second day (50% off)" line needs a date.
     Today it shows the Sunday (Thursday is the first day; Friday and Shabbes are not rental days). Is that right?
