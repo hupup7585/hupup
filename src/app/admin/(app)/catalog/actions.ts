@@ -234,12 +234,24 @@ export async function uploadCatalogPhotoAction(fd: FormData): Promise<{ ok: bool
     const [found] = await db.select({ id: table.id }).from(table).where(eq(table.id, id)).limit(1);
     if (!found) return { ok: false, message: "That item was not found. Reload the page and try again." };
   }
-  const data = new Uint8Array(await file.arrayBuffer());
+  let data = new Uint8Array(await file.arrayBuffer());
   const { photoKind } = await import("@/lib/delivery-photos");
   const { PHOTO_MAX_BYTES, r2Put } = await import("@/lib/r2");
-  const type = photoKind(data.subarray(0, 16));
+  let type = photoKind(data.subarray(0, 16));
   if (!type) return { ok: false, message: "That file isn't a photo. Use a JPG, PNG or WebP picture." };
   if (data.length > PHOTO_MAX_BYTES) return { ok: false, message: "Keep the photo under 4 MB." };
+  // Coverage A219 (switch catalogPhotoBgRemoveOn, Off; a paid service): the photo without its background, else the original
+  let bgNote = "";
+  if (kind !== "text") {
+    const bg = await import("@/lib/photo-bg-remove");
+    if (bg.bgRemoveReady((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) {
+      const cut = await bg.removeBackground(data, type, { maxBytes: PHOTO_MAX_BYTES });
+      if (cut) {
+        data = new Uint8Array(cut.data);
+        type = cut.type;
+      } else bgNote = " The background could not be removed, so the photo was kept as it was.";
+    }
+  }
   const { randomUUID } = await import("node:crypto");
   const key = `catalog/${kind}/${id}-${randomUUID()}.${type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg"}`;
   try {
@@ -268,8 +280,8 @@ export async function uploadCatalogPhotoAction(fd: FormData): Promise<{ ok: bool
   revalidatePath("/admin", "layout");
   revalidatePath("/");
   // Deep check W-16 (Dec 2, 2026): a big photo slows the website on phones; saved, with a warning to use a smaller one
-  if (data.length > PHOTO_WARN_BYTES) return { ok: true, message: `Photo saved. It is ${(data.length / 1_048_576).toFixed(1)} MB, over 1 MB, so it may load slowly on phones. A smaller photo (under 1 MB) loads faster.` };
-  return { ok: true, message: "Photo saved." };
+  if (data.length > PHOTO_WARN_BYTES) return { ok: true, message: `Photo saved. It is ${(data.length / 1_048_576).toFixed(1)} MB, over 1 MB, so it may load slowly on phones. A smaller photo (under 1 MB) loads faster.${bgNote}` };
+  return { ok: true, message: `Photo saved.${bgNote}` };
 }
 
 /** Deep check W-16: photos over this size are saved with a warning (1 MB). */

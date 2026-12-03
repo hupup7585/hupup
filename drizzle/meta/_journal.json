@@ -1109,6 +1109,13 @@
       "breakpoints": true
     },
     {
+      "idx": 177,
+      "version": "7",
+      "when": 1796271477460,
+      "tag": "0177_book_entry_location",
+      "breakpoints": true
+    },
+    {
       "idx": 178,
       "version": "7",
       "when": 1796271478460,

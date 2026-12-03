@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 import PhoneAutoFormat from "@/components/PhoneAutoFormat";
 import VisitBeacon from "@/components/site/VisitBeacon";
+import CookieConsent from "@/components/site/CookieConsent";
+import TranslateLoader from "@/components/site/TranslateLoader";
+import LeadPagesCounter from "@/components/site/LeadPagesCounter";
 import { isLiveSite } from "@/lib/seo";
 import { config } from "@/lib/config";
 
@@ -38,6 +41,38 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const skip = await a11y.a11yExtrasOn();
   // Deep check W-09: the visit counter, Off by default, live site only
   const visits = isLiveSite() && (await (await import("@/lib/site-visits")).visitsOn());
+  // Coverage A492/A383 (switch siteVisitDetailOn, Off): per-page views and tapped links, same counter
+  const visitDetail = visits && (await (async () => {
+    try {
+      return (await import("@/lib/site-visit-detail")).visitDetailOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    } catch {
+      return false;
+    }
+  })());
+  // New plan (switch siteAnalyticsOn, Off): Google or Meta only after the visitor accepts the cookie notice, live site only
+  const analytics = await (async () => {
+    try {
+      return (await import("@/lib/site-analytics")).analyticsSetup((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    } catch {
+      return null;
+    }
+  })();
+  // New plan (switch siteTranslateOn, Off; Weglot is a paid service waiting on Abraham's yes): the language button
+  const translate = await (async () => {
+    try {
+      return (await import("@/lib/site-translate")).translateSetup((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    } catch {
+      return null;
+    }
+  })();
+  // Coverage A493 (switch siteLeadPagesOn, Off): the tab counts its own pages for the inquiry form
+  const leadPages = await (async () => {
+    try {
+      return (await import("@/lib/lead-pages")).leadPagesOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    } catch {
+      return false;
+    }
+  })();
   return (
     <html lang="en" className={`${poppins.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
@@ -47,7 +82,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </a>
         )}
         <PhoneAutoFormat />
-        {visits && <VisitBeacon />}
+        {visits && <VisitBeacon detail={visitDetail} />}
+        {analytics && <CookieConsent words={analytics.words} ga4={analytics.ga4} ads={analytics.ads} pixel={analytics.pixel} />}
+        {translate && <TranslateLoader code={translate} />}
+        {leadPages && <LeadPagesCounter />}
         {children}
       </body>
     </html>

@@ -32,7 +32,7 @@ export async function buildYearEndPackage(year: number, now = new Date()) {
   await xlsx(`09 Ledger ${year}.xlsx`, "ledger");
   const entries = await R.entriesBetween(from, to);
   const qbNames = R.parseQbAccounts((await import("@/lib/books-options")).booksOption((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "booksQuickbooksAccounts")) ?? undefined;
-  parts.push({ name: `10 QuickBooks Desktop ${year}.iif`, data: Buffer.from(R.quickbooksIif(entries, qbNames), "utf8") });
+  parts.push({ name: `10 QuickBooks Desktop ${year}.iif`, data: Buffer.from(R.quickbooksIif(entries, qbNames, await R.qbDiscounts(entries)), "utf8") });
   parts.push({ name: `10 QuickBooks Online ${year}.csv`, data: Buffer.from(R.quickbooksCsv(entries).map((r) => r.map((c) => csvCell(c)).join(",")).join("\n"), "utf8") });
   // the year's receipts: files on the entries and bills dated in the year, and the year's tax-exempt certificates
   const files = (await db.execute(sql`
@@ -78,7 +78,7 @@ export async function buildMonthEndPackage(month: string, now = new Date()) {
   parts.push({ name: `09 Bank lines not matched ${month}.xlsx`, data: buildXlsx([{ name: "Not matched", header: ["Date", "Account", "Description", "Amount"], rows: lines.map((l) => [String(l.line_date).slice(0, 10), l.account, maskAccountNumbers(l.description), Number(l.amount_cents) / 100]) }]) });
   const entries = await R.entriesBetween(from, to);
   const qbNames = R.parseQbAccounts((await import("@/lib/books-options")).booksOption((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "booksQuickbooksAccounts")) ?? undefined;
-  parts.push({ name: `10 QuickBooks Desktop ${month}.iif`, data: Buffer.from(R.quickbooksIif(entries, qbNames), "utf8") });
+  parts.push({ name: `10 QuickBooks Desktop ${month}.iif`, data: Buffer.from(R.quickbooksIif(entries, qbNames, await R.qbDiscounts(entries)), "utf8") });
   parts.push({ name: `10 QuickBooks Online ${month}.csv`, data: Buffer.from(R.quickbooksCsv(entries).map((r) => r.map((c) => csvCell(c)).join(",")).join("\n"), "utf8") });
   const files = (await db.execute(sql`
     SELECT f.id, f.name, f.data FROM book_files f WHERE f.id IN (

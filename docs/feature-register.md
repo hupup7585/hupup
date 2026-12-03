@@ -27,36 +27,36 @@ Status words:
 | A1 | Phone Line | Caller pop-up (auto-load customer by caller ID) (IO) | Behind switch | `callerPopup`; `src/lib/caller-popup.ts` | `tests/new-plan-caller-popup.test.ts` | Admin > Phone > Calls on the Line |
 | A2 | Phone Line | Auto-route calls to the assigned sales rep (IO) | Behind switch | `assignedStaffRoute`; `assignedStaffList`; `src/lib/ring-first.ts` | `tests/new-plan-ring-first.test.ts` | a known caller's own staff member rings first |
 | A3 | Phone Line | Route calls to delivery driver on event day (IO) | Behind switch | `eventDayDriverRoute`; `src/lib/ring-first.ts` | `tests/new-plan-ring-first.test.ts` | on the delivery or pickup day, that stop's driver rings first |
-| A4 | Phone Line | Ring schedules (time-based forwarding) (IO) | Included | `ringAfterFrom2` and the other ring-line hours; `src/lib/ivr/routing.ts` |  | each ring line has its own hours and Erev hours |
-| A5 | Phone Line | Simultaneous ring (ring several phones at once) (IO) | Included | `ringMode2` (and the other ring lines); `src/lib/ivr/routing.ts` |  | a ring line can ring its phones one after another or at the same time |
-| A6 | Phone Line | Ring delays (ring some phones later) (IO) | Needs section check |  |  | Owner: Phone Line |
-| A7 | Phone Line | Extensions and auto-attendant (IO) | Included | `ringExtraLines`; `src/lib/ivr/flow.ts` |  | main menu plus added extensions |
-| A8 | Phone Line | Ring groups (IO) | Included | `ringTargets2` (and the other ring lines); `src/lib/ivr/routing.ts` |  | each line rings its own named list of phones |
+| A4 | Phone Line | Ring schedules (time-based forwarding) (IO) | Included | `ringAfterFrom2` and the other ring-line hours; `src/lib/ivr/routing.ts` | `tests/hotline-a-24-overnight-window.test.ts` | each ring line has its own hours and Erev hours |
+| A5 | Phone Line | Simultaneous ring (ring several phones at once) (IO) | Included | `ringMode2` (and the other ring lines); `src/lib/ivr/routing.ts` | `tests/routing.test.ts` | a ring line can ring its phones one after another or at the same time |
+| A6 | Phone Line | Ring delays (ring some phones later) (IO) | Behind switch | `ringMode2` (choice "staggered"; `and` the other ring lines); `src/lib/ivr/routing.ts` (ringStepPhones) | `tests/a6-ring-later.test.ts` | a third ring choice: later phones ring later, the earlier keep ringing; one after another stays the default |
+| A7 | Phone Line | Extensions and auto-attendant (IO) | Included | `ringExtraLines`; `src/lib/ivr/flow.ts` | `tests/ph-15-extensions.test.ts` | main menu plus added extensions (reached as chosen in extReachedBy) |
+| A8 | Phone Line | Ring groups (IO) | Included | `ringTargets2` (and the other ring lines); `src/lib/ivr/routing.ts` | `tests/ring-lines-admin.test.ts` | each line rings its own named list of phones |
 | A9 | Phone Line | Do Not Disturb per staff (IO) | Behind switch | `staffDndPhones`; `src/app/admin/(app)/phone/dnd` | `tests/new-plan-dnd.test.ts` | empty list = today |
-| A10 | Phone Line | Call timeouts (IO) | Included | `ringAttempts2` (and the other ring lines); `timerStaffAccept` |  |  |
-| A11 | Phone Line | Hold with music/message (IO) | Needs section check |  |  | Owner: Phone Line |
-| A12 | Phone Line | Call transfers (IO) | Needs section check |  |  | Owner: Phone Line |
-| A13 | Phone Line | Spam call/text marking and blocking (IO) | Included | `blockedCallers`; `phoneBlockedAction` |  | calls only; blocking texts not checked |
+| A10 | Phone Line | Call timeouts (IO) | Included | `ringAttempts2` (and the other ring lines); `timerStaffAccept` | `tests/routing.test.ts` | ring seconds per phone, rounds per line |
+| A11 | Phone Line | Hold with music/message (IO) | Included | `src/lib/music.ts`; `src/lib/music-places.ts` | `tests/ph-25-hold-music.test.ts` | hold music per line, chosen in Admin |
+| A12 | Phone Line | Call transfers (IO) | Behind switch | `adminCallTransferOn`; `src/lib/call-transfer.ts` | `tests/a12-move-call.test.ts` | move a live call to another line from Calls on the Line; the keypad moves callers today |
+| A13 | Phone Line | Spam call/text marking and blocking (IO) | Included | `blockedCallers`; `src/lib/ivr/caller-filter.ts` | `tests/blocked-callers-admin.test.ts` | calls only; blocking texts not checked |
 | A14 | Phone Line | Phone filters and custom call rules (IO) | Behind switch | `phoneScreensEditorOn`; `src/lib/ivr/flow.ts`; `src/lib/ivr/menu-editor.ts` | `tests/plan-3b-pause-switch.test.ts` | known or new caller condition in the Phone screens editor (new plan B5) |
-| A15 | Phone Line | Business numbers managed in Admin (IO) | Included | `src/app/admin/(app)/owner-settings/business-numbers` |  |  |
-| A16 | Phone Line | Caller ID choice for outbound calls (IO) | Included | `callbackCallerId` |  | number shown when staff call a customer back |
-| A17 | Phone Line | Voicemail box per staff member (IO) | Needs section check |  |  | Owner: Phone Line |
-| A18 | Phone Line | After-hours voicemail box (IO) | Behind switch | `vmAfterHoursLine`; `src/lib/vm-boxes.ts` |  | after-hours greeting choice; "today" keeps the current greeting |
-| A19 | Phone Line | Multiple greetings by schedule (IO) | Behind switch | `vmAfterHoursLine`; `src/lib/vm-boxes.ts` |  | after-hours greeting choice; "today" keeps the current greeting |
-| A20 | Phone Line | Voicemail transcription emailed (IO) | Needs section check |  |  | Owner: Phone Line |
-| A21 | Phone Line | Unlimited voicemail storage (IO) | Needs section check |  |  | Owner: Phone Line |
-| A22 | Phone Line | Voicemail linked to customer (IO) | Needs section check |  |  | Owner: Phone Line |
-| A23 | Phone Line | Call log per customer (IO) | Needs section check |  |  | Owner: Phone Line |
-| A24 | Phone Line | Call transcription (IO) | Needs section check |  |  | Owner: Phone Line |
-| A25 | Phone Line | Call recordings (IO) | Behind switch | `callRecording`; `src/lib/call-recording.ts` |  | recording stays Off (switch guard) |
+| A15 | Phone Line | Business numbers managed in Admin (IO) | Included | `src/app/admin/(app)/owner-settings/business-numbers` | `tests/item65-business-numbers.test.ts` |  |
+| A16 | Phone Line | Caller ID choice for outbound calls (IO) | Included | `callbackCallerId`; `src/lib/business-numbers.ts` | `tests/item65-business-numbers.test.ts` | number shown when staff call a customer back (also click-to-call and the phone bar) |
+| A17 | Phone Line | Voicemail box per staff member (IO) | Included | `src/lib/vm-boxes.ts`; `src/app/admin/(app)/phone/settings/voicemail-boxes` | `tests/vm-boxes-admin.test.ts` | a voicemail box per line or staff member |
+| A18 | Phone Line | After-hours voicemail box (IO) | Behind switch | `vmAfterHoursLine`; `src/lib/vm-boxes.ts` | `tests/ph-21-stale-words.test.ts` | after-hours greeting choice; "today" keeps the current greeting |
+| A19 | Phone Line | Multiple greetings by schedule (IO) | Behind switch | `closedGreetingSaysDate`; `closedGreetingFallback`; `src/lib/ivr/flow.ts` | `tests/deep-check-1202-closed-date.test.ts` | closed greetings by Shabbos, Yom Tov and closed days; default today's |
+| A20 | Phone Line | Voicemail transcription emailed (IO) | Included | `src/lib/voicemail.ts` | `tests/voicemail.test.ts` | the typed-up words are in the voicemail email |
+| A21 | Phone Line | Unlimited voicemail storage (IO) | Included | `voicemailKeepDays`; `src/lib/vm-audio.ts` | `tests/nov23-voicemail-full.test.ts` | voicemails kept until erased (or the days chosen) |
+| A22 | Phone Line | Voicemail linked to customer (IO) | Included | `src/app/admin/(app)/customers/[id]/page.tsx` | `tests/m64-owner-box-private.test.ts` | voicemails on the customer page |
+| A23 | Phone Line | Call log per customer (IO) | Included | `src/app/admin/(app)/customers/[id]/page.tsx` | `tests/status-names-words.test.ts` | calls on the customer page |
+| A24 | Phone Line | Call transcription (IO) | Behind switch | `callTranscriptionOn`; `src/lib/call-recording.ts` | `tests/a24-call-transcription.test.ts` | needs call recording on too; costs money per minute (Google speech to text) |
+| A25 | Phone Line | Call recordings (IO) | Behind switch | `callRecording`; `src/lib/call-recording.ts` | `tests/call-recording.test.ts` | recording stays Off (switch guard) |
 | A26 | Phone Line | Call statistics (answered vs missed) (IO) | Behind switch | `callStatsMore`; `src/lib/call-analytics.ts` | `tests/new-plan-staff-calls.test.ts` | Dashboard Staff Calls card |
 | A27 | Phone Line | Staff call performance charts (IO) | Behind switch | `callStatsMore`; `src/lib/call-analytics.ts` | `tests/new-plan-staff-calls.test.ts` | Dashboard Staff Calls card |
-| A28 | Phone Line | Log of which phones rang and when (IO) | Included | `src/lib/ivr/flow.ts` (rangNow, new plan RS #28) |  | the phones rung are saved with each call |
-| A29 | Phone Line | Missed call / voicemail / text email alerts (IO) | Included | `missedCallAlerts`; `incomingTextEmail` |  | missed calls and incoming texts by email |
-| A30 | Phone Line | In-Admin phone bar (softphone) (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` |  | Owner-only click-to-call bridge (rings the staff phone, then the customer); costs money per call; no in-browser softphone |
-| A31 | Phone Line | Click-to-call any number in Admin (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` |  | Owner-only click-to-call bridge (rings the staff phone, then the customer); costs money per call; no in-browser softphone |
-| A32 | Phone Line | Dialer / outbound calls from business number (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` |  | Owner-only click-to-call bridge (rings the staff phone, then the customer); costs money per call; no in-browser softphone |
-| A33 | Phone Line | Worker numbers (call from business number in worker app) (IO) | Deferred (future phase) |  |  | worker app (Main ED-1 to ED-6, future); the click-to-call bridge is Owner only |
+| A28 | Phone Line | Log of which phones rang and when (IO) | Behind switch | `callStatsMore`; `src/lib/ivr/flow.ts` (rangNow, new plan RS #28) | `tests/new-plan-staff-calls.test.ts` | the phones rung are saved with each call; shown with More Call Statistics on |
+| A29 | Phone Line | Missed call / voicemail / text email alerts (IO) | Included | `missedCallAlerts`; `incomingTextEmail`; `src/lib/owner-alerts.ts` | `tests/owner-alerts.test.ts` | missed calls, voicemails and incoming texts by email |
+| A30 | Phone Line | In-Admin phone bar (softphone) (IO) | Behind switch | `softphoneOn`; `src/lib/softphone.ts` | `tests/a30-softphone.test.ts` | server side built; the browser bar needs the @twilio/voice-sdk package (waits for the Owner); costs money per minute |
+| A31 | Phone Line | Click-to-call any number in Admin (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | click-to-call bridge (rings the staff phone, then the customer, showing the business number); costs money per call |
+| A32 | Phone Line | Dialer / outbound calls from business number (IO) | Behind switch | `clickToCallWho`; `clickToCallOn`; `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | outbound from the business number; who may call: Owner (default) or Owner and secretary |
+| A33 | Phone Line | Worker numbers (call from business number in worker app) (IO) | Deferred (future phase) | `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | worker app (Main ED-1 to ED-6, future); bridgeCall is the masked-call backend |
 | A34 | Phone Line | Day-of on-site contact on the order (IO) | Behind switch | `eventDetailsOn` |  | event details box: on-site contact and phone |
 | A35 | Phone Line | Two-way text inbox per customer (IO) | Needs section check |  |  | Owner: Phone Line |
 | A36 | Phone Line | Auto-save text replies to the customer record (IO) | Needs section check |  |  | Owner: Phone Line |
@@ -660,9 +660,9 @@ Status words:
 | A634 | Admin | Sales reps and their leads (IO) | Behind switch | `salesRepsOn`; `src/lib/sales-reps.ts` | `tests/a313-sales-reps.test.ts` | sales rep |
 | A635 | Admin | Track staff who created orders (GS) | Included | `src/lib/db/schema.ts` (Placed By) |  | Main WF-12 evidence; sales by staff report behind booksRptStaff |
 | A636 | Website | Online booking with instant confirmation (IO, ERS, BQ, GS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (Main CR-30; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
-| A637 | Website | Quote request mode (no instant booking) (IO, BQ, GS) | Behind switch | `siteInquiryFormOn`; `src/lib/inquiries.ts` | `tests/new-plan-website-inquiries.test.ts` | the inquiry form is a request only (Main WF-10) |
+| A637 | Website | Quote request mode (no instant booking) (IO, BQ, GS) | Behind switch | `siteInquiryFormOn`; `src/lib/inquiries.ts` | `tests/new-plan-website-inquiries.test.ts` | a request only, never a booking |
 | A638 | Website | Wishlist cart that becomes a quote (GS, BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (Main CR-30; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
-| A639 | Website | Show or hide real-time availability (IO, BQ) | Owner decision |  |  | website plan Q3 and difference F-3: availability on the website |
+| A639 | Website | Show or hide real-time availability (IO, BQ) | Behind switch | `siteAvailabilityInfoOn`; `src/lib/availability-info.ts` | `tests/new-plan-availability-info.test.ts` | conflict switch: likely free or likely booked only, words draft (Website) |
 | A640 | Website | Pick dates first, then see available items (BQ, ERS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (Main CR-30; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A641 | Website | Period picker (flexible dates, fixed durations, time slots) (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (Main CR-30; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A642 | Website | Shopping cart (IO, BQ, ERS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (Main CR-30; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
@@ -676,7 +676,7 @@ Status words:
 | A650 | Website | Terms and conditions acceptance (BQ, IO) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A651 | Website | Setup surface selection (ERS, IO) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A652 | Website | Delivery method choice (delivery, pickup, staffed) (IO) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
-| A653 | Website | Service area town list (ERS) | Included | `siteAreaTowns` |  | served towns shown on the website (Middletown never shown) |
+| A653 | Website | Service area town list (ERS) | Included | `src/components/site/ServiceArea.tsx` | `tests/website-item66-texts.test.ts` | town list from Admin; Middletown never shown |
 | A654 | Website | Address autocomplete and USPS correction (IO, BQ, GS) | Owner decision |  |  | website plan H costs: Google address autocomplete and validation need his yes |
 | A655 | Website | Delivery fee shown live (IO, ERS, BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A656 | Website | Minimum order message with "add more" button (ERS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
@@ -688,8 +688,8 @@ Status words:
 | A662 | Website | Damage waiver choice (IO) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A663 | Website | Event insurance offer (IO, GS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A664 | Website | Custom checkout fields (guest count, kids' ages) (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
-| A665 | Website | reCAPTCHA / honeypot spam protection (IO) | Behind switch | `siteInquiryFormOn`; `siteInquiryPerIpHour` | `tests/new-plan-website-inquiries.test.ts` | website plan P1-4: hidden trap field and limits |
-| A666 | Website | Customer file upload (IO) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
+| A665 | Website | reCAPTCHA / honeypot spam protection (IO) | Included | `src/lib/inquiries.ts` (trap field and per-address limit) | `tests/new-plan-website-inquiries.test.ts` | free honeypot and limits; no reCAPTCHA (Google) |
+| A666 | Website | Customer file upload (IO) | Behind switch | `siteInquiryPhotosOn`; `src/lib/inquiry-photos.ts` | `tests/new-plan-inquiry-photos.test.ts` | photos on the contact form only (not checkout); staff see them |
 | A667 | Website | Thank-you page (ERS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A668 | Website | Confirmation email with QR code for pickup (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A669 | Website | Checkout tracking scripts (analytics) (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
@@ -703,60 +703,60 @@ Status words:
 | A677 | Website | Owner notified of incomplete orders (ERS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online cart; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A678 | Website | Abandoned quote follow-up emails (IO) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online cart; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A679 | Website | CartStack-style cart recovery (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online cart; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
-| A680 | Website | Category pages (IO, ERS, BQ, GS) | Behind switch | `siteCategoryPagesOn`; `siteCategorySeo` |  | website plan P1-7 |
-| A681 | Website | Item pages with gallery and video (IO, ERS, BQ) | Behind switch | `siteItemPagesOn` |  | item pages with photos; video not built |
-| A682 | Website | Item page price text (e.g. "from $199") (ERS) | Behind switch | `sitePriceDisplay`; `sitePriceFromWord` |  | website plan P1-9 |
-| A683 | Website | Sold-out overlay image (ERS) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A684 | Website | Badges on items (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A685 | Website | Featured products on home page (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A686 | Website | Hover to preview (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A687 | Website | List view vs grid view (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A688 | Website | Search bar and categories toggle (GS) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A689 | Website | AI search on website (GS) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A690 | Website | Filters for customers (age, size, wet/dry) (IO, GS) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A691 | Website | Mega menu (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A692 | Website | Show/hide item quantity (GS) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A693 | Website | Portfolio of past events (GS) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A694 | Website | Item product sorting (BQ) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#680-694) |
-| A695 | Website | SEO title and meta description per page (BQ, IO, ERS) | Included | `seoHomeTitle`; `seoHomeDescription`; `sitePageSeoOn` |  | title and description per page (src/lib/seo.ts) |
-| A696 | Website | Clean URLs with dashes (ERS) | Behind switch | `siteItemPagesOn` |  | item pages at /rentals/name |
-| A697 | Website | 301 redirects (ERS, BQ) | Behind switch | `sitePageSeoOn`; `sitePageMoves` |  | website plan P1-17 (Next.js sends 308) |
-| A698 | Website | XML sitemap (BQ) | Included | `src/app/sitemap.ts` |  | indexing on the live site only |
-| A699 | Website | Auto-generated town landing pages (IO) | Behind switch | `siteTownPagesOn` |  | town pages only by switch (website plan A) |
-| A700 | Website | Edit SEO keywords and town names (IO) | Needs section check |  |  | Owner: Website |
+| A680 | Website | Category pages (IO, ERS, BQ, GS) | Behind switch | `siteCategoryPagesOn`; `src/app/categories/[category]/page.tsx` | `tests/new-plan-category-pages.test.ts` |  |
+| A681 | Website | Item pages with gallery and video (IO, ERS, BQ) | Behind switch | `siteItemVideosOn`; `src/lib/site-videos.ts` | `tests/coverage-a218-item-videos.test.ts` | item pages (siteItemPagesOn) with photo and video |
+| A682 | Website | Item page price text (e.g. "from $199") (ERS) | Included | `src/lib/price-display.ts` (sitePriceDisplay) | `tests/new-plan-price-display.test.ts` | choice; today's display stays the default |
+| A683 | Website | Sold-out overlay image (ERS) | Behind switch | `siteSoldOutOn`; `src/lib/site-browse.ts` | `tests/coverage-a690-a683-a691-browse.test.ts` | the Owner's own list; never reads bookings; label draft |
+| A684 | Website | Badges on items (IO) | Behind switch | `siteCatalogToolsOn`; `src/lib/catalog-tools.ts` | `tests/new-plan-catalog-tools.test.ts` | badges from siteItemBadges |
+| A685 | Website | Featured products on home page (IO) | Behind switch | `siteCatalogToolsOn`; `src/lib/catalog-tools.ts` | `tests/new-plan-catalog-tools.test.ts` | featured items first (siteItemBadges) |
+| A686 | Website | Hover to preview (IO) | Behind switch | `siteHoverPreviewOn`; `src/app/categories/[category]/page.tsx` | `tests/coverage-a686-hover-preview.test.ts` |  |
+| A687 | Website | List view vs grid view (IO) | Behind switch | `siteCatalogToolsOn`; `src/lib/catalog-tools.ts` | `tests/new-plan-catalog-tools.test.ts` | list or grid |
+| A688 | Website | Search bar and categories toggle (GS) | Behind switch | `siteCatalogToolsOn`; `src/lib/catalog-tools.ts` | `tests/new-plan-catalog-tools.test.ts` | search box |
+| A689 | Website | AI search on website (GS) | Deferred (future phase) |  |  | AI search costs money (AI provider usage); not built (Website) |
+| A690 | Website | Filters for customers (age, size, wet/dry) (IO, GS) | Behind switch | `siteItemFiltersOn`; `src/lib/site-browse.ts` | `tests/coverage-a690-a683-a691-browse.test.ts` | filters from the Owner's item tags; All label draft |
+| A691 | Website | Mega menu (IO) | Behind switch | `siteMegaMenuOn`; `src/lib/site-browse.ts` | `tests/coverage-a690-a683-a691-browse.test.ts` | categories menu on computers and phones; label draft |
+| A692 | Website | Show/hide item quantity (GS) | Behind switch | `siteItemQuantityOn`; `src/lib/item-quantity.ts` | `tests/coverage-a692-item-quantity.test.ts` | conflict switch (WF p4 keeps counts hidden): how many owned, never availability |
+| A693 | Website | Portfolio of past events (GS) | Behind switch | `sitePortfolioOn`; `src/app/past-events/page.tsx` | `tests/coverage-a693-portfolio.test.ts` | title and intro draft |
+| A694 | Website | Item product sorting (BQ) | Behind switch | `siteCatalogToolsOn`; `src/lib/catalog-tools.ts` | `tests/new-plan-catalog-tools.test.ts` | sort by order, name or price |
+| A695 | Website | SEO title and meta description per page (BQ, IO, ERS) | Included | `src/lib/seo.ts` (seoHomeTitle, seoHomeDescription; `sitePageSeoOn` for own pages) | `tests/new-plan-page-seo.test.ts`; `tests/coverage-page-titles-unique.test.ts` |  |
+| A696 | Website | Clean URLs with dashes (ERS) | Included | `src/lib/seo-landing.ts` | `tests/website-w08-landing-pages.test.ts` | dashed addresses |
+| A697 | Website | 301 redirects (ERS, BQ) | Behind switch | `sitePageSeoOn`; `sitePageMoves` | `tests/new-plan-page-seo.test.ts` | permanent moves (308) |
+| A698 | Website | XML sitemap (BQ) | Included | `src/app/sitemap.ts` | `tests/website-w12-robots-sitemap.test.ts` | live site only; previews noindex |
+| A699 | Website | Auto-generated town landing pages (IO) | Behind switch | `siteTownPagesOn`; `src/lib/seo-landing.ts` | `tests/website-w08-landing-pages.test.ts` | Middletown never shown |
+| A700 | Website | Edit SEO keywords and town names (IO) | Included | `src/lib/seo-landing.ts` (siteTownPageTitle, siteItemPageTitle, town list) | `tests/website-w08-landing-pages.test.ts` | editable in Admin |
 | A701 | Website | SEO rank tracking (IO) | Owner decision |  |  | website plan H costs: rank tracking and SEO grader tools not used |
 | A702 | Website | AI SEO grader (IO) | Owner decision |  |  | website plan H costs: rank tracking and SEO grader tools not used |
 | A703 | Website | AI search visibility check (AEO) (IO) | Owner decision |  |  | website plan H costs: rank tracking and SEO grader tools not used |
-| A704 | Website | Item pages indexed by search engines (GS) | Behind switch | `siteItemPagesOn` |  |  |
-| A705 | Website | Conversion tracking (IO, BQ) | Needs section check |  |  | Owner: Website |
-| A706 | Website | Website traffic dashboard (IO) | Behind switch | `siteVisitsOn` |  | our own daily visit counts, no cookies |
-| A707 | Website | Google Analytics (IO, BQ) | Owner decision |  |  | website plan Q6 and difference F-8: analytics or ad pixels |
-| A708 | Website | Google Ads conversion tracking (IO, BQ) | Owner decision |  |  | website plan Q6 and difference F-8: analytics or ad pixels |
-| A709 | Website | Facebook/Meta pixel (IO, BQ) | Owner decision |  |  | website plan Q6 and difference F-8: analytics or ad pixels |
-| A710 | Website | Out-of-area ad click guidance (IO) | Needs section check |  |  | Owner: Website |
-| A711 | Website | Contact forms create a lead (IO) | Behind switch | `siteInquiryFormOn`; `siteInquiryOrgFormOn`; `src/lib/inquiries.ts` | `tests/new-plan-website-inquiries.test.ts` | Main WF-10: a lead only, never a booking |
-| A712 | Website | Party planner form (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#711-733) |
-| A713 | Website | Chat request popup (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#711-733) |
-| A714 | Website | Popups (offers, sign-up) (IO, ERS) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#711-733) |
-| A715 | Website | Reviews widget (IO) | Behind switch | `siteReviewsOn` |  |  |
-| A716 | Website | Show visitor's city on site (IO) | Needs section check |  |  | Owner: Website |
-| A717 | Website | Service area map (IO) | Needs section check |  |  | Owner: Website |
+| A704 | Website | Item pages indexed by search engines (GS) | Behind switch | `siteItemPagesOn`; `src/app/sitemap.ts` | `tests/website-w08-landing-pages.test.ts` |  |
+| A705 | Website | Conversion tracking (IO, BQ) | Behind switch | `siteAnalyticsOn`; `src/lib/site-analytics.ts` | `tests/new-plan-site-analytics.test.ts` | Google Ads conversion code after cookie consent; live site only |
+| A706 | Website | Website traffic dashboard (IO) | Behind switch | `siteVisitsOn`; `src/lib/site-visits.ts` | `tests/website-w09-visits.test.ts`; `tests/coverage-a492-a383-visit-detail.test.ts` | cookie-free daily counts; page map (siteVisitDetailOn) |
+| A707 | Website | Google Analytics (IO, BQ) | Behind switch | `siteAnalyticsOn`; `siteGa4Id` | `tests/new-plan-site-analytics.test.ts` | free; after the cookie notice; Owner decides (plan question 6) |
+| A708 | Website | Google Ads conversion tracking (IO, BQ) | Behind switch | `siteAnalyticsOn`; `siteAdsId` | `tests/new-plan-site-analytics.test.ts` | free; after the cookie notice; Owner decides (plan question 6) |
+| A709 | Website | Facebook/Meta pixel (IO, BQ) | Behind switch | `siteAnalyticsOn`; `siteMetaPixelId` | `tests/new-plan-site-analytics.test.ts` | free; after the cookie notice; Owner decides (plan question 6) |
+| A710 | Website | Out-of-area ad click guidance (IO) | Behind switch | `siteVisitorCityOn`; `src/lib/site-visitor-city.ts` | `tests/coverage-a716-a710-visitor-city.test.ts` | out-of-area line; words draft |
+| A711 | Website | Contact forms create a lead (IO) | Behind switch | `siteInquiryFormOn`; `siteInquiryOrgFormOn`; `src/lib/inquiries.ts` | `tests/new-plan-website-inquiries.test.ts` | a lead only; tasks and appointments on it: inquiryTasksOn |
+| A712 | Website | Party planner form (IO) | Behind switch | `siteInquiryExtraOn`; `src/lib/inquiry-extra.ts` | `tests/new-plan-inquiry-extra.test.tsx` | labels draft |
+| A713 | Website | Chat request popup (IO) | Behind switch | `siteContactButtonOn`; `src/lib/site-widgets.ts` | `tests/new-plan-site-widgets.test.tsx` | Text Us / Call Us button (no live chat service) |
+| A714 | Website | Popups (offers, sign-up) (IO, ERS) | Behind switch | `siteAnnouncementsOn`; `siteAnnouncementStyle` | `tests/new-plan-site-widgets.test.tsx` | popup style for announcements |
+| A715 | Website | Reviews widget (IO) | Behind switch | `siteReviewsOn` | `tests/website-w10-reviews.test.ts` | the Owner's own reviews; no paid widget |
+| A716 | Website | Show visitor's city on site (IO) | Behind switch | `siteVisitorCityOn`; `src/lib/site-visitor-city.ts` | `tests/coverage-a716-a710-visitor-city.test.ts` | never Middletown; words draft |
+| A717 | Website | Service area map (IO) | Included | `src/components/site/ServiceArea.tsx` | `tests/website-item66-texts.test.ts` | town list; map pin in schema: siteSchemaMapPinOn |
 | A718 | Website | Gift card sales page (ERS) | Owner decision |  |  | Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval (gift card sales) |
 | A719 | Website | Shareable booking page link (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (booking pages and plugins; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A720 | Website | Embed booking on other websites (BQ, GS, IO) | Rejected |  |  | Abraham, Part 0: no online self-service booking (booking pages and plugins; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A721 | Website | Password-protected store (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (booking pages and plugins; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
-| A722 | Website | Cookie notice (BQ) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#711-733) |
-| A723 | Website | Accessibility (ADA/WCAG) tools (BQ) | Behind switch | `siteA11yExtrasOn`; `siteA11yStatementOn` |  | keyboard and screen-reader helps; accessibility statement page |
-| A724 | Website | Website translation (IO, BQ) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#711-733) |
-| A725 | Website | Blog (BQ) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#711-733) |
+| A722 | Website | Cookie notice (BQ) | Behind switch | `siteAnalyticsOn`; `src/components/site/CookieConsent.tsx` | `tests/new-plan-site-analytics.test.ts` | words draft |
+| A723 | Website | Accessibility (ADA/WCAG) tools (BQ) | Behind switch | `siteA11yExtrasOn`; `siteA11yStatementOn` | `tests/website-w11-a11y.test.ts` |  |
+| A724 | Website | Website translation (IO, BQ) | Behind switch | `siteTranslateOn`; `src/lib/site-translate.ts` | `tests/new-plan-translate.test.ts` | Weglot: free 2,000 words, Starter about $17 a month; Off |
+| A725 | Website | Blog (BQ) | Behind switch | `siteBlogOn`; `src/app/blog/page.tsx` | `tests/new-plan-blog.test.ts` |  |
 | A726 | Website | Page builder (sections, banners, testimonials) (BQ, ERS) | Included | `sitePages`; `src/lib/site-page-blocks.ts` |  | the Owner's own pages from blocks |
 | A727 | Website | Header, footer, top bar editing (BQ) | Included | `siteNavLinks`; `siteFooterBlurb` |  | menu and footer set in Admin |
-| A728 | Website | Themes / templates (BQ, IO, ERS) | Needs section check |  |  | Owner: Website |
+| A728 | Website | Themes / templates (BQ, IO, ERS) | Included | `src/lib/site-colors.ts` (siteColors) | `tests/website-item68-look.test.ts` | colors and looks in Admin; no theme store |
 | A729 | Website | Undo / restore website edits (IO) | Included | `src/app/admin/(app)/website` |  | version history and restore (website plan A) |
 | A730 | Website | Website backups (IO) | Included | `backupHowOften`; `src/lib/job-settings.ts` |  | checklist 730 and 844 in the code |
 | A731 | Website | Custom domain and subdomain (BQ, IO) | Included | `docs/handover/services-and-costs.md` |  | own domain on Cloudflare |
-| A732 | Website | Multiple brands / quote pages (IO, GS) | Needs section check |  |  | Owner: Website |
-| A733 | Website | Territory websites by zip (ERS) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#711-733) |
+| A732 | Website | Multiple brands / quote pages (IO, GS) | Owner decision |  |  | one brand and one website today; more brands need Abraham's decision (Website) |
+| A733 | Website | Territory websites by zip (ERS) | Owner decision |  |  | one website today; territory websites need Abraham's decision (Website) |
 | A734 | Website | Customer portal (see orders, sign, pay) (ERS, GS) | Rejected |  |  | Abraham, Part 0: no customer logins or customer access to internal records (customer portal; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A735 | Website | Client sees quote changes in real time (GS) | Rejected |  |  | Abraham, Part 0: no customer logins or customer access to internal records (customer portal; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A736 | Website | Client prints payment receipts (GS) | Rejected |  |  | Abraham, Part 0: no customer logins or customer access to internal records (customer portal; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
@@ -788,25 +788,25 @@ Status words:
 | A762 | Books | Expected revenue for a quarter (GS) | Behind switch | `booksRptExpected` |  | Books plan (docs/books-spec-plan.md) N46, N47 |
 | A763 | Books | Client activity report (payments with status) (GS) | Included | `src/app/admin/(app)/bookkeeping/statement` |  | Books plan (docs/books-spec-plan.md) N48: the customer statement |
 | A764 | Books | Accounting reports built in (GS) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53) |
-| A765 | Books | Amount due column on order list (GS) | Needs section check |  |  | Owner: Books |
+| A765 | Books | Amount due column on order list (GS) | Behind switch | `booksOrderListDue`; `src/app/admin/(app)/orders/page.tsx` | `tests/books-register-proof-c.test.ts` | amount due under each booking's payment status on the Orders list |
 | A766 | Books | Overpaid orders list (GS) | Behind switch | `booksRptOverpaid` |  | Books plan (docs/books-spec-plan.md) N50 |
 | A767 | Books | Exclude lost quotes from sales dashboard (GS) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53) |
 | A768 | Books | Insurance report (equipment list for insurer) (IO) | Behind switch | `booksUnitValues` |  | Books plan (docs/books-spec-plan.md) N52 (B8 equipment value and repairs) |
-| A769 | Books | Fulfillment report (items to pick up/deliver in range) (BQ) | Needs section check |  |  | Owner: Books |
+| A769 | Books | Fulfillment report (items to pick up/deliver in range) (BQ) | Behind switch | `booksRptFulfillment`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Fulfillment download, items going out and coming back each day |
 | A770 | Books | Export orders, customers, inventory, reports (BQ, IO, GS) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53) |
-| A771 | Books | Inventory column footers (totals) (GS) | Needs section check |  |  | Owner: Books |
+| A771 | Books | Inventory column footers (totals) (GS) | Behind switch | `booksRptInventory`; `src/lib/books-plan-exports.ts` | `tests/books-register-proof-c.test.ts` | totals row on the Inventory download |
 | A772 | Books | Simple profit tracking per item (IO) | Behind switch | `booksPayback` |  | Books plan (docs/books-spec-plan.md) N37 (P4-5 item payback) |
 | A773 | Books | Expense tracking and job costing per event (GS) | Behind switch | `booksRptJobCost` |  | Books plan (docs/books-spec-plan.md) N54 profit per event |
-| A774 | Books | QuickBooks Online sync (invoices, payments, customers) (IO, ERS, GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) Y2 / D1: QuickBooks Online sync |
+| A774 | Books | QuickBooks Online sync (invoices, payments, customers) (IO, ERS, GS) | Owner decision | `booksAccountingSync`; `src/lib/books-accounting-sync.ts` | `tests/books-d1-sync-preview.test.ts`; `tests/books-register-proof-b.test.ts` | preview, sync log and exception list built; live QuickBooks Online sync costs about $38+ a month and waits on Abraham's yes |
 | A775 | Books | QuickBooks Desktop sync (IO) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) N55: QuickBooks Desktop IIF download |
-| A776 | Books | Map items to revenue accounts (ERS, GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12 |
-| A777 | Books | Deposits and offline payments in accounting (GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12 |
-| A778 | Books | Discounts posted correctly (GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12 |
-| A779 | Books | Vendor purchase orders to accounting (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A780 | Books | Vendor expenses imported (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A781 | Books | Tax overrides in accounting sync (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A782 | Books | Xero sync (BQ) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A783 | Books | TaxCloud sales tax service (ERS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N21: TaxCloud costs money |
+| A776 | Books | Map items to revenue accounts (ERS, GS) | Behind switch | `booksIncomeByCategory`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Income by Account download; QuickBooks files unchanged |
+| A777 | Books | Deposits and offline payments in accounting (GS) | Included | `qbSplits`; `src/lib/books-reports.ts` | `tests/books-long-7-tax-rounding.test.ts` | deposits and every payment method post to their accounts in the QuickBooks files |
+| A778 | Books | Discounts posted correctly (GS) | Behind switch | `booksQbDiscountLines`; `src/lib/books-reports.ts` | `tests/books-q12-qb-discount-lines.test.ts` | discount as its own line, with the accountant's tick |
+| A779 | Books | Vendor purchase orders to accounting (IO) | Behind switch | `booksPoExport`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Purchase Orders download for the accountant |
+| A780 | Books | Vendor expenses imported (IO) | Included | `qbSplits`; `src/lib/books-reports.ts` | `tests/bookkeeping.test.ts` | paid expenses go to their category accounts in the QuickBooks files |
+| A781 | Books | Tax overrides in accounting sync (IO) | Behind switch | `booksTaxOverrideFlag`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Tax Overrides download; live sync is paid and waits on Abraham's yes |
+| A782 | Books | Xero sync (BQ) | Owner decision | `booksAccountingSync`; `src/lib/books-accounting-sync.ts` | `tests/books-d1-sync-preview.test.ts` | Xero preview built; live Xero sync costs about $27+ a month and waits on Abraham's yes |
+| A783 | Books | TaxCloud sales tax service (ERS) | Owner decision | `src/lib/paid-services.ts` | `tests/books-plan-current-vendors.test.ts` | TaxCloud listed only; about $19+ a month, not bought, waits on Abraham's yes |
 | A784 | Books | Sales tax rounding and display rules (BQ) | Included | `taxRoundPerBooking` |  | Books plan (docs/books-spec-plan.md) N60 |
 | A785 | Books | Phone and text usage costs (IO) | Behind switch | `booksRptTelecom` |  | Books plan (docs/books-spec-plan.md) N61 typed-in bills; reading Twilio usage waits for Q11 |
 | A786 | Other | Google Calendar sync (company) (IO, GS, BQ) | Needs section check |  |  | Owner: Other |
@@ -878,22 +878,22 @@ Status words:
 
 | Status | Items |
 |---|---|
-| Included | 144 |
-| Behind switch | 364 |
+| Included | 157 |
+| Behind switch | 397 |
 | NA | 3 |
-| Deferred (future phase) | 85 |
-| Owner decision | 38 |
-| Rejected | 50 |
-| Needs section check | 165 |
+| Deferred (future phase) | 67 |
+| Owner decision | 30 |
+| Rejected | 49 |
+| Needs section check | 146 |
 | **Total** | **849** |
 
 ## Counts per Section
 
 | Section | Included | Behind switch | NA | Deferred (future phase) | Owner decision | Rejected | Needs section check | Total |
 |---|---|---|---|---|---|---|---|---|
-| Phone Line | 13 | 17 | 0 | 1 | 0 | 0 | 23 | 54 |
+| Phone Line | 18 | 21 | 0 | 1 | 0 | 0 | 14 | 54 |
 | Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
 | Admin | 99 | 300 | 2 | 39 | 11 | 1 | 74 | 526 |
-| Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
-| Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
+| Website | 14 | 36 | 0 | 1 | 7 | 47 | 0 | 105 |
+| Books | 16 | 26 | 0 | 0 | 3 | 0 | 0 | 45 |
 | Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |

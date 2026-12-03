@@ -78,3 +78,39 @@ export async function visitTotals(days: number, now = new Date()): Promise<Recor
   for (const r of rows) if (r.kind in out) out[r.kind as VisitKind] += r.count;
   return out;
 }
+
+/**
+ * Coverage A492/A383 (switch siteVisitDetailOn, Off): one count for a page ("page:/path") or a tapped link
+ * ("click:phone", "click:/faq"), under the same rules as countVisit (live site, visits on, the hourly limit).
+ */
+export async function countVisitDetail(kind: "page" | "click", value: unknown, opts: { now?: Date; live?: boolean; ip?: string | null } = {}): Promise<boolean> {
+  const d = await import("@/lib/site-visit-detail");
+  const v = kind === "page" ? d.countedPath(value) : d.countedTarget(value);
+  if (!v) return false;
+  const live = opts.live ?? (await import("@/lib/seo")).isLiveSite();
+  if (!live || !(await visitsOn())) return false;
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    const s = (await getSettings()) as Record<string, unknown>;
+    if (!d.visitDetailOn(s) || !visitAllowed(opts.ip, visitLimitFrom(s), opts.now)) return false;
+    await db
+      .insert(schema.siteVisitDays)
+      .values({ day: nyDay(opts.now), kind: `${d.DETAIL_PREFIX[kind]}${v}`, count: 1 })
+      .onConflictDoUpdate({ target: [schema.siteVisitDays.day, schema.siteVisitDays.kind], set: { count: sql`${schema.siteVisitDays.count} + 1` } });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The busiest pages and taps over the last `days` days (most first, at most `top` each). */
+export async function visitDetailTotals(days: number, top = 15, now = new Date()): Promise<{ pages: [string, number][]; clicks: [string, number][] }> {
+  const from = nyDay(new Date(now.getTime() - (days - 1) * 86_400_000));
+  const rows = await db.select().from(schema.siteVisitDays).where(and(gte(schema.siteVisitDays.day, from)));
+  const sum = (prefix: string) => {
+    const m = new Map<string, number>();
+    for (const r of rows) if (r.kind.startsWith(prefix)) m.set(r.kind.slice(prefix.length), (m.get(r.kind.slice(prefix.length)) ?? 0) + r.count);
+    return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, top);
+  };
+  return { pages: sum("page:"), clicks: sum("click:") };
+}

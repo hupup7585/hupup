@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/money";
 import { cancelScheduledPriceAction, discardDraftAction, publishDraftAction, restoreCatalogChangeAction, saveProductDraftAction, saveCategoryAction, saveProductAction, schedulePriceAction, trashProductAction } from "./actions";
 import { dualDate } from "@/lib/dual-date";
 import PhotoUpload from "./PhotoUpload";
+import { cropShape } from "@/lib/photo-crop";
 import LaserAddonsBlock from "./LaserAddonsBlock";
 import { categoryKind, parseItemTypes } from "@/lib/item-types";
 import { getSettings } from "@/lib/settings";
@@ -214,7 +215,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             </div>
             <details className="mt-2">
               <summary className="cursor-pointer text-sm font-bold text-navy underline-offset-2 hover:underline">Edit Category</summary>
-              <div className="mt-3 grid gap-3"><PhotoUpload kind="category" id={c.id} current={c.imageUrl} /><CategoryForm c={c} /></div>
+              <div className="mt-3 grid gap-3"><PhotoUpload kind="category" id={c.id} current={c.imageUrl} crop={cropShape((st as unknown as Record<string, unknown>).catalogPhotoCrop)} /><CategoryForm c={c} /></div>
             </details>
             <div className="mt-4 divide-y divide-line">
               {items.map((p) => (
@@ -241,7 +242,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                     <span className="text-sm font-bold text-navy underline-offset-2 hover:underline">Edit</span>
                   </summary>
                   <div className="mt-3 grid gap-3 rounded-xl bg-bg p-4">
-                    <PhotoUpload kind="product" id={p.id} current={p.imageUrl} />
+                    <PhotoUpload kind="product" id={p.id} current={p.imageUrl} crop={cropShape((st as unknown as Record<string, unknown>).catalogPhotoCrop)} />
                     <ProductForm p={p} categories={cats} menu={menu} draftsOn={draftsOn} detailFields={detailFieldsOf(p.categoryId)} taxCategories={taxCats} detailsPublicOn={detailsPublicOn} />
                   </div>
                   {((d) =>

@@ -66,6 +66,7 @@ export default async function OrdersPage({
   const editR = await (await import("@/lib/edit-order")).editRights(staff, editSt); // deep check A-01: the person's ticks
   const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
   const cap = (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role); // Card statuses and PA-13: Admin settings, as today by default
+  const dueLineOn = (await (await import("@/lib/books-options")).booksOptionNow("booksOrderListDue")) === "on"; // A765 (Books Options, Off to start)
   const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
   const { exportButtons } = await import("@/lib/export-buttons");
   const excelOn = exportButtons((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).excel;
@@ -223,6 +224,9 @@ export default async function OrdersPage({
                 paid: (
                 <td key="paid" className={`td ${o.paid_cents >= (o.total_cents ?? o.subtotal_cents) && o.subtotal_cents > 0 ? "text-mint font-bold" : "text-muted"}`}>
                   {payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }, cap).state}
+                  {dueLineOn && !["CANCELLED", "HOLD", "HOLD_EXPIRED"].includes(o.status) && (o.total_cents ?? o.subtotal_cents) - (o.paid_cents - (o.refunded_cents ?? 0)) > 0 && (
+                    <div data-amount-due className="text-xs font-bold text-navy">Due {formatMoney((o.total_cents ?? o.subtotal_cents) - (o.paid_cents - (o.refunded_cents ?? 0)))}</div>
+                  )}
                   {o.refunded_cents > 0 && (
                     <div data-refund-status className="text-xs font-bold text-coral-dark">{o.refunded_cents >= o.paid_cents ? "Refunded" : "Partly refunded"} {formatMoney(o.refunded_cents)}</div>
                   )}

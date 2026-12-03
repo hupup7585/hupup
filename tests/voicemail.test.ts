@@ -111,6 +111,7 @@ describe("hotline voicemail", () => {
     expect(h.emails[0].text).toContain("The recording is attached as an MP3 file.");
     expect(h.emails[0].text).toContain(`Date and time: ${when} (Eastern)`);
     expect(h.emails[0].text).toContain("Length: 0:42");
+    expect(h.emails[0].text).toContain("Hi, I need a bounce house for Sunday."); // A20: the typed-up words are in the email
     expect(h.emails[0].attachments).toHaveLength(1);
     expect(h.emails[0].attachments![0].filename).toMatch(/\.mp3$/);
     expect(Buffer.from(h.emails[0].attachments![0].content, "base64")).toEqual(Buffer.from([73, 68, 51, 1, 2, 3]));

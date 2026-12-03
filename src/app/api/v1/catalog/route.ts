@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { publicCategoryColumns, publicItemColumns } from "@/lib/public-catalog";
 import { priceLine } from "@/lib/price-display";
+import { shownOnWebsite } from "@/lib/website-hidden-items";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function GET() {
   const staffOnly = await (await import("@/lib/catalog-more")).staffOnlyIds(s); // new plan A238 (catStaffOnlyOn Off = none)
   const items = (
     await db.select(publicItemColumns).from(schema.products).where(and(eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.sortOrder), asc(schema.products.name))
-  ).filter((i) => i.categoryId !== null && ids.has(i.categoryId) && !staffOnly.has(i.id) && shown(`${i.name} ${i.description ?? ""}`));
+  ).filter((i) => i.categoryId !== null && ids.has(i.categoryId) && !staffOnly.has(i.id) && shown(`${i.name} ${i.description ?? ""}`) && shownOnWebsite(s, i.name)); // A238: both the Staff Only mark (catStaffOnlyOn) and the hidden names list
   return Response.json(
     {
       version: 1,

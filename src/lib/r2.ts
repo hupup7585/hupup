@@ -63,6 +63,8 @@ export async function r2Used(): Promise<number> {
   const [cats] = await db.select({ n: count() }).from(schema.categories).where(like(schema.categories.imageUrl, "/api/catalog-photo/%"));
   // new plan A318/A477 (Dec 3, 2026): files kept on an order or a customer (removed ones too: the file stays in R2)
   const [rec] = await db.select({ n: sum(schema.recordFiles.sizeBytes) }).from(schema.recordFiles);
+  // New plan (switch siteInquiryPhotosOn): customers' inquiry photos, at most 4 MB together per inquiry, counted at that
+  const [inq] = await db.select({ n: count() }).from(schema.websiteInquiries).where(like(schema.websiteInquiries.message, "%Photo: /api/admin/inquiry-photo?k=%"));
   return (
     Number(row?.n ?? 0) +
     Number(files?.n ?? 0) +
@@ -71,7 +73,7 @@ export async function r2Used(): Promise<number> {
     Number(inbox?.n ?? 0) +
     Number(rec?.n ?? 0) +
     Number(vm?.n ?? 0) * VM_PIECE_MAX_BYTES +
-    (Number(prod?.n ?? 0) + Number(cats?.n ?? 0)) * PHOTO_MAX_BYTES
+    (Number(prod?.n ?? 0) + Number(cats?.n ?? 0) + Number(inq?.n ?? 0)) * PHOTO_MAX_BYTES
   );
 }
 const VM_PIECE_MAX_BYTES = 8000 * 2 * 5 + 1024;

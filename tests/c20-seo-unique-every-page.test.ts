@@ -21,7 +21,9 @@ const pageFiles = (dir: string): string[] =>
     // or show the not-found page, which has its own title)
     // new plan P1-3/P1-6/P1-11/P1-14 (Dec 3, 2026): /contact, /contact/organizations, /faq and /accessibility take their titles from their
     // Admin words (tests/new-plan-page-titles.test.ts keeps them unique)
-    if (statSync(p).isDirectory()) return n === "admin" || n === "api" || n === "p" || n === "rentals" || n === "areas" || n === "contact" || n === "faq" || n === "accessibility" || n === "categories" || BOOK_PATHS.includes(n) ? [] : pageFiles(p);
+    // new plan blog, coverage A194 collections and A693 past events (Dec 3, 2026): titles from Admin words or names
+    // (tests/coverage-page-titles-unique.test.ts keeps them apart from every fixed title)
+    if (statSync(p).isDirectory()) return n === "admin" || n === "api" || n === "p" || n === "rentals" || n === "areas" || n === "contact" || n === "faq" || n === "accessibility" || n === "categories" || n === "blog" || n === "collections" || n === "past-events" || BOOK_PATHS.includes(n) ? [] : pageFiles(p);
     return n === "page.tsx" || n === "not-found.tsx" ? [p] : [];
   });
 

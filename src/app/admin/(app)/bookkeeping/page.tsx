@@ -34,6 +34,7 @@ import {
   loadPhoneCardWord,
 } from "@/lib/books-reports";
 import * as A from "./actions";
+import * as N from "./new-plan-cards";
 import * as G from "./gl-actions";
 import * as I from "./invoice-actions";
 import { KIND_NAME, listDocs, type DocKind } from "@/lib/invoices";
@@ -58,7 +59,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = BOOK_TABS;
 
-type SP = { pdim?: string; expcat?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
+type SP = { taxid?: string; vtpl?: string; vname?: string; vto?: string; pdim?: string; expcat?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
 
 const methodName = (m: string) => (m === "zelle" ? "Zelle" : m === "sola_phonepay" ? "Sola (phone)" : m[0].toUpperCase() + m.slice(1));
 const accountName = (a: string) => (a === "bank" ? "Bank account" : a === "card" ? "Credit card" : a);
@@ -106,6 +107,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <MoneyExceptions today={today} />}
       {tab === "overview" && staff.role === "owner" && <ReopenedNotice />}
       {tab === "overview" && <BooksCheck today={today} />}
+      {tab === "overview" && <N.ContractsEnding today={today} />}
       {tab === "overview" && <BooksAlerts today={today} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
@@ -115,6 +117,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "income" && <Income cats={activeCats} />}
       {tab === "payments" && <PaymentsTab from={from} to={to} group={(["day", "week", "month", "year"].includes(sp.group ?? "") ? sp.group : "day") as "day"} />}
       {tab === "invoices" && <Invoices today={today} />}
+      {tab === "invoices" && <N.QuotesExpiring today={today} />}
       {tab === "expenses" && <Expenses cats={activeCats} />}
       {tab === "bills" && <Bills cats={activeCats} today={today} />}
       {tab === "refunds" && <RefundsTab from={from} to={to} />}
@@ -140,11 +143,22 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <UnitValues />}
       {tab === "reports" && <BusinessReports from={from} to={to} />}
       {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
+      {tab === "reports" && <N.GiftCards to={to} />}
+      {tab === "reports" && <N.TipSplit from={from} to={to} />}
+      {tab === "reports" && <N.StaffPayReports from={from} to={to} />}
+      {tab === "reports" && <N.InventoryDownload />}
+      {tab === "reports" && <N.AccountingExtrasDownloads from={from} to={to} />}
       {tab === "ledger" && <Ledger from={from} to={to} expcat={sp.expcat} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
+      {tab === "settings" && <TaxIds show={sp.taxid} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
       {tab === "settings" && <PaidServices />}
+      {tab === "settings" && <N.ServiceCosts today={today} />}
+      {tab === "settings" && <N.TimeClock from={from} to={to} />}
+      {tab === "settings" && <N.DocumentWords />}
+      {tab === "settings" && <N.VendorContracts />}
+      {tab === "settings" && <N.VendorTemplates use={sp.vtpl} vendor={sp.vname} to={sp.vto} today={today} />}
       {tab === "settings" && <BookkeeperRole />}
       {tab === "settings" && <BooksSetup today={today} />}
       {tab === "settings" && <BooksRecords />}
@@ -224,6 +238,7 @@ async function EntryForm({ tab, kinds, cats, children, id }: { tab: string; kind
   // BK-05: the Owner's own types (when allowed) that go this way
   const dir = kinds.some((k) => (["income", "deposit", "cancellation_fee"] as string[]).includes(k)) ? "in" : "out";
   const extra = (await (await import("@/lib/books-options")).extraKindsNow()).filter((k) => k.dir === dir);
+  const locations = await (await import("@/lib/books-locations")).locationsNow(); // Q18: empty = one location (today)
   return (
     <form action={A.addEntryAction} className="space-y-3" id={id}>
       <input type="hidden" name="tab" value={tab} />
@@ -242,6 +257,14 @@ async function EntryForm({ tab, kinds, cats, children, id }: { tab: string; kind
         <Field label="Category" hint="Groups the money for reports and taxes."><CategorySelect categories={cats} /></Field>
         <Field label="Booking Number (If Any)" hint="The booking number from the order, for example 1234. Leave empty if none."><input name="orderId" inputMode="numeric" className="input" /></Field>
         {children}
+        {locations.length > 0 && (
+          <Field label="Location" hint="Which location this money is for (Books Options, Locations).">
+            <select aria-label="Location" name="location" className="input" defaultValue="">
+              <option value="">Choose</option>
+              {locations.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="Notes" wide hint="Anything that helps later. Never type a card number."><input name="notes" className="input" placeholder="Never type a card number" /></Field>
         <Field label="Receipt (Photo or PDF, Optional)" wide hint="Take a picture of the receipt or attach the PDF."><FileInput /></Field>
       </Grid>
@@ -518,6 +541,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
   const unpaidBills = (await db.select().from(schema.bookBills).where(and(ne(schema.bookBills.status, "void"), sql`${schema.bookBills.amountCents} > COALESCE((SELECT SUM(e.amount_cents) FROM book_entries e WHERE e.bill_id = ${schema.bookBills.id}), 0)`)).orderBy(desc(schema.bookBills.id))).filter((b) => !seenBills.has(b.id));
   const bills = [...latestBills, ...unpaidBills].sort((a, b) => b.id - a.id);
   const open = new Map((await openBills()).map((b) => [b.id, b]));
+  const creditsOn = await (await import("@/lib/books-bill-credits")).billCreditsOn(); // Q15
   const aging = await payablesAging(today);
   const buckets = agingBuckets(agingDays((await getSettings()) as unknown as Record<string, unknown>)); // item 72
   const BC = await import("@/lib/books-bill-checks"); // Books Spec P2-38 to P2-40
@@ -597,7 +621,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
       </Card>
       <Card title="Bills">
         <Table
-          head={["Bill Number", "Vendor", "Due Date", "Amount", "Paid so Far", "Still Owed", "Pay It", "Void (Entered by Mistake)"]}
+          head={["Bill Number", "Vendor", "Due Date", "Amount", "Paid so Far", "Still Owed", "Pay It", ...(creditsOn ? ["Supplier Credit"] : []), "Void (Entered by Mistake)"]}
           empty="No bills yet."
           minWidth={1000}
           rows={bills.map((b) => {
@@ -621,6 +645,19 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
                   <button className="text-xs font-bold text-navy">Pay</button>
                 </form>
               ) : "—",
+              ...(creditsOn
+                ? [
+                    b.status === "open" && (o?.balanceCents ?? 0) > 0 ? (
+                      <form key="cr" action={A.addBillCreditAction} className="flex flex-wrap gap-1" data-bill-credit>
+                        <input type="hidden" name="billId" value={b.id} />
+                        <input type="date" name="date" defaultValue={today} aria-label="Credit date" className="input w-36 py-1 text-xs" />
+                        <input name="amount" placeholder="Credit $" aria-label="Credit amount" className="input w-24 py-1 text-xs" />
+                        <input name="note" placeholder="Note" aria-label="Credit note" className="input w-28 py-1 text-xs" />
+                        <button className="text-xs font-bold text-navy">Add Credit</button>
+                      </form>
+                    ) : o?.creditCents ? money(o.creditCents) : "—",
+                  ]
+                : []),
               b.status === "open" ? (
                 <form action={A.voidBillAction} className="flex gap-1"><input type="hidden" name="id" value={b.id} /><input name="reason" placeholder="Reason" aria-label="Reason to void" className="input w-28 py-1 text-xs" /><ConfirmSubmit message="Void this bill? It stays on record as voided." className="text-xs font-bold text-[#C83A2F]">Void</ConfirmSubmit></form>
               ) : "—",
@@ -1489,6 +1526,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           ]}
         />
       </Card>
+      <AccountingSyncPreview from={from} to={to} />
+      <ByLocation from={from} to={to} />
       <BalanceSheetCard to={to} />
       <Card title="Profit and Loss">
         <Table
@@ -1806,12 +1845,15 @@ async function MoneyDashboard({ today }: { today: string }) {
 /** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
 /** Books Spec P5-22: Books files older than the retention years, for the Owner's review (never deleted here). */
 async function RetentionReview({ today }: { today: string }) {
-  const r = await (await import("@/lib/books-retention")).filesPastRetention(today);
+  const RT = await import("@/lib/books-retention");
+  const r = await RT.filesPastRetention(today);
   if (!r) return null;
+  // Q14 (built, Abraham's choice): the Owner may remove one file at a time after looking at it (Books Options, Off)
+  const canRemove = (await RT.removeAfterReviewOn()) && (await (await import("@/lib/auth")).currentStaff())?.role === "owner";
   return (
-    <Card title={`Files Older Than ${r.years} Years (${r.rows.length})`} note={`Receipts and certificates saved before ${r.cutoff}. For review only: nothing is deleted here. Ask the accountant before throwing any away.`}>
+    <Card title={`Files Older Than ${r.years} Years (${r.rows.length})`} note={`Receipts and certificates saved before ${r.cutoff}. ${canRemove ? "Remove takes one file's content away for good after you type the word remove; its record stays." : "For review only: nothing is deleted here."} Ask the accountant before throwing any away.`}>
       <div data-retention-review>
-        <Table head={["File", "Saved", "Size", "Open"]} empty="None yet." minWidth={480} rows={r.rows.map((f) => [f.name, f.createdAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" }), `${Math.ceil(f.sizeBytes / 1024)} KB`, <a key="o" className="text-navy underline" href={`/admin/bookkeeping/files/${f.id}`} target="_blank">View</a>])} />
+        <Table head={["File", "Saved", "Size", "Open", ...(canRemove ? ["Remove"] : [])]} empty="None yet." minWidth={480} rows={r.rows.map((f) => [f.name, f.createdAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" }), f.sizeBytes ? `${Math.ceil(f.sizeBytes / 1024)} KB` : "Removed", <a key="o" className="text-navy underline" href={`/admin/bookkeeping/files/${f.id}`} target="_blank">View</a>, ...(canRemove ? [f.sizeBytes ? <form key="rm" action={A.removeOldFileAction} className="flex gap-1"><input type="hidden" name="fileId" value={f.id} /><input name="typed" placeholder="Type remove" aria-label="Type the word remove to remove this file" className="input w-28 py-1 text-xs" /><button className="text-xs font-bold text-[#C83A2F]">Remove</button></form> : "—"] : [])])} />
       </div>
     </Card>
   );
@@ -1998,10 +2040,10 @@ async function MoneyExceptions({ today }: { today: string }) {
         <PlanDownloads report="daily-reconciliation" from={addDaysISO(today, -13)} to={today} />
         <div data-daily-reconciliation>
           <Table
-            head={["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits"]}
+            head={["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits", ...(days.some((d) => d.invoicesIssuedCents !== undefined) ? ["Invoices Issued", "Invoice Payments"] : [])]}
             empty="No money in these days."
             minWidth={560}
-            rows={days.map((d) => [d.day, money(d.bookedCents), money(d.payoutsCents), d.payoutsUnmatched ? String(d.payoutsUnmatched) : "", money(d.bankDepositsCents)])}
+            rows={days.map((d) => [d.day, money(d.bookedCents), money(d.payoutsCents), d.payoutsUnmatched ? String(d.payoutsUnmatched) : "", money(d.bankDepositsCents), ...(d.invoicesIssuedCents !== undefined ? [money(d.invoicesIssuedCents), money(d.invoicePaymentsCents ?? 0)] : [])])}
           />
         </div>
       </Card>
@@ -2100,6 +2142,15 @@ async function MoreReports({ from, to, today }: { from: string; to: string; toda
       </Card>,
     );
   }
+  if ((await R.payReportOn()) && (await (await import("@/lib/auth")).currentStaff())?.role === "owner") {
+    const rows = await R.payReport(from, to); // Y3: Owner only, never pays anyone
+    out.push(
+      <Card key="pay" title="Pay by Person" note={`From ${from} to ${to}: contractor payments and expenses in a payroll, wage or labor category, by person and month. A report only; it never pays anyone.`}>
+        <PlanDownloads report="pay" from={from} to={to} />
+        <div data-rpt-pay><Table head={["Month", "Person", "Contractor Payments", "Wages", "Total", "Payments"]} empty="No pay entered in these dates." minWidth={560} rows={rows.map((r) => [r.month, r.person, money(r.contractorCents), money(r.wagesCents), money(r.totalCents), String(r.payments)])} /></div>
+      </Card>,
+    );
+  }
   if (await R.moreReport3On("booksRptKpi")) {
     const rows = await R.kpiByMonth(from, to);
     out.push(
@@ -2111,10 +2162,17 @@ async function MoreReports({ from, to, today }: { from: string; to: string; toda
   }
   if (await R.moreReport3On("booksRptTelecom")) {
     const rows = await R.telecomCosts(from, to);
+    const tw = (await R.twilioUsageOn()) ? await R.twilioUsage(from, to) : undefined; // Q11: read only
     out.push(
       <Card key="tel" title="Phone and Text Costs" note="Bills entered as expenses in a category with phone or telecom in its name, by month, with the taxes and fees on them.">
         <PlanDownloads report="telecom" from={from} to={to} />
         <div data-rpt-telecom><Table head={["Month", "Bills", "Cost", "Taxes and Fees"]} empty="No phone or text bills entered in these dates." minWidth={400} rows={rows.map((r) => [r.month, String(r.bills), money(r.costCents), money(r.taxCents)])} /></div>
+        {tw !== undefined && (
+          <div className="mt-3" data-rpt-telecom-twilio>
+            <p className="mb-1 text-sm font-bold">From Twilio&rsquo;s Usage Report</p>
+            {tw === null ? <p className="text-sm text-muted">Twilio did not answer, or is not set up. The bills above still count.</p> : <Table head={["Month", "Calls", "Texts", "Phone Numbers", "Total"]} empty="No Twilio usage in these dates." minWidth={480} rows={tw.map((r) => [r.month, money(r.callsCents), money(r.textsCents), money(r.numbersCents), money(r.totalCents)])} />}
+          </div>
+        )}
       </Card>,
     );
   }
@@ -2207,7 +2265,61 @@ async function UnitValues() {
           rows={v.rows.map((r) => [r.item, r.code, r.purchaseDate ?? "", c(r.costCents), c(r.replacementCents), r.condition, r.repairs.length ? r.repairs.map((x) => `${x.day} ${x.status}${x.reason ? `: ${x.reason}` : ""}`).join("; ") : "None"])}
         />
       </div>
+      {/* Q10 (built, Abraham's choice): a list of values, for whom Books Options allows */}
+      {(await U.unitValuesWho()) && (
+        <form action={A.saveUnitValuesAction} className="mt-3 space-y-2" data-unit-values-form>
+          <label className="block text-sm font-bold" htmlFor="unit-values">Enter Values (One Unit a Line)</label>
+          <textarea id="unit-values" name="values" rows={4} className="input w-full" placeholder={"BH-01: 2500.00, 1800.00\nBH-02: 2500.00"} />
+          <p className="text-sm text-muted">Unit code, then the replacement value, then the cost if you have it. Every line is checked before anything is saved.</p>
+          <Save />
+        </form>
+      )}
     </Card>
+  );
+}
+
+/** Q18 (built, Abraham's choice): money in and out by location (only when the Owner lists locations). */
+async function ByLocation({ from, to }: { from: string; to: string }) {
+  const L = await import("@/lib/books-locations");
+  const rows = await L.byLocation(from, to);
+  if (!rows) return null;
+  return (
+    <Card title="By Location" note={`From ${from} to ${to}. Money in (before sales tax, less refunds) and money out by the location chosen on each entry; entries with no location show as Not Chosen. Combined is the total.`}>
+      <div data-by-location>
+        <Table head={["Location", "Money In", "Money Out", "Net"]} empty="" minWidth={420} rows={rows.map((r) => [r.location, money(r.inCents), money(r.outCents), <b key="n">{money(r.inCents - r.outCents)}</b>])} />
+      </div>
+    </Card>
+  );
+}
+
+/** D1 (built as far as it is free): what an accounting sync would send; nothing is connected or sent. */
+async function AccountingSyncPreview({ from, to }: { from: string; to: string }) {
+  const p = await (await import("@/lib/books-accounting-sync")).syncPreview(from, to);
+  if (!p) return null;
+  const label = p.target === "qbo" ? "QuickBooks Online" : "Xero";
+  return (
+    <Card title={`${label} Sync Preview`} note={`What would be sent for ${from} to ${to}: ${p.count} ${p.count === 1 ? "entry" : "entries"} (the first ${Math.min(p.count, p.items.length)} shown). Nothing is connected or sent. Connecting needs a paid subscription and Abraham's yes. ${p.cost}`}>
+      <pre className="max-h-96 overflow-auto rounded bg-gray-50 p-3 text-xs" data-sync-preview>{JSON.stringify(p.items, null, 2)}</pre>
+      <SyncSafeguards from={from} to={to} />
+    </Card>
+  );
+}
+
+/** CR-B122: the sync log and the exception list (new, unchanged and changed entries; reconciled ones never overwritten). */
+async function SyncSafeguards({ from, to }: { from: string; to: string }) {
+  const plan = (await (await import("@/lib/books-accounting-sync")).syncPlan(from, to)) ?? [];
+  const n = (a: string) => plan.filter((r) => r.action === a).length;
+  const exceptions = plan.filter((r) => r.action === "exception");
+  return (
+    <div className="mt-3 space-y-2" data-sync-safeguards>
+      <p className="text-sm">New: {n("new")}. Changed: {n("update")}. Sent already (skipped): {n("unchanged")}. Exception List: {exceptions.length}.</p>
+      {exceptions.length > 0 && <Table head={["Entry", "Why"]} empty="" minWidth={420} rows={exceptions.map((r) => [`B${r.id}`, r.why])} />}
+      <form action={A.recordSyncSentAction} className="flex items-center gap-2">
+        <input type="hidden" name="from" value={from} />
+        <input type="hidden" name="to" value={to} />
+        <button className="rounded border px-3 py-1 text-sm">Record as Sent</button>
+      </form>
+    </div>
   );
 }
 
@@ -2777,6 +2889,45 @@ async function CancelledInvoice() {
           <input type="hidden" name="page" value="cancelled" />
           <button className="text-sm font-bold underline">Undo the Last Change</button>
         </form>
+    </Card>
+  );
+}
+
+/** Q13 (built, Abraham's choice): tax ID numbers kept here, encrypted, Owner only (only while Books Options allows it). */
+async function TaxIds({ show }: { show?: string }) {
+  const T = await import("@/lib/books-tax-ids");
+  if (!(await T.taxIdsOn())) return null;
+  const me = await (await import("@/lib/auth")).currentStaff();
+  if (me?.role !== "owner") return null;
+  const list = await T.listTaxIds();
+  const showId = Number(show);
+  const shown = Number.isInteger(showId) && showId > 0 && list.some((x) => x.id === showId) ? await T.showTaxId(showId, me.userId) : null; // each view is logged
+  return (
+    <Card title="Tax ID Numbers" note="Kept encrypted. Only the last 4 digits show; Show is for the Owner and each time is in the Activity log.">
+      <div data-tax-ids>
+        <Table
+          head={["Whose", "Type", "Number", "Show", "Retire"]}
+          empty="No tax ID numbers kept here."
+          minWidth={520}
+          rows={list.map((x) => [
+            x.name,
+            x.typeLabel,
+            x.retired ? <span key="r" className="text-muted">{x.masked} (retired)</span> : showId === x.id && shown ? <b key="s">{shown}</b> : x.masked,
+            x.retired ? "—" : <Link key="l" className="text-navy underline" href={`/admin/bookkeeping?tab=settings&taxid=${x.id}`}>Show</Link>,
+            x.retired ? "—" : <form key="f" action={A.retireTaxIdAction}><input type="hidden" name="id" value={x.id} /><ConfirmSubmit message="Retire this number? It stays on record as retired." className="text-xs font-bold text-[#C83A2F]">Retire</ConfirmSubmit></form>,
+          ])}
+        />
+      </div>
+      <form action={A.addTaxIdAction} className="mt-3 flex flex-wrap items-end gap-2" data-tax-id-form>
+        <input name="name" placeholder="Business or person" aria-label="Whose number" className="input w-48" />
+        <select name="type" aria-label="Type of number" className="input w-28" defaultValue="ein">
+          <option value="ein">Employer Number</option>
+          <option value="ssn">Social Security Number</option>
+          <option value="itin">Individual Taxpayer Number</option>
+        </select>
+        <input name="number" placeholder="12-3456789" aria-label="Tax ID number" autoComplete="off" className="input w-36" />
+        <Save />
+      </form>
     </Card>
   );
 }
