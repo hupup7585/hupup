@@ -1853,6 +1853,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  sitePageItemPricesOn: {
+    what: "Your own website pages can list the items of a category with [Items: Category name]. Off (now): each item with its picture and name, no price, as the website shows no prices today. On: the price under each item.",
+    where: "Visitors to your own pages that use the Items block.",
+    ifChanged: "The pages change within a minute. Every change is in the history and Undo puts back the setting before.",
+  },
   helpReplyUsesSiteContact: {
     what: "The phone number and email in the automatic answer to a HELP text. Off (now): the fixed answer, (845) 777-7585 and our public email, exactly as in our texting registration. On: the same sentence with the phone and email from Website, Business details, so changing them there changes the answer too. The words stay the same.",
     where: "Anyone who texts HELP (or one of your extra HELP words) to our texting number.",

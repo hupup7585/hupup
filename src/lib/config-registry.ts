@@ -448,6 +448,8 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// Deep check W-06 (Dec 2, 2026): the Items block on the Owner's pages shows prices only when this is on (Off = no prices)
+EXACT.sitePageItemPricesOn = { mode: "edit", label: "Your pages: show prices in the Items block", group: "Website: pages", type: "bool" };
 // Deep check W-13 (Dec 2, 2026): the HELP reply's phone and email from Website > Business details (Off = today)
 EXACT.helpReplyUsesSiteContact = { mode: "edit", label: "Text rules: the HELP reply uses the website's phone and email", group: "Texts and emails", type: "bool" };
 // Deep check W-04 (Dec 2, 2026): invoice links can stop working after a number of days (0 = never, today)

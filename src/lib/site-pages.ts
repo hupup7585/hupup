@@ -1,4 +1,5 @@
 import { FIXED_PAGE_TITLES, SEO_PAGES } from "@/lib/site-seo";
+import { checkPageBlocks, pageBlocks, type PageBlock } from "@/lib/site-page-blocks";
 
 /**
  * The Owner's own website pages (Abraham, Dec 2, 2026, website plan item 67: "add a page (title, text, pictures, in
@@ -11,7 +12,7 @@ import { FIXED_PAGE_TITLES, SEO_PAGES } from "@/lib/site-seo";
  *
  * Pictures: not yet (R4, "Needs Claude to connect": a picture upload for these pages); the text works now.
  */
-export type SitePage = { slug: string; title: string; on: boolean; inMenu: boolean; paragraphs: string[] };
+export type SitePage = { slug: string; title: string; on: boolean; inMenu: boolean; paragraphs: string[]; blocks: PageBlock[] };
 
 export const SITE_PAGES_MAX = 10;
 export const SITE_PAGE_TEXT_MAX = 6000;
@@ -54,6 +55,8 @@ export function checkSitePages(v: string): string | null {
     if (!/^(menu|no menu)$/i.test(menu)) return `"${title}": write menu or no menu (fourth part of the first line).`;
     if (!text) return `"${title}": the page needs its text under the first line.`;
     if (text.length > SITE_PAGE_TEXT_MAX) return `"${title}": keep the text to ${SITE_PAGE_TEXT_MAX} characters or fewer.`;
+    const blockErr = checkPageBlocks(text); // deep check W-06: headings, lists, buttons, pictures, FAQ, items
+    if (blockErr) return `"${title}": ${blockErr}`;
   }
   return null;
 }
@@ -69,12 +72,15 @@ export function sitePages(v: unknown): SitePage[] {
       on: head[2].toLowerCase() === "on",
       inMenu: head[3].toLowerCase() === "menu",
       paragraphs: text.split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean),
+      blocks: pageBlocks(text),
     };
   });
 }
 
 /** The page's description for Google: its first words, up to 155 characters. */
-export function pageDescription(p: Pick<SitePage, "paragraphs">): string {
-  const t = p.paragraphs.join(" ");
+export function pageDescription(p: Pick<SitePage, "paragraphs"> & { blocks?: PageBlock[] }): string {
+  // W-06: from the plain paragraphs only (never a button, picture or heading line), as before when there are no blocks
+  const plain = p.blocks ? p.blocks.filter((b) => b.kind === "p").map((b) => (b as { text: string }).text) : p.paragraphs;
+  const t = (plain.length ? plain : p.paragraphs).join(" ");
   return t.length <= 155 ? t : `${t.slice(0, 152).replace(/\s+\S*$/, "")}...`;
 }

@@ -2264,6 +2264,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "sitePageItemPricesOn": [
+  "app/p/[slug]/page.tsx",
+  "lib/website-preview.ts"
+ ],
  "helpReplyUsesSiteContact": [
   "lib/sms-inbound.ts"
  ],

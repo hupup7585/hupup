@@ -10,11 +10,14 @@ import { FIXED_PAGE_TITLES, SEO_PAGES, checkSeo, seoFor, type SeoPage } from "@/
  * listing are read with today's values (published or starting); the others from their static metadata.
  */
 const APP = join(process.cwd(), "src/app");
+const BOOK_PATHS = ["book", "booking", "reserve", "order"];
 const pageFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
     // the Owner's own pages (website plan item 67, /p/name) take their titles from Admin: checked below
-    if (statSync(p).isDirectory()) return n === "admin" || n === "api" || n === "p" ? [] : pageFiles(p);
+    // long list item 8: /book, /booking, /reserve and /order never show a page of their own (they send the visitor on,
+    // or show the not-found page, which has its own title)
+    if (statSync(p).isDirectory()) return n === "admin" || n === "api" || n === "p" || BOOK_PATHS.includes(n) ? [] : pageFiles(p);
     return n === "page.tsx" || n === "not-found.tsx" ? [p] : [];
   });
 
@@ -93,5 +96,13 @@ describe("C20 for the Owner's own pages (website plan item 67)", () => {
     expect(checkSitePages("privacy-copy | Privacy Policy | on | no menu\nSome text here.")).toMatch(/its own title/);
     expect(checkSitePages("thanks | Thank You | on | no menu\nSome text here.")).toMatch(/its own title/);
     expect(checkSitePages("a | Party Tips | on | menu\nText one.\n---\nb | Party Tips | off | no menu\nText two.")).toMatch(/its own title/);
+  });
+  it("the booking addresses never show a page of their own (so they need no title)", () => {
+    for (const n of BOOK_PATHS) {
+      let src = readFileSync(join(APP, n, "page.tsx"), "utf8");
+      if (src.includes('from "../book/page"')) src = readFileSync(join(APP, "book", "page.tsx"), "utf8"); // the same page as /book
+      expect(src, n).toContain("notFound();");
+      expect(src, n).not.toMatch(/return \(/);
+    }
   });
 });
