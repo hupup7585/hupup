@@ -1874,6 +1874,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payEmailFailed": [
   "lib/ivr/flow.ts"
  ],
+ "retiredSlots": [
+  "app/admin/(app)/phone/prompts/page.tsx",
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
+ ],
+ "ringLine2Visible": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

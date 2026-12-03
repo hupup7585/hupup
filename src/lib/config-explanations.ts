@@ -261,6 +261,16 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Phone checkout, after a payment link by email.",
     ifChanged: "Callers whose email failed get the chosen next step instead of only a callback.",
   },
+  retiredSlots: {
+    what: "Lines still waiting for words that you decided not to use. A retired line never plays and shows Not used on Hotline prompts. Empty (today): none retired. Only these can be retired: the key 2 instructions for balloons and paddle boats, the old item taken lines, Friday only, the street search lines, the old address not found line, the card decline and blocked lines, and the old laser, directions and payment join lines.",
+    where: "Hotline prompts and every place those lines would play.",
+    ifChanged: "The retired lines stay silent even if they are approved later. Remove a name to bring it back.",
+  },
+  ringLine2Visible: {
+    what: "Off (today): main menu key 2, for an attraction whose instructions are not recorded yet, rings customer service. On: it rings the equipment instructions line (extension 2) instead, with its own ring list and voicemail.",
+    where: "Main menu key 2 (instructions) on the hotline.",
+    ifChanged: "Instruction questions go to the instructions line's phones.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

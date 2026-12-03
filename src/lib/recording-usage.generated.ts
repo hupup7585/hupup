@@ -61,7 +61,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "address_keypad_help": [],
  "address_not_found": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "address_outside_area": [],
  "after_add": [],
@@ -84,7 +85,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "ask_directions": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "ask_email": [
   "lib/ivr/flow.ts"
@@ -598,7 +600,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "fri_only": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "goodbye_bye_for_now": [
   "lib/ivr/flow.ts"
@@ -624,7 +627,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "instr_intro": [],
  "instr_laser": [
-  "lib/prompt-recordings.ts"
+  "lib/prompt-recordings.ts",
+  "lib/prompt-status.ts"
  ],
  "instr_laser_1": [
   "lib/attraction-lines.ts",
@@ -918,7 +922,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/prompt-status.ts"
  ],
  "mutze_delivery_lead": [],
- "nearest_date": [],
+ "nearest_date": [
+  "lib/prompt-status.ts"
+ ],
  "no_choice": [
   "lib/ivr/flow.ts",
   "lib/ivr/no-key.ts",
@@ -1087,7 +1093,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "phonepay_approved_bye": [],
  "phonepay_approved_join": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "phonepay_approved_star": [
   "lib/ivr/flow.ts"
@@ -1096,7 +1103,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "phonepay_back": [],
- "phonepay_blocked": [],
+ "phonepay_blocked": [
+  "lib/prompt-status.ts"
+ ],
  "phonepay_choice": [
   "lib/ivr/flow.ts",
   "lib/recording-slots.ts"
@@ -1117,7 +1126,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "phonepay_retry_last": [
   "lib/ivr/flow.ts"
  ],
- "phonepay_third_decline": [],
+ "phonepay_third_decline": [
+  "lib/prompt-status.ts"
+ ],
  "phonepay_unclear": [
   "lib/ivr/flow.ts"
  ],
@@ -1258,24 +1269,30 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "street_keys_intro": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "street_none": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "street_pick_item": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "taken_choose_press1": [],
  "taken_choose_press2": [],
  "taken_day_after": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "taken_day_after_only": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "taken_day_before": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "taken_larger_after": [
   "lib/ivr/flow.ts"
@@ -1284,10 +1301,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "taken_nearest_after": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "taken_nearest_before": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/prompt-status.ts"
  ],
  "taken_no_dates": [
   "lib/ivr/flow.ts"

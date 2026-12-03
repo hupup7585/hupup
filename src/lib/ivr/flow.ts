@@ -228,6 +228,7 @@ function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pro
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
   if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn())) return;
+  if (RETIRED.get(ctx.prompts)?.has(key)) return; // PH-09: retired by the Owner
   // Abraham, Nov 29, 2026, 3:40 PM: a line whose words a changed Admin setting made wrong plays the Owner's choice
   // (new computer voice clip, or split recordings with the value filled in) until its new recording is uploaded
   const flagged = flagPieces(ctx.prompts, key);
@@ -545,6 +546,8 @@ const accessCodeOf = (ctx: { prompts: PromptOverrides }) => ACCESS_CODE.get(ctx.
 const GATHER_OF = new WeakMap<object, VR>();
 /** New plan 9A items 1 to 3: the no-key and wrong-key rules for this request (keyed by its prompts). */
 const NO_KEY = new WeakMap<object, NoKeyRules>();
+/** PH-09: the lines the Owner retired (Admin "retiredSlots"); they never play. */
+const RETIRED = new WeakMap<object, Set<string>>();
 /** This request played the wrong-key line (counted after the step, item 3). */
 const WRONG_KEY = new WeakSet<object>();
 const knownSlot = (k: string) => k in PROMPTS;
@@ -4267,9 +4270,11 @@ const handlers: Record<string, Handler> = {
       // Abraham, Nov 25, 2026, 1:08 PM: an entry whose script still waits for approval rings customer service, the
       // same line as main menu key 3 (ring list, hold music, voicemail and after-hours); each entry on its own
       const parts = lines.instr as readonly PromptKey[];
-      if (!parts.length || parts.some((k) => promptWaiting(ctx.prompts, k))) {
-        await track(ctx.callSid, "step", `Key 2: ${type.label} instructions not ready yet; customer service`);
-        return back(vr, "ring", { k: "4" });
+      if (!parts.length || parts.some((k) => promptWaiting(ctx.prompts, k) || RETIRED.get(ctx.prompts)?.has(k))) {
+        // PH-09: Admin "ringLine2Visible" (off, today): the equipment instructions line (ring line 2) instead
+        const line2 = (await getSettings()).ringLine2Visible === true;
+        await track(ctx.callSid, "step", `Key 2: ${type.label} instructions not ready yet; ${line2 ? "the instructions line" : "customer service"}`);
+        return back(vr, "ring", { k: line2 ? "2" : "4" });
       }
       for (const k of parts) sp(g, ctx, k);
       await track(ctx.callSid, "category_heard", `Heard the instructions for ${type.label}`, { category: type.label, kind: "instructions" });
@@ -8759,6 +8764,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
+  RETIRED.set(prompts, (await import("@/lib/prompt-status")).retiredSlots(allSettings));
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));
   {
     // New plan 9A item 2: a screen's own wait and no-key end (Phone screens > the screen > Timing), on the screen itself

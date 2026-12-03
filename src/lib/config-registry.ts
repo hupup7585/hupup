@@ -20,8 +20,15 @@ import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 /** Deep check Dec 2 item 24 / 20: a US phone number with 10 digits (for example (845) 777-7585). */
 const usPhoneRule = (v: string) => (/^\+?1?\D*\d{3}\D*\d{3}\D*\d{4}\D*$/.test(v.trim()) && v.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10 ? null : "Type a US phone number with 10 digits, for example (845) 777-7585.");
 import { HELP_EMAIL } from "@/lib/help-email";
+import { RETIRABLE_SLOTS } from "@/lib/prompt-status";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
+
+/** PH-09: slot names from the retirable list, separated by commas or spaces. */
+function checkRetiredSlots(v: string): string | null {
+  const bad = v.split(/[\s,]+/).filter(Boolean).filter((k) => !(RETIRABLE_SLOTS as readonly string[]).includes(k));
+  return bad.length ? `Not a line that can be retired here: ${bad.join(", ")}. Use: ${RETIRABLE_SLOTS.join(", ")}.` : null;
+}
 
 /** PH-05: {"12": "key9", "15": "none"}: item numbers with key9, another or none. */
 function checkLaserOfferPerItem(v: string): string | null {
@@ -342,6 +349,8 @@ const EXACT: Record<string, Spec> = {
   laserOfferMode: { mode: "edit", label: "Laser Sets With No Gun Count in the Name: Add-On Offer", group: "Phone: offers", type: "choice", choices: ["name", "item_type", "per_item", "warn"] }, // PH-05
   laserOfferPerItem: { mode: "edit", label: "Laser Add-On Offer per Item (Item Number and key9, another or none)", group: "Phone: offers", type: "json", rule: (v) => checkLaserOfferPerItem(v) }, // PH-05
   payEmailFailed: { mode: "edit", label: "Payment Link Email Failed: What the Caller Gets", group: "Phone: after payment", type: "choice", choices: ["today", "silent", "text", "operator", "retry"] }, // PH-06 / PH-07
+  retiredSlots: { mode: "edit", label: "Lines Retired by the Owner", group: "Phone: voice", type: "text", rule: (v) => checkRetiredSlots(v) }, // PH-09
+  ringLine2Visible: { mode: "edit", label: "Key 2 Instructions Not Ready: Ring the Instructions Line", group: "Phone: ringing", type: "bool" }, // PH-09
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

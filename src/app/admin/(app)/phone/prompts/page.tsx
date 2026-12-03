@@ -6,7 +6,8 @@ import { config } from "@/lib/config";
 import { promptRecordingLink } from "@/lib/signed-link";
 import { googleTtsReady, recordingKeysFor, recordingsByKey } from "@/lib/prompt-recordings";
 import { allVersions } from "@/lib/prompt-versions";
-import { lineStatus } from "@/lib/prompt-status";
+import { lineStatus, retiredSlots } from "@/lib/prompt-status";
+import { getSettings } from "@/lib/settings";
 import { inboxWhen } from "@/lib/inbox-format";
 import PromptEditor, { type RecordingView } from "./PromptEditor";
 import VoiceSamples from "./VoiceSamples";
@@ -57,6 +58,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
     src: promptRecordingLink(r.id),
   });
   const term = q?.trim().toLowerCase() ?? "";
+  const retired = retiredSlots((await getSettings()) as unknown as Record<string, unknown>); // PH-09
   const lines = (Object.entries(PROMPTS) as [PromptKey, PromptDef][])
     .map(([key, def]) => {
       const row = byKey.get(key);
@@ -69,7 +71,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
         : row?.text
           ? { when: inboxWhen(row.updatedAt), by: who(row.updatedBy) }
           : null;
-      return { key, def, area: promptArea(def.group), live, draft, mine, changed, st: lineStatus(key, overrides), row };
+      return { key, def, area: promptArea(def.group), live, draft, mine, changed, st: lineStatus(key, overrides, retired), row };
     })
     .filter((l) => (!area || l.area === area) && (!term || `${l.def.label} ${l.live} ${l.draft?.text ?? ""} ${l.key}`.toLowerCase().includes(term)));
   const areas = AREA_ORDER.filter((a) => a !== "Other" || Object.values(PROMPTS).some((d) => promptArea((d as PromptDef).group) === "Other"));

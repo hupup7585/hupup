@@ -22,8 +22,18 @@ export function notActiveReason(key: string, env: Record<string, string | undefi
   return null;
 }
 
-export function lineStatus(key: PromptKey, overrides: PromptOverrides): LineStatus {
+/** PH-09 (Dec 2, 2026): lines still waiting for words that the Owner may retire in Admin ("retiredSlots"). */
+export const RETIRABLE_SLOTS = ["instr_balloons", "instr_paddle", "taken_day_before", "taken_day_after", "taken_day_after_only", "taken_nearest_before", "taken_nearest_after", "nearest_date", "fri_only", "street_keys_intro", "street_pick_item", "street_none", "address_not_found", "phonepay_third_decline", "phonepay_blocked", "instr_laser", "ask_directions", "phonepay_approved_join"] as const;
+
+/** The Owner's retired lines (only from the list above); they never play and show as Not used. */
+export function retiredSlots(s: Record<string, unknown>): Set<string> {
+  const allowed = new Set<string>(RETIRABLE_SLOTS);
+  return new Set(String(s.retiredSlots ?? "").split(/[\s,]+/).filter((k) => allowed.has(k) && k in PROMPTS));
+}
+
+export function lineStatus(key: PromptKey, overrides: PromptOverrides, retired: Set<string> = new Set()): LineStatus {
   if (RETIRED_PROMPTS.has(key)) return { status: "Not used", reason: "An old line no longer played anywhere (kept for the record)." };
+  if (retired.has(key)) return { status: "Not used", reason: "Retired in All settings (Lines retired by the Owner); it never plays." };
   if (promptWaiting(overrides, key)) return { status: "Waiting for approval", reason: notActiveReason(key) ?? undefined };
   const reason = notActiveReason(key);
   if (reason) return { status: "Not active yet", reason };
