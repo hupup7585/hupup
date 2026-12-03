@@ -3495,6 +3495,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneSayChanukahDay": [
   "lib/ivr/flow.ts"
  ],
+ "phoneBox18NoKeyBooks": [
+  "lib/ivr/flow.ts"
+ ],
  "staffDndPhones": [
   "app/admin/(app)/phone/dnd/actions.ts",
   "lib/ivr/routing.ts"

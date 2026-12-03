@@ -80,6 +80,24 @@ describe("key 1: booking by item", () => {
     expect(redirect(await call("date-confirm", { Digits: "1" }, `p=${medium}&d=${TUE}`))).toBe(`qty?p=${medium}&d=${TUE}`);
   });
 
+  it("P18 (Admin phoneBox18NoKeyBooks, off): no key on Box 18 books the date only when switched on", async () => {
+    const { clearSettingsCache } = await import("@/lib/settings");
+    const set = async (v: boolean) => {
+      await db.insert(schema.appSettings).values({ key: "phoneBox18NoKeyBooks", value: v as never }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value: v as never } });
+      clearSettingsCache();
+    };
+    // off (the default): no key asks again, never goes to booking
+    expect(redirect(await call("date-ask", {}, `p=${medium}&d=${TUE}`)) ?? "").not.toContain("box18-choice");
+    await set(true);
+    const to = redirect(await call("date-ask", {}, `p=${medium}&d=${TUE}`))!;
+    expect(to).toMatch(/^box18-choice\?.*nk=1/);
+    // the simulated no key (no Digits) books the date, the same as key 1
+    expect(redirect(await call("box18-choice", {}, to.split("?")[1]))).toBe(`qty?p=${medium}&d=${TUE}`);
+    // a key still wins: 3 = a different date
+    expect(redirect(await call("box18-choice", { Digits: "3" }, to.split("?")[1]))).toBe(`date?p=${medium}`);
+    await set(false);
+  });
+
   it("available: straight on to the current booking steps", async () => {
     const xml = await call("qty", {}, `p=${medium}&d=${TUE}`);
     expect(redirect(xml)).toBe(`add?p=${medium}&d=${TUE}&q=1`);

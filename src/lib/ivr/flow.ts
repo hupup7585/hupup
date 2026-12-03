@@ -5482,6 +5482,11 @@ const handlers: Record<string, Handler> = {
       if (two) sp(g, ctx, "box18_second", { weekday: spokenDate(two.next).split(",")[0], price: spokenMoney(two.moreCents) });
       if (ts) spPreviewDraft(g, ctx, "box18_thusun", { price: spokenMoney(ts.cents) });
       menuRun(g, ctx, "box18_other_date", ["box18_other_date", "star"]);
+      // P18 alternative (Admin "phoneBox18NoKeyBooks", off): no key on Box 18 books the item for that date, as key 1
+      if ((fmSettings as Record<string, unknown>).phoneBox18NoKeyBooks === true) {
+        vr.redirect({ method: "POST" }, url("box18-choice", { p, d: date, t: two ? 1 : 0, ...(ts ? { w: 1 } : {}), nk: 1 }));
+        return vr;
+      }
       return bookNoInput(vr, ctx, "date-ask", { p, d: date, a: ctx.query.get("a") ?? undefined });
     }
     const g = keypad(vr, url("date-confirm", { p, d: date, a: ctx.query.get("a") ?? undefined }));
@@ -5494,7 +5499,9 @@ const handlers: Record<string, Handler> = {
   async "box18-choice"(ctx, vr) {
     const p = ctx.query.get("p")!;
     const date = ctx.query.get("d")!;
-    const d = ctx.body.Digits;
+    const noKey = !ctx.body.Digits && ctx.query.get("nk") === "1"; // P18: "phoneBox18NoKeyBooks" on and no key pressed
+    if (noKey) await track(ctx.callSid, "step", `Box 18: no key, booked for ${spokenDate(date)} (Admin: no key books the date)`, { date });
+    const d = noKey ? "1" : ctx.body.Digits;
     if (d === "*" || d === "3") return back(vr, "date", { p }); // star: one step back; 3: a different date
     if (d === "2" && ctx.query.get("t") === "0") return back(vr, "date", { p }); // no second-day offer: 2 = a different date (Batch 3 item 26a)
     if (d === "4" && ctx.query.get("w") === "1" && thuSunPhoneOn(ctx)) {
