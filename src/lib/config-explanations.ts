@@ -716,11 +716,13 @@ const OTHER: Record<string, Explanation> = {
     what: "Empty (as built): Overpayment (refund due). Or Customer credit balance, or the accountant's own name.",
     where: "Bookkeeping lists and exports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; the entries do not change, only the name shown.",
+    askAccountant: true,
   },
   booksOverpaymentCustom: {
     what: "Empty (today): not used. The name shown when the choice above is the accountant's own name.",
     where: "Bookkeeping lists and exports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; the entries do not change, only the name shown.",
+    askAccountant: true,
   },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
