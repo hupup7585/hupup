@@ -51,6 +51,8 @@ export async function GET(req: Request) {
   const joinInvites = await runJob("JOIN invitations", () => sendJoinInvites());
   const backup = await runJob("Weekly backup by email", () => weeklyBackupEmail());
   // Gap review (Nov 26, 2026): texts and emails that failed in the last 24 hours, to the Owner when there are any
+  // New plan WF-6-1: scheduled catalog prices that start today (does nothing while "Scheduled price changes" is off)
+  await runJob("Scheduled prices", async () => (await import("@/lib/product-prices")).applyDuePrices());
   const failedSends = await runJob("Failed texts and emails report", async () => (await import("@/lib/ops-alerts")).failedSendsReport());
   return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends });
 }

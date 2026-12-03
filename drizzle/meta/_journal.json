@@ -869,6 +869,13 @@
       "when": 1796271419460,
       "tag": "0137_stock_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1796271420460,
+      "tag": "0138_product_prices",
+      "breakpoints": true
     }
   ]
 }

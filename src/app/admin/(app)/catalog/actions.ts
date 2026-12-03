@@ -131,6 +131,7 @@ export async function saveProductAction(fd: FormData) {
     const [same] = await db.select({ id: schema.products.id }).from(schema.products).where(and(eq(schema.products.name, name), eq(schema.products.categoryId, categoryId), gt(schema.products.createdAt, new Date(Date.now() - 15_000)))).limit(1);
     if (same) done("Item added");
     const [made] = await db.insert(schema.products).values(values).returning({ id: schema.products.id });
+    await (await import("@/lib/product-prices")).recordPriceChange(made.id, values.priceCents, me.userId ?? null).catch((e) => console.error("[price history]", e)); // WF-6-1
     await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.item_added", entityType: "product", entityId: String(made.id), after: { name, priceCents: values.priceCents, quantity, categoryId, active: values.active } });
   }
   // New plan WF-14 (Website-First p.9: the audit log covers pricing changes and inventory adjustments, Dec 3, 2026):
@@ -141,6 +142,8 @@ export async function saveProductAction(fd: FormData) {
     if (changed.length)
       await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: changed.includes("priceCents") ? "catalog.price_changed" : "catalog.item_changed", entityType: "product", entityId: String(id), before: Object.fromEntries(changed.map((k) => [k, was[k]])), after: Object.fromEntries(changed.map((k) => [k, values[k]])) });
   }
+  // New plan WF-6-1: the price history keeps every price change (audit only)
+  if (was && was.priceCents !== values.priceCents) await (await import("@/lib/product-prices")).recordPriceChange(id, values.priceCents, me.userId ?? null).catch((e) => console.error("[price history]", e));
   // Extra check HQ2 (Nov 27, 2026): an item with equipment units takes its stock from its Available units, never from
   // the "Units owned" box (a page opened before a unit was marked Damaged would make it bookable again)
   if (id) await (await import("@/lib/units")).syncQuantity(id);
@@ -261,4 +264,22 @@ export async function undoLaserAddonsAction() {
   }
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.laser_addons_undo", entityType: "settings", entityId: "laser_addons", before: null, after: { undone: keys } });
   done("The last change to the laser tag add-ons was undone. Press again to step back one more.");
+}
+
+/** New plan WF-6-1: a price that starts on a later day (Owner; only while "Scheduled price changes" is on). */
+export async function schedulePriceAction(fd: FormData) {
+  const me = await requireOwner("/admin/catalog");
+  const dollars = Number(String(fd.get("price") ?? "").replace(/[$,\s]/g, ""));
+  const { schedulePrice } = await import("@/lib/product-prices");
+  const r = await schedulePrice(
+    { productId: Number(fd.get("productId")), priceCents: String(fd.get("price") ?? "").trim() && Number.isFinite(dollars) ? Math.round(dollars * 100) : -1, effectiveFrom: String(fd.get("effectiveFrom") ?? ""), reason: String(fd.get("reason") ?? "") },
+    me.userId ?? null,
+  );
+  done(r.ok ? "New price scheduled" : r.message, !r.ok);
+}
+
+export async function cancelScheduledPriceAction(fd: FormData) {
+  const me = await requireOwner("/admin/catalog");
+  const ok = await (await import("@/lib/product-prices")).cancelScheduledPrice(Number(fd.get("scheduleId")), me.userId ?? null);
+  done(ok ? "Scheduled price cancelled" : "That price was already applied or cancelled", !ok);
 }

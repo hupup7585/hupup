@@ -1707,6 +1707,21 @@ export const equipmentUnits = pgTable(
   (t) => [uniqueIndex("equipment_units_code_idx").on(t.code)],
 );
 
+/** New plan WF-6-1: every catalog price change (applied_at set), and prices scheduled for a later day (applied_at null
+ * until the daily job applies them, only while priceHistoryOn is on). Never deleted; a scheduled price is cancelled. */
+export const productPrices = pgTable("product_prices", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull(),
+  priceCents: integer("price_cents").notNull(),
+  effectiveFrom: date("effective_from").notNull(),
+  reason: text("reason"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  appliedAt: timestamp("applied_at", { withTimezone: true }),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  cancelledBy: integer("cancelled_by"),
+});
+
 /** New plan (Website-First p.6): an item's units blocked for a range of days (repair, maintenance, private use). Counted as
  * booked only while the setting stockBlocksOn is on. Ended, never deleted (migration 0137). */
 export const stockBlocks = pgTable("stock_blocks", {

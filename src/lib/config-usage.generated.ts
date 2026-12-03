@@ -810,6 +810,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "priceHistoryOn": [
+  "app/admin/(app)/bookkeeping/invoice-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/db/schema.ts",
+  "lib/product-prices.ts"
+ ],
  "inspectOnReturnOn": [
   "lib/unit-care.ts"
  ],
