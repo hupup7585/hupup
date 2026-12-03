@@ -1,4 +1,6 @@
 import { checkAssignedList } from "@/lib/assigned-list";
+/** P22: the ringing lines (RING_KEYS in ivr/routing.ts; a test keeps them equal). */
+export const SILENT_LINE_KEYS: readonly string[] = ["2", "4", "5", "6", "8", "0"];
 import { checkTakenPerCategory } from "@/lib/phone-offers";
 import { checkCheckoutStepOrder } from "@/lib/checkout-steps";
 import { SETTING_DEFAULTS } from "@/lib/settings";
@@ -560,7 +562,7 @@ const EXACT: Record<string, Spec> = {
   phoneSayChanukahDay: { mode: "edit", label: "Dates on Chanukah: Say the Day of Chanukah", group: "Phone: voice", type: "bool" }, // P43
   phoneBox18NoKeyBooks: { mode: "edit", label: "Box 18: No Key Books the Date", group: "Phone: bookings", type: "bool" }, // P18
   phoneKey9Mode: { mode: "edit", label: "Main Menu Key 9: Feedback and Comments", group: "Phone: menus", type: "choice", choices: ["voicemail", "ring_in_hours"] }, // P8
-  transferLineSilentLines: { mode: "edit", label: "Lines That Ring with No Connecting Line", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => /^\d{1,2}$/.test(x)) ? null : "One line number per line, for example 4.") }, // P22
+  transferLineSilentLines: { mode: "edit", label: "Lines That Ring with No Connecting Line", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => SILENT_LINE_KEYS.includes(x)) ? null : "Line numbers only: 0, 2, 4, 5, 6 or 8, one per line. Main menu key 3 rings line 4, key 4 rings line 5 and key 5 rings line 6.") }, // P22 (audit: only lines that ring)
   staffDndPhones: { mode: "edit", label: "Do Not Disturb: Staff Phones Not Rung", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => x.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10) ? null : "One US phone number per line, for example (845) 555-1234.") }, // new plan RS #9
   staffDndWho: { mode: "edit", label: "Do Not Disturb: Who May Turn It On", group: "Phone: ringing", type: "choice", choices: ["owner", "staff"] }, // new plan RS #9
   closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47
