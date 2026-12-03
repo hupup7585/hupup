@@ -5523,6 +5523,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/slogan-caps.ts",
   "lib/website-preview.ts"
  ],
+ "siteBlogOn": [
+  "app/blog/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-blog.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBlogPosts": [
+  "lib/site-blog.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBlogWords": [
+  "app/blog/page.tsx",
+  "app/sitemap.ts",
+  "lib/site-blog.ts",
+  "lib/website-preview.ts"
+ ],
  "siteAnalyticsOn": [
   "app/layout.tsx",
   "components/site/CookieConsent.tsx",
@@ -5692,6 +5708,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/media-library.ts",
   "lib/nav-off-pages.ts",
   "lib/page-templates.ts",
+  "lib/site-blog.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
   "lib/sitemap-dates.ts",

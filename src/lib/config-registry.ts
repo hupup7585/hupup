@@ -20,6 +20,7 @@ import { checkFaq, checkFaqWords } from "@/lib/faq";
 import { checkBadges, checkToolWords } from "@/lib/catalog-tools";
 import { checkWidgetWords } from "@/lib/site-widgets";
 import { checkAds, checkCookieWords, checkGa4, checkPixel } from "@/lib/site-analytics";
+import { checkBlogPosts, checkBlogWords } from "@/lib/site-blog";
 import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
 import { checkLayers, layerAllowed } from "@/lib/option-layers";
@@ -1161,6 +1162,9 @@ EXACT.siteAreaCardStyle = { mode: "edit", label: "Service Area: card style (toda
 EXACT.adminExportExcelOn = { mode: "edit", label: "Admin downloads: Download Excel button on All Orders", group: "Admin", type: "bool" };
 EXACT.adminExportSheetsOn = { mode: "edit", label: "Admin downloads: Google Sheets buttons on Reports", group: "Admin", type: "bool" };
 EXACT.optionLayers = { mode: "edit", label: "Extra options for the deep check settings (rules by channel, item, customer, order, dates, times, Shabbos and Yom Tov; who may change each). Edited on the Options page.", group: "Owner: extra options", type: "json", wording: true, rule: (v) => checkLayers(String(v), (key, value) => { const d = configDef(key); if (!d) return "unknown setting"; if (d.mode === "page") return typeof value === "boolean" ? null : "choose On or Off."; const r = validateConfig(d, typeof value === "boolean" ? String(value) : String(value ?? "")); return r.ok ? null : r.error; }, (key) => layerAllowed(key, configDef(key))) };
+EXACT.siteBlogOn = { mode: "edit", label: "Blog: a Party Ideas and News page (/blog) listing your pages marked as posts (Off = no page, today)", group: "Website: pages", type: "bool" };
+EXACT.siteBlogPosts = { mode: "edit", label: "Blog posts: one per line, the page's address from Your pages | its date (for example summer-party-ideas | 2026-12-03)", group: "Website: pages", type: "text", rule: (v) => checkBlogPosts(String(v)) };
+EXACT.siteBlogWords = { mode: "edit", label: "Blog page: your words (heading, intro, more), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkBlogWords(String(v)) };
 EXACT.siteAnalyticsOn = { mode: "edit", label: "Google Analytics, Google Ads or Meta pixel, after a cookie notice (free; live site only; Off = none, today)", group: "Website: switches", type: "bool" };
 EXACT.siteGa4Id = { mode: "edit", label: "Google Analytics 4 code (G-...), empty = none", group: "Website: switches", type: "text", rule: (v) => checkGa4(String(v)) };
 EXACT.siteAdsId = { mode: "edit", label: "Google Ads code (AW-...), empty = none", group: "Website: switches", type: "text", rule: (v) => checkAds(String(v)) };

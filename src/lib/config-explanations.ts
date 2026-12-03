@@ -3757,6 +3757,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteBlogOn: {
+    what: "A Party Ideas and News page at /blog that lists your own pages marked as posts, newest first, each with its date and first words. Off (now): no such page. On the live site it shows only once the blog page words are yours.",
+    where: "The website, at /blog (add it to the menu links if you want a link to it).",
+    ifChanged: "The page shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteBlogPosts: {
+    what: "Which of your pages are blog posts, one per line: the page's address from Your pages | its date. A post shows only while its page is on, and not before its date. Empty (now): no posts.",
+    where: "The blog page.",
+    ifChanged: "The list changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteBlogWords: {
+    what: "Your words for the blog page, one per line as name: words (heading, intro, more). Empty (now): the draft words, shown on the preview site only.",
+    where: "The blog page.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteAnalyticsOn: {
     what: "Turns on Google Analytics, Google Ads or the Meta (Facebook) pixel on the live website, for the codes typed below. All three are free. A cookie notice asks each visitor first; nothing from Google or Meta loads unless they tap Accept. Off (now): no outside analytics, only our own daily counts. Please add a line about it to the Privacy Policy before turning it on.",
     where: "Every public website page (never Admin or a customer's pay, invoice or unsubscribe links).",

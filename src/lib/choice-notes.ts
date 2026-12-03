@@ -259,6 +259,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   termsLiveOn: onOff("The Terms and Conditions show on the live website.", "Not on the live website yet (today)."),
   // decided items, website section (Dec 2, 2026, 10:57 PM ET)
   sitePhotosOn: { on: { label: "On", note: "Your uploaded photos show on the home page." }, off: { label: "Off", note: "No photos on the website (Abraham's decision)." } },
+  siteBlogOn: onOff("The /blog page lists your posts.", "No blog page (today)."),
   siteAnalyticsOn: onOff("Google or Meta load after a visitor accepts the cookie notice.", "No outside analytics (today)."),
   siteAnnouncementStyle: { "banner": { label: "Banner", note: "A yellow line at the top (today)." }, "popup": { label: "Popup", note: "A small window once per visit." } },
   siteContactButtonOn: onOff("A Text Us and Call Us button in the corner of every page.", "No corner button (today)."),

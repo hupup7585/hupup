@@ -36,7 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { getSettings } = await import("@/lib/settings");
     const s = (await getSettings()) as Record<string, unknown>;
     const { inquiryFormOn } = await import("@/lib/inquiries");
-    newPlan = [...((await import("@/lib/faq")).faqPage(s) ? ["/faq"] : []), ...((await import("@/lib/a11y-statement")).a11yStatementPage(s)?.approved ? ["/accessibility"] : []), ...(inquiryFormOn("contact", s) ? ["/contact"] : []), ...(inquiryFormOn("organization", s) ? ["/contact/organizations"] : [])];
+    newPlan = [...((await import("@/lib/faq")).faqPage(s) ? ["/faq"] : []), ...((await import("@/lib/a11y-statement")).a11yStatementPage(s)?.approved ? ["/accessibility"] : []), ...(inquiryFormOn("contact", s) ? ["/contact"] : []), ...(inquiryFormOn("organization", s) ? ["/contact/organizations"] : []), ...((await (await import("@/lib/site-blog")).blogPage(s)) && String(s.siteBlogWords ?? "").trim() ? ["/blog"] : [])];
   } catch {
     newPlan = [];
   }

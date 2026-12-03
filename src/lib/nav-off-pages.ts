@@ -32,10 +32,12 @@ export async function pageShownFor(s: Record<string, unknown>, env: Record<strin
   const contact = inquiryFormOn("contact", s, env);
   const org = inquiryFormOn("organization", s, env);
   const { pageFinalMove } = await import("@/lib/page-seo");
+  const blog = Boolean(await (await import("@/lib/site-blog")).blogPage(s, env));
   const own = new Set(sitePages(s.sitePages).filter((p) => p.on && pageShownNow(s, p.slug)).map((p) => p.slug));
   return (path) => {
     if (path === "/faq") return faq;
     if (path === "/accessibility") return a11y;
+    if (path === "/blog") return blog;
     if (path === "/contact") return contact;
     if (path === "/contact/organizations") return org;
     const m = /^\/p\/([^/]+)$/.exec(path);
