@@ -195,7 +195,7 @@ describe("server-side guards", () => {
     const missing: string[] = [];
     for (const f of files("src/app/admin").filter((p) => /\.tsx?$/.test(p))) {
       const s = readFileSync(f, "utf8");
-      if (!s.slice(0, 200).includes('"use server"') || f.includes(`${join("admin", "login")}`)) continue; // sign-in is public by design
+      if (!s.slice(0, 200).includes('"use server"') || f.includes(`${join("admin", "login")}`) || f.includes(`${join("admin", "two-step")}`)) continue; // sign-in (and its second step, which reads only this browser's own pending session) is public by design
       // local helpers that check (run, who, ...) count as checks for the actions that call them
       const defs = [...s.matchAll(/^(?:async )?function (\w+)[\s\S]*?^\}/gm)].map((m) => ({ name: m[1], body: m[0] }));
       const helpers: string[] = [];
