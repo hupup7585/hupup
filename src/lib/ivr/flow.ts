@@ -2796,6 +2796,31 @@ const numIn = (v: unknown, lo: number, hi: number, def: number) => {
 };
 /** Item 17: the longest the call to Sola waits for the hold line (seconds, 10-120, default 60). */
 const payHoldMaxWait = (s: Awaited<ReturnType<typeof getSettings>>) => numIn(s.phonePayHoldMaxWait, 10, 120, 60);
+/** Deep check Dec 2 item 12: how often the call to Sola still checks in "push" mode, in seconds. */
+const PUSH_CHECK_SECONDS = 5;
+const PAY_LEG_WAITING = "Card payment: the call to Sola is ready and waits for the hold line";
+/**
+ * Deep check Dec 2 item 12 ("push" mode): the hold line just ended, so the waiting call to Sola is moved on to join the
+ * caller now (Twilio REST) instead of finding out on its next check. Any failure leaves the checks to do it.
+ */
+async function pushPayLegJoin(a: number) {
+  try {
+    if ((await getSettings()).payLegJoinMode !== "push") return;
+    const [att] = await db.select({ leg: schema.phonepayAttempts.payLegSid, b: schema.phonepayAttempts.bridgedAt, sid: schema.phonepayAttempts.callSid }).from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
+    if (!att?.leg || att.b) return;
+    // Never while it is still keying the merchant code and amount: moving it then would cut the key tones off
+    const [waiting] = await db
+      .select({ id: schema.callEvents.id })
+      .from(schema.callEvents)
+      .where(and(eq(schema.callEvents.callSid, att.sid), eq(schema.callEvents.label, PAY_LEG_WAITING), sql`${schema.callEvents.detail}->>'attempt' = ${String(a)}`))
+      .limit(1);
+    if (!waiting) return;
+    const { getTwilio } = await import("@/lib/twilio-client");
+    await getTwilio()?.calls(att.leg).update({ url: `${config.baseUrl()}/api/voice/pay-leg-wait?a=${a}&n=999`, method: "POST" });
+  } catch (e) {
+    console.error("[pay-leg push] could not move the call to Sola on; it checks again by itself", e);
+  }
+}
 /** Item 17: the wait before calling Sola a second time (seconds, 1-15, default 3), in milliseconds. */
 const payRetryWaitMs = (s: Awaited<ReturnType<typeof getSettings>>) => numIn(s.phonePayRetryWaitSeconds, 1, 15, 3) * 1000;
 
@@ -3331,7 +3356,10 @@ const handlers: Record<string, Handler> = {
         const now = new Date();
         await db.update(schema.phonepayAttempts).set({ holdStartedAt: now, holdDoneAt: now }).where(eq(schema.phonepayAttempts.id, a)); // no line: Sola joins as soon as it is ready
       }
-      if (att && !att.d) await db.update(schema.phonepayAttempts).set({ holdDoneAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
+      if (att && !att.d) {
+        await db.update(schema.phonepayAttempts).set({ holdDoneAt: new Date() }).where(eq(schema.phonepayAttempts.id, a));
+        await pushPayLegJoin(a);
+      }
       // Deep check Nov 30 15:00 C9: a caller still waiting here after 5 minutes was never joined (the Sola call's status
       // callback was lost): they leave the queue, and its action (phonepay-done) checks Sola for a charge, as the staff
       // hold queue has its own limit; never music forever
@@ -6975,9 +7003,16 @@ const handlers: Record<string, Handler> = {
     }
     // Still in the hold line (an older try with no line in the queue joins right away; at most 60 seconds of waiting,
     // the Sola PhonePay page, new plan 9B item 17)
-    if (attempt.holdStartedAt && !attempt.holdDoneAt && n < payHoldMaxWait(await getSettings())) {
-      vr.pause({ length: 1 });
-      return back(vr, "pay-leg-wait", { a, n: n + 1 });
+    const max = payHoldMaxWait(await getSettings());
+    if (attempt.holdStartedAt && !attempt.holdDoneAt && n < max) {
+      // Deep check Dec 2 item 12: in "push" mode the hold line's end moves this call on by itself (pushPayLegJoin), so
+      // it checks only every 5 seconds in case that is lost; "poll" (today) checks every second. n counts seconds
+      const push = (await getSettings()).payLegJoinMode === "push";
+      // The call to Sola has finished its key tones and waits: only now may the hold line's end move it on
+      if (push && n === 0) await track(attempt.callSid, "step", PAY_LEG_WAITING, { attempt: a });
+      const step = push ? Math.min(PUSH_CHECK_SECONDS, max - n) : 1;
+      vr.pause({ length: step });
+      return back(vr, "pay-leg-wait", { a, n: n + step });
     }
     const dial = vr.dial({ record: "do-not-record", timeLimit: 900 });
     // The queue's url runs for the waiting caller right as the two calls join: that marks the try as joined

@@ -1823,6 +1823,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
  ],
+ "payLegJoinMode": [
+  "lib/ivr/flow.ts"
+ ],
  "phoneUnknownStepLine": [
   "app/admin/(app)/phone/settings/error-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",

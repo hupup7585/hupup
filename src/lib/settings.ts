@@ -583,6 +583,7 @@ export const SETTING_DEFAULTS = {
   closedGreetingSaysDate: false, // deep check Dec 2 item 10 (draft words)
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
+  payLegJoinMode: "poll", // deep check Dec 2 item 12: "poll" (today, checks every second) or "push"
   phoneUnknownStepLine: "went_wrong",
   phoneUnknownStepAction: "menu",
   /** 9C item 25 (Dec 2, 2026): checkout steps the Owner can switch off (src/lib/checkout-steps.ts); all on as today */
