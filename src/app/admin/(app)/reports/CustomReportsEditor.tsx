@@ -88,7 +88,7 @@ export default function CustomReportsEditor({ initial, bases, statuses, roleName
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
               <span>Who May Download It: {books ? "whoever may use Bookkeeping" : `${roleNames.owner} always`}</span>
-              {!books && (["secretary", "delivery"] as const).map((role) => (
+              {!books && (["secretary"] as const).map((role) => (
                 <label key={role} className="flex items-center gap-1">
                   <input type="checkbox" checked={r.roles.includes(role)} onChange={(e) => set(i, { roles: e.target.checked ? [...r.roles, role] : r.roles.filter((x) => x !== role) })} /> {roleNames[role]}
                 </label>
