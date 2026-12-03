@@ -1647,6 +1647,15 @@ export function promptWaiting(overrides: PromptOverrides, key: PromptKey): boole
   return Boolean((PROMPTS[key] as PromptDef).pending) && !overrides[key]?.approvedAt;
 }
 
+/**
+ * Item 10 (for Admin's publish check on payLinkReopenRule "next_working_day"): the next working day closing line slots
+ * whose words Abraham approved, by the same test the phone uses before it plays them (promptWaiting).
+ */
+export async function approvedNwdLines(overrides?: PromptOverrides): Promise<Set<string>> {
+  const o = overrides ?? (await loadPromptOverrides());
+  return new Set((["closing_line_nwd", "yt_closing_line_nwd"] as const).filter((k) => !promptWaiting(o, k)));
+}
+
 /** A text or email wording from Hotline prompts (Admin edits included), filled in. */
 export async function messageText(key: PromptKey, vars?: Record<string, string | number>) {
   return promptText(await loadPromptOverrides(), key, vars);
