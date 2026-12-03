@@ -27,4 +27,15 @@ describe("one lock order for the order row and the stock", () => {
     expect(order).toBeGreaterThan(-1);
     expect(stock).toBeGreaterThan(order);
   });
+  it.each([
+    ["holdAgain (Check Availability Again)", "export async function holdAgain", 'orderBy(asc(schema.orders.id)).for("update")', "lockStock(tx, pids)"],
+    ["claimIfStillFree (a late payment)", "export async function claimIfStillFree", 'eq(schema.orders.id, orderId)).for("update")', "lockStock(tx, pids)"],
+    ["confirmAttentionOrder (staff confirm)", "export async function confirmAttentionOrder", 'eq(schema.orders.id, orderId)).limit(1).for("update")', "lockStock(tx, items"],
+  ])("%s: the order, then the stock", (_name, start, orderLock, stockLock) => {
+    const fn = between(readFileSync("src/lib/late-payment.ts", "utf8"), start, "\n}\n");
+    const order = fn.indexOf(orderLock);
+    const stock = fn.indexOf(stockLock);
+    expect(order).toBeGreaterThan(-1);
+    expect(stock).toBeGreaterThan(order);
+  });
 });

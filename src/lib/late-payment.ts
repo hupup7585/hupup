@@ -1,5 +1,5 @@
 import { codeSwitch } from "@/lib/code-switches";
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { lockStock } from "@/lib/stock-lock";
 import { db, schema } from "@/lib/db";
 import { checkBookable, getUsage, pickupDateFor, usedOn, lastHeldDay } from "@/lib/availability";
@@ -298,7 +298,8 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const capped = (d: Date) => (cap && cap < d ? cap : d);
   return db.transaction(async (tx) => {
-    const rows = await tx.select().from(schema.orders).where(inArray(schema.orders.id, orderIds));
+    // Main's CR-11 audit (Dec 3, 2026): the order row(s) locked BEFORE the stock, the same order as Edit Order, so no deadlock
+    const rows = await tx.select().from(schema.orders).where(inArray(schema.orders.id, orderIds)).orderBy(asc(schema.orders.id)).for("update");
     const ended = rows.filter((o) => holdEnded(o, now) && !staffCancelled.has(o.id));
     if (!ended.length) return { held: rows.map((o) => o.id), removed: 0 }; // still held (or cancelled by staff): nothing to do
     const items = await tx.select().from(schema.orderItems).where(inArray(schema.orderItems.orderId, ended.map((o) => o.id)));
@@ -554,6 +555,8 @@ export async function claimIfStillFree(orderId: number, now = new Date()): Promi
   const { assertOrderFits, withFitCheck } = await import("@/lib/recheck-lines");
   const claimMin = await lateClaimMinutes();
   return withFitCheck(db, async (tx) => {
+    // Main's CR-11 audit (Dec 3, 2026): the order row(s) locked BEFORE the stock, the same order as Edit Order, so no deadlock
+    await tx.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).for("update");
     const lines = await tx.select({ productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
     const pids = [...new Set(lines.map((l) => l.productId))].sort((a, b) => a - b);
     await lockStock(tx, pids); // K2 (deep check 06:00 M48): items, groups and laser pools, one id-ordered step
@@ -612,7 +615,8 @@ export async function attentionItemsFree(orderId: number, exec: Pick<typeof db, 
 export async function confirmAttentionOrder(orderId: number): Promise<boolean> {
   const { assertOrderFits, withFitCheck } = await import("@/lib/recheck-lines");
   const ok = await withFitCheck(db, async (tx) => {
-    const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+    // Main's CR-11 audit (Dec 3, 2026): the order row(s) locked BEFORE the stock, the same order as Edit Order, so no deadlock
+    const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1).for("update");
     if (!o || o.status !== "NEEDS_ATTENTION") return false;
     const items = await tx.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
     // the items and their shared groups locked in id order, like a phone booking
