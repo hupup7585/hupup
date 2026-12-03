@@ -43,7 +43,7 @@ import { surfaceStopLine } from "@/lib/surface-rules";
 /** The driver buttons in the Owner's words (Settings > Wording, Driver screen buttons). */
 const driverButtonNames = () => Object.fromEntries(["call", "sendTemplate", "addPhoto", "markDelivered", "markPickedUp", "reportProblem", "problemHint", "sendToOffice"].map((k) => [k, word(`driver.${k}`)]));
 
-export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string; from?: string; tm?: string; tms?: string }> }) {
+export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string; from?: string; tm?: string; tms?: string; tc?: string; tcs?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   // decided item A42 (Off): drivers' own messages, sent after the Owner's OK
@@ -264,6 +264,14 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
         {staff.role !== "delivery" && (await import("@/lib/staff-extras")).anyStaffExtrasOn((await getSettings()) as unknown as Record<string, unknown>) && (
           <p className="no-print mb-3 text-sm" data-team-link><a className="font-semibold text-navy underline" href="/admin/team">Open the Team Page (Requests, Safety, Surveys, Reports)</a></p>
         )}
+        {/* New plan A620 A624 A625 A626 (each Off by default): links to the Time Clock and the Owner's Pay Sheets */}
+        {staff.role !== "delivery" && ((await getSettings()) as unknown as Record<string, unknown>).timeClockOn === true && <p className="no-print mb-3 text-sm" data-time-clock-link><a className="font-semibold text-navy underline" href="/admin/time-clock">Open the Time Clock</a></p>}
+        {staff.role === "owner" && (await import("@/lib/worker-time-pay")).anyPaySheetOn((await getSettings()) as unknown as Record<string, unknown>) && <p className="no-print mb-3 text-sm" data-pay-sheets-link><a className="font-semibold text-navy underline" href="/admin/pay-sheets">Open the Pay Sheets</a></p>}
+        {/* New plan A620 (timeClockOn, Off): the worker's own time clock; nothing while Off */}
+        {((await getSettings()) as unknown as Record<string, unknown>).timeClockOn === true && (await (async () => {
+          const TimeClockBox = (await import("@/components/staff/TimeClockBox")).default;
+          return <TimeClockBox userId={staff.userId ?? null} msg={(await import("@/lib/url-message")).trustedMsg(sp.tc, sp.tcs)} />;
+        })())}
         <MyTeamBox st={(await getSettings()) as unknown as Record<string, unknown>} userId={staff.userId ?? null} rows={rows} day={day} sp={sp} />
         {/* New plan pull sheet (Dec 3, 2026): a link to the Pull Sheet for this day, while pullSheetOn is on (Off = none) */}
         {staff.role !== "delivery" && ((await getSettings()) as unknown as Record<string, unknown>).pullSheetOn === true && (
