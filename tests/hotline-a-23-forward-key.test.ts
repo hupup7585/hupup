@@ -52,6 +52,18 @@ describe("Hotline A item 23: Admin 'Forward the call' key", () => {
       expect(back).not.toContain("<Hangup/>");
     }
   });
+  it("audit C1: a forward to a staff phone on Do Not Disturb never rings it; the caller comes back to the screen", async () => {
+    const { saveSetting, clearSettingsCache } = await import("@/lib/settings");
+    await saveSetting("staffDndPhones", "(845) 555-0199");
+    clearSettingsCache();
+    const xml = plain(await call("menu-choice", { Digits: builtKey }));
+    expect(xml).not.toContain("<Dial");
+    expect(xml).toContain("/api/voice/forward-done?fwdFrom=menu");
+    expect(plain(await call("forward-done", {}, "fwdFrom=menu"))).toContain("/api/voice/menu");
+    await saveSetting("staffDndPhones", "");
+    clearSettingsCache();
+    expect(plain(await call("menu-choice", { Digits: builtKey }))).toContain("+18455550199"); // off again: rung as before
+  });
   it("answered and talked: the call ends", async () => {
     expect(await call("forward-done", { DialCallStatus: "completed" }, "fwdFrom=menu")).toContain("<Hangup/>");
   });

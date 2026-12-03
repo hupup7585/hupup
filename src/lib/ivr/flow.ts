@@ -109,7 +109,7 @@ import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -9469,6 +9469,12 @@ async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
     case "forward": {
       const n = toE164(a.phone);
       if (!n) return again();
+      // Audit C1: a staff phone on Do Not Disturb is never rung, also by a screen key that forwards to it; as no answer
+      // (busy or no answer comes back to the same screen)
+      if (dndPhones((await getSettings()) as never).has(n)) {
+        await track(ctx.callSid, "step", `Forward not rung: that phone is on Do Not Disturb (key ${k.key} on ${screen})`, {});
+        return back(vr, "forward-done", { ...here, fwdFrom: screen.startsWith("own:") ? "own-screen" : screen });
+      }
       // Hotline A item 23: busy or no answer used to end the call (the Dial had no next step); now the caller comes
       // back to the same screen (its own lines play again)
       vr.dial({ callerId: staffCallerId(ctx.session?.fromNumber ?? ctx.from), action: url("forward-done", { ...here, fwdFrom: screen.startsWith("own:") ? "own-screen" : screen }), method: "POST" }, n);
