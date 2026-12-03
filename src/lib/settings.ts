@@ -299,6 +299,7 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  dashboardCardsOptIn: "", // new plan WF-4.1: Inventory Problems and Money Problems cards, off until ticked
   /** Settings plan step 4: the Calendar week lengths switched off, in days, one per line (empty: all on). */
   calendarSpansOff: "",
   /** Settings plan step 4: the Customers list shows matching directory households when a number is searched (on: as today). */

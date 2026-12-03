@@ -18,3 +18,17 @@ export type DashboardCard = keyof typeof DASHBOARD_CARDS;
 export function dashboardCardsOff(value: unknown): Set<DashboardCard> {
   return new Set(String(value ?? "").split("\n").map((s) => s.trim()).filter((k): k is DashboardCard => k in DASHBOARD_CARDS));
 }
+
+/**
+ * New plan WF-4.1 (Website-First p.5, Dec 3, 2026): cards that are OFF until the Owner ticks them in "Cards shown" (the
+ * setting dashboardCardsOptIn holds the ticked ones, one per line). Read only; they never change an order or money.
+ */
+export const OPT_IN_CARDS = {
+  inventoryProblems: "Inventory problems (booked more than we have, sold out this week, units out of service)",
+  moneyProblems: "Money problems (Needs Attention, balance due before the event, paid more than the total)",
+} as const;
+export type OptInCard = keyof typeof OPT_IN_CARDS;
+
+export function dashboardCardsOptIn(value: unknown): Set<OptInCard> {
+  return new Set(String(value ?? "").split("\n").map((s) => s.trim()).filter((k): k is OptInCard => k in OPT_IN_CARDS));
+}

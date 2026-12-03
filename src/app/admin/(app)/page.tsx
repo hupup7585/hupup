@@ -45,7 +45,8 @@ function delta(cur: number, prev: number) {
 
 import { word } from "@/lib/customer-words";
 import { getSettings } from "@/lib/settings";
-import { DASHBOARD_CARDS, dashboardCardsOff, type DashboardCard } from "@/lib/dashboard-cards";
+import { DASHBOARD_CARDS, OPT_IN_CARDS, dashboardCardsOff, dashboardCardsOptIn, type DashboardCard, type OptInCard } from "@/lib/dashboard-cards";
+import { InventoryProblemsCard, MoneyProblemsCard } from "./ProblemCards";
 import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
 /** WF-4.1: may this person see the Dashboard's sales and money figures? */
@@ -85,6 +86,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   if (!moneyOk) for (const c of ["numbers", "charts"] as DashboardCard[]) off.add(c);
   const cap = { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }; // Card statuses: Admin setting, Off by default // the cards the Owner switched off
   const on = (c: DashboardCard) => !off.has(c);
+  const optIn = dashboardCardsOptIn((await getSettings()).dashboardCardsOptIn); // new plan WF-4.1: off until ticked
+  const onOpt = (c: OptInCard) => optIn.has(c) && (c !== "moneyProblems" || moneyOk);
   const thisWeek = startOfWeek(today);
   const solaGaps = solaMissing();
   const maxWeek = Math.max(1, ...weeks.map((w) => Math.max(w.phone, w.pos)));
@@ -121,6 +124,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("tasks") && <MyTasksCard staff={staff} />}
       {on("inbox") && <InboxCard />}
       {on("failedTexts") && <FailedTextsCard />}
+      {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
+      {onOpt("moneyProblems") && <MoneyProblemsCard today={today} />}
       <NotActive k="sms" />
       <NotActive k="payments" />
 
@@ -242,6 +247,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {(Object.entries(DASHBOARD_CARDS) as [DashboardCard, string][]).map(([c, label]) => (
               <label key={c} className="flex items-center gap-2">
                 <input type="checkbox" name="card" value={c} defaultChecked={on(c)} data-dashboard-card={c} />
+                {label}
+              </label>
+            ))}
+            {(Object.entries(OPT_IN_CARDS) as [OptInCard, string][]).map(([c, label]) => (
+              <label key={c} className="flex items-center gap-2">
+                <input type="checkbox" name="card" value={c} defaultChecked={optIn.has(c)} data-dashboard-card={c} />
                 {label}
               </label>
             ))}
