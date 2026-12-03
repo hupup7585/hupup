@@ -1,0 +1,8823 @@
+[
+ {
+  "id": "A1",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Caller pop-up (auto-load customer by caller ID)",
+  "description": "When a call comes in, the system finds the caller's phone number and opens their customer profile and open orders on the staff screen.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A2",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Auto-route calls to the assigned sales rep",
+  "description": "A caller who already has a sales rep is rung straight to that rep's preferred phone.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A3",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Route calls to delivery driver on event day",
+  "description": "On the day of a customer's event, that customer's calls ring the driver assigned to the delivery.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A4",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Ring schedules (time-based forwarding)",
+  "description": "Choose which phones ring at which hours and days (e.g. cell on weekends, office on weekdays).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A5",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Simultaneous ring (ring several phones at once)",
+  "description": "Several phones ring together so whoever is free answers.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A6",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Ring delays (ring some phones later)",
+  "description": "Certain phones only start ringing after a set number of seconds if nobody picked up.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A7",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Extensions and auto-attendant",
+  "description": "Callers can dial an extension or pick a department from a menu instead of automatic rules.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A8",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Ring groups",
+  "description": "Named groups of phones (Sales, Delivery) used as one ring target.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A9",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Do Not Disturb per staff",
+  "description": "A staff member can stop their phone from ringing for a while.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A10",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Call timeouts",
+  "description": "Set how long a call rings before it goes to the next step or voicemail.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A11",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Hold with music/message",
+  "description": "Staff can put a caller on hold.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A12",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Call transfers",
+  "description": "Staff can transfer a live call to another staff phone or group.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A13",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Spam call/text marking and blocking",
+  "description": "Mark a number as spam so its calls and texts are blocked or flagged.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A14",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Phone filters and custom call rules",
+  "description": "Rules such as \"if caller is a known customer, ring sales; if unknown, play menu\" .",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A15",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Business numbers managed in Admin",
+  "description": "Add, view and label the company's phone numbers inside the software.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A16",
+  "section": "Phone Line",
+  "group": "Calls in",
+  "name": "Caller ID choice for outbound calls",
+  "description": "Choose which business number shows when staff call out.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A17",
+  "section": "Phone Line",
+  "group": "Voicemail",
+  "name": "Voicemail box per staff member",
+  "description": "Each worker has a private voicemail box only they and the admin can open.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A18",
+  "section": "Phone Line",
+  "group": "Voicemail",
+  "name": "After-hours voicemail box",
+  "description": "A separate box catches calls outside business hours.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A19",
+  "section": "Phone Line",
+  "group": "Voicemail",
+  "name": "Multiple greetings by schedule",
+  "description": "Different voicemail greetings play depending on time (e.g. after-hours greeting).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A20",
+  "section": "Phone Line",
+  "group": "Voicemail",
+  "name": "Voicemail transcription emailed",
+  "description": "Voicemails are turned into text and emailed with a one-click listen link.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A21",
+  "section": "Phone Line",
+  "group": "Voicemail",
+  "name": "Unlimited voicemail storage",
+  "description": "All voicemails are kept for review.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A22",
+  "section": "Phone Line",
+  "group": "Voicemail",
+  "name": "Voicemail linked to customer",
+  "description": "Each voicemail is attached to the matching customer and order by phone number.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A23",
+  "section": "Phone Line",
+  "group": "Call records",
+  "name": "Call log per customer",
+  "description": "Every call (in and out) is logged with time, length and who answered, on the customer profile.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A24",
+  "section": "Phone Line",
+  "group": "Call records",
+  "name": "Call transcription",
+  "description": "Calls are transcribed so staff can read the last conversation.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A25",
+  "section": "Phone Line",
+  "group": "Call records",
+  "name": "Call recordings",
+  "description": "Calls can be recorded and played back from the account.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A26",
+  "section": "Phone Line",
+  "group": "Call records",
+  "name": "Call statistics (answered vs missed)",
+  "description": "See how many calls were answered or missed during business hours.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A27",
+  "section": "Phone Line",
+  "group": "Call records",
+  "name": "Staff call performance charts",
+  "description": "Charts of each worker's calls, answers and talk time.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A28",
+  "section": "Phone Line",
+  "group": "Call records",
+  "name": "Log of which phones rang and when",
+  "description": "Shows exactly which phones were rung for each call.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A29",
+  "section": "Phone Line",
+  "group": "Call records",
+  "name": "Missed call / voicemail / text email alerts",
+  "description": "Email alert for each missed call, new voicemail or new text.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A30",
+  "section": "Phone Line",
+  "group": "Staff phone tools",
+  "name": "In-Admin phone bar (softphone)",
+  "description": "A phone bar inside the software to answer and place calls from the computer.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A31",
+  "section": "Phone Line",
+  "group": "Staff phone tools",
+  "name": "Click-to-call any number in Admin",
+  "description": "Every phone number in the account can be clicked to call from the business number.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A32",
+  "section": "Phone Line",
+  "group": "Staff phone tools",
+  "name": "Dialer / outbound calls from business number",
+  "description": "Staff dial out and the customer sees the business number.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A33",
+  "section": "Phone Line",
+  "group": "Staff phone tools",
+  "name": "Worker numbers (call from business number in worker app)",
+  "description": "Drivers call customers through the business number from the worker app; the business number rings their cell.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A34",
+  "section": "Phone Line",
+  "group": "Staff phone tools",
+  "name": "Day-of on-site contact on the order",
+  "description": "An on-site contact person and phone are stored on the order for event day.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A35",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Two-way text inbox per customer",
+  "description": "Send and receive texts with customers inside the software, saved on their profile.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A36",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Auto-save text replies to the customer record",
+  "description": "Replies to automated texts are captured and filed under that customer.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A37",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Text templates with variables",
+  "description": "Saved text messages with fill-ins like name, date and delivery window.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A38",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Bulk texts (e.g. all weekend events)",
+  "description": "Send one reminder text to a filtered group, such as every customer with an event this weekend.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A39",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Scheduled texts",
+  "description": "Write a text now and set it to send later.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A40",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Picture texts (MMS)",
+  "description": "Send and receive pictures by text.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A41",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Create a customer from a text",
+  "description": "A new texter can be turned into a customer profile from the text log.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A42",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Emoji in texts",
+  "description": "Texts can include emoji.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A43",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Text more than one number per customer",
+  "description": "Send to a customer's second phone too.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A44",
+  "section": "Phone Line",
+  "group": "Texting",
+  "name": "Text notifications to staff",
+  "description": "Staff get notified about incoming texts.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A45",
+  "section": "Phone Line",
+  "group": "Automatic texts",
+  "name": "Payment-due reminder texts",
+  "description": "Automatic texts remind customers of payment dates.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A46",
+  "section": "Phone Line",
+  "group": "Automatic texts",
+  "name": "Delivery time / on-the-way texts",
+  "description": "Customers get a text with their delivery window and when the driver is on the way.",
+  "programs": [
+   "IO",
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A47",
+  "section": "Phone Line",
+  "group": "Automatic texts",
+  "name": "Staff shift reminder texts",
+  "description": "Workers get a text an hour or two before their shift.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A48",
+  "section": "Phone Line",
+  "group": "Automatic texts",
+  "name": "Weather and wind alert texts",
+  "description": "Customers are texted about unsafe wind or rain based on National Weather Service data.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A49",
+  "section": "Phone Line",
+  "group": "Automatic texts",
+  "name": "Abandoned cart text",
+  "description": "A customer who left items in the cart gets a text with a link back to the cart.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A50",
+  "section": "Phone Line",
+  "group": "Automatic texts",
+  "name": "Owner text alert for short-notice orders",
+  "description": "Owner and chosen staff get a text when an order is placed for within 24 hours.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A51",
+  "section": "Phone Line",
+  "group": "Automatic texts",
+  "name": "Owner text alert for every new booking",
+  "description": "Text alerts to staff phones for new bookings.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A52",
+  "section": "Phone Line",
+  "group": "Compliance",
+  "name": "Texting campaign registry (10DLC) status",
+  "description": "Shows the registered texting campaign and its approval.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A53",
+  "section": "Phone Line",
+  "group": "Compliance",
+  "name": "Text fines and fees awareness",
+  "description": "Explains carrier fees and fines for non-compliant texting.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A54",
+  "section": "Phone Line",
+  "group": "Compliance",
+  "name": "Telecom taxes and fees view",
+  "description": "Shows phone-service taxes and fees billed.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A55",
+  "section": "Payments",
+  "group": "Deposits",
+  "name": "Deposit as a percent of the order",
+  "description": "Customer pays a set percent up front to confirm; the rest is due later.",
+  "programs": [
+   "ERS",
+   "IO",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A56",
+  "section": "Payments",
+  "group": "Deposits",
+  "name": "Flat-rate deposit",
+  "description": "A fixed dollar deposit regardless of order size.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A57",
+  "section": "Payments",
+  "group": "Deposits",
+  "name": "Deposit per item (each product has its own deposit value)",
+  "description": "Each item carries its own deposit amount and the order deposit is the sum.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A58",
+  "section": "Payments",
+  "group": "Deposits",
+  "name": "Refundable security deposit (separate from rental price)",
+  "description": "A damage deposit held separately and given back after the item returns undamaged.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A59",
+  "section": "Payments",
+  "group": "Deposits",
+  "name": "Security deposit by fixed amount, percent of order, or percent of item value",
+  "description": "Three ways to calculate the security deposit.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A60",
+  "section": "Payments",
+  "group": "Deposits",
+  "name": "Waive deposit for regular customers",
+  "description": "Trusted customers can skip the deposit.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A61",
+  "section": "Payments",
+  "group": "Deposits",
+  "name": "Change the deposit on one order",
+  "description": "Staff can change the deposit amount on a single order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A62",
+  "section": "Payments",
+  "group": "Deposits",
+  "name": "Minimum deposit before booking is confirmed",
+  "description": "Order only becomes confirmed when the deposit is paid.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A63",
+  "section": "Payments",
+  "group": "Payment policies",
+  "name": "Named payment policies (e.g. \"50% now, rest 7 days before\")",
+  "description": "Saved policies define how much is due when; pick one per order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A64",
+  "section": "Payments",
+  "group": "Payment policies",
+  "name": "Default payment policy",
+  "description": "One policy applies to all new orders unless changed.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A65",
+  "section": "Payments",
+  "group": "Payment policies",
+  "name": "Change payment policy on one order",
+  "description": "Pick a different policy for a specific order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A66",
+  "section": "Payments",
+  "group": "Payment policies",
+  "name": "Create a payment policy from inside an order",
+  "description": "Build a new custom policy while editing an order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A67",
+  "section": "Payments",
+  "group": "Payment policies",
+  "name": "Permanent payment policy per customer",
+  "description": "A customer always gets the same policy (e.g. a school with net terms).",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A68",
+  "section": "Payments",
+  "group": "Payment policies",
+  "name": "Rename / delete payment policies",
+  "description": "Edit names or remove old policies.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A69",
+  "section": "Payments",
+  "group": "Payment policies",
+  "name": "Monthly payment schedule (installments)",
+  "description": "Split the balance into several scheduled payments.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A70",
+  "section": "Payments",
+  "group": "Payment policies",
+  "name": "Partial payments allowed",
+  "description": "Customer may pay part of the balance at any time.",
+  "programs": [
+   "BQ",
+   "IO",
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A71",
+  "section": "Payments",
+  "group": "Payment policies",
+  "name": "Client changes how much they pay after signing",
+  "description": "After signing, the client can choose to pay more than the deposit.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A72",
+  "section": "Payments",
+  "group": "Payment terms",
+  "name": "Invoice payment terms (COD, Net 5, 10, 15, 20, 30, 45, 60, 90)",
+  "description": "Set when invoices are due; folder default and per customer.",
+  "programs": [
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A73",
+  "section": "Payments",
+  "group": "Payment terms",
+  "name": "Net payment policy per customer",
+  "description": "Customers with net terms can book without paying first.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A74",
+  "section": "Payments",
+  "group": "Payment terms",
+  "name": "Purchase order (PO) number on orders",
+  "description": "Store a customer PO number on the order and invoice; can be turned off.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A75",
+  "section": "Payments",
+  "group": "Reminders",
+  "name": "Automatic payment-due reminder emails",
+  "description": "Unpaid balances trigger reminder emails before and after the due date.",
+  "programs": [
+   "GS",
+   "ERS",
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A76",
+  "section": "Payments",
+  "group": "Reminders",
+  "name": "Choose how many times due reminders are sent",
+  "description": "Owner sets the number of reminder sends.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A77",
+  "section": "Payments",
+  "group": "Reminders",
+  "name": "Turn off automatic reminders (all or one order)",
+  "description": "Disable reminder emails account-wide or per order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A78",
+  "section": "Payments",
+  "group": "Reminders",
+  "name": "Manual \"send payment reminder\" button",
+  "description": "Send a reminder right now from the order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A79",
+  "section": "Payments",
+  "group": "Reminders",
+  "name": "See when due reminders will send",
+  "description": "View the reminder schedule for an order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A80",
+  "section": "Payments",
+  "group": "Payment requests",
+  "name": "Send a payment link by email/text",
+  "description": "Send the customer a secure link to pay a balance.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A81",
+  "section": "Payments",
+  "group": "Payment requests",
+  "name": "Payment request QR code",
+  "description": "Show a QR code the customer scans to pay.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A82",
+  "section": "Payments",
+  "group": "Payment requests",
+  "name": "Billing statements to share",
+  "description": "Generate and share a billing statement for a customer or order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A83",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Record cash, check, bank or other offline payments",
+  "description": "Staff enter payments taken outside the online checkout.",
+  "programs": [
+   "BQ",
+   "IO",
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A84",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Notify client when an offline payment is recorded",
+  "description": "Optional email receipt when staff record a cash/check payment.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A85",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Turn off cash or check option on one order",
+  "description": "Hide offline payment choices for a specific order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A86",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Hide cash-payment instructions",
+  "description": "Remove cash payment info from client documents.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A87",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Edit or remove offline payments",
+  "description": "Correct a wrongly entered offline payment.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A88",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Record an offline refund",
+  "description": "Log a refund given in cash/check.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A89",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Payment status on every order (paid / partly paid / due / overpaid)",
+  "description": "Status updates automatically as payments come in.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A90",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Payments matched to the right invoice automatically",
+  "description": "Each payment links to the correct invoice even with several invoices per order.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A91",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Client printable payment receipts",
+  "description": "Customer can print a receipt of their payments.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A92",
+  "section": "Payments",
+  "group": "Recording payments",
+  "name": "Split one payment across several orders",
+  "description": "Apply one payment to more than one order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A93",
+  "section": "Payments",
+  "group": "Credits & rainchecks",
+  "name": "Account credit instead of refund",
+  "description": "Keep money as credit on the customer account for a future booking.",
+  "programs": [
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A94",
+  "section": "Payments",
+  "group": "Credits & rainchecks",
+  "name": "Cancel with raincheck (keep payment as credit)",
+  "description": "Cancel an order and keep the payment as a raincheck on the customer account.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A95",
+  "section": "Payments",
+  "group": "Credits & rainchecks",
+  "name": "Issue credit or gift card for canceled/postponed event",
+  "description": "Turn the paid amount of a canceled or postponed event into a credit or gift card.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A96",
+  "section": "Payments",
+  "group": "Gift cards",
+  "name": "Sell gift cards online",
+  "description": "Customers buy a gift card; they get an emailed image with value, number and PIN.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A97",
+  "section": "Payments",
+  "group": "Gift cards",
+  "name": "Redeem gift card at checkout",
+  "description": "Enter the gift card number/PIN to pay toward an order.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A98",
+  "section": "Payments",
+  "group": "Gift cards",
+  "name": "Issue gift cards manually from Admin",
+  "description": "Staff can create a gift card (e.g. goodwill).",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A99",
+  "section": "Payments",
+  "group": "Gift cards",
+  "name": "Gift card balance lookup and history",
+  "description": "See each card's balance and where it was used.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A100",
+  "section": "Payments",
+  "group": "Gift cards",
+  "name": "Gift cards not taxed at sale",
+  "description": "Tax is charged when the card is redeemed, not sold.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A101",
+  "section": "Payments",
+  "group": "Loyalty",
+  "name": "Loyalty points",
+  "description": "Customers earn points they cash in for specials and discounts.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A102",
+  "section": "Payments",
+  "group": "Billing many orders",
+  "name": "Combined billing (pay several orders at once)",
+  "description": "View and pay multiple orders for one customer together.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A103",
+  "section": "Payments",
+  "group": "Billing many orders",
+  "name": "Multi-invoice summary document",
+  "description": "One document lists several invoices with one payment link.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A104",
+  "section": "Payments",
+  "group": "Billing many orders",
+  "name": "Monthly billing for repeat customers",
+  "description": "Create a monthly bill for a customer with several events.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A105",
+  "section": "Payments",
+  "group": "Billing many orders",
+  "name": "Organization statements, invoices and payments",
+  "description": "Companies/organizations get account statements across their events.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A106",
+  "section": "Payments",
+  "group": "After the event",
+  "name": "Charge client for a damaged item",
+  "description": "Add a damage charge after pickup and send it for payment.",
+  "programs": [
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A107",
+  "section": "Payments",
+  "group": "After the event",
+  "name": "Late return / overtime charge",
+  "description": "Charge extra when the event runs long or items come back late.",
+  "programs": [
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A108",
+  "section": "Payments",
+  "group": "After the event",
+  "name": "Refund a damage waiver using a discount line",
+  "description": "Give back the damage waiver amount by adding a matching discount.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A109",
+  "section": "Payments",
+  "group": "After the event",
+  "name": "Tips line on the order (amount only)",
+  "description": "Customer adds a tip after the event; tips can be split to drivers.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A110",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Hourly rate",
+  "description": "Price an item by the hour.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A111",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Daily rate",
+  "description": "Price an item per day.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A112",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Weekly and monthly rates",
+  "description": "Lower rates for a week or month rental.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A113",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Rate curve for longer rentals (e.g. 50% off each extra day)",
+  "description": "Each extra day costs less by a set rule.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A114",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Pricing structure templates",
+  "description": "Save a pricing structure and apply it to many items.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A115",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Fixed price regardless of length",
+  "description": "One flat price no matter how long the rental is.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A116",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Minimum hours then extra hours or half-hours",
+  "description": "Charge a minimum block, then add per extra hour or half-hour.",
+  "programs": [
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A117",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Overnight pricing",
+  "description": "Extra charge or different price when the item stays overnight.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A118",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Weekend pricing",
+  "description": "Different prices on Friday-Sunday (or chosen days).",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A119",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Weekday-only pricing",
+  "description": "Special lower price on weekdays.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A120",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Date-based / seasonal pricing",
+  "description": "Prices change for set date ranges, seasons or holidays.",
+  "programs": [
+   "ERS",
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A121",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Time-of-day pricing",
+  "description": "Prices differ by start time (e.g. evening).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A122",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Price by area / location of event",
+  "description": "Different prices for different towns or zip codes.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A123",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Customer-level pricing (special prices for one customer)",
+  "description": "Set special prices on some or all items for a specific customer.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A124",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Customer types with own pricing",
+  "description": "Groups like Residential, School, Church get their own prices/rules.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A125",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Recurring customer discount",
+  "description": "A regular customer automatically gets a discount every booking.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A126",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Conditional pricing rules",
+  "description": "Price changes when conditions are met (date, time, item combo, total).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A127",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Exclude pickup and return days from the charge",
+  "description": "Days used only for drop-off and pickup are not billed.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A128",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Charged period different from reserved period",
+  "description": "Item stays blocked longer than the time you charge for.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A129",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Manual price override on an order",
+  "description": "Staff change an item's price on one order.",
+  "programs": [
+   "BQ",
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A130",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Discount per unit",
+  "description": "Discount a set amount off each unit.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A131",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Discount before or after tax",
+  "description": "Choose if a discount reduces the taxable amount.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A132",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Custom discount as a negative line",
+  "description": "Add a discount line with a negative amount.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A133",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Mark up an item on one order",
+  "description": "Raise the price of an item for a specific quote.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A134",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Exclude delivery and services from discounts and percent fees",
+  "description": "Percent discounts or fees skip delivery and service lines.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A135",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "In-line price calculation on order",
+  "description": "Type a formula in a price field to update it fast.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A136",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Order-level discount",
+  "description": "Discount the whole order by amount or percent.",
+  "programs": [
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A137",
+  "section": "Admin",
+  "group": "Pricing",
+  "name": "Hide prices from customers",
+  "description": "Do not show prices; customers request a quote.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A138",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Delivery fee by town/city",
+  "description": "Set a delivery fee for each town.",
+  "programs": [
+   "ERS",
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A139",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Delivery fee by zip code",
+  "description": "Set a delivery fee for each zip code.",
+  "programs": [
+   "ERS",
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A140",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Delivery fee by state",
+  "description": "Fee per state.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A141",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Delivery fee by distance tiers",
+  "description": "Fee ranges by miles from the warehouse (0-10, 10-20...).",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A142",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Delivery fee per mile",
+  "description": "A per-mile rate charged one way or round trip.",
+  "programs": [
+   "ERS",
+   "IO",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A143",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Delivery rule order (zip, then distance, then state, then mile rate)",
+  "description": "The system checks rules in a set order to pick the fee.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A144",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Free delivery over an order amount",
+  "description": "Delivery is free above a set total.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A145",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Minimum order for delivery",
+  "description": "Delivery only for orders above a minimum.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A146",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Maximum delivery distance",
+  "description": "No delivery past a set distance.",
+  "programs": [
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A147",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Delivery restrictions by zip, distance, state or order total",
+  "description": "Block quotes or bookings that do not meet rules (e.g. far zips).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A148",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Delivery methods with own fees (drop-off, staffed, customer pickup)",
+  "description": "Each method has its own fee, default times and allowed items.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A149",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Customer pickup at warehouse option",
+  "description": "Customer picks up and returns items themselves.",
+  "programs": [
+   "IO",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A150",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Setup surface fee (grass, dirt, concrete, indoor)",
+  "description": "Fee depending on the setup surface chosen.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A151",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Setup surface fee per item",
+  "description": "Each item adds its own fee for a hard surface.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A152",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Sandbag fee",
+  "description": "Charge for sandbags when staking is not possible.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A153",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Setup and teardown fee per item quantity",
+  "description": "Optional setup service charged per unit (e.g. per table).",
+  "programs": [
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A154",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Flat setup and teardown fee",
+  "description": "One fee for setup regardless of quantity.",
+  "programs": [
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A155",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Staffing / attendant charge",
+  "description": "Charge for staff attending the event.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A156",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Tax on staffing toggle",
+  "description": "Choose whether the staffing charge is taxed.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A157",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Damage waiver as a percent of rentals",
+  "description": "Automatic percent fee that covers accidental damage.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A158",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Damage waiver optional (customer chooses)",
+  "description": "Customer can add or decline the waiver.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A159",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Items excluded from damage waiver",
+  "description": "Some items do not count toward the waiver.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A160",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Exclude delivery from damage waiver",
+  "description": "Waiver only on rental lines.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A161",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Minimum order total fee",
+  "description": "Add a fee (or block) when the order is under the minimum.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A162",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Minimum order by town or zip",
+  "description": "Higher or lower minimum for specific areas.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A163",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Minimum based on subtotal or total",
+  "description": "Pick what the minimum is measured on.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A164",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Max capacity fee",
+  "description": "Fee when guest count passes an item's capacity.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A165",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Fee on specific items only",
+  "description": "Add a service fee that only charges on chosen items.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A166",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Promotions and fees engine (auto-applied specials)",
+  "description": "Specials apply automatically (e.g. past customers, renting several items).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A167",
+  "section": "Admin",
+  "group": "Fees",
+  "name": "Holiday fee",
+  "description": "Extra charge on holidays.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A168",
+  "section": "Admin",
+  "group": "Coupons",
+  "name": "Coupon code flat amount",
+  "description": "A code gives a dollar amount off.",
+  "programs": [
+   "ERS",
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A169",
+  "section": "Admin",
+  "group": "Coupons",
+  "name": "Coupon code percent off",
+  "description": "A code gives a percent off.",
+  "programs": [
+   "ERS",
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A170",
+  "section": "Admin",
+  "group": "Coupons",
+  "name": "Coupon start and expiry dates",
+  "description": "Code only works between dates.",
+  "programs": [
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A171",
+  "section": "Admin",
+  "group": "Coupons",
+  "name": "Coupon usage limits",
+  "description": "Limit total uses or uses per customer.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A172",
+  "section": "Admin",
+  "group": "Coupons",
+  "name": "Coupon minimum spend",
+  "description": "Code needs a minimum order.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A173",
+  "section": "Admin",
+  "group": "Coupons",
+  "name": "Coupon eligible items only",
+  "description": "Code applies to chosen items/categories.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A174",
+  "section": "Admin",
+  "group": "Coupons",
+  "name": "Coupon availability rules (e.g. only weekdays)",
+  "description": "Extra conditions on when the code works.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A175",
+  "section": "Admin",
+  "group": "Coupons",
+  "name": "Coupon by phone keypad",
+  "description": "Staff can add a valid coupon from a list.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A176",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Default tax rate",
+  "description": "One tax percent for all orders.",
+  "programs": [
+   "ERS",
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A177",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Tax rates by city /zip/county",
+  "description": "Different rates by event location.",
+  "programs": [
+   "ERS",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A178",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Automatic sales tax by address",
+  "description": "Rate found automatically from the event address.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A179",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Origin vs destination based tax",
+  "description": "Choose warehouse-based or event-address tax.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A180",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Tax-exempt customers and orders",
+  "description": "Mark customers or orders tax exempt with certificate.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A181",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Tax resale vs tax exempt status",
+  "description": "Different exempt reasons.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A182",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Required reason when tax is 0%",
+  "description": "Must pick why tax is zero.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A183",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Tax types per item (taxable / not taxable / special)",
+  "description": "Each item has its own tax type.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A184",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Override tax on an order",
+  "description": "Change tax on one order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A185",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Recalculate tax on an order",
+  "description": "Re-run tax after changes.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A186",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Show tax per line",
+  "description": "Display which lines are taxed.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A187",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Prices shown with or without tax",
+  "description": "Choose tax-inclusive or tax-added display.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A188",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Tax rounding rule",
+  "description": "How cents are rounded.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A189",
+  "section": "Admin",
+  "group": "T axes",
+  "name": "Special local tax types (e.g. amusement tax)",
+  "description": "Support extra tax types some states use.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A190",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Categories",
+  "description": "Group items (Bounce Houses, Combos, Laser Tag, Paddle Boats).",
+  "programs": [
+   "IO",
+   "ERS",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A191",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Parent categories (sub-categories)",
+  "description": "Main categories with sub-categories under them.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A192",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Item in more than one category",
+  "description": "One item shows in two categories (e.g. Slides and Water Rides).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A193",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Category-specific pricing",
+  "description": "An item can have a different price in a certain category.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A194",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Collections (curated groups for the website)",
+  "description": "Hand-picked sets like \"Summer favorites\" .",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A195",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Tags on items",
+  "description": "Labels used to filter and search.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A196",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Attributes (color, size, material, age range)",
+  "description": "Structured details on each item.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A197",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Client-visible vs internal attributes",
+  "description": "Some details shown to customers, others only to staff.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A198",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Custom fields on items",
+  "description": "Add your own fields (purchase price, warehouse shelf).",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A199",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Variations (size/model choices)",
+  "description": "One product with versions the customer picks.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A200",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Wet/dry same unit, two listings",
+  "description": "List one slide as wet or dry with different prices, sharing one stock.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A201",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Multi-unit items (parts rented separately)",
+  "description": "An obstacle course whose parts can also be rented alone.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A202",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Obstacle course relationships",
+  "description": "Rules for how combined pieces block each other.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A203",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Art / mod panels",
+  "description": "Swap-on banner panels tracked as their own units.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A204",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Parent/child items",
+  "description": "An item belongs to a parent item.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A205",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Cousin items",
+  "description": "Related items that share availability rules.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A206",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Accessories the customer chooses (options)",
+  "description": "Pick an option tied to an item (e.g. cotton candy flavor).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A207",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Required accessories",
+  "description": "An item cannot be booked without choosing its accessory (can be \"No thanks\").",
+  "programs": [
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A208",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Auto-hide accessories (staff-only on documents)",
+  "description": "Small accessories (stakes, blower) show on pull sheets but not on the customer quote.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A209",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Nested accessories",
+  "description": "An accessory can have its own accessories.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A210",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Add-on items (blower, generator, extension cord)",
+  "description": "Extra items offered with a rental.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A211",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Service items (setup, labor, insurance)",
+  "description": "Non-physical items like setup or labor.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A212",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Sales items / consumables (sell, not rent)",
+  "description": "Stock and sell items like cotton candy sugar.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A213",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Track consumable stock",
+  "description": "Quantities go down as consumables are sold.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A214",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Staff as a service item",
+  "description": "Add staff to services to track their cost.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A215",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Gift card items",
+  "description": "Gift cards set up as a sales item.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A216",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Sales-only items with no date",
+  "description": "Items bought without choosing an event date.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A217",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Unlimited images per item",
+  "description": "Many photos per product.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A218",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Videos per item",
+  "description": "You Tube or uploaded videos on product pages.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A219",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Photo background removal",
+  "description": "Remove photo backgrounds in one click.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A220",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Image editor (crop/resize)",
+  "description": "Edit photos inside the software.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A221",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Primary image choice",
+  "description": "Choose which picture appears first.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A222",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Photos for staff only (pull sheets)",
+  "description": "Extra photos that only crew sees.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A223",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Images on quotes/invoices/pull sheets toggles",
+  "description": "Turn item images on or off per document type.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A224",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Banners and badges on items (New, Popular)",
+  "description": "Badge overlays on product pictures.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A225",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Setup / assembly instructions on item",
+  "description": "Internal notes on how to set up.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A226",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Extra contract details per item",
+  "description": "Item-specific rules added to the contract when that item is rented.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A227",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Item weight",
+  "description": "Weight per item for truck loading.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A228",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Staff needed per item",
+  "description": "How many workers an item needs.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A229",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Setup space needed (length x width, power outlets)",
+  "description": "Space and power requirements shown to customers.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A230",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Serial numbers / individual units",
+  "description": "Track each physical unit separately.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A231",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Bulk quantity items (no unit IDs)",
+  "description": "Items tracked just by count (chairs).",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A232",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Import items by CSV /Excel",
+  "description": "Upload many items at once.",
+  "programs": [
+   "BQ",
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A233",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Bulk edit items",
+  "description": "Change many items together (price, tag, category).",
+  "programs": [
+   "BQ",
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A234",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Duplicate an item",
+  "description": "Copy an item to start a new one.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A235",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Delete and recover items",
+  "description": "Remove items and restore them later.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A236",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Export inventory (with images)",
+  "description": "Download inventory list.",
+  "programs": [
+   "GS",
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A237",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "AI inventory search",
+  "description": "Find items by plain-language search.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A238",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Wholesale/private items hidden from website",
+  "description": "Some items never show online.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A239",
+  "section": "Admin",
+  "group": "Inventory setup",
+  "name": "Display order of items",
+  "description": "Set the order items appear.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A240",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Packages / bundles",
+  "description": "Several items sold together; availability comes from the items inside.",
+  "programs": [
+   "IO",
+   "ERS",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A241",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Discounted package price",
+  "description": "Package priced below the sum of its items.",
+  "programs": [
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A242",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Package priced by its contents",
+  "description": "Package price = total of included items.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A243",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Packages inside packages",
+  "description": "A package can contain another package.",
+  "programs": [
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A244",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Package with optional accessories",
+  "description": "Package plus extra optional add-ons.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A245",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Configurable packages (choose one of several)",
+  "description": "Customer chooses among alternates inside a package.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A246",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Edit a package on one order only",
+  "description": "Change contents for one customer without changing the default.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A247",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Reorder package contents",
+  "description": "Control content order on documents.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A248",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Package multiplication",
+  "description": "Ordering 2 packages doubles all contents.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A249",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Prompt to add a service when a package is added",
+  "description": "Reminds staff to add setup when adding a package.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A250",
+  "section": "Admin",
+  "group": "Packages",
+  "name": "Party packages from a link",
+  "description": "A link pre-fills a package offer.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A251",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Real-time availability",
+  "description": "Availability updates as items are booked, out and returned.",
+  "programs": [
+   "IO",
+   "ERS",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A252",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Prevent double booking",
+  "description": "Cannot book an item already taken.",
+  "programs": [
+   "IO",
+   "ERS",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A253",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Conflict warnings for close events",
+  "description": "Warns when bookings are too close together to deliver.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A254",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Conflict list for all upcoming conflicts",
+  "description": "One list of every conflict.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A255",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "See which orders cause a conflict",
+  "description": "Click a conflict to see the orders.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A256",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Buffer time before/after rentals (cleaning, transport)",
+  "description": "Extra blocked time around each rental.",
+  "programs": [
+   "BQ",
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A257",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Travel/cleaning buffer on one order",
+  "description": "Add pre/post buffer to a specific order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A258",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Buffer window on all orders",
+  "description": "One buffer for every order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A259",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Shortage threshold / allow overbooking",
+  "description": "Allow booking beyond stock for certain items (you will sub-rent).",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A260",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Low stock shown when adding to order",
+  "description": "Staff see remaining count while building an order.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A261",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Alternates when an item is booked",
+  "description": "Suggests similar available items.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A262",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Two-way alternates",
+  "description": "Alternates work both directions.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A263",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Pools (similar units shown as one item)",
+  "description": "Several similar units appear as one with combined count.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A264",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Sub-rentals / temporary stock",
+  "description": "Add borrowed stock for set dates and remember to return it.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A265",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Sub-rental reports",
+  "description": "Report on what you sub-rent most.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A266",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Vendor items (rent a partner's inventory)",
+  "description": "Offer another company's items as if yours.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A267",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Share inventory with another company",
+  "description": "Let a partner rent from your stock.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A268",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Reduce quantity by date (temporarily unavailable)",
+  "description": "Remove a count of an item for set dates.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A269",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Downtime scheduling (maintenance block)",
+  "description": "Block items for maintenance/repair dates.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A270",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Maintenance check-out/check-in",
+  "description": "Put an item into maintenance, hiding it from customers, and take it back out.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A271",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Damaged / lost / stolen tracking (set-asides)",
+  "description": "Log items as damaged, missing or stolen from an order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A272",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Auto set-asides from fulfillment",
+  "description": "Items not checked in are set aside automatically.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A273",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Equipment care / cleaning log",
+  "description": "Record cleaning and repairs per unit.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A274",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Product rental history",
+  "description": "Who rented each item, which order, who handled pickup/return, time-stamped.",
+  "programs": [
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A275",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Item availability calendar",
+  "description": "Calendar showing which orders each item is on.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A276",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Availability report for a date range",
+  "description": "How many of each item free on a day /range.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A277",
+  "section": "Admin",
+  "group": "Stock control",
+  "name": "Multi-location stock",
+  "description": "Assign stock to locations and track separately.",
+  "programs": [
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A278",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Generate barcodes/QR codes",
+  "description": "Create codes for each item/unit.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A279",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Print barcode labels",
+  "description": "Print labels (Zebra or regular).",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A280",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Import pre-printed barcodes",
+  "description": "Use barcodes you already have.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A281",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Scan to check out and check in",
+  "description": "Scan items when loading and returning.",
+  "programs": [
+   "GS",
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A282",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Rapid scan",
+  "description": "Scan many items quickly in a row.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A283",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Manual count override when scanning",
+  "description": "Fix the scanned count by hand.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A284",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Undo a wrong scan",
+  "description": "Remove an item scanned by mistake.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A285",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Scan colors / states",
+  "description": "Colors show if a scan is right, extra or missing.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A286",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Scan history and audit log",
+  "description": "Who scanned what and when.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A287",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Reprint damaged barcode",
+  "description": "Print one label again.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A288",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "View item details by scanning",
+  "description": "Scan to open an item.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A289",
+  "section": "Admin",
+  "group": "Barcodes",
+  "name": "Set-asides by scanning",
+  "description": "Mark damaged items by scanning.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A290",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Create order by phone or walk-in with live price and availability",
+  "description": "Staff build an order and see prices and availability update instantly.",
+  "programs": [
+   "BQ",
+   "ERS",
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A291",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Quick price quote",
+  "description": "Give a price fast without making a full order.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A292",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Quick-add items",
+  "description": "Add items by typing a few letters.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A293",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Duplicate an order (choose what to copy)",
+  "description": "Copy an order for a repeat event; pick customer, items, dates.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A294",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Order templates",
+  "description": "Saved orders reused as templates.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A295",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Recurring orders (weekly /monthly repeat)",
+  "description": "Create a series of repeat events at once.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A296",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Multi-day events",
+  "description": "One order spanning several days.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A297",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Multiple dates/line groups in one order",
+  "description": "Different items on different days in one order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A298",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Line item group subtotals",
+  "description": "Show subtotal per group on quote/invoice.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A299",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Hide group title or group dates",
+  "description": "Clean up client documents.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A300",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Custom one-off line items",
+  "description": "Add a charge not in inventory.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A301",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Convert custom line to inventory item",
+  "description": "Turn a custom line into a real item.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A302",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Optional items on quote (client may accept)",
+  "description": "Show optional add-ons the client can choose.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A303",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Items listed on pull sheet but not charged",
+  "description": "Add free items that still go on the truck.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A304",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Remove item from invoice but keep on order",
+  "description": "Hide a line from the invoice.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A305",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Custom event times",
+  "description": "Any start/end time, not only presets.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A306",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Default start time at sunset",
+  "description": "Event start defaults to sunset (useful for some events).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A307",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Change all rental dates at once",
+  "description": "Shift every date on an order in one step.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A308",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Reschedule an order",
+  "description": "Move an order to new dates.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A309",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Postpone with credit",
+  "description": "Postpone and keep payment as credit.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A310",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Event name, guest count and event type",
+  "description": "Store the occasion, guests, type (birthday, school, shul).",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A311",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Venue records reused across orders",
+  "description": "Save venues (parks, schools) with notes and files.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A312",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Organization/company on order",
+  "description": "Link order to a school, camp or business.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A313",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Assigned sales rep / coordinator",
+  "description": "Who owns the order.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A314",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Project coordinator across many orders",
+  "description": "Set coordinator in bulk.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A315",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Internal notes and customer-facing notes",
+  "description": "Notes staff see vs notes on documents.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A316",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Internal delivery notes",
+  "description": "Notes only drivers see.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A317",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Chat-style notes thread on order",
+  "description": "Team notes in a running thread.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A318",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Attachments on order",
+  "description": "Upload files (permits, maps, photos).",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A319",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Email or text attachments into the order",
+  "description": "Forward an email or photo and it lands on the order.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A320",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Customer file upload from website",
+  "description": "Customer uploads files during quote (site map, permit).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A321",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Order statuses (custom list)",
+  "description": "Statuses like Quote, Reserved, Confirmed, Out, Returned, Canceled, Lost.",
+  "programs": [
+   "IO",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A322",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Move status backwards",
+  "description": "Undo a status step.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A323",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Lead flags",
+  "description": "Colored flags for attention items.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A324",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Order checklists (color-coded to-dos per order)",
+  "description": "Checkboxes like \"called customer\" , \"permit received\" on every order; also in driver app.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A325",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Lead lock (stop others editing)",
+  "description": "Lock an order while working on it.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A326",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Multiple people editing warning",
+  "description": "Warns if two staff edit the same order.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A327",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Past-date warning",
+  "description": "Warns when booking a date in the past.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A328",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Force recalculation of totals",
+  "description": "Re-run pricing after rule changes.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A329",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Delete and recover deleted orders",
+  "description": "Remove and restore orders.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A330",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Cancel order (no deletion)",
+  "description": "Cancel keeps the record; removed from active and item history.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A331",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Mark order lost",
+  "description": "Quote that did not book is marked lost; client cannot sign it.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A332",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Archive and unarchive finished orders",
+  "description": "Hide completed orders from lists.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A333",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Record past orders from before the system",
+  "description": "Enter older events for history.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A334",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Register pickups/deliveries and returns",
+  "description": "Mark when items left and came back, with damages and notes.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A335",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Late returns flagged",
+  "description": "Overdue items marked on dashboard and lists.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A336",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Customer pickup (in-store) orders with TBD time",
+  "description": "Pickup orders can have a \"to be decided\" time.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A337",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Delivered while balance owed warning",
+  "description": "Warn before delivering with money still due.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A338",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Edit a signed contract and track what changed",
+  "description": "See added/removed items after signing.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A339",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Send updated invoice without new signature",
+  "description": "Small changes go out without re-signing.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A340",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Countersign by company",
+  "description": "Owner signs the contract too.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A341",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Proceed in person (sign and pay on paper)",
+  "description": "Move an order forward without online signing.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A342",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Physically received contracts",
+  "description": "Mark paper contracts as received.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A343",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Activity log per order",
+  "description": "Every change, who and when.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A344",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Order filtering, saved filters and sharing",
+  "description": "Filter lists by status, payment, tag, date and save views.",
+  "programs": [
+   "IO",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A345",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Keyword filtering types",
+  "description": "Search with exact, contains, AND/OR.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A346",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Customizable list columns",
+  "description": "Pick columns on order list (amount due, phone, city).",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A347",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Sticky navigation and saved views",
+  "description": "Lists remember position and filters.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A348",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Concise list view",
+  "description": "Compact order list.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A349",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Bulk actions (mark returned, tag, print)",
+  "description": "Act on many orders at once.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A350",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Bulk delete / bulk edit lines",
+  "description": "Change many lines in one step.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A351",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Filter by document signature status",
+  "description": "Find orders whose contract or waiver is unsigned.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A352",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Incomplete order alerts (abandoned checkout)",
+  "description": "Staff see checkouts started but not finished.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A353",
+  "section": "Admin",
+  "group": "Orders",
+  "name": "Expiring quotes",
+  "description": "Quotes expire on a date and stop holding stock.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A354",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Operating hours",
+  "description": "When rentals may start and end.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A355",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Blackout dates / closures",
+  "description": "Block dates (holidays, vacation).",
+  "programs": [
+   "BQ",
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A356",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Minimum notice before an order",
+  "description": "No bookings closer than X hours.",
+  "programs": [
+   "BQ",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A357",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Maximum advance booking",
+  "description": "How far ahead customers can book.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A358",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Short-notice message",
+  "description": "Message shown for orders within 24 hours.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A359",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Time slots",
+  "description": "Rentals start only at set slots.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A360",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Time increments for picking times (15/30/60 min)",
+  "description": "Step size in time pickers.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A361",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Fixed durations (4-hour block, full weekend)",
+  "description": "Customer picks a set duration.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A362",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Schedule profiles (how an item rents)",
+  "description": "Profiles bundle pricing, timing and availability rules for items.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A363",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Alternate profile by checkout answer",
+  "description": "A checkout answer switches the item's rules (e.g. indoor vs outdoor).",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A364",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Availability rule sets (max duration, block bad customers)",
+  "description": "Reusable rules attached to items, coupons, messages, documents.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A365",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Default event start and end times",
+  "description": "Preset times new orders start with.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A366",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Default setup and teardown duration",
+  "description": "Minutes reserved for setup and teardown.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A367",
+  "section": "Admin",
+  "group": "Schedule rules",
+  "name": "Park events flag",
+  "description": "Mark events in public parks (permit needed).",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A368",
+  "section": "Admin",
+  "group": "Calendar",
+  "name": "Calendar day / week / month views",
+  "description": "See all events on a calendar.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A369",
+  "section": "Admin",
+  "group": "Calendar",
+  "name": "Daily revenue on calendar",
+  "description": "Each day shows booked revenue.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A370",
+  "section": "Admin",
+  "group": "Calendar",
+  "name": "Event type colors (delivery, return, single, multi-day)",
+  "description": "Color-coded calendar.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A371",
+  "section": "Admin",
+  "group": "Calendar",
+  "name": "Customizable calendar hover",
+  "description": "Pick what shows when hovering an event.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A372",
+  "section": "Admin",
+  "group": "Calendar",
+  "name": "Conflicts on calendar",
+  "description": "Conflicts highlighted on the calendar.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A373",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Coming events widget",
+  "description": "Next deliveries, pickups, returns.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A374",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Company statistics widget",
+  "description": "Key numbers at a glance.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A375",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Contracts / deposits paid / balance due widget",
+  "description": "What is signed, paid and owed.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A376",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Logistics widget",
+  "description": "Today's trucks and stops.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A377",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Growth charts",
+  "description": "Revenue and bookings trends.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A378",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Preset dashboards",
+  "description": "Ready-made dashboard layouts.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A379",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Customize dashboard (charts, layout, menu names)",
+  "description": "Arrange cards and rename menus.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A380",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Share charts",
+  "description": "Share a chart with staff.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A381",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Sales rep leaderboard",
+  "description": "Ranking of staff by sales.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A382",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Website funnel",
+  "description": "Visits -> quotes -> bookings.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A383",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "SEO heat map",
+  "description": "Map of where you rank in search.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A384",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Workers widget",
+  "description": "Who is working today.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A385",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Tasks, messages and conflicts in one hub",
+  "description": "Dashboard of tasks, payments, messages, conflicts.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A386",
+  "section": "Admin",
+  "group": "Dashboard",
+  "name": "Monthly business insights email",
+  "description": "Monthly summary sent to owner.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A387",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Contract created automatically from the order",
+  "description": "One click (or automatic) contract filled with customer and rental details.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A388",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Contract templates",
+  "description": "Several contract layouts to choose from.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A389",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Customize contract layout",
+  "description": "Change the contract's look and sections.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A390",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Customer initials on contract sections",
+  "description": "Customer initials each important rule.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A391",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Rental list headings on contract",
+  "description": "Group items under headings on the contract.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A392",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Online e-signature on contract",
+  "description": "Customer signs on screen; signature, time and IP saved.",
+  "programs": [
+   "IO",
+   "ERS",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A393",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Sign at the event on phone/tablet",
+  "description": "Customer signs on the driver's phone.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A394",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Signature on quotes",
+  "description": "Customer signs to accept a quote.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A395",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Electronic receipt of goods (delivery signature)",
+  "description": "Customer signs that items arrived in good condition.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A396",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Terms on receipt of goods",
+  "description": "Custom terms on the delivery receipt.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A397",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Waivers (create, manage, view signed)",
+  "description": "Liability waivers customers or guests sign.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A398",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Waiver optional fields",
+  "description": "Extra fields on the waiver (child names, ages).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A399",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Waiver registration link",
+  "description": "A link guests use to sign a waiver.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A400",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Signable document library",
+  "description": "Any document can be made signable and sent.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A401",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Send a document from the order",
+  "description": "Pick and send a document to the customer.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A402",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Download signed contracts",
+  "description": "Save signed PDF .",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A403",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Bulk download order documents",
+  "description": "Download contracts, schedules, pull sheets at once.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A404",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Default terms and conditions",
+  "description": "Standard terms on every contract.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A405",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Bold/highlight key terms",
+  "description": "Highlight important parts of terms.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A406",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Attach a file to terms",
+  "description": "Link a PDF to the terms.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A407",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Terms per brand",
+  "description": "Different terms for different brands.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A408",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Custom cancellation policy",
+  "description": "Write the cancellation rules shown to customers.",
+  "programs": [
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A409",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Turn off cancellation policy on one contract",
+  "description": "Hide the policy for a special order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A410",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Item-dependent extra contract text",
+  "description": "Text added only when certain items are rented (water slide rules).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A411",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Required acknowledgement checkboxes",
+  "description": "Customer must tick boxes (e.g. \"I have a flat area 20x20\").",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A412",
+  "section": "Admin",
+  "group": "Contracts & documents",
+  "name": "Design proof upload for client approval",
+  "description": "Upload a proof (banner, overlay) the client approves online.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A413",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Send quote with sign and pay in one link",
+  "description": "Client reviews, signs and pays from one link.",
+  "programs": [
+   "GS",
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A414",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Quote builder drag and drop",
+  "description": "Arrange quote lines easily.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A415",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Quote updates live for the client",
+  "description": "Changes show on the client's link immediately.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A416",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Quote templates",
+  "description": "Saved quote layouts.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A417",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Printed quotes",
+  "description": "Print a quote on paper.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A418",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Photos and logo on quotes",
+  "description": "Branded quotes with item photo gallery.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A419",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Quote expiration date",
+  "description": "Quote stops being valid on a date and stock is released.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A420",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Default expiration rules for all new quotes",
+  "description": "New quotes get an expiration automatically.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A421",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Expiration based on first vs most recent send",
+  "description": "Pick which send date the clock uses.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A422",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Automatic quote reminder emails before expiry",
+  "description": "Reminders sent before the quote expires.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A423",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "See which expiry reminders were sent",
+  "description": "History of reminders.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A424",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Expiry time shown in the quote email",
+  "description": "Email states when it expires.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A425",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "All upcoming expirations in one list",
+  "description": "View every quote's expiry.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A426",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Disable online signatures on a quote",
+  "description": "Stop a quote from being signed.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A427",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Retainer quote (record an inquiry)",
+  "description": "A quote used to hold an inquiry.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A428",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Send quote to a third party (planner) for review",
+  "description": "Share with a planner before the client.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A429",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Multiple quote options to one client",
+  "description": "Send several versions to choose from.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A430",
+  "section": "Admin",
+  "group": "Quotes",
+  "name": "Event planning form / quote updates by client",
+  "description": "Client updates details through a form after quoting.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A431",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Invoices update automatically with the order",
+  "description": "Invoice reflects latest items and dates.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A432",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Invoice revisions / credit invoice",
+  "description": "A changed total makes a new or credit invoice.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A433",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Invoice per client",
+  "description": "Each client gets their invoices listed.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A434",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Automatic document numbering with prefix",
+  "description": "Set number formats and starting numbers.",
+  "programs": [
+   "BQ",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A435",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Show or hide unit price and quantity",
+  "description": "Hide per-unit details.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A436",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Hide item descriptions",
+  "description": "Shorter documents.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A437",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Hide inventory photos on contracts",
+  "description": "No photos on contracts.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A438",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Show/hide item attributes on contracts",
+  "description": "Control detail lines.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A439",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Show guest count and event type on invoice",
+  "description": "Print event info.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A440",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Show sales lead / sender name",
+  "description": "Name of the staff sending appears.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A441",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Attached PDF on quote/invoice emails on/off",
+  "description": "Choose to attach a PDF or only send the link.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A442",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Document custom fields display",
+  "description": "Choose which custom fields print.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A443",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Document CSS / styling",
+  "description": "Adjust document look.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A444",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Documents in English, Spanish or French",
+  "description": "Client documents in other languages.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A445",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Merge fields / personalization tokens",
+  "description": "Fill-ins like name, date, balance in documents and emails.",
+  "programs": [
+   "ERS",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A446",
+  "section": "Admin",
+  "group": "Invoices",
+  "name": "Thank-you page text after booking",
+  "description": "Message shown after checkout.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A447",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Packing slips / pull sheets",
+  "description": "List of everything to load for an order.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A448",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Digital pull sheet checklist",
+  "description": "Crew ticks items on a phone as they load.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A449",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Custom pull sheet stages",
+  "description": "Name stages like Pulled, Loaded, Returned.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A450",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Turn digital pull sheet on/off",
+  "description": "Choose per account.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A451",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Pull sheet by category",
+  "description": "Print grouped by category.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A452",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "One pull sheet for all items going out in a period",
+  "description": "Combined sheet for a day or range.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A453",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Pull sheets per team member",
+  "description": "Download sheets for each worker.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A454",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Event times on pull sheets",
+  "description": "Show event start/end.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A455",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Image size on pull sheets",
+  "description": "Small/large pictures.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A456",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Custom pull sheet export to Excel",
+  "description": "Export and edit.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A457",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Packing list templates",
+  "description": "Different packing list layouts.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A458",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Surface load options (auto add stakes, sandbags, blowers by surface)",
+  "description": "Load sheet adds needed extras based on the surface.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A459",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Open/close fulfillment status",
+  "description": "Mark when an order's loading is done.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A460",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Check-in items on return",
+  "description": "Mark items returned (or not).",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A461",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Auto check-in after event",
+  "description": "Items return automatically if not handled.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A462",
+  "section": "Admin",
+  "group": "Pull sheets",
+  "name": "Fulfillment sync when contract changes",
+  "description": "Signed changes update the pull sheet.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A463",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Customer profiles created automatically",
+  "description": "Every booking saves the customer with contact details.",
+  "programs": [
+   "BQ",
+   "IO",
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A464",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Customer order history timeline",
+  "description": "Past and upcoming rentals on the profile.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A465",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Full communication history (emails, texts, calls, notes)",
+  "description": "Every touch with the customer in one log.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A466",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Journal notes with date and time",
+  "description": "Time-stamped notes on a customer.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A467",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Last contact and last customer action dates",
+  "description": "See when you last spoke and when they last acted.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A468",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Customer tags",
+  "description": "Labels to filter customers.",
+  "programs": [
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A469",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Custom customer fields",
+  "description": "Your own fields (kids' ages, school name).",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A470",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Customer types",
+  "description": "Residential, School, Shul, Camp, Business.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A471",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Multiple addresses per customer",
+  "description": "Home, shul, park addresses saved.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A472",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Billing and mailing address",
+  "description": "Separate billing/mailing addresses.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A473",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Second phone and multiple emails",
+  "description": "More than one phone/email.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A474",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Referred by",
+  "description": "Who referred the customer.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A475",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Driver's license / ID on file",
+  "description": "Keep an ID copy for high-value rentals.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A476",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Saved terms, discounts and preferences per customer",
+  "description": "VIP discount or special terms auto-apply.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A477",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Files on customer, company or venue that reappear on repeat orders",
+  "description": "Floor plans or permits saved once.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A478",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Block / blacklist a customer",
+  "description": "Stop a bad customer from booking.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A479",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Merge duplicate customers",
+  "description": "Combine two profiles.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A480",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Link customers together (same business/family)",
+  "description": "Connect related records.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A481",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Overwrite or create new profile when details differ",
+  "description": "Choose when a returning customer's details change.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A482",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "CRM spreadsheet view",
+  "description": "Customers in an editable grid.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A483",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Customer checklist (filterable checkboxes)",
+  "description": "Tick-boxes on customers used for filtering.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A484",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Import customers",
+  "description": "Upload a customer list.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A485",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Export client list",
+  "description": "Download customers.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A486",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Delete a customer / data request",
+  "description": "Remove a client on request.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A487",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Customer billing history",
+  "description": "All charges and payments per customer.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A488",
+  "section": "Admin",
+  "group": "Customers (CRM)",
+  "name": "Companies/organizations with activity",
+  "description": "Business accounts with their contacts and events.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A489",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Follow-up list for new leads",
+  "description": "Daily list of leads to call so none slip.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A490",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Win/loss rate",
+  "description": "Share of quotes that booked.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A491",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Hot lead scoring",
+  "description": "Leads score higher when they call, click emails or visit the site.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A492",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Email link click tracking",
+  "description": "Know when customers click links.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A493",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Website visit tracking per lead",
+  "description": "See which customers visited which pages.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A494",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Tasks assigned to staff with reminders",
+  "description": "Create tasks with due dates and reminders.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A495",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Tasks linked to a lead",
+  "description": "A task shows when the order is opened.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A496",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Appointments",
+  "description": "Schedule calls or site visits.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A497",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Reminder types (dashboard flag, email, calendar)",
+  "description": "Choose how a reminder alerts you.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A498",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Prospecting for new leads",
+  "description": "Track potential customers (schools, camps).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A499",
+  "section": "Admin",
+  "group": "Sales follow-up",
+  "name": "Field/parameter tracking via links (UTM)",
+  "description": "Know which ad or link brought the lead.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A500",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Automated emails at each stage",
+  "description": "Emails send at quote, booking, payment, before event, after event.",
+  "programs": [
+   "IO",
+   "ERS",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A501",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Timed emails based on event dates",
+  "description": "Email sent X days before/after event.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A502",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Manage timed emails on one order",
+  "description": "See and stop scheduled emails for an order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A503",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Automatic messages for active, canceled and incomplete orders",
+  "description": "Different auto-emails by order state.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A504",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Email templates with variables",
+  "description": "Reusable emails that fill in details.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A505",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Edit default system messages",
+  "description": "Change built-in emails.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A506",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Email signature (and per brand)",
+  "description": "Custom signature with social links.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A507",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Email theme (full vs light)",
+  "description": "Two looks for emails.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A508",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "CC extra recipients",
+  "description": "Copy others on a message.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A509",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Email delivery status",
+  "description": "See if an email was delivered.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A510",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Email read receipts",
+  "description": "See if opened.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A511",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Email history per order",
+  "description": "Who sent which email and when.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A512",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Schedule emails for later",
+  "description": "Send at a set time.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A513",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Link shortener in emails",
+  "description": "Short tracked links.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A514",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Two-way email inside the system (IMAP /Gmail/Outlook)",
+  "description": "Customer emails appear in the software matched to customers.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A515",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Choose whether staff can see a worker's synced email",
+  "description": "Privacy setting for synced inboxes.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A516",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Hide incoming client emails",
+  "description": "Hide replies from certain staff.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A517",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Email forwarding of system notices",
+  "description": "Forward payment notices to another address.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A518",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Custom sender address and domain (SPF /DKIM)",
+  "description": "Emails come from your own domain.",
+  "programs": [
+   "IO",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A519",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Unsubscribe handling",
+  "description": "Customers can unsubscribe from marketing.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A520",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Marketing consent records",
+  "description": "Track consent to marketing.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A521",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Centralized message center",
+  "description": "All client messages in one inbox.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A522",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Team chat on an order",
+  "description": "Internal messages between staff per order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A523",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Notification when a client replies",
+  "description": "Staff alerted to replies.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A524",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Owner event notifications (quote, booking, payment, contact request)",
+  "description": "Email to owner for each key event.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A525",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Alerts center",
+  "description": "Choose all alert types in one place.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A526",
+  "section": "Admin",
+  "group": "Messages",
+  "name": "Browser and phone app notifications",
+  "description": "Pop-up notifications for new orders.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A527",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Email blasts / newsletters",
+  "description": "Send one email to many customers.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A528",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Targeted emails by filters (dates, items rented, fields)",
+  "description": "Send only to a filtered group.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A529",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Mailed postcards automation",
+  "description": "Automatically mail postcards to customers.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A530",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Automated upsell after the sale",
+  "description": "After booking, customer gets an offer to add more.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A531",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Last-minute upsell offers on quote page",
+  "description": "Offer extras just before checkout.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A532",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Post-event follow-up email",
+  "description": "Thank-you after the event.",
+  "programs": [
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A533",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Customer satisfaction surveys after event",
+  "description": "Customers rate service, experience and item.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A534",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Review requests and gathering",
+  "description": "Ask for reviews automatically.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A535",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Show reviews on website",
+  "description": "Display collected reviews.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A536",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Review management interface",
+  "description": "Approve which reviews show.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A537",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Testimonials",
+  "description": "Collected quotes used on the site.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A538",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Referral program",
+  "description": "Reward customers for referrals.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A539",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "UTM, QR code and short link generator",
+  "description": "Make tracked links and QR codes for flyers.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A540",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Mailchimp integration",
+  "description": "Send customers to Mailchimp lists.",
+  "programs": [
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A541",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "HighLevel integration (texts, popups, campaigns)",
+  "description": "Marketing automation add-on.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A542",
+  "section": "Admin",
+  "group": "Marketing",
+  "name": "Promotions for past customers",
+  "description": "Specials auto-apply for repeat customers.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A543",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Map of all deliveries with pins",
+  "description": "See every delivery on a map, with custom pin colors.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A544",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Delivery planner: drag deliveries and returns onto trucks",
+  "description": "Plan the day by dragging stops onto vehicles.",
+  "programs": [
+   "IO",
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A545",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Travel times calculated automatically",
+  "description": "Drive time between stops is filled in.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A546",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Auto-load and route optimization in one click",
+  "description": "Assigns stops to trucks and orders them for shortest time.",
+  "programs": [
+   "IO",
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A547",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Optimize by distance or by time",
+  "description": "Choose what to minimize.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A548",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Earliest start and latest end for routes",
+  "description": "Routes must start/end in a time window.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A549",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Exclude vehicles from auto-routing",
+  "description": "Keep a truck out of automatic plans.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A550",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Gas and worker cost per route",
+  "description": "Estimated fuel and labor cost for each route.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A551",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Vehicles list",
+  "description": "Trucks/vans with names.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A552",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Vehicle capacity",
+  "description": "How much each vehicle can carry.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A553",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Vehicle weight limit and route weight total",
+  "description": "Warns when a route is too heavy.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A554",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Fuel type per vehicle",
+  "description": "Note gas or diesel.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A555",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Split one order across two vehicles",
+  "description": "Big orders go on two trucks.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A556",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Split a route (return to warehouse mid-day)",
+  "description": "Crew reloads between runs.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A557",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Custom stops (gas, food, warehouse)",
+  "description": "Add non-customer stops.",
+  "programs": [
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A558",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Custom start locations",
+  "description": "Start a route from a place other than the warehouse.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A559",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Time on site per stop (editable)",
+  "description": "Minutes spent setting up at each stop.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A560",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Scheduled time vs contract time",
+  "description": "Planned arrival can differ from the customer's event time.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A561",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Delivery windows",
+  "description": "Arrival window promised to customer.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A562",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Move delivery or pickup to another day",
+  "description": "Deliver Friday for a busy Saturday; pick up next day.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A563",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Delivery lock (prevent accidental moves)",
+  "description": "Deliveries locked by default.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A564",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Conflict alerts for drivers and vehicles",
+  "description": "Warns when a driver or truck is double-booked.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A565",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Route conflicts view",
+  "description": "See why a route has a conflict.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A566",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Unscheduled stops list",
+  "description": "Stops not yet on a route.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A567",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Unschedule a stop or a whole route",
+  "description": "Send stops back to the list.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A568",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Reassign route to another vehicle",
+  "description": "Move a route to a different truck.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A569",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Assign driver to route",
+  "description": "Pick the driver.",
+  "programs": [
+   "GS",
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A570",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Crew assignment with roles (driver, crew member)",
+  "description": "Assign helpers and their roles.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A571",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Crew scheduling conflicts",
+  "description": "Warns when a worker is on two routes.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A572",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Schedule crew from the planner with shift notifications",
+  "description": "Workers get notified when put on a route.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A573",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Worker availability and time-off on planner",
+  "description": "Planner shows who is available.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A574",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Notes on a stop",
+  "description": "Notes for one stop.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A575",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Inventory per stop or route",
+  "description": "See what goes to each stop.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A576",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Vehicle packing list (load per truck)",
+  "description": "Everything to load on each truck.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A577",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Separate multiples on packing list",
+  "description": "List each unit on its own line.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A578",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Print route packet (route, packing lists, contracts) in one shot",
+  "description": "All paperwork per vehicle printed at once.",
+  "programs": [
+   "IO",
+   "GS",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A579",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "What is already on the truck (recent deliveries)",
+  "description": "See what the truck carried last, so it may not need unloading.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A580",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Managing pickups on the planner",
+  "description": "Pickups planned like deliveries.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A581",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Customer pickup paperwork",
+  "description": "Paperwork for orders the customer collects.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A582",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Card view of the planner",
+  "description": "Planner shown as cards.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A583",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Real-time driver tracking",
+  "description": "See where drivers are now.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A584",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Delivery confirmation capture",
+  "description": "Driver marks delivered with time and photo.",
+  "programs": [
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A585",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Delivery preferences",
+  "description": "Defaults for how deliveries are planned.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A586",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Route view from order list",
+  "description": "See route info from the orders list.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A587",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "How commute time between stops is calculated",
+  "description": "Shows drive time basis.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A588",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Daily delivery capacity limit",
+  "description": "Stop booking when you hit how many deliveries you can do per day.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A589",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Service areas list (towns you serve)",
+  "description": "Towns customers can choose; cleaned list.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A590",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Address correction / autocomplete for deliveries",
+  "description": "Addresses checked and completed.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A591",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Fix wrong map location on an order",
+  "description": "Correct the pin when an address maps wrong.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A592",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Weather and wind tracking for event location",
+  "description": "Tracks wind at nearby stations during the event and logs it for liability.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A593",
+  "section": "Admin",
+  "group": "Delivery & routing",
+  "name": "Wind threshold setting",
+  "description": "Alert when wind passes a set mph (e.g. 15).",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A594",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Users with individual logins",
+  "description": "Each worker has their own login.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A595",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Permission groups (Owner, Office, Driver)",
+  "description": "Groups decide what each role can see and change.",
+  "programs": [
+   "ERS",
+   "IO",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A596",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Custom permission groups",
+  "description": "Make your own groups.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A597",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Restrict reports, payments, prices per user",
+  "description": "Hide sensitive areas.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A598",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Limited users (crew) without contract/price info",
+  "description": "Drivers see jobs but not money.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A599",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Read-only users",
+  "description": "Can view assigned jobs only.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A600",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Access by location",
+  "description": "Managers only see their location.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A601",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Two-factor sign-in, enforced for all",
+  "description": "Every user must use a second step.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A602",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Authenticator app option",
+  "description": "Use an app instead of text codes.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A603",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Recovery codes",
+  "description": "Backup codes to sign in.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A604",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Single sign-on (SSO)",
+  "description": "Sign in through a company identity service.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A605",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "IP restrictions",
+  "description": "Only allow logins from approved places.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A606",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Email confirmation on new devices",
+  "description": "New device needs confirmation.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A607",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Login activity",
+  "description": "See when and where users logged in.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A608",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Last online",
+  "description": "When each teammate was last active.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A609",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Activity log with filters and export",
+  "description": "Every change, who and when.",
+  "programs": [
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A610",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Autosave",
+  "description": "Forms save automatically.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A611",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Admin logout of all sessions",
+  "description": "Owner signs everyone out.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A612",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Remove a user / seat",
+  "description": "What happens to their data.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A613",
+  "section": "Admin",
+  "group": "Staff & permissions",
+  "name": "Third-party access for a partner",
+  "description": "Give a partner limited access.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A614",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Shift scheduling with positions",
+  "description": "Make shifts by position and rank.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A615",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Workers pick or trade shifts",
+  "description": "Staff sign up for and swap shifts.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A616",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Schedule workers per vehicle",
+  "description": "Assign crew by truck.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A617",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Schedule a worker from the order",
+  "description": "Add staff directly from an order.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A618",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Worker availability calendar",
+  "description": "Workers enter when they can work.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A619",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Time-off requests",
+  "description": "Workers request days off; owner approves.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A620",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Time clock (clock in/out, breaks)",
+  "description": "Hours recorded from the app.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A621",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Payroll report",
+  "description": "Hours and pay per worker.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A622",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Commissions for sales reps",
+  "description": "Pay commission based on items rented.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A623",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Contractor pay split by item",
+  "description": "Pay contractors per item delivered.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A624",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Driver pay",
+  "description": "Pay drivers per delivery /route.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A625",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Mileage paid (commute and route)",
+  "description": "Track and pay mileage.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A626",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Driver and worker tips",
+  "description": "Tips paid out to workers.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A627",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Training programs and quizzes",
+  "description": "Train and test workers on safety per item.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A628",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Safety compliance tracking",
+  "description": "Know who passed training.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A629",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Manager post-event survey",
+  "description": "Event lead fills a report after the event.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A630",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Event reports for workers",
+  "description": "Workers fill reports for their events.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A631",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Enhanced worker activity log",
+  "description": "Detailed log of worker actions.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A632",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Worker positions list",
+  "description": "Driver, helper, attendant.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A633",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Staff costs per item",
+  "description": "Labor cost assigned to items.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A634",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Sales reps and their leads",
+  "description": "Leads owned by reps.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A635",
+  "section": "Admin",
+  "group": "Workers",
+  "name": "Track staff who created orders",
+  "description": "Who made each order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A636",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Online booking with instant confirmation",
+  "description": "Customers choose items, date and pay online 24/7 .",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A637",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Quote request mode (no instant booking)",
+  "description": "Customer sends a request; staff approve and send a quote.",
+  "programs": [
+   "IO",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A638",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Wishlist cart that becomes a quote",
+  "description": "Customer adds items to a wishlist; staff review conflicts before sending.",
+  "programs": [
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A639",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Show or hide real-time availability",
+  "description": "Unavailable items shown grayed or hidden for chosen dates.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A640",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Pick dates first, then see available items",
+  "description": "Customer enters date/time before browsing.",
+  "programs": [
+   "BQ",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A641",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Period picker (flexible dates, fixed durations, time slots)",
+  "description": "Controls how customers choose rental time.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A642",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Shopping cart",
+  "description": "Add several items before checkout.",
+  "programs": [
+   "IO",
+   "BQ",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A643",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Add-to-cart goes to cart or straight to checkout",
+  "description": "Choose the button behavior.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A644",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Cart icon position and quantity flash",
+  "description": "Where the cart icon sits; flashes when items added.",
+  "programs": [
+   "GS",
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A645",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Mobile-friendly booking",
+  "description": "Booking works well on phones.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A646",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Hide time selection",
+  "description": "Customer picks date only.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A647",
+  "section": "Website",
+  "group": "Online booking",
+  "name": "Hide venue/delivery fields in cart",
+  "description": "Shorter request form.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A648",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Custom checkout questions (order options) with optional fees",
+  "description": "Dropdown or text questions; answers can add a fee.",
+  "programs": [
+   "ERS",
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A649",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Required acknowledgement checkboxes",
+  "description": "Must tick (e.g. \"flat area, outlet within 50 ft\").",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A650",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Terms and conditions acceptance",
+  "description": "Customer accepts terms to finish.",
+  "programs": [
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A651",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Setup surface selection",
+  "description": "Customer picks grass, concrete, indoor.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A652",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Delivery method choice (delivery, pickup, staffed)",
+  "description": "Customer chooses method; default preselected.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A653",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Service area town list",
+  "description": "Customer picks from served towns.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A654",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Address autocomplete and USPS correction",
+  "description": "Address completes as you type and is corrected.",
+  "programs": [
+   "IO",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A655",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Delivery fee shown live",
+  "description": "Delivery fee appears once address is entered.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A656",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Minimum order message with \"add more\" button",
+  "description": "Under-minimum orders get a prompt.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A657",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Short-notice message",
+  "description": "Last-minute orders see a message (or must call).",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A658",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Pay now, pay deposit, or pay later",
+  "description": "Customer chooses full, deposit or in-person.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A659",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Customer accounts (login to auto-fill)",
+  "description": "Returning customers log in; details and discounts fill in.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A660",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Coupon / promo code field",
+  "description": "Enter a code at checkout.",
+  "programs": [
+   "ERS",
+   "IO",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A661",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Gift card redemption at checkout",
+  "description": "Pay with a gift card.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A662",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Damage waiver choice",
+  "description": "Accept or decline the waiver.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A663",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Event insurance offer",
+  "description": "Offer third-party event insurance at checkout.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A664",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Custom checkout fields (guest count, kids' ages)",
+  "description": "Extra info fields.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A665",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "reCAPTCHA / honeypot spam protection",
+  "description": "Block spam submissions.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A666",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Customer file upload",
+  "description": "Upload a site photo or permit.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A667",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Thank-you page",
+  "description": "Message after booking.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A668",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Confirmation email with QR code for pickup",
+  "description": "Booking email includes a QR to scan at pickup.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A669",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Checkout tracking scripts (analytics)",
+  "description": "Add tracking scripts to checkout.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A670",
+  "section": "Website",
+  "group": "Checkout",
+  "name": "Test booking mode",
+  "description": "Place a test order without charging.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A671",
+  "section": "Website",
+  "group": "Upsell",
+  "name": "Suggested add-ons (\"People who ordered this also ordered\")",
+  "description": "Recommend related items after adding to cart.",
+  "programs": [
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A672",
+  "section": "Website",
+  "group": "Upsell",
+  "name": "Required add-on questions",
+  "description": "Customer must answer (add generator or \"No thanks\").",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A673",
+  "section": "Website",
+  "group": "Upsell",
+  "name": "Cross-selling at checkout",
+  "description": "Recommend extras before paying.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A674",
+  "section": "Website",
+  "group": "Upsell",
+  "name": "Last-minute upsell offers",
+  "description": "Special offer shown at the end.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A675",
+  "section": "Website",
+  "group": "Upsell",
+  "name": "Conversion booster",
+  "description": "Tools that push visitors to book (urgency, offers).",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A676",
+  "section": "Website",
+  "group": "Abandoned carts",
+  "name": "Abandoned checkout email",
+  "description": "Customer who started checkout but left gets a reminder email.",
+  "programs": [
+   "ERS",
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A677",
+  "section": "Website",
+  "group": "Abandoned carts",
+  "name": "Owner notified of incomplete orders",
+  "description": "Owner emailed when a checkout is abandoned.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A678",
+  "section": "Website",
+  "group": "Abandoned carts",
+  "name": "Abandoned quote follow-up emails",
+  "description": "Emails to customers who got a quote but did not book.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A679",
+  "section": "Website",
+  "group": "Abandoned carts",
+  "name": "CartStack-style cart recovery",
+  "description": "Third-party cart recovery.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A680",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Category pages",
+  "description": "Each category has a page.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A681",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Item pages with gallery and video",
+  "description": "Product page with photos, video, details.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A682",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Item page price text (e.g. \"from $199\")",
+  "description": "Custom text in place of price.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A683",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Sold-out overlay image",
+  "description": "Custom image when an item is unavailable.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A684",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Badges on items",
+  "description": "New / Popular labels.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A685",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Featured products on home page",
+  "description": "Choose items to feature.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A686",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Hover to preview",
+  "description": "Hover shows extra photo/info.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A687",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "List view vs grid view",
+  "description": "Two display styles.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A688",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Search bar and categories toggle",
+  "description": "Show or hide search and category menu.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A689",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "AI search on website",
+  "description": "Customers search in plain language.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A690",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Filters for customers (age, size, wet/dry)",
+  "description": "Filter items.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A691",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Mega menu",
+  "description": "Big dropdown menu of categories.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A692",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Show/hide item quantity",
+  "description": "Display how many available.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A693",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Portfolio of past events",
+  "description": "Show past setups with \"book this\" prompt.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A694",
+  "section": "Website",
+  "group": "Catalog pages",
+  "name": "Item product sorting",
+  "description": "Order items by name, price or custom.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A695",
+  "section": "Website",
+  "group": "SEO",
+  "name": "SEO title and meta description per page",
+  "description": "Edit search titles/descriptions.",
+  "programs": [
+   "BQ",
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A696",
+  "section": "Website",
+  "group": "SEO",
+  "name": "Clean URLs with dashes",
+  "description": "Readable item URLs.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A697",
+  "section": "Website",
+  "group": "SEO",
+  "name": "301 redirects",
+  "description": "Send old links to new pages.",
+  "programs": [
+   "ERS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A698",
+  "section": "Website",
+  "group": "SEO",
+  "name": "XML sitemap",
+  "description": "Sitemap for search engines.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A699",
+  "section": "Website",
+  "group": "SEO",
+  "name": "Auto-generated town landing pages",
+  "description": "Pages for each served town.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A700",
+  "section": "Website",
+  "group": "SEO",
+  "name": "Edit SEO keywords and town names",
+  "description": "Add or remove towns seasonally.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A701",
+  "section": "Website",
+  "group": "SEO",
+  "name": "SEO rank tracking",
+  "description": "Track keyword rankings.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A702",
+  "section": "Website",
+  "group": "SEO",
+  "name": "AI SEO grader",
+  "description": "Score pages for SEO.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A703",
+  "section": "Website",
+  "group": "SEO",
+  "name": "AI search visibility check (AEO)",
+  "description": "Check how AI assistants rank the company.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A704",
+  "section": "Website",
+  "group": "SEO",
+  "name": "Item pages indexed by search engines",
+  "description": "Each item page can be found on Google.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A705",
+  "section": "Website",
+  "group": "Analytics",
+  "name": "Conversion tracking",
+  "description": "Know what makes visitors book.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A706",
+  "section": "Website",
+  "group": "Analytics",
+  "name": "Website traffic dashboard",
+  "description": "Visits by day and time.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A707",
+  "section": "Website",
+  "group": "Analytics",
+  "name": "Google Analytics",
+  "description": "Connect GA4.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A708",
+  "section": "Website",
+  "group": "Analytics",
+  "name": "Google Ads conversion tracking",
+  "description": "Track ad results.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A709",
+  "section": "Website",
+  "group": "Analytics",
+  "name": "Facebook/Meta pixel",
+  "description": "Track visits and checkouts.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A710",
+  "section": "Website",
+  "group": "Analytics",
+  "name": "Out-of-area ad click guidance",
+  "description": "Reduce clicks from outside service area.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A711",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Contact forms create a lead",
+  "description": "Every form submission becomes a lead.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A712",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Party planner form",
+  "description": "Guided form to plan a party.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A713",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Chat request popup",
+  "description": "Popup for chat requests.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A714",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Popups (offers, sign-up)",
+  "description": "Marketing popups.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A715",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Reviews widget",
+  "description": "Show reviews.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A716",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Show visitor's city on site",
+  "description": "\"Serving Monroe\" by visitor location.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A717",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Service area map",
+  "description": "Map of served towns.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A718",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Gift card sales page",
+  "description": "Buy gift cards online.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A719",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Shareable booking page link",
+  "description": "A ready booking page to share on social media.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A720",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Embed booking on other websites",
+  "description": "Put the catalog on another site.",
+  "programs": [
+   "BQ",
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A721",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Password-protected store",
+  "description": "Private store for staff or special clients.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A722",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Cookie notice",
+  "description": "Cookie consent banner.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A723",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Accessibility (ADA/WCAG) tools",
+  "description": "Help meet accessibility standards.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A724",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Website translation",
+  "description": "Site in other languages.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A725",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Blog",
+  "description": "Post articles for SEO.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A726",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Page builder (sections, banners, testimonials)",
+  "description": "Build pages from blocks.",
+  "programs": [
+   "BQ",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A727",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Header, footer, top bar editing",
+  "description": "Edit site header/footer.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A728",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Themes / templates",
+  "description": "Choose a site design.",
+  "programs": [
+   "BQ",
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A729",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Undo / restore website edits",
+  "description": "Go back to an earlier version.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A730",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Website backups",
+  "description": "Daily backups.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A731",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Custom domain and subdomain",
+  "description": "Use your own domain.",
+  "programs": [
+   "BQ",
+   "IO"
+  ]
+ },
+ {
+  "id": "A732",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Multiple brands / quote pages",
+  "description": "Separate booking pages per brand.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A733",
+  "section": "Website",
+  "group": "Site tools",
+  "name": "Territory websites by zip",
+  "description": "Redirect customers by zip to the right location's stock and prices.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A734",
+  "section": "Website",
+  "group": "Customer portal",
+  "name": "Customer portal (see orders, sign, pay)",
+  "description": "Customers log in to view quotes, sign contracts, pay and see past orders.",
+  "programs": [
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A735",
+  "section": "Website",
+  "group": "Customer portal",
+  "name": "Client sees quote changes in real time",
+  "description": "Link always shows latest version.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A736",
+  "section": "Website",
+  "group": "Customer portal",
+  "name": "Client prints payment receipts",
+  "description": "Receipts downloadable.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A737",
+  "section": "Website",
+  "group": "Customer portal",
+  "name": "Client changes payment amount",
+  "description": "Pay deposit or more.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A738",
+  "section": "Website",
+  "group": "Customer portal",
+  "name": "Client updates event details by form",
+  "description": "Client edits event info after booking.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A739",
+  "section": "Website",
+  "group": "Customer portal",
+  "name": "Client approves design proofs",
+  "description": "Approve uploaded proofs online.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A740",
+  "section": "Website",
+  "group": "Customer portal",
+  "name": "Client signs waivers for guests",
+  "description": "Waiver link to share with guests.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A741",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Sales report",
+  "description": "Revenue by period with filters.",
+  "programs": [
+   "IO",
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A742",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Daily revenue report",
+  "description": "Revenue per day.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A743",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Status report (late contracts, overdue payments, revenue per rental and per customer)",
+  "description": "One report of what needs attention plus key ratios.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A744",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Custom report builder (columns, group by, sort)",
+  "description": "Build your own reports.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A745",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Charts and graphs, year vs year and month vs month",
+  "description": "Compare periods visually.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A746",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Items rented during a period",
+  "description": "Which items went out when.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A747",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Best-selling items chart",
+  "description": "Pie chart of popular items.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A748",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Product performance (rental count and revenue per item)",
+  "description": "Which items earn most.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A749",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Least-rented items",
+  "description": "Items that rarely go out.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A750",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Item utilization",
+  "description": "How often each item is out.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A751",
+  "section": "Books",
+  "group": "Reports",
+  "name": "ROI per item (cost vs earnings)",
+  "description": "Return on investment for each unit.",
+  "programs": [
+   "ERS",
+   "IO",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A752",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Gross revenue per item/category",
+  "description": "Revenue by item and category.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A753",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Company performance KPIs",
+  "description": "Orders, revenue, averages over time.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A754",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Customer report (revenue, order count, average order)",
+  "description": "Value of each customer.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A755",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Top cities report",
+  "description": "Where most events are.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A756",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Coupon report",
+  "description": "Uses and discounts per coupon.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A757",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Sales rep report / leaderboard",
+  "description": "Sales per staff.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A758",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Distance charges and tips report",
+  "description": "Delivery fees and tips totals.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A759",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Sales tax report",
+  "description": "Tax collected for filing.",
+  "programs": [
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A760",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Tax report by taxable area",
+  "description": "Tax by area.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A761",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Payments forecast",
+  "description": "Expected money coming in by date.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A762",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Expected revenue for a quarter",
+  "description": "Booked revenue ahead.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A763",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Client activity report (payments with status)",
+  "description": "All client payments and statuses.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A764",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Accounting reports built in",
+  "description": "Standard accounting summaries.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A765",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Amount due column on order list",
+  "description": "See balances in the list.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A766",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Overpaid orders list",
+  "description": "Orders with too much paid.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A767",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Exclude lost quotes from sales dashboard",
+  "description": "Clean sales numbers.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A768",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Insurance report (equipment list for insurer)",
+  "description": "Equipment and replacement costs for insurance.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A769",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Fulfillment report (items to pick up/deliver in range)",
+  "description": "What to prepare.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A770",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Export orders, customers, inventory, reports",
+  "description": "Download data as CSV /Excel.",
+  "programs": [
+   "BQ",
+   "IO",
+   "GS"
+  ]
+ },
+ {
+  "id": "A771",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Inventory column footers (totals)",
+  "description": "Totals at bottom of inventory lists.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A772",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Simple profit tracking per item",
+  "description": "Revenue minus costs per item.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A773",
+  "section": "Books",
+  "group": "Reports",
+  "name": "Expense tracking and job costing per event",
+  "description": "See profit per event after costs.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A774",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "QuickBooks Online sync (invoices, payments, customers)",
+  "description": "Sends sales data to QuickBooks automatically.",
+  "programs": [
+   "IO",
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A775",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "QuickBooks Desktop sync",
+  "description": "Same for Desktop.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A776",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "Map items to revenue accounts",
+  "description": "Each item posts to a chosen income account.",
+  "programs": [
+   "ERS",
+   "GS"
+  ]
+ },
+ {
+  "id": "A777",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "Deposits and offline payments in accounting",
+  "description": "How deposits and cash post.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A778",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "Discounts posted correctly",
+  "description": "Discounts show in accounting.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A779",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "Vendor purchase orders to accounting",
+  "description": "POs sent to QuickBooks.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A780",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "Vendor expenses imported",
+  "description": "Vendor costs flow in.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A781",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "Tax overrides in accounting sync",
+  "description": "Tax mapping in sync.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A782",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "Xero sync",
+  "description": "Sends invoices to Xero.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A783",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "TaxCloud sales tax service",
+  "description": "Outside tax calculation/filing.",
+  "programs": [
+   "ERS"
+  ]
+ },
+ {
+  "id": "A784",
+  "section": "Books",
+  "group": "Accounting sync",
+  "name": "Sales tax rounding and display rules",
+  "description": "How tax is rounded.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A785",
+  "section": "Books",
+  "group": "Phone costs",
+  "name": "Phone and text usage costs",
+  "description": "Telecom usage and fees.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A786",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Google Calendar sync (company)",
+  "description": "Events appear on Google Calendar.",
+  "programs": [
+   "IO",
+   "GS",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A787",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Google Calendar per staff member",
+  "description": "Each worker's events sync to their calendar.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A788",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Stop one order from syncing to calendar",
+  "description": "Exclude an order.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A789",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Apple/other calendar feed",
+  "description": "Availability calendar in other apps.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A790",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Google Maps integration",
+  "description": "Maps and directions.",
+  "programs": [
+   "GS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A791",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Zapier",
+  "description": "Connect to thousands of apps.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A792",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Public API (inventory, customers, orders, availability)",
+  "description": "Other systems read and write data.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A793",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Availability and pricing API endpoint",
+  "description": "Check availability /price from outside.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A794",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Webhooks (lead field changes, new orders)",
+  "description": "Send events to other systems.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A795",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Email (Gmail/Outlook) integration",
+  "description": "Sync inbox.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A796",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "WordPress / Shopify / Squarespace / Wix plugins",
+  "description": "Booking inside other website builders.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A797",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Delivery app integrations (OptimoRoute, Shipday, Spoke)",
+  "description": "Outside routing apps.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A798",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Weglot, Elfsight, Lightwidget (Instagram feed)",
+  "description": "Website add-on widgets.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A799",
+  "section": "Other",
+  "group": "Integrations",
+  "name": "Refersion affiliate tracking",
+  "description": "Affiliate program tool.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A800",
+  "section": "Other",
+  "group": "AI tools",
+  "name": "AI assistant answers questions about your business data",
+  "description": "Ask \"what is booked this weekend\" in plain English.",
+  "programs": [
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A801",
+  "section": "Other",
+  "group": "AI tools",
+  "name": "Create/update leads by chat",
+  "description": "AI drafts a lead and quote; you confirm.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A802",
+  "section": "Other",
+  "group": "AI tools",
+  "name": "AI suggestions",
+  "description": "AI suggests improvements.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A803",
+  "section": "Other",
+  "group": "AI tools",
+  "name": "AI logo generator",
+  "description": "Make a logo.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A804",
+  "section": "Other",
+  "group": "AI tools",
+  "name": "AI analyze automations",
+  "description": "AI reviews automation results.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A805",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Worker app on phone (iOS/ Android)",
+  "description": "Staff app for jobs, routes and signatures.",
+  "programs": [
+   "IO",
+   "ERS",
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A806",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Clock in/out and breaks",
+  "description": "Time recorded from phone.",
+  "programs": [
+   "IO",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A807",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Load sheet / packing list in app",
+  "description": "See what to load and deliver/return.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A808",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Navigate to event address",
+  "description": "One tap opens Maps.",
+  "programs": [
+   "ERS",
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A809",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Follow route in planned order",
+  "description": "Stops in order.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A810",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Call customer from app",
+  "description": "Call through business number.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A811",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "View the order",
+  "description": "Full order details (no prices for drivers).",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A812",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Tasks and checklists in app",
+  "description": "Tick tasks; syncs to office.",
+  "programs": [
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A813",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Collect signatures in app",
+  "description": "Contract and delivery receipt signing.",
+  "programs": [
+   "ERS",
+   "IO",
+   "BQ"
+  ]
+ },
+ {
+  "id": "A814",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Waivers and signable documents in app",
+  "description": "Guests sign on phone.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A815",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Attach photos (setup, damage)",
+  "description": "Photos saved to order.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A816",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Put item into maintenance from app",
+  "description": "Report a broken item on the spot.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A817",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Scan barcodes in app",
+  "description": "Check items in/out.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A818",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Itinerary for the day",
+  "description": "Day schedule.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A819",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Notifications tab",
+  "description": "New jobs and changes.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A820",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Availability and time-off from app",
+  "description": "Set availability.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A821",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Company address book",
+  "description": "Staff contacts.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A822",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Worker rewards",
+  "description": "Points/rewards for workers.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A823",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Mark spam calls/texts in app",
+  "description": "Block spam from the phone.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A824",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Dark mode",
+  "description": "Dark screen option.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A825",
+  "section": "Other",
+  "group": "Driver / worker app",
+  "name": "Bookmark mobile fulfillment home",
+  "description": "Add to phone home screen.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A826",
+  "section": "Other",
+  "group": "Multi-location",
+  "name": "Multiple locations in one account",
+  "description": "Each location's stock, orders, reports.",
+  "programs": [
+   "IO",
+   "BQ",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A827",
+  "section": "Other",
+  "group": "Multi-location",
+  "name": "Price per location",
+  "description": "Different prices by location.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A828",
+  "section": "Other",
+  "group": "Multi-location",
+  "name": "Share items between locations",
+  "description": "One unit usable by two locations.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A829",
+  "section": "Other",
+  "group": "Multi-location",
+  "name": "Location reports separate or combined",
+  "description": "See each location or total.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A830",
+  "section": "Other",
+  "group": "Multi-brand",
+  "name": "Multiple brands in one account",
+  "description": "Separate brands, sites, signatures, terms.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A831",
+  "section": "Other",
+  "group": "Vendors",
+  "name": "Vendor list",
+  "description": "Store vendor info.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A832",
+  "section": "Other",
+  "group": "Vendors",
+  "name": "Purchase orders to vendors",
+  "description": "Create and email POs.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A833",
+  "section": "Other",
+  "group": "Vendors",
+  "name": "Vendor contracts",
+  "description": "Contracts with vendors.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A834",
+  "section": "Other",
+  "group": "Vendors",
+  "name": "Vendor items in your catalog",
+  "description": "Rent vendor stock.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A835",
+  "section": "Other",
+  "group": "Vendors",
+  "name": "Vendor email templates",
+  "description": "Saved vendor emails.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A836",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Import data from another system",
+  "description": "Bring in customers, items, orders.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ },
+ {
+  "id": "A837",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Rename screen labels (e.g. \"quote\" to \"estimate\")",
+  "description": "Change words in the back office.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A838",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Edit customer-facing text and translations",
+  "description": "Change button and field words.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A839",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Backend language choice",
+  "description": "Admin in other languages.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A840",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Company information setup",
+  "description": "Name, address, logo, social links.",
+  "programs": [
+   "BQ",
+   "ERS"
+  ]
+ },
+ {
+  "id": "A841",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Time zone setting",
+  "description": "Account time zone.",
+  "programs": [
+   "GS"
+  ]
+ },
+ {
+  "id": "A842",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Currency and number format",
+  "description": "USD formatting.",
+  "programs": [
+   "BQ"
+  ]
+ },
+ {
+  "id": "A843",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Account setup checklist / setup wizard",
+  "description": "Guided setup steps.",
+  "programs": [
+   "BQ",
+   "ERS",
+   "IO"
+  ]
+ },
+ {
+  "id": "A844",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Daily backups",
+  "description": "Data backed up daily.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A845",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Uptime monitoring and threat protection",
+  "description": "Site watched 24/7 .",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A846",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Bug report tool",
+  "description": "Report problems with screenshots.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A847",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Disaster planning guide",
+  "description": "Plan for outages.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A848",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Customer insurance program for the business",
+  "description": "Apply for business insurance through the platform.",
+  "programs": [
+   "IO"
+  ]
+ },
+ {
+  "id": "A849",
+  "section": "Other",
+  "group": "Account & data",
+  "name": "Hardware requirements and label printers",
+  "description": "Which printers/scanners work.",
+  "programs": [
+   "BQ",
+   "GS"
+  ]
+ }
+]
