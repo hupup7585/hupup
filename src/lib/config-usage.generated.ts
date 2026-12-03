@@ -621,6 +621,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneScreensEditorOn": [
   "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
  "payLinkReopenRule": [
@@ -629,9 +630,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-closed.ts"
  ],
  "phoneScreensEditorScope": [
+  "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
  "phoneScreensOldChangesOn": [
+  "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
  "key7HoursSource": [
@@ -642,6 +645,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "key7OfficeIntro": [
   "lib/ivr/flow.ts"
+ ],
+ "combinedUploadApproval": [
+  "app/admin/(app)/phone/screens/combined/page.tsx",
+  "lib/combined-ready.ts"
+ ],
+ "attractionMenuWordsMode": [
+  "lib/attraction-lines.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "takenOldSlots": [
+  "app/admin/(app)/phone/library/page.tsx",
+  "lib/config-versions.ts",
+  "lib/ivr/flow.ts",
+  "lib/taken-old-slots.ts"
+ ],
+ "screenSafetyMode": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/screen-drafts.ts",
+  "lib/screen-stuck.ts"
+ ],
+ "voiceSwitchMode": [
+  "lib/config-versions.ts",
+  "lib/ivr/flow.ts",
+  "lib/voice-mode.ts"
  ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
@@ -1254,13 +1281,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/actions.ts",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "lib/feature-switches.ts",
-  "lib/ivr/prompts.ts"
+  "lib/ivr/prompts.ts",
+  "lib/voice-mode.ts"
  ],
  "googleLiveVoice": [
   "app/admin/(app)/phone/prompts/slots/VoiceSwitches.tsx",
   "app/admin/(app)/phone/prompts/slots/actions.ts",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/api/voice-audio/live/route.ts",
+  "lib/config-versions.ts",
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
   "lib/switch-guard.ts"

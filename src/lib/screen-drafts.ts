@@ -87,6 +87,9 @@ export async function publishScreens(userId: number | null, reason: string, opts
   // What keys may point at (items, recordings), read before the transaction (Hark's review item 4)
   const { brokenKeys, loadKeyTargets } = await import("@/lib/screen-keys");
   const targets = await loadKeyTargets();
+  // MN-07: the Owner's answer for unsafe edits (block, as today, unless changed in All settings)
+  const { screenSafetyModeOf } = await import("@/lib/screen-stuck");
+  const safety = screenSafetyModeOf((await (await import("@/lib/settings")).getSettings()).screenSafetyMode);
   return inTx(async (tx) => {
     const draft = await raw(DRAFT_KEY, tx);
     if (!draft || typeof draft !== "object") throw new ScreenDraftError("There are no draft changes to publish.");
@@ -97,11 +100,13 @@ export async function publishScreens(userId: number | null, reason: string, opts
     const bad = protectedKeyProblems(draft as never);
     if (bad.length) throw new ScreenDraftError(`Not published. ${PROTECTED_REASON} Remove these keys first: ${bad.join(", ")}.`);
     // Hark's review item 4: every key's target is checked again (an item archived since, a recording removed ...)
-    const broken = brokenKeys(draft as never, targets);
+    // MN-07: which of them block Make Live depends on the Owner's answer (all of them by default, as today)
+    const { stuckProblems, safetySplit } = await import("@/lib/screen-stuck");
+    const split = safetySplit(draft as never, stuckProblems(draft as never), brokenKeys(draft as never, targets), safety);
+    const broken = split.blockKeys;
     if (broken.length) throw new ScreenDraftError(`Not published. These keys do not work: ${broken.map((b) => `${b.screen} key ${b.key} (${b.problem})`).join("; ")}`);
     // New plan 3J item 3: never leave a caller stuck (a screen with no lines, a main menu with no way out, a loop)
-    const { stuckProblems } = await import("@/lib/screen-stuck");
-    const stuck = stuckProblems(draft as never);
+    const stuck = split.blockStuck;
     if (stuck.length) throw new ScreenDraftError(`Not made live. A caller could get stuck: ${stuck.map((x) => x.problem).join(" ")}`);
     await writeSettingValue(tx, LIVE_KEY, draft, userId);
     await writeSettingValue(tx, DRAFT_KEY, null, userId);
