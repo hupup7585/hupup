@@ -30,14 +30,16 @@ afterAll(() => void (process.env.HUP_CALENDAR_NOW = PINNED));
 
 describe("defaults are today's behavior, every option in Admin (group Payments)", () => {
   it("defaults", () => {
-    expect([D.websiteLinkHoldMinutes, D.payReopenMode, D.payReopenHolidayOverrides, D.payRefusedShabbesOrder]).toEqual(["", "window", "", "payAfter"]);
+    expect([D.websiteLinkHoldMinutes, D.payLinkReopenRule, D.payReopenHolidayOverrides, D.payRefusedShabbesOrder]).toEqual(["", "q21", "", "payAfter"]);
+    // Main, Dec 3, 2026: Y26 is folded into payLinkReopenRule (one switch, through the phone guard)
+    expect((D as Record<string, unknown>).payReopenMode).toBeUndefined();
     expect([D.payLinkNumberAfterPayment, D.payLinkNoNumberTextDraft, D.payLinkNoNumberSubjectDraft, D.payLinkStarMainMenu]).toEqual([false, "", "", false]);
     expect([D.payLinkPrefillSkip, D.payLinkBillingBox, D.paidPendingPage, D.paidPendingWordsDraft]).toEqual(["", "unchecked", false, ""]);
     // the inventory's two defaults stay as they are
     expect([D.linkPayVoidPhoneCharges, D.payDeclineMinutes]).toEqual([false, "10"]);
-    for (const k of ["websiteLinkHoldMinutes", "payReopenMode", "payReopenHolidayOverrides", "payRefusedShabbesOrder", "payLinkNumberAfterPayment", "payLinkNoNumberTextDraft", "payLinkNoNumberSubjectDraft", "payLinkStarMainMenu", "payLinkPrefillSkip", "payLinkBillingBox", "paidPendingPage", "paidPendingWordsDraft"])
+    for (const k of ["websiteLinkHoldMinutes", "payLinkReopenRule", "payReopenHolidayOverrides", "payRefusedShabbesOrder", "payLinkNumberAfterPayment", "payLinkNoNumberTextDraft", "payLinkNoNumberSubjectDraft", "payLinkStarMainMenu", "payLinkPrefillSkip", "payLinkBillingBox", "paidPendingPage", "paidPendingWordsDraft"])
       expect(configDef(k), k).toMatchObject({ mode: "edit", group: "Payments" });
-    expect(configDef("payReopenMode")!.choices).toEqual(["window", "nextMorning"]);
+    expect(configDef("payReopenMode")).toBeFalsy();
     expect(configDef("payLinkBillingBox")!.choices).toEqual(["unchecked", "prechecked", "hidden"]);
     expect(configDef("payRefusedShabbesOrder")!.choices).toEqual(["payAfter", "cancel"]);
   });
@@ -74,9 +76,9 @@ describe("Y26: reopen at the next business morning; per-holiday override", () =>
     expect(c.until!.getTime() - c.reopens!.getTime()).toBe(120 * 60_000);
     expect(c.lines.join(" ")).toMatch(/Mutze Shabbos/);
   });
-  it("nextMorning: reopens at Sunday's first customer service opening, same window; no Mutze Shabbos words", async () => {
+  it("next_working_day: reopens at Sunday's first customer service opening, same window; no Mutze Shabbos words", async () => {
     const before = (await paymentsClosed(shabbos))!;
-    await set("payReopenMode", "nextMorning");
+    await set("payLinkReopenRule", "next_working_day");
     const c = (await paymentsClosed(shabbos))!;
     expect(day(c.reopens!)).toBe("2026-12-06");
     expect(c.reopens!.getTime()).toBeGreaterThan(before.reopens!.getTime());
@@ -84,9 +86,17 @@ describe("Y26: reopen at the next business morning; per-holiday override", () =>
     expect(c.lines.join(" ")).not.toMatch(/Mutze Shabbos/);
     expect(await paymentsClosed(new Date(before.reopens!.getTime() + 60_000))).not.toBeNull(); // Saturday night still closed
     expect(await paymentsClosed(c.reopens!)).toBeNull();
-    await set("payReopenMode", "window");
+    await set("payLinkReopenRule", "q21");
   });
-  it("per-holiday line: Shabbos = 180 gives a three-hour window; a line for another holiday changes nothing", async () => {
+  it("per-holiday lines do nothing under q21 (today: the phone's approved line says two hours after Shabbes)", async () => {
+    await set("payReopenHolidayOverrides", "Shabbos = 180");
+    const q = (await paymentsClosed(shabbos))!;
+    expect(q.until!.getTime() - q.reopens!.getTime()).toBe(120 * 60_000);
+    expect(day(q.reopens!)).toBe("2026-12-05");
+    await set("payReopenHolidayOverrides", "");
+  });
+  it("next_working_day + per-holiday line: Shabbos = 180 gives Saturday night with three hours; another holiday's line changes nothing", async () => {
+    await set("payLinkReopenRule", "next_working_day");
     await set("payReopenHolidayOverrides", "Pesach = nextMorning");
     const a = (await paymentsClosed(shabbos))!;
     expect(a.until!.getTime() - a.reopens!.getTime()).toBe(120 * 60_000);
@@ -97,6 +107,7 @@ describe("Y26: reopen at the next business morning; per-holiday override", () =>
     await set("payReopenHolidayOverrides", "Shabbos = nextMorning");
     expect(day((await paymentsClosed(shabbos))!.reopens!)).toBe("2026-12-06");
     await set("payReopenHolidayOverrides", "");
+    await set("payLinkReopenRule", "q21");
   });
   it("parsing and the Admin check", () => {
     expect(Y.parseHolidayOverrides("Pesach = nextMorning\nShavuot = 180\nbad line\nSukkot = 5")).toEqual([
@@ -106,6 +117,8 @@ describe("Y26: reopen at the next business morning; per-holiday override", () =>
     expect(Y.holidayOverridesRule("Pesach = 5")).toBeTruthy();
     expect(Y.holidayOverridesRule("")).toBeNull();
     expect(Y.reopenRuleFor({}, ["Shabbes"])).toEqual({ nextMorning: false, minutes: null });
+    expect(Y.reopenRuleFor({ payReopenHolidayOverrides: "Shabbos = 180" }, ["Shabbes"])).toEqual({ nextMorning: false, minutes: null });
+    expect(Y.reopenRuleFor({ payLinkReopenRule: "next_working_day", payReopenHolidayOverrides: "Shabbos = 180" }, ["Shabbes"])).toEqual({ nextMorning: false, minutes: 180 });
   });
 });
 

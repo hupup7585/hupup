@@ -5,7 +5,7 @@ import { effectiveLine, loadHours, scheduleOpenNow } from "@/lib/hours-schedule"
 import { getSettings } from "@/lib/settings";
 import { calendarNow } from "@/lib/clock";
 import { writtenShabbos } from "@/lib/written-shabbos";
-import { longestWindowMinutes, refusedShabbesMode, reopenRuleFor } from "@/lib/pay-alternatives";
+import { longestWindowMinutes, refusedShabbesMode, reopenNextMorning, reopenRuleFor } from "@/lib/pay-alternatives";
 export { writtenShabbos };
 
 /**
@@ -74,7 +74,7 @@ function closedNames(endsAt: Date): string[] {
  */
 function windowLookbackMs(st: Record<string, unknown>): number {
   const base = longestWindowMinutes(st, reopenWindowMinutes(st));
-  const morning = String(st.payReopenMode ?? "window") === "nextMorning" || /next\s*morning/i.test(String(st.payReopenHolidayOverrides ?? ""));
+  const morning = reopenNextMorning(st);
   return (morning ? base + 24 * 60 : base) * 60_000;
 }
 
@@ -91,7 +91,7 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<Closed |
   // Y26 (Dec 3, 2026): with the next business morning chosen (Off by default), a closure that already ended keeps the link
   // closed until that morning: the closure a few hours back is looked at, and counts only while its reopen is still ahead
   const st = (await getSettings()) as Record<string, unknown>;
-  if (String(st.payReopenMode ?? "window") !== "nextMorning" && !/next\s*morning/i.test(String(st.payReopenHolidayOverrides ?? ""))) return null;
+  if (!reopenNextMorning(st)) return null;
   for (const h of [3, 6, 12, 18]) {
     const back = await closedAt(new Date(at.getTime() - h * 3600_000));
     if (back?.reopens && back.reopens.getTime() > at.getTime()) return back;
@@ -137,7 +137,7 @@ async function closedAt(at: Date): Promise<Closed | null> {
     // Closing line point 6 (Abraham, Dec 1, 2026): the link opens the Admin minutes (1) after the chosen zman
     // (closingLinkZman: Rabbeinu Tam until Abraham decides, or tzeis) and stays open the window (two hours), so it ends
     // at exactly the end time the phone says (the zman + 2 hours 1 minute), the same moment the held order's hold ends
-    // Y26 (Dec 3, 2026): the Owner's reopen rule (payReopenMode, per-holiday lines); by default the Admin window, as today
+    // Y26 (Dec 3, 2026, folded into payLinkReopenRule): the reopen rule and per-holiday lines; by default the Admin window, as today
     const rule = reopenRuleFor(st as Record<string, unknown>, closedNames(cut.opensAt));
     const window = rule.minutes ?? reopenWindowMinutes(st);
     const { end: endAt } = closingEnd(cut.opensAt, st as never, window);
@@ -152,18 +152,11 @@ async function closedAt(at: Date): Promise<Closed | null> {
     }
     // Open question built both ways (Abraham's standing rule, Dec 2, 2026): "q21" (the starting value, today) or
     // "next_working_day" = the older rule, the start of business hours on the first open day after the closed run
-    const nextWorkingDay = st.payLinkReopenRule === "next_working_day";
-    // Y26 nextMorning (payReopenMode, per holiday): the same idea from the Payments decided list; either switch works
-    let morning = nextWorkingDay;
-    if (nextWorkingDay) {
-      const first = firstOpening(closedRun(at).nextDay, st as never);
-      if (first) reopens = first;
-    } else if (rule.nextMorning) {
+    // (Payments Y26 folded in: a per-holiday line may give that closure its own minutes instead)
+    const morning = rule.nextMorning;
+    if (morning) {
       const first = firstOpening(closedRun(new Date(cut.opensAt.getTime() - 3600_000)).nextDay, st as never);
-      if (first && first.getTime() > reopens.getTime()) {
-        reopens = first;
-        morning = true;
-      }
+      if (first) reopens = first;
     }
     const until = new Date(reopens.getTime() + window * 60_000);
     if (at.getTime() >= reopens.getTime()) return null; // the link is open again

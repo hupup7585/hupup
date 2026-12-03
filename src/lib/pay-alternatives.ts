@@ -45,12 +45,18 @@ export function holidayOverridesRule(v: string): string | null {
 
 const norm = (x: string) => x.toLowerCase().replace(/shabbos/g, "shabbes").replace(/[^a-z0-9]+/g, " ").trim();
 
+/** Y26 folded into Main's payLinkReopenRule (Dec 3, 2026): one switch; anything but "q21" (today) is the next morning. */
+export const reopenNextMorning = (s: S) => String(s.payLinkReopenRule ?? "q21") === "next_working_day";
+
 /**
- * Y26: the reopen rule for a closure whose closed days carry these calendar names. Defaults (window mode, no overrides)
- * give { nextMorning: false, minutes: null }: the Admin window, as today.
+ * Y26: the reopen rule for a closure whose closed days carry these calendar names. payLinkReopenRule "q21" (the default,
+ * today) gives { nextMorning: false, minutes: null }: the Admin window, and the per-holiday lines are not used (the phone's
+ * approved closing line says two hours after Shabbes). With "next_working_day" (refused at publish until the phone's line
+ * for it is approved), the next business morning, and a per-holiday line can set its own minutes or the morning.
  */
 export function reopenRuleFor(s: S, names: string[]): ReopenRule {
-  const base: ReopenRule = { nextMorning: String(s.payReopenMode ?? "window") === "nextMorning", minutes: null };
+  const base: ReopenRule = { nextMorning: reopenNextMorning(s), minutes: null };
+  if (!base.nextMorning) return base;
   const list = parseHolidayOverrides(s.payReopenHolidayOverrides);
   if (!list.length) return base;
   const have = names.map(norm);
@@ -62,6 +68,7 @@ export function reopenRuleFor(s: S, names: string[]): ReopenRule {
 
 /** Y26: the longest window any closure may use (the lookback for a window that just ended); today's window by default. */
 export function longestWindowMinutes(s: S, windowMinutes: number): number {
+  if (!reopenNextMorning(s)) return windowMinutes;
   return Math.max(windowMinutes, ...parseHolidayOverrides(s.payReopenHolidayOverrides).map((o) => o.rule.minutes ?? 0));
 }
 

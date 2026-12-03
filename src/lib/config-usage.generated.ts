@@ -812,13 +812,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "websiteLinkHoldMinutes": [
   "lib/pay-alternatives.ts"
  ],
- "payReopenMode": [
-  "lib/pay-alternatives.ts",
-  "lib/payments-closed.ts"
- ],
  "payReopenHolidayOverrides": [
-  "lib/pay-alternatives.ts",
-  "lib/payments-closed.ts"
+  "lib/pay-alternatives.ts"
  ],
  "payRefusedShabbesOrder": [
   "lib/pay-alternatives.ts"
@@ -1163,6 +1158,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "payLinkReopenRule": [
   "lib/config-versions.ts",
+  "lib/pay-alternatives.ts",
   "lib/pay-link-reopen-guard.ts",
   "lib/payments-closed.ts"
  ],

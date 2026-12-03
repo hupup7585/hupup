@@ -180,7 +180,6 @@ const EXACT: Record<string, Spec> = {
   solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },
   payWindowEndRule: { mode: "edit", label: "Payment Link After Shabbos: Extra Minutes Past the End Time", group: "Payments", type: "choice", choices: ["end", "startOnce", "addPast"] },
   websiteLinkHoldMinutes: { mode: "edit", label: "Website Payment Link: Minutes the Items Stay Held (Blank = as Today)", group: "Payments", type: "text", rule: (v) => (!v.trim() || (/^\d+$/.test(v.trim()) && Number(v) >= 2 && Number(v) <= 240) ? null : "Leave it blank (as today) or enter whole minutes from 2 to 240.") },
-  payReopenMode: { mode: "edit", label: "Payment Link After Shabbos and Yom Tov: When It Opens Again", group: "Payments", type: "choice", choices: ["window", "nextMorning"] },
   payReopenHolidayOverrides: { mode: "edit", label: "Payment Link After Shabbos and Yom Tov: Per Holiday (Name = Minutes or Next Morning)", group: "Payments", type: "text", rule: (v) => holidayOverridesRule(v) },
   payRefusedShabbesOrder: { mode: "edit", label: "Friday Order Refused for Shabbos: Pay After Shabbos or Cancel", group: "Payments", type: "choice", choices: ["payAfter", "cancel"] },
   payLinkNumberAfterPayment: { mode: "edit", label: "Order Number Only After Payment (Phone Payment Link Text and Email)", group: "Payments", type: "bool" },

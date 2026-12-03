@@ -261,7 +261,6 @@ export const SETTING_DEFAULTS = {
   untaxedItems: "", // Books B4: catalog items with no sales tax (blank = every item taxed)
   cardApprovedKeepMinutes: "60",
   websiteLinkHoldMinutes: "", // Y23: website payment link hold (blank = as today, the phone hold)
-  payReopenMode: "window", // Y26: window (today) or nextMorning
   payReopenHolidayOverrides: "", // Y26: per closure "name = minutes" or "name = nextMorning" (blank = as today)
   payRefusedShabbesOrder: "payAfter", // Y28: payAfter (today) or cancel
   payLinkNumberAfterPayment: false, // Y29: Off = the order number in the link text and email (today)
