@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -182,7 +182,38 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "on", label: "On: once for the whole booking" },
     ],
   },
+  {
+    key: "booksInvoicePrefixes",
+    label: "Invoice Number Prefixes",
+    help: "Empty: INV for invoices, Q for quotes and CN for credit notes (today). Write only the ones to change, one per line, like Invoice: HUP. Documents already made keep their numbers.",
+    text: { rows: 3, placeholder: "Invoice: INV", check: (v) => (!v.trim() || prefixesOk(v) ? null : "Write each line as Invoice, Quote or Credit note, a colon, then 1 to 6 letters; the three must differ.") },
+  },
+  {
+    key: "booksInvoiceYear",
+    label: "Year in the Invoice Number",
+    help: "No year: INV-1001, INV-1002 (today). With the year: INV-2027-0001, counting again from 0001 each year.",
+    choices: [
+      { value: "", label: "No year (today)" },
+      { value: "year", label: "With the year" },
+    ],
+  },
+  {
+    key: "booksLateFee",
+    label: "Late Fee on Overdue Invoices",
+    help: "Empty: no late fees (today). For example 25.00 after 30 days, or 1.5% after 30 days. Never added by itself: an overdue invoice shows an Add Late Fee button, which makes a draft invoice for the fee that you check and issue.",
+    text: { rows: 1, placeholder: "25.00 after 30 days", check: (v) => (!v.trim() || /^\s*(?:\d{1,4}(?:\.\d{1,2})?|\d{1,2}(?:\.\d{1,2})?%)\s+after\s+\d{1,3}\s+days?\s*$/i.test(v) ? null : "Write it like 25.00 after 30 days, or 1.5% after 30 days.") },
+  },
 ];
+
+function prefixesOk(v: string): boolean {
+  const seen: Record<string, string> = { invoice: "INV", quote: "Q", "credit note": "CN" };
+  for (const line of v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([A-Za-z ]{4,12}):\s*([A-Za-z]{1,6})$/.exec(line);
+    if (!m || !(m[1].trim().toLowerCase() in seen)) return false;
+    seen[m[1].trim().toLowerCase()] = m[2].toUpperCase();
+  }
+  return new Set(Object.values(seen)).size === 3;
+}
 
 const QB_NAMES = ["bank account", "rentals", "delivery", "services", "tips", "deposits", "cancellation fees", "refunds", "processor fees", "staff", "sales tax", "uncategorized expense"];
 function qbAccountsOk(v: string): boolean {

@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
-import { BooksError, assertNoCardNumber, bookAudit, creditsFor, invoiceOwed, invoicePaidCents, isoDate, ordersForInvoices } from "@/lib/books";
+import { BooksError, assertNoCardNumber, bookAudit, creditsFor, invoiceOwed, invoicePaidCents, isoDate, openInvoices, ordersForInvoices } from "@/lib/books";
 import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
 import { extraLineLabel, lineDate, secondDayItemLines } from "@/lib/second-day";
 import { isShabbosOrYomTov } from "@/lib/jewish-calendar";
@@ -26,8 +26,36 @@ export type DisplayStatus = "Draft" | "Sent" | "Partially paid" | "Paid" | "Over
 export type LineInput = { description: string; qty: number; unitCents: number; productId?: number | null; detail?: string | null; lineKind?: "item" | "second_day" | "delivery" | null };
 export type Invoice = typeof schema.bookInvoices.$inferSelect;
 
-export async function nextNumber(kind: DocKind) {
-  const prefix = KIND_PREFIX[kind];
+/**
+ * Books deep check B-27 (Dec 3, 2026): the number prefixes and the year in the number are the Owner's (Bookkeeping,
+ * Settings, Books Options): "Invoice: INV" per line; nothing set = INV, Q and CN with no year (today). Old documents
+ * keep their numbers. With the year: INV-2027-0001, counting again from 0001 each year.
+ */
+export function parsePrefixes(raw: unknown): Record<DocKind, string> | null {
+  const out: Record<DocKind, string> = { ...KIND_PREFIX };
+  const names: Record<string, DocKind> = { invoice: "invoice", quote: "quote", "credit note": "credit_note" };
+  for (const line of String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([A-Za-z ]{4,12}):\s*([A-Za-z]{1,6})$/.exec(line);
+    const k = m && names[m[1].trim().toLowerCase()];
+    if (!k) return null;
+    out[k] = m![2].toUpperCase();
+  }
+  return new Set(Object.values(out)).size === 3 ? out : null;
+}
+
+export async function numberStyle(): Promise<{ prefixes: Record<DocKind, string>; year: boolean }> {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  return { prefixes: parsePrefixes(await booksOptionNow("booksInvoicePrefixes")) ?? { ...KIND_PREFIX }, year: (await booksOptionNow("booksInvoiceYear")) === "year" };
+}
+
+export async function nextNumber(kind: DocKind, style?: { prefixes: Record<DocKind, string>; year: boolean }, issueDate?: string) {
+  const st = style ?? (await numberStyle());
+  const prefix = st.prefixes[kind];
+  if (st.year) {
+    const y = (issueDate ?? todayISO()).slice(0, 4);
+    const [{ n }] = (await db.execute(sql`SELECT coalesce(max(substring(number from ${`^${prefix}-${y}-(\\d+)$`})::int), 0)::int AS n FROM book_invoices WHERE number ~ ${`^${prefix}-${y}-\\d+$`}`)).rows as { n: number }[];
+    return `${prefix}-${y}-${String(Number(n) + 1).padStart(4, "0")}`;
+  }
   const [{ n }] = (await db.execute(sql`SELECT coalesce(max(substring(number from ${`^${prefix}-(\\d+)$`})::int), 1000)::int AS n FROM book_invoices WHERE number ~ ${`^${prefix}-\\d+$`}`)).rows as { n: number }[];
   return `${prefix}-${Number(n) + 1}`;
 }
@@ -95,9 +123,10 @@ export async function createDoc(d: NewDoc, userId: number | null) {
   // Extra check H4 (Nov 27, 2026): two documents made at the same moment could read the same last number; the
   // database refuses the second (unique number), so it simply takes the next number and tries again.
   let doc: Invoice | undefined;
+  const style = await numberStyle(); // B-27: read once, before any insert
   for (let attempt = 0; !doc; attempt++) {
     try {
-      doc = await insertDoc(d, await nextNumber(d.kind), due, t, discount, tax, userId);
+      doc = await insertDoc(d, await nextNumber(d.kind, style, d.issueDate), due, t, discount, tax, userId);
     } catch (e) {
       if (attempt < 4 && isUniqueNumberClash(e)) continue;
       throw e;
@@ -472,3 +501,46 @@ export async function statement(customerName: string, approved = CANCELLED_INVOI
   let bal = 0;
   return rows.map((r) => ((bal += r.cents), { ...r, balanceCents: bal }));
 }
+
+/**
+ * Books deep check B-27 (Dec 3, 2026): a late fee on an overdue invoice, only when the Owner presses "Add Late Fee"
+ * (never by itself), with "Late Fee on Overdue Invoices" set (Off to start), e.g. "25.00 after 30 days" or "1.5% after
+ * 30 days". It is a new draft invoice for the customer (the overdue invoice is never changed), once per invoice; the
+ * Owner checks it and issues it.
+ */
+export function parseLateFee(raw: unknown): { cents?: number; percent?: number; days: number } | null {
+  const m = /^\s*(?:(\d{1,4}(?:\.\d{1,2})?)|(\d{1,2}(?:\.\d{1,2})?)%)\s+after\s+(\d{1,3})\s+days?\s*$/i.exec(String(raw ?? ""));
+  if (!m) return null;
+  const days = Number(m[3]);
+  if (m[1]) return Number(m[1]) > 0 ? { cents: Math.round(Number(m[1]) * 100), days } : null;
+  return Number(m[2]) > 0 && Number(m[2]) <= 25 ? { percent: Number(m[2]), days } : null;
+}
+
+export async function addLateFee(invoiceId: number, userId: number | null, today = todayISO()) {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const rule = parseLateFee(await booksOptionNow("booksLateFee"));
+  if (!rule) throw new BooksError("Late fees are off. Set them in Bookkeeping, Settings, Books Options.");
+  const [inv] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, invoiceId));
+  if (!inv || inv.kind !== "invoice" || inv.status !== "open") throw new BooksError("Late fees are added only to an issued invoice.");
+  const open = (await openInvoices()).find((x) => x.id === invoiceId);
+  const balance = open?.balanceCents ?? 0;
+  if (balance <= 0) throw new BooksError("This invoice is paid.");
+  if (!inv.dueDate || addDays(inv.dueDate, rule.days) > today) throw new BooksError(`A late fee can be added ${rule.days} days after the due date (${inv.dueDate ?? "not set"}).`);
+  const marker = `Late fee on ${inv.number ?? `invoice ${inv.id}`}`;
+  const [already] = await db.select({ number: schema.bookInvoices.number }).from(schema.bookInvoices).where(and(eq(schema.bookInvoices.notes, marker), sql`${schema.bookInvoices.status} <> 'void'`)).limit(1);
+  if (already) throw new BooksError(`A late fee was already added for this invoice${already.number ? ` (${already.number})` : " (a draft)"}.`);
+  const cents = rule.cents ?? Math.round((balance * (rule.percent ?? 0)) / 100);
+  return makeOnce(`late-fee:${invoiceId}`, 30, userId, () =>
+    createDoc({ kind: "invoice", customerName: inv.customerName, customerId: inv.customerId, customerEmail: inv.customerEmail, customerPhone: inv.customerPhone, billingAddress: inv.billingAddress, issueDate: today, termsDays: 0, lines: [{ description: marker, qty: 1, unitCents: cents }], notes: marker }, userId),
+  );
+}
+
+/**
+ * B-27: the statement email. Draft until Abraham approves the exact words (STATEMENT_EMAIL_APPROVED); while a draft,
+ * the statement page shows the words and no button sends anything.
+ */
+export const STATEMENT_EMAIL_APPROVED = false;
+export const STATEMENT_EMAIL_DRAFT = {
+  subject: "Your statement from Hup Up Attractions",
+  body: (name: string, balance: string, link: string) => `Hello ${name},\n\nHere is your statement from Hup Up Attractions. The balance due is ${balance}.\n\nYou can view and print it here:\n${link}\n\nThank you,\nHup Up Attractions\n(845) 777-7585`,
+};

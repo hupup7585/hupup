@@ -98,6 +98,14 @@ export async function issueDocAction(f: FormData) {
   });
 }
 
+/** Books deep check B-27: a late fee on an overdue invoice, as a new draft invoice, only when pressed. */
+export async function addLateFeeAction(f: FormData) {
+  return run(async (userId) => {
+    const inv = await (await import("@/lib/invoices")).addLateFee(Number(s(f, "id")), userId);
+    return { msg: "Late fee drafted. Check it, then issue it.", to: `/admin/bookkeeping/invoice/${inv.id}` };
+  });
+}
+
 export async function manualStatusAction(f: FormData) {
   return run(async (userId) => {
     const st = s(f, "status");

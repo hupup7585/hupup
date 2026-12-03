@@ -628,6 +628,21 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "New prices only, before anything is paid; prices already paid stay.",
     askAccountant: true,
   },
+  booksInvoicePrefixes: {
+    what: "The letters before each number: INV for invoices, Q for quotes and CN for credit notes (today). Documents already made keep their numbers.",
+    where: "Customers: the number on new invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "New documents only.",
+  },
+  booksInvoiceYear: {
+    what: "No year (today): INV-1001. With the year: INV-2027-0001, from 0001 each year.",
+    where: "Customers: the number on new invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "New documents only.",
+  },
+  booksLateFee: {
+    what: "Empty (today): no late fees. A flat amount or a percent after a number of days past due. Never added by itself: the Add Late Fee button makes a draft invoice to check and issue.",
+    where: "Customers: a late fee invoice, only when staff press Add Late Fee and then issue it. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The button shows on overdue invoices; nothing is charged by itself.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
