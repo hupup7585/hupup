@@ -67,6 +67,24 @@ describe("blocked dates take units out of stock (switch, migration 0137)", () =>
       await saveSetting("stockBlocksOn" as never, false as never);
     }
   });
+  it("never blocks units a booking already has: the same locks and count as a booking (works for items without units)", async () => {
+    const day = "2027-06-15";
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: day, pickupDate: "2027-06-16", subtotalCents: 20000 }).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: castle, qty: 2, unitPriceCents: 10000 });
+    const refused = await addStockBlock({ productId: castle, qty: 2, fromDate: day, toDate: day, reason: "Repair" }, null);
+    expect(refused.ok).toBe(false);
+    expect(refused.ok ? "" : refused.message).toMatch(/Only 1 can be blocked/);
+    const ok = await addStockBlock({ productId: castle, qty: 1, fromDate: day, toDate: day, reason: "Repair" }, null);
+    expect(ok.ok).toBe(true);
+    await saveSetting("stockBlocksOn" as never, true as never);
+    try {
+      expect(await checkBookable(castle, 3, day)).toBe(0);
+      expect((await addStockBlock({ productId: castle, qty: 1, fromDate: day, toDate: day, reason: "Repair" }, null)).ok).toBe(false);
+    } finally {
+      await saveSetting("stockBlocksOn" as never, false as never);
+    }
+    expect(await checkBookable(castle, 3, day)).toBe(1); // Off: the block does not change stock
+  });
   it("checks the form and is Owner only", async () => {
     expect(stockBlockProblem({ productId: castle, qty: 0, fromDate: DAY, toDate: DAY, reason: "x" })).toMatch(/how many/);
     expect(stockBlockProblem({ productId: castle, qty: 1, fromDate: DAY, toDate: "2027-05-01", reason: "x" })).toMatch(/before the first/);

@@ -24,9 +24,19 @@ export async function addStockBlock(b: StockBlockInput, userId: number | null): 
   if (problem) return { ok: false, message: problem };
   const [p] = await db.select({ id: schema.products.id, quantity: schema.products.quantity }).from(schema.products).where(eq(schema.products.id, b.productId));
   if (!p) return { ok: false, message: "Pick an item." };
-  const [row] = await db.insert(schema.stockBlocks).values({ productId: b.productId, qty: b.qty, fromDate: b.fromDate, toDate: b.toDate, reason: b.reason.trim().slice(0, 300), createdBy: userId }).returning();
-  await db.insert(schema.auditLog).values({ userId, action: "stock.block_added", entityType: "product", entityId: String(b.productId), after: { blockId: row.id, qty: b.qty, fromDate: b.fromDate, toDate: b.toDate, reason: row.reason } });
-  return { ok: true, id: row.id };
+  /* The same locks a booking takes (the item, its stock group and the shared laser packs), in one transaction, and the
+     same count: units a booking (or a hold, or another block) already has on any of these days are never blocked, so a
+     block and a booking can never both take the last unit. */
+  return db.transaction(async (tx) => {
+    const { lockStock } = await import("@/lib/stock-lock");
+    const { checkBookable } = await import("@/lib/availability");
+    await lockStock(tx as never, [b.productId]);
+    const free = await checkBookable(b.productId, p.quantity, b.fromDate, tx as never, b.toDate);
+    if (free < b.qty) return { ok: false as const, message: free > 0 ? `Only ${free} can be blocked on those days; the rest are already booked or blocked.` : "None can be blocked on those days; they are already booked or blocked." };
+    const [row] = await tx.insert(schema.stockBlocks).values({ productId: b.productId, qty: b.qty, fromDate: b.fromDate, toDate: b.toDate, reason: b.reason.trim().slice(0, 300), createdBy: userId }).returning();
+    await tx.insert(schema.auditLog).values({ userId, action: "stock.block_added", entityType: "product", entityId: String(b.productId), after: { blockId: row.id, qty: b.qty, fromDate: b.fromDate, toDate: b.toDate, reason: row.reason } });
+    return { ok: true as const, id: row.id };
+  });
 }
 
 export async function endStockBlock(id: number, userId: number | null): Promise<boolean> {
