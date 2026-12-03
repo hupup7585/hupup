@@ -46,9 +46,11 @@ describe("added extensions: which phones they ring", () => {
     expect(extraRoute({ ringExtraLines: "7 | Other", ringExtraRoutes: '{"6":"4"}' }, "6")).toBeNull();
     expect(extraRoute({ ringExtraLines: "6 | Party", ringExtraRoutes: '{"6":"4"}' }, "6")).toBe("4");
   });
-  it("no menu leads to the ext step yet (the way in waits for Abraham); Owner only", () => {
+  it("the only way to the ext step is PH-15's pound menu (off until the Owner picks it and its words are approved); Owner only", () => {
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow.match(/back\(vr, "ext"|url\("ext"/g)).toBeNull();
+    // PH-15 (Dec 2, 2026): the way in is the "ext-pick-choice" step, reached only through extKeyLive (default "none")
+    expect(flow.match(/back\(vr, "ext"|url\("ext"/g)).toHaveLength(1);
+    expect(flow.split('async "ext-pick-choice"')[1].split("\n  },\n")[0]).toContain('back(vr, "ext"');
     const fns = readFileSync("src/app/admin/(app)/phone/settings/extension-actions.ts", "utf8").split("export async function ").slice(1);
     expect(fns).toHaveLength(2);
     for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner()");
