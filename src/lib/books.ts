@@ -411,16 +411,29 @@ export async function firstOpenDate(date: string, exec: Pick<typeof db, "select"
 }
 
 /** Sales tax county from the delivery address (towns we serve). Unknown addresses are listed as "Orange (check)". */
-const COUNTY_TOWNS: Record<string, string[]> = {
+export const COUNTY_TOWNS: Record<string, string[]> = {
   Orange: ["kiryas joel", "palm tree", "monroe", "harriman", "chester", "woodbury", "central valley", "highland mills", "goshen", "middletown", "newburgh", "new windsor", "warwick", "washingtonville", "blooming grove", "florida", "port jervis", "walden", "montgomery", "cornwall", "tuxedo", "greenwood lake", "pine bush", "south blooming grove", "salisbury mills", "mountainville", "campbell hall", "otisville", "slate hill"],
   Rockland: ["monsey", "spring valley", "new city", "suffern", "airmont", "pomona", "nanuet", "haverstraw", "stony point", "pearl river", "new square", "kaser", "wesley hills", "chestnut ridge", "hillburn", "sloatsburg", "nyack", "valley cottage", "congers", "tappan", "orangeburg", "blauvelt", "west nyack", "garnerville", "thiells", "montebello", "new hempstead", "viola"],
   Sullivan: ["monticello", "woodridge", "south fallsburg", "fallsburg", "liberty", "loch sheldrake", "kiamesha lake", "bloomingburg", "wurtsboro", "rock hill", "mountaindale", "hurleyville", "swan lake"],
 };
-/** The towns the Owner added (Bookkeeping, Settings); none when not set or not readable. */
+/** Marks a town list that replaces the built-in one (Books deep check B-08): not a county, never listed as one. */
+export const REPLACES_BUILT_IN = Symbol("replaces the built-in towns");
+
+/**
+ * The towns the Owner added (Bookkeeping, Settings); none when not set or not readable. Books deep check B-08
+ * (Dec 3, 2026): when the Owner edited the whole list (Books Options, Towns and Their Counties), that list replaces the
+ * built-in one (a town can be removed or moved), with the added towns on top.
+ */
 export async function ownerCountyTowns(): Promise<Record<string, string[]>> {
   try {
-    const { countyTowns } = await import("@/lib/books-settings");
-    return countyTowns((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    const { countyTowns, fullCountyTowns } = await import("@/lib/books-settings");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const extra = countyTowns(st);
+    const full = fullCountyTowns(st);
+    if (!full) return extra;
+    const out: Record<string, string[]> = { ...full };
+    for (const [c, towns] of Object.entries(extra)) out[c] = [...new Set([...(out[c] ?? []), ...towns])];
+    return Object.assign(out, { [REPLACES_BUILT_IN]: true });
   } catch {
     return {};
   }
@@ -431,7 +444,7 @@ export function countyFor(address: string | null | undefined, extra: Record<stri
   // Ave, Spring Valley" is Rockland, not Orange from the street's name
   let best: { county: string; end: number } | null = null;
   // Books audit Dec 2, 2026: plus the towns the Owner added in Bookkeeping, Settings (booksCountyTowns)
-  const all: [string, string[]][] = [...Object.entries(COUNTY_TOWNS), ...Object.entries(extra)];
+  const all: [string, string[]][] = [...Object.entries((extra as { [REPLACES_BUILT_IN]?: boolean })[REPLACES_BUILT_IN] ? {} : COUNTY_TOWNS), ...Object.entries(extra)];
   for (const [county, towns] of all)
     for (const t of towns) {
       const i = a.lastIndexOf(` ${t} `);
@@ -443,19 +456,76 @@ export function countyFor(address: string | null | undefined, extra: Record<stri
 /** NY quarterly sales tax periods (Mar-May, Jun-Aug, Sep-Nov, Dec-Feb), each due the 20th of the next month. An annual
  *  filer (only when New York State assigned it and the accountant said OK, Bookkeeping > Settings) files once for
  *  Mar 1 - Feb 28/29, due Mar 20. */
-export function salesTaxPeriods(year: number, frequency: "quarterly" | "annual" = "quarterly") {
+export type TaxPeriod = { label: string; from: string; to: string; due: string; kind: "quarterly" | "annual" | "monthly" };
+
+export function salesTaxPeriods(year: number, frequency: "quarterly" | "annual" | "monthly" = "quarterly"): TaxPeriod[] {
   const febEnd = (y: number) => (new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29 ? `${y}-02-29` : `${y}-02-28`);
-  if (frequency === "annual") return [{ label: `Mar ${year - 1} - Feb ${year}`, from: `${year - 1}-03-01`, to: febEnd(year), due: `${year}-03-20` }];
-  return [
-    { label: `Dec ${year - 1} - Feb ${year}`, from: `${year - 1}-12-01`, to: febEnd(year), due: `${year}-03-20` },
-    { label: `Mar - May ${year}`, from: `${year}-03-01`, to: `${year}-05-31`, due: `${year}-06-20` },
-    { label: `Jun - Aug ${year}`, from: `${year}-06-01`, to: `${year}-08-31`, due: `${year}-09-20` },
-    { label: `Sep - Nov ${year}`, from: `${year}-09-01`, to: `${year}-11-30`, due: `${year}-12-20` },
+  if (frequency === "annual") return [{ label: `Mar ${year - 1} - Feb ${year}`, from: `${year - 1}-03-01`, to: febEnd(year), due: `${year}-03-20`, kind: "annual" }];
+  const quarters: TaxPeriod[] = [
+    { label: `Dec ${year - 1} - Feb ${year}`, from: `${year - 1}-12-01`, to: febEnd(year), due: `${year}-03-20`, kind: "quarterly" },
+    { label: `Mar - May ${year}`, from: `${year}-03-01`, to: `${year}-05-31`, due: `${year}-06-20`, kind: "quarterly" },
+    { label: `Jun - Aug ${year}`, from: `${year}-06-01`, to: `${year}-08-31`, due: `${year}-09-20`, kind: "quarterly" },
+    { label: `Sep - Nov ${year}`, from: `${year}-09-01`, to: `${year}-11-30`, due: `${year}-12-20`, kind: "quarterly" },
   ];
+  if (frequency !== "monthly") return quarters;
+  // Books deep check B-12 (Dec 3, 2026): part-quarterly (monthly) filers also file the first two months of each
+  // quarter, each due the 20th of the next month; the quarter's return stays
+  const NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const out: TaxPeriod[] = [];
+  for (const q of quarters) {
+    for (let k = 0; k < 2; k++) {
+      const at = new Date(`${q.from}T12:00:00Z`);
+      at.setUTCMonth(at.getUTCMonth() + k);
+      const y = at.getUTCFullYear();
+      const mo = at.getUTCMonth();
+      const last = new Date(Date.UTC(y, mo + 1, 0)).toISOString().slice(0, 10);
+      const due = new Date(Date.UTC(y, mo + 1, 20)).toISOString().slice(0, 10);
+      out.push({ label: `${NAMES[mo]} ${y} (part-quarterly)`, from: `${y}-${String(mo + 1).padStart(2, "0")}-01`, to: last, due, kind: "monthly" });
+    }
+    out.push(q);
+  }
+  return out;
 }
 
-/** Federal and NY estimated income tax due dates for a tax year (the 15th of Apr, Jun, Sep, and Jan of the next year). */
-export function estimatedTaxDates(year: number) {
+/**
+ * Books deep check B-10 (Dec 3, 2026): a due date on a Saturday, Sunday or a government holiday the Owner listed moves
+ * to the next business day (Books option, Off to start: today the date stays).
+ */
+export function nextBusinessDay(iso: string, holidays: Set<string> = new Set()): string {
+  let d = iso;
+  for (let i = 0; i < 10; i++) {
+    const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
+    if (wd !== 0 && wd !== 6 && !holidays.has(d)) return d;
+    d = addDays(d, 1);
+  }
+  return d;
+}
+
+/** "2027-07-05 Independence Day (observed)" per line: the government holidays' dates. */
+export function parseGovHolidays(raw: unknown): Set<string> | null {
+  const out = new Set<string>();
+  for (const line of String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^(\d{4}-\d{2}-\d{2})(\s+.{0,60})?$/.exec(line);
+    if (!m || Number.isNaN(Date.parse(`${m[1]}T12:00:00Z`)) || new Date(`${m[1]}T12:00:00Z`).toISOString().slice(0, 10) !== m[1]) return null;
+    out.add(m[1]);
+  }
+  return out.size > 60 ? null : out;
+}
+
+/**
+ * Federal and NY estimated income tax due dates for a tax year (the 15th of Apr, Jun, Sep, and Jan of the next year).
+ * Books deep check B-07 (Dec 3, 2026), Books option with the accountant's OK: a calendar-year C-Corporation pays on the
+ * 15th of Apr, Jun, Sep and Dec of the same year; or no reminders at all.
+ */
+export function estimatedTaxDates(year: number, schedule: string = "") {
+  if (schedule === "off") return [];
+  if (schedule === "ccorp")
+    return [
+      { label: `Q1 ${year}`, due: `${year}-04-15` },
+      { label: `Q2 ${year}`, due: `${year}-06-15` },
+      { label: `Q3 ${year}`, due: `${year}-09-15` },
+      { label: `Q4 ${year}`, due: `${year}-12-15` },
+    ];
   return [
     { label: `Q1 ${year}`, due: `${year}-04-15` },
     { label: `Q2 ${year}`, due: `${year}-06-15` },
@@ -478,12 +548,29 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
   }
   const y = Number(today.slice(0, 4));
   const bs = await import("@/lib/books-settings");
-  const freq = bs.salesTaxFrequency(await bs.booksSettings());
+  const st = await bs.booksSettings();
+  const freq = bs.salesTaxFrequency(st);
+  const { booksOption } = await import("@/lib/books-options");
+  // Books deep check B-07 / B-10: the estimated tax schedule, and due dates moved off weekends and holidays (both Off)
+  const schedule = booksOption(st, "booksEstimatedTax");
+  const move = booksOption(st, "booksMoveDueDates") === "on";
+  const holidays = parseGovHolidays(st.booksGovHolidays) ?? new Set<string>();
+  const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const due = (iso: string, label: string) => {
+    const d = move ? nextBusinessDay(iso, holidays) : iso;
+    if (d === iso) return { due: iso, label };
+    const at = new Date(`${d}T12:00:00Z`);
+    const was = new Date(`${iso}T12:00:00Z`);
+    const why = holidays.has(iso) ? "a holiday" : `a ${WEEKDAY[was.getUTCDay()]}`;
+    return { due: d, label: `${label}, due ${WEEKDAY[at.getUTCDay()]}, ${at.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" })} (the ${was.getUTCDate()}th is ${why})` };
+  };
   for (const p of [...salesTaxPeriods(y, freq), ...salesTaxPeriods(y + 1, freq)]) {
-    if (p.due >= today && p.due <= until) out.push({ kind: "sales_tax", due: p.due, label: `NY sales tax return for ${p.label}`, overdue: false });
+    const d = due(p.due, `NY sales tax return for ${p.label}`);
+    if (d.due >= today && d.due <= until) out.push({ kind: "sales_tax", due: d.due, label: d.label, overdue: false });
   }
-  for (const e of [...estimatedTaxDates(y - 1), ...estimatedTaxDates(y)]) {
-    if (e.due >= today && e.due <= until) out.push({ kind: "estimated_tax", due: e.due, label: `Estimated tax payment ${e.label}`, overdue: false });
+  for (const e of [...estimatedTaxDates(y - 1, schedule), ...estimatedTaxDates(y, schedule)]) {
+    const d = due(e.due, `Estimated tax payment ${e.label}`);
+    if (d.due >= today && d.due <= until) out.push({ kind: "estimated_tax", due: d.due, label: d.label, overdue: false });
   }
   for (const r of await db.select().from(schema.bookRecurring).where(eq(schema.bookRecurring.active, true))) {
     if (r.nextDate <= until) out.push({ kind: "recurring", due: r.nextDate, label: `${r.vendor} (${r.frequency})`, overdue: r.nextDate < today, cents: r.amountCents });

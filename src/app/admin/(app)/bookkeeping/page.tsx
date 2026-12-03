@@ -40,6 +40,7 @@ import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
 import { orderNumber } from "@/lib/orders";
 import { agingBuckets, agingDays, bankMatchDays, fiscalStart, law1099Cents, salesTaxFrequency, threshold1099For } from "@/lib/books-settings";
 import BooksNumbersForm from "./BooksNumbersForm";
+import BooksOptionsForm from "./BooksOptionsForm";
 import CustomReportsEditor from "../reports/CustomReportsEditor";
 import { saveCustomBookReportsAction, undoCustomBookReportsAction } from "./custom-report-actions";
 import { orderPath } from "@/lib/order-path";
@@ -601,6 +602,39 @@ async function Bank({ cats }: { cats: string[] }) {
   );
 }
 
+/**
+ * Books deep check B-08 (Dec 3, 2026): the sales of this year whose town is on no list ("Orange (check)"), each with its
+ * booking and address; choosing the county adds the town to the list, and earlier sales from it move to that county.
+ */
+async function UnplacedTowns({ year }: { year: number }) {
+  const { countyFor, ownerCountyTowns } = await import("@/lib/books");
+  const extra = await ownerCountyTowns();
+  const rows = (await db.execute(sql`SELECT DISTINCT ON (o.id) o.id, o.delivery_address FROM book_entries e JOIN orders o ON o.id = e.order_id WHERE e.entry_date BETWEEN ${`${year - 1}-12-01`}::date AND ${`${year}-11-30`}::date AND e.kind IN ('income', 'deposit', 'cancellation_fee', 'refund') ORDER BY o.id LIMIT 2000`)).rows as { id: number; delivery_address: string | null }[];
+  const list = rows.filter((r) => countyFor(r.delivery_address, extra) === "Orange (check)").slice(0, 100);
+  if (!list.length) return null;
+  const counties = [...new Set([...Object.keys((await import("@/lib/books")).COUNTY_TOWNS), ...Object.keys(extra)])];
+  const townOf = (a: string | null) => (a ?? "").split(",").map((x) => x.trim()).filter(Boolean).slice(-2, -1)[0] ?? "";
+  return (
+    <Card title="Sales With a Town We Could Not Place" note="These sales count as Orange (check) until you say which county the town is in. Choosing it adds the town to the list.">
+      <div data-unplaced-towns>
+        <Table
+          head={["Booking", "Address", "This Town Is In"]}
+          empty=""
+          rows={list.map((r) => [
+            <a key="o" className="text-navy underline" href={orderPath(r.id)}>Order Number {orderNumber(r.id)}</a>,
+            r.delivery_address ?? "",
+            <form key="f" action={A.placeTownAction} className="flex flex-wrap gap-1">
+              <input name="town" defaultValue={townOf(r.delivery_address)} aria-label="Town" className="input w-36 py-1 text-xs" />
+              <select name="county" aria-label="County" className="input w-32 py-1 text-xs">{counties.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+              <button className="text-xs font-bold text-navy underline">Save</button>
+            </form>,
+          ])}
+        />
+      </div>
+    </Card>
+  );
+}
+
 async function Tax({ year }: { year: number }) {
   const periods = salesTaxPeriods(year, salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>));
   const sums = await Promise.all(periods.map((p) => salesTaxSummary(p.from, p.to)));
@@ -612,8 +646,9 @@ async function Tax({ year }: { year: number }) {
         <Field label="Year"><input name="year" type="number" defaultValue={year} className="input w-28" /></Field>
         <button className="btn-dark">Show</button>
       </form>
+      <UnplacedTowns year={year} />
       {periods.map((p, i) => (
-        <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`Quarterly return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.`}>
+        <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`${p.kind === "annual" ? "Annual" : p.kind === "monthly" ? "Part-quarterly (monthly)" : "Quarterly"} return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.`}>
           <div className="mb-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Stat label="Taxable Sales" value={money(sums[i].taxableCents)} />
             <Stat label="Tax-Exempt Sales" value={money(sums[i].exemptCents)} />
@@ -898,6 +933,8 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
       </Card>
       {/* item 72 (Dec 2, 2026): the aging buckets, the bank match days and the 1099 amount */}
       <BooksNumbersCard />
+      {/* Books deep check (Dec 3, 2026): every open Books choice, today's behavior to start */}
+      <BooksOptionsCard />
       <Card title="Expense Categories" note="Rename, turn off, or add categories. Categories are never deleted, so old entries keep theirs.">
         <form action={A.addCategoryAction} className="mb-4 flex flex-wrap items-end gap-3">
           <Field label="New Category"><input name="name" className="input" required /></Field>
@@ -944,6 +981,20 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
         )}
       </Card>
     </>
+  );
+}
+
+/** Books deep check (Abraham, Dec 2, 2026, 8:40 PM ET): the Books options. Owner only. */
+async function BooksOptionsCard() {
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const { BOOKS_OPTIONS, accountantOkKeys, optionsForForm } = await import("@/lib/books-options");
+  const initial = Object.fromEntries(BOOKS_OPTIONS.map((o) => [o.key, String(st[o.key] ?? "")]));
+  // the town list shows the original list until the Owner changes it (B-08)
+  if (!initial.booksCountyTownsAll) initial.booksCountyTownsAll = (await import("@/lib/books-settings")).formatCountyTowns((await import("@/lib/books")).COUNTY_TOWNS);
+  return (
+    <Card title="Books Options" note="Each choice starts at today's. A choice that changes how tax is counted works only after you tick that the accountant said OK.">
+      <BooksOptionsForm options={optionsForForm()} initial={initial} accountant={[...accountantOkKeys(st)]} />
+    </Card>
   );
 }
 

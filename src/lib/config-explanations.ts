@@ -531,6 +531,41 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "New payments get the county at once, and the sales tax report puts earlier \"Orange (check)\" payments from those towns in their county.",
     askAccountant: true,
   },
+  booksOptionsAccountantOk: {
+    what: "The Books options the Owner ticked that the accountant said OK for. An option that changes how tax is counted works only with its tick.",
+    where: "Staff only: Bookkeeping, Settings, Books Options.",
+    ifChanged: "Untick: that option goes back to today's behavior.",
+    askAccountant: true,
+  },
+  booksCancelFeeTax: {
+    what: "A cancelled booking whose card money is kept as a cancellation fee: its sales tax stays counted as collected (today), or comes out of the tax collected (with the accountant's OK).",
+    where: "Staff only: Bookkeeping, the sales tax report and the books of a cancelled booking. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Only cancellation fees kept after the change; earlier ones stay as booked.",
+    askAccountant: true,
+  },
+  booksEstimatedTax: {
+    what: "The estimated income tax reminders: a person's dates (Apr, Jun, Sep 15 and Jan 15, today), a C-Corporation's (Apr, Jun, Sep, Dec 15) or none. Needs the accountant's OK.",
+    where: "Staff only: Bookkeeping, Overview reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The reminders show the new dates at once.",
+    askAccountant: true,
+  },
+  booksMoveDueDates: {
+    what: "A sales tax or estimated tax due date on a Saturday, Sunday or a listed government holiday moves to the next business day in the reminders. Off to start.",
+    where: "Staff only: Bookkeeping, Overview reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The reminders show the moved date and say why.",
+    askAccountant: true,
+  },
+  booksGovHolidays: {
+    what: "Government holidays, one per line (2027-07-05 Independence Day (observed)). Used only when due dates move off weekends and holidays.",
+    where: "Staff only: Bookkeeping, Overview reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "A due date on one of these days moves to the next business day.",
+  },
+  booksCountyTownsAll: {
+    what: "Every town the sales tax report knows, one county per line, edited by the Owner (add, remove or move a town). Empty = the original built-in list.",
+    where: "Staff only: Bookkeeping, the sales tax report and the county on booking payments. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "New payments get the county at once, and the sales tax report reads every booking's county again from its address.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

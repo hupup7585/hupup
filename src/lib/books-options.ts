@@ -1,0 +1,118 @@
+/**
+ * Books deep check (Abraham, Dec 2, 2026, 8:40 PM ET): every open Books choice is built and waits behind one of these
+ * options (Bookkeeping, Settings, Books Options). The first choice of each is today's behavior and is what an empty
+ * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
+ * accountant said OK for it; until then today's behavior stays.
+ */
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll"] as const;
+export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
+
+export type BooksOption = {
+  key: BooksOptionKey;
+  label: string;
+  help: string;
+  /** a choice list (the first is today's), or a text box (empty is today's) checked by `check` */
+  choices?: { value: string; label: string }[];
+  text?: { rows: number; placeholder: string; check: (v: string) => string | null };
+  accountant?: boolean;
+  /** shown only when this other option is set to this value */
+  showWhen?: [BooksOptionKey, string];
+};
+
+const holidaysProblem = (v: string) => {
+  for (const line of v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^(\d{4}-\d{2}-\d{2})(\s+.{0,60})?$/.exec(line);
+    if (!m || Number.isNaN(Date.parse(`${m[1]}T12:00:00Z`)) || new Date(`${m[1]}T12:00:00Z`).toISOString().slice(0, 10) !== m[1]) return `"${line}": write the date as 2027-07-05, then the name.`;
+  }
+  return v.split(/\r?\n/).filter((l) => l.trim()).length > 60 ? "Up to 60 holidays." : null;
+};
+
+const townsProblem = (v: string) => {
+  if (!v.trim()) return null;
+  const lines = v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 20) return "Up to 20 counties.";
+  for (const line of lines) {
+    const m = line.match(/^([A-Za-z][A-Za-z .'-]{1,29})\s*:\s*(.+)$/);
+    if (!m) return `"${line.slice(0, 40)}": write the county, a colon, then its towns with commas.`;
+    const towns = m[2].split(",").map((t) => t.trim()).filter(Boolean);
+    if (!towns.length || towns.length > 200) return `${m[1]}: 1 to 200 towns.`;
+    const bad = towns.find((t) => !/^[A-Za-z][A-Za-z .'-]{0,39}$/.test(t));
+    if (bad) return `"${bad}": town names in letters only.`;
+  }
+  return null;
+};
+
+export const BOOKS_OPTIONS: BooksOption[] = [
+  {
+    key: "booksCancelFeeTax",
+    label: "Sales Tax on a Kept Cancellation Fee",
+    help: "A cancelled booking whose card money is kept as a cancellation fee: the sales tax in that money stays counted as collected (today), or comes out of the tax collected.",
+    choices: [
+      { value: "", label: "Keep it as collected (today)" },
+      { value: "remove", label: "Take it out (ask your accountant first)" },
+    ],
+    accountant: true,
+  },
+  {
+    key: "booksEstimatedTax",
+    label: "Estimated Tax Reminders",
+    help: "The reminders on the Overview for estimated income tax. A calendar-year C-Corporation pays on the 15th of April, June, September and December.",
+    choices: [
+      { value: "", label: "Person: Apr, Jun, Sep, Jan 15 (today)" },
+      { value: "ccorp", label: "C-Corporation: Apr, Jun, Sep, Dec 15" },
+      { value: "off", label: "Off: no estimated tax reminders" },
+    ],
+    accountant: true,
+  },
+  {
+    key: "booksMoveDueDates",
+    label: "Move Due Dates off Weekends and Holidays",
+    help: "A sales tax or estimated tax date on a Saturday, Sunday or a holiday listed below moves to the next business day in the reminders.",
+    choices: [
+      { value: "", label: "Off: keep the date (today)" },
+      { value: "on", label: "On: the next business day" },
+    ],
+  },
+  {
+    key: "booksGovHolidays",
+    label: "Government Holidays",
+    help: "One per line: the date, then the name, like 2027-07-05 Independence Day (observed). Used only when due dates move.",
+    text: { rows: 4, placeholder: "2027-07-05 Independence Day (observed)", check: holidaysProblem },
+    showWhen: ["booksMoveDueDates", "on"],
+  },
+  {
+    key: "booksCountyTownsAll",
+    label: "Towns and Their Counties",
+    help: "Every town the sales tax report knows, one county per line. Add, remove or move a town. Empty the box (then Save) to go back to the original list.",
+    text: { rows: 6, placeholder: "Orange: kiryas joel, monroe, chester", check: townsProblem },
+  },
+];
+
+const ACCOUNTANT_KEY = "booksOptionsAccountantOk";
+
+/** The keys the accountant said OK for (Owner's tick). */
+export function accountantOkKeys(st: Record<string, unknown> | null | undefined): Set<string> {
+  return new Set(String(st?.[ACCOUNTANT_KEY] ?? "").split(",").map((k) => k.trim()).filter(Boolean));
+}
+
+/** The choice in use: today's ("") unless a known choice is saved (and, where needed, the accountant's OK is ticked). */
+export function booksOption(st: Record<string, unknown> | null | undefined, key: BooksOptionKey): string {
+  const o = BOOKS_OPTIONS.find((x) => x.key === key);
+  const raw = String(st?.[key] ?? "").trim();
+  if (!o) return "";
+  if (o.text) return o.text.check(raw) ? "" : raw;
+  if (!o.choices?.some((c) => c.value === raw)) return "";
+  if (raw && o.accountant && !accountantOkKeys(st).has(key)) return "";
+  return raw;
+}
+
+export async function booksOptionNow(key: BooksOptionKey): Promise<string> {
+  const { getSettings } = await import("@/lib/settings");
+  return booksOption((await getSettings()) as unknown as Record<string, unknown>, key);
+}
+
+/** The options as the form shows them (without the check functions, which can't go to the browser). */
+export function optionsForForm() {
+  return BOOKS_OPTIONS.map(({ text, ...o }) => ({ ...o, ...(text ? { text: { rows: text.rows, placeholder: text.placeholder } } : {}) }));
+}
+export type FormOption = ReturnType<typeof optionsForForm>[number];

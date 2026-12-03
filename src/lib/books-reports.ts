@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { todayISO } from "@/lib/dates";
-import { KIND_LABEL, agingBucket, countyFor, openBills, ownerCountyTowns, openInvoices, salesTaxPeriods, solaFee, type EntryKind } from "@/lib/books";
+import { KIND_LABEL, REPLACES_BUILT_IN, agingBucket, countyFor, openBills, ownerCountyTowns, openInvoices, salesTaxPeriods, solaFee, type EntryKind } from "@/lib/books";
 import type { Sheet } from "@/lib/xlsx";
 import { getSettings } from "@/lib/settings";
 import { agingDays, booksSettings, fiscalStart, law1099Cents, threshold1099For } from "@/lib/books-settings";
@@ -257,11 +257,14 @@ export async function salesTaxSummary(from: string, to: string) {
   // Books audit Dec 2, 2026: the towns the Owner added (Bookkeeping, Settings); a payment booked as "Orange (check)"
   // before its town was added is put in its county now, from the booking's address
   const extra = await ownerCountyTowns();
-  const unsure = Object.keys(extra).length ? [...new Set(entries.filter((e) => e.orderId && e.county === "Orange (check)" && !addr.has(e.orderId)).map((e) => e.orderId!))] : [];
+  // Books deep check B-08: with the Owner's own whole list, every booking's county is read again from its address (a
+  // town removed or moved changes its earlier sales too)
+  const replaced = Boolean((extra as { [REPLACES_BUILT_IN]?: boolean })[REPLACES_BUILT_IN]);
+  const unsure = Object.keys(extra).length ? [...new Set(entries.filter((e) => e.orderId && (replaced || e.county === "Orange (check)") && !addr.has(e.orderId)).map((e) => e.orderId!))] : [];
   if (unsure.length) for (const o of await db.select({ id: schema.orders.id, a: schema.orders.deliveryAddress }).from(schema.orders).where(inArray(schema.orders.id, unsure))) addr.set(o.id, o.a);
   const by = new Map<string, { county: string; taxableCents: number; taxCents: number; exemptCents: number }>();
   for (const e of entries) {
-    const county = (e.county && !(e.county === "Orange (check)" && e.orderId && Object.keys(extra).length) ? e.county : null) || (e.orderId ? countyFor(addr.get(e.orderId), extra) : "Orange (check)");
+    const county = (e.county && !((replaced || e.county === "Orange (check)") && e.orderId && Object.keys(extra).length) ? e.county : null) || (e.orderId ? countyFor(addr.get(e.orderId), extra) : "Orange (check)");
     const r = by.get(county) ?? { county, taxableCents: 0, taxCents: 0, exemptCents: 0 };
     const sign = e.kind === "refund" ? -1 : 1;
     const sale = (e.amountCents - e.taxCents - e.tipCents) * sign;
