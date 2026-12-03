@@ -849,6 +849,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/fees-tax.ts",
   "lib/orders.ts"
  ],
+ "ordersNoDeleteOn": [],
  "orderEditConflictCheckOn": [
   "app/admin/(app)/pos/edit-actions.ts"
  ],
