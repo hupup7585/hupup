@@ -56,3 +56,15 @@ describe("Books audit: the Books Check numbers", () => {
     expect(h.find((x) => x.kind === "unusual_expense")?.label).toMatch(/over 2 times the usual/);
   });
 });
+
+/* Books deep audit (Dec 3, 2026): the Upload a Statement card said "within 5 days" even when the Numbers card set
+   another match window; it now shows the number the matcher uses. */
+describe("Books audit: the statement card shows the match window in use", () => {
+  it("reads bankMatchDays, not a fixed 5", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8");
+    const card = src.slice(src.indexOf('<Card title="Upload a Statement"'), src.indexOf('<Card title="Upload a Statement"') + 400);
+    expect(card).toContain("within ${matchDays}");
+    expect(card).not.toContain("within 5 days");
+  });
+});
