@@ -1882,6 +1882,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringLine2Visible": [
   "lib/ivr/flow.ts"
  ],
+ "phoneStarHouseMode": [
+  "lib/ivr/flow.ts"
+ ],
+ "phoneStarUnitMode": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

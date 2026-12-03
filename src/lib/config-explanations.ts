@@ -271,6 +271,16 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Main menu key 2 (instructions) on the hotline.",
     ifChanged: "Instruction questions go to the instructions line's phones.",
   },
+  phoneStarHouseMode: {
+    what: "What star does while the caller types the house number. \"default\" follows the switch Star at once on house number and unit (off today: \"pound\"). \"pound\": pound ends the number; star works after pound or the wait. \"star\": star goes back at once; pound counts like a digit, so a caller who types a short number and pound waits the typing time. \"star_clears\": star with nothing typed goes back at once; after digits, star clears them and the question plays again.",
+    where: "The house number screen in phone checkout.",
+    ifChanged: "Callers who press star while typing get the chosen result.",
+  },
+  phoneStarUnitMode: {
+    what: "The same choices as for the house number, for the unit number screen.",
+    where: "The unit number screen in phone checkout.",
+    ifChanged: "Callers who press star while typing the unit get the chosen result.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

@@ -351,6 +351,8 @@ const EXACT: Record<string, Spec> = {
   payEmailFailed: { mode: "edit", label: "Payment Link Email Failed: What the Caller Gets", group: "Phone: after payment", type: "choice", choices: ["today", "silent", "text", "operator", "retry"] }, // PH-06 / PH-07
   retiredSlots: { mode: "edit", label: "Lines Retired by the Owner", group: "Phone: voice", type: "text", rule: (v) => checkRetiredSlots(v) }, // PH-09
   ringLine2Visible: { mode: "edit", label: "Key 2 Instructions Not Ready: Ring the Instructions Line", group: "Phone: ringing", type: "bool" }, // PH-09
+  phoneStarHouseMode: { mode: "edit", label: "Star on the House Number Screen", group: "Phone: address", type: "choice", choices: ["default", "pound", "star", "star_clears"] }, // PH-10
+  phoneStarUnitMode: { mode: "edit", label: "Star on the Unit Screen", group: "Phone: address", type: "choice", choices: ["default", "pound", "star", "star_clears"] }, // PH-10
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

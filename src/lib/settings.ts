@@ -598,6 +598,8 @@ export const SETTING_DEFAULTS = {
   payEmailFailed: "today", // PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
   retiredSlots: "", // PH-09: lines waiting for words that the Owner retired (never played; empty = none, today)
   ringLine2Visible: false, // PH-09: key 2 instructions not ready ring the instructions line (2) instead of customer service
+  phoneStarHouseMode: "default", // PH-10: "default" (the item 44 switch, off = today), "pound", "star" or "star_clears"
+  phoneStarUnitMode: "default", // PH-10: the same for the unit screen
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

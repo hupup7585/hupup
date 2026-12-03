@@ -587,6 +587,18 @@ function TC(vr: VR, key: "timerTermsWait" | "timerSmsConsentWait" | "timerPayCon
  * star reaches the screen's own star rule, and no key at all follows the screen's own no-key step (nk, see starKeys).
  */
 const STAR_NOW = { finishOnKey: "*", actionOnEmptyResult: true, starNow: true } as const;
+
+/**
+ * PH-10 (Dec 2, 2026): star on the house number and unit screens, per screen (Admin "phoneStarHouseMode" and
+ * "phoneStarUnitMode"). "default" follows the item 44 switch (phoneStarNowHouseUnit; off = "pound", today). "pound":
+ * pound ends the entry, star works after it. "star": star ends and goes back at once, pound counts like a digit.
+ * "star_clears": star with nothing typed goes back at once; after digits, star clears them and the question plays again.
+ */
+export function starModeFor(st: Record<string, unknown>, screen: "house" | "unit"): "pound" | "star" | "star_clears" {
+  const v = String(st[screen === "house" ? "phoneStarHouseMode" : "phoneStarUnitMode"] ?? "default");
+  if (v === "pound" || v === "star" || v === "star_clears") return v;
+  return st.phoneStarNowHouseUnit === true ? "star" : "pound";
+}
 function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: number; finishOnKey?: string; actionOnEmptyResult?: boolean; starNow?: boolean } = {}) {
   if (opts.starNow) action = `${action}${action.includes("?") ? "&" : "?"}ks=1`;
   const g = vr.gather({
@@ -6167,13 +6179,15 @@ const handlers: Record<string, Handler> = {
   async "addr-house"(ctx, vr) {
     // Hotline item 44 (Dec 2, 2026): star at once here too only when the Owner switches it on (Phone settings > Address
     // Steps; off by default, question for Abraham): the entry then ends on star, and pound waits like a digit
-    const starNow = (await getSettings()).phoneStarNowHouseUnit === true;
+    const starNow = starModeFor((await getSettings()) as Record<string, unknown>, "house") !== "pound"; // PH-10
     const g = keypad(vr, url("addr-house-heard"), { numDigits: T(vr, "timerHouseDigitsMax") + 1, timeout: T(vr, "timerAddressDigits"), ...(starNow ? STAR_NOW : { finishOnKey: "#" }) });
     menuRun(g, ctx, "addr_house", ["addr_house", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-house");
   },
 
   async "addr-house-heard"(ctx, vr) {
+    // PH-10 (c): star after digits clears them and asks again; star alone goes back
+    if (/^\d+\*/.test(ctx.body.Digits || "") && starModeFor((await getSettings()) as Record<string, unknown>, "house") === "star_clears") return back(vr, "addr-house");
     if ((ctx.body.Digits || "").includes("*")) return back(vr, "ask", { f: "name" }); // star: one step back, the name
     const digits = (ctx.body.Digits || "").replace(/\D/g, "");
     // New plan 9A item 4: the most digits from Admin (6 by default); one digit more is collected to catch a longer number
@@ -6226,8 +6240,8 @@ const handlers: Record<string, Handler> = {
   async "addr-unit"(ctx, vr) {
     // actionOnEmptyResult: pound with nothing typed reaches us, so it gets the wrong-key line (not the no-key line)
     const a = ctx.query.get("a") ?? undefined;
-    // Hotline item 44: star at once only when the Owner switches it on (see addr-house)
-    const starNow = (await getSettings()).phoneStarNowHouseUnit === true;
+    // Hotline item 44: star at once only when the Owner switches it on (see addr-house); PH-10: per screen
+    const starNow = starModeFor((await getSettings()) as Record<string, unknown>, "unit") !== "pound";
     const g = keypad(vr, url("addr-unit-heard", { a }), { numDigits: T(vr, "timerUnitDigitsMax"), timeout: T(vr, "timerAddressDigits"), ...(starNow ? STAR_NOW : { finishOnKey: "#", actionOnEmptyResult: true }) });
     menuRun(g, ctx, "addr_unit", ["addr_unit", "pound_done", "star"]);
     return repeatMenu(vr, ctx, "addr-unit", { a });
@@ -6236,6 +6250,7 @@ const handlers: Record<string, Handler> = {
   async "addr-unit-heard"(ctx, vr) {
     const raw = ctx.body.Digits || "";
     const a = ctx.query.get("a") ?? undefined;
+    if (/^\d+\*/.test(raw) && starModeFor((await getSettings()) as Record<string, unknown>, "unit") === "star_clears") return back(vr, "addr-unit", { a }); // PH-10 (c)
     if (raw.includes("*")) return back(vr, a ? "addr-unit-ask" : "addr-street"); // star: one step back
     const unit = raw.replace(/\D/g, "");
     if (!unit) {
