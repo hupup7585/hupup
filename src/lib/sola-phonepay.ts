@@ -316,22 +316,27 @@ export const paymentSourceLabel = (m: string | null | undefined) =>
  */
 export function classifyTry(
   txns: SolaTxn[],
-  want: { amountCents: number; from: Date; to: Date; phone?: string | null; notBefore?: Date | null },
+  want: { amountCents: number; from: Date; to: Date; phone?: string | null; notBefore?: Date | null; orderNumber?: string | null },
   used: Set<string>,
-): { kind: "paid" | "ambiguous" | "wrong_amount" | "none"; paid: SolaTxn | null; matches: SolaTxn[]; wrong: SolaTxn[]; byPhone: boolean } {
+): { kind: "paid" | "ambiguous" | "wrong_amount" | "none"; paid: SolaTxn | null; matches: SolaTxn[]; wrong: SolaTxn[]; byPhone: boolean; byOrder?: boolean } {
+  // Payments deep check Dec 2 item 5 (phonePayMatchByOrder, Off): Sola's Invoice holding this order's number (keyed to
+  // Sola with {order} in the PhonePay digits) makes the charge this caller's, before the phone and the amount
+  const forOrder = (t: SolaTxn) => Boolean(want.orderNumber) && invoiceIsOrderNumber(t.invoice, want.orderNumber);
   // This try's own window: from when its call to Sola started to now (Abraham, Nov 18, 2026: never guess)
   let mine = txns
     // Extra check HS1: never a charge from before this call's previous try ended (that try already handled it: a wrong
     // amount it voided is not voided again, with a false "could NOT be voided" email)
     // Deep check Nov 30 W (V39-2 rest): only a card sale that still stands; a refund or voided sale in the window is never
     // the caller's payment (it marked the order Paid with no money) and never a "wrong amount" to void (a refund cancelled)
-    .filter((t) => t.approved && isSaleTxn(t) && t.refNum && !used.has(t.refNum) && isPhonePayInvoice(t.invoice) && t.at >= new Date(want.from.getTime() - 30_000) && (!want.notBefore || t.at >= want.notBefore) && t.at <= new Date(want.to.getTime() + 60_000))
+    .filter((t) => t.approved && isSaleTxn(t) && t.refNum && !used.has(t.refNum) && (isPhonePayInvoice(t.invoice) || forOrder(t)) && t.at >= new Date(want.from.getTime() - 30_000) && (!want.notBefore || t.at >= want.notBefore) && t.at <= new Date(want.to.getTime() + 60_000))
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   // The customer's phone in Sola's Invoice field: only charges with that phone are this caller's
   const phone = (want.phone ?? "").replace(/\D/g, "").slice(-10);
-  const byPhone = Boolean(phone) && mine.some((t) => (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone);
-  if (byPhone) mine = mine.filter((t) => (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone);
-  const withPhone = <T extends object>(r: T) => ({ ...r, byPhone });
+  const byOrder = mine.some(forOrder);
+  const byPhone = byOrder || (Boolean(phone) && mine.some((t) => (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone));
+  if (byOrder) mine = mine.filter(forOrder);
+  else if (byPhone) mine = mine.filter((t) => (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone);
+  const withPhone = <T extends object>(r: T) => ({ ...r, byPhone, ...(byOrder ? { byOrder } : {}) });
   // Safer check (Abraham, Nov 15, 2026): the exact order total, and only one such charge
   const matches = mine.filter((t) => t.amountCents === want.amountCents);
   const wrong = mine.filter((t) => t.amountCents !== want.amountCents);
@@ -345,6 +350,13 @@ export function classifyTry(
  * to Sola comes from the hotline). Never one of our order numbers (the website link and the staff POS send those).
  * Abraham, Nov 17, 2026: Sola puts a phone number in Invoice, so "empty only" would miss every PhonePay payment.
  */
+export function invoiceIsOrderNumber(invoice: string | null | undefined, orderNumber: string | null | undefined): boolean {
+  const n = String(orderNumber ?? "").replace(/\D/g, "");
+  const inv = String(invoice ?? "").trim();
+  // just the number (1438), or a short prefix and the number (HU-1438), never a phone number that ends in it
+  return Boolean(n) && (inv === n || new RegExp(`^[A-Z]{1,6}-?${n}$`, "i").test(inv));
+}
+
 export function isPhonePayInvoice(invoice: string | null | undefined): boolean {
   const d = (invoice ?? "").replace(/\D/g, "");
   return d.length === 0 || d.length === 10 || (d.length === 11 && d.startsWith("1"));
@@ -435,6 +447,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     .flatMap((r) => (r.refs ?? "").split(",").filter(Boolean));
   let c: ReturnType<typeof classifyTry> | null = null;
   let failed = "";
+  const matchByOrder = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).phonePayMatchByOrder === true;
   // Hotline deep check B item 3 (Dec 1, 2026): the caller waits in silence while Sola is checked, and Twilio drops the
   // call after 15 seconds, so the whole check (up to 3 looks) stays under CHECK_BUDGET_MS: shorter waits between looks,
   // and each look of Sola's report gets only the time left (a slow Sola = "could not be checked", never a dropped call)
@@ -449,7 +462,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
       const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
       const used = await usedSolaRefs(txns.map((t) => t.refNum));
       for (const r of setAside) used.add(r);
-      c = classifyTry(txns, { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
+      c = classifyTry(txns, { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore, orderNumber: matchByOrder ? num : null }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
       failed = "";
     } catch (e) {
       failed = (e as Error).message.slice(0, 200);
@@ -518,7 +531,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   // Sola's Invoice field) is voided by itself; a charge typed by staff in Sola during the try, or with no phone, is never
   // voided automatically: the Owner is emailed to check it
   const callerTen = (attempt?.callerPhone ?? "").replace(/\D/g, "").slice(-10);
-  const isCallers = (t: { invoice: string | null }) => Boolean(callerTen) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === callerTen;
+  const isCallers = (t: { invoice: string | null }) => (Boolean(callerTen) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === callerTen) || (matchByOrder && invoiceIsOrderNumber(t.invoice, num));
   const safeToVoid = (c?.wrong.length ?? 0) === 1 && !someoneElse && isCallers(c!.wrong[0]);
   const voids: string[] = [];
   for (const t of c?.wrong ?? []) {
