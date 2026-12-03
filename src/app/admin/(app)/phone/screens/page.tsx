@@ -87,7 +87,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
         <h2 className="mb-1 text-lg font-black">Editor Switches</h2>
         <ul className="grid gap-0.5 text-sm">
           {switches.map((r) => (
-            <li key={r.key}><Link className="font-semibold text-navy underline" href={`/admin/config?q=${r.key}#${r.key}`}>{r.label}</Link>: <span className="font-semibold">{r.value}</span>{r.note && <span className="text-muted"> ({r.note})</span>}</li>
+            <li key={r.key}><Link className="font-semibold text-navy underline" href={r.href}>{r.label}</Link>: <span className="font-semibold">{r.value}</span>{r.note && <span className="text-muted"> ({r.note})</span>}</li>
           ))}
         </ul>
       </section>
