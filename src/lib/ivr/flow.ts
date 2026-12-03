@@ -1,5 +1,5 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { codeSwitch } from "@/lib/code-switches";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
 import type { CallData } from "@/lib/db/schema";
 import twilio from "twilio";
@@ -3491,7 +3491,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     const { payBreakdown, payBreakdownText, pickupSentenceFor } = await import("@/lib/pay-breakdown");
     const all = group?.orders ?? [];
     const live = all.filter((d) => d.order.status !== "CANCELLED");
-    const grouped = payBreakdownText(payBreakdown(all), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String((await (await import("@/lib/setting-scope")).scopedValue("payBreakdownPickupLine")) ?? "kept"), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupWords ?? ""));
+    const grouped = payBreakdownText(payBreakdown(all), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String((await (await import("@/lib/setting-scope")).settingHere("payBreakdownPickupLine")) ?? "kept"), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupWords ?? ""));
     // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
     // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
     const { writtenShabbos } = await import("@/lib/written-shabbos");

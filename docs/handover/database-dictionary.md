@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 107 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 113 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -262,6 +262,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | disposed_on | date |  |  |  |
 | disposed_cents | integer |  |  |  |
 | disposal_note | text |  |  |  |
+| asset_tag | text |  |  |  |
+| category | text |  |  |  |
+| serial | text |  |  |  |
+| condition | text |  |  |  |
+| location | text |  |  |  |
+| in_service_date | date |  |  |  |
+| salvage_cents | integer |  |  |  |
 
 ## book_files
 
@@ -374,6 +381,27 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | reopened_at | timestamp with time zone |  |  |  |
 | reopen_reason | text |  |  |  |
 
+## book_records
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_records_id_seq') |  |
+| kind | text | yes |  |  |
+| title | text | yes |  |  |
+| details | jsonb | yes | '{}' |  |
+| order_id | integer |  |  |  |
+| customer_id | integer |  |  |  |
+| amount_cents | integer |  |  |  |
+| starts_on | date |  |  |  |
+| ends_on | date |  |  |  |
+| follow_up_on | date |  |  |  |
+| status | text | yes | 'open' |  |
+| file_id | integer |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| decided_by | integer |  |  |  |
+| decided_at | timestamp with time zone |  |  |  |
+
 ## book_recurring
 
 | Column | Type | Required | Default | Links to |
@@ -387,6 +415,32 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | next_date | date | yes |  |  |
 | active | boolean | yes | true |  |
 | notes | text |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## book_supplies
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_supplies_id_seq') |  |
+| name | text | yes |  |  |
+| unit | text | yes | 'each' |  |
+| reorder_at | integer | yes | 0 |  |
+| active | boolean | yes | true |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## book_supply_moves
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_supply_moves_id_seq') |  |
+| supply_id | integer | yes |  |  |
+| kind | text | yes |  |  |
+| qty | integer | yes |  |  |
+| reason | text |  |  |  |
+| order_id | integer |  |  |  |
+| override | boolean | yes | false |  |
+| created_by | integer |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
 
 ## book_tax_filings
@@ -490,6 +544,20 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | published_by | integer |  |  |  |
 | published_at | timestamp with time zone |  |  |  |
 
+## customer_contacts
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('customer_contacts_id_seq') |  |
+| customer_id | integer | yes |  | customers.id |
+| kind | text | yes |  |  |
+| value | text | yes |  |  |
+| label | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| removed_at | timestamp with time zone |  |  |  |
+| removed_by | integer |  |  |  |
+
 ## customer_discounts
 
 | Column | Type | Required | Default | Links to |
@@ -524,6 +592,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | time_zone_source | text |  |  |  |
 | time_zone_set_at | timestamp with time zone |  |  |  |
 | is_test | boolean | yes | false |  |
+| customer_type | text |  |  |  |
 
 ## delivery_events
 
@@ -1042,6 +1111,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | hand_price_reason | text |  |  |  |
 | hand_price_by | text |  |  |  |
 | hand_price_at | timestamp with time zone |  |  |  |
+| delivery_vehicle_id | integer |  |  | vehicles.id |
+| pickup_vehicle_id | integer |  |  | vehicles.id |
+| delivery_helper_id | integer |  |  | admin_users.id |
+| pickup_helper_id | integer |  |  | admin_users.id |
 
 ## paid_services
 
@@ -1105,6 +1178,22 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | declines | integer | yes | 0 |  |
 | unlocked_at | timestamp with time zone |  |  |  |
 | unlocked_by | integer |  |  |  |
+
+## pos_quote_versions
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('pos_quote_versions_id_seq') |  |
+| quote_id | integer |  |  |  |
+| version | integer | yes |  |  |
+| book_invoice_id | integer |  |  | book_invoices.id |
+| event_date | date | yes |  |  |
+| customer_name | text | yes |  |  |
+| customer_phone | text |  |  |  |
+| form | jsonb | yes |  |  |
+| total_cents | integer |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
 
 ## product_prices
 
@@ -1570,6 +1659,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | user_id (key) | integer | yes |  | admin_users.id |
 | permission (key) | text | yes |  |  |
 | allowed | boolean | yes |  |  |
+
+## vehicles
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('vehicles_id_seq') |  |
+| name | text | yes |  |  |
+| capacity | integer |  |  |  |
+| active | boolean | yes | true |  |
+| notes | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
 
 ## vm_access_log
 

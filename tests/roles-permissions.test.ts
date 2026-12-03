@@ -91,6 +91,26 @@ describe("who can see and do what", () => {
   });
 });
 
+describe("new plan WF-13-2 / WF-13-4: Manager and Bookkeeping starting ticks", () => {
+  it("start a new role with ready-made ticks, without any money power ticked", async () => {
+    asOwner();
+    expect((await createRoleAction("Office Manager", "manager")).ok).toBe(true);
+    expect((await createRoleAction("Books Person", "bookkeeping")).ok).toBe(true);
+    const [m] = await db.select().from(schema.staffRoles).where(eq(schema.staffRoles.name, "Office Manager"));
+    const [b] = await db.select().from(schema.staffRoles).where(eq(schema.staffRoles.name, "Books Person"));
+    expect(m.perms).toEqual(expect.arrayContaining([...PRESET_PERMS.secretary, "/admin", "/admin/catalog", "/admin/activity"]));
+    expect(b.perms).toEqual(expect.arrayContaining(["/admin/bookkeeping", "action:booksWrite", "action:booksExport", "/admin/orders"]));
+    for (const money of ["action:charge", "refunds", "action:prices", "action:correctPayment", "action:dashboardMoney", "action:manageStaff", "action:manageRoles"]) {
+      expect(m.perms).not.toContain(money);
+      expect(b.perms).not.toContain(money);
+    }
+    expect(b.perms).not.toContain("/admin/owner-settings");
+    expect(m.preset).toBeNull();
+    expect((await removeRoleAction(m.id)).ok).toBe(true);
+    expect((await removeRoleAction(b.id)).ok).toBe(true);
+  });
+});
+
 describe("the Owner manages roles", () => {
   it("creates, renames, ticks, assigns and removes a role with any name", async () => {
     asOwner();

@@ -10,11 +10,14 @@ import { word } from "@/lib/customer-words";
  * Problem reported. Each change is saved with its time and the staff member; "Problem reported" emails the office.
  */
 export type Stop = "delivery" | "pickup";
-export type Stage = "booked" | "out_for_delivery" | "delivered" | "out_for_pickup" | "picked_up" | "problem";
+export type Stage = "booked" | "out_for_delivery" | "delivered" | "out_for_pickup" | "picked_up" | "problem" | ExtraStage;
+/** New plan WF-8-7 (Website-First p.8, Dec 3, 2026): more driver steps, only while the Owner's switch moreDriverStagesOn
+ * is on (default Off = today's six). Each is a record with its time and driver; none changes the order's status. */
+export type ExtraStage = "accepted" | "loaded" | "arrived" | "returned" | "inspected";
 
 /** The stage names in the Owner's words (Settings > Wording, Delivery stage names; the defaults Booked, Out for
  * delivery, Delivered, Out for pickup, Picked up, Problem reported), read fresh each time; call loadWords() first. */
-const STAGES: Stage[] = ["booked", "out_for_delivery", "delivered", "out_for_pickup", "picked_up", "problem"];
+const STAGES: Stage[] = ["booked", "out_for_delivery", "delivered", "out_for_pickup", "picked_up", "problem", "accepted", "loaded", "arrived", "returned", "inspected"];
 export const STAGE_LABEL = Object.defineProperties(
   {} as Record<Stage, string>,
   Object.fromEntries(STAGES.map((k) => [k, { enumerable: true, get: () => word(`stage.${k}`) }])),
@@ -25,6 +28,14 @@ export const STOP_STAGES: Record<Stop, Stage[]> = {
   delivery: ["out_for_delivery", "delivered", "problem"],
   pickup: ["out_for_pickup", "picked_up", "problem"],
 };
+
+/** WF-8-7: the extra steps of each stop, in order (delivery: accepted, loaded, arrived; pickup: accepted, arrived, then
+ * back at the warehouse and checked once it is picked up). */
+export const EXTRA_STAGES: Record<Stop, ExtraStage[]> = {
+  delivery: ["accepted", "loaded", "arrived"],
+  pickup: ["accepted", "arrived", "returned", "inspected"],
+};
+export const isExtraStage = (s: string): s is ExtraStage => ["accepted", "loaded", "arrived", "returned", "inspected"].includes(s);
 
 export type StageNow = { stage: Stage; at: Date | null; note: string | null; history: { stage: Stage; at: Date; note: string | null; userId: number | null }[] };
 
@@ -50,8 +61,8 @@ export async function stageOf(orderId: number, stop: Stop): Promise<Stage> {
 }
 
 /** Save a stage change. A problem needs a short note and emails the Owner. */
-export async function recordStage(orderId: number, stop: Stop, stage: Stage, userId: number | null, note?: string | null, who?: string) {
-  if (!STOP_STAGES[stop].includes(stage)) throw new Error("That status isn't for this stop.");
+export async function recordStage(orderId: number, stop: Stop, stage: Stage, userId: number | null, note?: string | null, who?: string, extraOn = false) {
+  if (!STOP_STAGES[stop].includes(stage) && !(extraOn && isExtraStage(stage) && EXTRA_STAGES[stop].includes(stage))) throw new Error("That status isn't for this stop.");
   const clean = (note ?? "").trim().slice(0, 500) || null;
   if (stage === "problem" && !clean) throw new Error("Please say what the problem is.");
   await db.insert(schema.deliveryEvents).values({ orderId, stop, stage, note: clean, userId });

@@ -38,8 +38,8 @@ export async function catalogInviteEligible(phone: string): Promise<boolean> {
 export async function catalogInvite(phoneIn: string | undefined, channel?: import("@/lib/setting-scope").Channel): Promise<{ mode: "appended" | "separate"; words: string; phone: string } | null> {
   const phone = toE164(phoneIn) ?? phoneIn; // one format, so "once per number" holds whichever way the number came in
   if (!phone) return null;
-  const { scopedValue } = await import("@/lib/setting-scope");
-  const chosen = catalogInviteMode(await scopedValue("catalogJoinInvite", { channel }));
+  const { settingHere } = await import("@/lib/setting-scope");
+  const chosen = catalogInviteMode(await settingHere("catalogJoinInvite", { channel }));
   const mode = chosen === "appended" || chosen === "appended_and_order" ? "appended" : chosen === "separate" || chosen === "separate_and_order" ? "separate" : null;
   if (!mode) return null;
   if (!(await catalogInviteEligible(phone))) return null;

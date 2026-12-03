@@ -37,9 +37,12 @@ async function amountRefusal(s: { userId: number | null; role: "owner" | "secret
   return (await import("@/lib/staff-perms")).actionRefusal(s, "action:prices");
 }
 
-async function run(fn: () => Promise<unknown>, done: string): Promise<ServiceResult> {
+async function run(orderId: number, by: number | null, fn: () => Promise<unknown>, done: string): Promise<ServiceResult> {
+  // New plan WF-12 (orderFieldHistoryOn, Off = nothing): the service's own log keeps the service; the total is added here
+  const fieldTrack = await (await import("@/lib/order-field-history")).trackOrderFields(orderId, { by, via: "admin" });
   try {
     await fn();
+    await fieldTrack?.done();
   } catch (e) {
     if (e instanceof ServiceError) return { ok: false, message: e.message };
     console.error("order service", e);
@@ -54,7 +57,7 @@ export async function addServiceAction(orderId: number, form: FormData): Promise
   const s = await requireAdmin();
   const noPrices = await amountRefusal(s, orderId);
   if (noPrices) return { ok: false, message: noPrices };
-  return run(() => addService(orderId, fromForm(form), s.userId ?? null), "Service added. The total and sales tax are updated.");
+  return run(orderId, s.userId ?? null, () => addService(orderId, fromForm(form), s.userId ?? null), "Service added. The total and sales tax are updated.");
 }
 
 export async function updateServiceAction(orderId: number, serviceId: number, form: FormData): Promise<ServiceResult> {
@@ -62,7 +65,7 @@ export async function updateServiceAction(orderId: number, serviceId: number, fo
   const s = await requireAdmin();
   const noPrices = await amountRefusal(s, orderId);
   if (noPrices) return { ok: false, message: noPrices };
-  return run(() => updateService(orderId, serviceId, fromForm(form), s.userId ?? null), "Service saved. The total and sales tax are updated.");
+  return run(orderId, s.userId ?? null, () => updateService(orderId, serviceId, fromForm(form), s.userId ?? null), "Service saved. The total and sales tax are updated.");
 }
 
 export async function removeServiceAction(orderId: number, serviceId: number): Promise<ServiceResult> {
@@ -70,7 +73,7 @@ export async function removeServiceAction(orderId: number, serviceId: number): P
   const s = await requireAdmin();
   const noPrices = await amountRefusal(s, orderId);
   if (noPrices) return { ok: false, message: noPrices };
-  const r = await run(() => removeService(orderId, serviceId, s.userId ?? null), "Service removed. The total and sales tax are updated.");
+  const r = await run(orderId, s.userId ?? null, () => removeService(orderId, serviceId, s.userId ?? null), "Service removed. The total and sales tax are updated.");
   if (!r.ok) return r;
   return { ...r, ...(await refundAsk(orderId)) };
 }
@@ -107,7 +110,7 @@ export async function addCatalogServiceAction(orderId: number, catalogId: number
   const { orderAddress, orderItemCount, setupInKj, setupPriceFor, withSetupOptions } = await import("@/lib/setup-addon");
   const st = (await (await import("@/lib/setting-options")).settingsForOrder(orderId, "admin")) as never; // AD-01: temporary or flat Setup price (and the Owner's option rules for this order)
   const cents = setupPriceFor(withSetupOptions({ name: c.name, priceCents: c.priceCents, additionalCents: c.additionalPriceCents && c.additionalPriceCents > 0 ? c.additionalPriceCents : null, outsideKjExtraCents: c.outsideKjExtraCents && c.outsideKjExtraCents > 0 ? c.outsideKjExtraCents : null }, st), await orderItemCount(orderId), c.outsideKjExtraCents ? await setupInKj(await orderAddress(orderId)) : true);
-  return run(() => addService(orderId, { name: c.name, amount: (cents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
+  return run(orderId, s.userId ?? null, () => addService(orderId, { name: c.name, amount: (cents / 100).toFixed(2), taxable: c.taxable }, s.userId ?? null), `${c.name} added. The total and sales tax are updated.`);
 }
 
 /** Payments item 51 (Dec 2, 2026): a fee from Settings, Added Fees, marked "Added by Staff on an Order", added to this
@@ -123,7 +126,7 @@ export async function addFeeServiceAction(orderId: number, feeId: string): Promi
   if (!f) return { ok: false, message: "That fee is not on the Added Fees list for staff (or is turned off)." };
   // PA-23 (b): the Owner's switch (off = today) adds each fee only once per order
   if (set.feeAddOncePerOrder === true && (await alreadyHasService(orderId, f.name))) return { ok: false, message: `${f.name} is already on this order.` };
-  return run(() => addService(orderId, { name: f.name, amount: (f.amountCents / 100).toFixed(2), taxable: f.taxed }, s.userId ?? null), `${f.name} added. The total and sales tax are updated.`);
+  return run(orderId, s.userId ?? null, () => addService(orderId, { name: f.name, amount: (f.amountCents / 100).toFixed(2), taxable: f.taxed }, s.userId ?? null), `${f.name} added. The total and sales tax are updated.`);
 }
 
 /** PA-23 (b): is a service of this name already on the order (any line, paid or not)? */

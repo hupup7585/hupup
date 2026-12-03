@@ -95,7 +95,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                     <summary className="cursor-pointer">Change Status</summary>
                     <form action={unitStatusAction} className="mt-2 grid gap-2">
                       <input type="hidden" name="unitId" value={u.id} />
-                      <select name="status" className="input" defaultValue={u.status}>
+                      <select aria-label="Status" name="status" className="input" defaultValue={u.status}>
                         {/* item 44: on statuses in the Owner's order; a unit already in one turned off keeps it */}
                         {[...new Set([...unitShown, u.status])].map((s) => <option key={s} value={s}>{UNIT_STATUS_LABEL[s as keyof typeof UNIT_STATUS_LABEL] ?? s}</option>)}
                       </select>
@@ -126,7 +126,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
               {care.get(open.unit.id)?.due && <p className="rounded bg-yellow-100 p-2 font-semibold">Inspection Due: {care.get(open.unit.id)?.dueWhy.join("; ")}.</p>}
               <form action={recordCareAction} className="grid gap-2 sm:grid-cols-4">
                 <input type="hidden" name="unitId" value={open.unit.id} />
-                <select name="kind" className="input">{careLib.CARE_KINDS.map((k) => <option key={k} value={k}>{careLib.CARE_LABEL[k]}</option>)}</select>
+                <select aria-label="Kind" name="kind" className="input">{careLib.CARE_KINDS.map((k) => <option key={k} value={k}>{careLib.CARE_LABEL[k]}</option>)}</select>
                 <input name="day" type="date" className="input" aria-label="Day" />
                 <input name="note" className="input" placeholder="Note (needed for a repair)" />
                 <button className="btn-ghost">Save Care Entry</button>

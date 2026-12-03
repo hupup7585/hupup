@@ -84,7 +84,18 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const { useCreditAction } = await import("@/app/admin/(app)/calendar/weather/actions");
   const creditOrderNo = (await import("@/lib/order-number")).orderNumber;
   // Deep check AD-06 (b): a read-only copy of the merged records' consent and Terms records, when the Owner turned it on
-  const legalCopy = merges.mergedIn.length && (await (await import("@/lib/duplicate-customers")).mergeConsentChoice()) === "show" ? await (await import("@/lib/duplicate-customers")).mergedLegalRecords(merges.mergedIn).catch(() => []) : [];
+  // New plan WF-4.2-3 / WF-4.2-4: more contacts and a customer type (only when the Owner turned it on)
+  const cc = await import("@/lib/customer-contacts");
+  const ccSettings = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const contactsBox = cc.contactsOn(ccSettings)
+    ? {
+        list: await cc.listContacts(c.id),
+        types: cc.customerTypes(ccSettings.customerTypes),
+        type: (await db.select({ t: schema.customers.customerType }).from(schema.customers).where(eq(schema.customers.id, c.id)).limit(1))[0]?.t ?? "",
+        actions: await import("./contact-actions"),
+      }
+    : null;
+  const legalCopy = merges.mergedIn.length &&(await (await import("@/lib/duplicate-customers")).mergeConsentChoice()) === "show" ? await (await import("@/lib/duplicate-customers")).mergedLegalRecords(merges.mergedIn).catch(() => []) : [];
 
   return (
     <div className="w-full">
@@ -119,6 +130,63 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           )}
         </div>
       )}
+      {contactsBox && (
+        <section id="contacts" className="card mt-3 p-3 text-sm" data-customer-contacts>
+          <h2 className="font-bold">Contacts</h2>
+          <form action={contactsBox.actions.setCustomerTypeAction} className="mt-2 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="customerId" value={c.id} />
+            <label className="block">
+              <span className="block text-xs font-semibold">Customer Type</span>
+              <select name="type" className="input" defaultValue={contactsBox.type}>
+                <option value="">None</option>
+                {contactsBox.type && !contactsBox.types.some((t) => t.toLowerCase() === contactsBox.type.toLowerCase()) && <option value={contactsBox.type}>{contactsBox.type} (no longer on the list)</option>}
+                {contactsBox.types.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <button className="btn-ghost">Save Type</button>
+          </form>
+          {contactsBox.list.length > 0 ? (
+            <ul className="mt-3 space-y-1">
+              {contactsBox.list.map((k) => (
+                <li key={k.id} className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{cc.CONTACT_KIND_LABEL[k.kind as keyof typeof cc.CONTACT_KIND_LABEL] ?? k.kind}:</span>
+                  <span>{k.kind === "phone" ? formatPhone(k.value) : k.value}</span>
+                  {k.label && <span className="text-slate-500">({k.label})</span>}
+                  <form action={contactsBox.actions.removeContactAction}>
+                    <input type="hidden" name="customerId" value={c.id} />
+                    <input type="hidden" name="contactId" value={k.id} />
+                    <button className="text-xs font-semibold text-coral underline">Remove</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-slate-500">No other contacts yet.</p>
+          )}
+          <form action={contactsBox.actions.addContactAction} className="mt-3 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="customerId" value={c.id} />
+            <label className="block">
+              <span className="block text-xs font-semibold">Kind</span>
+              <select name="kind" className="input" defaultValue="phone">
+                {cc.CONTACT_KINDS.map((k) => (
+                  <option key={k} value={k}>{cc.CONTACT_KIND_LABEL[k]}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="block text-xs font-semibold">Contact</span>
+              <input name="value" className="input" maxLength={cc.CONTACT_MAX} autoComplete="off" />
+            </label>
+            <label className="block">
+              <span className="block text-xs font-semibold">Note (Optional)</span>
+              <input name="label" className="input" maxLength={cc.LABEL_MAX} autoComplete="off" placeholder="Office, Wife, Camp director" />
+            </label>
+            <button className="btn-ghost">Add Contact</button>
+          </form>
+        </section>
+      )}
       {staff.role === "owner" && (
         <details className="card mt-3 p-3 text-sm" data-customer-privacy>
           <summary className="cursor-pointer font-bold">Customer Data (Owner)</summary>
@@ -126,7 +194,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           {eraseOn && (
             <form action={erasePersonalAction} className="mt-3 space-y-2" data-customer-erase>
               <input type="hidden" name="customerId" value={c.id} />
-              <p>Erase personal details: the name, phone, email, address and notes, and the orders&rsquo; text number and delivery address. Orders, payments, invoices and the consent history are kept. To confirm, type: <b>{privacy.eraseConfirmWords(c.id)}</b></p>
+              <p>Erase personal details: the name, phone, email, address and notes, the other contacts, and the orders&rsquo; text number and delivery address. Orders, payments, invoices and the consent history are kept. To confirm, type: <b>{privacy.eraseConfirmWords(c.id)}</b></p>
               <input name="confirm" className="input" autoComplete="off" aria-label="Type to confirm" />
               <button className="btn-ghost text-coral">Erase Personal Details</button>
             </form>

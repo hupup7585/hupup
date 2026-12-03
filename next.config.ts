@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/privacy-policy", destination: "/privacy", permanent: true },
+      { source: "/admin/account/settings", destination: "/admin/my-settings", permanent: false }, // Settings I May Change moved to Admin's one page (Dec 3, 2026)
       // Nov 24, 2026: addresses people try for the rentals go to that part of the home page (one-page site)
       { source: "/rentals", destination: "/#rentals", permanent: false },
       { source: "/catalog", destination: "/#rentals", permanent: false },

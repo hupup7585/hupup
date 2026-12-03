@@ -18,6 +18,10 @@ export async function lockStock(tx: Exec, productIds: number[]): Promise<number[
   if (!asked.length) return [];
   // WF-16 (accessoryStockCheck, Off = nothing added): the accessories these items need (the blowers) are locked in the
   // same id-ordered statement, so a bounce house booking and a blower booking at once wait for each other
+  // CR-2 (packagesOn, Off = nothing added): the items inside these packages (the maze), first, so their accessories
+  // and laser pools below are locked too
+  const { packageItemIdsFor } = await import("@/lib/packages");
+  asked = [...new Set([...asked, ...(await packageItemIdsFor(tx, asked))])];
   const { accessoryIdsFor } = await import("@/lib/accessory-stock");
   asked = [...new Set([...asked, ...(await accessoryIdsFor(tx, asked))])];
   // Extra check (09:00 P12): the laser gun pools as availability counts them (Catalog > Item types once the Owner sets

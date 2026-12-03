@@ -81,7 +81,7 @@ export default async function OrdersPage({
       )}
       <form className="card mb-5 grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
         <input name="q" defaultValue={sp.q} placeholder="Name, phone, address or order number" className="input" />
-        <select name="status" defaultValue={sp.status || "ALL"} className="input">
+        <select aria-label="Status" name="status" defaultValue={sp.status || "ALL"} className="input">
           <option value="ALL">All (Except Cancelled and Abandoned Carts)</option>
           <option value="OPEN">Open (Unpaid, Confirmed, Out)</option>
           {/* item 44: in the Owner's order (Settings > Statuses) */}

@@ -84,6 +84,113 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksYearCloseExtra: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRenewRemindDays: "",
+  booksAlertsDays: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksChargebackRemindDays: "",
+  booksExemptRemindDays: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksChargebackEvidence: "",
+  booksEquipmentConditions: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksProfitBy: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReportEmails: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReceiptText: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMilestones: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksGoals: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksAlertsOver: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMonthEndPackage: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksVehicleCategories: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSeasonReport: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPayback: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksEquipmentDetails: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksImportUndo: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksWorkerRecords: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReview1099: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBillLines: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksAccountPanel: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksChargebackCases: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksStatementStyles: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksExemptReview: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksInvoiceTracking: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksQuoteExpiry: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksCustomerGroups: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRetentionYears: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksHealthCheck: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksUseTaxCategories: "",
+  booksUseTaxRate: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTaxFilingDetails: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSupplies: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksCashCount: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDisasterExport: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPlanning: "",
+  booksBudget: "",
+  booksCashCushion: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTaxChecklist: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRecords: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDuplicateBills: "",
+  booksBillApprovalOver: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBankLineTools: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBankFileDetails: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSetupHelper: "",
+  booksProtectAccounts: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksLegalName: "",
+  booksDba: "",
+  booksBusinessAddress: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksEntryStatus: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksConfirmAgain: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksCloseChecklist: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRestoreTest: "",
+  booksRestoreTestedOn: "",
+  booksBackupPlan: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptRouteCost: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptKpi: "",
+  booksRptTelecom: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksRptJobCost: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksRptOverdue: "",
@@ -435,6 +542,14 @@ export const SETTING_DEFAULTS = {
   rentalBuffersOn: false,
   /** CR-7: JSON, product id (or "c:<category id>") -> days after pickup, e.g. {"12": 1, "c:3": 2}. An item's own entry wins. Empty = none. */
   rentalBufferDays: "",
+  /** New plan CR-2 (Complete Rental p5 §4, p8 §5.4, plan item 9): packages are counted by their contents (two packages sharing the only maze never both go out). Off = today. */
+  packagesOn: false,
+  /** CR-2: JSON, package product id -> { item product id: units per package } (e.g. {"40": {"12": 1, "13": 2}}). Empty = no packages. */
+  packageContents: "",
+  /** New plan WF-12 (Website-First p6, plan item 13): one audit line per changed order field (who, from, to, how). Off = today (nothing new written). */
+  orderFieldHistoryOn: false,
+  /** New plan WF-17 (Website-First p6, plan item 14): status changes outside the allowed table (src/lib/order-status-rules.ts) are refused and logged. Off = today (any change accepted). */
+  orderStatusRulesOn: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -492,6 +607,26 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  posQuotesOn: false, // new plan WF-4.4-7 / WF-4.4-8: Save as Quote on New Booking, with versions; Off = no button
+  dashboardFiltersOn: false, // new plan WF-4.1-7: Dashboard filters (category, placed by, channel, status, area); Off = none
+  catalogHistoryOn: false, // new plan WF-3.3-4: Catalog change history with Put Back; Off = no list
+  customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
+  customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
+  vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown
+  amendmentPdfOn: false, // new plan WF-10-4: the order's changes record as a PDF for staff; Off = not shown
+  signedCopyPdfOn: false, // new plan WF-10-3: a PDF copy of each terms acceptance on the order page; Off = not shown
+  paidNeedsApprovalOn: false, // new plan WF-12-7: a paid feature needs its approval date before it is turned on; Off = as today
+  featureApprovals: "", // new plan WF-12-5: the Owner's approval dates, one "switch = date" a line
+  couponsOn: false, // new plan WF-6-8: coupon codes on Add Discount; Off = no coupon field
+  couponCodes: "", // new plan WF-6-8: the Owner's codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31)
+  freeDeliveryOverOn: false, // new plan WF-6-8: free delivery over an amount; Off = as today
+  freeDeliveryOverDollars: "", // new plan WF-6-8: the amount (the rentals' price), set by the Owner
+  minOrderOn: false, // new plan WF-6-8: a minimum order on New Booking; Off = as today
+  minOrderDollars: "", // new plan WF-6-8: the minimum (the rentals' price), set by the Owner
+  identityCheckOn: false, // new plan WF-4.2-8: an order opened from a call hides private details until Identity Confirmed; Off = as today
+  moreDriverStagesOn: false, // new plan WF-8-7: more driver steps (accepted, loaded, arrived, back, checked); Off = today's six
+  posAlternativesOn: false, // new plan WF-4.4-5: New Booking shows the nearest options when an item has none free; Off = as today
+  posReadBackOn: false, // new plan WF-4.4-9: New Booking reads the order back and needs the Confirmed tick; Off = as today
   packingListOn: false, // new plan WF-8-4: Deliveries shows the day's packing list; Off = as today
   stockViewOn: false, // new plan WF-5-9: Stock by Day grid on Equipment Units (read only); Off = as today
   taxConfirmOn: false, // new plan WF-6-10: Sales Tax shows who confirmed the rate, warning until confirmed; Off = as today
@@ -557,9 +692,6 @@ export const SETTING_DEFAULTS = {
   reviewDaysAfter: "1", // A-20: days after pickup
   reviewEveryMonths: "6", // A-20: at most once per customer in this many months
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
-  customerAccountOn: false, // A-21: the customer account page (/account)
-  customerAccountCodeWords: "", // A-21: the sign-in code text, with {code} (draft until approved)
-  customerAccountWordsApproved: false, // A-21: the Owner approved the page and code words
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
@@ -569,7 +701,6 @@ export const SETTING_DEFAULTS = {
   optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today
   settingChangeRoles: "{}", // deep check addendum (6): who may change a setting besides the Owner; none = the Owner only
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
-  websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
   deliveryPhotoDrivers: "", // AD-09 (d): names of the staff who need the photo; empty = everyone (today)
   latePaymentClaimMinutes: "4", // deep check A-14 (Dec 3, 2026): the short hold while a late payment is checked // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
@@ -836,6 +967,10 @@ export const SETTING_DEFAULTS = {
   emailTestOnlyTo: "",
   /** O40: emergency pause: stop every text and email at once, sign-in codes excepted (off = today). */
   emergencyPauseSends: false,
+  requestRefOn: false,
+  privacyRequestLogOn: false,
+  privacyRequestDueDays: "45",
+  retentionReviewYears: "0",
   /** O18: a "Run Again" button on a failed timed job in System Status (off = today). */
   jobRerunButtons: false,
   /** O46: System Status checks the email domain's SPF, DKIM and DMARC records (off = today). */
@@ -1278,6 +1413,8 @@ export const SETTING_DEFAULTS = {
   siteCatalogLineMode: "mailto", // decided items
   signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
   signupYesPageLine: "", // decided item W18: the page line after it
+  siteFaqDatesOn: false, // new plan P1-15 follow-up: FAQ question dates not used (today: every question shows)
+  siteFooterHoursAreaOn: false, // new plan CF-3: footer is contact only (today, Abraham's decision)
   siteA11yStatementOn: false, // new plan P1-14: no accessibility page (today)
   siteA11yStatement: "", // new plan P1-14: draft words, preview only
   siteClosuresOn: false, // new plan P1-12: no holidays or closures on the website (Abraham: the phone handles them)
@@ -1313,6 +1450,9 @@ export const SETTING_DEFAULTS = {
   siteInquiryOrgFormOn: false, // new plan NP-W33: no organizations inquiry form (today)
   siteOrgCalloutOn: false, // new plan P1-6: no organizations line on the home page (today)
   siteInquiryWords: "", // new plan NP-W28: empty = the draft words, preview site only
+  signupCodesPerPhoneHour: "3", // long list C: 3 codes an hour per phone (today)
+  signupCodesPerIpHour: "10", // long list C: 10 codes an hour per internet address (today)
+  signupCodeWrongTries: "5", // long list C: 5 wrong tries end a code (today)
   siteInquiryPerPhoneHour: "3", // long list C: 3 forms an hour from one phone (today)
   siteInquiryDuplicateDays: "30", // long list C: same person within 30 days is linked (today)
   siteInquiryPerIpHour: "10", // new plan NP-W31: 10 forms an hour from one internet address
@@ -1444,7 +1584,10 @@ export async function getSettings(): Promise<Settings> {
   if (!raw || raw === "{}") return base;
   try {
     const L = await import("@/lib/option-layers");
-    const layers = L.parseLayers(raw);
+    // the move onto Admin's one list (Dec 3, 2026): rules already copied into optionRules are applied there, not twice
+    const { uncopiedLayers } = await import("@/lib/option-layers-convert");
+    const { parseOptionRules } = await import("@/lib/setting-options");
+    const layers = uncopiedLayers(L.parseLayers(raw), new Set(parseOptionRules((base as Record<string, unknown>).optionRules).map((r) => r.id)));
     if (!Object.keys(layers).length) return base;
     const at = new Date();
     let shabbos = false;
@@ -1571,16 +1714,10 @@ export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> 
 
 /**
  * Deep check AD-12 (Abraham, Dec 2, 2026, 8:40 PM ET): how long a website order would hold the rentals, if a website
- * checkout is built (none today, so nothing uses it yet). websiteHoldFrom: "phone" (default, what the code would give
- * today: the phone link hold), "admin" (New booking's hold) or "own" (websiteHoldMinutes, 2 to 240).
+ * checkout is built (none today). One setting since Dec 3, 2026: websiteHoldMode (Website's WB-41, src/lib/website-hold.ts:
+ * phone, admin, own or continue); the older websiteHoldFrom was removed.
  */
 export async function websiteHoldMinutes(): Promise<number> {
-  const s = (await getSettings()) as Record<string, unknown>;
-  const from = String(s.websiteHoldFrom ?? "phone");
-  if (from === "admin") return linkHoldMinutes("admin");
-  if (from === "own") {
-    const n = Math.floor(Number(s.websiteHoldMinutes));
-    if (Number.isFinite(n) && n >= MIN_LINK_HOLD_MINUTES && n <= 240) return n;
-  }
-  return linkHoldMinutes("phone");
+  const { websiteHold } = await import("@/lib/website-hold");
+  return websiteHold((await getSettings()) as unknown as Record<string, unknown>).minutes;
 }

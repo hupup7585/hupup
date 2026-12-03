@@ -84,7 +84,7 @@ export default function ServicesPanel({ orderId, services, help, cancelled, cata
       {/* Add Service from the Services list (Abraham, Nov 30, 2026, 10:37 / 10:38 PM ET): every active service, with its price */}
       {!cancelled && (catalog.length > 0 || fees.length > 0) && (
         <div className="mt-3 flex flex-wrap gap-2" data-add-catalog-service>
-          <select className="input max-w-sm" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Add Service">
+          <select aria-label="Add Service" className="input max-w-sm" value={pick} onChange={(e) => setPick(e.target.value)}>
             <option value="">Add Service…</option>
             {catalog.map((c) => (
               <option key={c.id} value={c.id}>{c.name}, {money(c.priceCents)}{c.taxable ? "" : " (not taxed)"}</option>

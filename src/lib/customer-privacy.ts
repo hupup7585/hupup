@@ -18,6 +18,7 @@ const TABLES: { name: string; table: string }[] = [
   { name: "Text Consents", table: "sms_consents" },
   { name: "Terms Records", table: "terms_acceptances" },
   { name: "Invoices", table: "book_invoices" },
+  { name: "Other Contacts", table: "customer_contacts" }, // new plan WF-4.2-3
 ];
 
 const cell = (v: unknown): string => (v === null || v === undefined ? "" : v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : String(v));
@@ -55,7 +56,9 @@ export async function erasePersonalDetails(customerId: number, typed: string, wh
   await db.transaction(async (tx) => {
     await tx.update(schema.customers).set({ name: label, phone: null, email: null, address: null, notes: null }).where(eq(schema.customers.id, customerId));
     await tx.update(schema.orders).set({ textPhone: null, deliveryAddress: null }).where(eq(schema.orders.customerId, customerId));
-    await tx.insert(schema.auditLog).values({ userId: who.userId, action: "customer.erased", entityType: "customer", entityId: String(customerId), after: { fields: ["name", "phone", "email", "address", "notes", "orders.text_phone", "orders.delivery_address"], kept: "orders, amounts, payments, invoices, consent and terms history" } });
+    // new plan WF-4.2-3: the other phones, emails, addresses and people are blanked too (the rows stay, marked removed)
+    await tx.update(schema.customerContacts).set({ value: "Erased", label: null, removedAt: sql`COALESCE(${schema.customerContacts.removedAt}, now())`, removedBy: sql`COALESCE(${schema.customerContacts.removedBy}, ${who.userId})` }).where(eq(schema.customerContacts.customerId, customerId));
+    await tx.insert(schema.auditLog).values({ userId: who.userId, action: "customer.erased", entityType: "customer", entityId: String(customerId), after: { fields: ["name", "phone", "email", "address", "notes", "orders.text_phone", "orders.delivery_address", "customer_contacts.value"], kept: "orders, amounts, payments, invoices, consent and terms history" } });
   });
   return { ok: true, message: `Personal details erased (${label}). Orders, payments, invoices and the consent history are kept.` };
 }

@@ -30,4 +30,8 @@ describe("price display", () => {
     expect(isMoneyKey("sitePriceDisplay")).toBe(true);
     for (const f of ["src/app/p/[slug]/page.tsx", "src/app/rentals/[item]/page.tsx"]) expect(readFileSync(f, "utf8")).toContain("priceLine(");
   });
+  it("an item with no price ($0) never shows $0 (long list A)", () => {
+    for (const m of ["exact", "from", "switch"]) expect(priceLine({ sitePriceDisplay: m, sitePageItemPricesOn: true }, 0, { VERCEL_ENV: "preview" })).toBeNull();
+    expect(priceLine({ sitePriceDisplay: "call" }, 0, { VERCEL_ENV: "preview" })).not.toBeNull();
+  });
 });

@@ -42,9 +42,23 @@ export async function availabilityFor(date: string, thuSun = false) {
   // Deep check Nov 30 W: as the quote and the booking (S14), no Thursday to Sunday in Chanukah / Chol Hamoed weeks
   const thuSunOk = thuSun && thursday && Boolean(s.offerThuSunOn) && !(await import("@/lib/holiday-rentals")).thuSunBlocked(date, s as never, (iso) => dayInfo(iso, s).closed);
   const pickup = thuSunOk ? addDays(date, 4) : mutze?.ok ? mutze.pickupDate : pickupDateFor(date, s);
+  // Main's audit (Dec 3, 2026): with accessories or cleaning days on, the number is the save's own check (checkBookable),
+  // so an item never shows free and is then refused; with both off, the quick count below gives the same number
+  const st = s as unknown as Record<string, unknown>;
+  if (st.accessoryStockCheck === true || st.rentalBuffersOn === true) {
+    const { checkBookable } = await import("@/lib/availability");
+    return Object.fromEntries(await Promise.all(prods.map(async (p) => [p.id, await checkBookable(p.id, p.quantity, date, db, pickup)] as const)));
+  }
   const usage = await getUsage(date, pickup);
   applyLaserPools(usage, await laserPoolInfo()); // shared laser gun packs (Nov 24, 2026)
   return Object.fromEntries(prods.map((p) => [p.id, bookableQty(p.quantity, usage, p.id, date, pickup)]));
+}
+
+/** New plan WF-4.4-5: the nearest options for an item with none free that day (switch posAlternativesOn, Off = null). */
+export async function alternativesFor(productId: number, date: string) {
+  await requireAdmin();
+  if (!Number.isInteger(productId) || productId <= 0 || productId > 2147483647 || !isValidISO(date)) return null;
+  return (await import("@/lib/pos-alternatives")).posAlternatives(productId, date);
 }
 
 export type CalendarDay = { date: string; hebrew: string; hebrewHe: string; names: string[]; closed: boolean; reason: string | null; closesAtLabel: string | null; /** Chanukah or Chol Hamoed week (Nov 24, 2026: light blue on the calendar) */ holidayWeek?: "chanukah" | "cholHamoed" | null; /** Closed Saturday that staff can book for Saturday night (Mutze Shabbes, Nov 26, 2026) */ mutze?: boolean };
@@ -144,6 +158,8 @@ export async function createBookingAction(input: {
   setup?: boolean;
   /** Add Discount (Abraham, Dec 2, 2026): dollars or percent on the whole order, before or after delivery, with a reason */
   discount?: { type: string; value: string; afterDelivery?: boolean; reason?: string } | null;
+  /** New plan WF-4.4-9: staff read the order back to the customer and ticked Confirmed (needed while posReadBackOn is on) */
+  readBackConfirmed?: boolean;
 }): Promise<PosResult> {
   {
     // Abraham, Nov 14, 2026: no booking on Shabbes or Yom Tov (candle lighting until Rabbeinu Tam)
@@ -176,6 +192,14 @@ export async function createBookingAction(input: {
   if (items.some((i) => !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99 || !Number.isInteger(i.productId))) return { ok: false, message: "Each quantity must be a whole number from 1 to 99." };
   if (!items.length) return { ok: false, message: "Add at least one item." };
   if (!input.name.trim()) return { ok: false, message: "Enter the customer's name." };
+  {
+    const noReadBack = (await import("@/lib/read-back")).readBackRefusal(((await getSettings()) as unknown as Record<string, unknown>).posReadBackOn, input.readBackConfirmed);
+    if (noReadBack) return { ok: false, message: noReadBack };
+    // New plan WF-6-8: the Owner's minimum order (switch, Off = as today)
+    const { minOrderProblem, rentalsCents } = await import("@/lib/order-thresholds");
+    const under = minOrderProblem((await getSettings()) as unknown as Record<string, unknown>, await rentalsCents(items));
+    if (under) return { ok: false, message: under };
+  }
   const termsOn = await (await import("@/lib/terms-scope")).termsOnFor("booking"); // WB-49
   if (termsOn && !TERMS_VIA.includes(input.termsVia as (typeof TERMS_VIA)[number])) return { ok: false, message: "Choose how the customer accepted the Terms and Conditions." };
   const phone = input.phone ? toE164(input.phone) : null;

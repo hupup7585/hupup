@@ -36,7 +36,9 @@ beforeEach(async () => {
 
 describe("delivery statuses", () => {
   it("the six names", () => {
-    expect(Object.values(STAGE_LABEL)).toEqual(["Booked", "Out for delivery", "Delivered", "Out for pickup", "Picked up", "Problem reported"]);
+    expect(Object.values(STAGE_LABEL).slice(0, 6)).toEqual(["Booked", "Out for delivery", "Delivered", "Out for pickup", "Picked up", "Problem reported"]);
+    // new plan WF-8-7: five more steps after them, used only while More Driver Steps is on
+    expect(Object.values(STAGE_LABEL).slice(6)).toEqual(["Accepted by the driver", "Loaded", "Arrived", "Back at the warehouse", "Checked after return"]);
   });
   it("Booked, then Out for delivery, then Delivered, each with its time and driver", async () => {
     expect(await stageOf(orderId, "delivery")).toBe("booked");

@@ -1,10 +1,16 @@
+import { parseBudget } from "@/lib/books-budget-parse";
+import { parseGroups } from "@/lib/books-customer-groups";
+import { parseGoals } from "@/lib/books-goals-parse";
+import { parseReportEmails } from "@/lib/books-report-emails-parse";
+import { parseDays, parseLabelList } from "@/lib/books-list-parse";
+
 /**
  * Books deep check (Abraham, Dec 2, 2026, 8:40 PM ET): every open Books choice is built and waits behind one of these
  * options (Bookkeeping, Settings, Books Options). The first choice of each is today's behavior and is what an empty
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -535,6 +541,486 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "", label: "Not shown (today)" },
       { value: "on", label: "Shown on Reports", note: "Complete Rental System A773." },
     ],
+  },
+  {
+    key: "booksRptKpi",
+    label: "Business KPIs by Month",
+    help: "Per month of event: bookings, booked total, average order, new customers and repeat bookings, for the dates chosen. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A753 and section 16." },
+    ],
+  },
+  {
+    key: "booksRptTelecom",
+    label: "Phone and Text Costs Report",
+    help: "The phone and text bills entered as expenses (a category with phone or telecom in its name) per month, with the taxes and fees on them. Reading Twilio's own usage report is a question for Abraham and is not built. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A785." },
+    ],
+  },
+  {
+    key: "booksRptRouteCost",
+    label: "Delivery Day Costs Report",
+    help: "Per delivery day: stops (deliveries and pickups), miles from the mileage log, fuel and vehicle expenses and labor entered that day, and the cost per stop. No rate per mile is guessed. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A550." },
+    ],
+  },
+  {
+    key: "booksRestoreTest",
+    label: "Backup Restore Test Reminder",
+    help: "Books Spec P0-11: a reminder on Overview every 3 months to test that the books can be restored from a backup (open a backup copy and check a few entries and files). Nothing is restored or changed by itself.",
+    choices: [
+      { value: "", label: "No reminder (today)" },
+      { value: "quarterly", label: "Every 3 months", note: "Due 3 months after the last test day entered below, or now if none is entered." },
+    ],
+  },
+  {
+    key: "booksRestoreTestedOn",
+    label: "Last Restore Test",
+    help: "The day the last restore test was done, like 2026-12-03.",
+    text: { rows: 1, placeholder: "2026-12-03", check: (v) => (!v.trim() || /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? null : "Enter the day like 2026-12-03.") },
+    showWhen: ["booksRestoreTest", "quarterly"],
+  },
+  {
+    key: "booksBackupPlan",
+    label: "Backup Plan (RPO and RTO)",
+    help: "For the record: how much work could be lost at most (RPO, for example 1 day) and how fast the books must be back (RTO, for example 1 business day), where the copies are kept, and who tests them.",
+    text: { rows: 3, placeholder: "RPO: 1 day. RTO: 1 business day. Copies: database backups and the Books files copy in storage. Tested by: the Owner.", check: (v) => (v.length > 1000 ? "Keep it under 1,000 letters." : null) },
+    showWhen: ["booksRestoreTest", "quarterly"],
+  },
+  {
+    key: "booksCloseChecklist",
+    label: "Month Close Checklist",
+    help: "Before a month is locked: bank lines not matched, the statement not reconciled, cash and checks not deposited, bills due and not paid, overdue invoices, refund requests waiting, expenses with no receipt, and card payouts not in the bank.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "show", label: "Shown before locking", note: "A month can still be locked with items open." },
+      { value: "block", label: "Shown, and a month locks only when nothing is open", note: "Overdue customer invoices never block." },
+    ],
+  },
+  {
+    key: "booksConfirmAgain",
+    label: "Confirm Again Before Reopening",
+    help: "Reopening a locked month or a reconciled statement. Today: a reason and an \"Are you sure\" box. A one-time code by text is not offered (texts cost money).",
+    choices: [
+      { value: "", label: "Reason and \"Are you sure\" (today)" },
+      { value: "typed", label: "Also type the month or statement date", note: "Overview then lists what was reopened in the last 60 days and not closed again." },
+    ],
+  },
+  {
+    key: "booksEntryStatus",
+    label: "Entry Status Column",
+    help: "The Ledger shows each entry's stage (Posted, Correction, Corrected, Matched to Bank, Reconciled, Month Closed) and the day it was recorded (its posting date) next to its own date. Read only; nothing in the books changes.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on the Ledger" },
+    ],
+  },
+  {
+    key: "booksLegalName",
+    label: "Business Legal Name",
+    help: "For the accountant's reports (print view and the About sheet in Excel). Empty (today): reports show Hup Up Attractions only.",
+    text: { rows: 1, placeholder: "The legal name on the business papers", check: (v) => (v.length > 200 ? "Keep it under 200 letters." : null) },
+  },
+  {
+    key: "booksDba",
+    label: "Doing Business As",
+    help: "The name the business uses with customers, when it is not the legal name. Shown on the accountant's reports with the legal name.",
+    text: { rows: 1, placeholder: "Hup Up Attractions", check: (v) => (v.length > 200 ? "Keep it under 200 letters." : null) },
+  },
+  {
+    key: "booksBusinessAddress",
+    label: "Business Address for Reports",
+    help: "Shown on the accountant's reports only (never on the website). Empty (today): no address on reports.",
+    text: { rows: 2, placeholder: "Street, town, state and ZIP code", check: (v) => (v.length > 300 ? "Keep it under 300 letters." : null) },
+  },
+  {
+    key: "booksSetupHelper",
+    label: "Books Setup Helper",
+    help: "Settings shows what is done and what is left to set up the books, and a form for the opening balances (bank, cards, cash, money customers owe, bills owed, equipment, loans, owner's equity). The opening entry must balance and is posted the normal way.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Settings" },
+    ],
+  },
+  {
+    key: "booksProtectAccounts",
+    label: "Protect Accounts in Use",
+    help: "An account with posted entries keeps its type and cannot be turned off, so past reports do not change.",
+    choices: [
+      { value: "", label: "Accounts can be changed (today)" },
+      { value: "on", label: "Accounts in use are protected", note: "Add a new account instead of changing one in use." },
+    ],
+    accountant: true,
+  },
+  {
+    key: "booksBankFileDetails",
+    label: "Bank File Details",
+    help: "For CSV bank files: pending lines are left out (they come in once posted), the posting date is used when the file has one, and the bank's own transaction ID is kept on each line (OFX files already keep it).",
+    choices: [
+      { value: "", label: "Every line, first date column (today)" },
+      { value: "on", label: "Leave out pending, use the posting date, keep the bank ID", note: "A line imported before this is turned on may come in once more with its ID: ignore the older one." },
+    ],
+  },
+  {
+    key: "booksBankLineTools",
+    label: "Bank Line Tools",
+    help: "More ways to settle a bank or card line: Split it into several categories, mark it (and its pair on the other account) as a Transfer between your own accounts, or Flag it for the Owner with a question.",
+    choices: [
+      { value: "", label: "Match, Ignore and Add to Books (today)" },
+      { value: "on", label: "Also Split, Transfer and Flag for Owner" },
+    ],
+  },
+  {
+    key: "booksDuplicateBills",
+    label: "Duplicate Bill Check",
+    help: "A new bill with the same vendor and amount dated within 7 days of one already entered (not voided) stops until \"This is a different bill\" is ticked.",
+    choices: [
+      { value: "", label: "No check (today)" },
+      { value: "warn", label: "Stop and ask" },
+    ],
+  },
+  {
+    key: "booksBillApprovalOver",
+    label: "Bills Needing the Owner's OK",
+    help: "A bill at or above this amount can be paid only after the Owner approves it (Bills tab). Empty (today): no approval step.",
+    text: { rows: 1, placeholder: "500.00", check: (v) => (!v.trim() || /^\$?\d{1,7}(\.\d{1,2})?$/.test(v.trim().replace(/,/g, "")) ? null : "Enter an amount, for example 500.00, or leave it empty.") },
+  },
+  {
+    key: "booksRecords",
+    label: "Books Records",
+    help: "One list on Settings for collection notes, staff reimbursement requests (the Owner approves; paying is recorded in Expenses as usual), insurance policies and claims, permits, inspections, certificates and vehicle registrations, vendors (terms, W-9 date, 1099) and purchase orders, with reminders 30 days before one ends. Nothing renews, pays or claims by itself.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Settings, with reminders" },
+    ],
+  },
+  {
+    key: "booksTaxChecklist",
+    label: "Sales Tax Pre-Filing Checklist",
+    help: "Each ended period on the Tax tab shows what to check before filing: bank lines not matched, bookings not in the books, exempt sales with no certificate, towns on no county list, refunds, months not locked. A period with no sales says the $0 return is still due.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown before filing" },
+    ],
+  },
+  {
+    key: "booksPlanning",
+    label: "Budget and Cash Forecast",
+    help: "Reports shows the month's budget against what was spent, a 90-day cash forecast by week, and a free-to-spend estimate, each with its assumptions. Estimates from the books, never the bank balance.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports" },
+    ],
+  },
+  {
+    key: "booksBudget",
+    label: "Monthly Budget",
+    help: "One line per expense category: Category = amount for a month (for example Fuel = 400.00). The category is spelled as in Expenses.",
+    text: { rows: 6, placeholder: "Fuel = 400.00\nRepairs = 250.00", check: (v) => parseBudget(v).error },
+    showWhen: ["booksPlanning", "on"],
+  },
+  {
+    key: "booksCashCushion",
+    label: "Cash Cushion",
+    help: "Money always kept aside; taken off the free-to-spend estimate. Empty: none.",
+    text: { rows: 1, placeholder: "2000.00", check: (v) => (!v.trim() || /^\$?[\d,]{1,10}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter an amount, for example 2000.00, or leave it empty.") },
+    showWhen: ["booksPlanning", "on"],
+  },
+  {
+    key: "booksDisasterExport",
+    label: "Full Books Export",
+    help: "The Owner can download every Books table as CSV files with a data dictionary and a file list (one zip), to rebuild the books anywhere if this system is ever lost. Each download is logged.",
+    choices: [
+      { value: "", label: "Not offered (today)" },
+      { value: "on", label: "Offered to the Owner on Settings" },
+    ],
+  },
+  {
+    key: "booksCashCount",
+    label: "End-of-Day Cash Count",
+    help: "Payments shows a form to enter the cash counted at the end of the day, against the cash the books expect, with the amount over or short. A supervisor (the Owner, or a manager who did not count it) reviews each count. Nothing in the books changes.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Payments" },
+    ],
+  },
+  {
+    key: "booksSupplies",
+    label: "Supplies Stock",
+    help: "Equipment shows consumable supplies apart from rental equipment: on hand, reserved, available, damaged, the reorder point and a low-stock reminder. Stock never goes below zero unless the Owner overrides with a reason. Nothing is ordered by itself.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Equipment" },
+    ],
+  },
+  {
+    key: "booksTaxFilingDetails",
+    label: "Sales Tax Filing Details",
+    help: "A filed sales tax period also takes who prepared and reviewed it and the proof (the confirmation page), and an amended return is recorded next to the original, never replacing it. Nothing is filed or paid from here.",
+    choices: [
+      { value: "", label: "Date, confirmation and amount (today)" },
+      { value: "on", label: "Also preparer, reviewer, proof and amended returns" },
+    ],
+  },
+  {
+    key: "booksUseTaxCategories",
+    label: "Use Tax Categories",
+    help: "Expense categories to check for use tax (purchases with no sales tax paid), separated by commas, spelled as in Expenses. Empty (today): not checked. The Tax tab then lists them per period with the estimated use tax; the accountant decides.",
+    text: { rows: 1, placeholder: "Equipment, Supplies", check: (v) => (v.length > 500 ? "Keep it under 500 letters." : null) },
+  },
+  {
+    key: "booksUseTaxRate",
+    label: "Use Tax Rate (Percent)",
+    help: "The rate used for the use tax estimate, as the accountant gives it (for example 8.125).",
+    text: { rows: 1, placeholder: "8.125", check: (v) => (!v.trim() || /^\d{1,2}(\.\d{1,4})?%?$/.test(v.trim()) ? null : "Enter a percent, for example 8.125.") },
+  },
+  {
+    key: "booksHealthCheck",
+    label: "Books Check",
+    help: "Overview lists what looks wrong: possible duplicate payments, invoices and bills, journal entries that do not balance, expenses with no category, refunds over the money paid on a booking, and expenses over 3 times the usual for their category. Each is for a person to look at; nothing is changed.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Overview" },
+    ],
+  },
+  {
+    key: "booksRetentionYears",
+    label: "Keep Books Files For (Years)",
+    help: "Empty (today): receipts and certificates are kept for good and nothing is listed. A number from 3 to 30: Settings lists the Owner the files older than that, for review. Nothing is ever deleted here. Ask the accountant how long to keep them.",
+    text: { rows: 1, placeholder: "7", check: (v) => (!v.trim() || /^(?:[3-9]|[12]\d|30)$/.test(v.trim()) ? null : "Enter a number of years from 3 to 30, or leave it empty.") },
+  },
+  {
+    key: "booksCustomerGroups",
+    label: "Customer Groups",
+    help: "A parent with its locations, one line each: Parent = Member; Member (names as on the bookings and invoices), for example a school district and its schools. Reports then shows each group's money paid and still owed. Customer records are not changed.",
+    text: { rows: 4, placeholder: "School District = First School; Second School", check: (v) => (v.length > 4000 ? "Keep it under 4,000 letters." : parseGroups(v).error) },
+  },
+  {
+    key: "booksQuoteExpiry",
+    label: "Quotes Expire",
+    help: "Whether a quote is good only until its due date. After that it shows Expired and does not become an invoice; a new quote is made with today's prices. Quotes are never changed in place: a new quote is made and both are kept.",
+    choices: [
+      { value: "", label: "Quotes never expire (today)" },
+      { value: "dueDate", label: "Good until the quote's due date" },
+    ],
+  },
+  {
+    key: "booksInvoiceTracking",
+    label: "Invoice Tracking",
+    help: "Whether Bookkeeping, Invoices shows when the customer opened the invoice link we sent (first and last time). Nothing the customer sees changes. Bounced emails are not reported back by the email service, so they are not shown.",
+    choices: [
+      { value: "", label: "Not tracked (today)" },
+      { value: "views", label: "Show when the customer opened it" },
+    ],
+  },
+  {
+    key: "booksExemptReview",
+    label: "Exempt Certificate Check",
+    help: "Whether Overview reminds you about tax exempt bookings in the next 30 days whose certificate is missing or older than this many years. Empty: no reminder (today). Ask your accountant how long a certificate counts. Nothing is changed by itself.",
+    text: { rows: 1, placeholder: "Years, 1 to 10 (empty: off)", check: (v) => (!v.trim() || (/^\d{1,2}$/.test(v.trim()) && +v >= 1 && +v <= 10) ? null : "Type a number of years from 1 to 10, or leave it empty.") },
+  },
+  {
+    key: "booksStatementStyles",
+    label: "Statement Styles",
+    help: "Which styles the customer statement page offers. Today: every invoice, credit note and payment with a running balance. All three: also balance forward (everything before a date as one opening line) and open item (only the invoices still owed). The new line words wait for Abraham's OK before a statement in those styles is given to a customer.",
+    choices: [
+      { value: "", label: "Every transaction (today)" },
+      { value: "all", label: "Also balance forward and open item" },
+    ],
+  },
+  {
+    key: "booksChargebackCases",
+    label: "Chargeback Cases",
+    help: "Whether each open chargeback has a case: the card company's deadline for proof, a checklist of the proof you have, and the day it was sent. Overview reminds you 7 days before the deadline. Nothing is sent to the card company from here.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Show the case and remind before the deadline" },
+    ],
+  },
+  {
+    key: "booksAccountPanel",
+    label: "Customer Account Panel",
+    help: "Whether a customer's statement page in Admin starts with one panel: invoiced, paid, credit notes, refunds, balance, the oldest unpaid due date and days overdue. Not printed. Nothing in the books changes.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Show the account panel" },
+    ],
+  },
+  {
+    key: "booksBillLines",
+    label: "Bill Lines",
+    help: "Whether each open bill can have its lines (what was bought and each amount), the sales tax on the bill and the purchase order it fills. The lines must add up to the bill. Nothing in the books changes; payments stay as they are.",
+    choices: [
+      { value: "", label: "One amount per bill (today)" },
+      { value: "on", label: "Lines and purchase order on each bill" },
+    ],
+  },
+  {
+    key: "booksReview1099",
+    label: "1099 Review",
+    help: "Whether Bookkeeping, People shows the year-end 1099 review: each person's payments by way of paying, card payments apart (the card company reports those), and checks for a missing W-9 date, a vendor marked no 1099, a corporation, and names that look like the same person. Ask your accountant first. Nothing is filed from here.",
+    choices: [
+      { value: "", label: "Yearly totals only (today)" },
+      { value: "on", label: "Show the 1099 review" },
+    ],
+    accountant: true,
+  },
+  {
+    key: "booksWorkerRecords",
+    label: "Worker Records",
+    help: "Whether Bookkeeping, People shows the Owner each staff member's hourly rate, hours logged in the year and their value at the rate, what was paid in the year, the last payment and how. Only the Owner sees it. Logged time never becomes pay by itself.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Show worker records to the Owner" },
+    ],
+  },
+  {
+    key: "booksImportUndo",
+    label: "Undo a Statement Upload",
+    help: "Whether Bookkeeping, Bank lists the last statement uploads with a button to undo one uploaded by mistake. Nothing is deleted: its lines are set aside as ignored and the matches made at upload are let go. Not allowed once a line was matched by a person, reconciled or is in a locked month.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Show the last uploads with Undo" },
+    ],
+  },
+  {
+    key: "booksEquipmentDetails",
+    label: "Equipment Details",
+    help: "Whether each piece of equipment has an asset tag, category, serial number, condition, where it is kept, an in-service date and a salvage value. With it, depreciation starts at the in-service date and stops at the salvage value. Ask your accountant first.",
+    choices: [
+      { value: "", label: "Not used: from the purchase date down to zero (today)" },
+      { value: "on", label: "Use the details" },
+    ],
+    accountant: true,
+  },
+  {
+    key: "booksPayback",
+    label: "Item Payback",
+    help: "Whether Bookkeeping, Equipment shows how much of each rental item's cost is paid back so far and the months still to go at the average so far, with the assumptions written next to it. A report only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Show item payback" },
+    ],
+  },
+  {
+    key: "booksSeasonReport",
+    label: "Income by Season",
+    help: "Whether Reports shows rental income by Jewish calendar season of the event date: Chol Hamoed Sukkos and Pesach, Chanukah, Purim, Lag Baomer, Sefirah, the Three Weeks, Bein Hazmanim, Elul, and otherwise summer or winter. A report only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Show income by season" },
+    ],
+  },
+  {
+    key: "booksVehicleCategories",
+    label: "Vehicle Expense Categories",
+    help: "The expense categories that are vehicle costs (fuel, repairs, insurance, registration), separated by commas, spelled as in Expenses. Empty (today): not shown. Mileage then shows the vehicle cost per mile for the dates. The mileage rate is not added on top.",
+    text: { rows: 1, placeholder: "Fuel, Vehicle Repairs, Vehicle Insurance", check: (v) => (v.length > 500 ? "Keep it under 500 letters." : null) },
+  },
+  {
+    key: "booksMonthEndPackage",
+    label: "Month-End Package",
+    help: "Whether Reports offers a month-end package for the accountant: one zip with profit and loss, the balance sheet, sales tax, expenses, money owed both ways, refunds, payouts, the ledger, bank lines not matched yet, the QuickBooks files and the month's receipts. Each download is logged.",
+    choices: [
+      { value: "", label: "Not offered (today)" },
+      { value: "on", label: "Offer the month-end package" },
+    ],
+  },
+  {
+    key: "booksAlertsOver",
+    label: "Alert Amount",
+    help: "An amount for the Owner's alerts on Overview: in the last 7 days (or the Alert Look-Back Days below), an expense, bill or refund at or over it, any refund that failed, the cash forecast going below zero (with Planning on), and a vendor entered again with different payment details. Empty (today): no alerts. Shown on Overview, not sent.",
+    text: { rows: 1, placeholder: "1000.00", check: (v) => (!v.trim() || /^\$?[\d,]+(\.\d{1,2})?$/.test(v.trim()) ? null : "Type an amount like 1000.00, or leave it empty.") },
+  },
+  {
+    key: "booksAlertsDays",
+    label: "Alert Look-Back Days",
+    help: "How many days back the Owner's alerts look. Empty: 7 (today). 1 to 90.",
+    text: { rows: 1, placeholder: "7", check: (v) => parseDays(v, 1, 90).error },
+  },
+  {
+    key: "booksGoals",
+    label: "Monthly Goals",
+    help: "Your goals for each month, one per line: Income = 30000, Bookings = 80, Average Booking = 375, Expenses at Most = 8000. Empty (today): not shown. Reports then shows this month and last month against each goal.",
+    text: { rows: 4, placeholder: "Income = 30000\nBookings = 80", check: (v) => parseGoals(v).error },
+  },
+  {
+    key: "booksMilestones",
+    label: "Payment Milestones",
+    help: "Whether an issued invoice can have a schedule of dates and amounts (for example a deposit, then the rest by the event), shown in Admin only. Payments fill the dates in order; a late one shows in Overview reminders. The customer's invoice is unchanged and nothing is charged.",
+    choices: [
+      { value: "", label: "One due date per invoice (today)" },
+      { value: "on", label: "Milestones on an invoice" },
+    ],
+  },
+  {
+    key: "booksReceiptText",
+    label: "Receipt Text Suggestion",
+    help: "Whether Expenses has a box to paste the text of a receipt (from an emailed receipt, a PDF or the phone's copy text from a photo). The store, date, total and sales tax it finds are filled into Record an Expense for you to check and save. Nothing is saved until you press Save Entry; no paid service reads pictures.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Paste receipt text box on Expenses" },
+    ],
+  },
+  {
+    key: "booksReportEmails",
+    label: "Scheduled Report Emails",
+    help: "Reports emailed to the Owner's Admin email as Excel files. Empty: none (today). One per line, the report name, a comma, then weekly or monthly, like pnl, monthly. Weekly covers last week and monthly last month; each goes once, never on Shabbos or Yom Tov. Names: ledger, pnl, balance-sheet, cashflow, by-item, by-channel, expenses, aging, sales-tax, equipment, 1099, mileage, payments-received, by-method, tax-exempt, by-category, refunds, to-collect, payouts, discounts.",
+    text: { rows: 3, placeholder: "pnl, monthly\nsales-tax, weekly", check: (v) => parseReportEmails(v).error },
+  },
+  {
+    key: "booksProfitBy",
+    label: "Profit By",
+    help: "Whether Reports has a Profit By card: money in less refunds, before sales tax and tips, against the costs entered with each booking number, grouped by customer, channel, who placed the booking, offer, season or item category. A booking with several categories counts under the one with the most list price. It is a report and changes nothing.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Profit By card on Reports" },
+    ],
+  },
+  {
+    key: "booksChargebackEvidence",
+    label: "Chargeback Proof Checklist",
+    help: "The proofs listed on each chargeback case. Empty: today's six (signed rental agreement, delivery record, photos, messages, payment receipt, cancellation and refund terms). One per line to use your own list; a line with the same words as one of the six keeps its ticks.",
+    text: { rows: 6, placeholder: "Signed Rental Agreement\nDelivery Record (Time, Address, Who Signed)", check: (v) => parseLabelList(v).error },
+    showWhen: ["booksChargebackCases", "on"],
+  },
+  {
+    key: "booksEquipmentConditions",
+    label: "Equipment Conditions",
+    help: "The condition choices on each equipment purchase. Empty: today's five (New, Good, Fair, Needs Repair, Out of Service). One per line to use your own list; a condition already saved on an item stays until you change it.",
+    text: { rows: 5, placeholder: "New\nGood\nFair\nNeeds Repair\nOut of Service", check: (v) => parseLabelList(v).error },
+    showWhen: ["booksEquipmentDetails", "on"],
+  },
+  {
+    key: "booksChargebackRemindDays",
+    label: "Chargeback Reminder Days",
+    help: "How many days before a chargeback's proof deadline its reminder shows on Overview. Empty: 7 (today). 1 to 60.",
+    text: { rows: 1, placeholder: "7", check: (v) => parseDays(v, 1, 60).error },
+    showWhen: ["booksChargebackCases", "on"],
+  },
+  {
+    key: "booksExemptRemindDays",
+    label: "Exempt Certificate Look-Ahead Days",
+    help: "How many days ahead Overview looks for tax-exempt bookings with a missing or old certificate. Empty: 30 (today). 1 to 120.",
+    text: { rows: 1, placeholder: "30", check: (v) => parseDays(v, 1, 120).error },
+  },
+  {
+    key: "booksRenewRemindDays",
+    label: "Policy and Permit Reminder Days",
+    help: "How many days before an insurance policy or permit ends its reminder shows on Overview. Empty: 30 (today). 1 to 180.",
+    text: { rows: 1, placeholder: "30", check: (v) => parseDays(v, 1, 180).error },
+    showWhen: ["booksRecords", "on"],
+  },
+  {
+    key: "booksYearCloseExtra",
+    label: "Year-End Extra Steps",
+    help: "Your own steps added to the Close the Year checklist on Settings, one per line (up to 10), after the five steps that always stay. Every step must be ticked before the year closes. Empty: only the five (today).",
+    text: { rows: 4, placeholder: "Accountant has the year's reports\nInventory counted", check: (v) => parseLabelList(v, 10).error },
   },
   {
     key: "booksSimpleMode",

@@ -5,7 +5,7 @@ import { POS_PAY_CHOICES } from "@/lib/pos-pay-choices";
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import TextConsentBoxes from "@/components/TextConsentBoxes";
-import { availabilityFor, createBookingAction, type PosResult , calendarFor, checkDateFor, type CalendarDay, type DateCheck, quoteAction, directorySuggestAction, type DirectoryHit, savedAddressAction } from "./actions";
+import { availabilityFor, createBookingAction, type PosResult , calendarFor, checkDateFor, type CalendarDay, type DateCheck, quoteAction, alternativesFor, directorySuggestAction, type DirectoryHit, savedAddressAction } from "./actions";
 import type { BookingQuote } from "@/lib/order-pricing";
 import DualDate, { HebrewDay } from "@/components/DualDate";
 import { englishDate } from "@/lib/dual-date";
@@ -21,9 +21,12 @@ import BillingAddressBoxes from "@/components/staff/BillingAddressBoxes";
 import type { BillingInput } from "@/lib/billing-address";
 import { EXEMPT_DETAILS as TAX_EXEMPT_DETAILS, EXEMPT_EXPLAIN as TAX_EXEMPT_EXPLAIN } from "@/lib/tax-exempt-words";
 import type { EditPrefill } from "@/lib/edit-order";
+import type { QuoteForm } from "@/lib/pos-quotes";
+import { saveQuoteAction, type SaveQuoteResult } from "./quote-actions";
 import { availabilityForEdit, editOrderAction, type EditResult } from "./edit-actions";
 import EditMoneyPanel from "./EditMoneyPanel";
 import Segmented from "@/components/Segmented";
+import { readBackLines } from "@/lib/read-back";
 
 type P = { id: number; categoryId: number; name: string; priceCents: number; quantity: number };
 
@@ -77,18 +80,25 @@ export default function PosForm(props: {
    * order (same number). The Terms, text consent, tax exempt and payment parts belong to the order page and are hidden.
    */
   edit?: EditPrefill & { isOwner: boolean; homeAddress: string | null };
+  /** New plan WF-4.4-9: Book It first shows the order to read back to the customer, with a Confirmed tick (switch posReadBackOn) */
+  readBack?: boolean;
+  /** New plan WF-4.4-5: a Show Other Options button under items with none free (switch posAlternativesOn) */
+  alternatives?: boolean;
+  /** New plan WF-4.4-7 / WF-4.4-8: Save as Quote (switch posQuotesOn); a saved quote opened again fills the form */
+  quotes?: { prefill: { quoteId: number; version: number; form: QuoteForm } | null };
 }) {
   const edit = props.edit;
+  const qp = !edit ? (props.quotes?.prefill ?? null) : null;
   // Book It fix (Dec 2, 2026): effects follow values, not objects, so a page refresh (new props) never restarts them
   const editId = edit?.orderId ?? null;
   const setupKey = props.setup ? JSON.stringify(props.setup) : "";
-  const [date, setDate] = useState(edit?.date ?? props.initialDate);
+  const [date, setDate] = useState(edit?.date ?? qp?.form.date ?? props.initialDate);
   const [avail, setAvail] = useState<Record<string, number>>({});
-  const [qty, setQty] = useState<Record<string, number>>(edit ? edit.items : props.initialProduct ? { [props.initialProduct]: 1 } : {});
+  const [qty, setQty] = useState<Record<string, number>>(edit ? edit.items : qp ? qp.form.items : props.initialProduct ? { [props.initialProduct]: 1 } : {});
   const [sms, setSms] = useState({ transactional: false, marketing: false });
-  const [thuSun, setThuSun] = useState(edit?.thuSun ?? false);
+  const [thuSun, setThuSun] = useState(edit?.thuSun ?? qp?.form.thuSun ?? false);
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 PM): off by default
-  const [exempt, setExempt] = useState({ on: edit?.taxExempt ?? false, number: "" });
+  const [exempt, setExempt] = useState({ on: edit?.taxExempt ?? qp?.form.taxExempt ?? false, number: "" });
   const [exemptFile, setExemptFile] = useState<{ name: string; type: string; base64: string } | null>(null);
   // Deep check Nov 30 W: a file sent with the booking goes inside the request as text (a third bigger), so over 3 MB the
   // whole booking would fail; such a file is attached on the order page instead (staff note, no customer words)
@@ -97,7 +107,10 @@ export default function PosForm(props: {
   const [billing, setBilling] = useState<BillingInput | null>(null);
   const [homeAddress, setHomeAddress] = useState<string | null>(null);
   const isThursday = Boolean(date) && new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
-  const [form, setForm] = useState(edit ? { ...edit.form, termsVia: "", amountPaid: "" } : { name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
+  const [form, setForm] = useState(edit ? { ...edit.form, termsVia: "", amountPaid: "" } : qp ? { name: qp.form.name, termsVia: "", phone: qp.form.phone, email: qp.form.email, address: qp.form.address, deliveryTime: "", notes: qp.form.notes, amountPaid: "" } : { name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
+  // New plan WF-4.4-7: the quote this form saves to (its next version), and the last save's answer
+  const [savedQuote, setSavedQuote] = useState<{ id: number; version: number } | null>(qp ? { id: qp.quoteId, version: qp.version } : null);
+  const [quoteResult, setQuoteResult] = useState<SaveQuoteResult | null>(null);
   const [editResult, setEditResult] = useState<EditResult | null>(null);
   const loadedAtRef = useRef<string | undefined>(edit?.loadedAt); // new plan WF-4.4: when the order was last changed, as seen here
   // deep check A-10: the answer to "this phone belongs to another customer" (sent with the next save)
@@ -121,6 +134,12 @@ export default function PosForm(props: {
   const [days, setDays] = useState<CalendarDay[]>([]);
   const [check, setCheck] = useState<DateCheck | null>(null);
   const [pending, start] = useTransition();
+  // WF-4.4-9: the read-back summary (open, and whether staff ticked Confirmed)
+  const [readBackOpen, setReadBackOpen] = useState(false);
+  const [readBackTick, setReadBackTick] = useState(false);
+  // WF-4.4-5: the nearest options found for an item with none free (per item, for the chosen date)
+  const [alts, setAlts] = useState<Record<number, Awaited<ReturnType<typeof alternativesFor>> | "loading">>({});
+  useEffect(() => setAlts({}), [date]);
   // Ocean balls right after a jumping balloon is added (Abraham, Nov 19, 2026): asked under that balloon
   const [oceanFor, setOceanFor] = useState<number | null>(null);
   const types = parseItemTypes(props.itemTypes ?? "");
@@ -158,7 +177,7 @@ export default function PosForm(props: {
 
   // Live total (Nov 24, 2026): items, delivery, sales tax and total, the same math the saved booking gets
   const [quote, setQuote] = useState<(BookingQuote & { setup?: { name: string; cents: number }; discountCents?: number; discountProblem?: string }) | null>(null);
-  const [setupOn, setSetupOn] = useState(false);
+  const [setupOn, setSetupOn] = useState(qp?.form.setup ?? false);
   // Add Discount on New Booking (Abraham, Dec 2, 2026): dollars or percent on the whole order, with a reason
   const [disc, setDisc] = useState<{ open: boolean; type: "amount" | "percent"; value: string; after: boolean; reason: string }>({ open: false, type: "amount", value: "", after: false, reason: "" });
   const discInput = !edit && disc.open && disc.value.trim() ? { type: disc.type, value: disc.value, afterDelivery: disc.after, reason: disc.reason } : null;
@@ -265,7 +284,7 @@ export default function PosForm(props: {
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
 
-  const submit = () =>
+  const submit = (readBackConfirmed?: boolean) =>
     start(async () => {
       if (edit) {
         setEditResult(null);
@@ -284,9 +303,11 @@ export default function PosForm(props: {
         if (v !== null && q?.totalCents != null) amountPaid = v;
       }
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
-      const r = await createBookingAction({ date, items: qty, ...form, amountPaid, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn, discount: discInput });
+      const r = await createBookingAction({ date, items: qty, ...form, amountPaid, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn, discount: discInput, readBackConfirmed: readBackConfirmed === true });
       setResult(r);
       if (r.ok) {
+        setReadBackOpen(false);
+        setReadBackTick(false);
         setQty({});
         setForm({ name: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "", termsVia: "" });
         setAmountTyped(false);
@@ -294,6 +315,9 @@ export default function PosForm(props: {
         setExempt({ on: false, number: "" });
         setBilling(null);
         setExemptFile(null);
+        // New plan WF-4.4-7: the next customer starts a new quote, never a version of this one
+        setSavedQuote(null);
+        setQuoteResult(null);
       }
     });
 
@@ -379,6 +403,22 @@ export default function PosForm(props: {
                         <div className={`${props.availableSize === "small" ? "text-sm font-bold" : props.availableSize === "medium" ? "text-base font-black sm:text-lg" : "text-xl font-black sm:text-2xl"} leading-tight ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free} data-pos-available-size={props.availableSize ?? "large"}>
                           {free ? `${free} available` : "0 available"}
                         </div>
+                        {props.alternatives && !free && date && (() => {
+                          const a = alts[p.id];
+                          if (a === undefined) return <button type="button" className="text-xs font-semibold underline" onClick={() => { setAlts((x) => ({ ...x, [p.id]: "loading" })); alternativesFor(p.id, date).then((r) => setAlts((x) => ({ ...x, [p.id]: r }))); }} data-pos-alt-show>Show Other Options</button>;
+                          if (a === "loading") return <p className="text-xs text-muted">Looking…</p>;
+                          if (!a || (!a.sizes.length && !a.before && !a.after)) return <p className="text-xs text-muted" data-pos-alt-none>No other size or nearby day is free.</p>;
+                          return (
+                            <div className="mt-1 flex flex-wrap gap-1.5 text-xs" data-pos-alts>
+                              {a.sizes.map((s) => {
+                                const other = props.products.find((x) => x.id === s.id);
+                                return <button key={s.id} type="button" className="btn-ghost px-2 py-1 text-xs" disabled={edit?.addOnly === true} onClick={() => setQty({ ...qty, [s.id]: (qty[s.id] || 0) + 1 })} data-pos-alt-size={s.id}>Add {other ? itemDisplayName(props.categories.find((k) => k.id === other.categoryId)?.name ?? "", other.name) : s.name} ({s.dir === "up" ? "Bigger" : "Smaller"})</button>;
+                              })}
+                              {!edit?.addOnly && a.before && <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setDate(a.before!)} data-pos-alt-day={a.before}>Free {englishDate(a.before, "short")}</button>}
+                              {!edit?.addOnly && a.after && <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setDate(a.after!)} data-pos-alt-day={a.after}>Free {englishDate(a.after, "short")}</button>}
+                            </div>
+                          );
+                        })()}
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -471,7 +511,7 @@ export default function PosForm(props: {
         </div>
         {/* Whole rental days (Abraham): no delivery time; delivery is always 9:00 AM - 12:00 PM, pickup by 9:00 AM */}
         <p data-rental-window className="text-sm text-muted">Delivery {props.rentalTimes?.window ?? DELIVERY_WINDOW} · pickup by {props.rentalTimes?.pickupBy ?? PICKUP_BY} on the pickup day</p>
-        <textarea className="input" placeholder={w("notes", "Notes")} rows={2} value={form.notes} onChange={set("notes")} />
+        <textarea aria-label="Notes" className="input" placeholder={w("notes", "Notes")} rows={2} value={form.notes} onChange={set("notes")} />
         {props.askTerms !== false && !edit && (
         <label className="block">
           <span className="label">{w("termsLabel", "Customer accepted the Terms and Conditions by *")}</span>
@@ -640,10 +680,68 @@ export default function PosForm(props: {
         </div>
         {/* Book It fix (Dec 2, 2026): never held back by the live total loading (the server prices the order on save);
             when it is held back for a real reason, one line says which */}
-        <button className="btn w-full py-3.5" disabled={pending || Boolean(blockedWhy)} onClick={submit} data-pos-submit>
+        <button className="btn w-full py-3.5" disabled={pending || Boolean(blockedWhy)} onClick={() => (props.readBack && !edit ? (setReadBackOpen(true), setReadBackTick(false)) : submit())} data-pos-submit>
           {edit ? (pending ? "Saving…" : "Save Changes") : pending ? "Booking…" : w("bookButton", "Book It")}
         </button>
         {blockedWhy && !pending && <p className="text-xs font-semibold text-muted" data-pos-blocked-why>{blockedWhy}</p>}
+        {props.quotes && !edit && (
+          <div className="space-y-2" data-pos-quote>
+            <button
+              type="button"
+              className="btn-ghost w-full py-2.5"
+              disabled={pending || !date || total === 0 || !form.name.trim()}
+              onClick={() =>
+                start(async () => {
+                  setQuoteResult(null);
+                  const r = await saveQuoteAction({ quoteId: savedQuote?.id ?? null, date, items: qty, name: form.name, phone: form.phone, email: form.email, address: form.address, notes: form.notes, thuSun: thuSun && isThursday, taxExempt: exempt.on, setup: Boolean(props.setup) && setupOn, discount: discInput });
+                  if (r.ok && r.quoteId && r.version) setSavedQuote({ id: r.quoteId, version: r.version });
+                  setQuoteResult(r);
+                })
+              }
+              data-pos-save-quote
+            >
+              {savedQuote ? `Save as Version ${savedQuote.version + 1} of This Quote` : "Save as Quote"}
+            </button>
+            {savedQuote && (
+              <button type="button" className="text-xs font-semibold text-navy underline" onClick={() => { setSavedQuote(null); setQuoteResult(null); }} data-pos-new-quote>
+                Save the Next One as a New Quote
+              </button>
+            )}
+            {quoteResult && (
+              <p className={`rounded-xl p-3 text-sm font-semibold ${quoteResult.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`} data-pos-quote-result>
+                {quoteResult.message} {quoteResult.bookInvoiceId && <Link className="underline" href={`/admin/bookkeeping/invoice/${quoteResult.bookInvoiceId}`}>Open the Quote in Books</Link>}
+              </p>
+            )}
+          </div>
+        )}
+        {props.readBack && !edit && readBackOpen && !blockedWhy && (
+          <div className="rounded-xl border-2 border-ink p-3 text-sm" data-pos-read-back>
+            <p className="mb-2 font-bold">Read the Order Back to the Customer</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              {readBackLines({
+                date: date ? englishDate(date) : "",
+                pickup: check?.ok ? englishDate(check.pickup) : null,
+                address: form.address,
+                items: props.products.filter((p) => (qty[p.id] ?? 0) > 0).map((p) => ({ name: itemDisplayName(props.categories.find((c) => c.id === p.categoryId)?.name ?? "", p.name), qty: qty[p.id] ?? 0 })),
+                totalCents: fullTotal,
+                itemsCents: total,
+                phone: form.phone,
+              }).map(([k, v]) => (
+                <Fragment key={k}>
+                  <dt className="font-semibold text-muted">{k}</dt>
+                  <dd data-read-back-line={k}>{v}</dd>
+                </Fragment>
+              ))}
+            </dl>
+            <label className="mt-3 flex items-center gap-2 font-semibold">
+              <input type="checkbox" checked={readBackTick} onChange={(e) => setReadBackTick(e.target.checked)} data-read-back-tick /> Confirmed With the Customer
+            </label>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="btn flex-1" disabled={pending || !readBackTick} onClick={() => submit(true)} data-read-back-book>{pending ? "Booking…" : "Book It"}</button>
+              <button type="button" className="btn-ghost" onClick={() => setReadBackOpen(false)}>Back</button>
+            </div>
+          </div>
+        )}
         {missingAddOns.length > 0 && <p className="text-xs font-semibold text-coral" data-pos-required-addons>Required with these items: {missingAddOns.join(", ")}.</p>}
         {edit && editResult && (
           <div className={`rounded-xl p-3 text-sm font-semibold ${editResult.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`} data-edit-result>

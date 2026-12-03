@@ -144,6 +144,8 @@ export async function editOrderAction(
       }
     }
   }
+  // New plan WF-12 (orderFieldHistoryOn, Off = nothing): the fields "order.edited" below does not keep (delivery time)
+  const fieldTrack = await (await import("@/lib/order-field-history")).trackOrderFields(orderId, { by: session.userId ?? null, via: "admin", skip: (await import("@/lib/order-field-history")).KEPT_BY_EDIT_ORDER });
   const r = await editOrderItems(orderId, { items, eventDate: input.date, pickupDate });
   if (!r.ok) {
     if (r.reason === "unavailable" && r.message) return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)}: ${r.message}. The order was not changed.` };
@@ -213,6 +215,7 @@ export async function editOrderAction(
     before: { ...before, paidCents: o.paidCents },
     after: { ...afterSnap, paidCents: after.paidCents, changes, chargeCents: money.chargeCents, refundCents: money.refundCents, charged: 0, refunded: 0 },
   });
+  await fieldTrack?.done();
   revalidatePath("/admin", "layout");
 
   let message = `Saved order number ${orderNumber(orderId)}.`;

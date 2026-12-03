@@ -80,6 +80,8 @@ describe("a Delivery login sees and acts on only its own stops (server side)", (
   });
   it("the Deliveries page filters stops on the server for Delivery logins", () => {
     const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
-    expect(page).toContain('.filter(({ o, stop }) => staff.role !== "delivery" || isMyStop(o, stop, staff.userId))');
+    // own stops; plus, while vehiclesOn is on, stops this login helps on (read only, new plan WF-8-2/8-6)
+    expect(page).toContain('.filter(({ o, stop }) => staff.role !== "delivery" || isMyStop(o, stop, staff.userId) || helperOnly(o, stop))');
+    expect(page).toContain('staff.role === "delivery" && !isMyStop(o, stop, staff.userId) && crewOn && staff.userId !== null && helperOf(o, stop) === staff.userId');
   });
 });

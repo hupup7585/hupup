@@ -46,6 +46,31 @@ export async function assignDriversAction(orderId: number, form: FormData) {
       problems.push(`${stop === "delivery" ? "Delivery" : "Pickup"} driver not saved: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+  // New plan WF-8-2 / WF-8-6: the vehicle and helper of each stop, only while the Owner's switch is on
+  if (form.get("crew") === "1" && ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).vehiclesOn === true) {
+    const { assignCrew, VehicleError } = await import("@/lib/vehicles");
+    const { isDbId } = await import("@/lib/db-id");
+    const idOrNull = (raw: unknown) => {
+      const t = String(raw ?? "");
+      if (!t) return null;
+      return isDbId(Number(t)) ? Number(t) : NaN;
+    };
+    for (const stop of ["delivery", "pickup"] as const) {
+      const v = idOrNull(form.get(`vehicle:${stop}`));
+      const h = idOrNull(form.get(`helper:${stop}`));
+      const label = stop === "delivery" ? "Delivery" : "Pickup";
+      if (Number.isNaN(v) || Number.isNaN(h)) {
+        problems.push(`${label} vehicle or helper not saved: choose from the list.`);
+        continue;
+      }
+      try {
+        await assignCrew(orderId, stop, v, h, s.userId);
+      } catch (e) {
+        if (!(e instanceof VehicleError)) throw e;
+        problems.push(`${label} vehicle or helper not saved: ${e.message}`);
+      }
+    }
+  }
   revalidatePath(orderPath(orderId));
   revalidatePath("/admin/deliveries");
   redirect(`${orderPath(orderId)}?${msgQuery(problems.length ? problems.join(" ") : "Drivers saved.", "drivers")}`);

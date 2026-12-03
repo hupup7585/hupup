@@ -72,6 +72,8 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   siteItemPagesOn: onOff("Each rental has its own page.", "No item pages (today)."),
   siteTownPagesOn: onOff("Each town has its own page.", "No town pages (today)."),
   siteItemPageSizeOn: onOff("Item pages show the size.", "No sizes on the website (today)."),
+  siteFaqDatesOn: onOff("A question with a Dates line shows only between its dates.", "Dates lines are ignored; every question shows (today)."),
+  siteFooterHoursAreaOn: onOff("The footer also shows the office hours and service area towns (the same words as their sections).", "Footer shows phone and email only (today, your decision)."),
   siteA11yStatementOn: onOff("The accessibility page shows (live site: with your own words).", "No accessibility page (today)."),
   siteClosuresOn: onOff("Dated closure lines and the after-hours line show in the hours section.", "No holidays or closures on the website; the phone handles them (today)."),
   siteItemDetailsOn: onOff("Item pages show the public details you wrote (live site: with your own field names).", "No details on item pages (today)."),
@@ -80,7 +82,6 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   sitePageSeoOn: onOff("Each page follows its search line, and old addresses move to the new ones.", "Every page as today; old addresses show Page Not Found."),
   siteMediaLibraryOn: onOff("Admin > Website shows every picture with its details and where it is used.", "Admin > Website shows the photos as today."),
   siteCategoryPagesOn: onOff("Each active category has its own page.", "No category pages (today)."),
-  customerAccountOn: onOff("Customers can sign in with a texted code to see their bookings (/account).", "No customer account page (today)."),
   siteFaqOn: onOff("The questions and answers page shows (live site: with your own page words).", "No questions and answers page (today)."),
   siteAnnouncementsOn: onOff("The announcement whose dates include today shows at the top of the home page.", "No announcement (today)."),
   sitePriceDisplay: {
