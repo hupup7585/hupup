@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}
 
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { getOrderWithItems, getPaymentGroup, orderNumber } from "@/lib/orders";
+import { editOrderItems, getOrderWithItems, getPaymentGroup, orderNumber } from "@/lib/orders";
 import { taxOn } from "@/lib/pricing";
 import { paymentLink } from "@/lib/sola";
 import { prefillFor } from "@/lib/pay-prefill";
@@ -250,5 +250,23 @@ describe("the button is on every order screen", () => {
     expect(read("src/app/admin/(app)/pos/PosForm.tsx")).toContain("data-pos-add-discount");
     const panel = read("src/app/admin/(app)/orders/[id]/DiscountPanel.tsx");
     for (const s of ["Add Discount", "Dollar Amount ($)", "Percent (%)", "Whole Order", "Before the Delivery Fee", "After the Delivery Fee", "data-discount-remove", "data-credit-owed"]) expect(panel).toContain(s);
+  });
+});
+
+describe("audit (Dec 3, 2026): a line discount after Edit Order", () => {
+  it("keeps following its item when the lines are saved again with new ids, and every change is logged", async () => {
+    const { id, lineId } = await pricedOrder({ eventDate: "2026-12-21", pickupDate: "2026-12-22" });
+    const d = await addDiscount(id, { type: "percent", value: "20", lineId }, null);
+    expect(d.cents).toBe(3000);
+    const r = await editOrderItems(id, { items: [{ productId, qty: 1 }], eventDate: "2026-12-21", pickupDate: "2026-12-22" });
+    expect(r).toMatchObject({ ok: true });
+    const rows = (await db.select().from(schema.orderServices).where(eq(schema.orderServices.orderId, id))).filter((x) => x.amountCents < 0);
+    expect(rows.map((x) => x.amountCents)).toEqual([-3000]);
+    // two of the item: 20% of both
+    expect((await editOrderItems(id, { items: [{ productId, qty: 2 }], eventDate: "2026-12-21", pickupDate: "2026-12-22" })).ok).toBe(true);
+    const after = (await db.select().from(schema.orderServices).where(eq(schema.orderServices.orderId, id))).filter((x) => x.amountCents < 0);
+    expect(after.map((x) => x.amountCents)).toEqual([-6000]);
+    const log = (await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, String(id)))).filter((l) => l.action === "order.discount_recalculated");
+    expect(log.map((l) => (l.after as { cents: number }).cents)).toContain(6000);
   });
 });
