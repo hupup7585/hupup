@@ -642,6 +642,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "phoneMenuNoKeyEnd": [
+  "lib/choice-info.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneMenuNoKeyEndLine": [
@@ -651,12 +652,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phoneNoKeyEnd": [
+  "lib/choice-info.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneNoKeyEndLine": [
   "lib/ivr/no-key.ts"
  ],
  "phoneNoKeyVoicemailBox": [
+  "lib/choice-info.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneScreenTiming": [
@@ -671,6 +674,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phoneWrongKeyEnd": [
+  "lib/choice-info.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneWrongKeyEndLine": [
@@ -684,12 +688,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phoneSmsConsentNoKey": [
+  "lib/choice-info.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneCardOptionNoKey": [
+  "lib/choice-info.ts",
   "lib/ivr/no-key.ts"
  ],
  "phonePayChoiceNoKey": [
+  "lib/choice-info.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneWaitOutLines": [
@@ -699,10 +706,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/vm-access.ts"
  ],
  "closingLinkZman": [
+  "lib/choice-info.ts",
   "lib/closing-line.ts",
   "lib/payments-closed.ts"
  ],
  "payYomTovIntoShabbosNotice": [
+  "lib/choice-info.ts",
   "lib/payments-closed.ts"
  ],
  "closingLinkOpenAfterMinutes": [
@@ -726,11 +735,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "payLinkReopenRule": [
+  "lib/choice-info.ts",
   "lib/config-versions.ts",
   "lib/pay-link-reopen-guard.ts",
   "lib/payments-closed.ts"
  ],
  "phoneScreensEditorScope": [
+  "lib/choice-info.ts",
   "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
@@ -739,6 +750,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "key7HoursSource": [
+  "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
  "key7CsIntro": [
@@ -749,27 +761,35 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "combinedUploadApproval": [
   "app/admin/(app)/phone/screens/combined/page.tsx",
+  "lib/choice-info.ts",
   "lib/combined-ready.ts"
  ],
  "attractionMenuWordsMode": [
   "lib/attraction-lines.ts",
+  "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
  "takenOldSlots": [
   "app/admin/(app)/phone/library/page.tsx",
+  "lib/choice-info.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/taken-old-slots.ts"
  ],
  "screenSafetyMode": [
   "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/choice-info.ts",
   "lib/screen-drafts.ts",
   "lib/screen-stuck.ts"
  ],
  "voiceSwitchMode": [
+  "lib/choice-info.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/voice-mode.ts"
+ ],
+ "officeDraftPrompts": [
+  "lib/prompt-drafters.ts"
  ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
@@ -814,7 +834,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "posAvailableSize": [
   "app/admin/(app)/pos/PosForm.tsx",
-  "app/admin/(app)/pos/page.tsx"
+  "app/admin/(app)/pos/page.tsx",
+  "lib/choice-info.ts"
  ],
  "deliveryPhotoRequired": [
   "app/admin/deliveries/actions.ts"
@@ -839,6 +860,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/text-rules.ts"
  ],
  "emailAutoReplyWho": [
+  "lib/choice-info.ts",
   "lib/email-auto-reply-trust.ts"
  ],
  "emailAutoReplyTrusted": [
@@ -850,6 +872,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/inbox.ts"
  ],
  "schedulerCron": [
+  "lib/choice-info.ts",
   "lib/scheduler-cron.ts"
  ],
  "fullJobsEveryHours": [
@@ -1098,9 +1121,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/offers.ts"
  ],
  "closedDayOfferOn": [
+  "lib/choice-info.ts",
   "lib/holiday-rentals.ts"
  ],
  "editDeliveredOrders": [
+  "lib/choice-info.ts",
   "lib/edit-order.ts"
  ],
  "closedDayHolidayTimes": [
@@ -1389,6 +1414,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCardProvider": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/choice-info.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
   "lib/phone-pay.ts",
@@ -2254,6 +2280,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "staffPromoMode": [
   "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/choice-info.ts",
   "lib/feature-switches.ts"
  ],
  "seasonalJoinConfirmOn": [
@@ -2429,6 +2456,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "offersStacking": [
   "app/admin/(app)/owner-settings/discount-combine/page.tsx",
+  "lib/choice-info.ts",
   "lib/offers.ts"
  ],
  "siteCatalogCardOn": [

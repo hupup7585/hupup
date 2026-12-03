@@ -10,7 +10,8 @@ import { approvePrompt, getRecording, makeGoogleRecording, saveRecordingChunk, s
 
 /** Edit (Abraham, Nov 13, 2026): saves a new draft "Waiting for approval"; the live wording keeps playing. */
 export async function savePromptAction(key: string, text: string): Promise<{ ok: boolean; message: string }> {
-  const s = await requireOwner();
+  // M1 alternative (Dec 3, 2026): with the Owner's switch on, a Secretary may save a draft too (never approve it)
+  const { s } = await (await import("@/lib/prompt-drafters")).promptsAccess();
   // Spoken lines: no contractions, straight or curly apostrophes (Hark's review item 12); texts and emails are not spoken
   const { PROMPTS } = await import("@/lib/ivr/prompts");
   const def = (PROMPTS as Record<string, { message?: boolean }>)[key];

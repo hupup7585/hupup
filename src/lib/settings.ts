@@ -285,6 +285,9 @@ export const SETTING_DEFAULTS = {
    *  recordings for fixed parts, the computer voice (Puck) for every changing part; "achird_everywhere" = Achird for every
    *  part with no recording, only with the paid Google voice already on (Admin refuses it otherwise). src/lib/voice-mode.ts */
   voiceSwitchMode: "puck_until_all" as "puck_until_all" | "achird_fixed_puck_live" | "achird_everywhere",
+  /** M1 alternative (Owner options, Dec 3, 2026): a Secretary may save draft wording on Hotline prompts (never approve or
+   *  publish). Off = today: only the Owner drafts and approves. src/lib/prompt-drafters.ts */
+  officeDraftPrompts: false,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
