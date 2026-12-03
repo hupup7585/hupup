@@ -2,7 +2,7 @@ import { lt } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /**
- * Books Spec (Abraham, Dec 3, 2026) P5-22: document retention. Books Options, "Keep Books Files For": "" (today) kept
+ * Books Spec (Abraham, Dec 3, 2026) P5-22: document retention. Books Options, "Keep Books Files for": "" (today) kept
  * for good, nothing listed; a number of years (3 to 30): Settings lists the Owner the receipts and certificates older
  * than that, for review. Nothing is ever deleted here: deleting old files is not built (open question for Abraham,
  * Q14: delete after review, or keep for good). The accountant says how long to keep them (New York and the IRS usually
