@@ -175,9 +175,9 @@
  },
  "A30": {
   "status": "Behind switch",
-  "where": "softphoneOn; src/lib/softphone.ts",
-  "test": "tests/a30-softphone.test.ts",
-  "note": "server side built; the browser bar needs the @twilio/voice-sdk package (waits for the Owner); costs money per minute"
+  "where": "softphoneOn; src/lib/softphone.ts; src/lib/softphone-bar.ts",
+  "test": "tests/a30-softphone.test.ts; tests/a30-phone-bar-screen.test.ts",
+  "note": "server side and the bar screen built (Check Setup, dial pad, mute, hang up, timer); OPEN QUESTION: the free @twilio/voice-sdk package plugs in at NO_DEVICE (waits for the Owner); costs money per minute"
  },
  "A31": {
   "status": "Behind switch",

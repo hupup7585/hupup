@@ -5400,6 +5400,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/live/page.tsx",
   "app/api/admin/softphone-token/route.ts",
   "app/api/voice-softphone/route.ts",
+  "lib/softphone-bar.ts",
   "lib/softphone.ts"
  ],
  "callRecordingKeepDays": [
