@@ -42,6 +42,8 @@ export async function runWhileAwake(): Promise<void> {
   await runJob("Scheduled emails (while in use)", () => sendScheduledEmails());
   // Q24: Sola checks after a caller hung up during a phone card payment, when due
   await runJob("Phone hang-up checks (while in use)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
+  // Payments deep check Dec 2 item 1.3 (Admin switch, Off by default): phone card charges not on any order
+  await runJob("Unmatched phone charges (while in use)", async () => (await import("@/lib/unmatched-phone-charges")).runUnmatchedPhoneChargeReport());
 }
 /** For tests: forget the last run. */
 export function resetWhileAwake() {
