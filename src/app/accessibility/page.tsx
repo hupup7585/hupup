@@ -19,6 +19,8 @@ async function load() {
 
 export async function generateMetadata() {
   const p = await load();
+  // off: the same title as every page that is not there (the page itself answers "temporarily unavailable")
+  if (!p) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
   return {
     // long list A audit (Dec 3, 2026): from the page's own words (the Owner's, or the draft on preview), editable in Admin
     title: brandTitle(titleCase(p?.heading ?? "Accessibility"), await settings()),
