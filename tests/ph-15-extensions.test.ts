@@ -107,8 +107,16 @@ describe("PH-15: added extensions", () => {
   });
   it("closed hours, Shabbos and Yom Tov apply: the extension goes through the line's ringing rules", async () => {
     h.open = false;
-    expect(redirect(await call("ext", {}, "n=61"))).toBe("ring?k=6");
-    expect(redirect(await call("ring", {}, "k=6"))).toMatch(/^voicemail\?x=6/);
+    // Audit (Dec 3, 2026): pinned to 3 AM New York on a weekday. Line 6 (delivery) rings after office hours from 8 AM to
+    // 10:30 PM by its after-hours setting, so with the real clock this test failed every day from 8 AM.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-03T08:00:00Z"));
+    try {
+      expect(redirect(await call("ext", {}, "n=61"))).toBe("ring?k=6");
+      expect(redirect(await call("ring", {}, "k=6"))).toMatch(/^voicemail\?x=6/);
+    } finally {
+      vi.useRealTimers();
+    }
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(flow).toContain("if (n) return back(vr, \"ext\", { n });");
     expect(flow).toContain("const locked = bookingLock(at, settings).locked;");
