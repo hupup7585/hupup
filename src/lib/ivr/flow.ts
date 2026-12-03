@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { CallData } from "@/lib/db/schema";
 import twilio from "twilio";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
@@ -617,8 +618,14 @@ function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: nu
 
 /** "Sunday, November twenty-second": every date the phone reads (Abraham, Nov 18, 2026: the day as an ordinal). */
 export function spokenDate(iso: string): string {
-  return spokenLongDate(iso);
+  const base = spokenLongDate(iso);
+  // P14 (Admin "spokenDateYear", off: Abraham's decided weekday, month and day): the year for a date in a later year
+  if (CALL_OPTS.getStore()?.dateYear === "next_year" && iso.slice(0, 4) > localISO(calendarNow()).slice(0, 4)) return `${base}, ${iso.slice(0, 4)}`;
+  return base;
 }
+/** Per-call options read once per step (P14): AsyncLocalStorage, so calls handled at the same time never mix. */
+const CALL_OPTS = new AsyncLocalStorage<{ dateYear: string }>();
+export const withCallOpts = <T>(opts: { dateYear: string }, fn: () => T): T => CALL_OPTS.run(opts, fn);
 
 /** Booking steps (Abraham, Nov 11): no key pressed -> the same step again; 9 minutes idle the warning, 10 minutes end. */
 function bookNoInput(vr: VR, ctx: Ctx, retryAction: string, retryParams: Record<string, string | number | undefined> = {}) {
@@ -4416,6 +4423,16 @@ const handlers: Record<string, Handler> = {
     const o = Number(ctx.query.get("o")) || ctx.session?.data.payOrder || 0;
     const group = o ? await getPaymentGroup(o) : null;
     if (!group || !group.paid) return back(vr, "promo-consent"); // only once paid (Hark's 2nd check, A2: really paid)
+    // P80 (Admin "receiptKnownEmail", "ask" decided): an email on file gets the receipt with no question
+    const known = group.primary.customer?.email;
+    if (known && String(((await getSettings()) as Record<string, unknown>).receiptKnownEmail ?? "ask") === "send") {
+      const { sendPhoneReceipt } = await import("@/lib/phone-receipt");
+      const paidCents = group.orders.reduce((t, x) => t + (x.order.paidCents ?? 0), 0);
+      const r = await sendPhoneReceipt(known, { orderId: o, paidAt: group.primary.order.paymentResultAt ?? new Date(), amountCents: paidCents, last4: group.primary.order.cardLast4 ?? null, name: group.primary.customer?.name }).catch(() => ({ sent: false }));
+      await track(ctx.callSid, "step", `Box 35: receipt ${r.sent ? "emailed" : "could not be emailed"} to the email on file`);
+      if (!r.sent) await alertOwnerToSend(ctx, o, `the receipt could not be emailed to ${known}`);
+      return back(vr, "promo-consent");
+    }
     const g = keypad(vr, url("receipt-email-choice", { o }));
     sp(g, ctx, "box35_receipt");
     return repeatMenu(vr, ctx, "receipt-email", { o });
@@ -5129,7 +5146,7 @@ const handlers: Record<string, Handler> = {
       return prod ? back(vr, "category", { c: prod.categoryId }) : a ? back(vr, "added-menu", { n: 1 }) : back(vr, "book"); // n: no "Successfully added" again (Hark's bug 7)
     }
     const today = todayISO();
-    const r = parseDateInput({ digits }, today);
+    const r = parseDateInput({ digits }, today, { threeDigits: String(((await getSettings()) as Record<string, unknown>).threeDigitDate ?? "mdd") }); // P17
     if (!r.ok) {
       await track(ctx.callSid, "date_unclear", `Date not usable (${r.reason})`, { key: digits, reason: r.reason });
       sp(vr, ctx, r.reason === "past" ? "date_past" : r.reason === "too_far" ? "date_too_far" : "date_unclear");
@@ -8213,7 +8230,8 @@ const handlers: Record<string, Handler> = {
     // Hotline A item 2: charged, but an item was booked by someone else meanwhile (Needs attention): never the paid
     // ending or the someone-home line; its own line (waiting for Abraham's words), then the before-payment goodbye
     const attention = Boolean(group?.orders.some((x) => x.order.status === "NEEDS_ATTENTION"));
-    if (group?.paid && !attention && group.orders.some((x) => x.order.deliveryAddress) && !ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+    const homeLine = ((await getSettings()) as Record<string, unknown>).someoneHomeLineOn !== false; // P62: Owner can turn it off (on, decided)
+    if (homeLine && group?.paid && !attention && group.orders.some((x) => x.order.deliveryAddress) && !ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
       spLine(vr, ctx, "delivery_someone_home");
       SOMEONE_HOME.set(ctx.prompts, true);
     }
@@ -9173,7 +9191,8 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   // deep check Dec 2 item 28: slow steps and caught errors are kept for System status (both off by default)
   const note = (error?: unknown) => import("@/lib/phone-health").then((m) => m.noteStep({ callSid: raw.callSid, action: raw.action, ms: Date.now() - began, ...(error ? { error: (error as Error)?.message ?? String(error) } : {}) })).catch(() => false);
   try {
-    const xml = starFallthrough(await handleVoiceInner(raw));
+    const opts = { dateYear: String(((await getSettings().catch(() => ({}))) as Record<string, unknown>).spokenDateYear ?? "never") };
+    const xml = starFallthrough(await CALL_OPTS.run(opts, () => handleVoiceInner(raw)));
     await note();
     return xml;
   } catch (e) {

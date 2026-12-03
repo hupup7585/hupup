@@ -397,6 +397,10 @@ const EXACT: Record<string, Spec> = {
   dirSameAddress: { mode: "edit", label: "Directory: Two Households at the Same Address and Unit", group: "Phone: address", type: "choice", choices: ["none", "ask", "newest"] }, // PH-29
   dirUnitAsk: { mode: "edit", label: "Directory: When to Ask for a Unit", group: "Phone: address", type: "choice", choices: ["today", "never", "multi"] }, // PH-29
   errorAfterPaid: { mode: "edit", label: "Technical Error After a Payment Went Through", group: "Phone: errors", type: "choice", choices: ["today", "approved", "own_words"] }, // PH-30
+  spokenDateYear: { mode: "edit", label: "Spoken Dates: Say the Year", group: "Phone: dates", type: "choice", choices: ["never", "next_year"] }, // P14
+  threeDigitDate: { mode: "edit", label: "Typed Dates: Three Digits", group: "Phone: dates", type: "choice", choices: ["mdd", "reject"] }, // P17
+  someoneHomeLineOn: { mode: "edit", label: "Someone Home Line After a Paid Delivery Call", group: "Phone: after payment", type: "bool" }, // P62
+  receiptKnownEmail: { mode: "edit", label: "Receipt by Email: Customer With an Email on File", group: "Phone: after payment", type: "choice", choices: ["ask", "send"] }, // P80
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

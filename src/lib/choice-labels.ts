@@ -199,6 +199,18 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     approved: { label: "Payment Approved Line", note: "The approved payment line with the order number, then Bye for now." },
     own_words: { label: "Its Own Line", note: "A separate line for this case, once it is approved." },
   },
+  spokenDateYear: {
+    never: { label: "No Year", note: "Weekday, month and day, as decided." },
+    next_year: { label: "The Year for a Date Next Year", note: "The year is said after the day when it is a later year." },
+  },
+  threeDigitDate: {
+    mdd: { label: "Month and Day", note: "105 is January 5th, as decided." },
+    reject: { label: "Not Taken", note: "Three digits are not a date; the caller types it again." },
+  },
+  receiptKnownEmail: {
+    ask: { label: "Ask", note: "The receipt question plays, as decided." },
+    send: { label: "Send to the Email on File", note: "A customer with an email gets the receipt with no question." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

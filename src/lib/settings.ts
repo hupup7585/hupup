@@ -624,6 +624,10 @@ export const SETTING_DEFAULTS = {
   dirSameAddress: "none", // PH-29: two households at the same address and unit: "none" (today: no match), "ask" or "newest"
   dirUnitAsk: "today", // PH-29: the unit question for a house in the Directory: "today", "never" (no unit there) or "multi" (only 2+ units)
   errorAfterPaid: "today", // PH-30: a technical error after the card was approved: "today" (error line, before-payment goodbye), "approved" or "own_words"
+  spokenDateYear: "never", // P14 (decided Nov 18: weekday, month, ordinal day): "never" (decided) or "next_year" (the year too for a date next year)
+  threeDigitDate: "mdd", // P17 (decided Nov 26: 105 = January 5th): "mdd" (decided) or "reject" (3 digits not taken; the caller tries again)
+  someoneHomeLineOn: true, // P62 (decided Nov 30): "Please make sure someone is home to receive it." at the end of a paid delivery call
+  receiptKnownEmail: "ask", // P80 (decided Nov 25: receipt by email offered): "ask" (decided) or "send" (an email on file gets it with no question)
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

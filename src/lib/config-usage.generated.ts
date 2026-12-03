@@ -2003,6 +2003,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
+ "spokenDateYear": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "threeDigitDate": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "someoneHomeLineOn": [
+  "lib/ivr/flow.ts"
+ ],
+ "receiptKnownEmail": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],
