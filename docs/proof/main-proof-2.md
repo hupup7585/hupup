@@ -16,11 +16,13 @@ switch is in `src/lib/settings.ts`, `src/lib/config-registry.ts`, `src/lib/confi
 
 ## Rows
 
+> **Consolidated Dec 3, 2026 (`claude/main-proof-all`, see `docs/proof/main-proof-summary.md`).** Rows marked "(consolidated)" now point at the one implementation kept when two proof branches built the same feature; the commit column names the consolidation commit.
+
 | ID | Status | File | Test | Commit |
 |---|---|---|---|---|
 | CR-B39 | BUILT-OFF-SWITCH (`fractionalSpanOn`) | `src/lib/span-days.ts` | `tests/cr5-span-days-exact.test.ts` "a 1.5-day span charges exactly 1.5 × the price, to the cent" | af34f82b |
 | CR-B40 | CONFLICT-SWITCH (`inspectOnReturnOn`; also `blockPickupDay`) | `src/lib/unit-care.ts` | `tests/wf-inspect-on-return.test.ts` "Off: a picked-up unit is given to the next booking, as today" and "On: after a new pickup the unit waits" | 50404ebd |
-| CR-B41 | BUILT-OFF-SWITCH (`orderBuffersOn`, `rentalBufferBeforeDays`; after pickup `rentalBuffersOn`) | `src/lib/rental-buffers.ts`, `src/lib/order-buffer-set.ts` | `tests/proof2-cr-b41-order-buffers.test.ts` "On: the Monday before is held too" and "On: a reason is needed; then the order holds the day before and two days after pickup" | 7deb0cd2 |
+| CR-B41 | BUILT-OFF-SWITCH (consolidated: `rentalBuffersOn` with "b:" entries for days before the event and "*" for every item in `rentalBufferDays`; one order's own days `orderBufferDaysOn`; this branch's `orderBuffersOn`, `rentalBufferBeforeDays` and `setOrderBuffers` were the same features (Main proof 4, A256-A258) and were removed) | `src/lib/rental-buffers.ts`, `src/lib/rental-buffer-days.ts`, `src/lib/order-buffers.ts` | `tests/proof2-cr-b41-order-buffers.test.ts` "On: the Monday before is held too" and "On: the order holds the day before and two days after pickup"; `tests/main-proof-4-buffers.test.ts` | 1b211260 |
 | CR-B42 | FUTURE PHASE (Complete Rental p18 §22 phase 7: several locations; temporary stock reduction BUILT-OFF-SWITCH `stockBlocksOn`) | `src/lib/stock-blocks.ts` | `tests/wf-stock-blocks.test.ts` "On: blocked units can't be booked on any blocked day" | eb22f2c2 |
 | CR-B43 | BUILT | `src/lib/alternatives.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` "the last unit taken: the booking is refused as a whole, the next size is suggested, and no order gets another item" | 1df6607c |
 | CR-B44 | BUILT | `src/lib/orders.ts` (`releaseExpired`, `ACTIVE_ORDER_SQL`) | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` "an expired cart hold does not count; the release job marks it Cancelled"; one unit once a day: `tests/units.test.ts` "the database refuses the same unit twice on the same day" | 1df6607c |
@@ -32,7 +34,7 @@ switch is in `src/lib/settings.ts`, `src/lib/config-registry.ts`, `src/lib/confi
 | CR-B51 | BUILT-OFF-SWITCH (`pullSheetItemsOn`, `optionalQuoteLinesOn`, `recurringOrdersOn`; multi-day, groups and services already BUILT) | `src/lib/pull-sheet-extras.ts`, `src/lib/quote-optional-lines.ts`, `src/lib/recurring-orders.ts` | `tests/proof2-cr-b46-b47-b51-b53-orders.test.ts` "extras: ... On they show on the packing list, marked not charged", "optional lines: ...", "On: each repeat is its own staff hold" | 44d06cb9 |
 | CR-B53 | BUILT-OFF-SWITCH (`orderLostReopenOn`; archive and restore `orderArchiveOn`; edit and reschedule BUILT) | `src/lib/rental-lifecycle.ts` (`markOrderLost`, `reopenOrder`), `src/lib/order-archive.ts` | `tests/proof2-cr-b46-b47-b51-b53-orders.test.ts` "On: a reason is needed; marked lost frees the item ... reopened as a hold re-checks stock"; `tests/cr4-order-archive.test.ts`; `tests/cr11-reschedule.test.ts` | 44d06cb9 |
 | CR-B59 | BUILT-OFF-SWITCH (`deliveryMethodsOn`, `deliveryMethodRules`) | `src/lib/delivery-methods.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` "On: customer pickup charges its own fee instead of delivery" and "staffed service is the Owner's, only for its allowed items" | 1df6607c |
-| CR-B60 | BUILT-OFF-SWITCH (`couponRulesOn`; coupons `couponsOn`; automatic promotions BUILT in `src/lib/offers.ts`) | `src/lib/coupons.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` "On: each condition is checked; per unit takes the amount off each eligible unit" | 1df6607c |
+| CR-B60 | BUILT-OFF-SWITCH (consolidated: one coupon-conditions module with Main proof 3, A170-A174, one `couponRulesOn`; coupons `couponsOn`; automatic promotions BUILT in `src/lib/offers.ts`) | `src/lib/coupons.ts`, `src/lib/order-discounts.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` "On: each condition is checked; per unit takes the amount off each eligible unit"; `tests/main-proof-3-prices.test.ts`; `tests/main-proof-all-consolidation.test.ts` "On, all conditions together" | 010159d8 |
 | CR-B61 | CONFLICT-SWITCH (`pricingOrderSpec71`) | `src/lib/price-pipeline.ts` | `tests/cr12-pricing-pipeline.test.ts` "Switch OFF: today's totals to the cent" and "Switch ON: every recalculation follows the document's order" | 075b97af |
 | CR-B62 | BUILT-OFF-SWITCH (`priceTraceOn` shows it) | `src/lib/total-breakdown.ts` | `tests/cr13-total-breakdown.test.ts`; `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` "by the delivery zone and its rate, and by what is taxed, to the cent" | 1df6607c |
 | CR-B63 | BUILT-OFF-SWITCH (`priceRuleVersionsOn`, `priceTraceOn`) | `src/lib/price-rules.ts`, `src/lib/price-trace.ts` | `tests/wf27-price-rule-versions.test.ts`; `tests/wf36-price-trace.test.ts` "2 items, delivery and tax: the steps add up to the stored total, each with its rule" | 2d87858d |
@@ -84,9 +86,12 @@ switch is in `src/lib/settings.ts`, `src/lib/config-registry.ts`, `src/lib/confi
 
 ## Notes on Rows
 
-- **CR-B41:** the plan had only cleaning days after pickup per item. Built: days before the event for every item ("all"),
-  a category or an item, and one order's own days before and after, with a reason, checked under the stock locks. An
-  order's own days after pickup never shorten the item's own cleaning days (question 6).
+- **CR-B41 (consolidated):** the plan had only cleaning days after pickup per item. Kept design (Main proof 4): days
+  before the event are "b:" entries in the same buffer list (`{"b:*": 1, "b:12": 0, "b:c:3": 2}`, `rentalBuffersOn`),
+  "*" is every item, and one order's own days before and after are `orderBufferDaysOn` (the order page's Buffer Days
+  box, Owner and Secretary), checked under the stock locks; one getUsage step counts the larger of the item's and the
+  order's days. The reason this branch asked for is kept in the Activity log when given (optional). An order's own days
+  never shorten the item's own cleaning days (question 6).
 - **CR-B43:** the plan's proof file (`tests/extra-check-hp-nov27.test.ts`) does not test alternatives; a real test was written.
 - **CR-B44:** the Postgres version (`tests/reserve.int.test.ts`) is skipped without a database; an in-memory test was added.
 - **CR-B47:** the documents disagree (D-1); every option is built behind `quoteHoldMode`, set to never (today).
@@ -94,8 +99,9 @@ switch is in `src/lib/settings.ts`, `src/lib/config-registry.ts`, `src/lib/confi
   were built: each repeat is its own staff hold, never charged, never sent.
 - **CR-B59:** customer pickup is priced through the order's address today (the sales tax zone comes from it); an order
   with no address is not priced, as today (question 4).
-- **CR-B60:** "items" is who may use a coupon; a percent coupon still comes off the order's rentals. Weekday-only
-  coupons (checklist A174) are not built (question 5).
+- **CR-B60 (consolidated):** one module with Main proof 3: from, min, uses, per customer, items (names or numbers),
+  days (weekdays, A174, so question 5 is answered by the build), only (phones) and per unit; written with spaces or
+  after semicolons. A percent limited to items counts only their lines. Off: a coupon with conditions is refused.
 - **CR-B62:** one jurisdiction per order today (its delivery zone and rate). The split by category is in whole cents and
   adds up to the stored sales tax.
 - **CR-B112 (still MISSING in part):** the register covers all 849 items with a test, but 399 rows still say Needs
@@ -142,10 +148,18 @@ switch is in `src/lib/settings.ts`, `src/lib/config-registry.ts`, `src/lib/confi
 3. Driver app (Q-5, D-5): the phone web app is built behind a switch; do you want it, or a store app later?
 4. Delivery methods: the fees for customer pickup and staffed service, which items each allows, and whether a pickup
    order with no address should still be priced (the sales tax area comes from the address today).
-5. Coupons: should a coupon be limited to certain weekdays (checklist A174)? Not built.
+5. Coupons: weekday-only coupons (checklist A174) are now built (Main proof 3, consolidated into `couponRulesOn`, Off). Is a weekday condition wanted?
 6. Buffer days for one order: should an order's own days after pickup be able to shorten an item's cleaning days? Built
    as no (they only add).
 7. Repeat orders: each repeat is a staff hold that staff confirm. Should repeats be confirmed right away instead?
 8. Lifecycle words: "Needs Staff Attention" shows as Held, a spam inquiry as Declined. Right?
 9. Decision 26: the final town and ZIP list and the $10 / $15 delivery table (today's fees stay; `deliveryTwoZoneOnly` Off).
 10. Preview isolation (CR-B145): may Hark create a free second Neon database for previews ($0)?
+
+## Photo Types and Admin's Migration 0179 (Consolidation Note, Dec 3, 2026)
+
+`photoTypesOn` and migration `0192_photo_type_idempotency` (CR-B105, ED-18, ED-25) are kept as built here, nothing
+renamed. Admin's own branch has migration `0179_delivery_photo_type` for a delivery photo type, not live yet. **At the
+next merge, Admin's 0179 must be reconciled with 0192:** both add a photo type to `delivery_photos`; keep one column
+and one switch. 0192 also adds `client_upload_id` (a resent upload is saved once) and the `api_idempotency` table
+(ED-25), which 0179 does not; every statement in 0192 is `IF NOT EXISTS`, so it can run after 0179 unchanged.

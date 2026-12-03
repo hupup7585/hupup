@@ -9,6 +9,8 @@ owner decision; not code), FUTURE PHASE (Customer App or Driver App, or marked f
 (today's decided or live behavior is the default; the document's version is behind the switch, Off; both tested),
 MISSING (not proven).
 
+> **Consolidated Dec 3, 2026 (`claude/main-proof-all`, see `docs/proof/main-proof-summary.md`).** Rows marked "(consolidated)" now point at the one implementation kept when two proof branches built the same feature; the commit column names the consolidation commit.
+
 | ID | Status | File path | Test name | Commit |
 |---|---|---|---|---|
 | WF-04 | BUILT | `src/lib/db/schema.ts`, `src/lib/db/index.ts`, `src/lib/services/index.ts` | `tests/main-proof-1.test.ts` > "WF-04: one database holds customer, lead, quote, order, inventory, pricing, payment, delivery, document, comms and reporting data" | 8b2b547c |
@@ -29,7 +31,7 @@ MISSING (not proven).
 | WF-100 | BUILT-OFF-SWITCH | `stockViewOn`, `posAlternativesOn`; `src/lib/stock-view.ts`, `src/lib/alternatives.ts` | `tests/wf-stock-view.test.ts` > "shows booked, held, blocked and free..."; `tests/wf-pos-alternatives.test.ts` > "On: a smaller size free that day..." | 96f8f489 |
 | WF-101 | BUILT-OFF-SWITCH | `priceTraceOn`; `src/lib/total-breakdown.ts`, `src/lib/price-trace.ts` | `tests/cr13-total-breakdown.test.ts` > "subtotal, fees, discounts, taxable subtotal, tax, deposit, paid and balance add up to the cent" | b0a8548b |
 | WF-104 | BUILT-OFF-SWITCH | `orderFieldHistoryOn`; `src/lib/order-field-history.ts` | `tests/wf12-order-field-history.test.ts` > "On: changing the address shows the old and new address, who and when" | 08374252 |
-| WF-105 | BUILT-OFF-SWITCH | `orderEditConflictCheckOn`, `editPresenceOn`, new `orderEditLockOn` (D-6 lock option); `src/lib/edit-order.ts` | `tests/wf-order-edit-conflict.test.ts` > "On: the second save is refused with who and when"; `tests/main-proof-1-builds.test.ts` > "On: the first to open holds it, the second is refused until the first saves or 15 minutes pass" | 01cfed43 |
+| WF-105 | BUILT-OFF-SWITCH (consolidated) | `orderEditConflictCheckOn`, `editPresenceOn`, and the lock `editLockOn` (Main proof 4, A325; this branch's `orderEditLockOn` was the same feature and was removed); `src/lib/edit-order.ts` | `tests/wf-order-edit-conflict.test.ts` > "On: the second save is refused with who and when"; `tests/main-proof-1-builds.test.ts` > "Off by default; On: the first to open holds it, the second is refused until the first saves or 15 minutes pass"; `tests/main-proof-4-edit-lock.test.ts` | 1b211260 |
 | WF-106 | BUILT | `src/lib/order-number.ts` (serial id; orders never reused) | `tests/item45-order-number.test.ts` > "can be moved up, never down"; `tests/main-proof-1.test.ts` > "CR-B34: unique order number..." | 488bea0a |
 | WF-107 | BUILT | `src/lib/units.ts`, `equipment_units` | `tests/units.test.ts` > "the database refuses the same unit twice on the same day" | f2b53fdc |
 | WF-108 | BUILT-OFF-SWITCH | `accessoryStockCheck`; `src/lib/accessory-stock.ts` | `tests/wf16-accessory-stock.test.ts` > "On: 2 blowers, 3 houses: two bookings fit..., the third is refused" | 885bd312 |
@@ -42,11 +44,11 @@ MISSING (not proven).
 | WF-115 | BUILT | `src/lib/availability.ts` | `tests/availability.test.ts` > "never negative" | f2b53fdc |
 | WF-116 | BUILT-OFF-SWITCH | `stockBlocksOn`; `src/lib/stock-blocks.ts` | `tests/wf-stock-blocks.test.ts` > "ending a block gives the units back; the row stays, and both steps are in the Activity log", "checks the form and is Owner only" | eb22f2c2 |
 | WF-117 | CONFLICT-SWITCH | `inspectOnReturnOn`; `src/lib/unit-care.ts` | `tests/wf-inspect-on-return.test.ts` > "Off: a picked-up unit is given to the next booking, as today", "On: after a new pickup the unit waits" | 50404ebd |
-| WF-119 | BUILT-OFF-SWITCH | `accessoryStockCheck`, `packingListOn`, new `packingListAccessoriesOn`; `src/lib/packing-list.ts` | `tests/main-proof-1-builds.test.ts` > "Off: today's list; On with needs: each house adds its blower"; `tests/wf16-accessory-stock.test.ts` | 01cfed43 |
+| WF-119 | BUILT-OFF-SWITCH (consolidated) | `packingListOn`, and `packingListPartsOn` (Main proof 3: each item's accessories and a package's contents; this branch's `packingListAccessoriesOn` was the same feature and was removed); `src/lib/packing-list.ts` `withHiddenParts` | `tests/main-proof-1-builds.test.ts` > "Off: today's list; On with needs: each house adds its blower"; `tests/main-proof-all-consolidation.test.ts` > "all On together"; `tests/wf16-accessory-stock.test.ts` | 010159d8 |
 | WF-120 | BUILT-OFF-SWITCH | `priceRuleVersionsOn`; `src/lib/price-rules.ts` | `tests/wf27-price-rule-versions.test.ts` > "WF-27 an order says..." | b0a8548b |
-| WF-121 | BUILT-OFF-SWITCH | `durationPricingOn`, `customerPriceListsOn`; `src/lib/rule-types/line-prices.ts` (new: weekday runs, customer types) | `tests/main-proof-1-builds.test.ts` > "weekend and weekday prices as a run of weekdays", "customer-type prices..."; `tests/rule-types-duration-pricing.test.ts`. Hourly, overnight, time-of-day, weekly and monthly: question Q-P1-2, not built | 01cfed43 |
+| WF-121 | BUILT-OFF-SWITCH (consolidated) | `durationPricingOn` (weekday runs, kept); customer-type prices are `rateRulesOn` rate rules ("Item: type School = 90%", Main proof 3; this branch's "Type School:" lines in the customer price list were removed); hourly, overnight, time of day, weekly and monthly are also rate rules; `src/lib/rule-types/line-prices.ts` (the one price step), `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-1-builds.test.ts` > "weekend and weekday prices as a run of weekdays", "customer-type prices; a customer's own price wins over the type's"; `tests/main-proof-3-prices.test.ts`; `tests/main-proof-all-consolidation.test.ts` > "one price step" | 010159d8 |
 | WF-122 | BUILT-OFF-SWITCH | `customerPriceListsOn`, `handPriceOn`; `src/lib/rule-types/line-prices.ts`, `src/lib/hand-price.ts` | `tests/rule-types-customer-price-lists.test.ts`; `tests/new-plan-58-hand-price.test.ts` > "sets the rentals amount...; logged with the reason" | 25976f55 |
-| WF-123 | BUILT-OFF-SWITCH | `deliveryRulesOn`; `src/lib/delivery-rules.ts`, `src/lib/delivery-flat.ts` (one combined fee) | `tests/wf30-delivery-rules.test.ts` > "a ZIP rule prices that ZIP exactly as set, without any map service". Distance and per mile: locked placeholder `deliveryDistanceBandsOn` (a cost) | ec9e6716 |
+| WF-123 | BUILT-OFF-SWITCH | `deliveryRulesOn`; `src/lib/delivery-rules.ts`, `src/lib/delivery-flat.ts` (one combined fee); straight-line miles from the warehouse (free, no map service) are Main proof 3's `deliveryMilesOn` (`src/lib/delivery-miles.ts`) | `tests/wf30-delivery-rules.test.ts` > "a ZIP rule prices that ZIP exactly as set, without any map service"; `tests/main-proof-3-fees.test.ts`. Driving distance by road: locked placeholder `deliveryDistanceBandsOn` (a cost) | ec9e6716 |
 | WF-124 | CONFLICT-SWITCH | `deliveryTwoZoneOnly`; `src/lib/delivery-flat.ts` | `tests/delivery-flat.test.ts` > "WF-31: two-zone switch Off = today; On = one $10 / $15 fee" | cc1cb95d |
 | WF-125 | BUILT | `src/lib/setup-addon.ts` | `tests/setup-addon.test.ts` > "empty Services list, other services, a $0 or switched-off Setup: hidden" | 0a7d3229 |
 | WF-126 | BUILT-OFF-SWITCH | `couponsOn`, `minOrderOn`, `freeDeliveryOverOn`, `autoFeesOn`, `damageWaiverOn`; `src/lib/rule-types/` | `tests/rule-types-all-off.test.ts` > "every switch starts Off", "phone, website, New Booking and POS-shaped orders"; `tests/rule-types-*.test.ts`; `tests/wf-order-thresholds.test.ts` | 25976f55 |
@@ -77,7 +79,7 @@ MISSING (not proven).
 | CR-B31 | BUILT-OFF-SWITCH | price on the line (always), `priceRuleVersionsOn` (source rule), new `lineTaxSnapshotOn` (tax category, rate, taxable amount, overrides); `src/lib/line-tax-snapshot.ts` | `tests/main-proof-1-builds.test.ts` > "Off: nothing kept; On: every line, with a non-taxable category left out of the taxable amount"; `tests/wf27-price-rule-versions.test.ts` | 01cfed43 |
 | CR-B34 | BUILT | `orders.id`, `book_invoices.number` unique, `book_entries_auto_payment_once`, `equipment_units_code_idx` | `tests/main-proof-1.test.ts` > "CR-B34: unique order number, invoice number, payment reference and asset code"; `tests/o17-o18-indexes.test.ts` | 8b2b547c |
 | CR-B35 | BUILT-OFF-SWITCH | `ordersNoDeleteOn` (migration 0136), `orderArchiveOn`; `src/lib/order-archive.ts`; RESTRICT plan `docs/cr4-restrict-plan.md` | `tests/cr4-order-archive.test.ts` > "trying to delete an order with history is refused (ordersNoDeleteOn on); everything stays"; `tests/books-plan-no-financial-deletes.test.ts` | 5582b2bf |
-| CR-B36 | BUILT-OFF-SWITCH | `orderEditConflictCheckOn` (version check by last change time), new `orderEditLockOn`; `src/lib/edit-order.ts` | `tests/wf-order-edit-conflict.test.ts` > "On: the second save is refused with who and when, and nothing is changed"; `tests/main-proof-1-builds.test.ts` (lock) | e7df3ccb |
+| CR-B36 | BUILT-OFF-SWITCH (consolidated) | `orderEditConflictCheckOn` (version check by last change time), and the lock `editLockOn` (kept from Main proof 4); `src/lib/edit-order.ts` | `tests/wf-order-edit-conflict.test.ts` > "On: the second save is refused with who and when, and nothing is changed"; `tests/main-proof-1-builds.test.ts` (lock), `tests/main-proof-4-edit-lock.test.ts` | 1b211260 |
 | CR-B37 | BUILT-OFF-SWITCH | `orderArchiveOn` (archive), `privacyEraseOn` (Owner, typed confirmation); `src/lib/order-archive.ts`, `src/app/admin/(app)/customers/[id]/privacy-actions.ts` | `tests/cr4-order-archive.test.ts` > "On: archiving hides the order from All Orders and keeps everything"; `tests/deep-check-a33-customer-privacy.test.ts` | 5582b2bf |
 
 ## What Was Missing and What Was Built
@@ -85,10 +87,10 @@ MISSING (not proven).
 | Row | What was missing | Built (switch, Off) |
 |---|---|---|
 | CR-B17 | Documents, notifications, routing, reports, audit and inventory modules | `src/lib/services/{inventory,documents,notifications,routing,reports,audit}.ts` (re-exports only; no switch needed, no behavior) |
-| WF-105, CR-B36 | D-6: the lock the checklist asks for, beside the documents' warning | `orderEditLockOn` |
+| WF-105, CR-B36 | D-6: the lock the checklist asks for, beside the documents' warning | `editLockOn` (consolidated: Main proof 4's, with the Locked notice) |
 | WF-109 | Stock statuses Cleaning, Retired (and the document's eleven words) | `extraUnitStatusesOn`; `stockStatus()` |
-| WF-119 | Required accessories on the pick and pack list | `packingListAccessoriesOn` |
-| WF-121 | Weekend and weekday prices; customer-type prices | inside `durationPricingOn` and `customerPriceListsOn` |
+| WF-119 | Required accessories on the pick and pack list | `packingListPartsOn` (consolidated: Main proof 3's, also package contents) |
+| WF-121 | Weekend and weekday prices; customer-type prices | weekday runs inside `durationPricingOn`; customer type as a `rateRulesOn` rate rule (consolidated) |
 | CR-B25 | Customer tags, referral source, blocked status, billing address | `customerProfileExtrasOn`, list `referralSourceList` |
 | CR-B26 | Purchase order details, consolidated billing | `orgBillingDetailsOn` |
 | CR-B27 | Venue access instructions, map pin, permit, surface and power | `venueDetailsOn` |
@@ -109,18 +111,18 @@ Migration: `drizzle/0191_record_profiles.sql` (additive, one empty table; journa
 | PLANNED | 1 (WF-21) |
 | FUTURE PHASE | 2 (WF-10, CR-B20) |
 | CONFLICT-SWITCH | 11 |
-| Still MISSING | 0 rows; 2 parts wait for a question or a cost (WF-121 hourly, overnight, time-of-day, weekly and monthly; WF-123 distance and per mile) |
+| Still MISSING | 0 rows; 1 part waits for a cost (WF-123 driving distance by road; straight-line miles are built in Main proof 3). WF-121 hourly, overnight, time-of-day, weekly and monthly were built in Main proof 3 (`rateRulesOn`) |
 
 - New tests: 2 files (`tests/main-proof-1.test.ts`, 8 tests; `tests/main-proof-1-builds.test.ts`, 18 tests) plus 1 new test in `tests/wf1-services-layer.test.ts`.
-- New switches (all Off): `orderEditLockOn`, `extraUnitStatusesOn`, `packingListAccessoriesOn`, `customerProfileExtrasOn` (with the list `referralSourceList`), `orgBillingDetailsOn`, `venueDetailsOn`, `lineTaxSnapshotOn`.
+- New switches (all Off; `orderEditLockOn` and `packingListAccessoriesOn` were removed in the consolidation as duplicates of `editLockOn` and `packingListPartsOn`): `extraUnitStatusesOn`, `customerProfileExtrasOn` (with the list `referralSourceList`), `orgBillingDetailsOn`, `venueDetailsOn`, `lineTaxSnapshotOn`.
 - Costs (listed, nothing bought or turned on): Neon free second project for a preview database, $0 (WF-19, WF-30); distance and per-mile delivery prices need a map service such as Google Maps (a free monthly allowance, then about $5 per 1,000 requests; WF-123, still locked); Vercel Pro about $20 a month and a Neon paid plan only if the free limits are reached (CR-31, CR-32, not planned).
 - Drafts: none. Every new word is staff-only Admin wording; no customer-facing words, phone prompts, texts or emails were added.
 - Rejected under Part 0 (noted, not built): customer logins, cart, checkout and online self-service booking (CR-B05).
 
 ## Questions for Abraham
 
-1. **Q-P1-1 (D-6):** when two staff edit one order, warn (the documents; `orderEditConflictCheckOn`, `editPresenceOn`) or lock (the checklist; `orderEditLockOn`)? Both are built and Off.
-2. **Q-P1-2 (WF-121):** hourly, overnight, time-of-day, weekly and monthly prices. Rentals are by the day and a booking over several days is one order per day, so there is no rental hour or single multi-day line to price. Are these wanted? If yes: weekly and monthly by the number of days in a payment group?
+1. **Q-P1-1 (D-6):** when two staff edit one order, warn (the documents; `orderEditConflictCheckOn`, `editPresenceOn`) or lock (the checklist; `editLockOn`, the one lock kept after the consolidation)? Both are built and Off. (Same question as Q4-2.)
+2. **Q-P1-2 (WF-121), now built in Main proof 3 (`rateRulesOn`, Off):** hourly, overnight, time-of-day, weekly and monthly prices. Rentals are by the day and a booking over several days is one order per day, so there is no rental hour or single multi-day line to price. Are these wanted? If yes: weekly and monthly by the number of days in a payment group?
 3. **Q-P1-3 (CR-B25):** should a Blocked customer be refused on the phone, the website and New Booking, or stay a note for staff (built: a note)?
 4. **Q-P1-4 (CR-B03):** should Pickup Day Counts as Booked stay the Owner's alone forever (never handed to another role on My Settings)? Today it is the Owner's unless he hands it over.
 5. **Q-1 (WF-21):** keep Drizzle (recommended) or move to Prisma? Nothing changes until he decides.

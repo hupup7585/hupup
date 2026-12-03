@@ -1244,7 +1244,7 @@
  "A208": {
   "status": "Behind switch",
   "where": "packingListPartsOn; src/lib/packing-list.ts",
-  "test": "tests/main-proof-3-stock.test.ts",
+  "test": "tests/main-proof-3-stock.test.ts, tests/main-proof-all-consolidation.test.ts",
   "note": "Main proof 3: Accessories are never order lines, so never on customer papers."
  },
  "A209": {
@@ -1478,7 +1478,7 @@
  "A247": {
   "status": "Behind switch",
   "where": "packingListPartsOn; src/lib/packing-list.ts",
-  "test": "tests/main-proof-3-stock.test.ts",
+  "test": "tests/main-proof-3-stock.test.ts, tests/main-proof-all-consolidation.test.ts",
   "note": "Main proof 3: Order set in packageContentsOrder."
  },
  "A248": {
@@ -2010,10 +2010,10 @@
   "note": "Main proof 4: Built now: Late Returns on the Dashboard"
  },
  "A336": {
-  "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main proof 4: CR-25 (Complete Rental p9 §7): customer pickup, later phase"
+  "status": "Behind switch",
+  "where": "deliveryMethodsOn; deliveryMethodRules; src/lib/delivery-methods.ts",
+  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts",
+  "note": "Main proof CR-B59: customer pickup (consolidated; was a later phase in Main proof 4)"
  },
  "A337": {
   "status": "Needs section check",

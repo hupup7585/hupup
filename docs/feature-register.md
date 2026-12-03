@@ -231,7 +231,7 @@ Status words:
 | A205 | Admin | Cousin items (IO) | Included | `src/lib/availability.ts` | `tests/item41-addons-shared-stock.test.ts` | Main proof 3: Cousin items = a stock group. |
 | A206 | Admin | Accessories the customer chooses (options) (IO) | Needs section check |  |  | Owner: Main |
 | A207 | Admin | Required accessories (GS, ERS) | Behind switch | `accessoryStockCheck`; `src/lib/accessory-stock.ts` | `tests/wf16-accessory-stock.test.ts` | Main proof 3: Required add-ons also: item41 (type add-ons can be marked required). |
-| A208 | Admin | Auto-hide accessories (staff-only on documents) (GS) | Behind switch | `packingListPartsOn`; `src/lib/packing-list.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: Accessories are never order lines, so never on customer papers. |
+| A208 | Admin | Auto-hide accessories (staff-only on documents) (GS) | Behind switch | `packingListPartsOn`; `src/lib/packing-list.ts` | `tests/main-proof-3-stock.test.ts`; `tests/main-proof-all-consolidation.test.ts` | Main proof 3: Accessories are never order lines, so never on customer papers. |
 | A209 | Admin | Nested accessories (GS) | Behind switch | `nestedAccessoriesOn`; `src/lib/accessory-needs.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
 | A210 | Admin | Add-on items (blower, generator, extension cord) (ERS, IO) | Needs section check |  |  | Owner: Main |
 | A211 | Admin | Service items (setup, labor, insurance) (BQ, GS) | Included | `src/lib/service-catalog.ts` |  | services such as setup |
@@ -270,7 +270,7 @@ Status words:
 | A244 | Admin | Package with optional accessories (GS) | Behind switch | `packageExtrasOn`; `src/lib/package-options.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
 | A245 | Admin | Configurable packages (choose one of several) (GS) | Behind switch | `packageUnpackOn`; `src/lib/package-options.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: Server functions; order-page buttons FOR Admin. |
 | A246 | Admin | Edit a package on one order only (GS) | Behind switch | `packageUnpackOn`; `src/lib/package-options.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
-| A247 | Admin | Reorder package contents (GS) | Behind switch | `packingListPartsOn`; `src/lib/packing-list.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: Order set in packageContentsOrder. |
+| A247 | Admin | Reorder package contents (GS) | Behind switch | `packingListPartsOn`; `src/lib/packing-list.ts` | `tests/main-proof-3-stock.test.ts`; `tests/main-proof-all-consolidation.test.ts` | Main proof 3: Order set in packageContentsOrder. |
 | A248 | Admin | Package multiplication (GS) | Behind switch | `packagesOn`; `src/lib/packages.ts` | `tests/cr2-packages.test.ts` | Main proof 3: Quantity x contents. |
 | A249 | Admin | Prompt to add a service when a package is added (GS) | Behind switch | `packageExtrasOn`; `src/lib/package-options.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
 | A250 | Admin | Party packages from a link (IO) | Needs section check |  |  | Owner: Admin |
@@ -359,7 +359,7 @@ Status words:
 | A333 | Admin | Record past orders from before the system (GS) | Behind switch | `pastOrderImportOn`; `src/lib/outage-import.ts` | `tests/main-proof-4-past-orders.test.ts` | Main proof 4: Built now: past dates in the Paper Order Import (needs outageImportOn too) |
 | A334 | Admin | Register pickups/deliveries and returns (BQ) | Included | `src/lib/delivery-stops.ts` |  | delivered and picked-up stages with photos and notes |
 | A335 | Admin | Late returns flagged (BQ) | Behind switch | `lateReturnsOn`; `src/lib/stock-conflicts.ts` | `tests/main-proof-4-conflicts.test.ts` | Main proof 4: Built now: Late Returns on the Dashboard |
-| A336 | Admin | Customer pickup (in-store) orders with TBD time (GS) | Deferred (future phase) |  |  | Main proof 4: CR-25 (Complete Rental p9 §7): customer pickup, later phase |
+| A336 | Admin | Customer pickup (in-store) orders with TBD time (GS) | Behind switch | `deliveryMethodsOn`; `deliveryMethodRules`; `src/lib/delivery-methods.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` | Main proof CR-B59: customer pickup (consolidated; was a later phase in Main proof 4) |
 | A337 | Admin | Delivered while balance owed warning (ERS, IO) | Needs section check |  |  | Owner: Admin |
 | A338 | Admin | Edit a signed contract and track what changed (GS) | Behind switch | `amendmentPdfOn` |  | changes after booking with a PDF of each edit |
 | A339 | Admin | Send updated invoice without new signature (GS) | Needs section check |  |  | Owner: Admin |
@@ -879,9 +879,9 @@ Status words:
 | Status | Items |
 |---|---|
 | Included | 135 |
-| Behind switch | 221 |
+| Behind switch | 222 |
 | NA | 1 |
-| Deferred (future phase) | 82 |
+| Deferred (future phase) | 81 |
 | Owner decision | 30 |
 | Rejected | 50 |
 | Needs section check | 330 |
@@ -893,7 +893,7 @@ Status words:
 |---|---|---|---|---|---|---|---|---|
 | Phone Line | 13 | 18 | 0 | 1 | 0 | 0 | 22 | 54 |
 | Payments | 5 | 13 | 0 | 0 | 1 | 0 | 36 | 55 |
-| Admin | 90 | 153 | 0 | 36 | 5 | 1 | 241 | 526 |
+| Admin | 90 | 154 | 0 | 35 | 5 | 1 | 241 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
 | Other | 5 | 4 | 1 | 26 | 6 | 1 | 21 | 64 |
