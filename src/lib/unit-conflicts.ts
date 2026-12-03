@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { addDays, todayISO } from "@/lib/dates";
-import { lastHeldDay } from "@/lib/availability";
+import { lastHeldDay } from "@/lib/services/availability";
 import { holdsUnitsSql } from "@/lib/units";
 
 /**

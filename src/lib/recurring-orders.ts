@@ -88,7 +88,7 @@ export async function repeatOrder(orderId: number, dates: string[], end: Date, u
   const items = await db.select({ productId: schema.orderItems.productId, qty: schema.orderItems.qty }).from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
   if (!items.length) return { ok: false, message: "This order has no items to repeat.", ...none };
   const [c] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
-  const { createOrderWithItems } = await import("@/lib/orders");
+  const { createOrderWithItems } = await import("@/lib/services/orders");
   const { todayISO } = await import("@/lib/dates");
   const today = todayISO(opts.now ?? new Date());
   const sourceIsMutze = new Date(`${o.eventDate}T12:00:00Z`).getUTCDay() === 6;

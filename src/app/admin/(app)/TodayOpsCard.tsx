@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { todayOps, type TodayOps } from "@/lib/today-card";
 import { dualDate } from "@/lib/dual-date";
-import { orderNumber } from "@/lib/orders";
+import { orderNumber } from "@/lib/order-number";
 import { orderPath } from "@/lib/order-path";
 
 /** New plan CR-16-1 + CR-16-6 (Dec 3, 2026): the Today card (opt-in in Cards Shown). Read only; staff words only. */

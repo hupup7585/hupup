@@ -162,7 +162,7 @@ export type OrderListRow = {
   notes: string | null;
 };
 
-export async function listOrders(filters: { q?: string; status?: string; /** Q70: cancelled orders too */ showCancelled?: boolean; from?: string; to?: string; limit?: number; soonestFirst?: boolean; /** Placed By (Nov 30, 2026): web, phone, owner, staff:<id>, none */ placedBy?: string; /** Audit (Dec 3, 2026): the Dashboard filters (WF-4.1-7), so its Download CSV holds the same orders */ dash?: import("@/lib/dashboard-filters").DashFilter }) {
+export async function listOrders(filters: { q?: string; status?: string; /** Q70: cancelled orders too */ showCancelled?: boolean; from?: string; to?: string; limit?: number; soonestFirst?: boolean; /** Placed By (Nov 30, 2026): web, phone, owner, staff:<id>, none */ placedBy?: string; /** Audit (Dec 3, 2026): the Dashboard filters (WF-4.1-7), so its Download CSV holds the same orders */ dash?: import("@/lib/dashboard-filters").DashFilter; /** CR-4: only the archived orders (Show Archived; only while orderArchiveOn is on) */ showArchived?: boolean }) {
   const { cleanFilters, likeContains } = await import("@/lib/filter-params");
   const f = cleanFilters(filters); // Extra check HD8: an unknown status or a bad date is ignored, never a crash
   const conds = [sql`TRUE`];
@@ -208,6 +208,9 @@ export async function listOrders(filters: { q?: string; status?: string; /** Q70
     if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
     if (f.to) conds.push(sql`o.event_date <= ${f.to}::date`);
   }
+  // New plan CR-4 (migration 0174): archived orders are left out while orderArchiveOn is on (Off = every order, today)
+  const arch = await import("@/lib/order-archive");
+  conds.push(arch.archiveListSql(await arch.orderArchiveOn(), Boolean(filters.showArchived)));
   const where = sql.join(conds.map((c) => sql`(${c})`), sql` AND `);
   const limit = f.limit ?? 200;
   const list = await rows<OrderListRow>(sql`
@@ -238,6 +241,8 @@ export async function hiddenCancelledCount(raw: { from?: string; to?: string }) 
   const { cleanFilters } = await import("@/lib/filter-params");
   const f = cleanFilters(raw);
   const conds = [sql`o.status = 'CANCELLED' AND o.customer_id IS NOT NULL`];
+  const arch = await import("@/lib/order-archive"); // CR-4: archived ones are counted under Show Archived instead
+  conds.push(arch.archiveListSql(await arch.orderArchiveOn(), false));
   if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
   if (f.to) conds.push(sql`o.event_date <= ${f.to}::date`);
   const r = await rows<{ n: number }>(sql`SELECT count(*)::int AS n FROM orders o WHERE ${sql.join(conds.map((c) => sql`(${c})`), sql` AND `)}`);

@@ -161,6 +161,8 @@ export async function createBookingAction(input: {
   discount?: { type: string; value: string; afterDelivery?: boolean; reason?: string } | null;
   /** New plan WF-4.4-9: staff read the order back to the customer and ticked Confirmed (needed while posReadBackOn is on) */
   readBackConfirmed?: boolean;
+  /** New plan A458: the setup surface staff picked (sent only while surfaceAccessoriesOn is On; "" = none) */
+  surface?: string;
 }): Promise<PosResult> {
   {
     // Abraham, Nov 14, 2026: no booking on Shabbes or Yom Tov (candle lighting until Rabbeinu Tam)
@@ -294,6 +296,7 @@ export async function createBookingAction(input: {
     notes: mutze?.ok ? [`Mutze Shabbos: ${mutze.deliveryLabel.replace("Mutze Shabbos, d", "D")}; pickup ${mutze.pickupLabel}.`, input.notes].filter(Boolean).join(" ") : input.notes || null,
     paymentMethod: null,
     paidCents: 0, // recorded just below with markPaid (Bookkeeping, full or short)
+    ...(input.surface ? { surface: input.surface } : {}), // A458 (surfaceAccessoriesOn, Off = ignored): free accessories for the surface
   });
   if (!r.ok) {
     if ("previewGuard" in r) return { ok: false, message: (await import("@/lib/preview-write-guard")).PREVIEW_WRITE_MESSAGE }; // WF-4

@@ -90,11 +90,16 @@ export async function publishScreens(userId: number | null, reason: string, opts
   // MN-07: the Owner's answer for unsafe edits (block, as today, unless changed in All settings)
   const { screenSafetyModeOf } = await import("@/lib/screen-stuck");
   const safety = screenSafetyModeOf((await (await import("@/lib/settings")).getSettings()).screenSafetyMode);
+  // New plan F4 (b): the Rental Specification menu preset is never made live while the words still name the live keys
+  const docMenu = await import("@/lib/ivr/doc-menu-preset");
+  const { loadPromptOverrides, promptText } = await import("@/lib/ivr/prompts");
+  const menuWords = promptText(await loadPromptOverrides(), "main_menu");
   return inTx(async (tx) => {
     const draft = await raw(DRAFT_KEY, tx);
     if (!draft || typeof draft !== "object") throw new ScreenDraftError("There are no draft changes to publish.");
     const live = await raw(LIVE_KEY, tx);
     if (same(draft, live)) throw new ScreenDraftError("The draft is the same as the live screens. Nothing to publish.");
+    if (docMenu.hasDocMenu(draft as never) && docMenu.menuWordsStillLive(menuWords)) throw new ScreenDraftError(docMenu.DOC_MENU_WORDS_PROBLEM);
     // Hark's review item 3: the whole draft is checked again; no Admin key on a protected step
     const { protectedKeyProblems, PROTECTED_REASON } = await import("@/lib/ivr/menu-editor");
     const bad = protectedKeyProblems(draft as never);

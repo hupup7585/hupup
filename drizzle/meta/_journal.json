@@ -1067,10 +1067,45 @@
       "breakpoints": true
     },
     {
+      "idx": 170,
+      "version": "7",
+      "when": 1796271470460,
+      "tag": "0170_line_price_rule",
+      "breakpoints": true
+    },
+    {
       "idx": 171,
       "version": "7",
       "when": 1796271471460,
       "tag": "0171_order_customer_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1796271473460,
+      "tag": "0173_staff_api_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1796271474460,
+      "tag": "0174_order_archive",
+      "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1796271475460,
+      "tag": "0175_span_days_exact",
+      "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1796271476460,
+      "tag": "0176_product_details_public",
       "breakpoints": true
     },
     {

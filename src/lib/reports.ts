@@ -30,6 +30,8 @@ const rows = async <T>(q: ReturnType<typeof sql>) => (await db.execute(q)).rows 
 /** Books deep check B-06 (Dec 3, 2026): a report that reached its row limit says so in a last row (it stopped silently). */
 export const capNote = (n: number, cap: number): (string | null)[][] => (n >= cap ? [[`More rows than shown (the first ${cap.toLocaleString("en-US")}): narrow the dates.`]] : []);
 
+const OFF_NOTE = "This report is switched off: turn on Payment Exceptions List in All Settings (Payments).";
+
 export const REPORTS: Record<string, Report> = {
   bookings: {
     title: "Bookings",
@@ -66,6 +68,44 @@ export const REPORTS: Record<string, Report> = {
           // was paid and kept (paid minus refunded); refunds have their own column
           header: ["Order", "Event date", "Status", "Customer", "Phone", "Subtotal ($)", "Total ($)", "Paid ($)", "Refunded ($)", "Balance ($)", "Method", "Sola reference", "Last updated"],
           rows: [...list.map((o) => [orderNumber(o.id), o.event_date, o.status, o.name, o.phone, money(o.subtotal_cents), money(o.total_cents), money(o.paid_cents), money(o.refunded_cents), money(o.total_cents - (o.paid_cents - o.refunded_cents)), o.payment_method, o.sola_ref_num, nyStamp(o.updated_at)]), ...capNote(list.length, 10000)],
+        },
+      ];
+    },
+  },
+
+  // Phase plan item 8 (Website-First p9): outstanding balances and the payment exceptions, as sheets. Read only and
+  // Owner only; each waits for the Payment Exceptions List switch (Off = today: no rows, the sheet says it is off).
+  balances: {
+    title: "Outstanding Balances",
+    file: "hupup-outstanding-balances",
+    roles: ["owner"],
+    build: async () => {
+      if (!(await (await import("@/lib/payment-exceptions")).paymentExceptionsOn())) return [{ name: "Outstanding Balances", header: ["Note"], rows: [[OFF_NOTE]] }];
+      const { moneyToCollect } = await import("@/lib/books-reports");
+      const m = await moneyToCollect();
+      return [
+        {
+          name: "Outstanding Balances",
+          header: ["Order", "Customer", "Event date", "Status", "Booked or on hold", "Still due ($)"],
+          rows: [...m.rows.map((r) => [orderNumber(r.orderId), r.customer, r.eventDate ? String(r.eventDate) : null, r.status, r.onHold ? "On hold" : "Booked", money(r.dueCents)]), ["Total booked", null, null, null, null, money(m.bookedCents)], ["Total on hold", null, null, null, null, money(m.onHoldCents)]],
+        },
+      ];
+    },
+  },
+
+  "payment-exceptions": {
+    title: "Payment Exceptions",
+    file: "hupup-payment-exceptions",
+    roles: ["owner"],
+    build: async () => {
+      const pe = await import("@/lib/payment-exceptions");
+      if (!(await pe.paymentExceptionsOn())) return [{ name: "Payment Exceptions", header: ["Note"], rows: [[OFF_NOTE]] }];
+      const groups = pe.groupExceptions(await pe.listPaymentExceptions());
+      return [
+        {
+          name: "Payment Exceptions",
+          header: ["Kind", "When", "Order", "Amount ($)", "Reference", "What happened"],
+          rows: groups.flatMap((g) => g.rows.map((r) => [g.label, nyStamp(r.at), r.orderId !== null ? orderNumber(r.orderId) : null, money(r.amountCents), r.ref, r.note])),
         },
       ];
     },
@@ -220,6 +260,8 @@ export const REPORTS: Record<string, Report> = {
 export const REPORT_SECTION: Record<string, string> = {
   bookings: "/admin/orders",
   payments: "/admin/bookkeeping",
+  balances: "/admin/payments/exceptions",
+  "payment-exceptions": "/admin/payments/exceptions",
   customers: "/admin/customers",
   deliveries: "/admin/deliveries",
   calls: "/admin/calls",

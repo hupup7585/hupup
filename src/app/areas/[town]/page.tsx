@@ -32,19 +32,28 @@ export default async function TownPage({ params }: { params: Promise<{ town: str
   if (!f) notFound();
   const { s, town } = f;
   const c = await getSiteContent();
+  // audit Dec 3: each category link goes to its own page (pages on), else Our Rentals (while shown), else is left out
+  const cp = await import("@/lib/category-pages");
+  const pages = cp.categoryPagesOn(s as Record<string, unknown>) ? await cp.landingCategories() : null;
+  const links = c.categories.flatMap((k) => {
+    const href = cp.categoryHref(k, pages, c.rentalsOn ?? true);
+    return href ? [{ k, href }] : [];
+  });
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
       <main id="main-content" className="mx-auto max-w-3xl px-4 py-12 sm:px-6" data-town-page={town.slug}>
         <h1 className="text-4xl font-extrabold">{titleCase(townTitle(s, town.name))}</h1>
         <p className="mt-6 text-lg leading-relaxed">{townDescription(s, town.name)}</p>
+        {links.length > 0 && (
         <ul className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {c.categories.map((k) => (
+          {links.map(({ k, href }) => (
             <li key={k.id}>
-              <a href={`/#${k.slug}`} className="font-bold underline decoration-hu-yellow decoration-[3px] underline-offset-4">{titleCase(k.name)}</a>
+              <a href={href} className="font-bold underline decoration-hu-yellow decoration-[3px] underline-offset-4">{titleCase(k.name)}</a>
             </li>
           ))}
         </ul>
+        )}
         <p className="mt-8">
           <a href={`tel:${c.phoneE164}`} className="inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90">{titleCase(c.words.labels.callCard)}</a>
         </p>

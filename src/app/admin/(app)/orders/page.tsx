@@ -25,7 +25,7 @@ import { trustedMsg } from "@/lib/url-message";
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; csvSaved?: string; placedBy?: string; cancelled?: string; terms?: string; hide?: string | string[]; ids?: string | string[]; lm?: string; lms?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; csvSaved?: string; placedBy?: string; cancelled?: string; terms?: string; hide?: string | string[]; ids?: string | string[]; lm?: string; lms?: string; archived?: string }>;
 }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireAdmin(); // Code audit M9: each page checks the sign-in itself, not only the layout
@@ -34,8 +34,11 @@ export default async function OrdersPage({
   await (await import("@/lib/staff-hold")).expireStaffHolds().catch(() => 0); // staff holds whose time is up show Hold expired
   const sp = await searchParams;
   const status = sp.status || "ALL";
-  const showCancelled = sp.cancelled === "1"; // Q70: cancelled orders are hidden until "Show Cancelled" is ticked
-  const allRows = await listOrders({ q: sp.q, status, from: sp.from, to: sp.to, placedBy: sp.placedBy, showCancelled });
+  // New plan CR-4 (migration 0174): while orderArchiveOn is on, Show Archived lists only the archived orders (cancelled too)
+  const archiveOn = await (await import("@/lib/order-archive")).orderArchiveOn();
+  const showArchived = archiveOn && sp.archived === "1";
+  const showCancelled = sp.cancelled === "1" || showArchived; // Q70: cancelled orders are hidden until "Show Cancelled" is ticked
+  const allRows = await listOrders({ q: sp.q, status, from: sp.from, to: sp.to, placedBy: sp.placedBy, showCancelled, showArchived });
   // New plan A346/A347/A349/A351/A765 (Dec 3, 2026): columns, saved views, bulk actions, Terms filter, Amount Due; each Off
   const LV = await import("@/lib/orders-list-views");
   const lvSt = (await getSettings()) as unknown as Record<string, unknown>;
@@ -124,8 +127,13 @@ export default async function OrdersPage({
         <input type="date" name="to" defaultValue={sp.to} className="input" aria-label="To event date" />
         <button className="btn-dark">Filter</button>
         <label className="flex items-center gap-2 text-sm sm:col-span-6" data-show-cancelled>
-          <input type="checkbox" name="cancelled" value="1" defaultChecked={showCancelled} /> Show Cancelled
+          <input type="checkbox" name="cancelled" value="1" defaultChecked={sp.cancelled === "1"} /> Show Cancelled
         </label>
+        {archiveOn && (
+          <label className="flex items-center gap-2 text-sm sm:col-span-6" data-show-archived>
+            <input type="checkbox" name="archived" value="1" defaultChecked={showArchived} /> Show Archived
+          </label>
+        )}
         {termsOn && (
           <select name="terms" defaultValue={sp.terms || ""} className="input" aria-label="Terms" data-terms-filter>
             <option value="">Terms: Any</option>

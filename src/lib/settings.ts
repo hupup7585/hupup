@@ -184,6 +184,10 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDuplicateDays: "",
+  booksDuplicatePayDays: "",
+  booksUnusualExpense: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksFreeToSpendDays: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksYearCloseExtra: "",
@@ -530,9 +534,14 @@ export const SETTING_DEFAULTS = {
   deliveryOtherKjCents: "1000", // PA-20: their own price in Kiryas Joel (only with "own")
   deliveryOtherOutCents: "1500", // PA-20: their own price outside Kiryas Joel (only with "own")
   deliveryLaserPackExtra: "each", // PA-21: every laser set and pack counts for the extra item amount
+  deliveryTwoZonePhoneWords: "", // WF-31: what phone key 7 says about delivery while the two-zone fee is on (empty = nothing; no unapproved words)
   deliveryTwoZoneSiteWords: "", // WF-31: the website delivery charges words while the two-zone fee is on (empty = the box is not shown; no unapproved words)
   deliveryTwoZoneOceanFree: false, // WF-31 open question for Abraham: with the two-zone fee on, an ocean balls only booking stays free (Off = it pays the zone fee)
   deliveryTwoZoneOnly: false, // WF-31 (Main's plan, Dec 3, 2026): one two-zone delivery fee per booking (Off = today's per-item rules)
+  deliveryRulesOn: false, // new plan WF-30 (Main, Dec 3, 2026): the Owner's ZIP and town delivery rules are checked first (Off = today's map and item rules)
+  deliveryRulesOnly: false, // WF-30: with the rules on, an address that fits no rule gets no automatic price (Off = today's map steps price it)
+  deliveryRules: "", // WF-30: one rule per line, "ZIP 10950: $12" or "Town Harriman: $18.50" (blank = none)
+  deliveryDistanceBandsOn: false, // WF-30: distance bands need a paid map service: locked off (placeholder)
   deliveryPromoWaivesExtraItem: false, // PA-21: the promo does not waive the extra item amount
   setupCountRule: "all", // PA-22: Setup counts every item by quantity
   setupDaysRule: "firstUnpaidDay", // PA-22: one Setup line on the first day still waiting for payment
@@ -572,6 +581,8 @@ export const SETTING_DEFAULTS = {
   salesTaxNewFrom: "", // Y20: from this date
   deliveryTaxFree: false, // Y20: delivery is taxed
   untaxedItems: "", // Books B4: catalog items with no sales tax (blank = every item taxed)
+  taxCategoriesOn: false, // new plan WF-34 (Main, Dec 3, 2026): tax categories on catalog items (Off = every item taxed as today, apart from untaxedItems)
+  taxCategoryList: "", // WF-34: the tax categories, one per line "Name: taxed" or "Name: not taxed" (blank = Taxable: taxed, Non-Taxable: not taxed)
   cardApprovedKeepMinutes: "60",
   solaAutoMatchOn: true, // Abraham, Dec 3, 2026, 10:46 AM ET (decided): a Card Approved order is matched to its Sola sale right away, by Sola's reference
   websiteLinkHoldMinutes: "", // Y23: website payment link hold (blank = as today, the phone hold)
@@ -615,6 +626,8 @@ export const SETTING_DEFAULTS = {
   refundReasonRequired: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",
+  payLinkQrOn: false, // Payments second step: the order's payment link as a QR code on the Admin order page (Off = today)
+  refundOwnerAboveDollars: "", // phase plan item 4: refunds above this many dollars are the Owner's only ("" = no limit, today)
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)
   chargeCardOwnerOnly: false, // Y42: Charge Card Now follows Money and charges (today)
   payMethodChangeOn: false, // Y45: the Change Payment Method panel (new; Off until Abraham turns it on)
@@ -740,10 +753,29 @@ export const SETTING_DEFAULTS = {
   orderFieldHistoryOn: false,
   /** New plan WF-36 (Website-First p7 §6, plan item 18): "Why This Price" on the Admin order page, each price step with its rule and amount (read only). Off = today. */
   priceTraceOn: false,
+  /** New plan CR-12 (Complete Rental p9 §7.1, plan item 15): every channel's totals are worked out in the document's order (src/lib/price-pipeline.ts): items, price by hand, services, delivery, fees, discounts and offers, then one sales tax, deposit. Off = today's steps, unchanged. */
+  pricingOrderSpec71: false,
+  /** New plan WF-27 (Website-First p7 §6, plan item 16): each order line keeps the price rule and version that priced it (src/lib/price-rules.ts, migration 0170). Off = nothing recorded, as today. */
+  priceRuleVersionsOn: false,
   /** New plan WF-21 (Website-First p6, plan item 6): every hold created by a payment step lasts exactly 10 minutes (src/lib/uniform-payment-hold.ts). Off = today (phone link 10, Admin link 25, website as its own settings). */
   uniformTenMinutePaymentHold: false,
   /** New plan WF-17 (Website-First p6, plan item 14): status changes outside the allowed table (src/lib/order-status-rules.ts) are refused and logged. Off = today (any change accepted). */
   orderStatusRulesOn: false,
+  /** New plan CR-4 (Complete Rental p6 §4.1, plan item 32): the Owner may archive a finished order (hidden from the order lists, everything kept; Unarchive brings it back). Off = today (no Archive button; every order listed). */
+  orderArchiveOn: false,
+  /** New plan CR-5 (Complete Rental p6 §4.1, plan item 34): a closed-day span (1.5 days) is also saved and read as an exact number (span_days_exact) and its extra is worked out in whole hundredths, so it is exact to the cent. Off = today (span_days only). */
+  fractionalSpanOn: false,
+  /** New plan WF-26 (Website-First p6 §5, plan item 36): equipment details the Owner marks Public on an item show on its website page; every other detail stays internal. Off = today (no equipment detail on the website). */
+  equipmentDetailsPublicOn: false,
+  /** Main WF-215 / CR-B112 / CR-B157 (Dec 3, 2026): the Owner's read-only Feature Register page (/admin/owner-settings/feature-register): every one of the 849 checklist items with its status, filtered by section and status. Off = no page, as today. */
+  featureRegisterPageOn: false,
+  /** New plan A458 (Dec 3, 2026): staff pick the setup surface on New Booking and Edit Order, and the free accessories for that surface (stakes, sandbags) are added to the order (src/lib/surface-accessories.ts). Off = today (nothing picked, nothing added). */
+  surfaceAccessoriesOn: false,
+  /** A458: one rule per line, "surface: Accessory xN per item kind" (e.g. "grass: Stakes x4 per bounce house"), or "surface: no stakes". Surfaces: grass, concrete (or asphalt), indoor, sand, other. Numbers proposed, waiting for Abraham. */
+  surfaceAccessoryRules: "grass: Stakes x4 per bounce house\nconcrete: Sandbags x4 per bounce house\nindoor: no stakes",
+  /** A458: draft website words asking the customer for the setup surface, waiting for Abraham's OK (src/lib/draft-words.ts); the approved copy is empty, so nothing is asked. */
+  surfaceQuestionWordsDraft: "Where will the rental be set up? Grass, concrete or asphalt, indoors, sand, or something else.",
+  surfaceQuestionWords: "",
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -824,6 +856,7 @@ export const SETTING_DEFAULTS = {
   customerChecklistOn: false, // new plan A483 customer checklist of tick boxes
   customerChecklistItems: "", // new plan A483 the customer checklist items, one a line
   customerLastContactOn: false, // new plan A467 last contact and last customer action dates
+  savedVenuesOn: false, // Main's plan CR-3 (Dec 3, 2026): On = an order can be linked to one of its customer's saved addresses as its venue (src/lib/saved-venues.ts); Off = as today
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
   vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown
   amendmentPdfOn: false, // new plan WF-10-4: the order's changes record as a PDF for staff; Off = not shown
@@ -836,16 +869,26 @@ export const SETTING_DEFAULTS = {
   freeDeliveryOverDollars: "", // new plan WF-6-8: the amount (the rentals' price), set by the Owner
   minOrderOn: false, // new plan WF-6-8: a minimum order on New Booking; Off = as today
   minOrderDollars: "", // new plan WF-6-8: the minimum (the rentals' price), set by the Owner
+  durationPricingOn: false, // Main row 24 (WF-28): day and season prices on items; Off = today's prices
+  durationPriceRules: "", // one a line: Sunday = 110%, Chol Hamoed = 120%, 2026-12-20 to 2027-01-05 = 90%, Castle Bounce House: Sunday = $160
+  customerPriceListsOn: false, // Main row 24 (WF-29): a customer's own item prices; Off = today's prices
+  customerPriceList: "", // one a line: (845) 555-1234: Castle Bounce House = $150
+  damageWaiverOn: false, // Main row 24 (WF-33 / CR-14): a damage waiver line on New Booking orders, Owner only; Off = none (it charges the customer)
+  damageWaiverPercent: "", // the waiver, a percent of the item prices (empty = none)
+  damageWaiverLineName: "", // customer-facing line name: draft until the Owner approves it (empty = no line)
+  damageWaiverTaxed: true, // whether the waiver line is taxed (ask the accountant)
   identityCheckOn: false, // new plan WF-4.2-8: an order opened from a call hides private details until Identity Confirmed; Off = as today
   moreDriverStagesOn: false, // new plan WF-8-7: more driver steps (accepted, loaded, arrived, back, checked); Off = today's six
   posAlternativesOn: false, // new plan WF-4.4-5: New Booking shows the nearest options when an item has none free; Off = as today
   posReadBackOn: false, // new plan WF-4.4-9: New Booking reads the order back and needs the Confirmed tick; Off = as today
   packingListOn: false, // new plan WF-8-4: Deliveries shows the day's packing list; Off = as today
   stockViewOn: false, // new plan WF-5-9: Stock by Day grid on Equipment Units (read only); Off = as today
+  outageImportOn: false, // CR-17: Paper Order Import after an outage (Settings > Paper Order Import, Owner only); Off = no page, as today
   taxConfirmOn: false, // new plan WF-6-10: Sales Tax shows who confirmed the rate, warning until confirmed; Off = as today
   taxConfirmed: "", // {"percent","by","day","checkedWith"} of the last confirmation
   mfaRequiredOn: false, // new plan WF-13-8: two-step sign-in (authenticator app) for the Owner and ticked roles; Off = as today
   supportAccessOn: false, // new plan WF-13-6: time-limited staff access (Staff); Off = as today
+  apiV1On: false, // new plan WF-8 / CA-1 / ED-1: the staff contract /api/v1/staff with staff keys; Off = every /api/v1/staff call answers 404, as today
   overrideReasonRequiredOn: false, // new plan WF-6-13: every discount needs a reason; Off = optional, as today
   priceHistoryOn: false, // new plan WF-6-1: scheduled price changes in Catalog (history is always kept); Off = as today
   inspectOnReturnOn: false, // new plan WF-5-12: a picked-up unit waits for Inspected before its next booking; Off = as today
@@ -954,6 +997,8 @@ export const SETTING_DEFAULTS = {
   uptimeAlertsOn: false,
   /** O47: no email to an address that bounced or marked us as spam (until cleared); sign-in codes always go. */
   emailSkipBadAddresses: false,
+  /** Plan O48 (Dec 3, 2026): keep Resend's "opened" and "clicked" notices and show them (Off = not kept, as today; Abraham: yes or no?). */
+  emailReadReceiptsOn: false,
   /** O23: how often the backup runs: weekly on the backup day (Abraham's decision, item 70) or daily. */
   backupHowOften: "weekly",
   /** O24: read each backup back right after it is made and check every table's rows (off = today). */
@@ -1203,6 +1248,12 @@ export const SETTING_DEFAULTS = {
   emailDnsCheckOn: false,
   /** O22: System Status shows the database size and the largest tables (off = today). */
   usageDisplayOn: false,
+  /** Plan O60 (Dec 3, 2026): Owner emails at 50/75/90% of the free database and email limits (off = today). */
+  budgetAlertsOn: false,
+  /** Plan O30 (Dec 3, 2026): who to call after Abraham in an emergency ("" = Abraham only, as today). Shown on Admin > Guides. */
+  incidentBackupContact: "",
+  /** Plan O60: a monthly dollar amount for texts ("" = no text budget alert; Abraham sets it). */
+  textBudgetDollars: "",
   /** O21: System Status lists which outside services have their keys set (names only; off = today). */
   connectionsPanelOn: false,
   /** O38: the Owner can download every texting consent record for a number as one file (off = today). */
@@ -1211,7 +1262,13 @@ export const SETTING_DEFAULTS = {
   adminIpAllowList: "",
   /** O52: email the Owner when a serious weather alert covers a booked day in the next 3 days (off = today). */
   weatherAlertsOn: false,
+  /** Plan O52 wind (Dec 3, 2026): wind or gusts (mph) on a booked day that alert the Owner ("" = no wind alert, as today). */
+  weatherWindMph: "",
   weatherAlertDays: "3",
+  /** Plan O68 (Dec 3, 2026): target seconds for a public page to load on a phone ("" = no target, as today; Abraham: 2 or 3?). */
+  pageLoadTargetSeconds: "",
+  /** CR-B141 (Dec 3, 2026): the load test's targets, passed by hand to scripts/load-test.ts --targets ("" = docs/performance-targets.md defaults). */
+  loadTestTargets: "",
   /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
   duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",
@@ -1585,6 +1642,8 @@ export const SETTING_DEFAULTS = {
   callStatsMore: false, // New plan (RS 10.2, #26-28): dashboard Staff Calls card (answered, answer time, hung up while ringing, per staff); off
   callerPopup: false, // New plan C2 (RS 10.2, #1): Admin > Phone > Calls on the Line, the live call with the matched customer ("identity not confirmed"); off
   callerPopupMinutes: "15", // audit: Calls on the Line leaves out a call older than this many minutes (5 to 240)
+  clickToCallOn: false, // New plan F8 / D (RS #30-33, EA p.4): Owner-only click-to-call bridge; costs money per call, Off until Abraham says yes
+  clickToCallRingSeconds: "30", // click-to-call: seconds the customer's phone rings (10 to 60)
   callRecordingKeepDays: "0", // New plan C3 (RS 10.2): days call recordings are kept; 0 = kept (today; recording itself is off)
   phoneCartLeftTemplate: "", // New plan F7 (RS #49): the Owner's own approved template texted once after a hang-up with items in the cart (order-text consent only); empty = no text (today)
   assignedStaffRoute: "off", // New plan F9 (RS #2): a known caller's own staff member rings first: "off" (today), "last_staff" or "by_hand"
@@ -1723,6 +1782,7 @@ export const SETTING_DEFAULTS = {
   siteReviews: "", // deep check W-10: none until Abraham pastes them in
   siteReviewsTitle: "What Customers Say", // deep check W-10: draft
   siteVisitsOn: false, // deep check W-09: no counting (today)
+  siteVisitsPerIpHour: "60", // Main CR-19 (Dec 3, 2026): at most 60 counts an hour from one internet address
   siteItemPagesOn: false, // deep check W-08: no item pages (today)
   siteTownPagesOn: false, // deep check W-08: no town pages (today)
   siteItemPageSizeOn: false, // deep check W-08: sizes are not on the website yet

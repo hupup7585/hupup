@@ -2,7 +2,7 @@ import { parseBudget } from "@/lib/books-budget-parse";
 import { parseGroups } from "@/lib/books-customer-groups";
 import { parseGoals } from "@/lib/books-goals-parse";
 import { parseReportEmails } from "@/lib/books-report-emails-parse";
-import { parseDays, parseLabelList } from "@/lib/books-list-parse";
+import { parseDays, parseLabelList, parseUnusualExpense } from "@/lib/books-list-parse";
 
 /**
  * Books deep check (Abraham, Dec 2, 2026, 8:40 PM ET): every open Books choice is built and waits behind one of these
@@ -10,7 +10,7 @@ import { parseDays, parseLabelList } from "@/lib/books-list-parse";
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -678,7 +678,7 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   {
     key: "booksDuplicateBills",
     label: "Duplicate Bill Check",
-    help: "A new bill with the same vendor and amount dated within 7 days of one already entered (not voided) stops until \"This is a different bill\" is ticked.",
+    help: "A new bill with the same vendor and amount dated within 7 days (or the number in Duplicate Check Days) of one already entered (not voided) stops until \"This is a different bill\" is ticked.",
     choices: [
       { value: "", label: "No check (today)" },
       { value: "warn", label: "Stop and ask" },
@@ -782,7 +782,7 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   {
     key: "booksHealthCheck",
     label: "Books Check",
-    help: "Overview lists what looks wrong: possible duplicate payments, invoices and bills, journal entries that do not balance, expenses with no category, refunds over the money paid on a booking, and expenses over 3 times the usual for their category. Each is for a person to look at; nothing is changed.",
+    help: "Overview lists what looks wrong: possible duplicate payments, invoices and bills, journal entries that do not balance, expenses with no category, refunds over the money paid on a booking, and expenses over 3 times the usual for their category (numbers in Duplicate Check Days, Duplicate Payment Days and Unusual Expense Rule). Each is for a person to look at; nothing is changed.",
     choices: [
       { value: "", label: "Not shown (today)" },
       { value: "on", label: "Shown on Overview" },
@@ -948,6 +948,24 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     label: "Free to Spend Bill Days",
     help: "How many days ahead Free to Spend (Reports, Budget and Cash Forecast) takes off open bills. Empty: 30 (today). 1 to 90.",
     text: { rows: 1, placeholder: "30", check: (v) => parseDays(v, 1, 90).error },
+  },
+  {
+    key: "booksDuplicateDays",
+    label: "Duplicate Check Days",
+    help: "How many days apart two bills (same vendor and amount) or two invoices (same customer and amount) can be to count as a possible duplicate, in the Duplicate Bill Check and the Books Check. Empty: 7 (today). 1 to 60.",
+    text: { rows: 1, placeholder: "7", check: (v) => parseDays(v, 1, 60).error },
+  },
+  {
+    key: "booksDuplicatePayDays",
+    label: "Duplicate Payment Days",
+    help: "How many days apart two payments (same type, amount and payer or booking) can be to count as a possible duplicate in the Books Check. Empty: 2 (today). 0 (same day only) to 30.",
+    text: { rows: 1, placeholder: "2", check: (v) => parseDays(v, 0, 30).error },
+  },
+  {
+    key: "booksUnusualExpense",
+    label: "Unusual Expense Rule",
+    help: "When the Books Check lists an expense as unusual: over this many times its category's average of the last 12 months, and at least this amount. Empty: 3 times, 100.00 (today).",
+    text: { rows: 1, placeholder: "3 times, 100.00", check: (v) => (parseUnusualExpense(v).error) },
   },
   {
     key: "booksGoals",

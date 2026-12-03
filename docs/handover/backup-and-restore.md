@@ -41,7 +41,12 @@ Options for Abraham:
 ## Recovery targets (open question for Abraham)
 - (a) Weekly backup: up to a week of work could be lost, back within a day (today).
 - (b) Daily backup: up to a day lost, back within a day. Free.
-- (c) Shorter, with Neon's paid point-in-time restore (price to be checked before asking).
+- (c) Shorter, with Neon's point-in-time restore (prices checked Dec 3, 2026 on neon.com; check again before any change):
+  - Free plan (today): Neon already keeps up to 6 hours of history (up to 1 GB of changes), at no cost. A mistake
+    found within 6 hours can be undone in the Neon console (Branches > Restore). Nothing to buy or turn on.
+  - Launch plan (paid, not bought): up to 7 days of history at $0.20 per GB-month (Neon's example: about $1.40 a
+    month for 1 GB of changes a day), plus database time at about $0.106 per compute-hour; no monthly minimum.
+    Needs Abraham's yes.
 
 ## Restore test
 Every test run restores a fresh backup into an empty test database and checks the rows

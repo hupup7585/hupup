@@ -1,13 +1,13 @@
 # API Surface
 
 Plan item CR-19. Written by hand from every `route.ts` under `src/app/api` as it is on Dec 3, 2026: **62 routes**,
-each answering one method. The "Who Can Call It" column comes from each route's own checks. The generated short
+each answering one method, plus the 8 staff contract routes of section 7a (WF-8, added the same day). The "Who Can Call It" column comes from each route's own checks. The generated short
 list is `docs/handover/api-routes.md` (run `npx tsx scripts/handover-docs.ts`).
 
 ## Before You Read
 
 - **There is no public API for customers.** These routes serve the website, Admin, the phone line, the payment and
-  email providers, and the scheduler.
+  email providers, the scheduler, and (switch off by default) future staff apps.
 - **Most Admin work does not go through `/api` at all.** Admin screens save through Next.js server actions
   (`actions.ts` files under `src/app/admin`), which check the signed-in staff member themselves. The `/api/admin`
   routes below are mostly downloads (files, audio, exports).
@@ -93,6 +93,35 @@ list is `docs/handover/api-routes.md` (run `npx tsx scripts/handover-docs.ts`).
 | `/api/health` | GET | Public | Says whether the site and database are up. Shows no data. |
 | `/api/v1/catalog` | GET | Public (only while the Owner's switch `siteCatalogApiOn` is on; 404 otherwise) | Read-only catalog for future apps: active categories and items, public columns only. See `docs/catalog-api-v1.md`. |
 
+## 7a. Staff Contract for Future Apps (`/api/v1/staff`)
+
+Plan items WF-8, CA-1 and ED-1 (Abraham's rules, Dec 3, 2026, 1:39 PM ET). Full contract: `docs/api-v1-openapi.yaml`.
+Code: `src/lib/api-v1.ts` (switch, keys, rate limit, scopes, audit) and `src/lib/api-v1-views.ts` (the fields sent).
+
+- **Off by default.** While the Owner's switch `apiV1On` is off, every route below answers 404, key or not.
+- **Staff only.** A key belongs to one active staff member; there are no customer logins. Keys are made and revoked
+  by the Owner himself on Settings > Staff App Keys (`/admin/owner-settings/staff-app-keys`), kept only as a hash
+  (table `staff_api_keys`, migration 0173), shown once, and never deleted (revoked keys stay listed).
+- **Scopes and ticks.** Each key has a kind (office or delivery) and scopes; each scope also needs the same Admin
+  screen tick in Staff > Roles. A Delivery login sees only its own stops and orders.
+- **No money for drivers.** A delivery key, or any key of a Delivery login, gets no prices, balances or payment
+  fields (as WF-38). Card numbers and payment references are never sent.
+- **Read only, plus stop steps.** The only change is a stop's step, through the Deliveries screen's own logic
+  (`src/lib/delivery-stop-steps.ts`) and checks. Nothing charges, refunds, voids or deletes.
+- **Limits and log.** 60 calls a minute per key (in memory, 429 after). Every PATCH writes `api_v1.delivery_stage`
+  to the Activity log, beside the Deliveries screen's own row.
+
+| Route | Method | Who Can Call It | What It Does |
+| --- | --- | --- | --- |
+| `/api/v1/staff/orders?date=` | GET | Staff key: `orders:read` + Orders tick | Orders whose delivery day is the date. |
+| `/api/v1/staff/orders/[id]` | GET | Staff key: `orders:read` + Orders tick | One order (a Delivery login: only with one of its stops). |
+| `/api/v1/staff/availability?itemId=&date=` | GET | Staff key: `availability:read` + Calendar, New Booking, Orders or Equipment Units tick | Free count from the booking check; office keys also get New Booking's price. |
+| `/api/v1/staff/deliveries?date=` | GET | Staff key: `deliveries:read` + Deliveries tick | The day's stops, chosen as on Deliveries. |
+| `/api/v1/staff/deliveries/[orderId]/[stop]` | PATCH | Staff key: `deliveries:write` + Deliveries tick | One stop step (out, delivered, picked up, problem, WF-8-7 steps); logged. |
+| `/api/v1/staff/quotes?date=` | GET | Office staff key: `quotes:read` + New Booking tick | New Booking quotes for an event day. |
+| `/api/v1/staff/quotes/[id]` | GET | Office staff key: `quotes:read` + New Booking tick | Every version of one quote. |
+| `/api/v1/staff/customers/[id]` | GET | Office staff key: `customers:read` + Customers tick | One customer and their last 50 orders. |
+
 ## 8. Staff Sign-In
 
 | Route | Method | Who Can Call It | What It Does |
@@ -140,16 +169,16 @@ list is `docs/handover/api-routes.md` (run `npx tsx scripts/handover-docs.ts`).
 
 From `docs/spec-plan-main.md` section 8 and `docs/future-apps-backend.md`. None of this is built.
 
-- **No staff API.** The only versioned route is the read-only `/api/v1/catalog`. There is no `/api/v1/staff/...`
-  for a driver or staff app (stops for today, one stop, mark a stage, upload a photo). Today the Deliveries screen
-  works through server actions, which a phone app cannot call (plan WF-8, ED-2).
+- **Staff API: contract only.** `/api/v1/staff` (section 7a) is built behind `apiV1On` (Off). Not yet in it: photo
+  upload and the other Deliveries buttons (texts, signature), which still work only through server actions (plan
+  ED-2, ED-5).
 - **No version field on orders.** Two people (or a phone and Admin) can change the same order without knowing the
   other did; there is no `version` column to refuse the older change (plan WF-13).
 - **No idempotency keys.** A phone app on poor signal that sends the same change twice would apply it twice. There
   is no "idempotency key" column or check on the API side (plan WF-8, ED-5). Payment notices from Sola and Stripe
   are already safe to repeat, but that is inside those handlers only.
-- **No API scopes or tokens for staff.** Staff sign in with a browser cookie only; there are no per-app scopes and no
-  re-authentication for risky steps (plan WF-38, ED-2).
+- **No re-authentication for risky steps.** Staff keys with scopes exist for `/api/v1/staff` (section 7a); Admin
+  itself still uses the browser sign-in only (plan WF-38, ED-2).
 - **No transition guard or event outbox.** Order statuses can move without a central rule of which step may follow
   which, and nothing pushes changes out to apps or webhooks (plan WF-17, ED-3, CR-26).
 - **Photos.** `delivery_photos` has no photo type and no duplicate-safe upload id (plan ED-5).

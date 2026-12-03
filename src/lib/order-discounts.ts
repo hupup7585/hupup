@@ -59,7 +59,7 @@ type Exec = Pick<typeof db, "select" | "execute" | "update" | "insert" | "delete
 type Basis = { subtotalCents: number; deliveryFeeCents: number };
 
 /** What the discount counts on (before any other manual discount): the line, or the order (+ delivery when after it). */
-export async function discountBase(exec: Pick<typeof db, "select">, orderId: number, spec: DiscountSpec, basis: Basis): Promise<number | null> {
+export async function discountBase(exec: Pick<typeof db, "select"> & Partial<Pick<typeof db, "execute">>, orderId: number, spec: DiscountSpec, basis: Basis): Promise<number | null> {
   if (spec.lineId) {
     const [l] = await exec.select({ qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, orderId: schema.orderItems.orderId }).from(schema.orderItems).where(eq(schema.orderItems.id, spec.lineId)).limit(1);
     if (l && l.orderId === orderId) return l.qty * l.unit;
@@ -72,7 +72,10 @@ export async function discountBase(exec: Pick<typeof db, "select">, orderId: num
   }
   const svc = await exec.select({ a: schema.orderServices.amountCents }).from(schema.orderServices).where(eq(schema.orderServices.orderId, orderId));
   const services = svc.filter((s) => s.a > 0).reduce((n, s) => n + s.a, 0);
-  return Math.max(0, basis.subtotalCents + services + (spec.afterDelivery ? basis.deliveryFeeCents : 0));
+  // New plan CR-12 (switch pricingOrderSpec71, Off = today): discounts come after delivery and fees, so a whole-order
+  // discount always counts the delivery too
+  const afterDelivery = spec.afterDelivery || (exec.execute ? await (await import("@/lib/price-pipeline")).pricingOrderSpec71On(exec as never) : false);
+  return Math.max(0, basis.subtotalCents + services + (afterDelivery ? basis.deliveryFeeCents : 0));
 }
 
 /** The order before tax, without any manual discount: the most all discounts together can take off ($0 floor). */
