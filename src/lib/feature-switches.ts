@@ -31,7 +31,8 @@ export const MODE_WORDS: Record<string, string> = { off: "Off", owner_preview: "
 const mode = (m: string) => MODE_WORDS[m] ?? m;
 
 export function featureSwitches(settings: Record<string, unknown> = SETTING_DEFAULTS as Record<string, unknown>): FeatureSwitch[] {
-  const yes = (k: string) => onOff(Boolean(settings[k]));
+  // audit Dec 2, 2026: On only for true or "true", as the features read them (a saved "false" used to show On)
+  const yes = (k: string) => onOff(settings[k] === true || settings[k] === "true");
   const on = (v: unknown) => onOff(v !== false && v !== "false"); // a setting that is on unless turned off
   return [
     { id: "join_invite", label: "JOIN by text invitation", state: onOff(JOIN_INVITE_ON || settings.joinInviteOn === true), waitsFor: "The Owner's switch on Campaigns", settingKey: "joinInviteOn" },
