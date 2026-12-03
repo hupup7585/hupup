@@ -53,14 +53,14 @@ describe("every new option starts at today's value", () => {
     expect({
       deliveryPriceBase: d.deliveryPriceBase, deliveryChargeDays: d.deliveryChargeDays, deliveryFreeOverCents: d.deliveryFreeOverCents, deliveryCustomerCents: d.deliveryCustomerCents,
       deliveryOwnerOverrideOn: d.deliveryOwnerOverrideOn, zoneLinePrice: d.zoneLinePrice, fourthSundayDeliveryTimes: d.fourthSundayDeliveryTimes, fourthSundayFreeDelivery: d.fourthSundayFreeDelivery,
-      fourthSundayReward: d.fourthSundayReward, fourthSundayFrom: d.fourthSundayFrom, fourthSundayTo: d.fourthSundayTo, secretaryDiscountMaxPercent: d.secretaryDiscountMaxPercent, promoCodesOn: d.promoCodesOn,
+      fourthSundayReward: d.fourthSundayReward, fourthSundayFrom: d.fourthSundayFrom, fourthSundayTo: d.fourthSundayTo, officeDiscountMaxPercent: d.officeDiscountMaxPercent, promoCodesOn: d.promoCodesOn,
       dollarDiscountDays: d.dollarDiscountDays, laserPackCount: d.laserPackCount, laserPackHolidayOff: d.laserPackHolidayOff, paddleTierTable: d.paddleTierTable, oceanSecondDay: d.oceanSecondDay,
       twoDayAddons: d.twoDayAddons, shabbosTimesByCategory: d.shabbosTimesByCategory, friMutzeDates: d.friMutzeDates, closedDayTimesByType: d.closedDayTimesByType, thuSunRepriceOn: d.thuSunRepriceOn,
       setupPriceByCategory: d.setupPriceByCategory, setupTempCents: d.setupTempCents, setupTempUntil: d.setupTempUntil, salesTaxNewPercent: d.salesTaxNewPercent, salesTaxNewFrom: d.salesTaxNewFrom,
       deliveryTaxFree: d.deliveryTaxFree, untaxedItems: d.untaxedItems,
     }).toEqual({
       deliveryPriceBase: "flat", deliveryChargeDays: "perOrder", deliveryFreeOverCents: "0", deliveryCustomerCents: "", deliveryOwnerOverrideOn: false, zoneLinePrice: "lower", fourthSundayDeliveryTimes: "1",
-      fourthSundayFreeDelivery: false, fourthSundayReward: "free", fourthSundayFrom: "", fourthSundayTo: "", secretaryDiscountMaxPercent: "0", promoCodesOn: false, dollarDiscountDays: "perDay",
+      fourthSundayFreeDelivery: false, fourthSundayReward: "free", fourthSundayFrom: "", fourthSundayTo: "", officeDiscountMaxPercent: "0", promoCodesOn: false, dollarDiscountDays: "perDay",
       laserPackCount: "perGroup", laserPackHolidayOff: false, paddleTierTable: "", oceanSecondDay: "halfOff", twoDayAddons: "fullDays", shabbosTimesByCategory: "", friMutzeDates: "",
       closedDayTimesByType: "", thuSunRepriceOn: false, setupPriceByCategory: "", setupTempCents: "", setupTempUntil: "", salesTaxNewPercent: "", salesTaxNewFrom: "", deliveryTaxFree: false, untaxedItems: "",
     });
@@ -163,10 +163,10 @@ describe("Y2: a house on a zone line, and the Owner's delivery price by hand", (
 
 describe("Y6: a Secretary's limit and coupon codes", () => {
   it("0 (today) = Owner only; a limit allows percent up to it", () => {
-    expect(Y.secretaryDiscountProblem({ kind: "percent", percent: 5 }, { secretaryDiscountMaxPercent: "0" })).toMatch(/Only the Owner/);
-    expect(Y.secretaryDiscountProblem({ kind: "percent", percent: 5 }, { secretaryDiscountMaxPercent: "10" })).toBeNull();
-    expect(Y.secretaryDiscountProblem({ kind: "percent", percent: 15 }, { secretaryDiscountMaxPercent: "10" })).toMatch(/up to 10/);
-    expect(Y.secretaryDiscountProblem({ kind: "amount", percent: null }, { secretaryDiscountMaxPercent: "10" })).toMatch(/percent/);
+    expect(Y.secretaryDiscountProblem({ kind: "percent", percent: 5 }, { officeDiscountMaxPercent: "0" })).toMatch(/Only the Owner/);
+    expect(Y.secretaryDiscountProblem({ kind: "percent", percent: 5 }, { officeDiscountMaxPercent: "10" })).toBeNull();
+    expect(Y.secretaryDiscountProblem({ kind: "percent", percent: 15 }, { officeDiscountMaxPercent: "10" })).toMatch(/up to 10/);
+    expect(Y.secretaryDiscountProblem({ kind: "amount", percent: null }, { officeDiscountMaxPercent: "10" })).toMatch(/percent/);
   });
   it("coupon codes never count while off (today); on, the saved code matches", () => {
     const rules = [{ id: "r1", on: true, who: "coupon", code: "SUMMER-10" }];

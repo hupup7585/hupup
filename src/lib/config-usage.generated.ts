@@ -736,7 +736,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/offers.ts",
   "lib/y-options.ts"
  ],
- "secretaryDiscountMaxPercent": [
+ "officeDiscountMaxPercent": [
   "app/admin/(app)/customers/give-discount/actions.ts",
   "app/admin/(app)/customers/give-discount/page.tsx",
   "lib/y-options.ts"

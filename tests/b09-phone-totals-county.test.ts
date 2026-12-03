@@ -24,7 +24,8 @@ describe("B-09 on the phone: spoken totals follow the county switch", () => {
 
   it("both phone totals pass the delivery address", () => {
     const src = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(src).toContain("settings, data.address) /* B-09");
+    // merged with Books B4 (Dec 3, 2026): the address, then the untaxed items
+    expect(src).toMatch(/settings(, o\.order\.eventDate\))?, data\.address\)? \/\* B-09/);
     expect(src).toContain("d.feeCents, s, d.address)");
     expect(src).toContain("({ address: data.address, note: o.order.offerNote,");
   });

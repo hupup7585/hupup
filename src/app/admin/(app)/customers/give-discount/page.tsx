@@ -9,7 +9,7 @@ export const metadata = { title: "Give a Discount · Hup Up Attractions", robots
 
 /**
  * Payments decision Y6 alternative: a Secretary may give a customer a percent off up to the Owner's limit (All settings,
- * secretaryDiscountMaxPercent). 0 to start: only the Owner gives discounts (Discounts page), and this page says so.
+ * officeDiscountMaxPercent). 0 to start: only the Owner gives discounts (Discounts page), and this page says so.
  */
 export default async function GiveDiscountPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string }> }) {
   await requireStaff(["owner", "secretary"]);

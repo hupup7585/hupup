@@ -240,7 +240,7 @@ export const SETTING_DEFAULTS = {
   fourthSundayPercent: "50", // Y4: the percent off (only with "percent")
   fourthSundayFrom: "", // Y4: the free 4th Sunday from this date (blank = always)
   fourthSundayTo: "", // Y4: until this date (blank = always)
-  secretaryDiscountMaxPercent: "0", // Y6: 0 = only the Owner gives discounts
+  officeDiscountMaxPercent: "0", // Y6: 0 = only the Owner gives discounts
   promoCodesOn: false, // Y6: coupon codes from the Discounts page are not checked (no box for customers yet)
   dollarDiscountDays: "perDay", // Y7: a dollar customer discount comes off each day order, as the code does today
   laserPackCount: "perGroup", // Y8: gun sets and full sets are each counted on their own for the every Nth pack

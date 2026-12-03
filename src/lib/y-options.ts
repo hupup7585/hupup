@@ -108,7 +108,7 @@ export function fourthSundayCents(freeCents: number, rentalsCents: number, s: Re
 // ---------- Y6 ----------
 /** The most percent a Secretary may give (0 = Owner only, today). */
 export function secretaryDiscountMax(s: Record<string, unknown>): number {
-  const n = Number(s.secretaryDiscountMaxPercent ?? 0);
+  const n = Number(s.officeDiscountMaxPercent ?? 0);
   return Number.isInteger(n) && n > 0 && n <= 100 ? n : 0;
 }
 /** Why a Secretary may not save this discount, or null. Percent only, never above the Owner's limit. */

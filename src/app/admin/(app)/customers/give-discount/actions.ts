@@ -13,7 +13,7 @@ const back = (m: string) => redirect(`/admin/customers/give-discount?${msgQuery(
 
 /**
  * Payments decision Y6 alternative: a Secretary gives a customer a percent off, up to the Owner's limit
- * (secretaryDiscountMaxPercent; 0 to start = Owner only, then this is refused). Logged with the Secretary's name.
+ * (officeDiscountMaxPercent; 0 to start = Owner only, then this is refused). Logged with the Secretary's name.
  */
 export async function giveSecretaryDiscountAction(form: FormData) {
   const me = await requireStaff(["secretary"]);

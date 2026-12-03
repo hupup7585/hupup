@@ -11,6 +11,7 @@ const LOCKED_ON_PURPOSE = [
   "infoAlertPhone", "smsHelpReplyEnabled", "smsHelpText", "supportPhone", "recordingFlags", "recordingValues",
   "catalogTextMissingAt", "phonePayDeclinesPerDay", "googleLiveVoice", "deliveryAreasLoadedAt", "calendarEnabled",
   "operatorAcceptText", "callRecording", "sensitiveSwitchGuard", "phoneMutzeRegularWeeks", "glBaseCurrency",
+  "solaHealthDown", // Payments long list A: filled in by the daily Sola health check (the down mark), never typed
 ];
 
 describe("long list C: every setting can be changed in Admin or is locked on purpose", () => {

@@ -206,7 +206,7 @@ const EXACT: Record<string, Spec> = {
   fourthSundayPercent: { mode: "edit", label: "Free 4th Sunday: Percent Off", group: "Offers", type: "int", min: 1, max: 100 },
   fourthSundayFrom: { mode: "edit", label: "Free 4th Sunday: From Date (Blank Is Always)", group: "Offers", type: "text", rule: dateOrBlank },
   fourthSundayTo: { mode: "edit", label: "Free 4th Sunday: Until Date (Blank Is Always)", group: "Offers", type: "text", rule: dateOrBlank },
-  secretaryDiscountMaxPercent: { mode: "edit", label: "Secretary May Give a Discount up to (Percent, 0 Is Owner Only)", group: "Offers", type: "int", min: 0, max: 100 },
+  officeDiscountMaxPercent: { mode: "edit", label: "Secretary May Give a Discount up to (Percent, 0 Is Owner Only)", group: "Offers", type: "int", min: 0, max: 100 },
   promoCodesOn: { mode: "edit", label: "Check Coupon Codes (No Customer Box Yet)", group: "Offers", type: "bool" },
   dollarDiscountDays: { mode: "edit", label: "Dollar Customer Discount on a Booking of Several Days", group: "Offers", type: "choice", choices: [...Y_CHOICES.dollarDiscountDays] },
   laserPackCount: { mode: "edit", label: "Laser Every Nth Pack: How Packs Are Counted", group: "Offers", type: "choice", choices: [...Y_CHOICES.laserPackCount] },
