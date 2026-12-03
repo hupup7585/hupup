@@ -101,6 +101,8 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {sp.msg && <p className="mb-4 rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
+      {tab === "overview" && <MoneyDashboard today={today} />}
+      {tab === "overview" && <MoneyExceptions today={today} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
       {tab === "overview" && <ToCollect />}
@@ -125,11 +127,15 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
       {tab === "reports" && <MissingOrders sp={sp as Record<string, string | undefined>} />}
       {tab === "reports" && <DepositsHeld from={from} to={to} />}
+      {tab === "reports" && <UnitValues />}
+      {tab === "reports" && <BusinessReports from={from} to={to} />}
+      {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
       {tab === "settings" && <PaidServices />}
+      {tab === "settings" && <BookkeeperRole />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
   );
@@ -1278,6 +1284,236 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
   );
 }
 
+/** Website-First p5 (Books plan B4, N5; Dec 3, 2026): the money dashboard (only while Books Options shows it). */
+async function MoneyDashboard({ today }: { today: string }) {
+  const M = await import("@/lib/money-dashboard");
+  if (!(await M.dashboardOn())) return null;
+  const d = await M.moneyDashboard(today);
+  return (
+    <Card title="Money Dashboard" note="Read only. Bookings not cancelled; money held is money received for events after today (the books are not changed).">
+      <div data-money-dashboard className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Paid in Full" value={`${d.paidFull} (${money(d.paidFullCents)})`} />
+        <Stat label="Partly Paid" value={`${d.partly} (${money(d.partlyCents)} paid)`} />
+        <Stat label="Balances Due" value={money(d.dueCents)} />
+        <Stat label="Held for Future Events" value={money(d.heldCents)} />
+        <Stat label="Refunds Waiting for You" value={`${d.refundsWaiting} (${money(d.refundsWaitingCents)})`} />
+        <Stat label="Cash and Checks Not Deposited" value={d.offlineTracking ? `${d.offline} (${money(d.offlineCents)})` : "Tracking is off"} />
+        <Stat label="Payouts Not in the Bank" value={`${d.payoutExceptions} (${money(d.payoutExceptionsCents)})`} />
+      </div>
+    </Card>
+  );
+}
+
+/** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
+async function MoneyExceptions({ today }: { today: string }) {
+  const X = await import("@/lib/money-exceptions");
+  if (!(await X.exceptionsOn())) return null;
+  const list = await X.moneyExceptions(today);
+  const { addDaysISO } = await import("@/lib/jewish-calendar");
+  const days = await X.dailyReconciliation(addDaysISO(today, -13), today);
+  return (
+    <>
+      <Card title={`Money Exceptions (${list.length})`} note="Money a person must look at. Read only: nothing here is retried, refunded or charged. Open each one to decide.">
+        <PlanDownloads report="money-exceptions" from={today} to={today} />
+        <div data-money-exceptions>
+          <Table
+            head={["Date", "What", "Amount", "Booking", "Open"]}
+            empty="Nothing needs a look."
+            minWidth={620}
+            rows={list.map((x) => [x.date, x.label, x.cents == null ? "" : money(x.cents), x.orderId ? orderNumber(x.orderId) : "", <Link key="o" className="text-navy underline" href={x.href}>Open</Link>])}
+          />
+        </div>
+      </Card>
+      <Card title="Daily Reconciliation" note="The last 14 days: payments in the books (less refunds), card payouts expected, and bank deposits uploaded. A payout not found in the bank is listed under Money Exceptions.">
+        <PlanDownloads report="daily-reconciliation" from={addDaysISO(today, -13)} to={today} />
+        <div data-daily-reconciliation>
+          <Table
+            head={["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits"]}
+            empty="No money in these days."
+            minWidth={560}
+            rows={days.map((d) => [d.day, money(d.bookedCents), money(d.payoutsCents), d.payoutsUnmatched ? String(d.payoutsUnmatched) : "", money(d.bankDepositsCents)])}
+          />
+        </div>
+      </Card>
+    </>
+  );
+}
+
+/** Complete Rental System Appendix A (Books plan, later phase; Dec 3, 2026): more reports, each behind its own switch. */
+async function MoreReports({ from, to, today }: { from: string; to: string; today: string }) {
+  const R = await import("@/lib/books-more-reports");
+  const on = async (k: keyof typeof R.MORE_REPORTS) => R.moreReportOn(k);
+  const out = [];
+  if (await on("booksRptCustomers")) {
+    const rows = await R.customersReport(from, to);
+    out.push(
+      <Card key="c" title="Customers" note={`Events from ${from} to ${to}. Paid is after refunds; average is the booking total.`}>
+        <PlanDownloads report="customers" from={from} to={to} />
+        <div data-rpt-customers><Table head={["Customer", "Bookings", "Paid", "Average Order", "Last Event"]} empty="No bookings." minWidth={560} rows={rows.map((r) => [r.customer, String(r.bookings), money(r.paidCents), money(r.averageCents), r.lastEvent])} /></div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptTowns")) {
+    const rows = await R.townsReport(from, to);
+    out.push(
+      <Card key="t" title="Top Towns" note={`Events from ${from} to ${to}, by the delivery town.`}>
+        <PlanDownloads report="towns" from={from} to={to} />
+        <div data-rpt-towns><Table head={["Town", "Bookings", "Paid"]} empty="No bookings." minWidth={360} rows={rows.map((r) => [r.town, String(r.bookings), money(r.paidCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptStaff")) {
+    const rows = await R.staffReport(from, to);
+    out.push(
+      <Card key="s" title="Sales by Staff" note={`Events from ${from} to ${to}, by who placed the booking.`}>
+        <PlanDownloads report="staff" from={from} to={to} />
+        <div data-rpt-staff><Table head={["Placed By", "Bookings", "Total", "Paid"]} empty="No bookings." minWidth={420} rows={rows.map((r) => [r.placedBy, String(r.bookings), money(r.totalCents), money(r.paidCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptItems")) {
+    const rows = await R.itemsRentedReport(from, to);
+    out.push(
+      <Card key="i" title="Items Rented" note={`Events from ${from} to ${to}, most rented first; items not rented at all are at the end.`}>
+        <PlanDownloads report="items-rented" from={from} to={to} />
+        <div data-rpt-items><Table head={["Item", "Bookings", "Quantity", "List Price Total"]} empty="No items." minWidth={460} rows={rows.map((r) => [r.name, String(r.bookings), String(r.qty), money(r.listCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptExpected")) {
+    const e = await R.moneyExpected(today);
+    out.push(
+      <Card key="e" title="Money Expected" note="Bookings in the next three months that are not cancelled: balances still due by event day, and each month booked ahead.">
+        <PlanDownloads report="expected" from="" to="" />
+        <div data-rpt-expected>
+          <Table head={["Month", "Bookings", "Booked", "Paid", "Still Due"]} empty="Nothing booked ahead." minWidth={480} rows={e.byMonth.map((m) => [m.month, String(m.bookings), money(m.bookedCents), money(m.paidCents), money(m.dueCents)])} />
+          <Table head={["Event Day", "Bookings with a Balance", "Still Due"]} empty="No balances due." minWidth={380} rows={e.byDay.map((d) => [d.day, String(d.bookings), money(d.dueCents)])} />
+        </div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptOverpaid")) {
+    const rows = await R.overpaidReport();
+    out.push(
+      <Card key="o" title="Overpaid Bookings" note="Money kept (paid less refunds) is more than the total. You decide: refund it (with your approval) or keep it.">
+        <PlanDownloads report="overpaid" from="" to="" />
+        <div data-rpt-overpaid><Table head={["Booking", "Event Date", "Status", "Total", "Kept", "Over"]} empty="No overpaid bookings." minWidth={520} rows={rows.map((r) => [<Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.eventDate, r.status, money(r.totalCents), money(r.keptCents), money(r.overCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await R.moreReport2On("booksRptOverdue")) {
+    const rows = await R.overdueReport(today);
+    out.push(
+      <Card key="od" title="Overdue Balances" note={`Event day passed and money still due. Total: ${money(rows.reduce((t, r) => t + r.dueCents, 0))}.`}>
+        <PlanDownloads report="overdue" from="" to="" />
+        <div data-rpt-overdue><Table head={["Booking", "Customer", "Event Date", "Days Since", "Still Due"]} empty="Nothing overdue." minWidth={520} rows={rows.map((r) => [<Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.customer ?? "", r.eventDate, String(r.daysLate), money(r.dueCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await R.moreReport2On("booksRptFeesTips")) {
+    const rows = await R.feesTipsReport(from, to);
+    out.push(
+      <Card key="ft" title="Delivery Fees and Tips" note={`From ${from} to ${to}, by month, less refunds.`}>
+        <PlanDownloads report="fees-tips" from={from} to={to} />
+        <div data-rpt-fees-tips><Table head={["Month", "Delivery Fees", "Tips"]} empty="None in these dates." minWidth={360} rows={rows.map((r) => [r.month, money(r.deliveryCents), money(r.tipCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await R.moreReport2On("booksRptYearCompare")) {
+    const y = await R.yearCompare(Number(to.slice(0, 4)));
+    const top = Math.max(1, ...y.rows.flatMap((r) => [r.thisYearCents, r.lastYearCents]));
+    const bar = (c: number, cls: string) => <div className={`h-2 rounded ${cls}`} style={{ width: `${Math.max(0, Math.round((c / top) * 100))}%` }} />;
+    out.push(
+      <Card key="yc" title={`Year Against Year: ${y.year} and ${y.year - 1}`} note={`Income before sales tax, less refunds. ${y.year}: ${money(y.thisYearCents)}; ${y.year - 1}: ${money(y.lastYearCents)}.`}>
+        <PlanDownloads report="year-compare" from={`${y.year}-01-01`} to={`${y.year}-12-31`} />
+        <div data-rpt-year-compare><Table head={["Month", String(y.year), String(y.year - 1), "Change", "Chart"]} empty="" minWidth={560} rows={y.rows.map((r) => [r.month, money(r.thisYearCents), money(r.lastYearCents), money(r.changeCents), <div key="b" className="w-40 space-y-1">{bar(r.thisYearCents, "bg-navy")}{bar(r.lastYearCents, "bg-gray-300")}</div>])} /></div>
+      </Card>,
+    );
+  }
+  if (await R.jobCostOn()) {
+    const j = await R.jobCostReport(from, to);
+    out.push(
+      <Card key="jc" title="Profit per Event" note={`Events from ${from} to ${to}. Money in ${money(j.incomeCents)}; costs entered with a booking number ${money(j.costCents)}; left ${money(j.profitCents)}. Enter a cost with its booking number to count it here.`}>
+        <PlanDownloads report="job-cost" from={from} to={to} />
+        <div data-rpt-job-cost><Table head={["Booking", "Event Date", "Customer", "Money In", "Expenses", "Contractors", "Card Fees", "Left"]} empty="No events." minWidth={720} rows={j.rows.map((r) => [<Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.eventDate, r.customer, money(r.incomeCents), money(r.expenseCents), money(r.contractorCents), money(r.feeCents), money(r.profitCents)])} /></div>
+      </Card>,
+    );
+  }
+  return out.length ? <>{out}</> : null;
+}
+
+/** Books plan B10 (Website-First p8): Excel and CSV downloads for the plan reports (printing gives a PDF). */
+function PlanDownloads({ report, from, to }: { report: string; from: string; to: string }) {
+  const q = (f: string) => `/api/admin/books/export?report=${report}${from ? `&from=${from}&to=${to}` : ""}&format=${f}`;
+  return (
+    <div className="mb-2 flex gap-3 text-sm" data-plan-downloads={report}>
+      <a className="font-bold text-navy underline" href={q("xlsx")}>Excel</a>
+      <a className="font-bold text-navy underline" href={q("csv")}>CSV</a>
+    </div>
+  );
+}
+
+/** Website-First p8 to p9 (Books plan B9, N14; Dec 3, 2026): repeat customers, quote conversion, item utilization. */
+async function BusinessReports({ from, to }: { from: string; to: string }) {
+  const R = await import("@/lib/books-business-reports");
+  if (!(await R.businessReportsOn())) return null;
+  const [rc, qc, util] = await Promise.all([R.repeatCustomers(from, to), R.quoteConversion(from, to), R.itemUtilization(from, to)]);
+  return (
+    <>
+      <Card title="Repeat Customers" note={`Customers with an event from ${from} to ${to}. A repeat customer booked before, or more than once in these dates. Paid is after refunds.`}>
+        <PlanDownloads report="repeat-customers" from={from} to={to} />
+        <div data-repeat-customers className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Customers" value={String(rc.customers)} />
+          <Stat label="Repeat Customers" value={`${rc.repeat} (${rc.ratePct}%)`} />
+          <Stat label="Paid by Repeat Customers" value={money(rc.repeatPaidCents)} />
+          <Stat label="Paid by New Customers" value={money(rc.newPaidCents)} />
+        </div>
+      </Card>
+      <Card title="Quote Conversion" note={`Bookings made from ${from} to ${to}: booked (confirmed, delivered, picked up or paid) against lost (hold ran out, or cancelled unpaid). Lost ones are never counted as sales.`}>
+        <PlanDownloads report="quote-conversion" from={from} to={to} />
+        <div data-quote-conversion className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Bookings Made" value={String(qc.bookingsMade)} />
+          <Stat label="Booked" value={`${qc.booked} (${qc.bookedPct}%)`} note={money(qc.bookedValueCents)} />
+          <Stat label="Lost" value={String(qc.lost)} note={qc.stillOpen ? `${qc.stillOpen} still open` : undefined} />
+          <Stat label="Books Quotes Turned Into Invoices" value={`${qc.quotesTurned} of ${qc.quotes} (${qc.quotesPct}%)`} />
+        </div>
+      </Card>
+      <Card title="Item Utilization" note={`Unit-days rented from ${from} to ${to} against the unit-days each item could have been rented (its units, or its quantity, times the days). Cancelled and expired bookings are left out.`}>
+        <PlanDownloads report="utilization" from={from} to={to} />
+        <div data-item-utilization>
+          <Table
+            head={["Item", "Units", "Rented Unit-Days", "Possible Unit-Days", "Used"]}
+            empty="No items."
+            minWidth={520}
+            rows={util.map((r) => [r.name, String(r.units), String(r.rentedUnitDays), String(r.possibleUnitDays), `${r.pct}%`])}
+          />
+        </div>
+      </Card>
+    </>
+  );
+}
+
+/** Website-First p8 (Books plan B8, N13; Dec 3, 2026): equipment value and repairs (only while Books Options shows it). */
+async function UnitValues() {
+  const U = await import("@/lib/books-unit-values");
+  if (!(await U.unitValuesOn())) return null;
+  const v = await U.unitValues();
+  const c = (x: number | null) => (x == null ? "Not entered" : money(x));
+  return (
+    <Card title="Equipment Value and Repairs" note={`Cost ${money(v.costCents)}; replacement value ${money(v.replacementCents)}${v.missingValues ? `; ${v.missingValues} unit${v.missingValues === 1 ? "" : "s"} with no replacement value yet (enter it in Equipment Units)` : ""}. Never shown on the website.`}>
+      <PlanDownloads report="unit-values" from="" to="" />
+      <div data-unit-values>
+        <Table
+          head={["Item", "Unit", "Bought", "Cost", "Replacement Value", "Condition", "Repairs"]}
+          empty="No equipment units yet."
+          minWidth={720}
+          rows={v.rows.map((r) => [r.item, r.code, r.purchaseDate ?? "", c(r.costCents), c(r.replacementCents), r.condition, r.repairs.length ? r.repairs.map((x) => `${x.day} ${x.status}${x.reason ? `: ${x.reason}` : ""}`).join("; ") : "None"])}
+        />
+      </div>
+    </Card>
+  );
+}
+
 /** Books Spec P1-33, P1-34 (Dec 3, 2026): deposits held for future events (only with the accountant's OK in Books Options). */
 async function DepositsHeld({ from, to }: { from: string; to: string }) {
   const D = await import("@/lib/books-deposits-held");
@@ -1399,6 +1635,21 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
 }
 
 /** Books Spec Phase 0 (Dec 3, 2026): the paid services register (only while Books Options shows it). */
+/** Website-First p9 (Books plan B6, N8; Dec 3, 2026): the ready-made Bookkeeper role (Owner, while Books Options offers it). */
+async function BookkeeperRole() {
+  const R = await import("@/lib/books-roles");
+  if (!(await R.bookkeeperRoleOffered())) return null;
+  const { currentStaff } = await import("@/lib/auth");
+  if ((await currentStaff())?.role !== "owner") return null;
+  return (
+    <Card title="Bookkeeper Role" note="Adds a role named Bookkeeper to Staff > Roles, once: Books, adding and correcting entries, and downloads. No charging cards, refunds, prices, orders, customers, staff, settings or phone screens. Change its ticks in Staff > Roles.">
+      <form action={A.addBookkeeperRoleAction} data-bookkeeper-role-add>
+        <button className="btn-ghost text-sm">Add the Bookkeeper Role</button>
+      </form>
+    </Card>
+  );
+}
+
 async function PaidServices() {
   const P = await import("@/lib/paid-services");
   if (!(await P.paidServicesShown())) return null;
@@ -1466,6 +1717,10 @@ async function PaidServices() {
               </form>
             </details>
           ))}
+          <form action={A.addCurrentVendorsAction} className="mt-3" data-paid-vendors-add>
+            <button className="btn-ghost text-sm">Add the Vendor Accounts in Use Today</button>
+            <span className="ml-2 text-xs text-muted">Vercel, Neon, Twilio, Resend, Sola, Cloudflare, Google Maps, the domain, and Xero and TaxCloud as choices not made. Each is added once, with no price.</span>
+          </form>
           <details className="mt-3">
             <summary className="cursor-pointer text-sm font-bold text-navy">Add a Service</summary>
             <form action={A.savePaidServiceAction} className="mt-2 space-y-3" data-paid-service-add>
@@ -1735,6 +1990,11 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
           <Field label="New Category"><input name="name" className="input" required /></Field>
           <Save label="Add" />
         </form>
+        {(await (await import("@/lib/books-doc-categories")).docCategoriesChoice()) && (
+          <form action={A.addDocCategoriesAction} className="mb-4" data-doc-categories-add>
+            <button className="btn-ghost text-sm">Add the Documents' Categories ({(await import("@/lib/books-doc-categories")).DOC_CATEGORIES[(await (await import("@/lib/books-doc-categories")).docCategoriesChoice()) as "website"].join(", ")})</button>
+          </form>
+        )}
         <Table
           head={["Category", "In Use", "Rename or Turn on and Off"]}
           empty="—"

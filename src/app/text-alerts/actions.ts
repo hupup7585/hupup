@@ -22,6 +22,9 @@ export type SignUpState = {
   phone?: string;
   /** Signed up after the right code (the page then shows Abraham's line); false = today's one-step sign-up */
   verified?: boolean;
+  /** Decided item W18 (YES way, off by default): a text asked for YES; the page shows the Owner's approved line */
+  yesAsked?: boolean;
+  message?: string;
 };
 
 const MAX_PER_PHONE_PER_DAY = 6; // 3 sign-ups x 2 boxes
@@ -70,6 +73,22 @@ async function signUpForTextsInner(_prev: SignUpState, form: FormData): Promise<
 
   // Deep check W-14: the website's daily text limit for the whole business (0 = none, as today)
   if (await (await import("@/lib/website-text-cap")).websiteTextCapReached()) return { error: "Too many sign-ups right now. Please try again tomorrow or call us." };
+  // Decided item W18 (off by default): the YES way, once the Owner picked it and approved its two lines of words
+  const yesWay = await (await import("@/lib/signup-yes")).yesModeNow();
+  if (yesWay) {
+    const { numberStopped } = await import("@/lib/sms-consent");
+    if (await numberStopped(phone)) return { stopped: true };
+    const { createYesPending, endYesPending } = await import("@/lib/signup-yes");
+    const made = await createYesPending({ phone, ip, userAgent, orders, promo, firstName: String(form.get("firstName") || "").trim(), pageUrl });
+    if (made === "limit") return { error: "Too many sign-ups right now. Please try again tomorrow or call us." };
+    const r = await sendMessage({ to: phone, body: yesWay.ask, kind: "system", event: "signup_yes_ask", log: false });
+    if (!r.sent && (r.blocked || r.error)) {
+      await endYesPending(made);
+      if (r.blocked === "opted_out") return { stopped: true };
+      return { error: "We could not text this number. Please check the number or call us." };
+    }
+    return { yesAsked: true, message: yesWay.pageLine, phone: shownPhone(phone) };
+  }
   // Until Abraham approves the code box words, the live site keeps today's one-step sign-up (as before Nov 30, 10:14 PM)
   if (!(await (await import("@/lib/signup-code-mode")).signupCodeOn())) { // WB-34: or the Owner turned the check on
     const boxes = (orders ? 1 : 0) + (promo ? 1 : 0);
@@ -186,7 +205,7 @@ async function claimSignUp(phone: string, ip: string | null, userAgent: string |
   });
 }
 
-async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: string; ip: string | null; userAgent: string | null; pageUrl: string; orders: boolean; promo: boolean; verified: boolean }): Promise<SignUpState> {
+async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: string; ip: string | null; userAgent: string | null; pageUrl: string; orders: boolean; promo: boolean; verified: boolean; verifiedBy?: "code" | "yes" }): Promise<SignUpState> {
   const { phone, ip, userAgent, pageUrl, orders, promo, verified } = x;
   const [customer] = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
   if (customer?.smsOptOut) return { stopped: true };
@@ -205,7 +224,7 @@ async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: st
   // Deep check W-01: the promotions box's words and version as shown now (the Owner's approved words once switched on)
   const webPromo = await (await import("@/lib/website-promo-consent")).websitePromoConsent();
   // Phone check (Nov 30, 2026): the record says the number was proven by the code texted to it
-  const base = { phone, source: "web" as const, method: "checkbox" as const, wordingVersion: copy.version, response: verified ? "checked; verified by code" : "checked", ip, userAgent, pageUrl };
+  const base = { phone, source: "web" as const, method: "checkbox" as const, wordingVersion: copy.version, response: verified ? (x.verifiedBy === "yes" ? "checked; verified by YES reply" : "checked; verified by code") : "checked", ip, userAgent, pageUrl };
   let customerId = customer?.id;
   // Deep check Nov 30 06:00 A11: a number already signed up for order texts (its latest order-texts record is a sign-up)
   // does not get the order-texts confirmation again, so the form can't be used to text anyone's number over and over.
@@ -243,7 +262,9 @@ async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: st
   if (promoNew && (await websiteJoinConfirmOn())) {
     // deep check Nov 30 11:58 B24: under the per-number claim JOIN uses, so two sign-ups at once send one text
     await withSeasonalConfirmClaim(phone, async () => {
-      if (await gotSeasonalJoinConfirm(phone)) return;
+      // W20 (decided items): the Owner can send it on every re-join (off = the first time ever only, today)
+      const every = (await import("@/lib/decided-alternatives")).confirmEveryJoin((await (await import("@/lib/settings")).getSettings()) as never);
+      if (!every && (await gotSeasonalJoinConfirm(phone))) return;
       const r = await sendMessage({ to: phone, body: WEBSITE_PROMO_SIGNED_UP_SMS, kind: "system", event: "consent_confirmation", customerId });
       if (r.sent) await markSeasonalConfirmSent(phone);
     });
@@ -262,4 +283,31 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
 export async function verifySignUpCode(_prev: SignUpState, form: FormData): Promise<SignUpState> {
   const { withDownLine } = await import("@/lib/form-down-line");
   return withDownLine(() => verifySignUpCodeInner(_prev, form), (line): SignUpState => ({ error: line }));
+}
+
+/**
+ * Decided item W18 (YES way, off by default): finishes a website sign-up after its YES reply. Called only by the
+ * incoming text handler (signup-yes.ts), with a token signed by the server for this number and this ask; anything else
+ * is refused. Each ask finishes once.
+ */
+export async function finishSignUpAfterYes(phone: string, id: number, token: string): Promise<boolean> {
+  const y = await import("@/lib/signup-yes");
+  const want = y.yesToken(phone, id);
+  if (typeof token !== "string" || token.length !== want.length || token !== want) return false;
+  const rows = await db
+    .update(schema.auditLog)
+    .set({ after: sql`jsonb_set(${schema.auditLog.after}, '{status}', '"finished"')` })
+    .where(and(eq(schema.auditLog.id, id), eq(schema.auditLog.action, y.SIGNUP_YES_ACTION), eq(schema.auditLog.entityId, phone), sql`${schema.auditLog.after}->>'status' = 'confirmed'`))
+    .returning({ after: schema.auditLog.after });
+  const p = rows[0]?.after as import("@/lib/signup-yes").YesPending | undefined;
+  if (!p) return false;
+  const boxes = (p.orders ? 1 : 0) + (p.promo ? 1 : 0);
+  const claimId = await claimSignUp(phone, p.ip, p.userAgent, boxes);
+  if (claimId === null) return false;
+  try {
+    const r = await finishSignUp(p.firstName, claimId, { phone, ip: p.ip, userAgent: p.userAgent, pageUrl: p.pageUrl, orders: p.orders, promo: p.promo, verified: true, verifiedBy: "yes" });
+    return Boolean(r.ok);
+  } finally {
+    await db.update(schema.auditLog).set({ after: { pending: false, boxes } }).where(eq(schema.auditLog.id, claimId));
+  }
 }

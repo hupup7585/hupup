@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 async function find(slug: string) {
   const s = (await getSettings()) as Record<string, unknown>;
   if (!townPagesOn(s)) return null;
-  const town = landingTowns(siteWordsFrom(s as never).area).find((t) => t.slug === slug) ?? null;
+  const town = landingTowns(siteWordsFrom(s as never).area, (await import("@/lib/decided-alternatives")).unsupportedAreas(s as Record<string, unknown>)).find((t) => t.slug === slug) ?? null;
   return town ? { s, town } : null;
 }
 

@@ -175,3 +175,27 @@ describe("re-check and Owner text", () => {
     expect(row.status).toBe("stopped");
   });
 });
+
+describe("OT-06: zone note with the same delivery charge", () => {
+  it("skip: no Owner text when the right charge equals what was charged (the order still shows the note); a different charge still texts", async () => {
+    await saveSetting("zoneSameChargeEmail", "skip" as never, null);
+    const { addressMarks } = await import("@/lib/address-checks");
+    const mk = async (phone: string, fee: number) => {
+      const [c] = await db.insert(schema.customers).values({ name: "Leah", phone }).returning();
+      const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", customerId: c.id, eventDate: "2026-12-20", pickupDate: "2026-12-21", deliveryAddress: `${phone.slice(-3)} Other Lane, Kiryas Joel, NY 10950`, deliveryZone: "Kiryas Joel", deliveryFeeCents: fee }).returning();
+      await noteAddressCheck(o.id, at(2000));
+      return o.id;
+    };
+    const { f } = services("fail", "ok", "fail", [-74.12, 41.36]); // nearby towns
+    const before = sent.length;
+    const a = await mk("+18455550701", 0);
+    await runAddressChecks({ fetcher: f, now: at(2100), send });
+    expect(sent.length).toBe(before + 1); // a different charge: texted as today
+    const right = Number(/should be \$(\d+\.\d\d)/.exec(String((await addressMarks([a])).get(a)))![1]) * 100;
+    const b = await mk("+18455550702", right);
+    await runAddressChecks({ fetcher: f, now: at(2200), send });
+    expect(sent.length).toBe(before + 1); // same charge: no text
+    expect((await addressMarks([b])).get(b)).toMatch(/^Address is in nearby towns zone/);
+    await saveSetting("zoneSameChargeEmail", "send" as never, null);
+  });
+});

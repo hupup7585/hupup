@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { backupDue } from "@/lib/job-settings";
+import { backupDue, backupDueHow } from "@/lib/job-settings";
+import { SETTING_DEFAULTS } from "@/lib/settings";
+import { configDef } from "@/lib/config-registry";
 
 // Daily run at 9:00 AM UTC (5:00 AM New York in winter)
 const at = (iso: string) => new Date(`${iso}T09:00:00Z`);
@@ -25,7 +27,17 @@ describe("weekly backup never goes out on Shabbos or Yom Tov (audit Dec 2, 2026)
   });
   it("the cron route uses it", () => {
     const src = readFileSync("src/app/api/cron/release-holds/route.ts", "utf8");
-    expect(src).toMatch(/backupDue\(now, want/);
+    expect(src).toMatch(/backupDueHow\(how, now, want/);
     expect(src).toMatch(/restNow/);
+  });
+  it("O23: weekly stays the default (Abraham, item 70); daily runs every open day, never on Shabbos or Yom Tov", () => {
+    expect(SETTING_DEFAULTS.backupHowOften).toBe("weekly");
+    expect(configDef("backupHowOften")).toMatchObject({ mode: "edit", type: "choice", choices: ["weekly", "daily"] });
+    const rest = restDays(["2026-12-05"]);
+    for (const day of ["2026-12-06", "2026-12-07", "2026-12-08"]) expect(backupDueHow("weekly", at(day), "Sunday", rest)).toBe(backupDue(at(day), "Sunday", rest));
+    expect(["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-04"].map((d) => backupDueHow("daily", at(d), "Sunday", rest))).toEqual([true, true, true, true]);
+    expect(backupDueHow("daily", at("2026-12-05"), "Sunday", rest)).toBe(false);
+    const src = readFileSync("src/app/api/cron/release-holds/route.ts", "utf8");
+    expect(src).toMatch(/Hup Up Attractions: \$\{period\} backup/);
   });
 });

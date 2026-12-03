@@ -154,7 +154,7 @@ async function answer(input: { from: string; text: string; customerId: number | 
     const { sendCatalogMessages } = await import("@/lib/catalog-send");
     const { messageText } = await import("@/lib/ivr/prompts");
     const words = r.reply.trim() || (await messageText("msg_catalog_text"));
-    const s = await sendCatalogMessages(words, (body, media) => sendMessage({ to: input.from, body, ...(media.length ? { mediaUrls: media } : {}), kind: "system", event: eventOf(r.id), customerId: input.customerId }));
+    const s = await sendCatalogMessages(words, (body, media) => sendMessage({ to: input.from, body, ...(media.length ? { mediaUrls: media } : {}), kind: "system", event: eventOf(r.id), customerId: input.customerId }), { to: input.from, channel: "text" });
     return s.sent ? "sent" : null;
   }
   let body = r.reply.trim();

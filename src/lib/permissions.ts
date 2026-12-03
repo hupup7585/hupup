@@ -25,6 +25,7 @@ export const SECTIONS: (Perm & { before: Role[] })[] = [
   { key: "/admin/pos", label: "New Booking", group: "Orders & Bookings", before: ["owner", "secretary"] },
   { key: "/admin/customers", label: "Customers", group: "Orders & Bookings", before: ["owner", "secretary"] },
   { key: "/admin/customers/directory", label: "Directory List", group: "Orders & Bookings", before: ["owner"] },
+  { key: "/admin/inquiries", label: "Website Inquiries", group: "Orders & Bookings", before: ["owner", "secretary"] }, // new plan NP-W32 (Dec 3, 2026)
   { key: "/admin/catalog", label: "Catalog", group: "Orders & Bookings", before: ["owner"] },
   { key: "/admin/services", label: "Services", group: "Orders & Bookings", before: ["owner"] },
   { key: "/admin/catalog-send", label: "Catalog Email & Text", group: "Orders & Bookings", before: ["owner"] },
@@ -84,6 +85,11 @@ export const ACTIONS: Perm[] = [
   { key: "action:booksWrite", label: "Books: add and correct entries, lock months", group: "Bookkeeping" },
   { key: "action:booksExport", label: "Books: download reports", group: "Bookkeeping" },
   { key: "action:prices", label: "Change prices", group: "Money" },
+  // new plan WF-4.1 (Dec 3, 2026): dashboard cards follow each person's permissions; the sales and money cards need this
+  // new plan WF-6 (Dec 3, 2026): used only when the Owner turns on "Tax exempt: needs the Mark Orders Tax-Exempt tick"
+  { key: "action:taxExempt", label: "Mark Orders Tax-Exempt", group: "Money" },
+  { key: "action:dashboardMoney", label: "Dashboard: Sales and Money Figures", group: "Money" },
+  { key: "action:twoStepRequired", label: "Must Use Two-Step Sign-in", group: "Staff" },
   { key: "action:manageStaff", label: "Add and change staff (email, phone, username, PIN)", group: "Staff" },
   { key: "action:manageRoles", label: "Roles and permissions", group: "Staff" },
   { key: "action:liftLock", label: "Lift Sign-In Lock", group: "Staff" },

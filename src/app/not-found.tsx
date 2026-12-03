@@ -9,5 +9,12 @@ export const metadata: Metadata = { title: "Page Unavailable | Hup Up Attraction
  */
 export default async function NotFound() {
   const { websiteContact } = await import("@/lib/site-content");
-  return <ErrorScreen contact={await websiteContact()} />; // the website's phone and email (Admin, item 68; hotline if unreadable)
+  let words: { heading: string | null; text: string | null } | undefined;
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    words = (await import("@/lib/decided-alternatives")).errorWords((await getSettings()) as never); // W13: own words (empty = Abraham's)
+  } catch {
+    words = undefined;
+  }
+  return <ErrorScreen contact={await websiteContact()} words={words} />; // the website's phone and email (Admin, item 68; hotline if unreadable)
 }

@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { lockStock } from "@/lib/stock-lock";
 import { db, schema } from "@/lib/db";
@@ -36,11 +37,11 @@ export async function lateClaimMinutes(): Promise<number> {
 /** The nearest-options list: its intro line approved by Abraham (Nov 13, 2026), so it runs on the live site too. */
 export const OPTIONS_WORDING_APPROVED = true;
 export function linkOptionsActive(env: Record<string, string | undefined> = process.env) {
-  return OPTIONS_WORDING_APPROVED || env.VERCEL_ENV !== "production";
+  return codeSwitch("options_wording", OPTIONS_WORDING_APPROVED) || env.VERCEL_ENV !== "production";
 }
 
 export function linkRulesActive(env: Record<string, string | undefined> = process.env) {
-  return LINK_WORDING_APPROVED || env.VERCEL_ENV !== "production";
+  return codeSwitch("link_wording", LINK_WORDING_APPROVED) || env.VERCEL_ENV !== "production";
 }
 
 const inMinutes = (m: number, now = new Date()) => new Date(now.getTime() + m * 60_000);
@@ -580,7 +581,7 @@ export async function handleLatePayment(orderId: number, cents: number, method: 
           : "Some items are no longer free on those days (another customer booked them). The order is not confirmed and is marked Needs staff attention. Please call the customer about another date or item, or a refund.") +
         `\n\n${config.baseUrl()}${orderPath(orderId)}`,
     ).catch((e) => console.error("[late payment] owner email failed:", e));
-  if (!stillFree && (LATE_EMAIL_APPROVED || env.VERCEL_ENV !== "production")) {
+  if (!stillFree && (codeSwitch("late_email", LATE_EMAIL_APPROVED) || env.VERCEL_ENV !== "production")) {
     const full = await getOrderWithItems(orderId);
     if (full?.customer?.email) await sendEmail(full.customer.email, LATE_EMAIL.subject(num), LATE_EMAIL.body(num), [], { hold: "latePayment" }).catch(() => null);
   }

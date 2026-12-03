@@ -14,7 +14,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const { getSettings } = await import("@/lib/settings");
     const { sitePages } = await import("@/lib/site-pages");
-    own = sitePages(((await getSettings()) as Record<string, unknown>).sitePages).filter((p) => p.on).map((p) => `/p/${p.slug}`);
+    const s = (await getSettings()) as Record<string, unknown>;
+    const { pageShownNow } = await import("@/lib/page-schedule");
+    const { pageNoindex } = await import("@/lib/page-seo");
+    own = sitePages(s.sitePages).filter((p) => p.on && pageShownNow(s, p.slug) && !pageNoindex(s, p.slug)).map((p) => `/p/${p.slug}`);
   } catch {
     own = [];
   }
@@ -23,10 +26,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const { getSettings } = await import("@/lib/settings");
     landing = await (await import("@/lib/seo-landing")).landingPaths((await getSettings()) as Record<string, unknown>);
+    landing.push(...(await (await import("@/lib/category-pages")).categoryPaths((await getSettings()) as Record<string, unknown>))); // new plan P1-7
   } catch {
     landing = [];
   }
-  const paths = ["", "/privacy", ...((await (await import("@/lib/legal-pages")).termsLiveNow()) ? ["/terms"] : []), "/sms-terms", "/text-alerts", ...own, ...landing];
+  // new plan P1-11 and P1-3/P1-6: the questions page and the inquiry forms, only while they show on the live site
+  let newPlan: string[] = [];
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    const s = (await getSettings()) as Record<string, unknown>;
+    const { inquiryFormOn } = await import("@/lib/inquiries");
+    newPlan = [...((await import("@/lib/faq")).faqPage(s) ? ["/faq"] : []), ...((await import("@/lib/a11y-statement")).a11yStatementPage(s)?.approved ? ["/accessibility"] : []), ...(inquiryFormOn("contact", s) ? ["/contact"] : []), ...(inquiryFormOn("organization", s) ? ["/contact/organizations"] : [])];
+  } catch {
+    newPlan = [];
+  }
+  const paths = ["", "/privacy", ...((await (await import("@/lib/legal-pages")).termsLiveNow()) ? ["/terms"] : []), "/sms-terms", "/text-alerts", ...own, ...landing, ...newPlan];
   // deep check W-12: each page's last change, from its newest Admin publish (none = no date, as before)
   const { pageKeys, lastPublished } = await import("@/lib/sitemap-dates");
   const { SITE_WORD_KEYS } = await import("@/lib/site-words");

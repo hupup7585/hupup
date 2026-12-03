@@ -15,7 +15,7 @@ import type { BillingBox } from "@/lib/pay-alternatives";
 /** The button and the line under it (website plan item 66: Admin website words, starting as today's). */
 const PAY_FORM_WORDS = { button: SITE_WORD_DEFAULTS.sitePayButton, pending: SITE_WORD_DEFAULTS.sitePayButtonPending, secureLine: SITE_WORD_DEFAULTS.sitePaySecureLine };
 
-export default function PayForm({ orderId, token, consent, deliveryAddress: givenAddress = null, askTerms = true, saveCardLabel = null, words = PAY_FORM_WORDS, billingBox = "unchecked" }: { orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean; saveCardLabel?: string | null; words?: { button: string; pending: string; secureLine: string }; billingBox?: BillingBox }) {
+export default function PayForm({ orderId, token, consent, deliveryAddress: givenAddress = null, askTerms = true, saveCardLabel = null, words = PAY_FORM_WORDS, billingBox = "unchecked", greyLine = PAY_SMS_HELP_LINE }: { greyLine?: string; orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean; saveCardLabel?: string | null; words?: { button: string; pending: string; secureLine: string }; billingBox?: BillingBox }) {
   // Y33 (Dec 3, 2026): hidden = no box, Sola asks for the billing address (as with the box unticked)
   const deliveryAddress = billingBox === "hidden" ? null : givenAddress;
   const [agreed, setAgreed] = useState(false);
@@ -70,7 +70,7 @@ export default function PayForm({ orderId, token, consent, deliveryAddress: give
           <span>{saveCardLabel}</span>
         </label>
       )}
-      <TextConsentBoxes transactionalText={consent.transactionalText} marketingText={consent.marketingText} transactional={sms.transactional} marketing={sms.marketing} onChange={setSms} smsNumber={consent.smsNumber} helpLine={PAY_SMS_HELP_LINE} />
+      <TextConsentBoxes transactionalText={consent.transactionalText} marketingText={consent.marketingText} transactional={sms.transactional} marketing={sms.marketing} onChange={setSms} smsNumber={consent.smsNumber} helpLine={greyLine} />
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 font-semibold text-red-800">
           {error}

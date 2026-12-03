@@ -159,7 +159,7 @@ export async function unprovenWebPromo(phone: string, exec: Exec = db): Promise<
   // only the two sign-up forms (the homepage's Stay Informed and /text-alerts); the pay page's box needs a YES reply
   if (!isSignUpFormPage(last.pageUrl)) return false;
   if (new Date(last.createdAt).getTime() < UNPROVEN_FROM.getTime()) return false;
-  return !String(last.response ?? "").includes(VERIFIED_BY_CODE);
+  return !String(last.response ?? "").includes(VERIFIED_BY_CODE) && !String(last.response ?? "").includes("verified by YES reply"); // W18: a YES reply proves it too
 }
 
 /** How many numbers are on the promotions list only through an unproven website sign-up (a count, no numbers). */

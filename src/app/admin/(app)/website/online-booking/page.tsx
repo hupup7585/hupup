@@ -31,7 +31,9 @@ export default async function OnlineBookingPreview({ searchParams }: { searchPar
   const phone = one(sp.phone);
   const items: Record<string, number> = {};
   for (const [k, v] of Object.entries(sp)) if (/^q\d+$/.test(k)) items[k.slice(1)] = Number(one(v)) || 0;
-  const r = date ? await onlineBookingQuote({ date, items, address, phone }) : null;
+  const pickup = one(sp.pickup) === "on"; // W25 (decided items)
+  const pickupOn = (await import("@/lib/decided-alternatives")).pickupOptions((await (await import("@/lib/settings")).getSettings()) as never).on;
+  const r = date ? await onlineBookingQuote({ date, items, address, phone, pickup: pickupOn && pickup }) : null;
   const q = r?.quote ?? null;
   return (
     <main className="mx-auto max-w-3xl p-4" data-online-booking-preview>
@@ -60,6 +62,12 @@ export default async function OnlineBookingPreview({ searchParams }: { searchPar
           <span className="font-semibold">Delivery Address</span>
           <input name="address" defaultValue={address} className="rounded border border-line p-2" />
         </label>
+        {pickupOn && (
+          <label className="flex items-center gap-2" data-pickup-choice>
+            <input type="checkbox" name="pickup" defaultChecked={pickup} /> Customer Pickup (No Delivery Charge)
+          </label>
+        )}
+        {r && "pickup" in r && r.pickup && (r.pickup.ok ? <p data-pickup-ok>Pickup at {r.pickup.address}{r.pickup.times ? `, ${r.pickup.times}` : ""}.</p> : <p data-pickup-refused>{r.pickup.reason}</p>)}
         <label className="grid gap-1">
           <span className="font-semibold">Phone</span>
           <input name="phone" defaultValue={phone} className="rounded border border-line p-2" />

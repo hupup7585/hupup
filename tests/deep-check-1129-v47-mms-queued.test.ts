@@ -64,7 +64,14 @@ const picture = "https://hupup.example/api/catalog-photo/catalog/page1.jpg";
 /** One whole key 8 call: menu choice 1 (text), then 1 (this number). */
 async function catalogByText() {
   await call("catalog-choice", { Digits: "1" });
-  return plain(await call("tx-which-choice", { Digits: "1" }, "p=cat"));
+  const done = plain(await call("tx-which-choice", { Digits: "1" }, "p=cat"));
+  // Hotline A item 5: the picture texts go out just after the call step answers; wait for the picture row to settle
+  await vi.waitFor(async () => {
+    const rows = await db.select().from(schema.messages);
+    const pic = rows.find((m) => m.direction === "out" && m.contactPhone === FROM && (m.mediaUrls ?? []).length);
+    expect(pic && !["sending", "submitting", "held"].includes(pic.status)).toBe(true);
+  });
+  return done;
 }
 const toCaller = () => h.log.filter((m) => m.to === FROM);
 const pictureCopies = () => toCaller().filter((m) => m.media?.includes(picture));

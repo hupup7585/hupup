@@ -13,7 +13,7 @@ import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 const SIGNUP_DONE_DEFAULT = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine };
 import ConsentText from "@/components/ConsentText";
 
-type Props = { codeWords?: CodeWords; phoneExample?: string | null; done?: { title: string; line: string }; joinedLine?: string; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null };
+type Props = { greyLine?: string; samplePhone?: boolean; codeWords?: CodeWords; phoneExample?: string | null; done?: { title: string; line: string }; joinedLine?: string; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null };
 
 /**
  * Website SMS enrollment. Two separate checkboxes, both unchecked by default; neither is required by the other,
@@ -60,10 +60,11 @@ function DoneView({ state, done, smsNumber, joinedLine = PROMO_JOINED_LINE }: { 
   );
 }
 
-function SignUpRound({ codeWords, phoneExample = null, transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT, joinedLine, onStartOver }: Props & { onStartOver: () => void }) {
+function SignUpRound({ greyLine = SMS_GREY_LINE, samplePhone = true, codeWords, phoneExample = null, transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT, joinedLine, onStartOver }: Props & { onStartOver: () => void }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   // Phone check (Abraham, Nov 30, 2026, 10:14 PM ET): nothing is signed up until the code texted to the number is typed
   if (state.ok) return <DoneView state={state} done={done} smsNumber={smsNumber} joinedLine={joinedLine} />;
+  if (state.yesAsked) return <p role="status" data-signup-yes className="rounded-xl bg-hu-tint p-4 text-lg font-semibold">{state.message}</p>; // decided item W18
   if (state.codeSent) return <SignUpCodeStep words={codeWords} phone={state.phone ?? ""} idPrefix="signup" onStartOver={onStartOver} done={(s) => <DoneView state={s} done={done} smsNumber={smsNumber} joinedLine={joinedLine} />} />;
 
   return (
@@ -78,7 +79,7 @@ function SignUpRound({ codeWords, phoneExample = null, transactionalText, market
       <label className="block">
         <span className="font-bold">Mobile Phone Number</span>
         {phoneExample && <span id="signup-phone-example" className="sr-only">{phoneExample}</span>}
-        <input name="phone" aria-describedby={phoneExample ? "signup-phone-example" : undefined} type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={SAMPLE_PHONE_PLACEHOLDER} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
+        <input name="phone" aria-describedby={phoneExample ? "signup-phone-example" : undefined} type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={samplePhone ? SAMPLE_PHONE_PLACEHOLDER : undefined} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
       </label>
       <label className="block">
         <span className="font-bold">First Name</span> <span className="opacity-70">(Optional)</span>
@@ -142,7 +143,7 @@ function SignUpRound({ codeWords, phoneExample = null, transactionalText, market
 
       {/* Abraham, Nov 27, 2026 (item 5): the grey line is only this sentence; STOP and HELP come in the first text */}
       <p className="text-sm text-hu-deep/75" data-sms-grey-line>
-        {SMS_GREY_LINE}
+        {greyLine}
       </p>
 
       {notActive ? (

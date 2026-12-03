@@ -2,6 +2,8 @@ import InboxCard from "./InboxCard";
 import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
 import PaymentExceptionsCard from "./PaymentExceptionsCard";
+import JobHealthCard from "./JobHealthCard";
+import InboundQuietWarning from "./InboundQuietWarning";
 import SearchBar from "@/components/SearchBar";
 import { Download, Trophy } from "lucide-react";
 import { requireOwner } from "@/lib/auth";
@@ -47,8 +49,16 @@ function delta(cur: number, prev: number) {
 
 import { word } from "@/lib/customer-words";
 import { getSettings } from "@/lib/settings";
-import { DASHBOARD_CARDS, dashboardCardsOff, type DashboardCard } from "@/lib/dashboard-cards";
+import { DASHBOARD_CARDS, OPT_IN_CARDS, dashboardCardsOff, dashboardCardsOptIn, type DashboardCard, type OptInCard } from "@/lib/dashboard-cards";
+import { InventoryProblemsCard, MoneyProblemsCard } from "./ProblemCards";
 import { saveDashboardCardsAction } from "./dashboard-cards-actions";
+
+/** WF-4.1: may this person see the Dashboard's sales and money figures? */
+async function staffMoneyOk(staff: { userId: number | null; role: string }) {
+  if (staff.role === "owner") return true;
+  return (await import("@/lib/staff-perms")).can(staff as never, "action:dashboardMoney");
+}
+const EMPTY_KPIS = { revenue: 0, prevRevenue: 0, orders: 0, prevOrders: 0 } as unknown as Awaited<ReturnType<typeof kpis>>;
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; cardsSaved?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names and Dashboard words in the Owner's words (Settings > Wording)
@@ -59,19 +69,29 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const today = todayISO();
   const [from, to] = rangeDates(range, today);
   const [k, runs, weeks, board, split, upcoming, calls, journey] = await Promise.all([
-    kpis(from, to),
+    staffMoneyOk(staff).then((ok) => (ok ? kpis(from, to) : EMPTY_KPIS)),
     todaysRuns(today),
-    weeklyRevenue(today),
-    leaderboard(from, to),
-    channelSplit(from, to),
+    staffMoneyOk(staff).then((ok) => (ok ? weeklyRevenue(today) : [])),
+    staffMoneyOk(staff).then((ok) => (ok ? leaderboard(from, to) : [])),
+    staffMoneyOk(staff).then((ok) => (ok ? channelSplit(from, to) : [])),
     // Deep check Nov 30 17:58 D3: the next 8 open orders (soonest first), not the 8 furthest off
     listOrders({ status: "OPEN", from: today, limit: 8, soonestFirst: true }),
     safeSection("call analytics", callAnalytics(range === "week" ? 7 : range === "year" ? 365 : 30)),
     safeSection("caller journeys", journeyStats(range === "week" ? 7 : range === "year" ? 365 : 30)),
   ]);
+  // New plan WF-4.1 (Website-First p.5, Dec 3, 2026): "dashboard cards must respect each user's permissions". The Owner
+  // sees every card, as today. Someone else the Owner let open the Dashboard sees the sales and money cards only with the
+  // tick "Dashboard: Sales and Money Figures", and the CSV download only with Books; checked here on the server, so a
+  // hidden card's figures are never sent to the browser
+  const { can } = await import("@/lib/staff-perms");
+  const moneyOk = staff.role === "owner" || (await can(staff, "action:dashboardMoney"));
+  const csvOk = staff.role === "owner" || (await (await import("@/lib/books")).canUseBooks(staff));
   const off = dashboardCardsOff((await getSettings()).dashboardCardsOff);
+  if (!moneyOk) for (const c of ["numbers", "charts"] as DashboardCard[]) off.add(c);
   const cap = (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role); // Card statuses and PA-13: Admin settings, as today by default // the cards the Owner switched off
   const on = (c: DashboardCard) => !off.has(c);
+  const optIn = dashboardCardsOptIn((await getSettings()).dashboardCardsOptIn); // new plan WF-4.1: off until ticked
+  const onOpt = (c: OptInCard) => optIn.has(c) && (c !== "moneyProblems" || moneyOk);
   const thisWeek = startOfWeek(today);
   const solaGaps = solaMissing();
   const maxWeek = Math.max(1, ...weeks.map((w) => Math.max(w.phone, w.pos)));
@@ -101,7 +121,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {rangeName(r)}
             </Link>
           ))}
-          <a href={`/api/admin/orders.csv?from=${from}&to=${to}`} className="btn-ghost"><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>
+          {csvOk && <a href={`/api/admin/orders.csv?from=${from}&to=${to}`} className="btn-ghost" data-dashboard-csv><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>}
         </div>
       </div>
 
@@ -109,6 +129,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("inbox") && <InboxCard />}
       {on("failedTexts") && <FailedTextsCard />}
       <PaymentExceptionsCard />{/* Website-First p5: only with Payment Exceptions List On (Off = nothing shows or runs) */}
+      {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
+      {onOpt("moneyProblems") && <MoneyProblemsCard today={today} />}
+      {(await (await import("@/lib/setting-scope")).scopedValue("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}
+      <InboundQuietWarning />
       <NotActive k="sms" />
       <NotActive k="payments" />
 
@@ -231,6 +255,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {(Object.entries(DASHBOARD_CARDS) as [DashboardCard, string][]).map(([c, label]) => (
               <label key={c} className="flex items-center gap-2">
                 <input type="checkbox" name="card" value={c} defaultChecked={on(c)} data-dashboard-card={c} />
+                {label}
+              </label>
+            ))}
+            {(Object.entries(OPT_IN_CARDS) as [OptInCard, string][]).map(([c, label]) => (
+              <label key={c} className="flex items-center gap-2">
+                <input type="checkbox" name="card" value={c} defaultChecked={optIn.has(c)} data-dashboard-card={c} />
                 {label}
               </label>
             ))}

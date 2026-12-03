@@ -433,6 +433,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     });
   } catch (e) {
     console.error("books: could not record booking payment", orderId, e);
+    await (await import("@/lib/error-log")).logProblem("Books: a payment could not be booked", e, orderId); // O-21
     await booksFailed({ what: "payment", orderId, cents, method, ref: ref ?? null }, e);
   }
 }

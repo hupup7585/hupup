@@ -3,6 +3,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "smsForwardEnabled": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/texting-actions.ts",
+  "lib/choice-notes.ts",
   "lib/message-triggers.ts",
   "lib/sms-inbound.ts"
  ],
@@ -10,6 +11,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/voicemail-boxes/page.tsx",
   "app/admin/(app)/voicemail/actions.ts",
   "app/admin/(app)/voicemail/page.tsx",
+  "lib/choice-notes.ts",
   "lib/voicemail.ts"
  ],
  "vmBoxRules": [
@@ -21,24 +23,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "missedCallAlerts": [
   "app/admin/(app)/voicemail/actions.ts",
   "app/admin/(app)/voicemail/page.tsx",
+  "lib/choice-notes.ts",
   "lib/message-triggers.ts",
   "lib/owner-alerts.ts"
  ],
  "keepSignedInOwner": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
+  "lib/choice-notes.ts",
   "lib/keep-signed-in.ts"
  ],
  "keepSignedInOffice": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
   "lib/auth.ts",
+  "lib/choice-notes.ts",
   "lib/keep-signed-in.ts"
  ],
  "keepSignedInDriver": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
   "lib/auth.ts",
+  "lib/choice-notes.ts",
   "lib/keep-signed-in.ts"
  ],
  "keepSignedInRoles": [
@@ -242,6 +248,104 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
+ ],
+ "booksRptJobCost": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptOverdue": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptFeesTips": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptYearCompare": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptCustomers": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptTowns": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptStaff": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptItems": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptExpected": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptOverpaid": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksBusinessReports": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-business-reports.ts",
+  "lib/books-options.ts"
+ ],
+ "booksUnitValues": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-unit-values.ts"
+ ],
+ "booksDocCategories": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-doc-categories.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBookkeeperRole": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-roles.ts"
+ ],
+ "booksMoneyDashboard": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/money-dashboard.ts"
+ ],
+ "booksMoneyExceptions": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/money-exceptions.ts"
  ],
  "booksDepositRecognition": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
@@ -488,6 +592,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/deposit/actions.ts",
   "app/pay/[orderId]/actions.ts",
   "lib/books.ts",
+  "lib/choice-notes.ts",
   "lib/config-versions.ts",
   "lib/deposit-balance-link.ts",
   "lib/deposit-balance.ts",
@@ -520,6 +625,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "rentalSameDayReuse": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
+  "lib/choice-notes.ts",
   "lib/feature-switches.ts",
   "lib/rental-days.ts"
  ],
@@ -555,11 +661,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "newDeviceAlertOn": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
+  "lib/choice-notes.ts",
   "lib/known-devices.ts"
  ],
  "incomingTextEmail": [
   "app/admin/(app)/voicemail/actions.ts",
   "app/admin/(app)/voicemail/page.tsx",
+  "lib/choice-notes.ts",
   "lib/message-triggers.ts",
   "lib/owner-alerts.ts"
  ],
@@ -612,6 +720,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryExtraBoatOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/choice-notes.ts",
   "lib/delivery-flat.ts"
  ],
  "deliveryExtraBoatCents": [
@@ -622,6 +731,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryExtraItemOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/choice-notes.ts",
   "lib/delivery-flat.ts"
  ],
  "deliveryExtraItemCents": [
@@ -685,6 +795,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryPromoOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/choice-notes.ts",
   "lib/delivery-areas.ts",
   "lib/feature-switches.ts",
   "lib/offer-delivery.ts"
@@ -692,6 +803,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "laserThirdSetHalfOn": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/choice-notes.ts",
   "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
@@ -703,6 +815,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/actions.ts",
   "app/admin/(app)/pos/edit-actions.ts",
   "app/admin/(app)/pos/page.tsx",
+  "lib/choice-notes.ts",
   "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
@@ -717,6 +830,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "offerFourthSundayOn": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/choice-notes.ts",
   "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
@@ -724,7 +838,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "catalogTextPicture1": [
   "app/admin/(app)/catalog/actions.ts",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/storage-cleanup.ts"
  ],
  "musicStaffWait": [
   "app/admin/(app)/phone/music/actions.ts",
@@ -734,6 +849,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffHoldMusicOn": [
   "app/admin/(app)/phone/music/actions.ts",
   "app/admin/(app)/phone/music/page.tsx",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "emailSignature": [
@@ -759,7 +875,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "catalogTextItems": [
   "app/admin/(app)/catalog-send/actions.ts",
   "app/admin/(app)/catalog-send/page.tsx",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/storage-cleanup.ts"
  ],
  "catalogTextMissingAt": [
   "app/admin/(app)/catalog-send/page.tsx",
@@ -768,7 +885,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "catalogAutoAttach": [
   "app/admin/(app)/catalog-send/actions.ts",
   "app/admin/(app)/catalog-send/page.tsx",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/choice-notes.ts"
  ],
  "catalogEmailSubjectText": [
   "app/admin/(app)/catalog-send/actions.ts",
@@ -810,6 +928,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payStartEachTime": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx",
+  "lib/choice-notes.ts",
   "lib/late-payment.ts"
  ],
  "payAddMinutes": [
@@ -1375,24 +1494,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pricing.ts"
  ],
  "payLinkAmountCheck": [
+  "lib/choice-notes.ts",
   "lib/orders.ts"
  ],
  "phonePayDeclinesBlockOn": [
+  "lib/choice-notes.ts",
   "lib/sola-phonepay.ts"
  ],
  "voidNoInvoiceAfterDecline": [
+  "lib/choice-notes.ts",
   "lib/sola-phonepay.ts"
  ],
  "unmatchedPhoneChargeReport": [
+  "lib/choice-notes.ts",
   "lib/unmatched-phone-charges.ts"
  ],
  "cardApprovedVerifyRef": [
-  "lib/card-status.ts"
+  "lib/card-status.ts",
+  "lib/choice-notes.ts"
  ],
  "cardApprovedMaxPerOrder": [
   "lib/card-status.ts"
  ],
  "linkPayVoidPhoneCharges": [
+  "lib/choice-notes.ts",
   "lib/sola-notice.ts",
   "lib/sola-phonepay.ts"
  ],
@@ -1409,6 +1534,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneMenuNoKeyEnd": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneMenuNoKeyEndLine": [
@@ -1419,6 +1545,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneNoKeyEnd": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneNoKeyEndLine": [
@@ -1426,6 +1553,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneNoKeyVoicemailBox": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneScreenTiming": [
@@ -1441,6 +1569,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneWrongKeyEnd": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneWrongKeyEndLine": [
@@ -1455,15 +1584,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneSmsConsentNoKey": [
   "lib/choice-info.ts",
-  "lib/ivr/no-key.ts"
+  "lib/choice-notes.ts",
+  "lib/ivr/no-key.ts",
+  "lib/setting-choices.ts"
  ],
  "phoneCardOptionNoKey": [
   "lib/choice-info.ts",
-  "lib/ivr/no-key.ts"
+  "lib/choice-notes.ts",
+  "lib/ivr/no-key.ts",
+  "lib/setting-choices.ts"
  ],
  "phonePayChoiceNoKey": [
   "lib/choice-info.ts",
-  "lib/ivr/no-key.ts"
+  "lib/choice-notes.ts",
+  "lib/ivr/no-key.ts",
+  "lib/setting-choices.ts"
  ],
  "phoneWaitOutLines": [
   "lib/ivr/flow.ts"
@@ -1473,11 +1608,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "closingLinkZman": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/closing-line.ts",
-  "lib/payments-closed.ts"
+  "lib/payments-closed.ts",
+  "lib/setting-choices.ts"
  ],
  "payYomTovIntoShabbosNotice": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/payments-closed.ts"
  ],
  "closingLinkOpenAfterMinutes": [
@@ -1493,15 +1631,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/hangup-checks.ts"
  ],
  "payAddButtonOn": [
+  "lib/choice-notes.ts",
   "lib/late-payment.ts"
  ],
  "phoneScreensEditorOn": [
   "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/choice-notes.ts",
   "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
  "payLinkReopenRule": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/config-versions.ts",
   "lib/pay-alternatives.ts",
   "lib/pay-link-reopen-guard.ts",
@@ -1509,18 +1650,39 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneScreensEditorScope": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
  "phoneScreensOldChangesOn": [
+  "lib/choice-notes.ts",
   "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
  "lockLinePricesWhenConfirmed": [
   "lib/orders.ts"
  ],
+ "accessoryStockCheck": [
+  "lib/accessory-stock.ts",
+  "lib/availability.ts",
+  "lib/orders.ts",
+  "lib/stock-lock.ts"
+ ],
+ "accessoryNeeds": [
+  "lib/accessory-needs.ts",
+  "lib/accessory-stock.ts"
+ ],
+ "rentalBuffersOn": [
+  "lib/availability.ts",
+  "lib/rental-buffers.ts"
+ ],
+ "rentalBufferDays": [
+  "lib/rental-buffer-days.ts",
+  "lib/rental-buffers.ts"
+ ],
  "key7HoursSource": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "key7CsIntro": [
@@ -1532,16 +1694,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "combinedUploadApproval": [
   "app/admin/(app)/phone/screens/combined/page.tsx",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/combined-ready.ts"
  ],
  "attractionMenuWordsMode": [
   "lib/attraction-lines.ts",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "takenOldSlots": [
   "app/admin/(app)/phone/library/page.tsx",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/taken-old-slots.ts"
@@ -1549,11 +1714,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "screenSafetyMode": [
   "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/screen-drafts.ts",
   "lib/screen-stuck.ts"
  ],
  "voiceSwitchMode": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/slot-voices.ts",
@@ -1615,13 +1782,76 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "packingListOn": [
+  "app/admin/deliveries/page.tsx",
+  "lib/packing-list.ts"
+ ],
+ "stockViewOn": [
+  "app/admin/(app)/units/page.tsx",
+  "lib/stock-view.ts"
+ ],
+ "taxConfirmOn": [
+  "app/admin/(app)/settings/page.tsx",
+  "lib/tax-confirm.ts"
+ ],
+ "taxConfirmed": [
+  "app/admin/(app)/settings/page.tsx",
+  "app/admin/(app)/settings/tax-confirm-actions.ts"
+ ],
+ "mfaRequiredOn": [
+  "app/admin/(app)/staff/page.tsx",
+  "lib/two-step.ts"
+ ],
+ "supportAccessOn": [
+  "app/admin/(app)/staff/page.tsx",
+  "lib/auth.ts",
+  "lib/db/schema.ts",
+  "lib/staff-access.ts"
+ ],
+ "overrideReasonRequiredOn": [
+  "lib/order-discounts.ts"
+ ],
+ "priceHistoryOn": [
+  "app/admin/(app)/bookkeeping/invoice-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/db/schema.ts",
+  "lib/product-prices.ts"
+ ],
+ "inspectOnReturnOn": [
+  "lib/unit-care.ts"
+ ],
+ "stockBufferOn": [
+  "app/admin/(app)/units/page.tsx",
+  "lib/availability.ts",
+  "lib/stock-view.ts"
+ ],
+ "stockBuffers": [
+  "app/admin/(app)/units/actions.ts",
+  "app/admin/(app)/units/page.tsx",
+  "lib/availability.ts",
+  "lib/stock-view.ts"
+ ],
+ "stockBlocksOn": [
+  "app/admin/(app)/units/page.tsx",
+  "lib/availability.ts",
+  "lib/db/schema.ts",
+  "lib/stock-blocks.ts",
+  "lib/stock-view.ts"
+ ],
+ "dashboardCardsOptIn": [
+  "app/admin/(app)/dashboard-cards-actions.ts",
+  "app/admin/(app)/page.tsx",
+  "lib/dashboard-cards.ts"
+ ],
  "calendarSpansOff": [
   "app/admin/(app)/calendar/page.tsx",
   "app/admin/(app)/calendar/spans-actions.ts",
   "lib/calendar-spans.ts"
  ],
  "customersDirectoryMatchesOn": [
-  "app/admin/(app)/customers/page.tsx"
+  "app/admin/(app)/customers/page.tsx",
+  "lib/choice-notes.ts"
  ],
  "posPayChoicesOff": [
   "app/admin/(app)/pos/actions.ts",
@@ -1638,15 +1868,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "posItemPhotosOn": [
   "app/admin/(app)/pos/PosForm.tsx",
-  "app/admin/(app)/pos/page.tsx"
+  "app/admin/(app)/pos/page.tsx",
+  "lib/choice-notes.ts"
  ],
  "posAvailableSize": [
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx",
-  "lib/choice-info.ts"
+  "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/setting-choices.ts"
  ],
  "deliveryPhotoRequired": [
-  "app/admin/deliveries/actions.ts"
+  "app/admin/deliveries/actions.ts",
+  "lib/choice-notes.ts"
  ],
  "customServicePricesTick": [
   "app/admin/(app)/orders/[id]/services-actions.ts"
@@ -1654,6 +1888,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "autoFeesOn": [
   "lib/fees-tax.ts",
   "lib/orders.ts"
+ ],
+ "taxExemptRulesOn": [
+  "lib/tax-exempt.ts"
+ ],
+ "ordersNoDeleteOn": [],
+ "orderEditConflictCheckOn": [
+  "app/admin/(app)/pos/edit-actions.ts"
  ],
  "askBeforeMoveCustomer": [
   "app/admin/(app)/pos/edit-actions.ts"
@@ -1664,14 +1905,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "deliveryBalanceDueOk": [
   "app/admin/deliveries/actions.ts",
-  "lib/choice-info.ts"
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
  ],
  "deliveryMarkDaysAhead": [
   "app/admin/deliveries/actions.ts"
  ],
  "deliveryPhotoStops": [
   "app/admin/deliveries/actions.ts",
-  "lib/choice-info.ts"
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
  ],
  "setupTempPrice": [
   "lib/setup-addon.ts"
@@ -1681,14 +1924,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "setupPriceMode": [
   "lib/choice-info.ts",
+  "lib/setting-choices.ts",
   "lib/setup-addon.ts"
  ],
  "mergeConsentRecords": [
   "lib/choice-info.ts",
-  "lib/duplicate-customers.ts"
+  "lib/duplicate-customers.ts",
+  "lib/setting-choices.ts"
  ],
  "staffPageVersion": [
   "lib/choice-info.ts",
+  "lib/setting-choices.ts",
   "lib/staff-page-choice.ts"
  ],
  "staffPageSimpleFor": [
@@ -1725,7 +1971,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "signatureAtDelivery": [
   "lib/choice-info.ts",
-  "lib/delivery-signature.ts"
+  "lib/delivery-signature.ts",
+  "lib/setting-choices.ts"
  ],
  "signatureWordsDraft": [
   "lib/delivery-signature.ts"
@@ -1753,9 +2000,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "reviewChannel": [
   "lib/choice-info.ts",
-  "lib/review-requests.ts"
+  "lib/review-requests.ts",
+  "lib/setting-choices.ts"
  ],
  "customerAccountOn": [
+  "lib/choice-notes.ts",
   "lib/customer-account.ts"
  ],
  "customerAccountCodeWords": [
@@ -1790,14 +2039,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/actions.ts",
   "lib/order-discounts.ts"
  ],
+ "optionRules": [
+  "app/admin/(app)/config/options/actions.ts",
+  "app/admin/(app)/config/options/page.tsx",
+  "lib/setting-change-roles.ts",
+  "lib/setting-options.ts",
+  "lib/unit-care.ts"
+ ],
+ "settingChangeRoles": [
+  "app/admin/(app)/config/options/actions.ts",
+  "app/admin/(app)/config/options/page.tsx",
+  "lib/setting-change-roles.ts",
+  "lib/setting-options.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx",
-  "lib/choice-info.ts"
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
  ],
  "websiteHoldFrom": [
-  "lib/choice-info.ts"
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
  ],
  "websiteHoldMinutes": [
+  "lib/option-layers.ts",
   "lib/website-hold.ts"
  ],
  "deliveryPhotoDrivers": [
@@ -1807,12 +2072,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/late-payment.ts"
  ],
  "cardApprovedShowPaid": [
+  "lib/choice-notes.ts",
   "lib/pay-label.ts"
  ],
  "savedCardWaitsForSola": [
+  "lib/choice-notes.ts",
   "lib/saved-card.ts"
  ],
- "phoneExtraBalloonsOn": [],
+ "phoneExtraBalloonsOn": [
+  "lib/choice-notes.ts"
+ ],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"
  ],
@@ -1824,6 +2093,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "emailAutoReplyWho": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/email-auto-reply-trust.ts"
  ],
  "emailAutoReplyTrusted": [
@@ -1832,20 +2102,74 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "emailAutoReplyTrustCatalog": [
   "app/admin/(app)/owner-settings/auto-replies/actions.ts",
   "app/admin/(app)/owner-settings/auto-replies/page.tsx",
+  "lib/choice-notes.ts",
   "lib/inbox.ts"
  ],
  "schedulerCron": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/scheduler-cron.ts"
+ ],
+ "dashboardJobHealth": [
+  "app/admin/(app)/JobHealthCard.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/job-health.ts",
+  "lib/setting-scope.ts"
+ ],
+ "previewNoRealSends": [
+  "lib/preview-guard.ts",
+  "lib/sms.ts"
+ ],
+ "uptimeAlertsOn": [
+  "app/api/health/route.ts"
+ ],
+ "emailSkipBadAddresses": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/email-events.ts",
+  "lib/notify.ts"
+ ],
+ "backupHowOften": [
+  "app/api/cron/release-holds/route.ts",
+  "lib/choice-info.ts"
+ ],
+ "backupCheckOn": [
+  "lib/backup-check.ts"
+ ],
+ "newDeviceEmailToStaff": [
+  "lib/known-devices.ts"
+ ],
+ "staffLastActiveOn": [
+  "app/admin/(app)/staff/page.tsx",
+  "lib/auth.ts",
+  "lib/db/schema.ts",
+  "lib/last-active.ts"
  ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",
   "app/api/cron/frequent/route.ts",
+  "lib/choice-info.ts",
   "lib/cron-schedule.ts"
  ],
  "ownerCodeEmail": [
   "lib/auth.ts"
+ ],
+ "keptDeviceIdleDays": [
+  "lib/auth.ts",
+  "lib/kept-idle.ts",
+  "lib/setting-scope.ts"
+ ],
+ "signInCodeTextWords": [
+  "lib/auth.ts",
+  "lib/sign-in-code-words.ts"
+ ],
+ "signInCodeEmailSubject": [
+  "lib/auth.ts",
+  "lib/sign-in-code-words.ts"
+ ],
+ "signInCodeEmailWords": [
+  "lib/auth.ts",
+  "lib/sign-in-code-words.ts"
  ],
  "messageTemplates": [
   "lib/message-templates.ts"
@@ -1864,7 +2188,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "orderPrefixShow": [
   "lib/choice-info.ts",
-  "lib/order-number.ts"
+  "lib/order-number.ts",
+  "lib/setting-choices.ts"
  ],
  "orderStopGapDays": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
@@ -1877,6 +2202,119 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/message-triggers/actions.ts",
   "lib/sms-inbound.ts",
   "lib/text-rules.ts"
+ ],
+ "helpReplyByApp": [
+  "lib/setting-scope.ts",
+  "lib/sms-inbound.ts"
+ ],
+ "inboundQuietDays": [
+  "lib/inbound-quiet.ts",
+  "lib/owner-alert-routes.ts",
+  "lib/setting-scope.ts"
+ ],
+ "backupKeepWeeks": [
+  "lib/backup-store.ts"
+ ],
+ "backupFilesOn": [
+  "lib/backup-store.ts"
+ ],
+ "backupLockOn": [
+  "lib/backup-store.ts"
+ ],
+ "codeSwitchOverrides": [
+  "app/admin/(app)/config/code-switch-actions.ts",
+  "lib/code-switches.ts"
+ ],
+ "geoGoogleOn": [
+  "lib/address-checks.ts",
+  "lib/delivery-areas.ts",
+  "lib/setting-scope.ts"
+ ],
+ "autoReplyTestWindow": [
+  "lib/choice-info.ts",
+  "lib/setting-scope.ts",
+  "lib/sms.ts"
+ ],
+ "zoneSameChargeEmail": [
+  "lib/address-checks.ts",
+  "lib/choice-info.ts",
+  "lib/setting-scope.ts"
+ ],
+ "payBreakdownPickupLine": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/pay-breakdown.ts",
+  "lib/phone-receipt.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogTextMode": [
+  "app/catalog-actions.ts",
+  "lib/catalog-send.ts",
+  "lib/catalog-text-mode.ts",
+  "lib/choice-info.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogJoinInvite": [
+  "lib/catalog-join-invite.ts",
+  "lib/catalog-send.ts",
+  "lib/choice-info.ts",
+  "lib/join-invite.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogTextMaxPictures": [
+  "lib/catalog-send.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogJoinInviteWords": [
+  "lib/catalog-join-invite.ts"
+ ],
+ "payBreakdownPickupWords": [
+  "lib/ivr/flow.ts",
+  "lib/phone-receipt.ts"
+ ],
+ "storageOldPhotoDays": [
+  "app/admin/(app)/status/page.tsx"
+ ],
+ "storageRawCopyDays": [
+  "app/admin/(app)/status/page.tsx"
+ ],
+ "settingScopes": [
+  "app/admin/(app)/config/scope-actions.ts",
+  "lib/setting-scope-save.ts",
+  "lib/setting-scope.ts"
+ ],
+ "promoSecondNumber": [
+  "lib/code-switches.ts",
+  "lib/sms.ts"
+ ],
+ "startJoinMode": [
+  "lib/choice-info.ts",
+  "lib/sms-inbound.ts"
+ ],
+ "joinConfirmWhen": [
+  "lib/choice-info.ts",
+  "lib/seasonal-confirm.ts"
+ ],
+ "restTextHold": [
+  "lib/choice-info.ts",
+  "lib/sms.ts"
+ ],
+ "stopFooterEvery": [
+  "lib/choice-info.ts",
+  "lib/sms.ts"
+ ],
+ "emailTagline": [
+  "lib/choice-info.ts",
+  "lib/notify.ts"
+ ],
+ "geoOrder": [
+  "lib/address-checks.ts",
+  "lib/choice-info.ts",
+  "lib/delivery-areas.ts"
+ ],
+ "jobEveryHours": [
+  "lib/job-settings.ts",
+  "lib/jobs.ts"
  ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
@@ -1899,6 +2337,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "joinInviteOn": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/catalog-join-invite.ts",
+  "lib/choice-notes.ts",
+  "lib/code-switches.ts",
   "lib/feature-switches.ts",
   "lib/join-invite.ts"
  ],
@@ -1906,6 +2347,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/settings/look-actions.ts",
   "app/admin/(app)/settings/page.tsx",
+  "lib/choice-notes.ts",
   "lib/hand-price.ts"
  ],
  "ownerAlertRoutes": [
@@ -1938,7 +2380,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "catalogTextPicture2": [
   "app/admin/(app)/catalog/actions.ts",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/storage-cleanup.ts"
  ],
  "deliveryPromoStart": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -1956,6 +2399,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/page.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
+  "app/admin/(app)/settings/tax-confirm-actions.ts",
   "lib/fees-tax.ts",
   "lib/order-pricing.ts",
   "lib/pricing.ts",
@@ -1979,12 +2423,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
   "lib/address-checks.ts",
+  "lib/choice-notes.ts",
   "lib/delivery-areas.ts"
  ],
  "geoBackupOsmOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
   "lib/address-checks.ts",
+  "lib/choice-notes.ts",
   "lib/delivery-areas.ts"
  ],
  "addressRecheckEarlyMinutes": [
@@ -2011,8 +2457,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "solaPhonePayOn": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/choice-notes.ts",
   "lib/feature-switches.ts",
+  "lib/option-layers.ts",
   "lib/payments-daily.ts",
+  "lib/setting-options.ts",
   "lib/sola-phonepay.ts",
   "lib/stripe-pay-voice.ts",
   "lib/switch-guard.ts"
@@ -2049,11 +2498,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneSaysDiscount": [
   "app/admin/(app)/discounts/actions.ts",
   "app/admin/(app)/discounts/page.tsx",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "holidayPerDayChanukah": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/choice-notes.ts",
   "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
@@ -2061,6 +2512,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "holidayPerDayCholHamoed": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/choice-notes.ts",
   "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
   "lib/offers.ts"
@@ -2068,6 +2520,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "holidayNoPromos": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
+  "lib/choice-notes.ts",
   "lib/custom-offers.ts",
   "lib/holiday-rentals.ts",
   "lib/offers.ts",
@@ -2104,12 +2557,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "closedDayOfferOn": [
   "lib/choice-info.ts",
-  "lib/holiday-rentals.ts"
+  "lib/choice-notes.ts",
+  "lib/holiday-rentals.ts",
+  "lib/setting-choices.ts"
  ],
  "editDeliveredOrders": [
   "app/admin/(app)/pos/edit-actions.ts",
   "lib/choice-info.ts",
-  "lib/edit-order.ts"
+  "lib/choice-notes.ts",
+  "lib/edit-order.ts",
+  "lib/setting-choices.ts"
  ],
  "closedDayHolidayTimes": [
   "lib/holiday-rentals.ts"
@@ -2208,6 +2665,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "laserAddonsMazeOnly": [
   "app/admin/(app)/catalog/LaserAddonsBlock.tsx",
   "app/admin/(app)/catalog/actions.ts",
+  "lib/choice-notes.ts",
   "lib/laser-addon-rules.ts"
  ],
  "laserAddonPriceRules": [
@@ -2227,6 +2685,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payLinkOwnMethodsOn": [
   "app/admin/(app)/settings/PaymentMethodsSection.tsx",
   "app/admin/(app)/settings/payment-methods-actions.ts",
+  "lib/choice-notes.ts",
   "lib/payment-methods.ts"
  ],
  "payLinkOwnMethodsTitle": [
@@ -2267,6 +2726,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "solaListenOn": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/choice-notes.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
   "lib/phonepay-watch.ts"
@@ -2279,18 +2739,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneOfferSecondDayOn": [
   "app/admin/(app)/phone/offers/actions.ts",
+  "lib/choice-notes.ts",
   "lib/phone-offers.ts"
  ],
  "phoneOfferLaserSetOn": [
   "app/admin/(app)/phone/offers/actions.ts",
+  "lib/choice-notes.ts",
   "lib/phone-offers.ts"
  ],
  "phoneOfferSecondOneOn": [
   "app/admin/(app)/phone/offers/actions.ts",
+  "lib/choice-notes.ts",
   "lib/phone-offers.ts"
  ],
  "phoneOfferOceanOn": [
   "app/admin/(app)/phone/offers/actions.ts",
+  "lib/choice-notes.ts",
   "lib/phone-offers.ts"
  ],
  "phoneOfferOceanRepeat": [
@@ -2326,6 +2790,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phonePayHoldLineOn": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "phonePayHoldLine": [
@@ -2352,6 +2817,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "solaPhonePayOwnerOnly": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts",
   "lib/sola-phonepay.ts"
  ],
@@ -2402,9 +2868,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
+  "lib/option-layers.ts",
   "lib/phone-pay.ts",
+  "lib/setting-choices.ts",
+  "lib/setting-options-check.ts",
+  "lib/setting-options.ts",
   "lib/stripe-pay-voice.ts"
  ],
  "deliveryAreas": [
@@ -2418,6 +2889,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/VoiceSwitches.tsx",
   "app/admin/(app)/phone/prompts/slots/actions.ts",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "lib/choice-notes.ts",
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
   "lib/voice-mode.ts"
@@ -2431,13 +2903,60 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
   "lib/make-recording.ts",
+  "lib/option-layers.ts",
+  "lib/setting-options.ts",
   "lib/slot-voices.ts",
   "lib/switch-guard.ts"
  ],
  "smsTestOnly": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/texting-actions.ts",
+  "lib/choice-notes.ts",
   "lib/feature-switches.ts",
+  "lib/sms.ts"
+ ],
+ "emailTestOnlyTo": [
+  "lib/notify.ts"
+ ],
+ "emergencyPauseSends": [
+  "lib/emergency-pause.ts",
+  "lib/notify.ts",
+  "lib/sms.ts"
+ ],
+ "jobRerunButtons": [
+  "app/admin/(app)/status/page.tsx",
+  "app/admin/(app)/status/rerun-actions.ts",
+  "lib/job-rerun.ts"
+ ],
+ "emailDnsCheckOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/email-dns.ts"
+ ],
+ "usageDisplayOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/usage-display.ts"
+ ],
+ "connectionsPanelOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/connections.ts"
+ ],
+ "consentEvidenceExport": [
+  "app/api/admin/consent-evidence/route.ts",
+  "lib/consent-evidence.ts"
+ ],
+ "adminIpAllowList": [
+  "app/admin/login/page.tsx",
+  "lib/auth.ts",
+  "lib/ip-allow.ts"
+ ],
+ "weatherAlertsOn": [
+  "app/api/cron/frequent/route.ts",
+  "lib/job-settings.ts",
+  "lib/weather-alerts.ts"
+ ],
+ "duplicateGuardMinutes": [
+  "lib/duplicate-guard.ts",
+  "lib/notify.ts",
   "lib/sms.ts"
  ],
  "smsTestNumbers": [
@@ -2521,6 +3040,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/closing-line.ts",
+  "lib/holy-times.ts",
   "lib/jewish-calendar.ts",
   "lib/payments-closed.ts"
  ],
@@ -2625,12 +3145,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "hoursMotzeiCloseWinter": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/business-hours.ts"
+  "lib/business-hours.ts",
+  "lib/decided-alternatives.ts"
  ],
  "hoursMotzeiCloseSummer": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
-  "lib/business-hours.ts"
+  "lib/business-hours.ts",
+  "lib/decided-alternatives.ts"
  ],
  "hoursMotzeiSeason": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
@@ -2662,6 +3184,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "operatorAcceptPrompt": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "operatorAcceptText": [],
@@ -2698,31 +3221,37 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringAfterHours0": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringAfterHours2": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringAfterHours4": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringAfterHours5": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringAfterHours6": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringAfterHours8": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringAfterFrom0": [
@@ -2902,31 +3431,37 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringOn0": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn2": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn4": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn5": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn6": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn8": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringFallback2": [
@@ -2957,31 +3492,37 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringShowHotline0": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringShowHotline2": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringShowHotline4": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringShowHotline5": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringShowHotline6": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringShowHotline8": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringExtraLines": [
@@ -3033,31 +3574,37 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCheckoutDirectionsOn": [
   "app/admin/(app)/phone/settings/checkout-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
-  "lib/checkout-steps.ts"
+  "lib/checkout-steps.ts",
+  "lib/choice-notes.ts"
  ],
  "phoneCheckoutBreakdownOn": [
   "app/admin/(app)/phone/settings/checkout-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
-  "lib/checkout-steps.ts"
+  "lib/checkout-steps.ts",
+  "lib/choice-notes.ts"
  ],
  "phoneAddressLookupOn": [
   "app/admin/(app)/phone/settings/checkout-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
-  "lib/checkout-steps.ts"
+  "lib/checkout-steps.ts",
+  "lib/choice-notes.ts"
  ],
  "phoneUnitRequiredOn": [
   "app/admin/(app)/phone/settings/checkout-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
-  "lib/checkout-steps.ts"
+  "lib/checkout-steps.ts",
+  "lib/choice-notes.ts"
  ],
  "phoneCheckoutSmsFirst": [
   "app/admin/(app)/phone/settings/checkout-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
-  "lib/checkout-steps.ts"
+  "lib/checkout-steps.ts",
+  "lib/choice-notes.ts"
  ],
  "phoneWelcomeBackOn": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/welcome-actions.ts",
+  "lib/choice-notes.ts",
   "lib/welcome-back.ts"
  ],
  "phoneWelcomeBackCalls": [
@@ -3127,6 +3674,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringAccept2": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringTargets4": [
@@ -3142,6 +3690,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringAccept4": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringTargets5": [
@@ -3157,6 +3706,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringAccept5": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringTargets6": [
@@ -3172,6 +3722,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringAccept6": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringTargets8": [
@@ -3187,6 +3738,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringAccept8": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "blockedCallers": [
@@ -3223,6 +3775,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneStarNowHouseUnit": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/street-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "phoneStreetLetters": [
@@ -3238,6 +3791,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCatsMore": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/qty-actions.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "phoneAttractionTypes": [
@@ -3252,7 +3806,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/recording-actions.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
+  "lib/option-layers.ts",
   "lib/payments-daily.ts",
+  "lib/setting-options.ts",
   "lib/switch-guard.ts",
   "lib/system-status.ts"
  ],
@@ -3262,14 +3818,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/feature-switches.ts",
+  "lib/option-layers.ts",
+  "lib/setting-change-roles.ts",
+  "lib/setting-options.ts",
   "lib/switch-guard.ts"
  ],
  "liveRefundsOn": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/choice-notes.ts",
   "lib/feature-switches.ts",
+  "lib/option-layers.ts",
   "lib/refunds.ts",
+  "lib/setting-options.ts",
   "lib/switch-guard.ts"
  ],
  "invoiceEmailOn": [
@@ -3277,6 +3839,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/invoice-actions.ts",
   "app/admin/(app)/bookkeeping/invoice/[id]/page.tsx",
   "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/choice-notes.ts",
   "lib/feature-switches.ts",
   "lib/invoice-send.ts",
   "lib/invoice-share.ts"
@@ -3284,30 +3847,42 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffPromoMode": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/choice-info.ts",
-  "lib/feature-switches.ts"
+  "lib/choice-notes.ts",
+  "lib/feature-switches.ts",
+  "lib/setting-choices.ts"
  ],
  "seasonalJoinConfirmOn": [
+  "lib/choice-notes.ts",
   "lib/feature-switches.ts",
   "lib/seasonal-confirm.ts"
  ],
  "seasonalJoinConfirmScope": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/seasonal-confirm.ts"
  ],
  "startReplyMode": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/start-reply.ts"
  ],
  "unprovenSignupMode": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/unproven-signups.ts"
  ],
  "unprovenAskText": [
+  "lib/option-layers.ts",
   "lib/unproven-signups.ts"
  ],
  "firstTextEndingMode": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/sms.ts"
  ],
  "payClosedNotice": [
@@ -3342,6 +3917,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/setup-addon.ts"
  ],
  "staffMutzeEveryWeek": [
+  "lib/choice-notes.ts",
   "lib/data-fixes.ts",
   "lib/ivr/flow.ts",
   "lib/paid-summary.ts",
@@ -3380,6 +3956,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "joinInviteText": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/catalog-join-invite.ts",
   "lib/join-invite.ts"
  ],
  "mutzePriceChanukah": [
@@ -3484,16 +4061,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "paidPromoSkipOptedIn": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "offersStacking": [
   "app/admin/(app)/owner-settings/discount-combine/page.tsx",
   "lib/choice-info.ts",
-  "lib/offers.ts"
+  "lib/choice-notes.ts",
+  "lib/offers.ts",
+  "lib/setting-choices.ts"
  ],
  "siteCatalogCardOn": [
   "app/page.tsx",
   "lib/catalog-request.ts",
+  "lib/choice-notes.ts",
+  "lib/code-switches.ts",
   "lib/feature-switches.ts",
   "lib/message-triggers.ts",
   "lib/website-preview.ts"
@@ -3503,74 +4085,403 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteLogoSkyHeader": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/site-logo-look.ts",
   "lib/website-preview.ts"
  ],
  "siteLogoSkyFooter": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/site-logo-look.ts",
   "lib/website-preview.ts"
  ],
  "siteLogoSkyTab": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/site-logo-look.ts",
   "lib/website-preview.ts"
  ],
  "siteAreaCardStyle": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/site-logo-look.ts",
   "lib/website-preview.ts"
  ],
  "adminExportExcelOn": [
-  "lib/export-buttons.ts"
+  "lib/choice-notes.ts",
+  "lib/export-buttons.ts",
+  "lib/option-layers.ts"
  ],
  "adminExportSheetsOn": [
-  "lib/export-buttons.ts"
+  "lib/choice-notes.ts",
+  "lib/export-buttons.ts",
+  "lib/option-layers.ts"
+ ],
+ "siteIconStyle": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoSizePct": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteShowMiddletown": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaLayout": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteNavLayout": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteHoursHidden": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMotzeiLineOn": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogPreset": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteErrorHeadingOwn": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteErrorTextOwn": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "greyLineHome": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "greyLineTextAlerts": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "greyLinePay": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts"
+ ],
+ "siteSamplePhoneOn": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupConfirmEveryJoin": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts"
+ ],
+ "catalogOldLinkMode": [
+  "app/catalog/[file]/route.ts",
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts"
+ ],
+ "sitePickupOn": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts"
+ ],
+ "sitePickupAddress": [
+  "lib/decided-alternatives.ts"
+ ],
+ "sitePickupTimes": [
+  "lib/decided-alternatives.ts"
+ ],
+ "sitePickupOffItems": [
+  "lib/decided-alternatives.ts"
+ ],
+ "websiteRabbeinuTamMinutes": [
+  "lib/website-checkout-window.ts"
+ ],
+ "websiteCloseEarlyMinutes": [
+  "lib/decided-alternatives.ts"
+ ],
+ "siteCatalogLineMode": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupYesAskText": [
+  "lib/signup-yes.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupYesPageLine": [
+  "lib/signup-yes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteA11yStatementOn": [
+  "lib/a11y-statement.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteA11yStatement": [
+  "lib/a11y-statement.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteClosuresOn": [
+  "lib/announcements.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteClosures": [
+  "lib/announcements.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAfterHoursLine": [
+  "lib/announcements.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaUnsupported": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaZips": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaZipLabel": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemDetailsOn": [
+  "lib/choice-notes.ts",
+  "lib/item-details.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemDetails": [
+  "lib/item-details.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemDetailLabels": [
+  "lib/item-details.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogApiOn": [
+  "app/api/v1/catalog/route.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePageScheduleOn": [
+  "lib/choice-notes.ts",
+  "lib/page-schedule.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePageSchedule": [
+  "lib/page-schedule.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePageSeoOn": [
+  "lib/choice-notes.ts",
+  "lib/page-seo.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePageSeo": [
+  "lib/page-seo.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePageMoves": [
+  "lib/page-seo.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMediaLibraryOn": [
+  "lib/choice-notes.ts",
+  "lib/media-library.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMediaDetails": [
+  "app/admin/(app)/website/logo-actions.ts",
+  "lib/media-library.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCategoryPagesOn": [
+  "lib/category-pages.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCategorySeo": [
+  "lib/category-pages.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFaqSearchFrom": [
+  "lib/faq.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFaqOn": [
+  "lib/choice-notes.ts",
+  "lib/faq.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFaq": [
+  "lib/faq.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFaqWords": [
+  "app/faq/page.tsx",
+  "lib/faq.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAnnouncementsOn": [
+  "lib/announcements.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAnnouncements": [
+  "lib/announcements.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePriceDisplay": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
+  "lib/price-display.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePriceCallWords": [
+  "lib/price-display.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePriceFromWord": [
+  "lib/price-display.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePhase1Lock": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/online-booking.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryFormOn": [
+  "app/admin/(app)/inquiries/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryOrgFormOn": [
+  "app/admin/(app)/inquiries/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteOrgCalloutOn": [
+  "app/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryWords": [
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryPerPhoneHour": [
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryDuplicateDays": [
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryPerIpHour": [
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePhotosOn": [
+  "app/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePhotos": [
+  "app/admin/(app)/website/logo-actions.ts",
+  "app/admin/(app)/website/page.tsx",
+  "app/page.tsx",
+  "lib/decided-alternatives.ts",
+  "lib/logo-upload.ts",
+  "lib/media-library.ts",
+  "lib/website-preview.ts"
+ ],
+ "optionLayers": [
+  "app/admin/(app)/account/settings/page.tsx",
+  "app/admin/(app)/config/options-actions.ts",
+  "app/admin/(app)/config/page.tsx",
+  "lib/option-layers.ts"
  ],
  "signupCodeMode": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/signup-code-mode.ts",
+  "lib/signup-yes.ts",
   "lib/website-preview.ts"
  ],
  "signupCodeOwnWords": [
+  "lib/option-layers.ts",
   "lib/signup-code-mode.ts",
   "lib/website-preview.ts"
  ],
  "siteLogoSource": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/logo-upload.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "siteLogoUploaded": [
   "app/admin/(app)/website/logo-actions.ts",
   "lib/logo-upload.ts",
+  "lib/media-library.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "siteSectionBreaks": [
   "app/page.tsx",
+  "lib/option-layers.ts",
   "lib/section-breaks.ts",
   "lib/website-preview.ts"
  ],
  "siteCatalogTextMode": [
   "lib/catalog-text-mode.ts",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "siteCatalogReplyAskText": [
   "lib/catalog-text-mode.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "siteCatalogReplyAskedLine": [
   "app/catalog-actions.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "webConsentMarketingWeb": [
+  "lib/option-layers.ts",
   "lib/website-preview.ts",
   "lib/website-promo-consent.ts"
  ],
  "webConsentMarketingWebOn": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts",
   "lib/website-promo-consent.ts"
  ],
  "siteTextsPerDayMax": [
+  "lib/option-layers.ts",
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
@@ -3580,137 +4491,193 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/switch-guard.ts"
  ],
  "siteFormDownLine": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/form-down-line.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "siteFormDownLineOwn": [
   "lib/form-down-line.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "siteGoogleFriday": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/google-friday.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "siteAreaLineMode": [
   "lib/area-line.ts",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "siteAreaLineOwn": [
   "lib/area-line.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "receiptLastLine": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/phone-receipt.ts"
  ],
  "siteInvoiceTitleStyle": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/page-meta.ts"
  ],
  "siteUnsubscribeDescription": [
+  "lib/option-layers.ts",
   "lib/page-meta.ts"
  ],
  "sitePayDescription": [
+  "lib/option-layers.ts",
   "lib/page-meta.ts"
  ],
  "siteInvoiceDescription": [
+  "lib/option-layers.ts",
   "lib/page-meta.ts"
  ],
  "paidCalendarOn": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/paid-extras.ts"
  ],
  "paidReceiptPdfOn": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/paid-extras.ts"
  ],
  "paidCalendarLabel": [
+  "lib/option-layers.ts",
   "lib/paid-extras.ts"
  ],
  "paidReceiptPdfLabel": [
+  "lib/option-layers.ts",
   "lib/paid-extras.ts"
  ],
  "siteReviewsOn": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/site-reviews.ts",
   "lib/website-preview.ts"
  ],
  "siteReviews": [
+  "lib/option-layers.ts",
   "lib/site-reviews.ts",
   "lib/website-preview.ts"
  ],
  "siteReviewsTitle": [
   "app/page.tsx",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "siteVisitsOn": [
   "components/site/VisitBeacon.tsx",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/site-visits.ts",
   "lib/website-preview.ts"
  ],
  "siteItemPagesOn": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/seo-landing.ts",
   "lib/website-preview.ts"
  ],
  "siteTownPagesOn": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/seo-landing.ts",
   "lib/website-preview.ts"
  ],
  "siteItemPageSizeOn": [
   "app/rentals/[item]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],
  "sitePageItemPricesOn": [
-  "app/p/[slug]/page.tsx",
-  "app/rentals/[item]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
+  "lib/price-display.ts",
   "lib/website-preview.ts"
  ],
  "helpReplyUsesSiteContact": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/sms-inbound.ts"
  ],
  "invoiceLinkDays": [
-  "lib/invoice-link.ts"
+  "lib/invoice-link.ts",
+  "lib/option-layers.ts"
  ],
  "invoiceLinkExpiredOn": [
-  "lib/invoice-link.ts"
+  "lib/choice-notes.ts",
+  "lib/invoice-link.ts",
+  "lib/option-layers.ts"
  ],
  "invoiceLinkExpiredText": [
-  "lib/invoice-link.ts"
+  "lib/invoice-link.ts",
+  "lib/option-layers.ts"
  ],
  "emailHoldRestOn": [
-  "lib/held-emails.ts"
+  "lib/choice-notes.ts",
+  "lib/held-emails.ts",
+  "lib/option-layers.ts"
  ],
  "payLinkRealOpenOnly": [
   "app/pay/[orderId]/LinkSeen.tsx",
   "app/pay/[orderId]/page.tsx",
   "app/pay/[orderId]/seen/route.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/pay-link-open.ts"
  ],
  "siteA11yExtrasOn": [
   "app/layout.tsx",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/site-a11y.ts",
   "lib/website-preview.ts"
  ],
  "siteBookPathTarget": [
   "app/book/page.tsx",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
   "lib/website-preview.ts"
  ],
  "siteOnlineBooking": [
   "lib/choice-info.ts",
-  "lib/online-booking.ts"
+  "lib/choice-notes.ts",
+  "lib/online-booking.ts",
+  "lib/option-layers.ts"
  ],
  "websiteHoldMode": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/website-hold.ts"
  ],
  "sitePages": [
+  "app/admin/(app)/config/page.tsx",
   "app/p/[slug]/page.tsx",
   "app/sitemap.ts",
   "lib/config-versions.ts",
+  "lib/media-library.ts",
+  "lib/page-templates.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
   "lib/sitemap-dates.ts",
@@ -3754,30 +4721,43 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "termsLiveOn": [
+  "lib/choice-notes.ts",
   "lib/legal-pages.ts",
   "lib/terms-scope.ts",
   "lib/website-preview.ts"
  ],
  "termsSwitchScope": [
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/terms-scope.ts"
  ],
  "termsLivePayOn": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/terms-scope.ts"
  ],
  "termsLiveBookingOn": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/terms-scope.ts"
  ],
  "termsLivePhoneOn": [
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/terms-scope.ts"
  ],
  "payReviewPageMode": [
   "app/pay/[orderId]/page.tsx",
-  "lib/choice-info.ts"
+  "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts"
  ],
  "smsTermsLock": [
   "app/admin/(app)/config/page.tsx",
   "lib/choice-info.ts",
+  "lib/choice-notes.ts",
+  "lib/option-layers.ts",
   "lib/sms-terms-lock.ts"
  ],
  "disconnectSilenceMinutes": [

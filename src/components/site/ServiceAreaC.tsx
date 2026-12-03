@@ -72,6 +72,12 @@ export default function ServiceAreaC({ c, badge }: { c: SiteContent; badge?: str
                 </li>
               ))}
             </ul>
+            {/* New plan P1-13: the ZIP codes served (none today) */}
+            {c.serviceArea.zips && (
+              <p data-area-zips className="mt-4 border-t-2 border-hu-deep/10 pt-4 text-base font-semibold">
+                {c.serviceArea.zips.label}: {c.serviceArea.zips.zips.join(", ")}
+              </p>
+            )}
             {/* Abraham, Nov 30, 2026, 11:16 PM ET: the delivery prices are off this section again; the line as it was before them (6eaf41fa^) */}
             <p className="mt-5 border-t-2 border-hu-deep/10 pt-4 text-base lg:mt-auto font-medium leading-7">{noLonelyWord(c.areaLine ?? `All in ${c.serviceArea.region}. ${DELIVERY_FEE_SHORT}`)}</p>
           </div>
