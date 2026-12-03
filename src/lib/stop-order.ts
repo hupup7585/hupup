@@ -53,7 +53,10 @@ export function applyStopOrder<T>(stops: T[], keyOf: (s: T) => string, saved: st
 /** The saved text after moving one stop up or down in the order shown (shown = every stop key of the day, as shown). */
 export function moveStop(saved: unknown, day: string, shown: string[], key: string, dir: "up" | "down", today: string): string {
   const all = parseStopOrder(saved);
-  const list = shown.filter((k) => KEY.test(k));
+  // Audit (Dec 3, 2026): start from the saved order (a page opened earlier may show an older one), then the shown stops
+  // not saved yet in the order shown, so a move made meanwhile by someone else is kept.
+  const fresh = shown.filter((k) => KEY.test(k));
+  const list = [...(all[day] ?? []).filter((k) => fresh.includes(k)), ...fresh.filter((k) => !(all[day] ?? []).includes(k))];
   const i = list.indexOf(key);
   if (i >= 0) {
     const j = dir === "up" ? i - 1 : i + 1;

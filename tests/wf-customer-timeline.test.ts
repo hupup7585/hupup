@@ -14,7 +14,7 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { moreTimeline } from "@/lib/customer-timeline";
 
 let cust = 0;
-const opts = (showMoney: boolean) => ({ showMoney, statusName: (s: string) => s.toLowerCase(), orderPath: (id: number) => `/o/${id}`, orderNumber: (id: number) => String(id) });
+const opts = (showMoney: boolean, booksOk = true) => ({ showMoney, booksOk, statusName: (s: string) => s.toLowerCase(), orderPath: (id: number) => `/o/${id}`, orderNumber: (id: number) => String(id) });
 
 beforeAll(async () => {
   cust = (await db.insert(schema.customers).values({ name: "Timeline Tl", phone: "+18455550951", email: "tl@example.com" }).returning())[0].id;
@@ -35,6 +35,13 @@ describe("WF-4.2-5 one customer timeline", () => {
     expect(t[2].text).toBe("Q-TL · $250.00");
     const noMoney = await moreTimeline({ id: cust, phone: "+18455550951", email: "tl@example.com" }, opts(false));
     expect(noMoney.find((e) => e.kind === "Quote made")?.text).toBe("Q-TL");
+  });
+  it("audit: Books documents only with Books access; the inquiry email matches in any capitals", async () => {
+    await db.insert(schema.websiteInquiries).values({ kind: "contact", status: "new", name: "Other Tl", phone: "+18455550999", email: "Caps.TL@Example.com", interest: "Maze", createdAt: new Date("2027-05-17T08:00:00Z") } as never);
+    const noBooks = await moreTimeline({ id: cust, phone: "+18455550951", email: "caps.tl@example.com" }, opts(false, false));
+    expect(noBooks.some((e) => e.kind.startsWith("Quote"))).toBe(false);
+    expect(noBooks.filter((e) => e.kind === "Website inquiry").map((e) => e.text).sort()).toEqual(["Castle", "Maze"]);
+    expect(readFileSync("src/app/admin/(app)/customers/[id]/page.tsx", "utf8")).toContain("booksOk: await (await import(\"@/lib/books\")).canUseBooks(staff)");
   });
   it("the customer page adds them only while the switch is on", () => {
     const page = readFileSync("src/app/admin/(app)/customers/[id]/page.tsx", "utf8");

@@ -63,7 +63,7 @@ export async function saveEventDetails(orderId: number, details: Record<string, 
   const before = (o.d ?? {}) as Record<string, string>;
   const same = (a: Record<string, string>) => JSON.stringify(Object.entries(a).sort(([x], [y]) => x.localeCompare(y)));
   if (same(before) === same(details)) return false; // jsonb keeps its own key order
-  await db.update(schema.orders).set({ eventDetails: details, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+  await db.update(schema.orders).set({ eventDetails: details }) /* audit: not updatedAt, so an open Edit Order is not refused for it */.where(eq(schema.orders.id, orderId));
   await db.insert(schema.auditLog).values({ userId, action: "order.event_details", entityType: "order", entityId: String(orderId), before, after: details });
   return true;
 }

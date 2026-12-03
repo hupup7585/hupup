@@ -25,6 +25,15 @@ describe("WF-8-5 manual stop order", () => {
     expect(applyStopOrder(stops, (s) => s.k, saved).map((s) => s.k)).toEqual(["12-delivery", "9-pickup", "20-delivery", "21-delivery"]);
     expect(parseStopOrder(moveStop("", DAY, ["1-delivery", "2-delivery"], "1-delivery", "up", TODAY))[DAY]).toEqual(["1-delivery", "2-delivery"]);
   });
+  it("audit: a move from a page opened earlier keeps someone else's move made meanwhile", () => {
+    const shownOld = ["1-delivery", "2-delivery", "3-delivery"];
+    const a = moveStop("", DAY, shownOld, "3-delivery", "up", TODAY); // someone: 1, 3, 2
+    expect(parseStopOrder(a)[DAY]).toEqual(["1-delivery", "3-delivery", "2-delivery"]);
+    const b = moveStop(a, DAY, shownOld, "1-delivery", "down", TODAY); // old page; result keeps 3 before 2
+    expect(parseStopOrder(b)[DAY]).toEqual(["3-delivery", "1-delivery", "2-delivery"]);
+    const c = moveStop(b, DAY, [...shownOld, "4-pickup"], "4-pickup", "up", TODAY); // a new stop joins at the end, then moves
+    expect(parseStopOrder(c)[DAY]).toEqual(["3-delivery", "1-delivery", "4-pickup", "2-delivery"]);
+  });
   it("drops days more than 14 days back and bad entries", () => {
     const old = JSON.stringify({ "2027-04-01": ["1-delivery"], "2027-05-01": ["2-pickup"], nope: ["3-delivery"] });
     const text = moveStop(old, DAY, ["4-delivery", "5-delivery"], "5-delivery", "up", TODAY);

@@ -50,7 +50,10 @@ describe("WF-4.4-3 event details", () => {
     expect(await run(() => saveEventDetailsAction(form(all)))).toMatch(/turned off in Settings/);
     await saveSetting("eventDetailsOn" as never, true as never);
     try {
+      const was = (await db.select().from(schema.orders).where(eq(schema.orders.id, order)))[0].updatedAt;
       expect(await run(() => saveEventDetailsAction(form(all)))).toMatch(/Event details saved/);
+      // audit: not a change to the order's booking, so an open Edit Order is not refused for it
+      expect((await db.select().from(schema.orders).where(eq(schema.orders.id, order)))[0].updatedAt).toEqual(was);
       const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, order));
       expect(o.eventDetails).toEqual({ ...all, contactPhone: "+18455550942" });
       expect(eventLine(o.eventDetails)).toContain("Venue Name: Shul Hall · On-Site Contact: Mr. Ev");
