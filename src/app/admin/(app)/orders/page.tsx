@@ -47,12 +47,16 @@ export default async function OrdersPage({
   const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
   const cap = { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }; // Card statuses: Admin setting, Off by default
   const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
+  const { exportButtons } = await import("@/lib/export-buttons");
+  const excelOn = exportButtons((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).excel;
   return (
     <div className="w-full">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-black sm:text-3xl">All Orders</h1>
         <div className="flex flex-wrap gap-2">
           <a className="btn-ghost" href={`/api/admin/orders.csv?${csv}`}><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>
+          {/* WB-38: an Excel button too, when the Owner turns it on (off = today) */}
+          {excelOn && <a className="btn-ghost" href={`/api/admin/orders.csv?${csv}${csv ? "&" : ""}format=xlsx`} data-orders-xlsx><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download Excel</a>}
           <Link className="btn" href="/admin/pos">+ New Booking</Link>
         </div>
       </div>

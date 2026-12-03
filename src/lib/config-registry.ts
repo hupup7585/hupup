@@ -507,6 +507,12 @@ EXACT.emailHoldRestKinds = { mode: "edit", label: "Hold order emails: which emai
 EXACT.payLinkRealOpenOnly = { mode: "edit", label: "Payment link: count it as opened only when the customer really opens it", group: "Payments", type: "bool" };
 EXACT.payLinkPreviewBots = { mode: "edit", label: "Payment link: link-preview robots to ignore (one per line)", group: "Payments", type: "list", rule: (v) => (String(v).split(/[\n,]/).some((x) => x.trim().length === 1) ? "Each name needs at least two letters" : null) };
 EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
+EXACT.siteLogoSkyHeader = { mode: "edit", label: "Logo on light blue: in the website header", group: "Website: switches", type: "bool" };
+EXACT.siteLogoSkyFooter = { mode: "edit", label: "Logo on light blue: in the website footer (instead of the written name)", group: "Website: switches", type: "bool" };
+EXACT.siteLogoSkyTab = { mode: "edit", label: "Logo on light blue: as the browser tab icon", group: "Website: switches", type: "bool" };
+EXACT.siteAreaCardStyle = { mode: "edit", label: "Service Area: card style (today = hero style C, A = soft white, B = yellow top accent)", group: "Website: switches", type: "choice", choices: ["today", "A", "B"] };
+EXACT.adminExportExcelOn = { mode: "edit", label: "Admin downloads: Download Excel button on All Orders", group: "Admin", type: "bool" };
+EXACT.adminExportSheetsOn = { mode: "edit", label: "Admin downloads: Google Sheets buttons on Reports", group: "Admin", type: "bool" };
 EXACT.siteSectionBreaks = { mode: "edit", label: "Home page: section breaks with the logo (spots 1 to 9, comma separated; empty = none)", group: "Website: switches", type: "text", rule: (v) => checkSectionBreaks(v) };
 EXACT.siteCatalogTextMode = { mode: "edit", label: "Catalog card: how Text Me the Catalog checks the number (today, code, email only, reply)", group: "Website: switches", type: "choice", choices: ["today", "code", "email", "reply"] };
 EXACT.siteCatalogReplyAskText = { mode: "edit", label: "Catalog card, reply way: the text asking to reply CATALOG (empty = not approved yet)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 320 ? "Keep it to 320 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };

@@ -21,7 +21,15 @@ const BASE_METADATA: Metadata = {
 export async function generateMetadata(): Promise<Metadata> {
   const { websiteContact } = await import("@/lib/site-content");
   const phone = (await websiteContact()).phoneDisplay;
-  return { ...BASE_METADATA, description: String(BASE_METADATA.description).replace("(845) 777-7585", phone) };
+  // WB-38: the browser tab icon on light blue when the Owner turns it on (off = today's icon)
+  let icons: Metadata["icons"] | undefined;
+  try {
+    const m = await import("@/lib/site-logo-look");
+    if (m.logoLook((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).tab) icons = { icon: m.TAB_LOGO_SKY.icon, apple: m.TAB_LOGO_SKY.apple };
+  } catch {
+    icons = undefined;
+  }
+  return { ...BASE_METADATA, description: String(BASE_METADATA.description).replace("(845) 777-7585", phone), ...(icons ? { icons } : {}) };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

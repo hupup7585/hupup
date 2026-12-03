@@ -24,6 +24,9 @@ export type SiteContent = {
   serviceArea: { mainLabel: string; main: string; mainSub: string; officialName: string; alsoTitle: string; also: readonly string[]; region: string };
   /** WB-39: the line under the towns, when Admin chose other than today's ("All in {region}. Delivery fee applies...") */
   areaLine?: string;
+  /** WB-38: the logo on light blue (header, footer, tab) and the Service Area card style */
+  logoLook?: import("@/lib/site-logo-look").LogoLook;
+  areaCardStyle?: import("@/lib/site-logo-look").AreaCardStyle;
   /** Business hours; null = hidden until set. */
   hours: string | null;
   /** Office hours from the shared business-hours settings (website Hours section and footer). */
@@ -106,6 +109,16 @@ export async function getSiteContent(): Promise<SiteContent> {
         return SERVICE_AREA;
       }
     })(),
+    // WB-38: logo previews and Service Area card style (all off / today by default)
+    ...(await (async () => {
+      try {
+        const m = await import("@/lib/site-logo-look");
+        const st = (await getSettings()) as unknown as Record<string, unknown>;
+        return { logoLook: m.logoLook(st), areaCardStyle: m.areaCardStyle(st) };
+      } catch {
+        return {};
+      }
+    })()),
     // WB-39 (Dec 2, 2026): keep "All in Orange County, NY." (today), take it out, or Abraham's own line
     areaLine: await (async () => {
       try {

@@ -2135,6 +2135,36 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, on the home page (phones and computers).",
     ifChanged: "The home page changes within about a minute of publishing. Not customer words; every change is in the history and Undo puts back the spots before.",
   },
+  siteLogoSkyHeader: {
+    what: "Shows the logo on a light-blue rounded tile in the website header. Off (now): the logo straight on the white header, as today.",
+    where: "Website visitors, at the top of every page.",
+    ifChanged: "The website changes within about a minute of publishing. Not customer words; every change is in the history and Undo puts back the switch before.",
+  },
+  siteLogoSkyFooter: {
+    what: "Shows the logo on a light-blue rounded tile in the website footer, instead of the written name Hup Up Attractions. Off (now): the written name, as today.",
+    where: "Website visitors, at the bottom of every page.",
+    ifChanged: "The website changes within about a minute of publishing. Not customer words; every change is in the history and Undo puts back the switch before.",
+  },
+  siteLogoSkyTab: {
+    what: "Uses the logo on a light-blue square as the small icon in the browser tab (and when saved to a phone's home screen). Off (now): today's icon.",
+    where: "Website visitors, in the browser tab.",
+    ifChanged: "Browsers may keep the old icon for a while. Every change is in the history and Undo puts back the switch before.",
+  },
+  siteAreaCardStyle: {
+    what: "The look of the two Service Area cards. today (now): Option C, the hero card style you approved (even navy border, solid navy shadow). A: soft white cards with a light shadow. B: outlined cards with a yellow top accent. The words stay the same. All three can be seen at Admin > Mock-ups > Service Area.",
+    where: "Website visitors, on the home page Service Area section.",
+    ifChanged: "The home page changes within about a minute of publishing. Not customer words; every change is in the history and Undo puts back the style before.",
+  },
+  adminExportExcelOn: {
+    what: "Adds a Download Excel button on All Orders, beside Download CSV: the same list, with the same columns, as an Excel file. Off (now): CSV only, as today.",
+    where: "The Owner, on Admin > All Orders.",
+    ifChanged: "The button shows or hides right away. Every change is in the history and Undo puts back the switch before.",
+  },
+  adminExportSheetsOn: {
+    what: "Adds Google Sheets buttons to every report on Reports: a file made for Google Sheets and a link that opens a new Google Sheet (then File, Import, Upload). No Google account link or key is needed. Off (now): Excel and CSV only, as today.",
+    where: "Staff who can see Reports.",
+    ifChanged: "The buttons show or hide right away. Every change is in the history and Undo puts back the switch before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",

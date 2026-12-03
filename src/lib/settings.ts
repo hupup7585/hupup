@@ -735,6 +735,12 @@ export const SETTING_DEFAULTS = {
    *  catalog sends from one internet address in 24 hours (10, as today). */
   siteCatalogCardOn: true,
   siteCatalogSendsPerAddressPerDay: "10",
+  siteLogoSkyHeader: false, // WB-38: logo on light blue, each a switch (off = today)
+  siteLogoSkyFooter: false,
+  siteLogoSkyTab: false,
+  siteAreaCardStyle: "today", // WB-38: Service Area cards in today's hero style (Option C)
+  adminExportExcelOn: false, // WB-38: All Orders Excel button (off = today, CSV only)
+  adminExportSheetsOn: false, // WB-38: Reports Google Sheets buttons (off = today)
   siteSectionBreaks: "", // WB-37: no section break (today); 2 = between Our Rentals and Why Choose
   siteCatalogTextMode: "today", // WB-36: the ticked box, then the catalog texts (today)
   siteCatalogReplyAskText: "", // WB-36 reply way: the Owner's approved words (empty = off on the live site)

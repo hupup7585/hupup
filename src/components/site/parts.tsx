@@ -16,9 +16,18 @@ export const LOGO_SRC = "/brand/hupup-logo-320.png";
 /** Sharp header logo files (96px tall at 1x, 2x and 3x), served as-is with no image compression. */
 export const HEADER_LOGO = { src: "/brand/hupup-logo-h96@1x.png", srcSet: "/brand/hupup-logo-h96@1x.png 1x, /brand/hupup-logo-h96@2x.png 2x, /brand/hupup-logo-h96@3x.png 3x" };
 
-export function Wordmark({ logoUrl, light = false }: { logoUrl: string | null; light?: boolean }) {
+export function Wordmark({ logoUrl, light = false, sky = false }: { logoUrl: string | null; light?: boolean; sky?: boolean }) {
   // On white the logo sits straight on the header, with a tiny soft shadow so "Hup up" reads a little darker;
   // on navy (light = true) keep the text name instead.
+  // WB-38: sky = the logo on a light-blue tile (header, or the footer instead of the written name); off = today
+  if (sky) {
+    return (
+      <span data-logo-sky className="inline-block rounded-2xl bg-hu-sky p-1.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logoUrl || HEADER_LOGO.src} srcSet={logoUrl ? undefined : HEADER_LOGO.srcSet} alt="Hup Up Attractions" width={91} height={96} className="block h-[64px] w-auto sm:h-20" />
+      </span>
+    );
+  }
   if (!light) {
     return (
       <span data-logo-white className="inline-block">

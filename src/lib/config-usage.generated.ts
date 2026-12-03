@@ -2286,6 +2286,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/catalog-request.ts",
   "lib/website-preview.ts"
  ],
+ "siteLogoSkyHeader": [
+  "lib/site-logo-look.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoSkyFooter": [
+  "lib/site-logo-look.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoSkyTab": [
+  "lib/site-logo-look.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaCardStyle": [
+  "lib/site-logo-look.ts",
+  "lib/website-preview.ts"
+ ],
+ "adminExportExcelOn": [
+  "lib/export-buttons.ts"
+ ],
+ "adminExportSheetsOn": [
+  "lib/export-buttons.ts"
+ ],
  "siteSectionBreaks": [
   "app/page.tsx",
   "lib/section-breaks.ts",

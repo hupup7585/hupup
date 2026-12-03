@@ -18,13 +18,13 @@ const FOOTER_HEADINGS_DEFAULT = { explore: SITE_WORD_DEFAULTS.siteFooterExplore,
 /** The footer's short description, today's words (website plan item 66: editable in Admin, Footer: short description). */
 export const FOOTER_BLURB_DEFAULT = "Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.";
 
-export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADINGS_DEFAULT, blurb = FOOTER_BLURB_DEFAULT, nav = NAV, rentalsLinks = true }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email">; termsLink: boolean; headings?: { explore: string; rentals: string; contact: string }; blurb?: string; nav?: readonly (readonly [string, string])[]; rentalsLinks?: boolean }) {
+export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADINGS_DEFAULT, blurb = FOOTER_BLURB_DEFAULT, nav = NAV, rentalsLinks = true }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email"> & Partial<Pick<SiteContent, "logoLook">>; termsLink: boolean; headings?: { explore: string; rentals: string; contact: string }; blurb?: string; nav?: readonly (readonly [string, string])[]; rentalsLinks?: boolean }) {
   const year = footerYear(); // deep check 0600 M36: the New York year (UTC showed next year on Dec 31 evening)
   return (
     <footer className="bg-hu-deep text-white">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <div>
-          <Wordmark logoUrl={c.logoUrl} light />
+          <Wordmark logoUrl={c.logoUrl} light sky={Boolean(c.logoLook?.footer)} />
           <p className="mt-4 max-w-xs leading-relaxed text-white/85">
             {blurb}
           </p>
