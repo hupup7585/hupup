@@ -2782,6 +2782,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/item-details.ts",
   "lib/website-preview.ts"
  ],
+ "siteCatalogApiOn": [
+  "app/api/v1/catalog/route.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",

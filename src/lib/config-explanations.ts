@@ -2440,6 +2440,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's item pages.",
     ifChanged: "Shows at once. Every change is in the history and Undo puts back the names before.",
   },
+  siteCatalogApiOn: {
+    what: "A read-only list of your categories and items for the future customer and employee apps, at the address /api/v1/catalog. It has only what the website shows: names, descriptions, sizes, pictures, order, and the price words the website shows. Never the count owned, costs, notes, bookings or customers. Off (now): the address answers not available. Nothing uses it yet.",
+    where: "The address /api/v1/catalog only; no page changes.",
+    ifChanged: "Opens or closes at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",
