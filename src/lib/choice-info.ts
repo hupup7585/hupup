@@ -38,6 +38,12 @@ const STAR: Record<string, ChoiceInfo> = {
 };
 
 export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
+  // Main proof CR-B47 / D-1 (Dec 3, 2026): who may put a quote's items on hold
+  quoteHoldMode: {
+    never: { label: "Never", note: "A quote never holds stock (today)." },
+    staff_explicit: { label: "Staff, One Quote at a Time", note: "Website-First: staff press Hold on one quote, with an end time." },
+    owner_only: { label: "Owner Only", note: "Complete Rental: only the Owner can put a quote's items on hold." },
+  },
   // Payments decided items Y1-Y49 and Website-First offline payments (Payments session, Dec 3, 2026)
   paymentReminderBeforeDeposit: {
     balance: { label: "The Whole Balance", note: "As today: the reminder names the whole balance due." },

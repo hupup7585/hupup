@@ -77,6 +77,8 @@ import { checkScopes } from "@/lib/setting-scope";
 import { checkJobEveryHours } from "@/lib/job-settings";
 import { checkSectionBreaks } from "@/lib/section-breaks";
 import { checkCoupons } from "@/lib/coupons";
+import { beforeBufferDaysRule } from "@/lib/rental-buffer-days";
+import { methodRulesRule } from "@/lib/delivery-method-rules";
 import { checkCustomerPrices, checkDurationRules } from "@/lib/rule-types/line-prices";
 import { checkWaiverPercent } from "@/lib/rule-types/damage-waiver";
 import { checkApprovals } from "@/lib/feature-approvals";
@@ -392,6 +394,22 @@ const EXACT: Record<string, Spec> = {
   surfaceAccessoryRules: { mode: "edit", label: "Accessories for Each Setup Surface (One Rule per Line)", group: "Bookings", type: "text", rule: (v) => surfaceRulesRule(v) }, // A458
   surfaceQuestionWordsDraft: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Draft)" }), // A458
   surfaceQuestionWords: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Approved)" }), // A458
+  orderBuffersOn: { mode: "edit", label: "Days Before the Event and One Order's Own Buffer Days Hold the Unit", group: "Bookings", type: "bool" }, // Main proof CR-B41
+  rentalBufferBeforeDays: { mode: "edit", label: "Days Before the Event (All, an Item Number, or c: and a Category Number, Then the Days)", group: "Bookings", type: "text", rule: (v) => beforeBufferDaysRule(v) }, // Main proof CR-B41
+  rentalLifecycleOn: { mode: "edit", label: "Show Each Order's Step on the Rental Lifecycle", group: "Orders", type: "bool" }, // Main proof CR-B46
+  orderLostReopenOn: { mode: "edit", label: "Staff Can Mark an Order Lost or Declined, and Reopen It, with a Reason", group: "Orders", type: "bool" }, // Main proof CR-B53
+  quoteHoldMode: { mode: "edit", label: "Quote Holds: Who May Put a Quote's Items on Hold", group: "Bookings", type: "choice", choices: ["never", "staff_explicit", "owner_only"] }, // Main proof CR-B47 / D-1
+  itemSearchOn: { mode: "edit", label: "Staff Item Search with Free, Price, Accessories, Alternatives and Conflicts", group: "Bookings", type: "bool" }, // Main proof CR-B49
+  pullSheetItemsOn: { mode: "edit", label: "Free Extras on the Packing List (Never Charged)", group: "Delivery", type: "bool" }, // Main proof CR-B51
+  optionalQuoteLinesOn: { mode: "edit", label: "Optional Lines on Saved Quotes (Not in the Total)", group: "Bookings", type: "bool" }, // Main proof CR-B51
+  deliveryMethodsOn: { mode: "edit", label: "Delivery Methods: Customer Pickup and Staffed Service with Their Own Fees", group: "Delivery", type: "bool" }, // Main proof CR-B59
+  deliveryMethodRules: { mode: "edit", label: "Delivery Methods, One a Line (pickup: $0, staffed: $75 Items 12, 13)", group: "Delivery", type: "list", rule: (v) => methodRulesRule(v) }, // Main proof CR-B59
+  couponRulesOn: { mode: "edit", label: "Coupon Conditions (Start Date, Minimum, Uses, Items, Customers, per Unit)", group: "Payments", type: "bool" }, // Main proof CR-B60
+  photoTypesOn: { mode: "edit", label: "Delivery Photos Keep Their Type, and a Resent Upload Is Saved Once", group: "Delivery", type: "bool" }, // Main proof CR-B105 / ED-18, migration 0192
+  apiOfflineSyncOn: { mode: "edit", label: "Staff App: a Resent Change Counts Once and Never Overwrites a Later Office Change", group: "System", type: "bool" }, // Main proof ED-25, migration 0192
+  eventFeedOn: { mode: "edit", label: "Staff App: Event List of Order, Delivery, Lead and Consent Changes (Read Only)", group: "System", type: "bool" }, // Main proof CR-B138 / ED-26
+  stopUndoOn: { mode: "edit", label: "Take Back a Delivered or Picked Up Marked by Mistake, with a Reason", group: "Delivery", type: "bool" }, // Main proof ED-14
+  driverAppInstallOn: { mode: "edit", label: "Drivers Can Save Deliveries to the Home Screen as an App", group: "Delivery", type: "bool" }, // Main proof CR-B102 / CR-B140
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },

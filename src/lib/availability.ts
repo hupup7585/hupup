@@ -191,6 +191,8 @@ export async function getUsage(
   await (await import("@/lib/packages")).addPackageUse(map, fromISO, toISO, productIds, exec);
   // CR-7 (rentalBuffersOn, Off = nothing read, the map is unchanged): cleaning or turnaround days after each pickup
   await (await import("@/lib/rental-buffers")).addRentalBuffers(map, fromISO, toISO, productIds, exec);
+  // CR-B41 (orderBuffersOn, Off = nothing read, the map is unchanged): days before each event, and an order's own days
+  await (await import("@/lib/rental-buffers")).addOrderBuffers(map, fromISO, toISO, productIds, exec);
   return map;
 }
 
@@ -342,6 +344,12 @@ export async function checkBookable(productId: number, quantity: number, eventDa
   // copy of the usage (without the blockPickupDay mark) keeps bookableQty to the days before `pickup`
   let free = bookableQty(quantity, opts.block ? new Map(usage) : usage, productId, eventDate, pickup);
   if (bufferDays > 0) for (let d = pickup > eventDate ? pickup : addDays(eventDate, 1); d <= addDays(pickup, bufferDays); d = addDays(d, 1)) free = Math.min(free, freeOnDay(quantity, usage, productId, d));
+  // CR-B41 (orderBuffersOn, Off = 0 days): the new booking's own setup or travel days before its event must be free too
+  const beforeDays = opts.block ? 0 : await (await import("@/lib/rental-buffers")).beforeDaysFor(exec, productId);
+  if (beforeDays > 0) {
+    const pre = await sharedUsage(productId, addDays(eventDate, -beforeDays), addDays(eventDate, -1), exec);
+    for (let d = addDays(eventDate, -beforeDays); d < eventDate; d = addDays(d, 1)) free = Math.min(free, freeOnDay(quantity, pre, productId, d));
+  }
   // CR-2 (packagesOn, Off = not a package): a package is limited by its contents on every day it is out; its own
   // Catalog quantity caps it only when the Owner set it above 0
   const pkg = await (await import("@/lib/packages")).packageCheck(exec, productId, Math.max(free, 1), eventDate, lastHeldDay(eventDate, pickup), opts.block ? undefined : pickup);

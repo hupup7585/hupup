@@ -1107,6 +1107,13 @@
       "when": 1796271476460,
       "tag": "0176_product_details_public",
       "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1796271492460,
+      "tag": "0192_photo_type_idempotency",
+      "breakpoints": true
     }
   ]
 }

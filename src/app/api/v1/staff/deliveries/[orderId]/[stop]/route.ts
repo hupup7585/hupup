@@ -1,5 +1,5 @@
 import { isDbId } from "@/lib/db-id";
-import { auditCall, bad, ok, staffRoute } from "@/lib/api-v1";
+import { auditCall, bad, idempotent, ok, staffRoute, staleChange } from "@/lib/api-v1";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +19,18 @@ const handler = staffRoute<{ orderId: string; stop: string }>("deliveries:write"
   if (!isDbId(orderId)) return bad("order not found", 404);
   if (p.stop !== "delivery" && p.stop !== "pickup") return bad("stop must be delivery or pickup", 404);
   const stop = p.stop;
-  let body: { stage?: unknown; note?: unknown };
+  let body: { stage?: unknown; note?: unknown; baseUpdatedAt?: unknown };
+  const text = await req.text();
   try {
-    body = (await req.json()) as typeof body;
+    body = JSON.parse(text) as typeof body;
   } catch {
     return bad("send JSON with a stage");
   }
+  // Main proof ED-25 (apiOfflineSyncOn, Off = ignored): a resent change is done once; an office change made after the
+  // phone last saw the order is never overwritten
+  return idempotent(c, req, `PATCH deliveries/${orderId}/${stop}`, text, async () => {
+  const stale = await staleChange(orderId, body?.baseUpdatedAt);
+  if (stale) return stale;
   const stage = String(body?.stage ?? "") as ApiStage;
   if (!STAGES.includes(stage)) return bad(`stage must be one of: ${STAGES.join(", ")}`);
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 1000) || undefined : undefined;
@@ -37,6 +43,7 @@ const handler = staffRoute<{ orderId: string; stop: string }>("deliveries:write"
     } catch {}
   }
   return r.ok ? ok({ ok: true, message: r.message }) : Response.json({ ok: false, error: r.message }, { status: 409, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+  });
 });
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ orderId: string; stop: string }> }) {
