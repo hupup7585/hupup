@@ -38,11 +38,11 @@ const FILES = actionFiles("src/app/admin/(app)");
 
 async function rowCounts(): Promise<Record<string, number>> {
   const r = await db.execute(sql`select tablename as t from pg_tables where schemaname = 'public'`);
-  const rows = ((r as { rows?: unknown[] }).rows ?? (r as unknown as unknown[])) as { t: string }[];
+  const rows = (r as unknown as { rows: { t: string }[] }).rows;
   const out: Record<string, number> = {};
   for (const { t } of rows) {
     const c = await db.execute(sql.raw(`select count(*)::int as n from "${t}"`));
-    out[t] = Number((((c as { rows?: { n: number }[] }).rows ?? (c as unknown as { n: number }[]))[0]).n);
+    out[t] = Number(((c as unknown as { rows: { n: number }[] }).rows)[0].n);
   }
   return out;
 }
