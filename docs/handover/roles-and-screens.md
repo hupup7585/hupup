@@ -52,6 +52,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/deposit | yes |  |  |
 | /admin/owner-settings/discount-combine | yes |  |  |
 | /admin/owner-settings/order-number | yes |  |  |
+| /admin/owner-settings/outage-import | yes |  |  |
 | /admin/owner-settings | yes |  |  |
 | /admin/owner-settings/payment-link | yes |  |  |
 | /admin/owner-settings/payment-reminders | yes |  |  |

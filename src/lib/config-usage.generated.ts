@@ -2492,6 +2492,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/units/page.tsx",
   "lib/stock-view.ts"
  ],
+ "outageImportOn": [
+  "app/admin/(app)/owner-settings/outage-import/actions.ts",
+  "app/admin/(app)/owner-settings/outage-import/page.tsx",
+  "lib/outage-import.ts"
+ ],
  "taxConfirmOn": [
   "app/admin/(app)/settings/page.tsx",
   "lib/tax-confirm.ts"

@@ -736,6 +736,58 @@ class RollbackSignal extends Error {
   }
 }
 
+export type TryResult = { ok: true } | (Exclude<ReserveResult, { ok: true }> & { productId?: number });
+
+/**
+ * CR-17 (outage import), the dry run: each order in the list is tried in turn with the same checks, locks and
+ * reserveInTx as createOrderWithItems (stock groups, laser pools, blocks, buffers, accessories, packages), so an earlier
+ * order in the list counts against a later one. Everything is undone at the end: nothing is saved. `productId` names
+ * the item that was short.
+ */
+export async function tryOrdersUndone(list: { items: { productId: number; qty: number }[]; eventDate: string; pickupDate: string }[]): Promise<TryResult[]> {
+  const out: TryResult[] = [];
+  // the maze rule for each whole order first, as createOrderWithItems does (read only)
+  const needsMaze: boolean[] = [];
+  for (const o of list) {
+    let addon = false;
+    for (const it of o.items) if (await isLaserAddon(db, it.productId)) addon = true;
+    needsMaze.push(addon && !(await productsHaveMaze(db, o.items.map((it) => it.productId))) && (await (await import("@/lib/laser-addon-rules")).addonsNeedMaze(db)));
+  }
+  class Undo extends Error {}
+  try {
+    await db.transaction(async (tx) => {
+      for (const [n, o] of list.entries()) {
+        if (needsMaze[n]) {
+          out.push({ ok: false, reason: "needs_maze" });
+          continue;
+        }
+        const items = [...o.items].filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId);
+        let at: number | undefined;
+        try {
+          await tx.transaction(async (sp) => {
+            await lockStock(sp, items.map((it) => it.productId));
+            let orderId: number | null = null;
+            for (const it of items) {
+              at = it.productId;
+              const r = await reserveInTx(sp as Tx, { mazeChecked: true, orderId, productId: it.productId, qty: it.qty, eventDate: o.eventDate, pickupDate: o.pickupDate, channel: "POS", status: "CONFIRMED" });
+              if (!r.ok) throw new RollbackSignal(r);
+              orderId = r.orderId;
+            }
+          });
+          out.push({ ok: true });
+        } catch (e) {
+          if (!(e instanceof RollbackSignal)) throw e;
+          out.push({ ...(e.result as Exclude<ReserveResult, { ok: true }>), productId: at });
+        }
+      }
+      throw new Undo("dry run");
+    });
+  } catch (e) {
+    if (!(e instanceof Undo)) throw e;
+  }
+  return out;
+}
+
 export async function upsertCustomer(
   tx: Tx | typeof db,
   c: { name: string; phone?: string | null; email?: string | null; address?: string | null },
