@@ -26,6 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/orders.csv | GET | staff sign-in |
 | /api/admin/photos/[id] | GET | staff sign-in |
 | /api/admin/promo-pictures/[id]/original | GET | staff sign-in |
+| /api/admin/softphone-token | POST | staff sign-in |
 | /api/admin/sola/transactions | GET | API key header |
 | /api/admin/sola/void | POST | API key header |
 | /api/admin/spoken/[id] | GET | staff sign-in |
@@ -69,6 +70,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/voice-audio/name | GET | signed link |
 | /api/voice-audio/prompt/[id] | GET | signed link |
 | /api/voice-audio/silence/[ms] | GET | open (public) |
+| /api/voice-softphone | POST | Twilio signature |
 | /api/voice-watch/phonepay | POST | signed link |
 | /api/voice-watch/sola-listen | POST | Sola check |
 | /api/voice/[action] | POST | Twilio signature |

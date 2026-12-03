@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import type { OrderStatus } from "@/lib/db/schema";
 import { clickToCallOn, mayClickToCall } from "@/lib/click-to-call";
 import ClickToCallForm from "./ClickToCallForm";
+import { softphoneEnvReady, softphoneOn } from "@/lib/softphone";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Calls on the Line · Hup Up Attractions", robots: { index: false } };
@@ -19,7 +20,19 @@ export default async function LiveCallsPage() {
   const st = (await getSettings()) as unknown as Record<string, unknown>;
   const on = st.callerPopup === true;
   // New plan F8: the Owner's click-to-call (Settings "Click-to-Call", Off; costs money per call)
-  const callForm = mayClickToCall(st, me.role) && clickToCallOn(st) ? <ClickToCallForm staffPhone={me.phone ? formatPhone(me.phone) : ""} /> : null;
+  const clickForm = mayClickToCall(st, me.role) && clickToCallOn(st) ? <ClickToCallForm staffPhone={me.phone ? formatPhone(me.phone) : ""} /> : null;
+  // A30: the phone bar (Settings "Phone Bar in Admin", Off; costs money per minute)
+  const phoneBar = mayClickToCall(st, me.role) && softphoneOn(st) ? (
+    <section className="card mb-4 p-4 text-sm" data-phone-bar>
+      <h2 className="mb-1 text-lg font-black">Phone Bar</h2>
+      {softphoneEnvReady() ? (
+        <p className="text-muted">The phone bar is switched on. It still needs the Twilio voice library added to the site before it can call (one free package, @twilio/voice-sdk); until then, use Call above.</p>
+      ) : (
+        <p className="text-muted">The phone bar is switched on, but it needs three Twilio values first: TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET and TWILIO_TWIML_APP_SID (the TwiML App&rsquo;s voice address is /api/voice-softphone).</p>
+      )}
+    </section>
+  ) : null;
+  const callForm = clickForm || phoneBar ? <>{phoneBar}{clickForm}</> : null;
   if (!on) {
     return (
       <div className="w-full max-w-2xl">

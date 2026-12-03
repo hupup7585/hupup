@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1410 keys.
+1411 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1222,6 +1222,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | smsTermsLock | Legal pages: lock the texting terms page (editable, locked, or Owner with typed confirm) | Website: legal pages | All Settings |
 | smsTestNumbers | Texting test numbers | Texts and emails | its own page |
 | smsTestOnly | Customer texts to test numbers only | Texts and emails | its own page |
+| softphoneOn | Phone Bar in Admin (Costs Money per Minute) | Phone: call log | All Settings |
 | solaAutoMatchOn | Sola Auto-Match: Match a Card Approved Order to Its Sola Sale Right Away | Payments | All Settings |
 | solaDownAutoLinkOnly | Sola Down: Payment Link Only | Payments | All Settings |
 | solaFeeCents | Sola Fee Cents | Bookkeeping | its own page |

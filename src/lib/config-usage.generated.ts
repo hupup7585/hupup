@@ -113,7 +113,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/business-numbers/page.tsx",
   "lib/business-numbers.ts",
   "lib/click-to-call.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/softphone.ts"
  ],
  "sharedNumbers": [
   "app/admin/(app)/owner-settings/business-numbers/actions.ts",
@@ -5297,7 +5298,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/click-to-call.ts"
  ],
  "clickToCallRingSeconds": [
-  "lib/click-to-call.ts"
+  "lib/click-to-call.ts",
+  "lib/softphone.ts"
  ],
  "clickToCallWho": [
   "lib/choice-info.ts",
@@ -5315,6 +5317,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/call-recording.ts",
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
+ ],
+ "softphoneOn": [
+  "app/admin/(app)/phone/live/page.tsx",
+  "app/api/admin/softphone-token/route.ts",
+  "app/api/voice-softphone/route.ts",
+  "lib/softphone.ts"
  ],
  "callRecordingKeepDays": [
   "lib/call-recording.ts"
