@@ -20,7 +20,7 @@ const form = { lockMinutes: "15", codeMinutes: "10", codeTries: "5", sessionHour
 describe("A-29: the shortest password is set in Admin", () => {
   it("10 to start, as today; never below 10 even if a lower number were stored", async () => {
     expect(await passwordMinimum()).toBe(10);
-    expect(signInNumbers({ signInPasswordMin: "4" }).passwordMin).toBe(10);
+    expect(signInNumbers({ signInMinChars: "4" }).passwordMin).toBe(10);
     await expect(hashPassword("123456789")).rejects.toThrow("Passwords need at least 10 characters.");
     await expect(hashPassword("1234567890")).resolves.toBeTruthy();
   });
@@ -29,6 +29,6 @@ describe("A-29: the shortest password is set in Admin", () => {
     expect((await saveSignInRulesAction({ ...(form as object), passwordMin: "14" } as never)).ok).toBe(true);
     expect(await passwordMinimum()).toBe(14);
     await expect(hashPassword("1234567890")).rejects.toThrow("Passwords need at least 14 characters.");
-    await saveSetting("signInPasswordMin", "10" as never);
+    await saveSetting("signInMinChars", "10" as never);
   });
 });

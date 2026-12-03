@@ -134,7 +134,7 @@ export async function editOrderAction(
       else if (input.customerChoice !== "move") {
         const cur = cBefore?.name || "this customer";
         const on = other.name || "another customer";
-        return { ok: false, message: `This phone belongs to ${on} (customer #${other.id}). Move this booking to ${on}, or keep it on ${cur} and only change the phone on the order?`, customerQuestion: { otherName: on, otherId: other.id, currentName: cur } };
+        return { ok: false, message: `This phone belongs to ${on} (customer number ${other.id}). Move this booking to ${on}, or keep it on ${cur} and only change the phone on the order?`, customerQuestion: { otherName: on, otherId: other.id, currentName: cur } };
       }
     }
   }

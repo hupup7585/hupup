@@ -124,7 +124,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/sign-in-rules.ts"
  ],
- "signInPasswordMin": [
+ "signInMinChars": [
   "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/sign-in-rules.ts"
  ],

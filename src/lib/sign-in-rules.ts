@@ -22,7 +22,7 @@ export function signInNumbers(st: St): { lockMinutes: number; codeMinutes: numbe
     codeTries: n(st?.signInCodeTries, 5, 3, 10),
     sessionHours: n(st?.signInSessionHours, 12, 1, 24),
     codeSends: n(st?.signInCodeSends, 5, 3, 10),
-    passwordMin: n(st?.signInPasswordMin, 10, 10, 64), // deep check A-29
+    passwordMin: n(st?.signInMinChars, 10, 10, 64), // deep check A-29
   };
 }
 

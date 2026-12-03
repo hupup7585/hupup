@@ -585,7 +585,7 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-In Rules.",
     ifChanged: "The next try on any code counts against the new number.",
   },
-  signInPasswordMin: {
+  signInMinChars: {
     what: "The fewest characters a staff password may have. 10 to start (10 to 64; it can never go below 10).",
     where: "Staff only: setting or changing a password in Staff and on My Account. Set on the Staff page, Sign-In Rules.",
     ifChanged: "New passwords need at least the new number. Passwords already set keep working.",

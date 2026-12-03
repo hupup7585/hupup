@@ -447,7 +447,7 @@ describe("Deep check A-10 (Dec 3, 2026): a phone that belongs to another custome
     const was = (await get(id)).customerId;
     const asked = await editOrderAction(id, await input(id, { phone: "(845) 555-9901" }));
     expect(asked.ok).toBe(false);
-    expect(asked.message).toBe(`This phone belongs to Other Family (customer #${otherId}). Move this booking to Other Family, or keep it on Edit Test and only change the phone on the order?`);
+    expect(asked.message).toBe(`This phone belongs to Other Family (customer number ${otherId}). Move this booking to Other Family, or keep it on Edit Test and only change the phone on the order?`);
     expect(asked.customerQuestion).toEqual({ otherName: "Other Family", otherId, currentName: "Edit Test" });
     expect((await get(id)).customerId).toBe(was); // nothing changed
     expect((await editOrderAction(id, await input(id, { phone: "(845) 555-9901", customerChoice: "keep" }))).ok).toBe(true);

@@ -275,7 +275,7 @@ const EXACT: Record<string, Spec> = {
   signInLockMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes locked after too many wrong passwords", type: "int" }),
   signInCodeMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes a code works", type: "int" }),
   signInCodeTries: page("/admin/staff", "Sign-in", { label: "Sign-in: wrong tries for one code", type: "int" }),
-  signInPasswordMin: page("/admin/staff", "Sign-in", { label: "Sign-in: shortest password (characters)", type: "int" }),
+  signInMinChars: page("/admin/staff", "Sign-in", { label: "Sign-in: shortest password (characters)", type: "int" }),
   signInSessionHours: page("/admin/staff", "Sign-in", { label: "Sign-in: hours a normal sign-in lasts", type: "int" }),
   signInCodeSends: page("/admin/staff", "Sign-in", { label: "Sign-in: codes one person can ask for in 10 minutes", type: "int" }),
   signInWays: page("/admin/staff", "Sign-in", { label: "Sign-in: the ways each role may sign in" }),
