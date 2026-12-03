@@ -523,7 +523,7 @@ Parked (not built), with the reason:
 - N57 discount lines and N23 extra columns in the QuickBooks files, N56 income account per item: they change how income is booked in the accountant's files. New question Q12: should the QuickBooks files show discounts as their own line? (a) No, as today. (b) Yes, after the accountant approves.
 - Q13: Tax ID numbers (the business EIN, contractors' W-9 forms): (a) keep them with the accountant only, as today. (b) Store them here, encrypted, masked, shown to the Owner and accountant only, every view logged.
 - Q14: Books files older than the years you choose: (a) keep for good, as today. (b) Delete after the Owner reviews each one.
-- Q15: A credit from a supplier (money off a bill): (a) enter it as income, as today. (b) Take it off the bill it belongs to (the accountant says how it posts).
+- Q15: A credit from a supplier (money off a bill): (a) record it by hand the way the accountant says, as today. (b) Take it off the bill it belongs to in Bills (the accountant says how it posts).
 - N17/N58 vendors and purchase orders, N19/N20/N59 QuickBooks Online or Xero sync: D1 open (and Books Spec P2-36, P2-43 queued).
 - N41 coupon report: already in Discounts Given (per offer per month); N48 client activity: the customer statement.
 
