@@ -936,6 +936,7 @@ export const LOCKED_KEY_STEPS: Record<string, string> = {
   "callback-verify-check": "The call-back line's identity check (new plan, off by default).",
   "site-surface-choice": "The site question about the setup surface (new plan, off by default; draft words).",
   "site-power-choice": "The site question about power near the setup spot (new plan, off by default; draft words).",
+  "coupon-entered": "The coupon code typed on the keypad (A175; off by default; draft words). The code is checked against the Coupons list.",
 };
 
 /** The screen that receives a key at this step (its key-choice step), if any. */

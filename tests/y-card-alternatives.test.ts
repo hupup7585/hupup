@@ -21,6 +21,8 @@ vi.mock("@/lib/notify", async (orig) => ({
 vi.mock("@/lib/sola-phonepay", async (orig) => ({
   ...(await orig<typeof import("@/lib/sola-phonepay")>()),
   solaVoid: async (ref: string) => (h.voids.push(ref), h.voidOk ? { ok: true, error: null } : { ok: false, error: "declined" }),
+  // Payments Q5 (Dec 3, 2026): the system's own voids go through autoSolaVoid (switch Off here = the void as before)
+  autoSolaVoid: async (ref: string) => (h.voids.push(ref), h.voidOk ? { ok: true, error: null } : { ok: false, error: "declined" }),
 }));
 
 import { and, eq } from "drizzle-orm";

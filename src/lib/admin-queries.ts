@@ -297,11 +297,11 @@ export async function recentCalls(limit = 100, q?: string) {
   return rows<Row & {
     call_sid: string; from_number: string | null; order_id: number | null; status: string; outcome: string;
     started_at: string; ended_at: string | null; customer_name: string | null; order_status: OrderStatus | null; subtotal_cents: number | null;
-    rang: { label: string; phone: string; line: string; at: number }[] | null; answered_by: string | null; answered_at: string | null; first_ring_at: string | null;
+    rang: { label: string; phone: string; line: string; at: number }[] | null; answered_by: string | null; answered_at: string | null; first_ring_at: string | null; recording_text: string | null;
   }>(sql`
     SELECT s.call_sid, s.from_number, s.order_id, s.status, s.outcome, s.started_at::text, s.ended_at::text,
            s.data->>'name' AS customer_name, o.status AS order_status, o.subtotal_cents,
-           s.data->'rang' AS rang, s.data->>'answeredBy' AS answered_by, s.data->>'answeredAt' AS answered_at, s.data->>'firstRingAt' AS first_ring_at
+           s.data->'rang' AS rang, s.data->>'answeredBy' AS answered_by, s.data->>'answeredAt' AS answered_at, s.data->>'firstRingAt' AS first_ring_at, s.data->>'recordingText' AS recording_text
     FROM call_sessions s LEFT JOIN orders o ON o.id = s.order_id
     ${where}
     ORDER BY s.started_at DESC LIMIT ${limit}`);

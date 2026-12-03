@@ -489,6 +489,7 @@ const EXACT: Record<string, Spec> = {
   invoiceBadgeOn: { mode: "edit", label: "Paid or Unpaid Badge on Invoices", group: "Payments", type: "bool" },
   oldSolaSalesMode: { mode: "edit", label: "Sola Sales From Before Nov 29 Not on Their Order", group: "Payments", type: "choice", choices: ["list", "auto", "button"] },
   liveRefundsWho: { mode: "edit", label: "Live Refunds: Who May Refund", group: "Payments", type: "choice", choices: ["permitted", "owner"] },
+  everyVoidWaitsForOwner: { mode: "edit", label: "Every Void Waits for the Owner", group: "Payments", type: "bool" },
   payLinkQrOn: { mode: "edit", label: "Payment Link QR Code on the Order Page", group: "Payments", type: "bool" },
   refundOwnerAboveDollars: { mode: "edit", label: "Refunds Above This Amount: Owner Only", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || /^\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter a dollar amount like 250, or leave it empty for no limit.") },
   solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },
@@ -636,6 +637,12 @@ const EXACT: Record<string, Spec> = {
   callerPopupMinutes: { mode: "edit", label: "Calls on the Line: Longest Call Shown (Minutes)", group: "Phone: call log", type: "int", min: 5, max: 240 }, // audit
   clickToCallOn: { mode: "edit", label: "Click-to-Call (Owner Only; Costs Money per Call)", group: "Phone: call log", type: "bool" }, // new plan F8
   clickToCallRingSeconds: { mode: "edit", label: "Click-to-Call: Seconds the Customer's Phone Rings", group: "Phone: call log", type: "int", min: 10, max: 60 }, // new plan F8
+  clickToCallWho: { mode: "edit", label: "Click-to-Call: Who May Call", group: "Phone: call log", type: "choice", choices: ["owner", "owner_secretary"] }, // A32
+  phoneCouponOn: { mode: "edit", label: "Coupon by Phone Keypad", group: "Phone: booking", type: "bool" }, // A175
+  phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
+  callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
+  adminCallTransferOn: { mode: "edit", label: "Move a Call to Another Line (Calls on the Line)", group: "Phone: call log", type: "bool" }, // A12
+  softphoneOn: { mode: "edit", label: "Phone Bar in Admin (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A30
   callRecordingKeepDays: { mode: "edit", label: "Call Recordings: Days Kept (0 = Keep)", group: "Phone: call log", type: "int", min: 0, max: 3650 }, // new plan C3
   phoneCartLeftTemplate: { mode: "edit", label: "Text After a Hang-Up with Items in the Cart: Template", group: "Phone: checkout", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // new plan F7
   assignedStaffRoute: { mode: "edit", label: "Known Caller: Their Own Staff Member Rings First", group: "Phone: ringing", type: "choice", choices: ["off", "last_staff", "by_hand"] }, // new plan F9
@@ -798,6 +805,45 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksOrderListDue: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: amount due on the order list" }),
+  booksRptFulfillment: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: fulfillment download" }),
+  booksIncomeByCategory: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: income account by category" }),
+  booksPoExport: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: purchase orders in accounting downloads" }),
+  booksTaxOverrideFlag: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: flag tax overrides" }),
+  booksTimeClock: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: time clock" }),
+  booksStaffItemCost: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: staff cost per item" }),
+  booksCommissions: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: commissions" }),
+  booksContractorSplit: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: contractor split by item" }),
+  booksPdfAttach: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: attach the document as a PDF" }),
+  booksRptInventory: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: inventory download" }),
+  booksDocItemPhotos: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: item photos on documents" }),
+  booksDocPriceQty: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document prices and quantities" }),
+  booksDocDescriptions: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document line details" }),
+  booksDocEventInfo: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: guest count and event type on documents" }),
+  booksDocSender: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: who made the document" }),
+  booksDocCustomFields: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document custom fields" }),
+  booksDocLanguage: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document language" }),
+  booksDocWordsApproved: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: document words approved by Abraham" }),
+  booksUsageAlerts: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: usage alerts for paid services" }),
+  booksUsageAlertLevels: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: usage alert levels" }),
+  booksCostPackets: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: cost approval packets" }),
+  booksGiftCards: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: gift cards and sales tax" }),
+  booksTipSplit: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: tip split" }),
+  booksVendorContracts: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: vendor contracts" }),
+  booksVendorEmails: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: vendor email templates" }),
+  booksLocations: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: business locations" }),
+  booksBankFeed: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank feed" }),
+  booksAccountingSync: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: accounting sync preview" }),
+  booksRptPay: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: pay by person report" }),
+  booksRetentionRemove: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: remove old Books files after review" }),
+  booksTaxIds: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: keep tax ID numbers here" }),
+  booksTelecomTwilio: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: phone and text costs from Twilio" }),
+  booksSupplierCredits: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: supplier credits taken off their bill" }),
+  booksUnitValuesWho: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: who enters equipment values" }),
+  booksAlertsEmail: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: email the Owner's Books alerts" }),
+  booksQbDiscountLines: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: discounts as their own line in the QuickBooks files" }),
+  booksDailyReconInvoices: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: invoices in the daily reconciliation" }),
+  booksSettingsWho: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: who may change the Sola rate and reminders" }),
   booksDuplicateDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days apart for a possible duplicate bill or invoice" }),
   booksDuplicatePayDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days apart for a possible duplicate payment" }),
   booksUnusualExpense: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: when an expense is unusual" }),
