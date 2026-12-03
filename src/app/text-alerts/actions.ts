@@ -233,8 +233,10 @@ async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: st
   if (orders && !ordersAlreadyOn) await sendMessage({ to: phone, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId });
   // Abraham, Nov 30, 2026, 12:31 AM ET (deep check 03:00 Z7): the sign-up confirmation goes out only the first time a
   // number ever signs up (website, JOIN or START), kept per number for good
-  if (promoNew) {
-    const { gotSeasonalJoinConfirm, markSeasonalConfirmSent, withSeasonalConfirmClaim } = await import("@/lib/seasonal-confirm");
+  // WB-45: today the Admin switch covers JOIN / START texts and the phone line, and website sign-ups always get the text;
+  // "all" makes the switch cover the website too
+  const { gotSeasonalJoinConfirm, markSeasonalConfirmSent, withSeasonalConfirmClaim, websiteJoinConfirmOn } = await import("@/lib/seasonal-confirm");
+  if (promoNew && (await websiteJoinConfirmOn())) {
     // deep check Nov 30 11:58 B24: under the per-number claim JOIN uses, so two sign-ups at once send one text
     await withSeasonalConfirmClaim(phone, async () => {
       if (await gotSeasonalJoinConfirm(phone)) return;

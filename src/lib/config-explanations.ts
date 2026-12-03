@@ -2053,6 +2053,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website orders, once a website checkout exists.",
     ifChanged: "Takes effect for website orders made after the change. Every change is in the history and Undo puts back the number before.",
   },
+  seasonalJoinConfirmScope: {
+    what: "What the Seasonal offers sign-up confirmation switch covers. asBuilt (now): JOIN and START texts and the phone line; a sign-up on the website always gets the confirmation (the first time the number ever signs up). all: the switch covers the website too, so with the switch off nobody gets it.",
+    where: "New sign-ups for seasonal offers: by text, by phone and on the website.",
+    ifChanged: "Takes effect for sign-ups after the change. Every change is in the history and Undo puts back the choice before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",
