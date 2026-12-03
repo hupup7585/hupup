@@ -895,6 +895,10 @@ async function UnplacedTowns({ year }: { year: number }) {
           ])}
         />
       </div>
+      {(await (await import("@/lib/auth")).currentStaff())?.role === "owner" && <form action={A.undoBooksSettingsAction} className="mt-2" data-undo-books="towns">
+          <input type="hidden" name="page" value="towns" />
+          <button className="text-sm font-bold underline">Undo the Last Change</button>
+        </form>}
     </Card>
   );
 }
@@ -2764,6 +2768,10 @@ async function CancelledInvoice() {
         {!CANCELLED_INVOICE_APPROVED && <p className="text-xs text-muted" data-cancelled-invoice-draft>Draft: the badge word is new wording for customers, so this changes nothing until Abraham approves it.</p>}
         <Save />
       </form>
+      <form action={A.undoBooksSettingsAction} className="mt-2" data-undo-books="cancelled">
+          <input type="hidden" name="page" value="cancelled" />
+          <button className="text-sm font-bold underline">Undo the Last Change</button>
+        </form>
     </Card>
   );
 }
@@ -2771,6 +2779,7 @@ async function CancelledInvoice() {
 async function SettingsTab({ categories, pct, fixed, days, openingCash, openingDate, termsDays }: { categories: (typeof schema.bookCategories.$inferSelect)[]; pct: string; fixed: string; days: string; openingCash: string; openingDate: string; termsDays: string }) {
   const confirmTyped = await (await import("@/lib/books-confirm")).confirmAgainOn();
   const locks = await db.select().from(schema.bookLocks).orderBy(desc(schema.bookLocks.month));
+  const me = await (await import("@/lib/auth")).currentStaff(); // Undo the Last Change: Owner only
   return (
     <>
       <Steps steps={["Set the Sola card rate once, from the Sola agreement.", "Set the opening cash balance: the bank balance on the day you started using these books.", "Add or rename expense categories as needed. Turning one off hides it from new entries.", "After the accountant closes a month, lock it so nothing changes in it."]} />
@@ -2789,6 +2798,10 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
           </Grid>
           <Save />
         </form>
+        {me?.role === "owner" && <form action={A.undoBooksSettingsAction} className="mt-2" data-undo-books="settings">
+          <input type="hidden" name="page" value="settings" />
+          <button className="text-sm font-bold underline">Undo the Last Change</button>
+        </form>}
       </Card>
       {/* item 72 (Dec 2, 2026): the aging buckets, the bank match days and the 1099 amount */}
       <BooksNumbersCard />
