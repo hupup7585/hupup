@@ -61,4 +61,16 @@ describe("O42 duplicate guard", () => {
     expect((await sendEmail("dup@example.com", "Your order", "Thanks", [], { kind: "auto" })).sent).toBe(true);
     delete process.env.RESEND_API_KEY;
   });
+  it("audit Dec 3, 2026: still works while the email test address is set", async () => {
+    process.env.RESEND_API_KEY = "re_test";
+    await set("10");
+    await saveSetting("emailTestOnlyTo" as never, "tester@example.com" as never);
+    clearSettingsCache();
+    expect((await sendEmail("dup2@example.com", "Your receipt", "Paid", [], { kind: "auto" })).sent).toBe(true);
+    expect(await sendEmail("dup2@example.com", "Your receipt", "Paid", [], { kind: "auto" })).toEqual({ sent: false, error: DUPLICATE_NOTE });
+    expect((await sendEmail("other@example.com", "Your receipt", "Paid", [], { kind: "auto" })).sent).toBe(true);
+    await saveSetting("emailTestOnlyTo" as never, "" as never);
+    await set("0");
+    delete process.env.RESEND_API_KEY;
+  });
 });

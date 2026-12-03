@@ -65,6 +65,18 @@ describe("more driver steps (WF-8-7)", () => {
       await saveSetting("moreDriverStagesOn" as never, false as never);
     }
   });
+  it("audit: an extra step is a record only; a reported problem stays the stop's stage", async () => {
+    const [o2] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: todayISO(), pickupDate: todayISO(), subtotalCents: 1000 } as never).returning();
+    await db.insert(schema.deliveryEvents).values([
+      { orderId: o2.id, stop: "delivery", stage: "out_for_delivery", note: null, userId: null },
+      { orderId: o2.id, stop: "delivery", stage: "problem", note: "Gate locked", userId: null },
+      { orderId: o2.id, stop: "delivery", stage: "arrived", note: null, userId: null },
+    ] as never);
+    const now = (await stagesFor([o2.id])).get(`${o2.id}-delivery`)!;
+    expect([now.stage, now.note, now.steps]).toEqual(["problem", "Gate locked", ["arrived"]]);
+    expect(await stageOf(o2.id, "delivery")).toBe("problem");
+    expect(readFileSync("src/app/admin/deliveries/StopActions.tsx", "utf8")).toContain("!stepsDone?.includes(s)");
+  });
   it("Deliveries shows the buttons only while the switch is on", () => {
     expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("extraStages={moreStages ? EXTRA_STAGES[stop] : undefined}");
   });

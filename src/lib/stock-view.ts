@@ -15,9 +15,29 @@ export type StockRow = { productId: number; name: string; days: StockCell[] };
 export async function stockView(from: string, days = 14): Promise<{ days: string[]; rows: StockRow[] }> {
   const to = addDays(from, days - 1);
   const dayList = Array.from({ length: days }, (_, i) => addDays(from, i));
-  const products = await db.select({ id: schema.products.id, name: schema.products.name, quantity: schema.products.quantity }).from(schema.products).where(and(eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.sortOrder), asc(schema.products.name));
+  const products = await db.select({ id: schema.products.id, name: schema.products.name, quantity: schema.products.quantity, stockGroup: schema.products.stockGroup }).from(schema.products).where(and(eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.sortOrder), asc(schema.products.name));
   const usage = await getUsage(from, to);
-  applyLaserPools(usage, await laserPoolInfo()); // shared laser packs, as the bookings count them
+  const laser = await laserPoolInfo();
+  applyLaserPools(usage, laser); // shared laser packs, as the bookings count them
+  // Audit (Main, Dec 3, 2026): items that share units (one stock group) are free by the whole group's use, as
+  // checkBookable counts them (sharedUsage); "Booked" stays the item's own. Laser items are counted by their pools above.
+  const groupOf = new Map<string, number[]>();
+  for (const p of products) if (p.stockGroup && !laser.items.has(p.id)) groupOf.set(p.stockGroup, [...(groupOf.get(p.stockGroup) ?? []), p.id]);
+  const groupIds = [...new Set([...groupOf.keys()])];
+  if (groupIds.length) {
+    // members that are off still hold units on the days they are booked (getUsage counts every product given)
+    const all = await db.select({ id: schema.products.id, g: schema.products.stockGroup }).from(schema.products);
+    for (const r of all) if (r.g && groupOf.has(r.g) && !groupOf.get(r.g)!.includes(r.id)) groupOf.get(r.g)!.push(r.id);
+    const extra = [...groupOf.values()].flat().filter((id) => !products.some((p) => p.id === id));
+    if (extra.length) for (const [id, m] of await getUsage(from, to, extra)) usage.set(id, m);
+  }
+  const groupUsed = (p: { id: number; stockGroup: string | null }, d: string) => {
+    const ids = p.stockGroup && groupOf.get(p.stockGroup)?.includes(p.id) ? groupOf.get(p.stockGroup)! : [p.id];
+    return ids.reduce((n, id) => {
+      const u = usage.get(id)?.get(d);
+      return n + (u ? u.event + (u.between ?? 0) : 0);
+    }, 0);
+  };
   // blocked dates and spare units, shown apart from bookings (both are already inside the count while their switch is on)
   const st = (await getSettings()) as unknown as Record<string, unknown>;
   const kept = new Map<string, number>();
@@ -31,10 +51,12 @@ export async function stockView(from: string, days = 14): Promise<{ days: string
     name: p.name,
     days: dayList.map((d) => {
       const u = usage.get(p.id)?.get(d);
+      // WF-19 (blockPickupDay On): the pickup day's units are inside `between` (a cart hold's also in `held`), so Free and
+      // Booked match the booking check on that day too; Off = as today
       const used = u ? u.event + (u.between ?? 0) : 0;
       const k = kept.get(`${p.id}|${d}`) ?? 0;
       const held = u?.held ?? 0;
-      return { owned: p.quantity, booked: Math.max(0, used - k - held), held, kept: k, free: Math.max(0, p.quantity - used) };
+      return { owned: p.quantity, booked: Math.max(0, used - k - held), held, kept: k, free: Math.max(0, p.quantity - groupUsed(p, d)) };
     }),
   }));
   return { days: dayList, rows };

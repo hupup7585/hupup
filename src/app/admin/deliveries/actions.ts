@@ -222,3 +222,19 @@ export async function signatureAction(form: FormData): Promise<DeliveryResult> {
   revalidatePath("/admin/deliveries");
   return { ok: true, message: "Signature saved." };
 }
+
+// New plan WF-8-5 (Dec 3, 2026): Up and Down on a stop (Owner and Secretary, while stopOrderOn is on). Saved in the
+// setting deliveryStopOrder, so the change is in the settings history with who and when.
+export async function moveStopAction(form: FormData) {
+  const me = await requireStaff(["owner", "secretary"]);
+  const { getSettings, saveSetting } = await import("@/lib/settings");
+  const so = await import("@/lib/stop-order");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const day = String(form.get("day") ?? "");
+  if (!so.stopOrderOn(st) || !(await import("@/lib/dates")).isValidISO(day)) return;
+  const shown = String(form.get("shown") ?? "").split(",").filter(Boolean).slice(0, 200);
+  const dir = form.get("dir") === "up" ? "up" : "down";
+  const text = so.moveStop(st.deliveryStopOrder, day, shown, String(form.get("key") ?? ""), dir, (await import("@/lib/dates")).todayISO());
+  await saveSetting("deliveryStopOrder" as never, text as never, me.userId ?? null, "Moved a stop on Deliveries");
+  revalidatePath("/admin/deliveries");
+}

@@ -153,12 +153,12 @@ async function reserveInTx(
   // WF-16 (accessoryStockCheck, Off = nothing checked): the accessories this item needs (a blower for every bounce house)
   // must be free on every day it is out; they were locked with the item (lockStock), so two bookings never both take
   // the last one
-  const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(tx, p.id, opts.qty, opts.eventDate, lastHeldDay(opts.eventDate, heldUntil));
+  const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(tx, p.id, opts.qty, opts.eventDate, lastHeldDay(opts.eventDate, heldUntil), heldUntil);
   if (acc && acc.limit < opts.qty) return { ok: false, reason: "unavailable", free: Math.min(acc.limit, await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil)), ...(acc.message ? { message: acc.message } : {}) };
 
   // CR-2 (packagesOn, Off = not a package): a package needs its contents free on every day it is out; they were locked
   // with it (lockStock), so two packages sharing the only maze, or a package and the maze itself, never both take it
-  const pkg = await (await import("@/lib/packages")).packageCheck(tx, p.id, opts.qty, opts.eventDate, lastHeldDay(opts.eventDate, heldUntil));
+  const pkg = await (await import("@/lib/packages")).packageCheck(tx, p.id, opts.qty, opts.eventDate, lastHeldDay(opts.eventDate, heldUntil), heldUntil);
   if (pkg && pkg.limit < opts.qty) return { ok: false, reason: "unavailable", free: Math.min(pkg.limit, await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil)), ...(pkg.message ? { message: pkg.message } : {}) };
 
   const free = await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil);
@@ -499,7 +499,7 @@ export async function orderUntaxedCents(tx: { execute: typeof db.execute }, orde
  * confirmed or has money on it, a later change of a catalog price, a laser or paddle boat rule or an offer never
  * rewrites its lines or its offer. Lines added later (Edit Order) are priced as usual and summed with the kept ones.
  */
-async function pricesFrozen(tx: Tx | typeof db, orderId: number): Promise<boolean> {
+export async function pricesFrozen(tx: Tx | typeof db, orderId: number): Promise<boolean> {
   const sw = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'lockLinePricesWhenConfirmed'`)).rows[0] as { value: unknown } | undefined;
   const v = sw?.value && typeof sw.value === "object" && "value" in (sw.value as object) ? (sw.value as { value: unknown }).value : sw?.value;
   if (!(v === true || v === "true")) return false;
@@ -928,6 +928,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   // reaches the order's deposit confirms it, like staffPartial never Needs attention and no underpaid email; the rest
   // stays due by the balance day. depositOn "no" (the default): nothing here runs, as today.
   let deposit: { cents: number; dueDate: string } | null = null;
+  let planFirst = false;
   if (short && waiting && !staffCancelled && !(late && !stillFree)) {
     const dr = await import("@/lib/deposit-rules");
     const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
@@ -935,10 +936,20 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       const need = opts.depositCents ?? dr.depositFor(owed, st);
       if (need !== null && need > 0 && paid >= need) deposit = { cents: need, dueDate: dr.balanceDueDate(o.eventDate, st) };
     }
+    // Question (c), built Off: with "Payment Link Takes the Next Part" on, a one-day order whose plan's first part is
+    // paid is confirmed like a deposit (no Needs attention, no underpaid email); the next parts stay due on their days
+    if (!deposit) {
+      const PP = await import("@/lib/payment-plan");
+      const part = await PP.planLinkPart(st, { ...o, paidCents: paid });
+      if (part && paid >= part.firstCents) {
+        deposit = { cents: part.firstCents, dueDate: part.date };
+        planFirst = true;
+      }
+    }
   }
   const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (deposit ? "CONFIRMED" : staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
   const dueLeft = staffPartial ? `; $${((owed - paid) / 100).toFixed(2)} still due (a partial card payment staff chose)` : "";
-  const depositNote = deposit ? `Deposit $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} due by ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : "";
+  const depositNote = deposit && planFirst ? `Payment plan: $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} left, next part due ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : deposit ? `Deposit $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} due by ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : "";
   const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : deposit ? depositNote : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
   const [updated] = await db
     .update(orders)
@@ -993,7 +1004,8 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   // Less than the total (Audit C1): the Owner is emailed; the payment record is kept
   else if (shortNote && !staffPartial && !deposit) await underpaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[underpaid alert]", e));
   // B-20: the deposit is kept for the balance reminder (staff and the Owner; nothing is sent to the customer)
-  if (deposit) await db.insert(schema.auditLog).values({ action: "order.deposit_confirmed", entityType: "order", entityId: String(orderId), after: { depositCents: deposit.cents, paidCents: paid, balanceCents: owed - paid, dueDate: deposit.dueDate, method, ref: ref ?? null } });
+  if (deposit && planFirst) await db.insert(schema.auditLog).values({ action: "order.plan_part_confirmed", entityType: "order", entityId: String(orderId), after: { firstPartCents: deposit.cents, paidCents: paid, balanceCents: owed - paid, nextDue: deposit.dueDate, method, ref: ref ?? null } });
+  else if (deposit) await db.insert(schema.auditLog).values({ action: "order.deposit_confirmed", entityType: "order", entityId: String(orderId), after: { depositCents: deposit.cents, paidCents: paid, balanceCents: owed - paid, dueDate: deposit.dueDate, method, ref: ref ?? null } });
   if (updated?.status === "CONFIRMED") await (await import("@/lib/units")).assignUnits(orderId);
   // Bookkeeping (Abraham T): every paid booking is recorded as income automatically (rental, delivery, tax, tip).
   const { recordBookingPayment } = await import("@/lib/books");

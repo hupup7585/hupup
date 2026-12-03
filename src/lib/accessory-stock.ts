@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { ACTIVE_ORDER_SQL, sharedUsage, freeOnDay, type Usage, type UsageMap } from "@/lib/availability";
+import { ACTIVE_ORDER_SQL, sharedUsage, freeOnDay, lastCountedDay, pickupDayCounted, type Usage, type UsageMap } from "@/lib/availability";
 import { addDays } from "@/lib/dates";
 import { parseAccessoryNeeds, type AccessoryNeeds } from "@/lib/accessory-needs";
 
@@ -75,6 +75,8 @@ export async function addAccessoryUse(map: UsageMap, fromISO: string, toISO: str
       AND d.day BETWEEN ${fromISO}::date AND ${toISO}::date
       AND oi.product_id IN (${sql.join(items.map((id) => sql`${id}`), sql`, `)})
     GROUP BY 1, 2, 3`);
+  // WF-19 (blockPickupDay On, marked on the map by getUsage): the pickup day holds the accessory too
+  const pickupCounts = pickupDayCounted(map);
   for (const r of res.rows as { product_id: number; day: string; kind: string; qty: number; held: number }[]) {
     for (const n of needs.get(Number(r.product_id)) ?? []) {
       if (!wanted(n.accessoryProductId)) continue;
@@ -82,9 +84,14 @@ export async function addAccessoryUse(map: UsageMap, fromISO: string, toISO: str
       const byDay = map.get(n.accessoryProductId) ?? new Map<string, Usage>();
       const u = byDay.get(r.day) ?? { event: 0, pickup: 0, between: 0, held: 0 };
       if (r.kind === "event") u.event += q;
-      else if (r.kind === "pickup") u.pickup += q;
-      else u.between = (u.between ?? 0) + q;
-      if (r.kind !== "pickup") {
+      else if (r.kind === "pickup") {
+        u.pickup += q;
+        if (pickupCounts) {
+          u.between = (u.between ?? 0) + q;
+          u.pickupHeld = (u.pickupHeld ?? 0) + q;
+        }
+      } else u.between = (u.between ?? 0) + q;
+      if (r.kind !== "pickup" || pickupCounts) {
         u.held += Number(r.held) * n.qtyPerUnit;
         u.accessory = (u.accessory ?? 0) + q;
       }
@@ -94,6 +101,8 @@ export async function addAccessoryUse(map: UsageMap, fromISO: string, toISO: str
   }
 }
 
+const maxDay = (a: string, b: string) => (a > b ? a : b);
+
 /** "Dec 11" */
 export function shortDay(iso: string): string {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -102,9 +111,10 @@ export function shortDay(iso: string): string {
 /**
  * How many units of this item its accessories allow from `eventDate` through `lastDay` (the days the booking holds
  * its unit), and, when fewer than `qty`, the reason ("No blower free on Dec 11"). null when the item needs nothing or
- * the switch is Off.
+ * the switch is Off. WF-19: given the booking's `pickupDate`, its pickup day is checked too while blockPickupDay is On
+ * (read from the usage itself, nothing extra).
  */
-export async function accessoryCheck(exec: Exec, productId: number, qty: number, eventDate: string, lastDay: string): Promise<{ limit: number; message: string | null } | null> {
+export async function accessoryCheck(exec: Exec, productId: number, qty: number, eventDate: string, lastDay: string, pickupDate?: string): Promise<{ limit: number; message: string | null } | null> {
   const needs = (await accessoryNeedsInEffect(exec))?.get(productId);
   if (!needs?.length) return null;
   let limit = Infinity;
@@ -112,8 +122,9 @@ export async function accessoryCheck(exec: Exec, productId: number, qty: number,
   for (const n of needs) {
     const p = (await exec.execute(sql`SELECT name, quantity FROM products WHERE id = ${n.accessoryProductId}`)).rows[0] as { name: string; quantity: number } | undefined;
     const quantity = Number(p?.quantity ?? 0);
-    const usage = await sharedUsage(n.accessoryProductId, eventDate, lastDay, exec as never);
-    for (let d = eventDate; d <= lastDay; d = addDays(d, 1)) {
+    const usage = await sharedUsage(n.accessoryProductId, eventDate, pickupDate && pickupDate > lastDay ? pickupDate : lastDay, exec as never);
+    const through = pickupDate ? maxDay(lastDay, lastCountedDay(usage, eventDate, pickupDate)) : lastDay;
+    for (let d = eventDate; d <= through; d = addDays(d, 1)) {
       const free = freeOnDay(quantity, usage, n.accessoryProductId, d);
       const allows = Math.floor(free / n.qtyPerUnit);
       if (allows < qty && !message) {

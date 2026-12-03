@@ -152,6 +152,25 @@ export async function saveProductAction(fd: FormData) {
     if (changed.length)
       await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: changed.includes("priceCents") ? "catalog.price_changed" : "catalog.item_changed", entityType: "product", entityId: String(id), before: Object.fromEntries(changed.map((k) => [k, was[k]])), after: Object.fromEntries(changed.map((k) => [k, values[k]])) });
   }
+  // New plan WF-5-13..16 / WF-12-2: the equipment details (only while equipmentDetailsOn is on and the form had the box)
+  if (id && fd.get("detailsBox") === "1") {
+    const { getSettings } = await import("@/lib/settings");
+    const st = (await getSettings()) as unknown as Record<string, unknown>;
+    const idm = await import("@/lib/equipment-details");
+    if (idm.equipmentDetailsOn(st)) {
+      const [cat] = await db.select({ name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.id, categoryId)).limit(1);
+      const fields = idm.fieldsFor(cat?.name ?? "", st.equipmentDetailFields);
+      const [cur] = await db.select({ details: schema.products.details }).from(schema.products).where(eq(schema.products.id, id)).limit(1);
+      const old = (cur?.details ?? {}) as Record<string, string>;
+      // names taken off the list keep their saved value (only the category's fields are changed here)
+      const next = { ...Object.fromEntries(Object.entries(old).filter(([k]) => !fields.includes(k))), ...idm.detailsFromForm(fd, fields) };
+      const sorted = (a: Record<string, string>) => JSON.stringify(Object.entries(a).sort(([x], [y]) => x.localeCompare(y))); // jsonb keeps its own key order
+      if (sorted(old) !== sorted(next)) {
+        await db.update(schema.products).set({ details: next }).where(eq(schema.products.id, id));
+        await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.details_changed", entityType: "product", entityId: String(id), before: old, after: next });
+      }
+    }
+  }
   // New plan WF-6-1: the price history keeps every price change (audit only)
   if (was && was.priceCents !== values.priceCents) await (await import("@/lib/product-prices")).recordPriceChange(id, values.priceCents, me.userId ?? null).catch((e) => console.error("[price history]", e));
   // Extra check HQ2 (Nov 27, 2026): an item with equipment units takes its stock from its Available units, never from
@@ -365,6 +384,12 @@ export async function publishDraftAction(fd: FormData) {
   if (!isDbId(draftId)) done("That draft is not on the list.", true);
   const [d] = await db.select().from(schema.catalogDrafts).where(eq(schema.catalogDrafts.id, draftId)).limit(1);
   if (!d || d.publishedAt || d.discardedAt) done("That draft was already published or discarded.", true);
+  // audit: an item put in Garbage after its draft was saved is not changed by the draft
+  const [item] = await db.select().from(schema.products).where(eq(schema.products.id, d!.productId)).limit(1);
+  if (!item || item.trashedAt) done("That item is in Garbage. Restore it first, or discard the draft.", true);
+  // audit: a later change to the live item is never undone by an older draft
+  const since = lib.changedSince(d!.fields as Record<string, unknown>, item!);
+  if (since.length) done(`Not published: ${since.join(", ")} changed on the live item after this draft was saved. Open the item, check it, and save the draft again.`, true);
   try {
     await saveProductAction(lib.draftForm(d!.productId, d!.fields as Record<string, unknown>));
   } catch (e) {

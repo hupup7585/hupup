@@ -1051,6 +1051,20 @@
       "when": 1796271459460,
       "tag": "0159_catalog_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1796271460460,
+      "tag": "0160_product_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1796271462460,
+      "tag": "0162_order_event_details",
+      "breakpoints": true
     }
   ]
 }

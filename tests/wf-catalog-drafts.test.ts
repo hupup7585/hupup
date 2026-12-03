@@ -92,4 +92,39 @@ describe("WF-3.3-2 Catalog drafts", () => {
     expect(page).toContain("draftsOn && p && (");
     expect(page).toContain("data-catalog-draft");
   });
+  it("a draft of an item put in Garbage since is not published", async () => {
+    await saveSetting("catalogDraftsOn" as never, true as never);
+    try {
+      await run(() => saveProductDraftAction(form({ price: "320.00" })));
+      const d = (await openDraft(item))!;
+      await db.update(schema.products).set({ trashedAt: new Date() }).where(eq(schema.products.id, item));
+      const f = new FormData();
+      f.set("draftId", String(d.id));
+      expect(await run(() => publishDraftAction(f))).toMatch(/in Garbage/);
+      expect((await product()).priceCents).toBe(31000);
+      await db.update(schema.products).set({ trashedAt: null }).where(eq(schema.products.id, item));
+    } finally {
+      await saveSetting("catalogDraftsOn" as never, false as never);
+    }
+  });
+  it("audit: a draft is not published over a later live change; an approved contraction is kept", async () => {
+    await saveSetting("catalogDraftsOn" as never, true as never);
+    try {
+      await run(() => saveProductDraftAction(form({ price: "330.00", allowContraction: "on" })));
+      const d = (await openDraft(item))!;
+      expect((d.fields as Record<string, unknown>).allowContraction).toBe("on");
+      await db.update(schema.products).set({ priceCents: 34000 }).where(eq(schema.products.id, item)); // Save Item meanwhile
+      const f = new FormData();
+      f.set("draftId", String(d.id));
+      expect(await run(() => publishDraftAction(f))).toMatch(/Not published: Price changed on the live item/);
+      expect((await product()).priceCents).toBe(34000);
+      await run(() => saveProductDraftAction(form({ price: "330.00" }))); // saved again from the live item
+      const f2 = new FormData();
+      f2.set("draftId", String((await openDraft(item))!.id));
+      expect(await run(() => publishDraftAction(f2))).toMatch(/ok=/);
+      expect((await product()).priceCents).toBe(33000);
+    } finally {
+      await saveSetting("catalogDraftsOn" as never, false as never);
+    }
+  });
 });

@@ -107,8 +107,25 @@ export async function officeQueue(staff: { userId: number | null; role: string }
           SELECT COALESCE(u.name, 'Not assigned') AS name, COUNT(*)::int AS open,
                  COUNT(*) FILTER (WHERE t.due_date < ${today}::date)::int AS overdue
           FROM tasks t LEFT JOIN admin_users u ON u.id = t.assigned_to
-          WHERE t.status <> 'done' GROUP BY u.name ORDER BY COUNT(*) DESC, u.name LIMIT 30`)
+          WHERE t.status <> 'done' GROUP BY u.id, u.name ORDER BY COUNT(*) DESC, u.name LIMIT 30`)
       ).map((r) => ({ name: r.name ?? "Not assigned", open: Number(r.open), overdue: Number(r.overdue) }))
     : null;
   return { holds, unheardVoicemails, tasks };
+}
+
+/**
+ * New plan WF-4.1-1 / WF-4.1-4 (Dec 3, 2026): the "Quotes Waiting" card (off until the Owner ticks it): Bookkeeping
+ * quotes not yet an invoice, still a draft or sent, soonest date first. Its date (valid until) is flagged when it is
+ * past or within 7 days. Read only. Shown only to someone who may use Bookkeeping.
+ */
+export type QuoteWaiting = { id: number; number: string | null; customer: string; status: string; dueDate: string; cents: number; soon: boolean; past: boolean };
+export async function quotesWaiting(today: string, limit = 12): Promise<QuoteWaiting[]> {
+  const rows = await db
+    .select({ id: schema.bookInvoices.id, number: schema.bookInvoices.number, customer: schema.bookInvoices.customerName, status: schema.bookInvoices.status, dueDate: schema.bookInvoices.dueDate, cents: schema.bookInvoices.amountCents })
+    .from(schema.bookInvoices)
+    .where(and(eq(schema.bookInvoices.kind, "quote"), inArray(schema.bookInvoices.status, ["draft", "open"]), sql`${schema.bookInvoices.relatedInvoiceId} IS NULL`))
+    .orderBy(asc(schema.bookInvoices.dueDate), asc(schema.bookInvoices.id))
+    .limit(limit);
+  const week = addDays(today, 7);
+  return rows.map((r) => ({ ...r, past: r.dueDate < today, soon: r.dueDate >= today && r.dueDate <= week }));
 }

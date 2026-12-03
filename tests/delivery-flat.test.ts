@@ -168,4 +168,40 @@ describe("the phone line after the address (no extras: one price; extra boats: t
     expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 17 dollars.");
     await saveSetting("deliveryBounceOutCents" as never, "1500" as never);
   });
+
+  // WF-31 (Main's plan, Dec 3, 2026): "One Two-Zone Delivery Fee for Every Booking", Off to start
+  it("WF-31: two-zone switch Off = today; On = one $10 Kiryas Joel / $15 Nearby Towns fee on the phone, New Booking and POS totals", async () => {
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    const { configDef } = await import("@/lib/config-registry");
+    expect(SETTING_DEFAULTS.deliveryTwoZoneOnly).toBe(false);
+    expect(configDef("deliveryTwoZoneOnly")).toMatchObject({ mode: "edit", type: "bool", group: "Delivery" });
+    const quote = (items: [string, number][]) => quoteBooking({ items: items.map(([name, qty]) => ({ productId: P[name], qty })), eventDate: "2027-03-16", thuSun: false, phone: null, address: "1 Main St, Monroe, NY 10950" });
+    // Off: laser tag in Kiryas Joel pays $15 (today)
+    h.kind = "local";
+    expect(flatDelivery(n({ laser: 1 }), true, D).cents).toBe(1500);
+    expect((await quote([["6 Laser Guns", 1]])).deliveryCents).toBe(1500);
+    await cart([["6 Laser Guns", 1]]);
+    expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 15 dollars.");
+    // On: one fee by zone, whatever the items
+    const ON = { deliveryTwoZoneOnly: true };
+    expect(flatDelivery(n({ laser: 1 }), true, ON).cents).toBe(1000);
+    expect(flatDelivery(n({ laser: 2, paddle: 3, bounce: 1 }), false, ON)).toEqual({ cents: 1500, baseCents: 1500, extras: 0, extraCents: 0, itemExtrasCents: 0 });
+    expect(flatDelivery(n({ ocean: 1 }), true, ON).cents).toBe(1000);
+    expect(flatDelivery(n({ laser: 1 }), true, { ...ON, deliveryFeeKjCents: "1200" }).cents).toBe(1200); // the Admin zone price
+    await saveSetting("deliveryTwoZoneOnly" as never, true as never);
+    try {
+      expect((await quote([["6 Laser Guns", 1]])).deliveryCents).toBe(1000);
+      expect((await quote([["Paddle Boat", 3]])).deliveryCents).toBe(1000);
+      await cart([["6 Laser Guns", 1]]);
+      expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 10 dollars.");
+      h.kind = "area";
+      expect((await quote([["6 Laser Guns", 1], ["Paddle Boat", 2]])).deliveryCents).toBe(1500);
+    } finally {
+      await saveSetting("deliveryTwoZoneOnly" as never, false as never);
+    }
+    // POS and saved orders price through the same order-pricing path (bookingDeliveryCents -> bookingFlatDelivery)
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toContain("ensurePriced");
+    expect(readFileSync("src/lib/order-pricing.ts", "utf8")).toContain("bookingFlatDelivery(lines");
+  });
 });

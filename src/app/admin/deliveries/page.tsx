@@ -15,6 +15,8 @@ import { dayRunLinks, firstLeg, nextLeg, type NextLeg, type RouteStop } from "@/
 import { Badge, PageHeader } from "@/components/staff/ui";
 import PrintButton from "@/components/staff/PrintButton";
 import { logoutAction } from "../login/actions";
+import { moveStopAction } from "./actions";
+import { formatPhone } from "@/lib/phone";
 import StopActions from "./StopActions";
 import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
@@ -58,7 +60,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const ids = rows.map((r) => r.id);
   const items = ids.length
     ? await db
-        .select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, name: schema.products.name })
+        .select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, name: schema.products.name, details: schema.products.details, categoryId: schema.products.categoryId })
         .from(schema.orderItems)
         .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
         .where(inArray(schema.orderItems.orderId, ids))
@@ -101,7 +103,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const crewOn = ((await getSettings()) as unknown as Record<string, unknown>).vehiclesOn === true;
   const helperOf = (o: (typeof rows)[number], stop: "delivery" | "pickup") => (stop === "delivery" ? o.deliveryHelperId : o.pickupHelperId);
   const helperOnly = (o: (typeof rows)[number], stop: "delivery" | "pickup") => staff.role === "delivery" && !isMyStop(o, stop, staff.userId) && crewOn && staff.userId !== null && helperOf(o, stop) === staff.userId;
-  const stops = rows
+  const stopsByTime = rows
     .flatMap((o) => {
       const out = [];
       if (staffDeliveryDay(o.eventDate, o.deliveryTime, cutoff) === day) out.push({ o, stop: "delivery" as const, done: !toDeliver(o) });
@@ -115,6 +117,23 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     // by clock time (as text, 10:00 AM came before 9:00 AM); an after-midnight Mutze Shabbos time is the Saturday's last run
     .sort((a, b) => (a.stop === b.stop ? 0 : a.stop === "pickup" ? -1 : 1) || (a.stop === "delivery" ? staffTimeSortKey(a.o.eventDate, a.o.deliveryTime, cutoff) - staffTimeSortKey(b.o.eventDate, b.o.deliveryTime, cutoff) : 0) || (a.o.deliveryTime || "99").localeCompare(b.o.deliveryTime || "99"));
 
+  // New plan WF-8-5: the order set by hand on this page, per day (only while stopOrderOn is on; Off = by time, as today)
+  const so = await import("@/lib/stop-order");
+  const soSt = (await getSettings()) as unknown as Record<string, unknown>;
+  const orderOn = so.stopOrderOn(soSt);
+  const stopKey = (x: { o: { id: number }; stop: string }) => `${x.o.id}-${x.stop}`;
+  // New plan WF-8-3: with event details on, deliveries that have an Arrive From time go in that order (pickups stay first)
+  const evOn = (await import("@/lib/event-details")).eventDetailsOn(soSt);
+  const byWindow = evOn ? (await import("@/lib/event-details")).sortByWindow(stopsByTime) : stopsByTime;
+  const stops = orderOn ? so.applyStopOrder(byWindow, stopKey, so.parseStopOrder(soSt.deliveryStopOrder)[day]) : byWindow;
+  const canMove = orderOn && (staff.role === "owner" || staff.role === "secretary");
+  // New plan WF-5-13..16: equipment details on the stop (staff only; only while equipmentDetailsOn is on)
+  const idm = await import("@/lib/equipment-details");
+  const detailsOn = idm.equipmentDetailsOn(soSt);
+  const evm = await import("@/lib/event-details");
+  const eventOn = evm.eventDetailsOn(soSt);
+  const catNames = new Map(detailsOn ? (await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories)).map((c) => [c.id, c.name]) : []);
+  const shownKeys = stops.map(stopKey).join(",");
   // New plan WF-8-4: the packing list adds up the items of the stops shown (a driver sees only their own stops)
   const packingOn = ((await getSettings()) as unknown as Record<string, unknown>).packingListOn === true;
   const packing = packingOn ? (await import("@/lib/packing-list")).packingTotals(stops, items) : { out: [], back: [] };
@@ -251,6 +270,15 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                       {/* a Mutze Shabbos delivery shows its own time, also after midnight (Abraham, Dec 1, 2026, 4:54 PM ET) */}
                       <span data-stop-time>{stop === "delivery" ? (mutzeTimeLabel(o.eventDate, o.deliveryTime, cutoff) ?? DELIVERY_WINDOW) : `By ${PICKUP_BY}`}</span>
                       <span className="text-muted">· {stop === "delivery" ? "Delivery" : "Pickup"} · Order number {orderNumber(o.id)}</span>
+                      {canMove && (["up", "down"] as const).map((dir) => (
+                        <form key={dir} action={moveStopAction} className="inline" data-move-stop={dir}>
+                          <input type="hidden" name="day" value={day} />
+                          <input type="hidden" name="shown" value={shownKeys} />
+                          <input type="hidden" name="key" value={`${o.id}-${stop}`} />
+                          <input type="hidden" name="dir" value={dir} />
+                          <button className="btn-ghost px-2 py-0.5 text-xs" aria-label={`Move order ${orderNumber(o.id)} ${stop} ${dir === "up" ? "up" : "down"}`}>{dir === "up" ? "Up" : "Down"}</button>
+                        </form>
+                      ))}
                       {stop === "delivery" && <CertificateMissing o={o} />}
                       {careDue.get(o.id) && <span className="rounded bg-yellow-200 px-2 py-0.5 text-xs font-bold text-ink" data-stop-inspection-due>Inspection Due: {careDue.get(o.id)?.join(", ")}</span>}
                     </div>
@@ -283,6 +311,10 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                     </div>
                   )}
                   <div className="mt-0.5 text-sm text-muted">{its.map((i) => `${i.qty} × ${i.name}`).join(", ")}</div>
+                  {/* New plan WF-4.4-3: the event details for the crew (only while eventDetailsOn is on) */}
+                  {eventOn && ((line) => line && <div className="text-xs text-muted" data-stop-event-details>{line}</div>)(evm.eventLine(o.eventDetails, formatPhone))}
+                  {/* New plan WF-5-13..16: the items' equipment details for the crew (only while equipmentDetailsOn is on) */}
+                  {detailsOn && its.map((i, n) => ((line) => line && <div key={n} className="text-xs text-muted" data-stop-equipment-details>{i.name}: {line}</div>)(idm.detailsLine(i.details, idm.fieldsFor(catNames.get(i.categoryId) ?? "", soSt.equipmentDetailFields))))}
                   {(() => {
                     // Extra check HD1: a Delivery login sees the delivery directions only, never money lines
                     const note = staff.role === "delivery" ? driverNotes(o.notes) : o.notes;
@@ -312,7 +344,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   ) : (
                     <>
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
-                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} />
+                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} />
                     </>
                   )}
                   {(() => {

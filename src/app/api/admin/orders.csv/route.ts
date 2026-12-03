@@ -8,12 +8,23 @@ import { ORDERS_CSV_COLUMNS, csvColumnsOff, keepOnColumns } from "@/lib/orders-c
 
 export const dynamic = "force-dynamic";
 
+/** Audit (Dec 3, 2026): the Dashboard's filters (category, placed by, how it came in, area) while the Owner's switch is on. */
+async function dashFilter(u: URL) {
+  if (u.searchParams.get("dash") !== "1") return undefined;
+  const df = await import("@/lib/dashboard-filters");
+  if (!df.dashboardFiltersOn((await getSettings()) as unknown as Record<string, unknown>)) return undefined;
+  const f = df.parseDashFilter(Object.fromEntries(u.searchParams));
+  delete f.status; // the status is the list's own status filter above
+  return f;
+}
+
 export async function GET(req: Request) {
   const staff = await currentStaff();
   if (!staff) return new Response("Unauthorized", { status: 401 });
   // deep check A-03 (Dec 3, 2026): the Owner, or someone the Owner ticked for Books
   if (!(await (await import("@/lib/books")).canUseBooks(staff))) return new Response("Forbidden: finances are owner-only", { status: 403 });
   const u = new URL(req.url);
+  const dash = await dashFilter(u);
   const list = await listOrders({
     q: u.searchParams.get("q") || undefined,
     status: u.searchParams.get("status") || "ALL",
@@ -23,8 +34,9 @@ export async function GET(req: Request) {
     placedBy: u.searchParams.get("placedBy") || undefined,
     showCancelled: u.searchParams.get("cancelled") === "1", // Q70: the same as the list (cancelled only with Show Cancelled)
     limit: 10000,
+    dash,
   });
-  await (await import("@/lib/export-audit")).logExport(staff.userId, "orders.csv", { q: u.searchParams.get("q"), status: u.searchParams.get("status"), from: u.searchParams.get("from"), to: u.searchParams.get("to"), placedBy: u.searchParams.get("placedBy"), rows: list.length }); // D23
+  await (await import("@/lib/export-audit")).logExport(staff.userId, "orders.csv", { q: u.searchParams.get("q"), status: u.searchParams.get("status"), from: u.searchParams.get("from"), to: u.searchParams.get("to"), placedBy: u.searchParams.get("placedBy"), ...(dash ? { dashboardFilters: dash } : {}), rows: list.length }); // D23
   // the columns the Owner switched off on the Orders page are left out (settings plan, step 4)
   const off = csvColumnsOff((await getSettings()).ordersCsvColumnsOff);
   const header = keepOnColumns([...ORDERS_CSV_COLUMNS], off);

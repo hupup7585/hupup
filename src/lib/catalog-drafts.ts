@@ -13,8 +13,8 @@ import { db, schema } from "@/lib/db";
 export const catalogDraftsOn = (s: Record<string, unknown>) => s.catalogDraftsOn === true;
 
 /** The Edit form's fields that a draft keeps (the same names Save Item reads). */
-export const DRAFT_FIELDS = ["name", "categoryId", "price", "quantity", "stockGroup", "sortOrder", "sizeOrder", "description", "dimensions", "spokenDescription", "active", "phoneMenuOk"] as const;
-export const DRAFT_LABEL: Record<string, string> = { name: "Name", categoryId: "Category", price: "Price", quantity: "Units Owned", stockGroup: "Shares Stock With", sortOrder: "Phone Menu Order", sizeOrder: "Size Order", description: "Description", dimensions: "Dimensions", spokenDescription: "Phone Description", active: "Active", phoneMenuOk: "Rename on Phone Menu" };
+export const DRAFT_FIELDS = ["name", "categoryId", "price", "quantity", "stockGroup", "sortOrder", "sizeOrder", "description", "dimensions", "spokenDescription", "active", "phoneMenuOk", "allowContraction"] as const;
+export const DRAFT_LABEL: Record<string, string> = { name: "Name", categoryId: "Category", price: "Price", quantity: "Units Owned", stockGroup: "Shares Stock With", sortOrder: "Phone Menu Order", sizeOrder: "Size Order", description: "Description", dimensions: "Dimensions", spokenDescription: "Phone Description", active: "Active", phoneMenuOk: "Rename on Phone Menu", allowContraction: "Approved Contraction" };
 
 export class DraftError extends Error {}
 
@@ -36,6 +36,20 @@ export function draftForm(productId: number, fields: Record<string, unknown>): F
 
 const open = (productId: number) => and(eq(schema.catalogDrafts.productId, productId), isNull(schema.catalogDrafts.publishedAt), isNull(schema.catalogDrafts.discardedAt));
 
+/** Audit (Dec 3, 2026): the live values a draft starts from, kept with it; Publish refuses when one changed since. */
+type LiveItem = { name: string; categoryId: number; priceCents: number; quantity: number; stockGroup: string | null; sortOrder: number; sizeOrder: number | null; description: string | null; dimensions: string | null; spokenDescription: string | null; active: boolean };
+export const BASE_KEY = "__live";
+export function liveBase(p: LiveItem): Record<string, string> {
+  return { name: p.name, categoryId: String(p.categoryId), price: (p.priceCents / 100).toFixed(2), quantity: String(p.quantity), stockGroup: p.stockGroup ?? "", sortOrder: String(p.sortOrder), sizeOrder: p.sizeOrder === null ? "" : String(p.sizeOrder), description: p.description ?? "", dimensions: p.dimensions ?? "", spokenDescription: p.spokenDescription ?? "", active: p.active ? "on" : "" };
+}
+/** The fields changed on the live item since the draft was saved (labels; empty = none, or an older draft without a base). */
+export function changedSince(fields: Record<string, unknown>, p: LiveItem): string[] {
+  const base = fields[BASE_KEY];
+  if (!base || typeof base !== "object") return [];
+  const now = liveBase(p);
+  return Object.entries(base as Record<string, unknown>).filter(([k, v]) => k in now && String(v ?? "") !== now[k]).map(([k]) => DRAFT_LABEL[k] ?? k);
+}
+
 export async function openDraft(productId: number) {
   const [d] = await db.select().from(schema.catalogDrafts).where(open(productId)).limit(1);
   return d ?? null;
@@ -47,8 +61,9 @@ export async function openDrafts() {
 
 /** Saves (or replaces) the item's open draft. The live item is not changed. */
 export async function saveDraft(productId: number, fields: Record<string, string>, userId: number | null) {
-  const [p] = await db.select({ id: schema.products.id, trashedAt: schema.products.trashedAt }).from(schema.products).where(eq(schema.products.id, productId)).limit(1);
+  const [p] = await db.select().from(schema.products).where(eq(schema.products.id, productId)).limit(1);
   if (!p || p.trashedAt) throw new DraftError("That item is not in Catalog.");
+  fields = { ...fields, [BASE_KEY]: liveBase(p) as never };
   if (!fields.name?.trim()) throw new DraftError("Name, category, price and units owned are required");
   return db.transaction(async (tx) => {
     await tx.execute((await import("drizzle-orm")).sql`SELECT id FROM products WHERE id = ${productId} FOR UPDATE`);

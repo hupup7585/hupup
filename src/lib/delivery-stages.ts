@@ -37,7 +37,7 @@ export const EXTRA_STAGES: Record<Stop, ExtraStage[]> = {
 };
 export const isExtraStage = (s: string): s is ExtraStage => ["accepted", "loaded", "arrived", "returned", "inspected"].includes(s);
 
-export type StageNow = { stage: Stage; at: Date | null; note: string | null; history: { stage: Stage; at: Date; note: string | null; userId: number | null }[] };
+export type StageNow = { stage: Stage; at: Date | null; note: string | null; /** WF-8-7 extra steps done (records only) */ steps?: ExtraStage[]; history: { stage: Stage; at: Date; note: string | null; userId: number | null }[] };
 
 /** The current stage of each stop (latest event), "Booked" when nothing happened yet. Key: `${orderId}-${stop}`. */
 export async function stagesFor(orderIds: number[]): Promise<Map<string, StageNow>> {
@@ -48,6 +48,12 @@ export async function stagesFor(orderIds: number[]): Promise<Map<string, StageNo
     const key = `${r.orderId}-${r.stop}`;
     const cur = out.get(key) ?? { stage: "booked" as Stage, at: null, note: null, history: [] };
     cur.history.push({ stage: r.stage as Stage, at: r.at, note: r.note, userId: r.userId });
+    // Audit (Dec 3, 2026): an extra step (WF-8-7) is a record only; the stop keeps its stage (a reported problem stays)
+    if (isExtraStage(r.stage)) {
+      cur.steps = [...new Set([...(cur.steps ?? []), r.stage])];
+      out.set(key, cur);
+      continue;
+    }
     cur.stage = r.stage as Stage;
     cur.at = r.at;
     cur.note = r.note;
