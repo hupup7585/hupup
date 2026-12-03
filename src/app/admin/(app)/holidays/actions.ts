@@ -12,8 +12,12 @@ import { normalizeHours } from "./hours";
 export type RowInput = { date: string; choice: "default" | "open" | "closed"; hours: string; note: string; name?: string; lines?: string[] };
 
 /** Owner: save the listed days. "Default" removes the Owner's entry; Open/Closed (with optional hours and notes) wins. */
-export async function saveHolidayRowsAction(rows: RowInput[]): Promise<{ ok: boolean; message: string }> {
+export async function saveHolidayRowsAction(rows: RowInput[], allowContraction = false): Promise<{ ok: boolean; message: string }> {
   const owner = await requireOwner("/admin/holidays");
+  // Deep check Dec 2 item 21: a day's own name is spoken on the phone: no contractions (tick = an approved exception)
+  const { contractionGate } = await import("@/lib/no-contractions");
+  const refused = await contractionGate(rows.slice(0, 500).map((r) => r.name), { exception: allowContraction, userId: owner.userId ?? null, entityType: "settings", entityId: "calendar_day_names" });
+  if (refused) return { ok: false, message: refused };
   const settings = await getSettings();
   const map = parseOverrides(settings.calendarOverrides);
   const extras = parseDayExtras(settings.calendarDayExtras);

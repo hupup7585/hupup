@@ -78,6 +78,10 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const staff = await requireStaff(["owner", "secretary"]);
   const { q } = await searchParams;
   const calls = await recentCalls(100, q);
+  // New plan (Rental spec 10.2, #28): which phones rang and who answered, with Admin "callStatsMore" on (off)
+  const ringLog = ((await (await import("@/lib/settings")).getSettings()) as { callStatsMore?: unknown }).callStatsMore === true;
+  const livePopup = ((await (await import("@/lib/settings")).getSettings()) as { callerPopup?: unknown }).callerPopup === true; // new plan C2 (off)
+  const dndLink = staff.role === "owner" || ((await (await import("@/lib/settings")).getSettings()) as { staffDndWho?: unknown }).staffDndWho === "staff"; // new plan C1: the Do Not Disturb page
   const identityOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).identityCheckOn === true; // new plan WF-4.2-8
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
@@ -90,6 +94,12 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Call Log</h1>
+      {(livePopup || dndLink) && (
+        <p className="mb-2 flex gap-4 text-sm" data-live-link>
+          {livePopup && <Link href="/admin/phone/live" className="font-semibold text-navy underline">Calls on the Line</Link>}
+          {dndLink && <Link href="/admin/phone/dnd" className="font-semibold text-navy underline">Do Not Disturb</Link>}
+        </p>
+      )}
       {!journeySection.ok && <SectionNotActive title="Call Journeys" reason={journeySection.reason} />}
       <p className="mb-5 text-muted">Every call to the hotline (times are Eastern time). Callers who hung up with items in their cart are marked so you can call them back. Open &ldquo;Journey&rdquo; on a call to see every menu, key, item, date and answer, and where the caller hung up.</p>
       <details className="mb-4 text-sm" data-journey-help>
@@ -149,6 +159,13 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
                 </tr>,
                 <tr key={`${c.call_sid}-j`} className="border-b border-line">
                   <td colSpan={6} className="px-3 pb-3">
+                    {ringLog && c.rang && c.rang.length > 0 && (
+                      <p className="mb-1 text-xs" data-call-rang>
+                        <b>Rang:</b> {[...new Map(c.rang.map((r) => [r.phone, r])).values()].map((r) => `${r.label || formatPhone(r.phone)} (${formatPhone(r.phone)})`).join(", ")}
+                        {" · "}
+                        <b>Answered:</b> {c.answered_by ? `${c.rang.find((r) => r.phone === c.answered_by)?.label || formatPhone(c.answered_by)}${c.answered_at && c.first_ring_at ? `, after ${Math.max(0, Math.round((Number(c.answered_at) - Number(c.first_ring_at)) / 1000))} sec` : ""}` : "no one"}
+                      </p>
+                    )}
                     {mn.menusInOrder(ev, names).length > 0 && (
                       <p className="mb-1 text-xs" data-call-menus>
                         <b>Menus:</b> {mn.menusInOrder(ev, names).join(" → ")}

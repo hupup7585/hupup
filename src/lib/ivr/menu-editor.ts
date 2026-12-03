@@ -18,7 +18,7 @@ import { SCREENS } from "@/lib/ivr/screens";
  * when (new plan 3B item 1g): the line plays only in this case; every time when absent.
  */
 export type Line = { ref: string; on: boolean; pause?: LinePause; when?: LineWhen; switchKey?: string };
-export const LINE_WHENS = ["firstTime", "cartItems", "cartEmpty", "officeOpen", "officeClosed", "switchOn"] as const;
+export const LINE_WHENS = ["firstTime", "cartItems", "cartEmpty", "officeOpen", "officeClosed", "switchOn", "knownCaller", "newCaller"] as const;
 export type LineWhen = (typeof LINE_WHENS)[number];
 export const WHEN_LABEL: Record<LineWhen, string> = {
   firstTime: "First time on this screen only",
@@ -27,6 +27,8 @@ export const WHEN_LABEL: Record<LineWhen, string> = {
   officeOpen: "Only during office hours",
   officeClosed: "Only after hours",
   switchOn: "Only when a switch is on",
+  knownCaller: "Only when the caller is a saved customer", // new plan B5 (RS #14): caller ID matches a customer; identity not confirmed
+  newCaller: "Only when the caller is not a saved customer",
 };
 /** The answers for this call step (worked out only when a line asks); switches: each Owner switch a line names. */
 export type WhenFacts = Partial<Record<Exclude<LineWhen, "switchOn" | "firstTime">, boolean>> & { switches?: Record<string, boolean>; seen?: readonly string[] };

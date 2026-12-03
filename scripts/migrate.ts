@@ -19,6 +19,7 @@ async function main() {
     return;
   }
   const pool = new Pool({ connectionString: explicitSslMode(url), max: 1 });
+  await stopIfDatedTooEarly(pool);
   await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
   console.log("Migrations applied.");
   await reportSkipped(pool);
@@ -52,6 +53,27 @@ async function reportSkipped(pool: Pool) {
     }
   } catch (e) {
     console.warn("Could not check for skipped database updates:", (e as Error).message);
+  }
+}
+
+/** Main, Dec 3, 2026: stop the deploy before migrating when a new migration would be skipped (scripts/migration-order-guard.ts). */
+async function stopIfDatedTooEarly(pool: Pool) {
+  const { createHash } = await import("node:crypto");
+  const { readFileSync } = await import("node:fs");
+  const { datedTooEarly } = await import("./migration-order-guard");
+  const journal = JSON.parse(readFileSync("./drizzle/meta/_journal.json", "utf8")).entries as { tag: string; when: number }[];
+  let rows: { hash: string; created_at: string }[] = [];
+  try {
+    rows = (await pool.query(`SELECT hash, created_at FROM drizzle.__drizzle_migrations`)).rows;
+  } catch {
+    return; // a new database: nothing applied yet, nothing can be skipped
+  }
+  const hashes = new Set(rows.map((r) => r.hash));
+  const applied = new Set(journal.filter((e) => hashes.has(createHash("sha256").update(readFileSync(`./drizzle/${e.tag}.sql`).toString()).digest("hex"))).map((e) => e.tag));
+  const last = rows.length ? Math.max(...rows.map((r) => Number(r.created_at))) : null;
+  const early = datedTooEarly(journal, applied, last);
+  if (early.length) {
+    throw new Error(`Deploy stopped: these database updates are dated at or before the last one already applied, so they would be skipped: ${early.map((e) => e.tag).join(", ")}. Give each a later "when" in drizzle/meta/_journal.json (after ${last}) and a higher number.`);
   }
 }
 

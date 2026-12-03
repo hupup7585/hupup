@@ -37,7 +37,7 @@ export async function addChargeback(x: { provider: string; orderId?: number | nu
   if (!Number.isInteger(x.amountCents) || x.amountCents <= 0) throw new BooksError("Enter the amount taken back.");
   const fee = x.feeCents ?? 0;
   if (!Number.isInteger(fee) || fee < 0) throw new BooksError("Check the fee.");
-  const status = (x.status && x.status in CHARGEBACK_STATUS ? x.status : "open") as ChargebackStatus;
+  const status = (x.status && Object.prototype.hasOwnProperty.call(CHARGEBACK_STATUS, x.status) ? x.status : "open") as ChargebackStatus;
   const date = x.disputeDate || todayISO();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new BooksError("Enter the date.");
   if (x.orderId) {
@@ -51,7 +51,7 @@ export async function addChargeback(x: { provider: string; orderId?: number | nu
 }
 
 export async function setChargebackStatus(id: number, status: string, userId: number | null) {
-  if (!(status in CHARGEBACK_STATUS)) throw new BooksError("Choose Open, Won or Lost.");
+  if (!Object.prototype.hasOwnProperty.call(CHARGEBACK_STATUS, status)) throw new BooksError("Choose Open, Won or Lost.");
   const [cb] = await db.select().from(schema.bookChargebacks).where(eq(schema.bookChargebacks.id, id));
   if (!cb) throw new BooksError("Chargeback not found.");
   if (cb.bookedAt && status !== "lost") throw new BooksError("This chargeback was booked as lost. If the money came back, enter it as income, or fix the entry with a correction.");

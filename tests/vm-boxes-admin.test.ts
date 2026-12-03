@@ -142,4 +142,11 @@ describe("9C item 20: greeting restarts per box", () => {
     expect(replay(await call("vm-greeting-key", { Digits: "5" }, { x: "2", n: "0" }))).toBe(true);
     await expect(saveVmBoxAction(boxForm(two.id, { restarts: "11" }))).rejects.toThrow(/restarts/);
   });
+  it("P83: Review before sending saves per box (the page marks the field; on = the decision, blank)", async () => {
+    const two = await boxForKey("2");
+    await expect(saveVmBoxAction(boxForm(two.id, { reviewShown: "1" }))).rejects.toThrow(/Saved/);
+    expect(parseVmBoxRules((await getSettings()).vmBoxRules).boxes[String(two.id)]?.review).toBe(false);
+    await expect(saveVmBoxAction(boxForm(two.id, { reviewShown: "1", review: "on" }))).rejects.toThrow(/Saved/);
+    expect(parseVmBoxRules((await getSettings()).vmBoxRules).boxes[String(two.id)]?.review).toBeUndefined();
+  });
 });

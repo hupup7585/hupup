@@ -97,3 +97,45 @@ export async function callAnalytics(days = 30, now: Date = new Date()): Promise<
     busiestHour: busy ? { hour: num(busy.hour), calls: num(busy.calls) } : null,
   };
 }
+
+/**
+ * New plan (Rental spec 10.2 and checklist #26-28, Dec 3, 2026): the extra call statistics, shown on the dashboard only
+ * with Admin "callStatsMore" on (off by default). Answered = a staff member pressed 1; answer time = from the first ring
+ * to that key (the caller's wait on hold); hung up while ringing = rung, never answered, no voicemail left.
+ */
+export type StaffCallStats = {
+  rung: number;
+  answered: number;
+  hungUpWhileRinging: number;
+  avgAnswerSeconds: number | null;
+  perStaff: { phone: string; label: string; answered: number; avgAnswerSeconds: number | null }[];
+};
+
+export async function staffCallStats(days = 30, now: Date = new Date()): Promise<StaffCallStats> {
+  const since = new Date(now.getTime() - days * 86_400_000);
+  const where = sql`started_at >= ${since.toISOString()}::timestamptz AND started_at <= ${now.toISOString()}::timestamptz AND data ? 'firstRingAt'`;
+  const [t] = (
+    await db.execute(sql`
+      SELECT count(*)::int AS rung,
+        count(*) FILTER (WHERE data ? 'answeredAt')::int AS answered,
+        count(*) FILTER (WHERE NOT (data ? 'answeredAt') AND outcome <> 'voicemail' AND ended_at IS NOT NULL)::int AS hung_up,
+        avg(((data->>'answeredAt')::bigint - (data->>'firstRingAt')::bigint) / 1000.0) FILTER (WHERE data ? 'answeredAt') AS avg_answer
+      FROM call_sessions WHERE ${where}`)
+  ).rows as Record<string, unknown>[];
+  const rows = (
+    await db.execute(sql`
+      SELECT data->>'answeredBy' AS phone, count(*)::int AS answered,
+        avg(((data->>'answeredAt')::bigint - (data->>'firstRingAt')::bigint) / 1000.0) AS avg_answer,
+        (array_agg(data->'rang'))[1] AS rang
+      FROM call_sessions WHERE ${where} AND data ? 'answeredBy' GROUP BY 1 ORDER BY 2 DESC`)
+  ).rows as { phone: string; answered: number; avg_answer: unknown; rang: unknown }[];
+  const round = (v: unknown) => (v === null || v === undefined ? null : Math.round(Number(v)));
+  const labelOf = (phone: string, rang: unknown) => (Array.isArray(rang) ? (rang as { label?: string; phone?: string }[]).find((r) => r.phone === phone)?.label : undefined) || phone;
+  return {
+    rung: num(t?.rung),
+    answered: num(t?.answered),
+    hungUpWhileRinging: num(t?.hung_up),
+    avgAnswerSeconds: round(t?.avg_answer),
+    perStaff: rows.map((r) => ({ phone: r.phone, label: labelOf(r.phone, r.rang), answered: num(r.answered), avgAnswerSeconds: round(r.avg_answer) })),
+  };
+}

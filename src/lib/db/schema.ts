@@ -333,6 +333,16 @@ export type CallData = {
   recording?: boolean;
   recordingSid?: string;
   recordingUrl?: string | null;
+  /** New plan C3: when the call recording was removed under the Owner's keep-days setting */
+  recordingRemovedAt?: string;
+  /** New plan F9/F10: the phone that rings first for this caller (assigned staff or event-day driver); "" = none found */
+  ringFirst?: string;
+  ringFirstKey?: string;
+  /** New plan F12 (RS 10.3): the site questions were asked on this call, and the surface answer */
+  siteAsked?: boolean;
+  siteSurface?: string;
+  /** New plan F6: staff were alerted to call back before a payment link (once a call) */
+  staffConfirmAlerted?: boolean;
   /** Key 1 booking: the rental day being shopped for now (date first, then items) */
   day?: string;
   /** Key 1 booking: every held order on this call, one per rental day (paid together with one charge) */
@@ -359,6 +369,11 @@ export type CallData = {
   /** Phone-number lookup (Nov 23, 2026): the number looked up, and the address the caller picked (for the owner alert) */
   dirPhone?: string;
   dirPick?: string;
+  /** PH-28: the halls found for key 4 (Directory entry numbers), and the hall picked */
+  hallMatches?: number[];
+  hallName?: string;
+  /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
+  dirSame?: number[];
   /** The address lookup ran before the name (Nov 23, 2026): the name step then goes straight to the house number */
   lookupDone?: boolean;
   /** The order name came from the directory (no name question) */
@@ -372,6 +387,12 @@ export type CallData = {
   dirArea?: string;
   /** Welcome back (Nov 23, 2026): the carts this call ended with, still holding items when the caller hung up */
   cartLeft?: number[];
+  /** Deep check Dec 2, item 1: the hang-up handling has started (a cart-add step finishing now releases its hold). */
+  ending?: boolean;
+  /** PH-07 (e): the payment link email was asked again once on this call */
+  payEmailRetried?: boolean;
+  /** PH-19: the payment link was offered once on an unpaid exit (never twice) */
+  unpaidLinkOffered?: boolean;
   /** Failed address tries since the caller last chose how to find the address (Nov 27, 2026) */
   addrFails?: number;
   /** Hotline A item 52: out-of-area answers on this call (the third goes to customer service) */
@@ -444,6 +465,12 @@ export type CallData = {
   acceptedAt?: number;
   /** When the current customer service ring call started (ms), to wait out its full ring time (Nov 25, 2026) */
   ringStart?: number;
+  /** New plan (RS 10.2, #26-28): when staff were first rung on this call, every phone rung (label and number), and
+   *  who took the call and when (kept for the call log and statistics; acceptedAt is cleared after the call) */
+  firstRingAt?: number;
+  rang?: { label: string; phone: string; line: string; at: number }[];
+  answeredAt?: number;
+  answeredBy?: string;
   /** Voicemail review menu: the latest recording on this call, its link, box and menu key */
   vmSid?: string;
   vmUrl?: string;
@@ -1146,6 +1173,15 @@ export const bookEquipment = pgTable("book_equipment", {
   disposedOn: date("disposed_on", { mode: "string" }),
   disposedCents: integer("disposed_cents"),
   disposalNote: text("disposal_note"),
+  /** Books Spec P4-1, P4-19 (migration 0137): details; in-service date and salvage are used only with Books Options
+   *  "Equipment Details" (the accountant's OK) */
+  assetTag: text("asset_tag"),
+  category: text("category"),
+  serial: text("serial"),
+  condition: text("condition"),
+  location: text("location"),
+  inServiceDate: date("in_service_date", { mode: "string" }),
+  salvageCents: integer("salvage_cents"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -2338,4 +2374,60 @@ export const posQuoteVersions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("pos_quote_versions_quote_version_idx").on(t.quoteId, t.version)],
+);
+
+/**
+ * Books Spec (Dec 3, 2026) P2-22, P2-45, P2-57 to P2-60: collection notes, staff reimbursement requests, insurance
+ * policies and claims, permits, inspections, certifications, vehicle registrations, certificates. Never deleted.
+ * kind: collection | reimbursement | insurance | claim | permit; status: open | approved | declined | closed.
+ */
+export const bookRecords = pgTable(
+  "book_records",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    details: jsonb("details").$type<Record<string, string>>().notNull().default({}),
+    orderId: integer("order_id"),
+    customerId: integer("customer_id"),
+    amountCents: integer("amount_cents"),
+    startsOn: date("starts_on", { mode: "string" }),
+    endsOn: date("ends_on", { mode: "string" }),
+    followUpOn: date("follow_up_on", { mode: "string" }),
+    status: text("status").notNull().default("open"),
+    fileId: integer("file_id"),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedBy: integer("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("book_records_kind_idx").on(t.kind, t.status)],
+);
+
+/** Books Spec (Dec 3, 2026) P4-16 to P4-18: consumable supplies, apart from rental equipment. */
+export const bookSupplies = pgTable("book_supplies", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  unit: text("unit").notNull().default("each"),
+  reorderAt: integer("reorder_at").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("book_supplies_name_idx").on(sql`lower(${t.name})`)]);
+
+/** Every stock movement; kind: received | used | reserved | released | damaged | counted. Never changed or deleted. */
+export const bookSupplyMoves = pgTable(
+  "book_supply_moves",
+  {
+    id: serial("id").primaryKey(),
+    supplyId: integer("supply_id").notNull(),
+    kind: text("kind").notNull(),
+    qty: integer("qty").notNull(),
+    reason: text("reason"),
+    orderId: integer("order_id"),
+    override: boolean("override").notNull().default(false),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("book_supply_moves_supply_idx").on(t.supplyId)],
 );

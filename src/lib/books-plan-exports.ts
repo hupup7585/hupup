@@ -5,7 +5,7 @@ import type { Sheet } from "@/lib/xlsx";
  * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
  * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
  */
-export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost"] as const;
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by"] as const;
 export type PlanReport = (typeof PLAN_REPORTS)[number];
 export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
 
@@ -49,6 +49,40 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     if (report === "fees-tips") return [{ name: "Delivery Fees and Tips", header: ["Month", "Delivery Fees", "Tips"], rows: (await M.feesTipsReport(from, to)).map((r) => [r.month, $(r.deliveryCents), $(r.tipCents)]) }];
     const y = await M.yearCompare(Number(to.slice(0, 4)));
     return [{ name: "Year Against Year", header: ["Month", String(y.year), String(y.year - 1), "Change"], rows: y.rows.map((r) => [r.month, $(r.thisYearCents), $(r.lastYearCents), $(r.changeCents)]) }];
+  }
+  if (report === "kpi" || report === "telecom") {
+    if (!(await M.moreReport3On(report === "kpi" ? "booksRptKpi" : "booksRptTelecom"))) return null;
+    if (report === "kpi") return [{ name: "KPIs by Month", header: ["Month", "Bookings", "Booked", "Average Order", "New Customers", "Repeat Bookings"], rows: (await M.kpiByMonth(from, to)).map((r) => [r.month, r.bookings, $(r.bookedCents), $(r.averageCents), r.newCustomers, r.repeatBookings]) }];
+    return [{ name: "Phone and Text Costs", header: ["Month", "Bills", "Cost", "Taxes and Fees"], rows: (await M.telecomCosts(from, to)).map((r) => [r.month, r.bills, $(r.costCents), $(r.taxCents)]) }];
+  }
+  // Books Spec P5-1 (Dec 3, 2026): the reconciliation report, every statement reconciliation with its statement date
+  // in the dates (completed and reopened), while statement reconciliation is on
+  if (report === "reconciliations") {
+    const C = await import("@/lib/books-reconcile");
+    if (!(await C.reconcileOn())) return null;
+    const rows = (await C.listReconciliations()).filter((r) => r.statementDate >= from && r.statementDate <= to);
+    const lines = rows.flatMap((r) => r.snapshot.lines.map((l) => [r.id, r.account, l.date, l.description, $(l.cents), l.status]));
+    const uncleared = rows.flatMap((r) => r.snapshot.uncleared.map((e) => [r.id, r.account, e.date, e.kind, e.method, $(e.cents)]));
+    return [
+      { name: "Reconciliations", header: ["Number", "Account", "From", "Statement Date", "Beginning", "Statement Lines", "Ending", "Difference", "Adjustment", "Adjustment Note", "Status", "Completed", "Reopened", "Reopen Reason"], rows: rows.map((r) => [r.id, r.account, r.periodFrom, r.statementDate, $(r.beginningCents), $(r.linesCents), $(r.endingCents), $(r.differenceCents), $(r.adjustmentCents), r.adjustmentNote, r.status, r.completedAt.toISOString().slice(0, 10), r.reopenedAt ? r.reopenedAt.toISOString().slice(0, 10) : null, r.reopenReason]) },
+      { name: "Statement Lines", header: ["Reconciliation", "Account", "Date", "Statement Line", "Amount", "Status"], rows: lines },
+      { name: "Not Cleared", header: ["Reconciliation", "Account", "Date", "Kind", "Method", "Amount"], rows: uncleared },
+    ];
+  }
+  // Books Spec P4-12: profit by each grouping, one sheet each
+  if (report === "profit-by") {
+    const P = await import("@/lib/books-profit-by");
+    if (!(await P.profitByOn())) return null;
+    const out: Sheet[] = [];
+    for (const [k, label] of Object.entries(P.PROFIT_DIMENSIONS) as [keyof typeof P.PROFIT_DIMENSIONS, string][]) {
+      const r = await P.profitBy(k, from, to);
+      out.push({ name: `By ${label}`, header: [label, "Bookings", "Money In", "Costs", "Profit"], rows: [...r.rows, ...(r.rows.length ? [r.total] : [])].map((x) => [x.name, x.bookings, $(x.incomeCents), $(x.costCents), $(x.profitCents)]) });
+    }
+    return out;
+  }
+  if (report === "route-cost") {
+    if (!(await M.routeCostOn())) return null;
+    return [{ name: "Delivery Day Costs", header: ["Day", "Deliveries", "Pickups", "Miles", "Fuel and Vehicle", "Labor", "Cost per Stop"], rows: (await M.routeCosts(from, to)).map((r) => [r.day, r.deliveries, r.pickups, r.milesTenths / 10, $(r.vehicleCents), $(r.laborCents), $(r.perStopCents)]) }];
   }
   if (report === "job-cost") {
     if (!(await M.jobCostOn())) return null;

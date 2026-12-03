@@ -27,7 +27,9 @@ export async function addDiscountAction(orderId: number, input: { type: string; 
     const d = await import("@/lib/order-discounts");
     const { parseMoneyToCents } = await import("@/lib/money");
     const max = staff.role === "owner" ? null : parseMoneyToCents(String(st?.officeDiscountMax ?? "").replace(/[$,\s]/g, "")) || null;
+    const fieldTrack = await (await import("@/lib/order-field-history")).trackOrderFields(orderId, { by: staff.userId ?? null, via: "admin" }); // WF-12: the new total
     const r = await d.addDiscount(orderId, { type: input.type, value: input.value, lineId: input.lineId, afterDelivery: input.afterDelivery, reason: input.reason, coupon: String(input.coupon ?? "").slice(0, 40) }, staff.userId ?? null, { maxCents: max });
+    await fieldTrack?.done();
     revalidatePath(`/admin/orders/${orderId}`);
     return { ok: true, message: `Discount of $${(r.cents / 100).toFixed(2)} added. The total and sales tax are updated; the payment link asks for the new balance.` };
   } catch (e) {
@@ -42,7 +44,9 @@ export async function removeDiscountAction(orderId: number, discountId: number):
   const { staff, no } = await gate(orderId);
   if (no) return { ok: false, message: no };
   try {
+    const fieldTrack = await (await import("@/lib/order-field-history")).trackOrderFields(orderId, { by: staff.userId ?? null, via: "admin" }); // WF-12: the new total
     await (await import("@/lib/order-discounts")).removeDiscount(orderId, discountId, staff.userId ?? null);
+    await fieldTrack?.done();
     revalidatePath(`/admin/orders/${orderId}`);
     return { ok: true, message: "Discount removed. The total and sales tax are updated." };
   } catch (e) {

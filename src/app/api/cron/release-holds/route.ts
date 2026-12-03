@@ -99,9 +99,14 @@ export async function GET(req: Request) {
   // O-21: the error log (kept 60 days) and the Owner's daily problems summary (off by default)
   await runJob("Problems summary and error log clean-up", async () => (await import("@/lib/error-log")).dailyProblems());
   const failedSends = await runJob("Failed texts and emails report", async () => (await import("@/lib/ops-alerts")).failedSendsReport());
+  // Deep check Dec 2 item 28: one email a day listing slow or failed phone steps (only when the list has any)
+  await runJob("Old call recordings (Owner's keep days; 0 = keep)", async () => (await import("@/lib/call-recording")).removeOldCallRecordings()); // new plan C3
+  await runJob("Slow or failed phone steps email", async () => (await import("@/lib/phone-health")).emailProblemSummary());
   // Books deep check B-41 (Dec 3, 2026): the daily money summary for the day before (Off until turned on in Owner alerts)
   const dailyMoney = await runJob("Daily money summary", async () => (await import("@/lib/books-daily-summary")).sendDailySummaries());
   // Books deep check BK-09: the weekly list of orders missing from the books (Off until chosen in Books Options)
   const missingOrders = await runJob("Orders missing from the books", async () => (await import("@/lib/books-missing-orders")).weeklyMissingOrdersEmail());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders });
+  // Books Spec P3-16 (Dec 3, 2026): the reports the Owner chose in Books Options, weekly or monthly (none until set)
+  const reportEmails = await runJob("Scheduled Books report emails", async () => (await import("@/lib/books-report-emails")).sendScheduledReports());
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, reportEmails });
 }

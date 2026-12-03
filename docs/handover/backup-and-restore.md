@@ -28,6 +28,10 @@ A new database gets a few starter rows from its migrations, in these tables: app
 book_categories, categories, paid_services, products, recording_slots and staff_roles. The restore never overwrites,
 so in step 3 those eight tables keep their starter rows instead of the backup's (the restored site would show the starter catalog
 and settings). Every other table restores exactly; this is proven by `tests/o24-backup-restore.test.ts`.
+Built meanwhile (no answer needed): after step 3, the restore compares each of those tables with the backup and
+prints, per table, the rows only in the backup, only in the new copy, and different (read-only). Adding
+`--add-missing` to the step 3 command also adds the backup's rows that are not there at all; it never overwrites or
+deletes a row (`tests/o24-backup-compare.test.ts`). The rows shown as different are fixed by hand.
 Options for Abraham:
 - (a) A guarded "fresh" restore that clears those starter rows first, and refuses on any database that has
   customers, orders, payments, texts, books entries or calls.

@@ -18,7 +18,7 @@ const FOOTER_HEADINGS_DEFAULT = { explore: SITE_WORD_DEFAULTS.siteFooterExplore,
 /** The footer's short description, today's words (website plan item 66: editable in Admin, Footer: short description). */
 export const FOOTER_BLURB_DEFAULT = "Jumping balloons, laser tag, inflatable mazes, and paddle boats for parties, schools, celebrations, and special occasions. Reservations by phone.";
 
-export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADINGS_DEFAULT, blurb = FOOTER_BLURB_DEFAULT, nav = NAV, rentalsLinks = true }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email"> & Partial<Pick<SiteContent, "logoLook">>; termsLink: boolean; headings?: { explore: string; rentals: string; contact: string }; blurb?: string; nav?: readonly (readonly [string, string])[]; rentalsLinks?: boolean }) {
+export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADINGS_DEFAULT, blurb = FOOTER_BLURB_DEFAULT, nav = NAV, rentalsLinks = true, extra }: { c: Pick<SiteContent, "logoUrl" | "categories" | "phoneDisplay" | "phoneE164" | "email"> & Partial<Pick<SiteContent, "logoLook">>; termsLink: boolean; headings?: { explore: string; rentals: string; contact: string }; blurb?: string; nav?: readonly (readonly [string, string])[]; rentalsLinks?: boolean; extra?: { hours: string[]; towns: string[] } }) {
   const year = footerYear(); // deep check 0600 M36: the New York year (UTC showed next year on Dec 31 evening)
   return (
     <footer className="bg-hu-deep text-white">
@@ -64,7 +64,13 @@ export default function SiteFooterView({ c, termsLink, headings = FOOTER_HEADING
             <Mail className="h-5 w-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden />
             {c.email}
           </a>
-          {/* Contact info only (Abraham): service area and hours live in their own sections */}
+          {/* Contact info only (Abraham): service area and hours live in their own sections; CF-3 switch (Off) adds them here */}
+          {extra && extra.hours.length > 0 && (
+            <ul className="mt-4 space-y-1 text-sm text-white/85" data-footer-hours>
+              {extra.hours.map((h, i) => <li key={i}>{h}</li>)}
+            </ul>
+          )}
+          {extra && extra.towns.length > 0 && <p className="mt-3 text-sm text-white/85" data-footer-area>{extra.towns.join(", ")}</p>}
         </div>
       </div>
       <div className="border-t border-white/15">

@@ -28,6 +28,8 @@ export default async function PrintReport({ searchParams }: { searchParams: Prom
           <p className="text-lg font-bold">{BOOK_REPORT_LABEL[report]}</p>
           <DateRangeHeading from={from} to={to} parsha={false} className="mt-1" />
           <p className="text-sm text-muted">Printed {today}</p>
+          {await (async () => { const l = await (await import("@/lib/books-basis")).profileLine(); return l === "Hup Up Attractions" ? null : <p className="text-sm" data-profile-line>{l}</p>; })()}
+          <p className="text-xs text-muted" data-basis-line>{await (await import("@/lib/books-basis")).basisLine()}</p>
         </div>
         <PrintButton />
       </div>

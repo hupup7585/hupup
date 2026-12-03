@@ -84,8 +84,9 @@ function pastOrAhead(m: number, day: number, iso: string, todayISO: string): Dat
 }
 
 /** Keypad: MMDD (e.g. 1108) or MMDDYYYY. */
-export function parseDigitsDate(digits: string, todayISO: string): DateParse {
+export function parseDigitsDate(digits: string, todayISO: string, opts: { threeDigits?: string } = {}): DateParse {
   const raw = digits.replace(/\D/g, "");
+  if (raw.length === 3 && opts.threeDigits === "reject") return { ok: false, reason: "unparsed" }; // P17: 4 digits only
   // Abraham, Nov 26, 2026, 11:03 PM: 3 digits = M-DD (month 1 to 9): 105 = January 5th. Same rules as 4 digits; a day
   // the month does not have (931) is not valid, and the caller tries again. Never guessed from fewer digits.
   const d = raw.length === 3 && raw[0] !== "0" ? `0${raw}` : raw;
@@ -188,8 +189,8 @@ export function parseSpokenDate(speech: string, todayISO: string): DateParse {
   return { ok: false, reason: "unparsed" };
 }
 
-export function parseDateInput(input: { digits?: string | null; speech?: string | null }, todayISO: string): DateParse {
-  if (input.digits && input.digits.replace(/\D/g, "").length) return parseDigitsDate(input.digits, todayISO);
+export function parseDateInput(input: { digits?: string | null; speech?: string | null }, todayISO: string, opts: { threeDigits?: string } = {}): DateParse {
+  if (input.digits && input.digits.replace(/\D/g, "").length) return parseDigitsDate(input.digits, todayISO, opts);
   if (input.speech) return parseSpokenDate(input.speech, todayISO);
   return { ok: false, reason: "unparsed" };
 }

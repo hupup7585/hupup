@@ -21,6 +21,8 @@ export type BoxRule = {
   mp3Email?: boolean;
   /** true / false: the MP3 in alert texts for this box (missing: the switch for every box) */
   mp3Text?: boolean;
+  /** P83 (decided Nov 10: after pound, 1 send, 2 listen, 3 re-record): false = pound sends the message at once */
+  review?: boolean;
   removed?: boolean;
 };
 export type VmBoxRules = { boxes: Record<string, BoxRule>; keys: Record<string, number> };
@@ -52,6 +54,7 @@ export function parseVmBoxRules(text: unknown): VmBoxRules {
       if (Number.isInteger(r.restarts) && (r.restarts as number) >= 0 && (r.restarts as number) <= 10) b.restarts = r.restarts as number;
       if (typeof r.mp3Email === "boolean") b.mp3Email = r.mp3Email;
       if (typeof r.mp3Text === "boolean") b.mp3Text = r.mp3Text;
+      if (r.review === false) b.review = false;
       if (r.removed === true) b.removed = true;
       if (Object.keys(b).length) out.boxes[id] = b;
     }

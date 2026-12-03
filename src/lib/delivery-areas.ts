@@ -397,7 +397,7 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
   }
   // The house decides (Abraham, Nov 15, 2026): its spot on the map. Main service, then the two free backups (Nov 27, 2026)
   const on = (v: unknown) => v !== false && v !== "false";
-  const opts = { census: on((s as { geoBackupCensusOn?: unknown }).geoBackupCensusOn), osm: on((s as { geoBackupOsmOn?: unknown }).geoBackupOsmOn), google: (await (await import("@/lib/setting-scope")).scopedValue("geoGoogleOn")) === true, order: String((s as { geoOrder?: unknown }).geoOrder ?? "") };
+  const opts = { census: on((s as { geoBackupCensusOn?: unknown }).geoBackupCensusOn), osm: on((s as { geoBackupOsmOn?: unknown }).geoBackupOsmOn), google: (await (await import("@/lib/setting-scope")).settingHere("geoGoogleOn")) === true, order: String((s as { geoOrder?: unknown }).geoOrder ?? "") };
   const first = await geocodeDetail(address, fetcher, opts);
   // Amsterdam fix: a town-only answer never places the house (and never says "outside")
   let at = first.found?.rough ? null : first.found;

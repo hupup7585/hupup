@@ -119,3 +119,34 @@ describe("Thursday to Sunday on the phone (A31 / #16)", () => {
     expect(h.session.data.thuSunDays).toEqual([]);
   });
 });
+
+describe("PH-18: the phone's own switch, the times, and bookings already made", () => {
+  it("phone switch off: not offered by phone; on (default) follows the Offers switch", async () => {
+    process.env.VERCEL_ENV = "preview";
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).phoneThuSunOn).toBe(true);
+    await saveSetting("phoneThuSunOn" as never, false as never);
+    expect(said(await call("date-ask", {}, `p=${castle}&d=${THU}`))).not.toContain("Thursday to Sunday");
+    await saveSetting("phoneThuSunOn" as never, true as never);
+    expect(said(await call("date-ask", {}, `p=${castle}&d=${THU}`))).toContain(KEY4);
+  });
+  it("times other than 1.5: not offered by phone (the approved words say one and a half days)", async () => {
+    process.env.VERCEL_ENV = "preview";
+    await saveSetting("thuSunTimes" as never, "2" as never);
+    expect(said(await call("date-ask", {}, `p=${castle}&d=${THU}`))).not.toContain("Thursday to Sunday");
+    await saveSetting("thuSunTimes" as never, "1.5" as never);
+  });
+  it("a booking already made keeps its 1.5 times when the Owner switches the offer off", async () => {
+    process.env.VERCEL_ENV = "preview";
+    const D = "2027-01-21";
+    await call("box18-choice", { Digits: "4" }, `p=${castle}&d=${D}&t=1&w=1`);
+    await call("add", {}, `p=${castle}&d=${D}&q=1`);
+    const [o] = await db.select().from(schema.orders).where(eq(schema.orders.eventDate, D));
+    expect(o.pickupDate).toBe("2027-01-25");
+    const { bestOffer } = await import("@/lib/offers");
+    const { getSettings } = await import("@/lib/settings");
+    await saveSetting("offerThuSunOn", false);
+    expect(await bestOffer(db as never, o.id, (await getSettings()) as never)).toMatchObject({ discountCents: -10000 });
+    await saveSetting("offerThuSunOn", true);
+  });
+});
