@@ -740,6 +740,12 @@ const EXACT: Record<string, Spec> = {
   staffEventReportOn: { mode: "edit", label: "Team: Event Reports", group: "Staff", type: "bool", }, // new plan A630
   staffPositionsOn: { mode: "edit", label: "Team: Positions", group: "Staff", type: "bool", }, // new plan A632
   staffPositions: { mode: "edit", label: "Team Positions", group: "Staff", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A632
+  itemExtrasOn: { mode: "edit", label: "Item Tools: Staff Details", group: "Catalog", type: "bool", }, // new plan A195
+  itemFieldList: { mode: "edit", label: "Item Tools: Own Fields", group: "Catalog", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A198
+  itemDuplicateOn: { mode: "edit", label: "Item Tools: Duplicate an Item", group: "Catalog", type: "bool", }, // new plan A234
+  itemImportOn: { mode: "edit", label: "Item Tools: Add Items From a Spreadsheet", group: "Catalog", type: "bool", }, // new plan A232
+  itemBulkOn: { mode: "edit", label: "Item Tools: Change Many Items", group: "Catalog", type: "bool", }, // new plan A233
+  itemTotalsOn: { mode: "edit", label: "Item Tools: Totals", group: "Catalog", type: "bool", }, // new plan A771
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318

@@ -68,6 +68,9 @@ export async function pullSheet(day: string, st: St, opts: Opts = {}): Promise<P
     .innerJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
     .where(inArray(schema.orderItems.orderId, ids));
   const kits = parseKits(st?.pullKits);
+  // A222: a staff-only photo link set in Item Tools wins over the Catalog picture (only while itemExtrasOn is on)
+  const IT = await import("@/lib/item-tools");
+  const staffPhotos = IT.itemExtrasOn(st) ? await IT.extrasFor([...new Set(items.map((i) => i.productId))]) : new Map();
   const extras = st?.pullOnlyOn === true ? await (await import("@/lib/order-line-tools")).pullOnlyFor(ids) : [];
   const saved = await savedStages(day, ids);
   const closed = await closedStops(day, ids);
@@ -86,7 +89,7 @@ export async function pullSheet(day: string, st: St, opts: Opts = {}): Promise<P
       const byProduct = new Map<number, (typeof items)[number] & { qty: number }>();
       for (const it of items) if (it.orderId === o.id) byProduct.set(it.productId, { ...it, qty: (byProduct.get(it.productId)?.qty ?? 0) + it.qty });
       for (const it of byProduct.values()) {
-        base.push({ key: `p${it.productId}`, name: it.name, qty: it.qty, category: it.category, photo: itemPhoto({ imageUrl: it.imageUrl }, { imageUrl: it.catImage }), source: "item" });
+        base.push({ key: `p${it.productId}`, name: it.name, qty: it.qty, category: it.category, photo: staffPhotos.get(it.productId)?.staffPhotoUrl ?? itemPhoto({ imageUrl: it.imageUrl }, { imageUrl: it.catImage }), source: "item" });
         (kits.get(it.name.toLowerCase()) ?? []).forEach((k, i) => base.push({ key: `p${it.productId}k${i}`, name: k.name, qty: k.qty * it.qty, category: it.category, photo: null, source: "kit" }));
       }
       for (const e of extras) if (e.orderId === o.id) base.push({ key: `x${e.id}`, name: e.name, qty: e.qty, category: "Things to Bring", photo: null, source: "extra" });

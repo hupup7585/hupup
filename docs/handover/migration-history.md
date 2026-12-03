@@ -162,3 +162,4 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 180 | 0180_customer_order_records |
 | 181 | 0181_staff_entries |
 | 182 | 0182_order_templates |
+| 183 | 0183_item_extras |

@@ -2542,3 +2542,18 @@ export const orderTemplates = pgTable("order_templates", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   removedAt: timestamp("removed_at", { withTimezone: true }),
 });
+
+/** New plan A195 A198 A216 A222 CR-4-6 CR-5.4-1: staff-only extras per Catalog item (one row each; each switch Off). */
+export const itemExtras = pgTable("item_extras", {
+  productId: integer("product_id").primaryKey(),
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
+  custom: jsonb("custom").$type<Record<string, string>>().notNull().default({}),
+  salesOnly: boolean("sales_only").notNull().default(false),
+  staffPhotoUrl: text("staff_photo_url"),
+  weightLbs: integer("weight_lbs"),
+  minAge: integer("min_age"),
+  setupSteps: text("setup_steps"),
+  insideNotes: text("inside_notes"),
+  inspection: text("inspection"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

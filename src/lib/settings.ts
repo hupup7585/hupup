@@ -92,6 +92,12 @@ export const SETTING_DEFAULTS = {
   staffEventReportOn: false, // new plan A630 worker event report per order
   staffPositionsOn: false, // new plan A632 positions list and each worker's position
   staffPositions: "", // new plan A632 the positions, one a line
+  itemExtrasOn: false, // new plan A195 A198 A216 A222 CR-4-6 CR-5.4-1 staff details per item
+  itemFieldList: "", // new plan A198 own field names for items, one a line
+  itemDuplicateOn: false, // new plan A234 duplicate an item
+  itemImportOn: false, // new plan A232 add items from spreadsheet rows
+  itemBulkOn: false, // new plan A233 bulk edit items: category, turn off, add a tag
+  itemTotalsOn: false, // new plan A771 totals under the item list
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer

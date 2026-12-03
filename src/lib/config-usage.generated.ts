@@ -277,6 +277,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "pullSheetImageSize": [
   "app/admin/(app)/pull-sheet/page.tsx",
+  "lib/item-tools.ts",
   "lib/pull-sheet.ts"
  ],
  "pullSplitMultiples": [
@@ -328,6 +329,34 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "staffPositions": [
   "lib/staff-extras.ts"
+ ],
+ "itemExtrasOn": [
+  "app/admin/(app)/catalog/item-tools/actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts",
+  "lib/pull-sheet.ts"
+ ],
+ "itemFieldList": [
+  "lib/item-tools.ts"
+ ],
+ "itemDuplicateOn": [
+  "app/admin/(app)/catalog/item-tools/actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts"
+ ],
+ "itemImportOn": [
+  "app/admin/(app)/catalog/item-tools/actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts"
+ ],
+ "itemBulkOn": [
+  "app/admin/(app)/catalog/item-tools/actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts"
+ ],
+ "itemTotalsOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts"
  ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
