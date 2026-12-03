@@ -16,11 +16,18 @@ export async function duplicateCheckOn(): Promise<boolean> {
 
 const norm = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
 
+/** Books deep audit (rule R2): how many days apart counts as a possible duplicate bill or invoice. Empty: 7. */
+export async function duplicateDays(): Promise<number> {
+  const { parseDays } = await import("@/lib/books-list-parse");
+  return parseDays(await (await import("@/lib/books-options")).booksOptionNow("booksDuplicateDays"), 1, 60).days ?? 7;
+}
+
 export async function findDuplicateBill(vendor: string, amountCents: number, billDate: string) {
+  const days = await duplicateDays();
   const rows = await db
     .select()
     .from(schema.bookBills)
-    .where(and(ne(schema.bookBills.status, "void"), eq(schema.bookBills.amountCents, amountCents), sql`abs(${schema.bookBills.billDate} - ${billDate}::date) <= 7`));
+    .where(and(ne(schema.bookBills.status, "void"), eq(schema.bookBills.amountCents, amountCents), sql`abs(${schema.bookBills.billDate} - ${billDate}::date) <= ${days}`));
   return rows.find((b) => norm(b.vendor) === norm(vendor)) ?? null;
 }
 
