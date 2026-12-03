@@ -384,6 +384,7 @@ const EXACT: Record<string, Spec> = {
   orderArchiveOn: { mode: "edit", label: "Owner Can Archive Finished Orders (Hidden from Lists, Everything Kept)", group: "Orders", type: "bool" }, // CR-4, migration 0174
   fractionalSpanOn: { mode: "edit", label: "Save Closed-Day Spans as Exact Numbers (Exact to the Cent)", group: "Offers and discounts", type: "bool" }, // CR-5, migration 0175
   equipmentDetailsPublicOn: { mode: "edit", label: "Catalog: Equipment Details Marked Public Show on the Website", group: "Catalog", type: "bool" }, // WF-26, migration 0176
+  featureRegisterPageOn: { mode: "edit", label: "Feature Register Page (Owner Only, Read Only)", group: "System", type: "bool" }, // WF-215 / CR-B112 / CR-B157
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },

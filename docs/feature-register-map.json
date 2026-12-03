@@ -7,15 +7,15 @@
  },
  "A2": {
   "status": "Behind switch",
-  "where": "assignedStaffRoute; src/lib/ring-first.ts",
+  "where": "assignedStaffRoute; assignedStaffList; src/lib/ring-first.ts",
   "test": "tests/new-plan-ring-first.test.ts",
-  "note": "item 2: assignedStaffRoute; item 3: eventDayDriverRoute"
+  "note": "a known caller's own staff member rings first"
  },
  "A3": {
   "status": "Behind switch",
   "where": "eventDayDriverRoute; src/lib/ring-first.ts",
   "test": "tests/new-plan-ring-first.test.ts",
-  "note": "item 2: assignedStaffRoute; item 3: eventDayDriverRoute"
+  "note": "on the delivery or pickup day, that stop's driver rings first"
  },
  "A4": {
   "status": "Included",
