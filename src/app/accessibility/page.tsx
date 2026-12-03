@@ -4,6 +4,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import { a11yStatementPage } from "@/lib/a11y-statement";
 import { titleCase } from "@/lib/title-case";
+import { cutAtWord } from "@/lib/meta-description";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function generateMetadata() {
   return {
     // long list A audit (Dec 3, 2026): from the page's own words (the Owner's, or the draft on preview), editable in Admin
     title: `${titleCase(p?.heading ?? "Accessibility")} | Hup Up Attractions`,
-    description: (p?.paragraphs[0] ?? "").slice(0, 160) || undefined,
+    description: cutAtWord(p?.paragraphs[0] ?? "") || undefined,
     alternates: { canonical: "/accessibility" },
     ...(p?.approved ? {} : { robots: { index: false, follow: false } }),
   };

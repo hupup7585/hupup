@@ -1,4 +1,5 @@
 import { todayISO } from "@/lib/dates";
+import { cutAtWord } from "@/lib/meta-description";
 import { notFound } from "next/navigation";
 import type { InquiryKind } from "@/lib/inquiry-copy";
 import { getSiteContent } from "@/lib/site-content";
@@ -39,7 +40,7 @@ export async function inquiryMetadata(kind: InquiryKind) {
   const heading = titleCase(kind === "organization" ? w.orgHeading : w.contactHeading);
   return {
     title: `${heading} | Hup Up Attractions`,
-    description: (kind === "organization" ? w.orgIntro : w.contactIntro).slice(0, 160),
+    description: cutAtWord(kind === "organization" ? w.orgIntro : w.contactIntro),
     alternates: { canonical: kind === "organization" ? "/contact/organizations" : "/contact" },
     ...(inquiryWordsApproved(s) ? {} : { robots: { index: false, follow: false } }),
   };

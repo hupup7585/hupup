@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { cutAtWord } from "@/lib/meta-description";
+import { DRAFT_A11Y_STATEMENT } from "@/lib/a11y-statement";
+
+describe("long list A: search descriptions are cut after a whole word", () => {
+  it("short words stay as they are", () => {
+    expect(cutAtWord("Call us any time.")).toBe("Call us any time.");
+  });
+  it("long words end on a whole word, at most 160 characters, nothing added", () => {
+    const d = cutAtWord(DRAFT_A11Y_STATEMENT.text);
+    expect(d.length).toBeLessThanOrEqual(160);
+    expect(DRAFT_A11Y_STATEMENT.text.startsWith(d)).toBe(true);
+    expect(DRAFT_A11Y_STATEMENT.text[d.length]).toBe(" ");
+    expect(d).toBe("We want everyone to be able to use our website. If anything on this site is hard to read or use, please call us and we will gladly help you by phone and share");
+  });
+  it("one very long word is cut at the limit", () => {
+    expect(cutAtWord("x".repeat(200))).toHaveLength(160);
+  });
+});

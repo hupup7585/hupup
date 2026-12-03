@@ -3,6 +3,7 @@ import { getSiteContent } from "@/lib/site-content";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import { titleCase } from "@/lib/title-case";
+import { cutAtWord } from "@/lib/meta-description";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { faqJsonLdFor, faqPage } from "@/lib/faq";
 import FaqList from "./FaqList";
@@ -20,7 +21,7 @@ export async function generateMetadata() {
   if (!page) return { robots: { index: false, follow: false } };
   return {
     title: `${titleCase(page.words.heading)} | Hup Up Attractions`,
-    description: page.words.intro.slice(0, 160),
+    description: cutAtWord(page.words.intro),
     alternates: { canonical: "/faq" },
     ...(String(s.siteFaqWords ?? "").trim() ? {} : { robots: { index: false, follow: false } }),
   };
