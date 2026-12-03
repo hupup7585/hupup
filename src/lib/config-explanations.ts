@@ -1084,6 +1084,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; it is a view and changes nothing in the books.",
     askAccountant: true,
   },
+  booksWorkerRecords: {
+    what: "Empty (today): not shown. On: the Owner sees each staff member's rate, hours logged in the year and their value, what was paid, the last payment and how.",
+    where: "Bookkeeping, People (the Owner only). Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it is a view and pays nothing.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

@@ -1158,6 +1158,8 @@ async function People({ year }: { year: number }) {
   const R9 = await import("@/lib/books-1099-review"); // Books Spec P2-48, P2-50, P2-51
   const review = (await R9.reviewOn()) ? await R9.review1099(year) : null;
   const { methodLabel } = await import("@/lib/books-reports");
+  const WR = await import("@/lib/books-worker-records"); // Books Spec P2-55: the Owner only
+  const workers = (await WR.workerRecordsOn()) && (await (await import("@/lib/auth")).currentStaff())?.role === "owner" ? await WR.workerRecords(year) : null;
   const staff = await db.select({ name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.active, true));
   return (
     <>
@@ -1184,6 +1186,26 @@ async function People({ year }: { year: number }) {
         <form className="mb-3 flex items-end gap-3" method="get"><input type="hidden" name="tab" value="people" /><Field label="Year"><input name="year" type="number" defaultValue={year} className="input w-28" /></Field><button className="btn-dark">Show</button></form>
         <Table head={["Person", "Number of Payments", "Total Paid", "1099 Form Needed?"]} empty="No payments this year." rows={people.map((p) => [p.name, p.payments, money(p.cents), p.needs1099 ? <b>Yes</b> : "No"])} />
       </Card>
+      {workers && (
+        <Card title={`${year} Worker Records`} note="Only the Owner sees this. Hours are from the Task Manager, each at the rate it was logged at. Logged time never becomes pay by itself: you decide what to pay and record it above.">
+          <div data-worker-records>
+            <Table
+              head={["Staff Member", "Hourly Rate", "Hours Logged", "Logged Time at the Rate", "Paid This Year", "Last Payment", "Paid By"]}
+              empty="No staff with a rate, logged time or payments this year."
+              minWidth={900}
+              rows={workers.map((w) => [
+                w.name,
+                w.rateCents !== null ? money(w.rateCents) : "—",
+                (w.minutes / 60).toFixed(2),
+                money(w.loggedValueCents),
+                money(w.paidCents),
+                w.lastPaid ?? "—",
+                w.methods.map((m) => methodLabel({ method: m, notes: null })).join(", ") || "—",
+              ])}
+            />
+          </div>
+        </Card>
+      )}
       {review && (
         <Card title={`${year} 1099 Review`} note="Card payments are reported by the card company, so they are not counted for the 1099-NEC. W-9 dates and business types come from the vendor records in Books Records. Give this to the accountant; nothing is filed from here.">
           <div data-review-1099>
