@@ -77,7 +77,7 @@ describe("job history rows", () => {
   it("a failure is always recorded", async () => {
     touched.inserts = 0;
     await runJob("x", async () => { throw new Error("boom"); }, { tries: 1 });
-    expect(touched.inserts).toBe(1);
+    expect(touched.inserts).toBe(2); // the job history row, and (O-21) the error log line
   });
   it("what counts as nothing", () => {
     for (const v of [0, null, undefined, false, "", [], {}, { a: 0, b: [] }]) expect(isNoop(v), JSON.stringify(v)).toBe(true);

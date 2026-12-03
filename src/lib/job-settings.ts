@@ -22,6 +22,8 @@ export const JOB_LIST = [
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },
   { name: "Failed texts and emails report", locked: "" }, // audit Dec 2, 2026: it ran but could not be turned off
+  { name: "No email received at info@", locked: "" }, // O-13 (its alert is off by default)
+  { name: "Problems summary and error log clean-up", locked: "" }, // O-21 (the summary is off by default)
 ] as const;
 
 /** "Release ended holds (every 3 hours)" -> "Release ended holds". */
