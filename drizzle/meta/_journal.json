@@ -862,6 +862,13 @@
       "when": 1796070000000,
       "tag": "0122_invoice_link_version",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796080000000,
+      "tag": "0123_site_visit_days",
+      "breakpoints": true
     }
   ]
 }

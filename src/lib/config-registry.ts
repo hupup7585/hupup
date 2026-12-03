@@ -449,6 +449,8 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// Deep check W-09 (Dec 2, 2026): website visit numbers (cookie-free daily totals), Off
+EXACT.siteVisitsOn = { mode: "edit", label: "Count website visits (daily totals, no cookies)", group: "Website: switches", type: "bool" };
 // Deep check W-08 (Dec 2, 2026): item pages and town pages, Off; their titles and descriptions are drafts
 EXACT.siteItemPagesOn = { mode: "edit", label: "Item pages: a page for each catalog item (/rentals/name)", group: "Website: pages", type: "bool" };
 EXACT.siteTownPagesOn = { mode: "edit", label: "Town pages: a page for each served town (/areas/name)", group: "Website: pages", type: "bool" };

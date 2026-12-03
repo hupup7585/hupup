@@ -733,6 +733,7 @@ export const SETTING_DEFAULTS = {
   webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
   webConsentMarketingWebOn: false,
   siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  siteVisitsOn: false, // deep check W-09: no counting (today)
   siteItemPagesOn: false, // deep check W-08: no item pages (today)
   siteTownPagesOn: false, // deep check W-08: no town pages (today)
   siteItemPageSizeOn: false, // deep check W-08: sizes are not on the website yet

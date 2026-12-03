@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import PhoneAutoFormat from "@/components/PhoneAutoFormat";
+import VisitBeacon from "@/components/site/VisitBeacon";
 import { isLiveSite } from "@/lib/seo";
 import { config } from "@/lib/config";
 
@@ -27,6 +28,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Deep check W-11: the skip link, Off until Abraham approves its words (Admin: siteA11yExtrasOn)
   const a11y = await import("@/lib/site-a11y");
   const skip = await a11y.a11yExtrasOn();
+  // Deep check W-09: the visit counter, Off by default, live site only
+  const visits = isLiveSite() && (await (await import("@/lib/site-visits")).visitsOn());
   return (
     <html lang="en" className={`${poppins.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
@@ -36,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </a>
         )}
         <PhoneAutoFormat />
+        {visits && <VisitBeacon />}
         {children}
       </body>
     </html>

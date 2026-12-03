@@ -1853,6 +1853,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  siteVisitsOn: {
+    what: "Counts how the website is used, as daily totals only: page views, taps on the phone number, taps on the texting number, and text sign-ups. No cookies, and nothing about who visited is kept. Off (now): nothing is counted. On: the totals show on the Dashboard (Website Visits). Previews and Admin pages are never counted.",
+    where: "The Dashboard; visitors see nothing different.",
+    ifChanged: "Counting starts or stops within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
   siteItemPagesOn: {
     what: "A page of its own for each catalog item, at /rentals/ and the item's name, with its picture, its description, and a Call to Book button, so people who search for that item can find it. Off (now): no item pages. On: the pages show and are listed for Google. The titles and descriptions below are drafts: turn on once you approve them.",
     where: "Website visitors and Google.",

@@ -242,5 +242,6 @@ async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: st
       if (r.sent) await markSeasonalConfirmSent(phone);
     });
   }
+  await (await import("@/lib/site-visits")).countVisit("signup"); // deep check W-09 (Off by default)
   return { ok: true, orders, promo: promoNew, alreadyPromo, verified };
 }

@@ -1998,3 +1998,14 @@ export const heldEmails = pgTable("held_emails", {
   error: text("error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Deep check W-09 (Dec 2, 2026): website visit numbers, daily totals only (no personal data), drizzle/0123. */
+export const siteVisitDays = pgTable(
+  "site_visit_days",
+  {
+    day: date("day", { mode: "string" }).notNull(),
+    kind: text("kind").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ name: "site_visit_days_pk", columns: [t.day, t.kind] })],
+);
