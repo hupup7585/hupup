@@ -103,6 +103,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "refunds" && <RefundsTab from={from} to={to} />}
       {tab === "processor" && <Processor from={from} to={to} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} />}
       {tab === "processor" && <CardStatuses from={from} to={to} />}
+      {tab === "processor" && <CardVsBank from={from} to={to} />}
       {tab === "stripe" && <StripeFees from={from} to={to} />}
       {tab === "bank" && <Bank cats={activeCats} />}
       {tab === "tax" && <Tax year={yearOf(sp.year)} />}
@@ -1083,6 +1084,23 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
         <p className="mt-3 text-sm">Download: <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=xlsx`}>Excel</a> · <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=csv`}>CSV</a></p>
       </Card>
     </>
+  );
+}
+
+/** Books deep check B-37 (Dec 3, 2026): each Stripe payout and Sola deposit against the bank. */
+async function CardVsBank({ from, to }: { from: string; to: string }) {
+  const rows = await (await import("@/lib/books-reports")).payoutReconciliation(from, to);
+  return (
+    <Card title="Card Money vs Bank" note="Each Stripe payout and Sola deposit: payments, refunds and fees (Sola fees are estimated from your Sola fee rate), what should reach the bank, and what the bank statement shows. Sola payment days with no bank line matched show as not matched.">
+      <div data-card-vs-bank>
+        <Table
+          head={["Date", "Card Company", "Payout or Deposit", "Payments", "Refunds", "Fees", "Expected", "Bank Received", "Matched", "Difference"]}
+          empty="No card payouts in these dates."
+          minWidth={900}
+          rows={rows.map((r) => [r.date, r.provider, r.ref, money(r.grossCents), money(r.refundsCents), `${money(r.feesCents)}${r.feesEstimated ? " (estimated)" : ""}`, money(r.expectedCents), r.bankCents == null ? "—" : money(r.bankCents), r.matched ? "Yes" : <b key="n" className="text-[#C83A2F]">No</b>, r.differenceCents == null ? "—" : money(r.differenceCents)])}
+        />
+      </div>
+    </Card>
   );
 }
 

@@ -374,6 +374,58 @@ export async function moneyToCollect() {
   return { rows: list, bookedCents: list.filter((o) => !o.onHold).reduce((t, o) => t + o.dueCents, 0), onHoldCents: list.filter((o) => o.onHold).reduce((t, o) => t + o.dueCents, 0) };
 }
 
+/**
+ * Books deep check B-37 (Dec 3, 2026): card money vs the bank. Each Stripe payout (its payments, refunds and Stripe's
+ * actual fees from the balance lines; the bank line of the same amount within 5 days, if any) and each Sola deposit
+ * (a bank line the matcher matched to Sola payments: payments, refunds, the fee estimated from the Sola fee rate, and
+ * the difference to what the bank received). Sola payment days not matched to any bank line are listed too.
+ */
+export type PayoutRow = { provider: "Stripe" | "Sola"; date: string; ref: string; grossCents: number; refundsCents: number; feesCents: number; feesEstimated: boolean; expectedCents: number; bankCents: number | null; matched: boolean; differenceCents: number | null };
+export async function payoutReconciliation(from: string, to: string): Promise<PayoutRow[]> {
+  const out: PayoutRow[] = [];
+  const near = (a: string, b: string, days: number) => Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) <= days * 86_400_000;
+  const bank = await db.select().from(schema.bookBankLines).where(and(eq(schema.bookBankLines.account, "bank"), gte(schema.bookBankLines.lineDate, from), sql`${schema.bookBankLines.amountCents} > 0`));
+  const nyDay = (d: Date | null) => (d ? d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : "");
+  // Stripe payouts
+  const payouts = (await db.select().from(schema.stripePayouts)).filter((p) => { const d = nyDay(p.arrivalDate ?? p.createdAt); return d >= from && d <= to; });
+  const lines = payouts.length ? await db.select().from(schema.stripeBalanceLines).where(inArray(schema.stripeBalanceLines.payoutId, payouts.map((p) => p.id))) : [];
+  const usedBank = new Set<number>();
+  for (const p of payouts) {
+    const mine = lines.filter((l) => l.payoutId === p.id && l.type !== "payout");
+    const date = nyDay(p.arrivalDate ?? p.createdAt);
+    const b = bank.find((l) => !usedBank.has(l.id) && l.amountCents === p.amountCents && near(l.lineDate, date, 5));
+    if (b) usedBank.add(b.id);
+    const gross = mine.filter((l) => l.amountCents > 0).reduce((t, l) => t + l.amountCents, 0);
+    const refunds = mine.filter((l) => l.amountCents < 0).reduce((t, l) => t - l.amountCents, 0);
+    const fees = mine.reduce((t, l) => t + l.feeCents, 0);
+    const expected = mine.length ? mine.reduce((t, l) => t + l.netCents, 0) : p.amountCents;
+    out.push({ provider: "Stripe", date, ref: p.id, grossCents: gross, refundsCents: refunds, feesCents: fees, feesEstimated: false, expectedCents: expected, bankCents: b?.amountCents ?? null, matched: Boolean(b), differenceCents: b ? b.amountCents - expected : null });
+  }
+  // Sola deposits: bank lines matched to Sola payments
+  const st = await getSettings();
+  const entries = await db.select().from(schema.bookEntries).where(and(gte(schema.bookEntries.entryDate, new Date(Date.parse(`${from}T12:00:00Z`) - 10 * 86_400_000).toISOString().slice(0, 10)), lte(schema.bookEntries.entryDate, to), inArray(schema.bookEntries.method, ["sola", "sola_phonepay"])));
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const inDeposit = new Set<number>();
+  for (const l of bank.filter((x) => x.status === "matched" && x.lineDate <= to)) {
+    const mine = (l.matchedEntryIds ?? []).map((i) => byId.get(i)).filter((e): e is NonNullable<typeof e> => Boolean(e));
+    if (!mine.length || !mine.some((e) => e.kind === "income")) continue;
+    mine.forEach((e) => inDeposit.add(e.id));
+    const gross = mine.filter((e) => e.kind !== "refund").reduce((t, e) => t + e.amountCents, 0);
+    const refunds = mine.filter((e) => e.kind === "refund").reduce((t, e) => t + e.amountCents, 0);
+    const fees = mine.filter((e) => e.kind !== "refund").reduce((t, e) => t + solaFee(e.amountCents, st.solaFeePercent, st.solaFeeCents), 0);
+    const expected = gross - refunds - fees;
+    out.push({ provider: "Sola", date: l.lineDate, ref: `Bank line ${l.id}`, grossCents: gross, refundsCents: refunds, feesCents: fees, feesEstimated: true, expectedCents: expected, bankCents: l.amountCents, matched: true, differenceCents: l.amountCents - expected });
+  }
+  const loose = new Map<string, typeof entries>();
+  for (const e of entries) if (e.entryDate >= from && e.kind === "income" && e.correctsId == null && !inDeposit.has(e.id)) loose.set(e.entryDate, [...(loose.get(e.entryDate) ?? []), e]);
+  for (const [day, mine] of loose) {
+    const gross = mine.reduce((t, e) => t + e.amountCents, 0);
+    const fees = mine.reduce((t, e) => t + solaFee(e.amountCents, st.solaFeePercent, st.solaFeeCents), 0);
+    out.push({ provider: "Sola", date: day, ref: `Payments of ${day}`, grossCents: gross, refundsCents: 0, feesCents: fees, feesEstimated: true, expectedCents: gross - fees, bankCents: null, matched: false, differenceCents: null });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.provider.localeCompare(b.provider));
+}
+
 export async function receivablesAging(today = todayISO(), asOf?: string) {
   const edges = agingDays(await booksSettings());
   return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today, edges) }));
@@ -618,7 +670,7 @@ export function datePresets(today: string, start = 1): { key: string; label: str
 
 const $ = (c: number) => Math.round(c) / 100;
 
-export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category", "refunds", "to-collect"] as const;
+export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category", "refunds", "to-collect", "payouts"] as const;
 export type BookReport = (typeof BOOK_REPORTS)[number];
 export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   ledger: "All entries (ledger)",
@@ -639,6 +691,7 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   "by-category": "Income by category",
   refunds: "Refunds and voids",
   "to-collect": "Money still to collect",
+  payouts: "Card money vs bank",
 };
 
 /**
@@ -735,6 +788,8 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
           rows: entries.map((e) => [e.id, e.entryDate, bookKindName(e.kind), e.category, e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
         },
       ];
+    case "payouts":
+      return [{ name: "Card money vs bank", header: ["Date", "Card company", "Payout or deposit", "Payments", "Refunds", "Fees", "Fees are", "Expected in the bank", "Bank received", "Matched", "Difference"], rows: (await payoutReconciliation(from, to)).map((r) => [r.date, r.provider, r.ref, $(r.grossCents), $(r.refundsCents), $(r.feesCents), r.feesEstimated ? "estimated" : "actual", $(r.expectedCents), r.bankCents == null ? null : $(r.bankCents), r.matched ? "yes" : "no", r.differenceCents == null ? null : $(r.differenceCents)]) }];
     case "to-collect": {
       const { STATUS_LABEL } = await import("@/lib/status-history");
       const c = await moneyToCollect();
