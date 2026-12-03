@@ -576,6 +576,8 @@ export const SETTING_DEFAULTS = {
   connectionsPanelOn: false,
   /** O38: the Owner can download every texting consent record for a number as one file (off = today). */
   consentEvidenceExport: false,
+  /** O8: internet addresses staff may use Admin from, one per line (blank = anywhere, today; the Owner is never blocked). */
+  adminIpAllowList: "",
   /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
   duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",

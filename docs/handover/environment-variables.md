@@ -19,6 +19,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | GOOGLE_TTS_API_KEY | app/admin, app/api, lib/config-versions.ts, lib/ivr, lib/prompt-recordings.ts |
 | HUP_CALENDAR_NOW | lib/clock.ts |
 | HUP_SITE_ENV | components/site |
+| IP_LIST_OFF | lib/ip-allow.ts |
 | IVR_OPTION_PAUSES | lib/ivr |
 | IVR_VOICE | lib/config.ts |
 | NEXT_PUBLIC_HOTLINE_DISPLAY | lib/config.ts |

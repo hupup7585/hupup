@@ -502,8 +502,11 @@ export async function currentStaff(): Promise<(StaffUser & { sessionId: number }
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.id, s.userId)).limit(1);
   if (!u?.active) return null;
   // O3: "last active" for the Staff page (switch staffLastActiveOn, off by default); at most one write per 5 minutes
+  const role = await workingRole(u.id, u.role);
+  // O8 (adminIpAllowList, blank = today): the Secretary only from the allowed internet addresses (never the Owner or drivers)
+  if (!(await (await import("@/lib/ip-allow")).staffIpOk(role).catch(() => true))) return null;
   await (await import("@/lib/last-active")).touchLastActive(u.id, u.lastActiveAt ?? null).catch(() => undefined);
-  return { userId: u.id, role: await workingRole(u.id, u.role), name: u.name, phone: u.phone, sessionId: s.id };
+  return { userId: u.id, role, name: u.name, phone: u.phone, sessionId: s.id };
 }
 
 /**
