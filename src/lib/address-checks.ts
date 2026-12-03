@@ -193,7 +193,10 @@ async function checkOne(row: CheckRow, deps: CheckDeps) {
     // order itself is never repriced, charged or refunded by the check)
     const problem = `Address is in ${real}, customer paid for ${paid}${q.ok ? `; delivery should be ${fmtMoney(q.feeCents)} (charged ${fmtMoney(o.deliveryFeeCents)})` : ""}`;
     const key = `zone:${q.ok ? q.kind : "outside_county"}`;
-    patch = { ...patch, status: "problem", problemKind: "zone", problem, source: look.found.source, alerts: await alertOnce(row, o, key, problem, deps) };
+    // OT-06 (deep check, Dec 2, 2026): "skip" = no Owner email when the right charge is the same as what was charged
+    // (still marked on the order); "send" (today) = the email as before
+    const sameCharge = q.ok && q.feeCents === o.deliveryFeeCents && (s as unknown as Record<string, unknown>).zoneSameChargeEmail === "skip";
+    patch = { ...patch, status: "problem", problemKind: "zone", problem, source: look.found.source, alerts: sameCharge ? (row.alerts ?? []) : await alertOnce(row, o, key, problem, deps) };
   } else if (look.allAnswered) {
     const problem = "Address does not exist";
     patch = { ...patch, status: "problem", problemKind: "not_exist", problem, alerts: await alertOnce(row, o, "not_exist", problem, deps) };

@@ -292,6 +292,10 @@ export const SETTING_DEFAULTS = {
   codeSwitchOverrides: "",
   // OT-15 (Dec 2, 2026): Google Maps first for addresses, only when on (needs a key with a card: costs past the free credit)
   geoGoogleOn: false,
+  // OT-05 (Dec 2, 2026): text auto-replies while "texts to test numbers only" is on: "test" (today) or "send"
+  autoReplyTestWindow: "test",
+  // OT-06 (Dec 2, 2026): address re-check found another zone with the same delivery charge: "send" (today) or "skip"
+  zoneSameChargeEmail: "send",
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",

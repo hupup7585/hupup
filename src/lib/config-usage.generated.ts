@@ -768,6 +768,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/address-checks.ts",
   "lib/delivery-areas.ts"
  ],
+ "autoReplyTestWindow": [
+  "lib/sms.ts"
+ ],
+ "zoneSameChargeEmail": [
+  "lib/address-checks.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
