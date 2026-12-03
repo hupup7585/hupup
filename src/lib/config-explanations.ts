@@ -2560,6 +2560,16 @@ const OTHER: Record<string, Explanation> = {
     where: "The inquiry forms on the website.",
     ifChanged: "The forms use the new words at once. Every change is in the history and Undo puts back the words before.",
   },
+  siteInquiryPerPhoneHour: {
+    what: "The most inquiry forms one phone number can send in an hour; the next one is refused. 3 (now). From 1 to 20.",
+    where: "The website's contact and organizations forms.",
+    ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
+  siteInquiryDuplicateDays: {
+    what: "A form from the same phone or email as an open inquiry from the last this many days is kept and linked to the first one, with no second alert to you. 30 (now). From 1 to 365.",
+    where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
+    ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
   siteInquiryPerIpHour: {
     what: "The most inquiry forms one internet address may send in an hour, against floods of fake forms. One phone number may send 3 an hour. Now: 10.",
     where: "The inquiry forms on the website.",

@@ -104,6 +104,12 @@ describe("a form makes a lead only", () => {
     expect(await submitInquiry("contact", { name: "C", phone: "8455550213", interest: "x" }, ctx("203.0.113.99"))).toMatchObject({ limit: true });
     await saveSetting("siteInquiryPerIpHour" as never, "10" as never);
   });
+  it("the per-phone limit follows the Owner's number (long list C)", async () => {
+    await saveSetting("siteInquiryPerPhoneHour" as never, "1" as never);
+    expect((await submitInquiry("contact", { name: "P", phone: "8455550241", interest: "x" }, ctx("203.0.113.120"))).ok).toBe(true);
+    expect(await submitInquiry("contact", { name: "P", phone: "8455550241", interest: "x" }, ctx("203.0.113.121"))).toMatchObject({ limit: true });
+    await saveSetting("siteInquiryPerPhoneHour" as never, "3" as never);
+  });
   it("the organization form makes an organization lead in the same list", async () => {
     const r = await submitInquiry("organization", { name: "Contact Person", phone: "8455550221", orgName: "Test School", attendance: "250", poRequired: true, location: "Gym" }, ctx("203.0.113.40"));
     expect(r.ok).toBe(true);

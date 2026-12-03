@@ -2895,6 +2895,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/inquiries.ts",
   "lib/website-preview.ts"
  ],
+ "siteInquiryPerPhoneHour": [
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryDuplicateDays": [
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
  "siteInquiryPerIpHour": [
   "lib/inquiries.ts",
   "lib/website-preview.ts"

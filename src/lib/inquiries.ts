@@ -121,8 +121,8 @@ export function checkInquiry(kind: InquiryKind, x: InquiryInput): { ok: true; va
 }
 
 /**
- * Make the lead. Every real submission is kept. Limits (under a lock so many at once cannot pass): 3 per phone and the
- * Owner's number per internet address in an hour. Same phone or email as an open lead from the last 30 days = kept and
+ * Make the lead. Every real submission is kept. Limits (under a lock so many at once cannot pass): the Owner's numbers per phone
+ * (3) and per internet address (10) in an hour. Same phone or email as an open lead from the Owner's number of days (30) = kept and
  * linked to the first one, and no second alert. Never touches orders, holds or payments.
  */
 export async function submitInquiry(kind: InquiryKind, input: InquiryInput, ctx: InquiryContext, words: InquiryWords = DRAFT_INQUIRY_WORDS): Promise<InquiryResult> {
@@ -134,15 +134,22 @@ export async function submitInquiry(kind: InquiryKind, input: InquiryInput, ctx:
   const { getSettings } = await import("@/lib/settings");
   const s = (await getSettings()) as Record<string, unknown>;
   const perIp = Math.max(1, Math.min(100, Math.round(Number(s.siteInquiryPerIpHour ?? INQUIRY_PER_IP_HOUR_DEFAULT)) || INQUIRY_PER_IP_HOUR_DEFAULT));
+  // long list C (Dec 3, 2026): both are Admin numbers; 3 and 30 = today
+  const num = (v: unknown, d: number, lo: number, hi: number) => {
+    const n = Math.round(Number(v ?? d));
+    return Number.isFinite(n) && n >= lo && n <= hi ? n : d;
+  };
+  const perPhone = num(s.siteInquiryPerPhoneHour, INQUIRY_PER_PHONE_HOUR, 1, 20);
+  const dupDays = num(s.siteInquiryDuplicateDays, INQUIRY_DUPLICATE_DAYS, 1, 365);
   const hourAgo = new Date(now.getTime() - 3600 * 1000);
-  const since = new Date(now.getTime() - INQUIRY_DUPLICATE_DAYS * 86400 * 1000);
+  const since = new Date(now.getTime() - dupDays * 86400 * 1000);
   const consentWords = [x.orderTexts ? `[x] ${words.orderTexts}` : `[ ] ${words.orderTexts}`, x.promoTexts ? `[x] ${words.promoTexts}` : `[ ] ${words.promoTexts}`].join("\n");
 
   const made = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"inquiry-phone:" + x.phoneE164}))`);
     if (ctx.ip) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"inquiry-ip:" + ctx.ip}))`);
     const count = async (cond: ReturnType<typeof eq>) => Number((await tx.select({ n: sql<number>`count(*)` }).from(schema.websiteInquiries).where(and(gt(schema.websiteInquiries.createdAt, hourAgo), cond)))[0]?.n ?? 0);
-    if ((await count(eq(schema.websiteInquiries.phone, x.phoneE164))) >= INQUIRY_PER_PHONE_HOUR) return "limit" as const;
+    if ((await count(eq(schema.websiteInquiries.phone, x.phoneE164))) >= perPhone) return "limit" as const;
     if (ctx.ip && (await count(eq(schema.websiteInquiries.ip, ctx.ip))) >= perIp) return "limit" as const;
     const match = x.email ? or(eq(schema.websiteInquiries.phone, x.phoneE164), sql`lower(${schema.websiteInquiries.email}) = ${x.email.toLowerCase()}`) : eq(schema.websiteInquiries.phone, x.phoneE164);
     const [first] = await tx

@@ -872,6 +872,8 @@ export const SETTING_DEFAULTS = {
   siteInquiryOrgFormOn: false, // new plan NP-W33: no organizations inquiry form (today)
   siteOrgCalloutOn: false, // new plan P1-6: no organizations line on the home page (today)
   siteInquiryWords: "", // new plan NP-W28: empty = the draft words, preview site only
+  siteInquiryPerPhoneHour: "3", // long list C: 3 forms an hour from one phone (today)
+  siteInquiryDuplicateDays: "30", // long list C: same person within 30 days is linked (today)
   siteInquiryPerIpHour: "10", // new plan NP-W31: 10 forms an hour from one internet address
   sitePhotosOn: false, // decided item W2: no photos (Abraham, Nov 3, 2026)
   sitePhotos: "", // decided item W2: set by Upload Photo
