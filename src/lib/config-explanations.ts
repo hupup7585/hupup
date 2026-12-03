@@ -1489,6 +1489,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Reports, Phone and Text Costs. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing at Twilio changes.",
   },
+  booksTaxIds: {
+    what: "Empty (today): tax ID numbers (EIN, W-9) are kept with the accountant. Stored: the Owner can keep them here, encrypted, last 4 digits shown, each full view logged.",
+    where: "Owner only: Bookkeeping, Settings, Tax ID Numbers. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; numbers kept stay encrypted if it is turned off.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

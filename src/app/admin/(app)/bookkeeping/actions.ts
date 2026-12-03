@@ -389,6 +389,23 @@ export async function payBillAction(f: FormData) {
   });
 }
 
+/** Q13 (built, Abraham's choice): tax ID numbers kept encrypted (Books Options, Off to start; Owner only). The number is
+ * read straight from the form (not through the card-number check, which would refuse a 9-digit number). */
+export async function addTaxIdAction(f: FormData) {
+  const number = String(f.get("number") ?? "");
+  return run("settings", async (userId) => {
+    const r = await (await import("@/lib/books-tax-ids")).addTaxId({ name: s(f, "name"), type: s(f, "type"), number, userId });
+    return `Kept for ${r.title}, ending ${r.details.last4}.`;
+  });
+}
+
+export async function retireTaxIdAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const r = await (await import("@/lib/books-tax-ids")).retireTaxId(Number(s(f, "id")), userId);
+    return `The number for ${r.title} is retired.`;
+  });
+}
+
 /** Q15 (built, Abraham's choice): a supplier credit taken off its bill (Books Options, Off to start). */
 export async function addBillCreditAction(f: FormData) {
   return run("bills", async (userId) => {

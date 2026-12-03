@@ -58,7 +58,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = BOOK_TABS;
 
-type SP = { pdim?: string; expcat?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
+type SP = { taxid?: string; pdim?: string; expcat?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
 
 const methodName = (m: string) => (m === "zelle" ? "Zelle" : m === "sola_phonepay" ? "Sola (phone)" : m[0].toUpperCase() + m.slice(1));
 const accountName = (a: string) => (a === "bank" ? "Bank account" : a === "card" ? "Credit card" : a);
@@ -142,6 +142,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
       {tab === "ledger" && <Ledger from={from} to={to} expcat={sp.expcat} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
+      {tab === "settings" && <TaxIds show={sp.taxid} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
       {tab === "settings" && <PaidServices />}
@@ -2807,6 +2808,45 @@ async function CancelledInvoice() {
           <input type="hidden" name="page" value="cancelled" />
           <button className="text-sm font-bold underline">Undo the Last Change</button>
         </form>
+    </Card>
+  );
+}
+
+/** Q13 (built, Abraham's choice): tax ID numbers kept here, encrypted, Owner only (only while Books Options allows it). */
+async function TaxIds({ show }: { show?: string }) {
+  const T = await import("@/lib/books-tax-ids");
+  if (!(await T.taxIdsOn())) return null;
+  const me = await (await import("@/lib/auth")).currentStaff();
+  if (me?.role !== "owner") return null;
+  const list = await T.listTaxIds();
+  const showId = Number(show);
+  const shown = Number.isInteger(showId) && showId > 0 && list.some((x) => x.id === showId) ? await T.showTaxId(showId, me.userId) : null; // each view is logged
+  return (
+    <Card title="Tax ID Numbers" note="Kept encrypted. Only the last 4 digits show; Show is for the Owner and each time is in the Activity log.">
+      <div data-tax-ids>
+        <Table
+          head={["Whose", "Type", "Number", "Show", "Retire"]}
+          empty="No tax ID numbers kept here."
+          minWidth={520}
+          rows={list.map((x) => [
+            x.name,
+            x.typeLabel,
+            x.retired ? <span key="r" className="text-muted">{x.masked} (retired)</span> : showId === x.id && shown ? <b key="s">{shown}</b> : x.masked,
+            x.retired ? "—" : <Link key="l" className="text-navy underline" href={`/admin/bookkeeping?tab=settings&taxid=${x.id}`}>Show</Link>,
+            x.retired ? "—" : <form key="f" action={A.retireTaxIdAction}><input type="hidden" name="id" value={x.id} /><ConfirmSubmit message="Retire this number? It stays on record as retired." className="text-xs font-bold text-[#C83A2F]">Retire</ConfirmSubmit></form>,
+          ])}
+        />
+      </div>
+      <form action={A.addTaxIdAction} className="mt-3 flex flex-wrap items-end gap-2" data-tax-id-form>
+        <input name="name" placeholder="Business or person" aria-label="Whose number" className="input w-48" />
+        <select name="type" aria-label="Type of number" className="input w-28" defaultValue="ein">
+          <option value="ein">EIN</option>
+          <option value="ssn">SSN</option>
+          <option value="itin">ITIN</option>
+        </select>
+        <input name="number" placeholder="12-3456789" aria-label="Tax ID number" autoComplete="off" className="input w-36" />
+        <Save />
+      </form>
     </Card>
   );
 }

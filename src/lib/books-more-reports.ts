@@ -281,7 +281,7 @@ export async function kpiByMonth(from: string, to: string) {
 /**
  * Phone and text costs per month: the expenses entered in a phone or telecom category (its name has "phone" or
  * "telecom"), with the tax on them (telecom taxes and fees typed in from the bill). Q11 (built, Abraham's choice): Books
- * Options "Phone and Text Costs from Twilio" also reads Twilio's own usage report (twilioUsage below).
+ * Options "Phone and Text Costs From Twilio" also reads Twilio's own usage report (twilioUsage below).
  */
 export async function telecomCosts(from: string, to: string) {
   const { entriesBetween } = await import("@/lib/books-reports");
@@ -299,7 +299,7 @@ export async function telecomCosts(from: string, to: string) {
 }
 
 /**
- * Q11 (built, Abraham's choice): Books Options "Phone and Text Costs from Twilio". Empty (today): only the bills typed in
+ * Q11 (built, Abraham's choice): Books Options "Phone and Text Costs From Twilio". Empty (today): only the bills typed in
  * as expenses. "also": the Phone and Text Costs card also reads Twilio's monthly usage report (calls, texts, phone
  * numbers and the total), read only: a free look at the account's usage records, nothing is bought, changed or paid.
  * null when Twilio is not set up or does not answer (the typed-in bills still show).
