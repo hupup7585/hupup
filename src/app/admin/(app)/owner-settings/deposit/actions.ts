@@ -11,10 +11,16 @@ export type DepositResult = { ok: boolean; message: string };
 /** Item 46 (new plan, Abraham, Dec 2, 2026): the deposit settings. Owner only, checked, logged; undo below. */
 export async function saveDepositAction(v: { on: boolean; kind: string; value: string; days: string }): Promise<DepositResult> {
   const me = await requireOwner("/admin/owner-settings/deposit");
-  const kind = v.kind === "amount" ? "amount" : "percent";
+  const before0 = (await getSettings()) as unknown as Record<string, unknown>;
+  // Payments A57 (Dec 3, 2026): "Each Item's Own Deposit" only while depositPerItemOn is on (Off = today's two choices)
+  const perItemOn = before0.depositPerItemOn === true || before0.depositPerItemOn === "true";
+  if (v.kind === "perItem" && !perItemOn) return { ok: false, message: "Each item's own deposit is switched off (Deposit per Item, in All Settings)." };
+  const kind = v.kind === "amount" ? "amount" : v.kind === "perItem" ? "perItem" : "percent";
   const t = String(v.value ?? "").trim();
   let value: string;
-  if (kind === "percent") {
+  if (kind === "perItem") {
+    value = String(before0.depositValue ?? ""); // not used for a per-item deposit; kept as it was
+  } else if (kind === "percent") {
     if (!/^\d{1,3}$/.test(t) || Number(t) < 1 || Number(t) > 100) return { ok: false, message: "The deposit percent is a whole number from 1 to 100." };
     value = String(Number(t));
   } else {

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Segmented from "@/components/Segmented";
 import { saveDepositAction, undoDepositAction, type DepositResult } from "./actions";
 
-export default function DepositForm({ initial, connected, wordsApproved = true }: { initial: { on: boolean; kind: string; value: string; days: string }; connected: boolean; wordsApproved?: boolean }) {
+export default function DepositForm({ initial, connected, wordsApproved = true, perItemOn = false }: { initial: { on: boolean; kind: string; value: string; days: string }; connected: boolean; wordsApproved?: boolean; perItemOn?: boolean }) {
   const [v, setV] = useState(initial);
   const [msg, setMsg] = useState<DepositResult | null>(null);
   const [pending, start] = useTransition();
@@ -27,13 +27,18 @@ export default function DepositForm({ initial, connected, wordsApproved = true }
           <select className="input" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })}>
             <option value="percent">A Percent of the Total</option>
             <option value="amount">A Set Amount</option>
+            {(perItemOn || v.kind === "perItem") && <option value="perItem">Each Item&apos;s Own Deposit</option>}
           </select>
         </label>
+        {v.kind === "perItem" ? (
+          <p className="text-sm text-muted" data-deposit-per-item>Each item&apos;s deposit is set on Payments, More Payment Tools. An order&apos;s deposit is the items&apos; deposits added up, never more than the order total.</p>
+        ) : (
         <label className="block">
           <span className="label">{v.kind === "amount" ? "Amount ($)" : "Percent"}</span>
           <input className="input" inputMode="decimal" value={v.value} onChange={(e) => setV({ ...v, value: e.target.value })} />
           <span className="mt-1 block text-xs text-muted">Never more than the order total.</span>
         </label>
+        )}
         <label className="block">
           <span className="label">Rest Due (Days Before Delivery)</span>
           <input className="input" inputMode="numeric" value={v.days} onChange={(e) => setV({ ...v, days: e.target.value })} />
