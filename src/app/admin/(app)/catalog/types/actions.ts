@@ -7,12 +7,19 @@ import { defsToSave, itemTypesToSave, newTypeId, parseItemTypes, typeDefs, type 
 
 export type TypesResult = { ok: boolean; message: string };
 
+/** Deep check AD-11 (b): the Owner can lock Item types editing until every section reads them (default unlocked). */
+export const TYPES_LOCKED = "Item types are locked in All Settings (until the phone line and prices read them). Unlock them there to make changes.";
+async function typesLocked() {
+  return Boolean(((await getSettings()) as unknown as Record<string, unknown>).itemTypesLocked);
+}
+
 /**
  * Owner only (Admin handoff Phase 4, Nov 27, 2026): saves Catalog > Item types. Only choices that differ from what the
  * name already gives are kept, so "worked out from the name" stays the default. Audited with before and after.
  */
 export async function saveItemTypesAction(form: FormData): Promise<TypesResult> {
   const me = await requireOwner("/admin/catalog/types");
+  if (await typesLocked()) return { ok: false, message: TYPES_LOCKED };
   const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories);
   const prods = await db.select({ id: schema.products.id, name: schema.products.name, categoryId: schema.products.categoryId }).from(schema.products);
   const pick = (prefix: string) => Object.fromEntries([...form.entries()].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), String(v)]));
@@ -34,6 +41,7 @@ export async function saveItemTypesAction(form: FormData): Promise<TypesResult> 
  */
 export async function saveTypeListAction(list: Partial<TypeDef>[], addName = ""): Promise<TypesResult> {
   const me = await requireOwner("/admin/catalog/types");
+  if (await typesLocked()) return { ok: false, message: TYPES_LOCKED };
   if (!Array.isArray(list) || list.length > 100) return { ok: false, message: "The list could not be read. Reload the page." };
   const before = parseItemTypes((await getSettings() as { itemTypes?: unknown }).itemTypes);
   const rows = [...list];
@@ -56,6 +64,7 @@ export async function saveTypeListAction(list: Partial<TypeDef>[], addName = "")
 /** Undo the last change on this page (rule R6): the list and the category picks go back to before the last save. */
 export async function undoItemTypesAction(): Promise<TypesResult> {
   const me = await requireOwner("/admin/catalog/types");
+  if (await typesLocked()) return { ok: false, message: TYPES_LOCKED };
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(["itemTypes"], me.userId ?? null, "Catalog > Item types");
   const { revalidatePath } = await import("next/cache");

@@ -46,6 +46,11 @@ export default async function ItemTypesPage() {
           connected to this list.
         </p>
       </div>
+      {st.itemTypesLocked === true && (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold" data-types-locked>
+          Item types are locked in All Settings until the phone line and the prices read them. Saving is turned off; unlock them there to make changes.
+        </p>
+      )}
       <section className="space-y-3">
         <h2 className="text-xl font-black">The Types</h2>
         <p className="text-sm text-muted">

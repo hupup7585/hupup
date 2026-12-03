@@ -267,6 +267,7 @@ export const SETTING_DEFAULTS = {
   mergeConsentRecords: "keep", // AD-06: keep (today), show (read-only copy on the kept record) or refuse the merge
   staffPageVersion: "full", // AD-10: full (today), simple, or per_person
   staffPageSimpleFor: "", // AD-10: names or staff ids (or "owner") who get the simpler Staff page, when per_person
+  itemTypesLocked: false, // AD-11 (b): lock Catalog > Item types editing until every section reads them
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"

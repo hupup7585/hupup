@@ -79,6 +79,7 @@ const EXACT: Record<string, Spec> = {
   mergeConsentRecords: { mode: "edit", label: "Merging customers: records with consent or Terms (keep = stay where written, show = also a read-only copy on the kept record, refuse = not merged)", group: "Customers", type: "choice", choices: ["keep", "show", "refuse"] }, // AD-06
   staffPageVersion: { mode: "edit", label: "Staff page: full (today), simple (the simpler page with Lift Sign-In Lock and Can Refund) or per_person", group: "Bookings", type: "choice", choices: ["full", "simple", "per_person"] }, // AD-10
   staffPageSimpleFor: { mode: "edit", label: "Staff page: who gets the simpler page when per_person (names, staff ids or owner, comma separated)", group: "Bookings", type: "text" }, // AD-10
+  itemTypesLocked: { mode: "edit", label: "Catalog > Item types: locked (no changes until the phone line and prices read them)", group: "Bookings", type: "bool" }, // AD-11
   closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
   websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
   websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12

@@ -735,6 +735,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffPageSimpleFor": [
   "lib/staff-page-choice.ts"
  ],
+ "itemTypesLocked": [
+  "app/admin/(app)/catalog/types/actions.ts",
+  "app/admin/(app)/catalog/types/page.tsx"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],
