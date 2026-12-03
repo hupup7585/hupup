@@ -560,6 +560,8 @@ const EXACT: Record<string, Spec> = {
   callStatsMore: { mode: "edit", label: "Dashboard: Staff Calls Card", group: "Phone: call log", type: "bool" }, // new plan RS 10.2
   callerPopup: { mode: "edit", label: "Calls on the Line (Caller Pop-Up)", group: "Phone: call log", type: "bool" }, // new plan C2
   callerPopupMinutes: { mode: "edit", label: "Calls on the Line: Longest Call Shown (Minutes)", group: "Phone: call log", type: "int", min: 5, max: 240 }, // audit
+  clickToCallOn: { mode: "edit", label: "Click-to-Call (Owner Only; Costs Money per Call)", group: "Phone: call log", type: "bool" }, // new plan F8
+  clickToCallRingSeconds: { mode: "edit", label: "Click-to-Call: Seconds the Customer's Phone Rings", group: "Phone: call log", type: "int", min: 10, max: 60 }, // new plan F8
   callRecordingKeepDays: { mode: "edit", label: "Call Recordings: Days Kept (0 = Keep)", group: "Phone: call log", type: "int", min: 0, max: 3650 }, // new plan C3
   phoneCartLeftTemplate: { mode: "edit", label: "Text After a Hang-Up with Items in the Cart: Template", group: "Phone: checkout", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // new plan F7
   assignedStaffRoute: { mode: "edit", label: "Known Caller: Their Own Staff Member Rings First", group: "Phone: ringing", type: "choice", choices: ["off", "last_staff", "by_hand"] }, // new plan F9
