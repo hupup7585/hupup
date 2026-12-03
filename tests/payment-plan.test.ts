@@ -135,6 +135,8 @@ describe("order page wiring", () => {
   it("Owner only, behind the switch, saved by an Owner-only action", () => {
     const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
     expect(page).toMatch(/staff\.role === "owner" && \(await \(async \(\) => \{\s*\/\/ Payment plans in parts[\s\S]*?paymentPlanOn\(/);
+    // audit (Dec 3, 2026): a reminder names the next part, but the link asks for the whole balance; the Owner is told
+    expect(page).toContain("The payment link still asks for the whole balance due, not one part.");
     const act = readFileSync("src/app/admin/(app)/orders/[id]/reminder-actions.ts", "utf8");
     expect(act).toMatch(/savePaymentPlanAction[\s\S]*requireOwner\("\/admin\/orders\/x"\)/);
     expect(readFileSync("src/lib/payment-plan.ts", "utf8")).not.toMatch(/from "@\/lib\/(sola|stripe|refunds|orders)[^"]*"|markPaid|refundOrder/);
