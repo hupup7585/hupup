@@ -600,6 +600,32 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </div>
             );
           })()}
+          {/* WF-36 Why This Price (Dec 3, 2026): each price step with its rule and amount, read only; only while priceTraceOn is on and never for a Delivery login */}
+          {await (async () => {
+            const pt = await import("@/lib/price-trace");
+            if (!pt.priceTraceVisible(staff.role, (await getSettings()) as unknown as Record<string, unknown>)) return null;
+            const steps = await pt.priceTrace(o.id).catch(() => null);
+            if (!steps) return null;
+            const mismatch = steps.some((s) => s.kind === "difference");
+            return (
+              <details className="card p-5" data-price-trace>
+                <summary className="cursor-pointer font-bold">Why This Price{mismatch ? " (Difference Found)" : ""}</summary>
+                <table className="mt-3 w-full text-sm">
+                  <thead><tr><th className="th">Step</th><th className="th">Rule</th><th className="th text-right">Amount</th><th className="th text-right">Running Total</th></tr></thead>
+                  <tbody>
+                    {steps.map((s, i) => (
+                      <tr key={i} data-price-step={s.kind} className={s.kind === "difference" ? "font-bold text-coral-dark" : s.kind === "summary" ? "font-semibold" : ""}>
+                        <td className="td">{s.step}</td>
+                        <td className="td text-muted">{s.rule}</td>
+                        <td className="td text-right">{formatMoney(s.amountCents, { cents: true })}</td>
+                        <td className="td text-right">{formatMoney(s.runningCents, { cents: true })}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            );
+          })()}
           {/* WF-12 field history (Dec 3, 2026): who changed which detail, from what to what; only while orderFieldHistoryOn is on */}
           {await (async () => {
             const fh = await import("@/lib/order-field-history");

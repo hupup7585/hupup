@@ -499,7 +499,7 @@ export async function orderUntaxedCents(tx: { execute: typeof db.execute }, orde
  * confirmed or has money on it, a later change of a catalog price, a laser or paddle boat rule or an offer never
  * rewrites its lines or its offer. Lines added later (Edit Order) are priced as usual and summed with the kept ones.
  */
-async function pricesFrozen(tx: Tx | typeof db, orderId: number): Promise<boolean> {
+export async function pricesFrozen(tx: Tx | typeof db, orderId: number): Promise<boolean> {
   const sw = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'lockLinePricesWhenConfirmed'`)).rows[0] as { value: unknown } | undefined;
   const v = sw?.value && typeof sw.value === "object" && "value" in (sw.value as object) ? (sw.value as { value: unknown }).value : sw?.value;
   if (!(v === true || v === "true")) return false;
