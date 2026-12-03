@@ -7,7 +7,7 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 const st = { stockAddress: "1 Stock Rd, Monroe NY", storagePlaces: "Garage A: 10 First St, Kiryas Joel NY\nGarage B: 20 Second St, Monroe NY\nno address line" };
 describe("A-34: storage places", () => {
   it("default: off, the route starts at the stock address (today)", () => {
-    const D = { ...(SETTING_DEFAULTS as Record<string, unknown>), stockAddress: "1 Stock Rd, Monroe NY" };
+    const D: Record<string, unknown> = { ...(SETTING_DEFAULTS as Record<string, unknown>), stockAddress: "1 Stock Rd, Monroe NY" };
     expect(D.storagePlaces).toBe("");
     expect(placesOn(D)).toBe(false);
     expect(routeStart(D, "Garage A")).toEqual({ address: "1 Stock Rd, Monroe NY", place: null });

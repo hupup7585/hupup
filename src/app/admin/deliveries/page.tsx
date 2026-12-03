@@ -117,6 +117,9 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const start = places.routeStart(placeSt, sp.from);
   const placeList = places.placesOn(placeSt) ? places.parsePlaces(placeSt.storagePlaces) : [];
   const stockAddress = start.address;
+  // Deep check A-31: staff schedules (off by default): "Off This Day" beside a driver who is off
+  const sched = await import("@/lib/staff-schedules");
+  const schedList = sched.schedulesOn(placeSt) ? sched.parseSchedules(placeSt.staffSchedules) : null;
   const route: RouteStop[] = stops.map(({ o, stop, done }) => ({
     key: `${o.id}-${stop}`,
     address: o.deliveryAddress,
@@ -233,6 +236,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   {staff.role !== "delivery" && (
                     <div className="mt-1 text-sm" data-stop-driver>
                       Driver: {driverOf(o, stop) ? <b>{driverNames.get(driverOf(o, stop)!) ?? "Unknown"}</b> : <b className="text-[#b3261e]">Not assigned</b>}
+                      {schedList && driverOf(o, stop) && !sched.worksOn(schedList, driverNames.get(driverOf(o, stop)!), day) && <span className="ml-1 rounded bg-amber-100 px-1 text-xs font-bold" data-driver-off>Off This Day</span>}
                     </div>
                   )}
                   <div className="mt-2 text-lg font-bold">{c?.name || "Customer"}</div>

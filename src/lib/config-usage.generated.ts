@@ -812,6 +812,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/storage-places.ts"
  ],
+ "staffSchedulesOn": [
+  "lib/staff-schedules.ts"
+ ],
+ "staffSchedules": [
+  "app/admin/(app)/calendar/page.tsx",
+  "app/admin/(app)/orders/[id]/driver-actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/staff-schedules.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],

@@ -291,6 +291,8 @@ export const SETTING_DEFAULTS = {
   customerAccountWordsApproved: false, // A-21: the Owner approved the page and code words
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
+  staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
+  staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
