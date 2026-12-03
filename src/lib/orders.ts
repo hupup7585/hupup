@@ -200,7 +200,16 @@ export const LASER_ADDONS_GROUP = "Laser tag add-ons";
 export async function laserThirdSetHalfOn(tx: { execute: typeof db.execute }): Promise<boolean> {
   const r = await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'laserThirdSetHalfOn'`);
   const v = (r.rows[0] as { value: unknown } | undefined)?.value;
-  return !(v === false || v === "false");
+  // Pricing audit PA-11: "ruleOnly" follows the every Nth pack numbers whatever this switch says ("today" = the switch)
+  const { laserPackOn } = await import("@/lib/pa-options");
+  return laserPackOn(!(v === false || v === "false"), await laserPackSwitchMode(tx));
+}
+
+/** PA-11: the Owner's choice between the old third pack switch and the every Nth pack numbers ("today" to start). */
+async function laserPackSwitchMode(tx: { execute: typeof db.execute }) {
+  const { paChoice } = await import("@/lib/pa-options");
+  const r = await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'laserPackOldSwitch' LIMIT 1`);
+  return paChoice("laserPackOldSwitch", { laserPackOldSwitch: (r.rows[0] as { value?: unknown } | undefined)?.value });
 }
 
 /**
@@ -212,10 +221,13 @@ export async function laserPackRule(tx: { execute: typeof db.execute }): Promise
   const m = new Map((r.rows as { key: string; value: unknown }[]).map((x) => [x.key, Number(x.value)]));
   const every = m.get("laserPackEvery");
   const percent = m.get("laserPackPercent");
-  return {
+  const rule = {
     every: every !== undefined && Number.isInteger(every) && every >= 2 && every <= 20 ? every : 3,
     percent: percent !== undefined && Number.isFinite(percent) && percent > 0 && percent <= 100 ? percent : 50,
   };
+  // Pricing audit PA-11: "oldFixed" keeps the old switch's every 3rd pack at 50 percent
+  const { laserPackNumbers } = await import("@/lib/pa-options");
+  return laserPackNumbers(rule, await laserPackSwitchMode(tx));
 }
 
 /**
@@ -288,7 +300,7 @@ export async function laserAddonPrices(tx: { execute: typeof db.execute }, rows:
  * discount (outside the combine rules).
  */
 export async function paddleTierRule(tx: { execute: typeof db.execute }): Promise<{ first: number | null; later: number; from: number }> {
-  const r = await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('paddleBoatPriceCents', 'paddleBoatLaterPriceCents', 'paddleBoatLaterFrom')`);
+  const r = await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('paddleBoatPriceCents', 'paddleBoatLaterPriceCents', 'paddleBoatLaterFrom', 'paddleBoatPriceMode')`);
   const m = new Map((r.rows as { key: string; value: unknown }[]).filter((x) => x.value !== "" && x.value !== null).map((x) => [x.key, Number(x.value)]));
   const cents = (k: string) => {
     const v = m.get(k);
@@ -296,7 +308,10 @@ export async function paddleTierRule(tx: { execute: typeof db.execute }): Promis
   };
   const from = m.get("paddleBoatLaterFrom");
   // the first price: the Admin price when set, else the boat's own catalog price ($60)
-  return { first: cents("paddleBoatPriceCents"), later: cents("paddleBoatLaterPriceCents") ?? 4500, from: from !== undefined && Number.isInteger(from) && from >= 1 && from <= 100 ? from : 3 };
+  // Pricing audit PA-12: "fixed60" always charges $60 for the first boats ("today" = the Admin price, else the catalog)
+  const { paChoice, paddleFirstPrice } = await import("@/lib/pa-options");
+  const mode = paChoice("paddleBoatPriceMode", { paddleBoatPriceMode: (r.rows as { key: string; value: unknown }[]).find((x) => x.key === "paddleBoatPriceMode")?.value });
+  return { first: paddleFirstPrice(cents("paddleBoatPriceCents"), mode), later: cents("paddleBoatLaterPriceCents") ?? 4500, from: from !== undefined && Number.isInteger(from) && from >= 1 && from <= 100 ? from : 3 };
 }
 
 /** A paddle boat (its category is Paddle Boats). */
@@ -677,7 +692,7 @@ export async function releaseExpired(): Promise<number> {
     const tries = await db
       .select({ id: schema.phonepayAttempts.id, result: schema.phonepayAttempts.result })
       .from(schema.phonepayAttempts)
-      .where(and(inArray(schema.phonepayAttempts.orderId, carts), sql`${schema.phonepayAttempts.startedAt} > ${new Date(now.getTime() - 48 * 3600_000)}`));
+      .where(and(inArray(schema.phonepayAttempts.orderId, carts), sql`${schema.phonepayAttempts.startedAt} > ${new Date(now.getTime() - (await import("@/lib/payment-timing")).paymentTiming("payTryLookbackHours") * 3600_000)}`));
     const open = tries.filter((a) => a.result !== "paid" && a.result !== "not_connected").map((a) => a.id);
     if (open.length) await (await import("@/lib/sola-phonepay")).recheckUnconfirmedPhoneTries(carts, { alsoTryIds: open }).catch((e) => console.error("[release: phone tries]", (e as Error).message));
   }

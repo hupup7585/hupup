@@ -47,14 +47,50 @@ export async function unrecordedSales(txns: SolaTxn[]): Promise<Unrecorded[]> {
   const { ourSolaRefunds } = await import("@/lib/sola-confirm");
   const back = givenBackRefs(txns, await ourSolaRefunds(txns));
   const ids = [...new Set(left.map((t) => orderIdFromInvoice(t.invoice)!))];
+  // Payments open question PA-14 (Dec 2, 2026): sales from before AUTO_FROM. "list" (the default, today): only listed.
+  // "auto": the sweep records them too (never the hand-recorded orders, never a sale given back in Sola). "button":
+  // listed, each with the Owner's Record on Order button (recordOldSolaSale).
+  const oldMode = await oldSalesMode();
   const orders = new Map((await db.select({ id: schema.orders.id, status: schema.orders.status, paid: schema.orders.paidCents, total: schema.orders.totalCents }).from(schema.orders).where(inArray(schema.orders.id, ids))).map((o) => [o.id, o]));
   return left
     .map((t) => {
       const id = orderIdFromInvoice(t.invoice)!;
       const o = orders.get(id);
-      return { orderId: id, orderNumber: orderNumber(id), refNum: t.refNum, cents: t.amountCents, at: t.at, status: o?.status ?? null, paidCents: o?.paid ?? null, totalCents: o?.total ?? null, handRecorded: HAND_RECORDED_ORDERS.has(id), auto: t.at >= AUTO_FROM && !HAND_RECORDED_ORDERS.has(id) && Boolean(o) && !back.has(t.refNum), givenBack: back.has(t.refNum) };
+      return { orderId: id, orderNumber: orderNumber(id), refNum: t.refNum, cents: t.amountCents, at: t.at, status: o?.status ?? null, paidCents: o?.paid ?? null, totalCents: o?.total ?? null, handRecorded: HAND_RECORDED_ORDERS.has(id), auto: (t.at >= AUTO_FROM || oldMode === "auto") && !HAND_RECORDED_ORDERS.has(id) && Boolean(o) && !back.has(t.refNum), givenBack: back.has(t.refNum) };
     })
     .sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** PA-14: Admin's choice for Sola sales from before AUTO_FROM ("list" when unset or unreadable). */
+export async function oldSalesMode(): Promise<"list" | "auto" | "button"> {
+  try {
+    const v = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).oldSolaSalesMode;
+    return v === "auto" || v === "button" ? v : "list";
+  } catch {
+    return "list";
+  }
+}
+
+/**
+ * PA-14 (c): the Owner's Record on Order button for one listed sale. Sola's report is read again; the sale must still be
+ * an approved sale of this order that is not recorded anywhere, not on a hand-recorded order and not given back in Sola.
+ * It is then recorded exactly as the sweep does (confirmFromSola: Card (Sola), Sola's reference, never twice). Never a
+ * charge, void or refund.
+ */
+export async function recordOldSolaSale(orderId: number, refNum: string, userId: number | null, deps: { fetcher?: typeof fetch; env?: Record<string, string | undefined>; now?: Date; txns?: SolaTxn[] } = {}): Promise<{ ok: boolean; message: string }> {
+  if ((await oldSalesMode()) !== "button") return { ok: false, message: "The Record on Order button is switched off in Admin." };
+  if (HAND_RECORDED_ORDERS.has(orderId)) return { ok: false, message: `Order Number ${orderNumber(orderId)} is being recorded by hand.` };
+  const { solaSalesSince, confirmFromSola, solaCheckReady } = await import("@/lib/sola-confirm");
+  if (!deps.txns && !solaCheckReady(deps.env ?? process.env)) return { ok: false, message: "SOLA_API_KEY is not set." };
+  const now = deps.now ?? new Date();
+  const txns = deps.txns ?? (await solaSalesSince(new Date(now.getTime() - CATCH_UP_DAYS * 86_400_000), { fetcher: deps.fetcher, env: deps.env, now }));
+  const u = (await unrecordedSales(txns)).find((x) => x.refNum === refNum && x.orderId === orderId);
+  if (!u) return { ok: false, message: "That sale is already recorded, or Sola no longer lists it for this order." };
+  if (u.givenBack) return { ok: false, message: "That sale was refunded or voided in Sola, so it is not recorded as paid." };
+  if (u.status === null) return { ok: false, message: "The order was not found." };
+  const r = await confirmFromSola(orderId, { source: "Owner: Record on Order (System status)", txns, env: deps.env, now });
+  await db.insert(schema.auditLog).values({ userId, action: "sola.old_sale_recorded", entityType: "order", entityId: String(orderId), after: { refNum, result: r.result } });
+  return r.result === "recorded" ? { ok: true, message: `Recorded on Order Number ${orderNumber(orderId)}.` } : { ok: false, message: `Not recorded (${r.result}).` };
 }
 
 /** The list for System status: the last 14 days. */

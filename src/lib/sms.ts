@@ -30,6 +30,8 @@ export type SendInput = {
   now?: Date;
   /** Internal (extra check J4): the plain-text resend of a picture text that failed; its words are already final. */
   mmsResend?: boolean;
+  /** Payments PA-02: saved as held and sent by the held-texts run at this moment (STOP is checked again then). */
+  holdUntil?: Date | null;
 };
 
 export type SendResult = {
@@ -115,6 +117,33 @@ function smsBookingLock(now: Date) {
 /** Q59: the staff pause (15 minutes before candle lighting until 10 minutes after havdalah), with Admin's calendar. */
 function staffPauseCached(now: Date) {
   return calendarCache ? staffPause(now, calendarCache.s) : staffPause(now);
+}
+
+/**
+ * Payments open question PA-02 (Dec 2, 2026): the payment-received text for a payment recorded during Shabbos or Yom
+ * Tov (a phone sweep, a Sola notice or a Stripe event). mode "send" (the default, today): at once. "afterShabbos":
+ * held until the hotline opens again. "nextMorning": held until 9:00 AM Eastern the next morning that is not Shabbos
+ * or Yom Tov. "none": no text (the email and the paid page only). Returns null to send now, "none", or the moment.
+ * The payment itself is always recorded at once; only the text waits.
+ */
+export async function paymentTextHold(mode: unknown, now = new Date()): Promise<Date | "none" | null> {
+  const m = String(mode ?? "send");
+  if (m !== "afterShabbos" && m !== "nextMorning" && m !== "none") return null;
+  await refreshSmsCalendar();
+  const lock = smsBookingLock(now);
+  if (!lock.locked) return null;
+  if (m === "none") return "none";
+  const opens = lock.opensAt ? new Date(lock.opensAt) : null;
+  if (!opens) return null;
+  if (m === "afterShabbos") return opens;
+  const { easternInput } = await import("@/lib/eastern-input");
+  let day = opens.toLocaleString("sv-SE", { timeZone: "America/New_York" }).slice(0, 10);
+  for (let i = 0; i < 6; i++) {
+    const at = easternInput(`${day}T09:00`);
+    if (at && at > opens && !smsBookingLock(at).locked) return at;
+    day = new Date(Date.parse(`${day}T12:00:00Z`) + 86400_000).toISOString().slice(0, 10);
+  }
+  return opens;
 }
 
 /** Staff and Owner alert texts wait out Shabbes and Yom Tov (Abraham, Nov 27, 2026); sign-in codes never wait. */
@@ -443,8 +472,11 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
     // candle lighting until 10 minutes after havdalah) is held and goes out by itself after the pause
     const pause = !blocked && input.event === "staff_reply" ? staffPauseCached(input.now ?? new Date()) : null;
     if (pause?.paused) blocked = "quiet_hours";
+    // PA-02: a payment-received text held for after Shabbos or the next morning (Admin's choice)
+    const holdUntil = !blocked && input.holdUntil && input.holdUntil.getTime() > (input.now ?? new Date()).getTime() ? input.holdUntil : null;
+    if (holdUntil) blocked = "quiet_hours";
     const held = blocked === "quiet_hours";
-    const sendAfter = !held ? null : pause?.paused ? pause.until : lock?.locked ? lock.opensAt : nextPromoWindow(to, input.now ?? new Date(), customer?.timeZone);
+    const sendAfter = !held ? null : holdUntil ? holdUntil : pause?.paused ? pause.until : lock?.locked ? lock.opensAt : nextPromoWindow(to, input.now ?? new Date(), customer?.timeZone);
     if (held && sendAfter) await (await import("@/lib/wake-flags")).armWake("held-texts", sendAfter, { earliest: true });
     let messageId: number | undefined;
     if (log || held || kind === "marketing") {
@@ -682,7 +714,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
   const due = await db
     .select()
     .from(schema.messages)
-    .where(and(eq(schema.messages.status, "held"), or(inArray(schema.messages.kind, ["marketing", "system"]), eq(schema.messages.event, "staff_reply")), lte(schema.messages.sendAfter, now)))
+    .where(and(eq(schema.messages.status, "held"), or(inArray(schema.messages.kind, ["marketing", "system"]), inArray(schema.messages.event, ["staff_reply", "payment_confirmation"])), lte(schema.messages.sendAfter, now)))
     .orderBy(asc(schema.messages.sendAfter), asc(schema.messages.id)) // oldest first
     .limit(HELD_TEXTS_PER_RUN);
   const out = { sent: 0, canceled: 0, rescheduled: 0 };
@@ -700,6 +732,21 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
       if (pause.paused) {
         await db.update(schema.messages).set({ sendAfter: pause.until }).where(eq(schema.messages.id, m.id));
         out.rescheduled++;
+      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer) })).sent) out.sent++;
+      continue;
+    }
+    if (m.event === "payment_confirmation") {
+      // PA-02: a payment-received text held over Shabbos or Yom Tov; never on Shabbos, and a STOP since then cancels it
+      const lock = smsBookingLock(now);
+      if (lock.locked) {
+        await db.update(schema.messages).set({ sendAfter: lock.opensAt }).where(eq(schema.messages.id, m.id));
+        out.rescheduled++;
+        continue;
+      }
+      const blocked = await checkEligibility({ to, kind: "transactional", event: m.event, customer, now });
+      if (blocked) {
+        await db.update(schema.messages).set({ status: "canceled", errorMessage: `Canceled before sending: ${await blockReasonText(blocked)}` }).where(eq(schema.messages.id, m.id));
+        out.canceled++;
       } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer) })).sent) out.sent++;
       continue;
     }

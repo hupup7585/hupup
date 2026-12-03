@@ -17,6 +17,14 @@ import type { RefundBalanceMode } from "@/lib/balance-due";
 export const LIVE_REFUNDS_APPROVED = false; // the starting value of the Owner setting liveRefundsOn (Bookkeeping > Settings)
 
 /** Admin handoff Phase 2: live refunds are an Owner setting now (off until Abraham turns it on, with the safety check). */
+/** PA-15: who may make a live refund. "owner": only the Owner (the Owner's own sign-in has no staff row). */
+export async function liveRefundAllowed(userId: number | null): Promise<boolean> {
+  const { getSettings } = await import("@/lib/settings");
+  if (((await getSettings()) as unknown as Record<string, unknown>).liveRefundsWho !== "owner" || userId === null) return true;
+  const [u] = await db.select({ role: schema.adminUsers.role }).from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
+  return u?.role === "owner";
+}
+
 export async function liveRefundsOn(): Promise<boolean> {
   const { getSettings } = await import("@/lib/settings");
   const s = (await getSettings()) as { liveRefundsOn?: unknown };
@@ -416,7 +424,11 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
   if (!pay) throw new RefundError("This order has no card payment to refund (only Stripe phone payments and Sola website payments can be refunded here).");
   // Q22: a Stripe backup payment with only the Admin-saved key: a test key counts as the sandbox
   const backupTest = pay.provider === "stripe" && !stripeKey("refunds") && (await (await import("@/lib/stripe-backup")).backupMode().catch(() => null)) === "test";
-  if (!(await liveRefundsOn()) && !refundsSandbox(pay.provider) && !backupTest)
+  const live = !refundsSandbox(pay.provider) && !backupTest;
+  // Payments open question PA-15 (Dec 2, 2026): liveRefundsWho "permitted" (the default, today: the Owner and staff the
+  // Owner allowed to refund) or "owner" (live refunds by the Owner only; test refunds as before)
+  if (live && (await liveRefundsOn()) && !(await liveRefundAllowed(userId))) throw new RefundError("Live refunds are for the Owner only (Admin setting).");
+  if (!(await liveRefundsOn()) && live)
     throw new RefundError(pay.provider === "stripe" && !stripeKey("refunds") && !(await (await import("@/lib/stripe-backup")).backupSecret("secret").catch(() => null)) ? "Not active yet: STRIPE_REFUNDS_KEY isn't in Vercel." : "Live refunds are off until Abraham approves them. Use the sandbox (test) keys for now.");
   // Bug 2 (Dec 1, 2026): an earlier Stripe refund with no answer is settled from Stripe first (never refunded twice)
   if (pay.provider === "stripe") {

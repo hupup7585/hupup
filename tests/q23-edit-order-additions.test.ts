@@ -177,3 +177,28 @@ describe("Q23: Charge saved card for Edit Order additions (Owner only, OFF by de
     sc._approveWordsForTest(false);
   });
 });
+
+describe("PA-04: Edit Order collect choice (default: payment link, today)", () => {
+  it("default link; chargeNow and balanceDue send no link and charge nothing; savedCard with no saved card sends the link", async () => {
+    const { SETTING_DEFAULTS, saveSetting } = await import("@/lib/settings");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).editOrderAddedCollect).toBe("link");
+    const sola = h.sola.length;
+    for (const [mode, link, words] of [
+      ["chargeNow", false, /charge card now/],
+      ["balanceDue", false, /balance shows on the order/],
+      ["savedCard", true, /New payment link for the added items/],
+    ] as const) {
+      await saveSetting("editOrderAddedCollect" as never, mode as never);
+      const id = await paidBooking(`2028-03-${String(6 + 7 * ["chargeNow", "balanceDue", "savedCard"].indexOf(mode)).padStart(2, "0")}`);
+      h.texts = [];
+      const r = await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+      expect(r.payLinkSent).toBe(link);
+      expect(h.texts).toHaveLength(link ? 1 : 0);
+      expect(r.message).toMatch(words);
+      expect(r.chargeCents).toBeGreaterThan(0); // the balance stays due on the order
+    }
+    expect(h.sola).toHaveLength(sola); // nothing charged by itself
+    await saveSetting("editOrderAddedCollect" as never, "link" as never);
+  });
+});
+

@@ -69,9 +69,168 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     yomtov: { label: "Yom Tov Notice", note: "The Yom Tov closed notice (today)." },
     shabbos: { label: "Shabbos Notice with Times", note: "Abraham's Shabbos notice with its start and end times." },
   },
+  pciReminderMonth: {
+    "": { label: "No Reminder", note: "No yearly card security reminder is sent." },
+    "1": { label: "January", note: "The yearly reminder comes in January." },
+    "2": { label: "February", note: "The yearly reminder comes in February." },
+    "3": { label: "March", note: "The yearly reminder comes in March." },
+    "4": { label: "April", note: "The yearly reminder comes in April." },
+    "5": { label: "May", note: "The yearly reminder comes in May." },
+    "6": { label: "June", note: "The yearly reminder comes in June." },
+    "7": { label: "July", note: "The yearly reminder comes in July." },
+    "8": { label: "August", note: "The yearly reminder comes in August." },
+    "9": { label: "September", note: "The yearly reminder comes in September." },
+    "10": { label: "October", note: "The yearly reminder comes in October." },
+    "11": { label: "November", note: "The yearly reminder comes in November." },
+    "12": { label: "December", note: "The yearly reminder comes in December." },
+  },
+  // Payments (session report, Dec 3, 2026, 03:58 UTC): today's choice listed first in each
+  paymentReceivedTextOnShabbos: {
+    send: { label: "Send at Once", note: "The paid text goes out at once, as today." },
+    afterShabbos: { label: "After Shabbos", note: "Held and sent when the hotline opens again." },
+    nextMorning: { label: "Next Morning", note: "Held until 9:00 AM the next morning that is not Shabbos or Yom Tov." },
+    none: { label: "No Text", note: "No text; the email and the paid page only." },
+  },
+  editOrderAddedCollect: {
+    link: { label: "New Payment Link", note: "The customer gets a new payment link for the added amount only (today). Owner only." },
+    chargeNow: { label: "Charge Card Now", note: "No link; staff press Charge Card Now and type the card on Sola's secure page." },
+    savedCard: { label: "Saved Card", note: "Charges the card saved on the booking when allowed, otherwise sends the link." },
+    balanceDue: { label: "Balance Due", note: "Nothing is sent; the balance shows on the order to collect later." },
+  },
+  phonePaySameAmountRoute: {
+    today: { label: "As Today", note: "With songs set, every try uses the music path." },
+    musicOnce: { label: "Music Once per Amount", note: "A later try of the same amount on a call goes the direct way." },
+    directOpen: { label: "Direct While Another Pays", note: "Goes the direct way while another caller pays the same amount." },
+  },
+  cardApprovedShowPaidWho: {
+    everyone: { label: "Everyone", note: "Every staff member who sees the payment line (today)." },
+    owner: { label: "Owner Only", note: "Others keep seeing Card Approved, waiting for Sola." },
+  },
+  declinedLineStyle: {
+    today: { label: "As Today", note: "Shows \"Not paid, card declined\"." },
+    zero: { label: "Paid $0", note: "Shows \"Paid $0 · card declined\"." },
+  },
+  oldSolaSalesMode: {
+    list: { label: "List Only", note: "Listed for the Owner or Hark to record by hand (today). Owner only." },
+    auto: { label: "Record by Itself", note: "The hourly check records them on their order, like newer sales." },
+    button: { label: "Record Button", note: "Listed, each with an Owner button to record it on its order." },
+  },
+  liveRefundsWho: {
+    permitted: { label: "Owner and Can Refund Staff", note: "The Owner and staff allowed to refund (today). Owner only setting." },
+    owner: { label: "Owner Only", note: "Staff see the reason and nothing is refunded." },
+  },
+  payWindowEndRule: {
+    end: { label: "End Time Wins", note: "No extra minutes past the end time (today)." },
+    startOnce: { label: "Start-Paying Minutes May Run Past", note: "Once per link." },
+    addPast: { label: "Add-Minutes Button May Run Past", note: "The start-paying and declined-card minutes may not." },
+  },
+  payLinkCutoffMode: {
+    atCutoff: { label: "At the Cut-off", note: "The link works until the cut-off, then shows the closed notice (today)." },
+    phoneMinutes: { label: "Same as the Phone", note: "Closes as many minutes before the cut-off as the phone card stop." },
+    ownMinutes: { label: "Own Minutes", note: "Closes the minutes set below before the cut-off." },
+  },
+  afterLastTry: {
+    end: { label: "End the Call", note: "The usual closing line; items go back to the cart (today)." },
+    paylink: { label: "Payment Link Menu", note: "Goes to the text or email link menu; never when the last try was not confirmed." },
+  },
+  cardRetryNoKey: {
+    end: { label: "End the Call", note: "The call ends (today)." },
+    paylink: { label: "Payment Link Menu", note: "Goes to the text or email link menu." },
+    operator: { label: "Ring the Operator", note: "Rings key 0's ring list." },
+  },
+  taxRounding: {
+    perDay: { label: "Each Day Rounded", note: "Tax is rounded for each day (today)." },
+    perBooking: { label: "Rounded Once per Booking", note: "Rounded once; the last day takes the cent." },
+  },
+  phoneDiscountSay: {
+    always: { label: "Always", note: "The phone says the discount, as today." },
+    percentOnly: { label: "Percent Discounts Only", note: "A dollar discount is still taken off but not said." },
+    adminOnly: { label: "Never on the Phone", note: "The caller hears the new total only." },
+  },
+  offerWordsOnNumberChange: {
+    fixed: { label: "Words Stay", note: "The words stay as written (today)." },
+    fromNumber: { label: "Draft Words From the Number", note: "New draft words are made from the number, Admin only." },
+    warn: { label: "Save and Warn", note: "Saves, with a warning that the words still say the old number." },
+    refuse: { label: "Refuse", note: "Nothing saves while the words still say the old number." },
+  },
+  laserPackMultiDay: {
+    kept: { label: "Every Day Keeps It", note: "Each day keeps the pack price (today)." },
+    lost: { label: "No Pack Price", note: "A booking of several days has no pack price." },
+    perDay: { label: "Saving per Day", note: "The saving counts per day; a half day counts as a day." },
+    oneDayValue: { label: "Saving Once", note: "Extra days pay the full pack price." },
+  },
+  phoneSaysWhichDiscount: {
+    nothing: { label: "Says Nothing", note: "The phone does not name the discount (today)." },
+    applied: { label: "Names the Discount Used", note: "Draft line; plays only after Abraham approves it." },
+    appliedAndLeftOut: { label: "Used and Left Out", note: "Draft line; also says when another discount could not be added." },
+  },
+  laserPackOldSwitch: {
+    today: { label: "As Today", note: "The switch turns it on or off; the numbers decide the pack and price." },
+    ruleOnly: { label: "Numbers Always Apply", note: "The numbers apply whatever the switch says." },
+    oldFixed: { label: "Old Fixed", note: "Every 3rd pack at half price, ignoring the numbers." },
+  },
+  paddleBoatPriceMode: {
+    today: { label: "As Today", note: "The All Settings price, or the catalog price when empty." },
+    fixed60: { label: "Fixed $60", note: "Always $60, whatever the catalog says." },
+  },
+  discountEndRule: {
+    drop: { label: "Comes Off", note: "An ended discount comes off unpaid orders (today)." },
+    byBookingDate: { label: "By Booking Date", note: "Stays when the order was made by the end date." },
+    keepUntilPaid: { label: "Kept Until Paid", note: "Stays on the order until it is paid." },
+  },
+  mutzeOverHundredScope: {
+    rentals: { label: "Rentals Only", note: "Only rentals count toward the amount (today)." },
+    everyItem: { label: "Every Item", note: "Ocean balls and extras count too." },
+  },
+  holidayDeliveryPromo: {
+    allowed: { label: "Runs Those Weeks", note: "The delivery promo runs in holiday weeks (today)." },
+    followNoPromos: { label: "Follows the No Promos Switch", note: "Runs only when the no promos switch allows it." },
+    blocked: { label: "Never Those Weeks", note: "The delivery promo never runs in holiday weeks." },
+  },
+  deliveryOtherPrice: {
+    bounce: { label: "Bounce House Price", note: "Other items are delivered at the bounce house price (today)." },
+    own: { label: "Own Price", note: "Uses the two price boxes below." },
+    none: { label: "No Delivery Charge", note: "Like ocean balls, no delivery charge." },
+  },
+  deliveryLaserPackExtra: {
+    each: { label: "Each Set Counts", note: "Each laser set counts for delivery (today)." },
+    laserAsOne: { label: "All Laser Counts as One", note: "All laser sets count as one delivery item." },
+  },
+  setupCountRule: {
+    all: { label: "Every Item", note: "Every item counts for the setup price (today)." },
+    rentalsOnly: { label: "Rentals Only", note: "Only rentals count." },
+    perItemTick: { label: "Ticked Items Only", note: "Only ticked items count (the ticking screen is not built yet)." },
+  },
+  setupDaysRule: {
+    firstUnpaidDay: { label: "First Unpaid Day", note: "Setup is charged on the first unpaid day (today)." },
+    perDay: { label: "Every Unpaid Day", note: "Setup is charged on each unpaid day." },
+    perOrder: { label: "Once per Order", note: "Once, counting every day's items." },
+  },
+  addedFeesAutomatic: {
+    waiting: { label: "Waiting", note: "Never charged by themselves (today). Owner only." },
+    off: { label: "Off for Good", note: "Staff add them by hand." },
+  },
+  secondDayLineDate: {
+    today: { label: "As Today", note: "Thursday to Sunday shows the Sunday; never a Shabbos or Yom Tov date." },
+    fridayDate: { label: "Friday Date", note: "Shows the Friday date." },
+    mutzeShabbosSaturday: { label: "Saturday Date", note: "Shows the Saturday (Mutze Shabbos) date." },
+    labelOnly: { label: "No Date", note: "Shows the label without a date." },
+  },
+  friMutzeFactorWords: {
+    fixed: { label: "Words Stay", note: "The words stay as written (today)." },
+    fromFactor: { label: "Draft Words with the Real Days", note: "Draft words with the real number of days." },
+    noDayCount: { label: "No Day Count", note: "The words leave out the number of days." },
+    "refuseNon1.5": { label: "Refuse Other Numbers", note: "Only one and a half saves." },
+  },
+  mutzeDeliveryLabel: {
+    today: { label: "As Today", note: "Shows \"Mutze Shabbos, delivery from\" the time." },
+    draftB: { label: "Draft Words", note: "The words in the box below (draft until approved)." },
+    spokenPattern: { label: "Like the Phone", note: "Shows \"Mutze Shabbos, starting at\" the time." },
+  },
   closingLinkZman: {
     rabbeinu_tam: { label: "Rabbeinu Tam", note: "The link opens after the Rabbeinu Tam time, 72 minutes after shkiah (today)." },
     tzeis: { label: "Tzeis", note: "The link opens after nightfall, the regular Mutze Shabbos time." },
+    phone_reopen: { label: "When the Phone Reopens", note: "Rabbeinu Tam plus the phone's 2 extra minutes, the same moment the phone reopens." },
   },
   phoneMenuNoKeyEnd: { hangup: { ...END.hangup, note: "The call ends (today)." }, operator: END.operator, voicemail: END.voicemail },
   phoneNoKeyEnd: { ...END },

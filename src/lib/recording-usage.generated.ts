@@ -1543,6 +1543,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "went_wrong_try": [
   "lib/ivr/flow.ts"
  ],
+ "which_discount_left_out": [
+  "lib/ivr/flow.ts"
+ ],
+ "which_discount_used": [
+  "lib/ivr/flow.ts"
+ ],
  "whole_addr_house": [
   "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/combined-ready.ts",

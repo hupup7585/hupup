@@ -55,7 +55,7 @@ export default async function FeesTaxSection({ message }: { message: string | nu
         <ol className="grid gap-2">
           {fees.map((f, i) => (
             <li key={f.id} className="rounded-xl border border-line p-3" data-added-fee={f.id}>
-              <div className="flex flex-wrap items-center gap-2"><b>{i + 1}. {f.name}</b>{feeStatus(f).connected ? <span className="rounded-full bg-mint/15 px-2 text-xs font-bold text-[#13895C]" data-fee-connected>{feeStatus(f).label}</span> : <span className="rounded-full bg-coral/15 px-2 text-xs font-bold text-coral" data-fee-pending>{FEE_PENDING}</span>}<span className="text-xs text-muted">{f.on ? "On" : "Off"}</span></div>
+              <div className="flex flex-wrap items-center gap-2"><b>{i + 1}. {f.name}</b>{feeStatus(f, String(s.addedFeesAutomatic)).connected ? <span className="rounded-full bg-mint/15 px-2 text-xs font-bold text-[#13895C]" data-fee-connected>{feeStatus(f, String(s.addedFeesAutomatic)).label}</span> : <span className="rounded-full bg-coral/15 px-2 text-xs font-bold text-coral" data-fee-pending>{FEE_PENDING}</span>}<span className="text-xs text-muted">{f.on ? "On" : "Off"}</span></div>
               <p className="mt-1 text-sm text-muted">{describeFee(f)}</p>
               <div className="mt-2 flex flex-wrap gap-2 text-sm">
                 {(["toggle", "up", "down"] as const).map((cmd) => (

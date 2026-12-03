@@ -19,7 +19,22 @@ async function handle(req: Request): Promise<Response> {
   const saved = await backupSecret("webhook").catch(() => null);
   const ok = verifyStripeSignature(payload, sig, process.env.STRIPE_WEBHOOK_SECRET) || verifyStripeSignature(payload, sig, saved ?? undefined);
   if (!ok) return new Response("Bad signature", { status: 400 });
-  const event = JSON.parse(payload) as { type: string; data: { object: Record<string, unknown> } };
+  const event = JSON.parse(payload) as { id?: string; type: string; data: { object: Record<string, unknown> } };
+  // Payments deep check Dec 2 item 23: each Stripe event is handled once by its id (a repeat answers ok and does
+  // nothing); an event whose handling failed is handled again when Stripe sends it again
+  const { claimStripeEvent, finishStripeEvent } = await import("@/lib/stripe-events");
+  if (event.id && !(await claimStripeEvent(event.id, event.type))) return new Response("ok (already handled)");
+  try {
+    const res = await handleEvent(event);
+    if (event.id) await finishStripeEvent(event.id, "done");
+    return res;
+  } catch (err) {
+    if (event.id) await finishStripeEvent(event.id, "failed").catch(() => undefined);
+    throw err;
+  }
+}
+
+async function handleEvent(event: { type: string; data: { object: Record<string, unknown> } }): Promise<Response> {
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const s = event.data.object as { id?: string; metadata?: Record<string, string> | null };
     if (s.metadata?.hup_backup === "1" && s.id) {

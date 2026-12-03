@@ -22,6 +22,7 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "phone_payment_check", label: "Phone payment not confirmed, wrong amount voided, or Sola not checked", today: "Email to the Owner", money: "a customer may have been charged" },
   { id: "card_blocked", label: "Card payment by phone blocked for a number", today: "Email to the Owner", money: "it is about a customer's payment" },
   { id: "late_payment", label: "Late payment (after the hold ended, or after the Shabbos or Yom Tov cut-off)", today: "Email to the Owner", money: "a payment may need a refund or a booking" },
+  { id: "dispute", label: "A customer disputed a Stripe phone payment", today: "Email to the Owner", money: "a payment may be taken back by the bank" },
   { id: "paid_wrong", label: "Paid less than the total, paid twice, or paid on a cancelled order", today: "Email to the Owner", money: "a payment may need a refund" },
   { id: "call_back", label: "Call the customer back: a payment link, receipt or confirmation could not go out by phone", today: "Email to the Owner" },
   { id: "delivery_problem", label: "Delivery problem (a driver marked a problem)", today: "Email to the Owner" },

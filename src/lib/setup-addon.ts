@@ -57,10 +57,42 @@ export async function orderAddress(orderId: number, exec: Pick<typeof db, "selec
   return c?.address ?? null;
 }
 
-/** How many rental items an order has (by quantity), for Setup's price. */
-export async function orderItemCount(orderId: number, exec: Pick<typeof db, "select"> = db): Promise<number> {
-  const rows = await exec.select({ qty: schema.orderItems.qty }).from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
-  return rows.reduce((n, r) => n + r.qty, 0);
+/**
+ * How many items an order has (by quantity), for Setup's price. Pricing audit PA-22: the Owner's count rule ("all" =
+ * every item, today; "rentalsOnly"; "perItemTick" = the items the customer ticks, a screen still to be built). With
+ * `more`, the items of those other days count too (the "perOrder" days rule).
+ */
+export async function orderItemCount(orderId: number, exec: Pick<typeof db, "select"> = db, more: number[] = []): Promise<number> {
+  const ids = [...new Set([orderId, ...more])];
+  const rows = await exec
+    .select({ productId: schema.orderItems.productId, qty: schema.orderItems.qty, catId: schema.categories.id, cat: schema.categories.name })
+    .from(schema.orderItems)
+    .leftJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
+    .leftJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
+    .where(inArray(schema.orderItems.orderId, ids));
+  const { setupItemCount, paChoice } = await import("@/lib/pa-options");
+  const [rule] = await exec.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, "setupCountRule")).limit(1);
+  const mode = paChoice("setupCountRule", { setupCountRule: rule?.value });
+  if (mode === "all") return rows.reduce((n, r) => n + r.qty, 0);
+  const { parseItemTypes, categoryKind } = await import("@/lib/item-types");
+  const [t] = await exec.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, "itemTypes")).limit(1);
+  const types = parseItemTypes(t?.value);
+  const RENTAL = new Set(["jumping_balloon", "laser_tag", "laser_addons", "paddle_boat"]);
+  return setupItemCount(rows.map((r) => ({ productId: r.productId, qty: r.qty, rental: RENTAL.has(categoryKind({ id: Number(r.catId ?? 0), name: r.cat ?? "" }, types)) })), mode);
+}
+
+/**
+ * PA-22: which days get a Setup line, and whose items each line counts. "firstUnpaidDay" (today): one line on the first
+ * day, its own items. "perDay": a line on every day. "perOrder": one line on the first day counting every day's items.
+ */
+export async function setupTargets(dayIds: number[], exec: Pick<typeof db, "select"> = db): Promise<{ orderId: number; countIds: number[] }[]> {
+  if (!dayIds.length) return [];
+  const { paChoice } = await import("@/lib/pa-options");
+  const [r] = await exec.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, "setupDaysRule")).limit(1);
+  const mode = paChoice("setupDaysRule", { setupDaysRule: r?.value });
+  if (mode === "perDay") return dayIds.map((id) => ({ orderId: id, countIds: [] }));
+  if (mode === "perOrder") return [{ orderId: dayIds[0], countIds: dayIds.slice(1) }];
+  return [{ orderId: dayIds[0], countIds: [] }];
 }
 
 /** The Owner's Setup service: active, a price above $0, named with "setup" (the first in the Owner's order). */
@@ -81,7 +113,7 @@ export const setupLabel = (s: Pick<SetupService, "name" | "priceCents" | "additi
  * Puts the Setup line on (wanted) or takes this page's unpaid Setup line off (not wanted), then brings the order's tax and
  * total in step. One Setup line at most; a line staff added in Admin is never touched. Returns whether the order changed.
  */
-export async function applySetupChoice(orderId: number, wanted: boolean, from: SetupFrom = "pay_page"): Promise<boolean> {
+export async function applySetupChoice(orderId: number, wanted: boolean, from: SetupFrom = "pay_page", countIds: number[] = []): Promise<boolean> {
   // the order history and the line's note say where the customer chose it (it said "on the pay page" for a phone order)
   const where = from === "phone" ? "on the phone" : "on the pay page";
   const s = await setupService();
@@ -103,7 +135,7 @@ export async function applySetupChoice(orderId: number, wanted: boolean, from: S
     }
     // the price for this order's items (first + each additional); already on at that price: nothing to do; a price
     // changed in Admin since: the line follows it
-    const cents = setupPriceFor(s, await orderItemCount(orderId, tx), inKj);
+    const cents = setupPriceFor(s, await orderItemCount(orderId, tx, countIds), inKj);
     const note = from === "phone" ? SETUP_NOTE_PHONE : SETUP_NOTE;
     if (ours.length === 1 && ours[0].name === s.name && ours[0].amountCents === cents && ours[0].taxable === s.taxable) return false;
     for (const r of ours) await tx.delete(schema.orderServices).where(eq(schema.orderServices.id, r.id));

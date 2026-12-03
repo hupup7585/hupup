@@ -54,6 +54,13 @@ describe("payments use the phone's closing line times", () => {
     await saveSetting("closingLinkZman" as never, "tzeis" as never, null, "test");
     const tz = (await paymentsClosed(min(-60, rt)))!.reopens!;
     expect(tz.getTime()).toBeLessThan(rt.getTime());
+    // PA-24 (c): phone_reopen: Rabbeinu Tam + the phone's reopen minutes (2); the end time = open + the window (120)
+    await saveSetting("closingLinkZman" as never, "phone_reopen" as never, null, "test");
+    const pr = (await paymentsClosed(min(-30, rt)))!;
+    expect([pr.reopens!.getTime(), pr.until!.getTime()]).toEqual([min(2, rt).getTime(), min(122, rt).getTime()]);
+    const st = await getSettings();
+    const opensAt = bookingCutoff(min(-30, rt), st as never, cutoffMinutesBeforeCandles(st as never)).opensAt!;
+    expect(closingEnd(opensAt, st as never, 120).end.getTime()).toBe(pr.until!.getTime()); // the spoken end time
     await saveSetting("closingLinkZman" as never, "rabbeinu_tam" as never, null, "test");
   });
 

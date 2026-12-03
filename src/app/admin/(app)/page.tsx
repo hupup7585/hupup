@@ -68,7 +68,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     safeSection("caller journeys", journeyStats(range === "week" ? 7 : range === "year" ? 365 : 30)),
   ]);
   const off = dashboardCardsOff((await getSettings()).dashboardCardsOff);
-  const cap = { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }; // Card statuses: Admin setting, Off by default // the cards the Owner switched off
+  const cap = (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role); // Card statuses and PA-13: Admin settings, as today by default // the cards the Owner switched off
   const on = (c: DashboardCard) => !off.has(c);
   const thisWeek = startOfWeek(today);
   const solaGaps = solaMissing();
