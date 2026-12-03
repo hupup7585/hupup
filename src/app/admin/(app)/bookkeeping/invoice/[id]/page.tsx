@@ -56,7 +56,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         {doc.kind === "invoice" && doc.status === "open" && (
           <form action={I.manualStatusAction} className="flex flex-wrap items-center gap-1">
             <input type="hidden" name="id" value={doc.id} />
-            <select name="status" defaultValue={doc.manualStatus ?? ""} className="input w-36 py-1 text-sm"><option value="">Normal</option><option value="disputed">Disputed</option><option value="written_off">Written Off</option><option value="refunded">Refunded</option></select>
+            <select aria-label="Status" name="status" defaultValue={doc.manualStatus ?? ""} className="input w-36 py-1 text-sm"><option value="">Normal</option><option value="disputed">Disputed</option><option value="written_off">Written Off</option><option value="refunded">Refunded</option></select>
             <input name="reason" placeholder="Reason for the status" aria-label="Reason for the status" className="input w-48 py-1 text-sm" />
             <button className="text-sm font-bold text-navy">Set Status</button>
           </form>

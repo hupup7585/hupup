@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 107 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 110 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -262,6 +262,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | disposed_on | date |  |  |  |
 | disposed_cents | integer |  |  |  |
 | disposal_note | text |  |  |  |
+| asset_tag | text |  |  |  |
+| category | text |  |  |  |
+| serial | text |  |  |  |
+| condition | text |  |  |  |
+| location | text |  |  |  |
+| in_service_date | date |  |  |  |
+| salvage_cents | integer |  |  |  |
 
 ## book_files
 
@@ -374,6 +381,27 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | reopened_at | timestamp with time zone |  |  |  |
 | reopen_reason | text |  |  |  |
 
+## book_records
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_records_id_seq') |  |
+| kind | text | yes |  |  |
+| title | text | yes |  |  |
+| details | jsonb | yes | '{}' |  |
+| order_id | integer |  |  |  |
+| customer_id | integer |  |  |  |
+| amount_cents | integer |  |  |  |
+| starts_on | date |  |  |  |
+| ends_on | date |  |  |  |
+| follow_up_on | date |  |  |  |
+| status | text | yes | 'open' |  |
+| file_id | integer |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| decided_by | integer |  |  |  |
+| decided_at | timestamp with time zone |  |  |  |
+
 ## book_recurring
 
 | Column | Type | Required | Default | Links to |
@@ -387,6 +415,32 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | next_date | date | yes |  |  |
 | active | boolean | yes | true |  |
 | notes | text |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## book_supplies
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_supplies_id_seq') |  |
+| name | text | yes |  |  |
+| unit | text | yes | 'each' |  |
+| reorder_at | integer | yes | 0 |  |
+| active | boolean | yes | true |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## book_supply_moves
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('book_supply_moves_id_seq') |  |
+| supply_id | integer | yes |  |  |
+| kind | text | yes |  |  |
+| qty | integer | yes |  |  |
+| reason | text |  |  |  |
+| order_id | integer |  |  |  |
+| override | boolean | yes | false |  |
+| created_by | integer |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
 
 ## book_tax_filings

@@ -227,7 +227,7 @@ async function EntryForm({ tab, kinds, cats, children, id }: { tab: string; kind
       <input type="hidden" name="tab" value={tab} />
       <Grid>
         <Field label="Type" hint="What kind of money this is.">
-          <select name="kind" className="input" defaultValue={kinds[0]}>
+          <select aria-label="Kind" name="kind" className="input" defaultValue={kinds[0]}>
             {kinds.map((k) => <option key={k} value={k}>{bookKindName(k)}</option>)}
             {extra.map((k) => <option key={k.name} value={`extra:${k.name}`}>{k.name}</option>)}
           </select>
@@ -345,7 +345,7 @@ async function Invoices({ today }: { today: string }) {
       <Card title="Make One From a Booking" note="Copies the booking's items, delivery fee and sales tax exactly as charged. Saved as a draft for you to check.">
         <form action={I.fromBookingAction} className="flex flex-wrap items-end gap-3">
           <Field label="Booking Number" hint="For example 1234."><input name="orderId" inputMode="numeric" className="input w-28" required /></Field>
-          <Field label="Type" hint="Invoice = asks for payment. Quote = price offer only."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option></select></Field>
+          <Field label="Type" hint="Invoice = asks for payment. Quote = price offer only."><select aria-label="Type" name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option></select></Field>
           <Field label="Payment Terms (Days)" hint="Days the customer has to pay. 0 = due now."><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input w-24" /></Field>
           <Save label="Make Draft" />
         </form>
@@ -353,7 +353,7 @@ async function Invoices({ today }: { today: string }) {
       <Card title="New Invoice, Quote or Credit Note" note="Schools and institutions that pay by check: set payment terms. Tax-exempt customers: enter the certificate number (attach the certificate on the old form below if needed).">
         <form action={I.createDocAction} className="space-y-3">
           <Grid>
-            <Field label="Type" hint="A credit note gives money back on an invoice."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option><option value="credit_note">Credit Note</option></select></Field>
+            <Field label="Type" hint="A credit note gives money back on an invoice."><select aria-label="Type" name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option><option value="credit_note">Credit Note</option></select></Field>
             <Field label="Customer or School" hint="Start typing to pick an existing customer."><input name="customerName" list="book-customers" className="input" required /><datalist id="book-customers">{customers.map((c) => <option key={c} value={c} />)}</datalist></Field>
             <Field label="Email"><input name="customerEmail" type="email" className="input" /></Field>
             <Field label="Phone"><input name="customerPhone" type="tel" inputMode="tel" className="input" placeholder="845-415-7585" /></Field>
@@ -362,7 +362,7 @@ async function Invoices({ today }: { today: string }) {
             <Field label="Payment Terms (Days)"><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input" /></Field>
             <Field label="Booking Number (Optional)"><input name="orderId" inputMode="numeric" className="input" /></Field>
             <Field label="Credit Note for Invoice" hint="Only for a credit note: the invoice it belongs to.">
-              <select name="relatedInvoiceId" className="input" defaultValue="">
+              <select aria-label="Related Invoice" name="relatedInvoiceId" className="input" defaultValue="">
                 <option value="">Not a Credit Note</option>
                 {invoices.filter((i) => i.status === "open").map((i) => <option key={i.id} value={i.id}>{i.number ?? `Number ${i.id}`} · {i.customerName}</option>)}
               </select>
@@ -454,13 +454,13 @@ async function Expenses({ cats }: { cats: string[] }) {
       <Card title="Record an Expense" note="Repairs on a rental item: choose the item so it counts against that item's profit.">
         <EntryForm tab="expenses" kinds={["expense"]} cats={cats} id="expense-entry">
           <Field label="Project (Tasks)" hint="Optional: link the cost to a project in Tasks.">
-            <select name="projectId" className="input" defaultValue="">
+            <select aria-label="Project" name="projectId" className="input" defaultValue="">
               <option value="">No Project</option>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </Field>
           <Field label="Rental Item (Repairs)" hint="Only for a repair or part for one rental item.">
-            <select name="productId" className="input" defaultValue="">
+            <select aria-label="Product" name="productId" className="input" defaultValue="">
               <option value="">Not for One Item</option>
               {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
@@ -473,7 +473,7 @@ async function Expenses({ cats }: { cats: string[] }) {
             <Field label="Vendor or Subscription" hint="For example: phone company, insurance."><input name="vendor" className="input" required /></Field>
             <Field label="Amount ($)" hint="The usual amount each time."><input name="amount" inputMode="decimal" className="input" required /></Field>
             <Field label="How Often">
-              <select name="frequency" className="input" defaultValue="monthly"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
+              <select aria-label="Frequency" name="frequency" className="input" defaultValue="monthly"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
             </Field>
             <Field label="Next Date" hint="The next day it is due."><input type="date" name="nextDate" className="input" required /></Field>
             <Field label="Category"><CategorySelect categories={cats} /></Field>
@@ -539,7 +539,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
                     {d?.poNumber ? `, purchase order ${d.poNumber}${d.poCents !== null ? ` (${money(d.poCents)}${d.poCents !== b.amountCents ? `, difference ${money(b.amountCents - d.poCents)}` : ""})` : ""}` : ""}
                   </div>
                   <Grid>
-                    <Field label="Lines" wide><textarea name="lines" rows={3} className="input" defaultValue={d ? d.lines.map((l) => `${l.description}, ${(l.cents / 100).toFixed(2)}`).join("\n") : ""} /></Field>
+                    <Field label="Lines" wide><textarea aria-label="Lines" name="lines" rows={3} className="input" defaultValue={d ? d.lines.map((l) => `${l.description}, ${(l.cents / 100).toFixed(2)}`).join("\n") : ""} /></Field>
                     <Field label="Sales Tax on the Bill ($)"><input name="tax" inputMode="decimal" className="input" defaultValue={d?.taxCents ? (d.taxCents / 100).toFixed(2) : ""} /></Field>
                     <Field label="Purchase Order Number"><input name="po" className="input" defaultValue={d?.poNumber ?? ""} /></Field>
                   </Grid>
@@ -747,7 +747,7 @@ async function Bank({ cats }: { cats: string[] }) {
       <Card title="Upload a Statement" note="Download the CSV from your bank or card website and upload it here. Each line is matched to the books automatically (same amount within 5 days, or a Sola batch deposit). Lines already uploaded are skipped.">
         <form action={A.importStatementAction} className="flex flex-wrap items-end gap-3">
           <Field label="Account" hint="Which statement this is.">
-            <select name="account" className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select>
+            <select aria-label="Account" name="account" className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select>
           </Field>
           {ofxOn ? (
             <Field label="Bank File (CSV, OFX or QFX)" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv,.ofx,.qfx" className="input py-2 text-sm" required data-ofx-on /></Field>
@@ -954,7 +954,7 @@ async function Scorecard({ today }: { today: string }) {
     <Card title="Goals" note={`This month (${month}, so far) and last month (${last}) against your monthly goals. Income is before sales tax, less refunds.`}>
       <div data-scorecard>
         <Table
-          head={["Goal", "Target", "This Month So Far", "Last Month"]}
+          head={["Goal", "Target", "This Month so Far", "Last Month"]}
           empty=""
           minWidth={560}
           rows={now.map((r, i) => [r.name, r.money ? money(r.goal) : String(r.goal), <span key="n" className={r.met ? "font-bold text-[#13895C]" : ""}>{show(r)}</span>, <span key="l" className={before[i].met ? "font-bold text-[#13895C]" : "font-bold text-[#C83A2F]"}>{show(before[i])}</span>])}
@@ -1215,7 +1215,7 @@ async function Equipment({ year }: { year: number }) {
         <form action={A.addEquipmentAction} className="space-y-3">
           <Grid>
             <Field label="Rental Item">
-              <select name="productId" className="input" defaultValue="">
+              <select aria-label="Product" name="productId" className="input" defaultValue="">
                 <option value="">Other Equipment (Type the Name)</option>
                 {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
@@ -1246,7 +1246,7 @@ async function Equipment({ year }: { year: number }) {
                     <Field label="Category"><input name="category" defaultValue={q.category ?? ""} className="input" /></Field>
                     <Field label="Serial Number"><input name="serial" defaultValue={q.serial ?? ""} className="input" /></Field>
                     <Field label="Condition">
-                      <select name="condition" defaultValue={q.condition ?? ""} className="input">
+                      <select aria-label="Condition" name="condition" defaultValue={q.condition ?? ""} className="input">
                         <option value="">—</option>
                         {[...CONDITIONS, ...(q.condition && !CONDITIONS.includes(q.condition) ? [q.condition] : [])].map((c) => <option key={c} value={c}>{c}</option>)}
                       </select>
@@ -1460,7 +1460,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         group={group}
         extra={
           <Field label="Group By" hint="How to split the rows.">
-            <select name="group" defaultValue={group} className="input"><option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option></select>
+            <select aria-label="Group By" name="group" defaultValue={group} className="input"><option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option></select>
           </Field>
         }
       />
@@ -1530,7 +1530,7 @@ async function PaymentsTab({ from, to, group }: { from: string; to: string; grou
         group={group}
         extra={
           <Field label="Group By">
-            <select name="group" defaultValue={group} className="input"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select>
+            <select aria-label="Group By" name="group" defaultValue={group} className="input"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select>
           </Field>
         }
       />
@@ -1572,12 +1572,12 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
       <Card title="Add a Chargeback" note="When a customer disputes a card payment with their bank. Open and Won book nothing; Lost books the money taken back (and the fee) as money out, once. Stripe disputes are added by themselves.">
         <form action={A.addChargebackAction} className="space-y-3">
           <Grid>
-            <Field label="Card Company"><select name="provider" className="input" defaultValue="sola"><option value="sola">Sola</option><option value="stripe">Stripe</option><option value="other">Other</option></select></Field>
+            <Field label="Card Company"><select aria-label="Card Company" name="provider" className="input" defaultValue="sola"><option value="sola">Sola</option><option value="stripe">Stripe</option><option value="other">Other</option></select></Field>
             <Field label="Booking Number"><input name="orderId" className="input" inputMode="numeric" /></Field>
             <Field label="Amount Taken Back ($)"><input name="amount" inputMode="decimal" className="input" required /></Field>
             <Field label="Chargeback Fee ($)"><input name="fee" inputMode="decimal" className="input" /></Field>
             <Field label="Date"><input type="date" name="date" defaultValue={todayISO()} className="input" /></Field>
-            <Field label="Status"><select name="status" className="input" defaultValue="open"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select></Field>
+            <Field label="Status"><select aria-label="Status" name="status" className="input" defaultValue="open"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select></Field>
             <Field label="Reason" wide><input name="reason" className="input" /></Field>
           </Grid>
           <Save />
@@ -1633,7 +1633,7 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
               c.bookedAt ? "" : (
                 <form key="f" action={A.setChargebackStatusAction} className="flex gap-1">
                   <input type="hidden" name="id" value={c.id} />
-                  <select name="status" defaultValue={c.status} className="input py-1 text-xs"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select>
+                  <select aria-label="Status" name="status" defaultValue={c.status} className="input py-1 text-xs"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select>
                   <button className="text-xs font-bold text-navy underline">Save</button>
                 </form>
               ),
@@ -1738,7 +1738,7 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
       <form className="mb-3 flex flex-wrap items-end gap-2" data-missing-orders-period>
         <input type="hidden" name="tab" value="reports" />
         <Field label="Period">
-          <select name="mperiod" defaultValue={period} className="input">
+          <select aria-label="Period" name="mperiod" defaultValue={period} className="input">
             {Object.entries(M.MISSING_PERIODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Field>
@@ -1831,7 +1831,7 @@ async function BooksRecords() {
         <summary className="cursor-pointer text-sm font-bold text-navy">Add a Record</summary>
         <form action={A.addRecordAction} className="mt-2 space-y-3" data-record-form>
           <Grid>
-            <Field label="Kind"><select name="kind" className="input" required defaultValue="">{[<option key="" value="">Choose</option>, ...kinds.map(([k, v]) => <option key={k} value={k}>{v.label}</option>)]}</select></Field>
+            <Field label="Kind"><select aria-label="Kind" name="kind" className="input" required defaultValue="">{[<option key="" value="">Choose</option>, ...kinds.map(([k, v]) => <option key={k} value={k}>{v.label}</option>)]}</select></Field>
             <Field label="Name" hint="For example the customer, the policy or the permit."><input name="title" className="input" required /></Field>
             <Field label="Booking Number" hint="If it belongs to a booking."><input name="orderId" className="input" /></Field>
             <Field label="Amount ($)" hint="Reimbursement, premium or claim amount."><input name="amount" inputMode="decimal" className="input" /></Field>
@@ -2245,7 +2245,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
       <Card title="Reconcile to a Statement" note="Enter the statement's dates and balances. The statement lines uploaded for those dates must add up from the beginning balance to the ending balance, and each must be matched or ignored. Reconciled only at a zero difference, or with an adjustment the Owner approves with a note.">
         <form className="flex flex-wrap items-end gap-3" data-reconcile-form>
           <input type="hidden" name="tab" value="bank" />
-          <Field label="Account"><select name="racct" defaultValue={account} className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select></Field>
+          <Field label="Account"><select aria-label="Account" name="racct" defaultValue={account} className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select></Field>
           <Field label="First Date"><input type="date" name="rfrom" defaultValue={sp.rfrom ?? ""} className="input" required /></Field>
           <Field label="Statement Date"><input type="date" name="rto" defaultValue={sp.rto ?? ""} className="input" required /></Field>
           <Field label="Beginning Balance ($)"><input name="rbegin" inputMode="decimal" defaultValue={sp.rbegin ?? ""} className="input" required /></Field>

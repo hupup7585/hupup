@@ -2329,7 +2329,7 @@ export const bookSupplies = pgTable("book_supplies", {
   active: boolean("active").notNull().default(true),
   createdBy: integer("created_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex("book_supplies_name_idx").on(sql`lower(${t.name})`)]);
 
 /** Every stock movement; kind: received | used | reserved | released | damaged | counted. Never changed or deleted. */
 export const bookSupplyMoves = pgTable(
