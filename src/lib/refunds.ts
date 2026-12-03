@@ -349,8 +349,6 @@ export class RefundUnknown extends Error {}
 const notSettled = (msg: string) => /settl|batch|not\s+closed|open\s+batch/i.test(msg);
 
 async function solaRefund(ref: string, amount: number, fetcher: typeof fetch = fetch, wholeSale = false) {
-  const pm = await import("@/lib/preview-money");
-  if (await pm.previewBlocksMoney()) throw new RefundError(pm.PREVIEW_MONEY_MESSAGE);
   try {
     return await solaRefundOnly(ref, amount, fetcher);
   } catch (e) {
