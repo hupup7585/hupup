@@ -83,12 +83,16 @@ export async function sendEmail(to: string, subject: string, text: string, attac
     }
     const { cleanEmailHtml } = await import("@/lib/email-format");
     const branded = brandedEmail(text, { baseUrl: config.siteUrl(), signature: s?.emailSignature ?? null, promo, noThanks: opts.noThanks, bodyHtml: opts.bodyHtml ? cleanEmailHtml(opts.bodyHtml) : null, button: opts.button ?? null, card: opts.card ?? null, look: (await import("@/lib/email-look")).emailLookOf(s?.emailLook), tagline: (s as Record<string, unknown> | null | undefined)?.emailTagline });
+    // O41: with a test address in "emailTestOnlyTo", every email goes only there, its subject naming who it was for
+    // (sign-in codes still go to the person, so nobody is locked out)
+    const { emailTestRoute } = await import("@/lib/email-test-route");
+    const route = emailTestRoute(to, subject, opts.kind, (s as Record<string, unknown> | null)?.emailTestOnlyTo);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        ...emailEnvelope(to),
-        subject,
+        ...emailEnvelope(route.to),
+        subject: route.subject,
         text: branded.text,
         html: branded.html,
         ...(attachments.length ? { attachments } : {}),
@@ -100,7 +104,7 @@ export async function sendEmail(to: string, subject: string, text: string, attac
     // The Admin inbox's own replies and new emails save themselves (record: false).
     if (opts.record !== false) {
       const { recordSentEmail } = await import("@/lib/inbox");
-      await recordSentEmail({ to, subject, body: text, attachments, sent: result.sent, error: result.error ?? null, kind: opts.kind }).catch((e) => console.error("could not keep the sent copy", e));
+      await recordSentEmail({ to: route.to, subject: route.subject, body: text, attachments, sent: result.sent, error: result.error ?? null, kind: opts.kind }).catch((e) => console.error("could not keep the sent copy", e));
     }
     return result;
   } catch (e) {

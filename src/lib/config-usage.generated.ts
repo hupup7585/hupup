@@ -1600,6 +1600,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts",
   "lib/sms.ts"
  ],
+ "emailTestOnlyTo": [
+  "lib/notify.ts"
+ ],
  "smsTestNumbers": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/texting-actions.ts",

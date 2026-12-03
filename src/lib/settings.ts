@@ -562,6 +562,8 @@ export const SETTING_DEFAULTS = {
   /** Texting test window (Abraham, Nov 16, 2026). Off since Nov 25, 2026 ("You can turn on the text messages."): every
    * customer gets texts (consent rules unchanged). The Owner can switch it in Admin > Phone settings. */
   smsTestOnly: false,
+  /** O41: a test address; when set, every email (except sign-in codes) goes only there. Blank = today. */
+  emailTestOnlyTo: "",
   smsTestNumbers: "+18457777585\n+18457990925",
   deliveryAreasLoadedAt: "",
   /** The $10 streets (Hark's Kiryas Joel list, Nov 15, 2026), one per line. Every other address in the delivery areas
