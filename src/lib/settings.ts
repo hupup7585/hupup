@@ -877,6 +877,8 @@ export const SETTING_DEFAULTS = {
   uptimeAlertsOn: false,
   /** O47: no email to an address that bounced or marked us as spam (until cleared); sign-in codes always go. */
   emailSkipBadAddresses: false,
+  /** Plan O48 (Dec 3, 2026): keep Resend's "opened" and "clicked" notices and show them (Off = not kept, as today; Abraham: yes or no?). */
+  emailReadReceiptsOn: false,
   /** O23: how often the backup runs: weekly on the backup day (Abraham's decision, item 70) or daily. */
   backupHowOften: "weekly",
   /** O24: read each backup back right after it is made and check every table's rows (off = today). */
@@ -1126,6 +1128,12 @@ export const SETTING_DEFAULTS = {
   emailDnsCheckOn: false,
   /** O22: System Status shows the database size and the largest tables (off = today). */
   usageDisplayOn: false,
+  /** Plan O60 (Dec 3, 2026): Owner emails at 50/75/90% of the free database and email limits (off = today). */
+  budgetAlertsOn: false,
+  /** Plan O30 (Dec 3, 2026): who to call after Abraham in an emergency ("" = Abraham only, as today). Shown on Admin > Guides. */
+  incidentBackupContact: "",
+  /** Plan O60: a monthly dollar amount for texts ("" = no text budget alert; Abraham sets it). */
+  textBudgetDollars: "",
   /** O21: System Status lists which outside services have their keys set (names only; off = today). */
   connectionsPanelOn: false,
   /** O38: the Owner can download every texting consent record for a number as one file (off = today). */
@@ -1134,7 +1142,11 @@ export const SETTING_DEFAULTS = {
   adminIpAllowList: "",
   /** O52: email the Owner when a serious weather alert covers a booked day in the next 3 days (off = today). */
   weatherAlertsOn: false,
+  /** Plan O52 wind (Dec 3, 2026): wind or gusts (mph) on a booked day that alert the Owner ("" = no wind alert, as today). */
+  weatherWindMph: "",
   weatherAlertDays: "3",
+  /** Plan O68 (Dec 3, 2026): target seconds for a public page to load on a phone ("" = no target, as today; Abraham: 2 or 3?). */
+  pageLoadTargetSeconds: "",
   /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
   duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",

@@ -33,6 +33,8 @@ export const JOB_LIST = [
   { name: "Failed texts and emails report", locked: "" }, // audit Dec 2, 2026: it ran but could not be turned off
   { name: "No email received at info@", locked: "" }, // O-13 (its alert is off by default)
   { name: "Weather alerts on booked days", locked: "" }, // O52 (off by default: weatherAlertsOn)
+  { name: "Wind alerts on booked days", locked: "" }, // plan O52 wind (off by default: weatherAlertsOn + weatherWindMph)
+  { name: "Budget alerts", locked: "" }, // plan O60 (off by default: budgetAlertsOn)
   { name: "Problems summary and error log clean-up", locked: "" }, // O-21 (the summary is off by default)
   { name: "Daily money summary", locked: "" }, // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts)
   { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options)

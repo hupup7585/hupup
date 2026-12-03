@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /* O-13 (deep check, Dec 2, 2026): no email at info@ for N days = an Owner alert (off by default, once a day). */
-const h = vi.hoisted(() => ({ emails: [] as { to: string; subject: string }[] }));
+const h = vi.hoisted(() => ({ emails: [] as { to: string; subject: string }[], fail: false }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
 vi.mock("@/lib/notify", () => ({
-  sendEmail: async (to: string, subject: string) => (h.emails.push({ to, subject }), { sent: true }),
+  sendEmail: async (to: string, subject: string) => (h.fail ? { sent: false } : (h.emails.push({ to, subject }), { sent: true })),
   sendSms: async () => ({ sent: true }),
 }));
 
@@ -42,6 +42,15 @@ describe("no email received at info@", () => {
     expect((await inboundQuietAlert(new Date(now.getTime() + 3 * 3_600_000))).alerted).toBe(false);
     await db.insert(schema.inboxEmails).values({ fromAddress: "b@example.com", receivedAt: new Date(now.getTime() + DAY) });
     expect((await inboundQuietAlert(new Date(now.getTime() + 2 * DAY))).quiet).toBe(false);
+  });
+  it("a failed send is tried again on the next run, not held back for a day (audit, Dec 3)", async () => {
+    const t = new Date(now.getTime() + 10 * DAY); // alerts still on; the last mail came 9 days before
+    h.fail = true;
+    expect(await inboundQuietAlert(t)).toEqual({ alerted: false, quiet: true });
+    h.fail = false;
+    expect((await inboundQuietAlert(new Date(t.getTime() + 3_600_000))).alerted).toBe(true);
+    expect(h.emails).toHaveLength(1);
+    expect((await inboundQuietAlert(new Date(t.getTime() + 2 * 3_600_000))).alerted).toBe(false);
   });
   it("runs with the full jobs and shows on the Dashboard", () => {
     expect(readFileSync("src/app/api/cron/frequent/route.ts", "utf8")).toContain("inboundQuietAlert()");

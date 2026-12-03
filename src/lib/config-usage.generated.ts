@@ -2501,6 +2501,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "mfaRequiredOn": [
   "app/admin/(app)/staff/page.tsx",
+  "lib/guides.generated.ts",
   "lib/two-step.ts"
  ],
  "supportAccessOn": [
@@ -2867,6 +2868,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/email-events.ts",
   "lib/notify.ts"
+ ],
+ "emailReadReceiptsOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/email-events.ts"
  ],
  "backupHowOften": [
   "app/api/cron/release-holds/route.ts",
@@ -3663,6 +3668,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "emailTestOnlyTo": [
   "lib/duplicate-guard.ts",
+  "lib/held-emails.ts",
   "lib/notify.ts"
  ],
  "emergencyPauseSends": [
@@ -3700,6 +3706,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/usage-display.ts"
  ],
+ "budgetAlertsOn": [
+  "app/api/cron/frequent/route.ts",
+  "lib/budget-alerts.ts",
+  "lib/job-settings.ts"
+ ],
+ "incidentBackupContact": [
+  "app/admin/(app)/guides/page.tsx"
+ ],
+ "textBudgetDollars": [
+  "lib/budget-alerts.ts"
+ ],
  "connectionsPanelOn": [
   "app/admin/(app)/status/page.tsx",
   "lib/connections.ts"
@@ -3718,8 +3735,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/job-settings.ts",
   "lib/weather-alerts.ts"
  ],
+ "weatherWindMph": [
+  "lib/job-settings.ts",
+  "lib/weather-alerts.ts"
+ ],
  "weatherAlertDays": [
   "lib/weather-alerts.ts"
+ ],
+ "pageLoadTargetSeconds": [
+  "lib/page-speed.ts"
  ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
