@@ -14,7 +14,7 @@ vi.mock("@/lib/db", async () => {
 
 import twilio from "twilio";
 import { getSettings, saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
-import { defaultLinks, recordingFlags } from "@/lib/recording-flags";
+import { defaultLinks, deliveryChargesWords, recordingFlags } from "@/lib/recording-flags";
 import { _consentStoppedForTests } from "@/lib/ivr/flow";
 import { PROMPTS } from "@/lib/ivr/prompts";
 
@@ -40,6 +40,17 @@ describe("items 17 and 18: prices and hours inside recorded lines", () => {
     await saveSetting("pricesFromCatalogInLines", true);
     await saveSetting("deliveryBounceKjCents", "1200");
     expect(await flagged()).toEqual(expect.arrayContaining(["delivery_charges|setting:deliveryBounceKjCents", "whole_hours|setting:deliveryBounceKjCents"]));
+  });
+  it("PH-23: the new words change only that price (the paddle boats' same 10 dollars stays)", async () => {
+    expect(deliveryChargesWords({})).toBe(PROMPTS.delivery_charges.text);
+    const f = recordingFlags((await getSettings()) as never).find((x) => x.slot === "delivery_charges" && x.source === "setting:deliveryBounceKjCents");
+    expect(f?.newWords ?? deliveryChargesWords({ deliveryBounceKjCents: "1200" })).toContain("Bounce houses: $12 in Kiryas Joel");
+    const w = deliveryChargesWords({ deliveryBounceKjCents: "1200" });
+    expect(w).toContain("Paddle boats: $10 in Kiryas Joel");
+    expect(deliveryChargesWords({ deliveryExtraBoatCents: "750" })).toContain("plus $7.50 for each extra boat");
+    if (f?.newWords) expect(f.newWords).toContain("Paddle boats: $10 in Kiryas Joel");
+    await saveSetting("deliveryBounceKjCents", "1000");
+    await saveSetting("pricesFromCatalogInLines", false);
   });
   it("hours on: the whole key 7 recording is linked to the Hours page too", () => {
     expect(defaultLinks({ hoursLineFromSchedule: true }).find((l) => l.source === "setting:hoursSchedules")!.slots).toContain("whole_hours");

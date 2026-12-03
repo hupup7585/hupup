@@ -150,6 +150,29 @@ async function slotNow(slot: string): Promise<{ label: string; words: string | n
 }
 
 /** The recorded words with the new value in place of the one the recording says; null when it can't be found. */
+/**
+ * PH-23 (Dec 2, 2026): the delivery charges line's words with the delivery prices from Admin (the approved words of
+ * Nov 27, 2026, with each amount in its own place). A plain replace of "$10" would also change another line's $10.
+ */
+const DELIVERY_KEYS = ["deliveryBounceKjCents", "deliveryBounceOutCents", "deliveryLaserKjCents", "deliveryLaserOutCents", "deliveryPaddleKjCents", "deliveryPaddleOutCents", "deliveryExtraBoatCents"] as const;
+const DELIVERY_DEFAULTS: Record<(typeof DELIVERY_KEYS)[number], string> = { deliveryBounceKjCents: "1000", deliveryBounceOutCents: "1500", deliveryLaserKjCents: "1500", deliveryLaserOutCents: "2000", deliveryPaddleKjCents: "1000", deliveryPaddleOutCents: "1500", deliveryExtraBoatCents: "500" };
+export function deliveryChargesWords(s: Record<string, unknown>): string {
+  const d = (k: (typeof DELIVERY_KEYS)[number]) => {
+    const c = Number(s[k] ?? DELIVERY_DEFAULTS[k]);
+    const n = Number.isFinite(c) ? c : Number(DELIVERY_DEFAULTS[k]);
+    return "$" + (n % 100 === 0 ? String(n / 100) : (n / 100).toFixed(2));
+  };
+  return "Delivery charges, one charge per order: Bounce houses: " + d("deliveryBounceKjCents") + " in Kiryas Joel, " + d("deliveryBounceOutCents") + " outside Kiryas Joel. Laser tag: " + d("deliveryLaserKjCents") + " in Kiryas Joel, " + d("deliveryLaserOutCents") + " outside Kiryas Joel. Paddle boats: " + d("deliveryPaddleKjCents") + " in Kiryas Joel, " + d("deliveryPaddleOutCents") + " outside, plus " + d("deliveryExtraBoatCents") + " for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price.";
+}
+/** The new words of a line that says the delivery prices: that part rebuilt with the new price (null when not found). */
+function deliveryWordsWithValue(recorded: string | null | undefined, s: Record<string, unknown>, key: string, fromRaw: string, to: string): string | null {
+  if (!recorded) return null;
+  const before = deliveryChargesWords({ ...s, [key]: fromRaw });
+  if (!recorded.includes(before)) return null;
+  const next = recorded.replace(before, deliveryChargesWords({ ...s, [key]: to }));
+  return next === recorded ? null : next;
+}
+
 export function wordsWithValue(recorded: string | null | undefined, source: string, fromRaw: string, to: string): string | null {
   if (!recorded) return null;
   const [oldWord] = spokenForms(source, fromRaw).filter((w) => hasSpoken(recorded, w));
@@ -187,6 +210,7 @@ export async function linkedValueChanged(source: string, before: unknown, after:
     const s = (await getSettings()) as Record<string, unknown>;
     const links = recordingLinks(s as never).filter((l) => l.source === source);
     if (!links.length) return;
+    const isDelivery = (DELIVERY_KEYS as readonly string[]).includes(source.replace(/^setting:/, "")); // PH-23
     let flags = recordingFlags(s as never);
     const made = recordingValues(s as never);
     const madeBefore = JSON.stringify(made);
@@ -213,11 +237,11 @@ export async function linkedValueChanged(source: string, before: unknown, after:
           old.to = shown(source, to);
           old.toRaw = to;
           old.at = now;
-          old.newWords = wordsWithValue(old.oldWords, source, old.fromRaw ?? baseline, to);
+          old.newWords = isDelivery ? deliveryWordsWithValue(old.oldWords, s, source.slice(8), old.fromRaw ?? baseline, to) : wordsWithValue(old.oldWords, source, old.fromRaw ?? baseline, to);
           touched.push(old);
         } else {
           const here = await slotNow(slot);
-          const f: RecordingFlag = { slot, source, label: link.label, from: shown(source, baseline), to: shown(source, to), at: now, fromRaw: baseline, toRaw: to, slotLabel: here.label, oldWords: here.words, newWords: wordsWithValue(here.words, source, baseline, to), choice: "A", clipId: null };
+          const f: RecordingFlag = { slot, source, label: link.label, from: shown(source, baseline), to: shown(source, to), at: now, fromRaw: baseline, toRaw: to, slotLabel: here.label, oldWords: here.words, newWords: isDelivery ? deliveryWordsWithValue(here.words, s, source.slice(8), baseline, to) : wordsWithValue(here.words, source, baseline, to), choice: "A", clipId: null };
           flags.push(f);
           touched.push(f);
         }
