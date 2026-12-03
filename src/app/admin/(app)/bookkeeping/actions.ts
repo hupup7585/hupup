@@ -420,7 +420,18 @@ export async function removeOldFileAction(f: FormData) {
 export async function addBillCreditAction(f: FormData) {
   return run("bills", async (userId) => {
     const cents = money(f, "amount");
-    const r = await (await import("@/lib/books-bill-credits")).addBillCredit({ billId: Number(s(f, "billId")), cents, date: date(f, "date"), note: s(f, "note"), userId });
+    const billId = Number(s(f, "billId"));
+    // Books audit Dec 3, 2026: a double press must not take the same credit off twice (the same 15-second rule as payments)
+    const { claimKey, releaseClaim } = await import("@/lib/action-claims");
+    const claimed = await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`bill-credit:${billId}`}))`);
+      return claimKey(tx, `books.bill_credit:${billId}:${cents}`, 15);
+    });
+    if (!claimed) throw new BooksError("This credit was just recorded (the button was pressed twice). If there really was a second credit of the same amount, wait 15 seconds and add it again.");
+    const r = await (await import("@/lib/books-bill-credits")).addBillCredit({ billId, cents, date: date(f, "date"), note: s(f, "note"), userId }).catch(async (e) => {
+      await releaseClaim(claimed);
+      throw e;
+    });
     return `Credit of ${formatMoney(cents)} taken off bill number ${String(r.details.billId)}.`;
   });
 }
