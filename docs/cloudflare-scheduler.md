@@ -10,6 +10,12 @@ Vercel's free plan runs its own scheduler only once a day. A small Cloudflare Wo
 
 Every run is logged in Admin under failed jobs, retried, and the Owner gets an email if a job keeps failing. The daily Vercel job stays as a backup and still sends the weekly backup email.
 
+## Uptime alerts (O20, off until set up)
+Each run also opens `/api/health`. If the website does not answer twice in a row, the Owner gets one email that it is down, and one when it is back. It needs both:
+- the Admin switch "Email me when the website stops answering" (All Settings, System; off by default), and
+- three Worker secrets, set once with Hark's Workers-only token: `npx wrangler secret put RESEND_API_KEY`, `ALERT_EMAIL` (the Owner's email) and `EMAIL_FROM` (the same sender as the website), each with `--config cloudflare/wrangler.scheduler.toml`, then deploy again.
+Free: Resend's free plan and the Worker's own short-term cache (no R2, no storage).
+
 ## What it does not touch
 - No R2 and no storage buckets. R2 waits until Abraham adds a card himself.
 - No DNS changes and no routes on hupupattractions.com. The Worker uses only its own workers.dev address.

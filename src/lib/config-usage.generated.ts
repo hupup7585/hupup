@@ -864,6 +864,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/preview-guard.ts",
   "lib/sms.ts"
  ],
+ "uptimeAlertsOn": [
+  "app/api/health/route.ts"
+ ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",

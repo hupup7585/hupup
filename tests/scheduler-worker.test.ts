@@ -31,6 +31,8 @@ describe("the short jobs", () => {
     const worker = readFileSync("cloudflare/scheduler-worker.js", "utf8");
     expect(worker).toContain("/api/cron/frequent");
     expect(worker).toContain("Bearer ${env.CRON_SECRET}");
-    expect(worker).not.toMatch(/env\.R2|\.put\(/);
+    // O20: the only put is the Worker's own free short-term cache (caches.default), never R2 or other storage
+    expect(worker).not.toMatch(/env\.R2|(?<!caches\.default)\.put\(|r2_buckets/);
+    expect(worker.match(/\.put\(/g)).toHaveLength(1);
   });
 });
