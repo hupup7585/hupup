@@ -769,6 +769,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Bank and Card, Import a Statement. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once for the next file; lines already imported stay.",
   },
+  booksReconciliation: {
+    what: "Empty (today): off. On: reconcile the bank or card account to each statement (beginning and ending balances, every line matched); reconciled only at a zero difference or with an Owner-approved adjustment; a record kept for good; reopening Owner only.",
+    where: "Bookkeeping, Bank and Card. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

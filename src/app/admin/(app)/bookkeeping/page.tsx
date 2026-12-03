@@ -114,6 +114,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "processor" && <CardVsBank from={from} to={to} />}
       {tab === "stripe" && <StripeFees from={from} to={to} />}
       {tab === "bank" && <Bank cats={activeCats} />}
+      {tab === "bank" && <Reconcile sp={sp as Record<string, string | undefined>} />}
       {tab === "tax" && <Tax year={yearOf(sp.year)} />}
       {tab === "equipment" && <Equipment year={Number(today.slice(0, 4))} />}
       {tab === "people" && <People year={yearOf(sp.year)} />}
@@ -1249,6 +1250,100 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
         />
       </div>
     </Card>
+  );
+}
+
+/** Books Spec 4.3 (Dec 3, 2026): reconcile the bank or card account to a statement (only while Books Options has it on). */
+async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
+  const R = await import("@/lib/books-reconcile");
+  if (!(await R.reconcileOn())) return null;
+  const { parseMoney } = await import("@/lib/books");
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  const account = sp.racct === "card" ? "card" : "bank";
+  const begin = parseMoney(sp.rbegin ?? "");
+  const end = parseMoney(sp.rend ?? "");
+  const ready = sp.rfrom && sp.rto && begin !== null && end !== null && isValidISO(sp.rfrom) && isValidISO(sp.rto) && sp.rfrom <= sp.rto;
+  const v = ready ? await R.reconcileView(account, sp.rfrom!, sp.rto!, begin!, end!) : null;
+  const past = await R.listReconciliations();
+  const shown = sp.rec && isDbId(Number(sp.rec)) ? await R.reconciliationById(Number(sp.rec)) : null;
+  const acct = (a: string) => (a === "card" ? "Credit Card" : "Bank Account");
+  return (
+    <>
+      <Card title="Reconcile to a Statement" note="Enter the statement's dates and balances. The statement lines uploaded for those dates must add up from the beginning balance to the ending balance, and each must be matched or ignored. Reconciled only at a zero difference, or with an adjustment the Owner approves with a note.">
+        <form className="flex flex-wrap items-end gap-3" data-reconcile-form>
+          <input type="hidden" name="tab" value="bank" />
+          <Field label="Account"><select name="racct" defaultValue={account} className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select></Field>
+          <Field label="First Date"><input type="date" name="rfrom" defaultValue={sp.rfrom ?? ""} className="input" required /></Field>
+          <Field label="Statement Date"><input type="date" name="rto" defaultValue={sp.rto ?? ""} className="input" required /></Field>
+          <Field label="Beginning Balance ($)"><input name="rbegin" inputMode="decimal" defaultValue={sp.rbegin ?? ""} className="input" required /></Field>
+          <Field label="Ending Balance ($)"><input name="rend" inputMode="decimal" defaultValue={sp.rend ?? ""} className="input" required /></Field>
+          <button className="btn-dark">Check</button>
+        </form>
+        {v && (
+          <div className="mt-4 space-y-3" data-reconcile-view>
+            <Grid>
+              <Stat label="Beginning Balance" value={money(v.beginningCents)} />
+              <Stat label="Statement Lines" value={money(v.linesCents)} />
+              <Stat label="Ending Balance" value={money(v.endingCents)} />
+              <Stat label="Difference" value={money(v.differenceCents)} />
+            </Grid>
+            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No statement lines uploaded for these dates." minWidth={520} rows={v.waiting.map((l) => [l.lineDate, l.description, money(l.amountCents), "Waiting: match or ignore it"])} />
+            {v.uncleared.length > 0 && (
+              <>
+                <p className="text-sm font-bold">In the Books, Not on Any Statement Yet</p>
+                <p className="text-xs text-black/60">Deposits in transit, checks not cleared yet, or entries to check. Cash is left out.</p>
+                <Table head={["Date", "Entry", "Type", "Way", "Amount"]} empty="" minWidth={480} rows={v.uncleared.map((e) => [e.date, `#${e.id}`, e.kind, e.method ?? "", money(e.cents)])} />
+              </>
+            )}
+            <form action={A.completeReconciliationAction} className="flex flex-wrap items-end gap-3">
+              <input type="hidden" name="account" value={account} />
+              <input type="hidden" name="from" value={v.from} />
+              <input type="hidden" name="to" value={v.to} />
+              <input type="hidden" name="begin" value={(v.beginningCents / 100).toFixed(2)} />
+              <input type="hidden" name="end" value={(v.endingCents / 100).toFixed(2)} />
+              <Field label="Statement File (Optional)"><FileInput /></Field>
+              {(v.differenceCents !== 0 || v.waiting.length > 0) && owner && <Field label="Why the Owner Approves the Adjustment"><input name="note" className="input" /></Field>}
+              <ConfirmSubmit message={v.differenceCents === 0 && v.waiting.length === 0 ? "Mark these dates as reconciled? A record is kept for good." : `Reconcile with an adjustment of ${money(v.differenceCents)}? Only the Owner can approve this.`} className="btn-dark">Mark as Reconciled</ConfirmSubmit>
+            </form>
+          </div>
+        )}
+      </Card>
+      <Card title="Reconciliations Done" note="Each record is kept for good. Reopening is Owner only, with a reason; the record stays.">
+        <div data-reconciliations>
+          <Table
+            head={["Account", "Dates", "Ending Balance", "Adjustment", "Status", "View", ...(owner ? ["Reopen"] : [])]}
+            empty="No reconciliations yet."
+            minWidth={620}
+            rows={past.map((r) => [
+              acct(r.account),
+              `${r.periodFrom} to ${r.statementDate}`,
+              money(r.endingCents),
+              r.adjustmentCents ? `${money(r.adjustmentCents)}: ${r.adjustmentNote ?? ""}` : "None",
+              r.status === "completed" ? "Reconciled" : `Reopened: ${r.reopenReason ?? ""}`,
+              <Link key="v" className="text-navy underline" href={`/admin/bookkeeping?tab=bank&rec=${r.id}`}>View</Link>,
+              ...(owner
+                ? [r.status === "completed" ? (
+                    <form key="r" action={A.reopenReconciliationAction} className="flex gap-1">
+                      <input type="hidden" name="id" value={r.id} />
+                      <input name="reason" placeholder="Reason" aria-label="Reason to reopen" className="input w-28 py-1 text-xs" required />
+                      <ConfirmSubmit message="Reopen this reconciliation? Its record stays." className="text-xs font-bold text-[#C83A2F]">Reopen</ConfirmSubmit>
+                    </form>
+                  ) : ""]
+                : []),
+            ])}
+          />
+        </div>
+      </Card>
+      {shown && (
+        <Card title={`Reconciliation of ${shown.periodFrom} to ${shown.statementDate}`} note={`${acct(shown.account)}. Beginning ${money(shown.beginningCents)}, statement lines ${money(shown.linesCents)}, ending ${money(shown.endingCents)}, difference ${money(shown.differenceCents)}. Done ${shown.completedAt.toLocaleDateString("en-US", { timeZone: "America/New_York" })}. Print with the browser's Print.`}>
+          <div data-reconciliation-record>
+            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No lines." minWidth={520} rows={shown.snapshot.lines.map((l) => [l.date, l.description, money(l.cents), l.status])} />
+            {shown.statementFileId && <p className="mt-2 text-sm"><Link className="text-navy underline" href={`/admin/bookkeeping/files/${shown.statementFileId}`}>Statement File</Link></p>}
+          </div>
+        </Card>
+      )}
+    </>
   );
 }
 

@@ -1080,6 +1080,31 @@ export const bookBankLines = pgTable(
   (t) => [index("book_bank_date_idx").on(t.lineDate)],
 );
 
+/**
+ * Books Spec (Dec 3, 2026), 4.3: a completed bank or card statement reconciliation, kept for good (a snapshot of its
+ * lines). Reopening needs the Owner and a reason; the snapshot stays. status: completed | reopened.
+ */
+export const bookReconciliations = pgTable("book_reconciliations", {
+  id: serial("id").primaryKey(),
+  account: text("account").notNull().default("bank"),
+  periodFrom: date("period_from", { mode: "string" }).notNull(),
+  statementDate: date("statement_date", { mode: "string" }).notNull(),
+  beginningCents: integer("beginning_cents").notNull(),
+  endingCents: integer("ending_cents").notNull(),
+  linesCents: integer("lines_cents").notNull(),
+  differenceCents: integer("difference_cents").notNull(),
+  adjustmentCents: integer("adjustment_cents").notNull().default(0),
+  adjustmentNote: text("adjustment_note"),
+  snapshot: jsonb("snapshot").$type<{ lines: { id: number; date: string; description: string; cents: number; status: string }[]; uncleared: { id: number; date: string; kind: string; cents: number; method: string | null }[] }>().notNull(),
+  statementFileId: integer("statement_file_id"),
+  status: text("status").notNull().default("completed"),
+  completedBy: integer("completed_by"),
+  completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+  reopenedBy: integer("reopened_by"),
+  reopenedAt: timestamp("reopened_at", { withTimezone: true }),
+  reopenReason: text("reopen_reason"),
+});
+
 /** Equipment purchases (rental items), for profit per item and the depreciation list. */
 export const bookEquipment = pgTable("book_equipment", {
   id: serial("id").primaryKey(),

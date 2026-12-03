@@ -962,3 +962,29 @@ export async function decidePaidServiceAction(f: FormData) {
     }
   });
 }
+
+/** Books Spec 4.3 (Dec 3, 2026): complete or reopen a statement reconciliation. */
+export async function completeReconciliationAction(f: FormData) {
+  return run("bank", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const begin = parseMoney(s(f, "begin"));
+    const end = parseMoney(s(f, "end"));
+    if (begin === null || end === null) throw new BooksError("Enter the statement's beginning and ending balances.");
+    const fileId = await saveFile(f, "file", st?.userId ?? null);
+    const r = await (await import("@/lib/books-reconcile")).completeReconciliation(
+      { account: s(f, "account") === "card" ? "card" : "bank", from: s(f, "from"), to: s(f, "to"), beginningCents: begin, endingCents: end, adjustmentNote: s(f, "note"), statementFileId: fileId },
+      { role: st?.role ?? "", userId: st?.userId ?? null },
+    );
+    return r.adjustmentCents ? `Reconciled with an adjustment of ${(r.adjustmentCents / 100).toFixed(2)} (Owner approved).` : "Reconciled. The difference is zero.";
+  });
+}
+
+export async function reopenReconciliationAction(f: FormData) {
+  return run("bank", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    await (await import("@/lib/books-reconcile")).reopenReconciliation(Number(s(f, "id")), s(f, "reason"), { role: st?.role ?? "", userId: st?.userId ?? null });
+    return "Reconciliation reopened. Its record stays.";
+  });
+}
