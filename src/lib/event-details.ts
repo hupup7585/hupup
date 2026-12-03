@@ -3,7 +3,7 @@ import { db, schema } from "@/lib/db";
 import { toE164 } from "@/lib/phone";
 
 /**
- * New plan WF-4.4-3 (Dec 3, 2026), migration 0161: an order's event details, filled by staff on the order page and shown
+ * New plan WF-4.4-3 (Dec 3, 2026), migration 0162: an order's event details, filled by staff on the order page and shown
  * on the driver's stop. Staff only (never in customer messages). Behind eventDetailsOn (default Off). Logged.
  */
 export const eventDetailsOn = (s: Record<string, unknown>) => s.eventDetailsOn === true;

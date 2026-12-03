@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-/* New plan WF-4.4-3 (Dec 3, 2026), migration 0161: an order's event details, staff only, behind eventDetailsOn (Off). */
+/* New plan WF-4.4-3 (Dec 3, 2026), migration 0162: an order's event details, staff only, behind eventDetailsOn (Off). */
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
