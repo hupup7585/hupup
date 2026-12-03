@@ -190,6 +190,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/problem-kinds.ts"
  ],
+ "payQrOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/pay-qr.ts"
+ ],
  "unitConflictsOn": [
   "app/admin/(app)/units/page.tsx",
   "lib/unit-conflicts.ts"

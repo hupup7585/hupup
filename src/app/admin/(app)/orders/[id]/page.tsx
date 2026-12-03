@@ -865,6 +865,21 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           );
         })())}
         {await (async () => {
+          // New plan CR-8-2 (Dec 3, 2026): a QR code of this order's pay link while something is still due; payQrOn (Off)
+          const pq = await import("@/lib/pay-qr");
+          if (!pq.payQrOn((await getSettings()) as unknown as Record<string, unknown>) || due <= 0 || o.status === "CANCELLED") return null;
+          const svg = await pq.payQrSvg((await import("@/lib/rental-terms")).payPageLink(o.id));
+          return (
+            <section id="pay-qr" className="card mb-5 flex flex-wrap items-center gap-4 p-4" data-pay-qr aria-label="Pay link QR code">
+              <div className="h-36 w-36 shrink-0 rounded bg-white p-1" role="img" aria-label="QR code of this order's pay link" dangerouslySetInnerHTML={{ __html: svg }} />
+              <div className="text-sm">
+                <h2 className="text-lg font-extrabold">Pay Link QR Code</h2>
+                <p className="text-muted">The customer scans this with their phone camera to open this order's own pay page (the same link you text or email). Still due: {formatMoney(due)}.</p>
+              </div>
+            </section>
+          );
+        })()}
+        {await (async () => {
           // New plan CR-20-2 (Dec 3, 2026): pause this order's automatic messages, while messagePauseOn is on (Off)
           const MP = await import("@/lib/message-pause");
           if (!MP.messagePauseOn((await getSettings()) as unknown as Record<string, unknown>)) return null;

@@ -701,6 +701,7 @@ const EXACT: Record<string, Spec> = {
   driverActionIdsOn: { mode: "edit", label: "Deliveries: a Button Press Sent Twice Is Done Once", group: "Delivery", type: "bool" }, // new plan EA-13
   photoTypesOn: { mode: "edit", label: "Deliveries: Ask What Each Photo Shows (Setup, Condition, Damage, Other)", group: "Delivery", type: "bool" }, // new plan CR-12-9
   problemTypesOn: { mode: "edit", label: "Deliveries: Kinds of Problems (Not Ready for Pickup, Damage, No Access, Injury, Other)", group: "Delivery", type: "bool" }, // new plan CR-2-9
+  payQrOn: { mode: "edit", label: "Orders: Pay Link QR Code on the Order Page", group: "Orders", type: "bool" }, // new plan CR-8-2
   unitConflictsOn: { mode: "edit", label: "Equipment Units: Conflicts List (Bookings Short of a Unit)", group: "Delivery", type: "bool" }, // new plan CR-A-253
   quoteSendOn: { mode: "edit", label: "Calculator Quote: Send Quotes to Customers by Email", group: "Bookings", type: "bool" }, // decided item A19
   quoteSubjectDraft: { mode: "edit", label: "Quote email subject (draft words)", group: "Customer words", type: "text", rule: (v) => (v.length <= 150 && !/[<>]/.test(v) ? null : "Up to 150 characters, without < or >.") }, // decided item A19
