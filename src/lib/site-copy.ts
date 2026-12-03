@@ -72,6 +72,19 @@ export function deliveryChargeLines(p: { bounce: { kj: number; out: number }; la
   };
 }
 
+/**
+ * WF-31 (Main's plan, Dec 3, 2026): while the two-zone delivery fee is on, the website shows the Owner's own words
+ * (Admin: Two-Zone Fee: Website Delivery Charges Words), {kj} and {area} filled from Delivery settings. Empty words =
+ * no list (never the per-item prices that no longer apply, and never words Abraham has not written).
+ */
+export function twoZoneChargeLines(words: unknown, kjCents: number, areaCents: number): { title: string; lines: string[] } {
+  const all = String(words ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\{kj\}/g, usd(kjCents)).replace(/\{area\}/g, usd(areaCents)).trim())
+    .filter(Boolean);
+  return all.length ? { title: all[0], lines: all.slice(1) } : { title: "", lines: [] };
+}
+
 export const FINAL_CTA_TITLE = "Ready to Make Your Event Special?"; // capitals guide (Nov 30, 2026): Title Case, no ALL CAPS
 export const FINAL_CTA_TEXT = "Contact Hup Up Attractions today to explore our rental options and reserve your attraction.";
 

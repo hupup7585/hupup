@@ -109,6 +109,9 @@ export function flatDelivery(count: KindCounts, inKj: boolean, s: FlatPrices): F
   // WF-31 (Main's plan, Dec 3, 2026), Off to start: one two-zone fee for every booking, the Kiryas Joel or Nearby Towns
   // delivery price (deliveryFeeKjCents / deliveryFeeAreaCents), whatever items are on it. Off = the item rules below.
   if (on(s.deliveryTwoZoneOnly, false)) {
+    // open question for Abraham (Dec 3, 2026), built as a choice: an ocean balls only booking stays free (Off = zone fee)
+    const oceanOnly = count.ocean > 0 && count.bounce + count.laser + count.paddle + (count.other ?? 0) === 0;
+    if (oceanOnly && on(s.deliveryTwoZoneOceanFree, false)) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0, itemExtrasCents: 0 };
     const fee = inKj ? zoneFee(s.deliveryFeeKjCents, "1000") : zoneFee(s.deliveryFeeAreaCents, "1500");
     return { cents: fee, baseCents: fee, extras: 0, extraCents: 0, itemExtrasCents: 0 };
   }

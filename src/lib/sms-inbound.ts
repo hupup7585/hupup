@@ -283,8 +283,11 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
   // sends nothing; the waiting confirmation is still recorded, and YES re-enrolls as before.
   if (effects.sendReenrolled && customer)
     await sendMessage({ to: from, body: TRANSACTIONAL_CONFIRMATION_SMS, kind: "system", event: "consent_confirmation", customerId: customer.id });
-  if (effects.sendPromoConfirm && customer)
-    await sendMessage({ to: from, body: promoConfirmRequestSms(), kind: "system", event: "promo_confirm_request", customerId: customer.id });
+  if (effects.sendPromoConfirm && customer) {
+    const sent = await sendMessage({ to: from, body: promoConfirmRequestSms(), kind: "system", event: "promo_confirm_request", customerId: customer.id });
+    // Main's finding (Dec 3, 2026): a YES text that was not sent does not leave the request waiting 24 hours
+    if ((sent as { sent?: boolean } | undefined)?.sent === false) await (await import("@/lib/sms-reenroll")).promoConfirmNotSent(from, customer.id, (sent as { error?: string }).error, `texted "${text.trim().slice(0, 40)}"`);
+  }
   // Abraham, Nov 27, 2026: the approved seasonal offers sign-up confirmation, once per number, also on Shabbes. A JOIN
   // reply to the catalog text, and a YES that confirms the website sign-up box (or a JOIN / staff request), both join.
   if ((effects.sendCatalogJoined || effects.sendPromoEnrolled) && customer) {

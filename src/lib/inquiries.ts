@@ -240,7 +240,9 @@ export async function listInquiries(f: { status?: string; kind?: string; limit?:
 
 /** One staff change (status, assignment, a note, a customer link): kept in the lead's history with who and when. */
 export async function changeInquiry(id: number, by: string, change: { status?: string; assignedTo?: number | null; note?: string; customerId?: number | null }, now = new Date()): Promise<{ ok: boolean; message: string }> {
-  const [row] = await db.select().from(schema.websiteInquiries).where(eq(schema.websiteInquiries.id, id));
+  // audit (Dec 3, 2026): the lead is locked while it is changed, so two staff saving notes at once both keep theirs
+  return db.transaction(async (tx) => {
+  const [row] = await tx.select().from(schema.websiteInquiries).where(eq(schema.websiteInquiries.id, id)).for("update");
   if (!row) return { ok: false, message: "That inquiry was not found." };
   const set: Partial<typeof schema.websiteInquiries.$inferInsert> = { updatedAt: now };
   const what: string[] = [];
@@ -253,7 +255,7 @@ export async function changeInquiry(id: number, by: string, change: { status?: s
   }
   if (change.assignedTo !== undefined && change.assignedTo !== row.assignedTo) {
     if (change.assignedTo !== null) {
-      const [u] = await db.select({ id: schema.adminUsers.id, active: schema.adminUsers.active }).from(schema.adminUsers).where(eq(schema.adminUsers.id, change.assignedTo));
+      const [u] = await tx.select({ id: schema.adminUsers.id, active: schema.adminUsers.active }).from(schema.adminUsers).where(eq(schema.adminUsers.id, change.assignedTo));
       if (!u?.active) return { ok: false, message: "Pick an active staff member." };
     }
     set.assignedTo = change.assignedTo;
@@ -262,7 +264,7 @@ export async function changeInquiry(id: number, by: string, change: { status?: s
   }
   if (change.customerId !== undefined && change.customerId !== row.customerId) {
     if (change.customerId !== null) {
-      const [cu] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.id, change.customerId));
+      const [cu] = await tx.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.id, change.customerId));
       if (!cu) return { ok: false, message: "That customer was not found." };
     }
     set.customerId = change.customerId;
@@ -275,8 +277,9 @@ export async function changeInquiry(id: number, by: string, change: { status?: s
   }
   if (!what.length) return { ok: true, message: "Nothing changed." };
   set.history = [...((row.history as HistoryLine[]) ?? []), { at: now.toISOString(), by, what: what.join("; ") }];
-  await db.update(schema.websiteInquiries).set(set).where(eq(schema.websiteInquiries.id, id));
+  await tx.update(schema.websiteInquiries).set(set).where(eq(schema.websiteInquiries.id, id));
   return { ok: true, message: "Saved." };
+  });
 }
 
 /** Customers that may be the same person (same phone or email): staff confirm before linking (never automatic). */

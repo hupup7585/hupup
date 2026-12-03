@@ -250,6 +250,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksFreeToSpendDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-planning.ts"
+ ],
  "booksYearCloseExtra": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
@@ -994,7 +999,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
   "lib/delivery-flat.ts",
-  "lib/pricing.ts"
+  "lib/pricing.ts",
+  "lib/site-content.ts"
  ],
  "deliveryBounceKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -1078,7 +1084,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
   "lib/delivery-flat.ts",
-  "lib/pricing.ts"
+  "lib/pricing.ts",
+  "lib/site-content.ts"
  ],
  "deliveryZoneList": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -1327,8 +1334,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-flat.ts",
   "lib/pa-options.ts"
  ],
- "deliveryTwoZoneOnly": [
+ "deliveryTwoZoneSiteWords": [
+  "lib/site-content.ts"
+ ],
+ "deliveryTwoZoneOceanFree": [
   "lib/delivery-flat.ts"
+ ],
+ "deliveryTwoZoneOnly": [
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "lib/delivery-flat.ts",
+  "lib/site-content.ts"
  ],
  "deliveryPromoWaivesExtraItem": [
   "lib/delivery-flat.ts"
@@ -1487,6 +1502,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
+ ],
+ "solaAutoMatchOn": [
+  "lib/sola-automatch.ts"
  ],
  "websiteLinkHoldMinutes": [
   "lib/pay-alternatives.ts",
@@ -2423,6 +2441,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "autoFeesOn": [
   "lib/fees-tax.ts",
   "lib/orders.ts"
+ ],
+ "taxOverrideOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/order-pricing.ts",
+  "lib/order-services.ts",
+  "lib/orders.ts",
+  "lib/tax-exempt.ts",
+  "lib/tax-override.ts"
  ],
  "taxExemptRulesOn": [
   "lib/tax-exempt.ts"

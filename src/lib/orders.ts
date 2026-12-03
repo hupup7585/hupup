@@ -36,7 +36,12 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type ReserveResult =
   | { ok: true; orderId: number }
   | { ok: false; reason: "unavailable"; free: number; /** WF-16: the plain reason when an accessory is short ("No blower free on Dec 11") */ message?: string }
-  | { ok: false; reason: "inactive" | "date_mismatch" | "not_found" | "needs_maze" };
+  | { ok: false; reason: "inactive" | "date_mismatch" | "not_found" | "needs_maze" }
+  /** WF-4: refused on the preview site (PREVIEW_WRITE_GUARD "on"); a caller that does not check it shows its usual "not booked" line */
+  | { ok: false; reason: "not_found"; previewGuard: true };
+
+const previewRefused = async (what: string): Promise<ReserveResult | null> =>
+  (await import("@/lib/preview-write-guard")).previewRefuses(what) ? { ok: false, reason: "not_found", previewGuard: true } : null;
 
 /**
  * Atomically add `qty` of a product to an order (creating the order if needed).
@@ -559,6 +564,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
   // Custom-amount services (Nov 26, 2026) stay in the total and the sales tax
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: String(o.tax_percent), taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId, tx as typeof db));
   await tx.execute(sql`UPDATE orders SET tax_cents = ${w.taxCents}, total_cents = ${w.totalCents}, services_cents = ${w.servicesCents}, services_tax_cents = ${w.servicesTaxCents} WHERE id = ${orderId}`);
+  // New plan WF-37: a sales tax set by hand (taxOverrideOn) stays after the tax is worked out again, like the hand price
+  await (await import("@/lib/tax-override")).reapplyTaxOverride(tx, orderId);
 }
 
 /**
@@ -572,6 +579,8 @@ export async function refreshOrderTotals(orderId: number) {
 
 /** Phone cart: add one product to the caller's held order. */
 export async function reserveItem(opts: Parameters<typeof reserveInTx>[1]): Promise<ReserveResult> {
+  const refused = await previewRefused("reserveItem"); // WF-4
+  if (refused) return refused;
   const pickupDate = opts.pickupDate ?? pickupDateFor(opts.eventDate, await getSettings());
   return db.transaction((tx) => reserveInTx(tx, { ...opts, pickupDate }));
 }
@@ -595,6 +604,8 @@ export async function createOrderWithItems(opts: {
   /** Thursday to Sunday (Abraham, Nov 17, 2026): the Monday pickup instead of the next open day */
   pickupDate?: string;
 }): Promise<ReserveResult> {
+  const refused = await previewRefused("createOrderWithItems"); // WF-4
+  if (refused) return refused;
   const items = [...opts.items].filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId);
   if (!items.length) return { ok: false, reason: "not_found" };
   const pickupDate = opts.pickupDate ?? pickupDateFor(opts.eventDate, await getSettings());
@@ -678,6 +689,8 @@ export async function editOrderItems(
     history?: { by: number | null; via: import("@/lib/order-field-history").FieldVia; skip?: readonly import("@/lib/order-field-history").OrderField[] };
   },
 ): Promise<ReserveResult> {
+  const refused = await previewRefused(`editOrderItems #${orderId}`); // WF-4
+  if (refused) return refused;
   const items = [...opts.items].filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId);
   if (!items.length) return { ok: false, reason: "not_found" };
   const fieldTrack = opts.history ? await (await import("@/lib/order-field-history")).trackOrderFields(orderId, opts.history) : null;

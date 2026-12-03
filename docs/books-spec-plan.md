@@ -527,6 +527,7 @@ Parked (not built), with the reason:
 - Q16: Statement words for the two new styles (P2-17, built, Off): the opening line "Balance forward" and each open invoice as "Invoice due (date)". (a) Approve these words. (b) Other words. Until then the styles are for the office only.
 - Q17: The Owner's Books alerts (P5-14, built, shown on Overview): (a) shown only, as built. (b) Also emailed to you once a day (the email words need your OK).
 - Q18: Reports by location (P5-29): (a) one location, as today (nothing to build). (b) A second location or storage place is coming: name it, and each booking, expense and item gets a location so every report can be shown per location or combined.
+- Q19: Sola Rate and Reminders (the Sola rate and fee, reminder days, invoice terms) on Books Settings: (a) any Books staff allowed to add and correct entries may change them, as today (the opening cash stays Owner only). (b) Owner only, like the other new-plan settings (rule R6). Left as today until you answer.
 - N17/N58 vendors and purchase orders, N19/N20/N59 QuickBooks Online or Xero sync: D1 open (and Books Spec P2-36, P2-43 queued).
 - N41 coupon report: already in Discounts Given (per offer per month); N48 client activity: the customer statement.
 
