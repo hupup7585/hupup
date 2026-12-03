@@ -47,7 +47,7 @@ function delta(cur: number, prev: number) {
 import { word } from "@/lib/customer-words";
 import { getSettings } from "@/lib/settings";
 import { DASHBOARD_CARDS, OPT_IN_CARDS, dashboardCardsOff, dashboardCardsOptIn, type DashboardCard, type OptInCard } from "@/lib/dashboard-cards";
-import { InventoryProblemsCard, MoneyProblemsCard } from "./ProblemCards";
+import { InventoryProblemsCard, MoneyProblemsCard, OfficeQueueCard } from "./ProblemCards";
 import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
 /** WF-4.1: may this person see the Dashboard's sales and money figures? */
@@ -127,6 +127,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("failedTexts") && <FailedTextsCard />}
       {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
       {onOpt("moneyProblems") && <MoneyProblemsCard today={today} />}
+      {onOpt("officeQueue") && <OfficeQueueCard staff={staff} today={today} />}
       <NotActive k="sms" />
       <NotActive k="payments" />
 

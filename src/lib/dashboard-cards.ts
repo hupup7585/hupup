@@ -26,6 +26,7 @@ export function dashboardCardsOff(value: unknown): Set<DashboardCard> {
 export const OPT_IN_CARDS = {
   inventoryProblems: "Inventory problems (booked more than we have, sold out this week, units out of service)",
   moneyProblems: "Money problems (Needs Attention, balance due before the event, paid more than the total)",
+  officeQueue: "Office to-do (staff holds still on, voicemails not heard yet, open tasks for each person)", // WF-4.1-1/5/6
 } as const;
 export type OptInCard = keyof typeof OPT_IN_CARDS;
 
