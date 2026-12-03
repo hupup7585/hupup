@@ -968,6 +968,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Settings, and Overview reminders. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing pays, renews or claims by itself.",
   },
+  booksTaxChecklist: {
+    what: "Empty (today): not shown. On: each ended period on the Tax tab lists what to check before filing, and a period with no sales says the $0 return is still due. Read only.",
+    where: "Bookkeeping, Tax. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing is filed or paid.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

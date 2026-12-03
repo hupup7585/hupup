@@ -846,6 +846,22 @@ async function TaxExemptList({ year }: { year: number }) {
   );
 }
 
+/** Books Spec P2-30, P2-35: what to check before filing a period (read only). */
+async function TaxChecklist({ from, to, note }: { from: string; to: string; note: string | null }) {
+  const items = await (await import("@/lib/books-tax-checklist")).preFilingChecklist(from, to);
+  return (
+    <div className="mb-3 rounded-xl bg-bg p-3 text-sm" data-tax-checklist>
+      <p className="font-bold">Before Filing</p>
+      {note && <p className="font-bold text-[#C83A2F]" data-no-sales>{note}</p>}
+      <ul className="mt-1 space-y-0.5">
+        {items.map((x) => (
+          <li key={x.key} className={x.ok ? "" : "font-bold text-[#C83A2F]"}>{x.ok && !x.count ? "Done: " : x.ok ? "Check: " : "Fix: "}{x.label} ({x.count})</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 async function Tax({ year }: { year: number }) {
   const periods = salesTaxPeriods(year, salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>));
   const sums = await Promise.all(periods.map((p) => salesTaxSummary(p.from, p.to)));
@@ -854,6 +870,8 @@ async function Tax({ year }: { year: number }) {
   const owed = await TF.taxOwedByPeriod(periods);
   const today = todayISO();
   const toLock = await Promise.all(periods.map((p, i) => (owed[i].filing ? TF.monthsToLock(p, today) : Promise.resolve([] as string[]))));
+  const TC = await import("@/lib/books-tax-checklist"); // Books Spec P2-30, P2-35
+  const checklist = await TC.taxChecklistOn();
   return (
     <>
       <Steps steps={["Choose the year and press Show.", "Each quarter shows taxable sales, tax exempt sales and the sales tax collected, by county.", "Before the due date, open Printable filing summary and use those numbers to file on NY Business Online Services.", "Tax exempt sales need the customer's certificate on file."]} />
@@ -864,6 +882,7 @@ async function Tax({ year }: { year: number }) {
       </form>
       <UnplacedTowns year={year} />
       <TaxExemptList year={year} />
+
       {periods.map((p, i) => (
         <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`${p.kind === "annual" ? "Annual" : p.kind === "monthly" ? "Part-quarterly (monthly)" : "Quarterly"} return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.${sums[i].basis === "rental" ? " Counted by the rental date (the delivery day of each booking)." : ""}`}>
           <div className="mb-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -891,6 +910,8 @@ async function Tax({ year }: { year: number }) {
                 )}
               </p>
             ) : p.to < today ? (
+              <>
+              {checklist && <TaxChecklist from={p.from} to={p.to} note={TC.noSalesNote(sums[i].taxableCents, sums[i].exemptCents, sums[i].taxCents)} />}
               <form action={A.markTaxFiledAction} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="period" value={p.label} />
                 <input type="hidden" name="year" value={year} />
@@ -899,6 +920,7 @@ async function Tax({ year }: { year: number }) {
                 <Field label="Amount Paid ($)"><input name="amount" inputMode="decimal" className="input w-28" defaultValue={owed[i].owedCents > 0 ? (owed[i].owedCents / 100).toFixed(2) : "0.00"} /></Field>
                 <button className="btn-dark">Mark as Filed and Paid</button>
               </form>
+              </>
             ) : null}
           </div>
           <Table head={["County", "Taxable Sales", "Tax-Exempt Sales", "Non-Taxable Sales", "Tax Collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.nonTaxableCents), money(r.taxCents)])} />
