@@ -1140,10 +1140,10 @@
   "note": "categories made in Admin (website plan A)"
  },
  "A191": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catParentsOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Parent categories in Admin"
  },
  "A192": {
   "status": "Needs section check",
@@ -1158,10 +1158,10 @@
   "note": "Owner: Main"
  },
  "A194": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catCollectionsOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Hand-picked item sets"
  },
  "A195": {
   "status": "Behind switch",
@@ -1284,10 +1284,10 @@
   "note": "Staff as a service item"
  },
  "A215": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catGiftCardOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Gift card mark only; selling waits for Abraham"
  },
  "A216": {
   "status": "Behind switch",
@@ -1302,10 +1302,10 @@
   "note": "item photos (website plan A); no limit was checked"
  },
  "A218": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catVideoOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Video link per item"
  },
  "A219": {
   "status": "Owner decision",
@@ -1314,10 +1314,10 @@
   "note": "Needs a paid background-removal service"
  },
  "A220": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catPhotoCropOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Focus point and zoom per photo"
  },
  "A221": {
   "status": "Behind switch",
@@ -1338,10 +1338,10 @@
   "note": "Images on quotes/invoices/pull sheets toggles"
  },
  "A224": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catBadgesOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Badge per item"
  },
  "A225": {
   "status": "Behind switch",
@@ -1410,10 +1410,10 @@
   "note": "Delete and recover items"
  },
  "A236": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catExportOn; src/app/api/admin/catalog-export/route.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Owner-only item list download"
  },
  "A237": {
   "status": "Owner decision",
@@ -1422,10 +1422,10 @@
   "note": "AI search costs money per search"
  },
  "A238": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catStaffOnlyOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Staff Only items left off the website"
  },
  "A239": {
   "status": "Behind switch",
@@ -1932,10 +1932,10 @@
   "note": "Owner: Main"
  },
  "A323": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "leadFlagsOn; src/lib/order-more.ts",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Colored flags on orders and inquiries"
  },
  "A324": {
   "status": "Behind switch",
@@ -2010,10 +2010,10 @@
   "note": "Owner: Main"
  },
  "A336": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderTbdOn; src/lib/order-more.ts",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Delivery or pickup time to be decided"
  },
  "A337": {
   "status": "Included",
@@ -2106,10 +2106,10 @@
   "note": "Filter by document signature status"
  },
  "A352": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "incompleteOrdersOn; src/app/admin/(app)/orders/incomplete/page.tsx",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Unfinished checkouts, read only"
  },
  "A353": {
   "status": "Behind switch",
@@ -2424,10 +2424,10 @@
   "note": "Terms and Conditions page"
  },
  "A405": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docMarksOn; src/lib/doc-marks.ts",
+  "test": "tests/a405-doc-marks.test.ts",
+  "note": "bold and highlight marks in documents and terms"
  },
  "A406": {
   "status": "Behind switch",
@@ -2436,10 +2436,10 @@
   "note": "Attach a file to terms"
  },
  "A407": {
-  "status": "Needs section check",
+  "status": "NA",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "One brand (Hup Up Attractions) only"
  },
  "A408": {
   "status": "Behind switch",
@@ -2502,10 +2502,10 @@
   "note": "Quote prints from the browser"
  },
  "A418": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docItemPhotosOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Catalog photo above each line on quotes"
  },
  "A419": {
   "status": "Behind switch",
@@ -2544,10 +2544,10 @@
   "note": "Expiry time shown in the quote email"
  },
  "A425": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteExpiryListOn; src/lib/quote-extras.ts",
+  "test": "tests/a425-quote-extras.test.ts",
+  "note": "Every open quote with its end date, soonest first"
  },
  "A426": {
   "status": "Behind switch",
@@ -2556,10 +2556,10 @@
   "note": "Disable online signatures on a quote"
  },
  "A427": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteHoldsInquiryOn; src/lib/quote-extras.ts",
+  "test": "tests/a425-quote-extras.test.ts",
+  "note": "A quote holds a website inquiry"
  },
  "A428": {
   "status": "Behind switch",
@@ -2574,10 +2574,10 @@
   "note": "a version for each save"
  },
  "A430": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "eventPlanFormOn; src/lib/quote-extras.ts",
+  "test": "tests/a425-quote-extras.test.ts",
+  "note": "Signed-link form, draft words; staff review it"
  },
  "A431": {
   "status": "Included",
@@ -2604,16 +2604,16 @@
   "note": ""
  },
  "A435": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docHidePriceQtyOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Hides Quantity and Price columns"
  },
  "A436": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docHideLineDetailOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Hides the line under each item"
  },
  "A437": {
   "status": "Behind switch",
@@ -2628,40 +2628,40 @@
   "note": "Show/hide item attributes on contracts"
  },
  "A439": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docShowEventOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Guest count and event type on the document"
  },
  "A440": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docShowSenderOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Sales rep or the staff member who made it"
  },
  "A441": {
-  "status": "Needs section check",
+  "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "No printable file is made on the server; emails keep their link"
  },
  "A442": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docPrintDetails; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Chosen equipment details print under items"
  },
  "A443": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docAccentColor; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Fixed accent colors and large print size"
  },
  "A444": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docLanguage; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Spanish and French draft headings"
  },
  "A445": {
   "status": "Included",
@@ -2760,10 +2760,10 @@
   "note": "Main WF-20: inspection after pickup"
  },
  "A461": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "autoCheckInOn; src/lib/order-more.ts",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Owner Run Check-in button"
  },
  "A462": {
   "status": "Behind switch",
@@ -2874,10 +2874,10 @@
   "note": ""
  },
  "A480": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerLinksOn; src/app/admin/(app)/customers/[id]/LinkedCustomersBox.tsx",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Linked customers, never merged"
  },
  "A481": {
   "status": "Behind switch",
@@ -3480,10 +3480,10 @@
   "note": "pickups planned with deliveries"
  },
  "A581": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pickupSheetOn; src/app/admin/(app)/orders/[id]/pickup-sheet/page.tsx",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Printable pickup sheet, draft words"
  },
  "A582": {
   "status": "Behind switch",

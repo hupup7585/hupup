@@ -214,10 +214,10 @@ Status words:
 | A188 | Admin | Tax rounding rule (BQ) | Included | `taxRoundPerBooking`; `taxRounding` |  |  |
 | A189 | Admin | Special local tax types (e.g. amusement tax) (IO) | Needs section check |  |  | Owner: Main |
 | A190 | Admin | Categories (IO, ERS, GS, BQ) | Included | `src/app/admin/(app)/catalog` |  | categories made in Admin (website plan A) |
-| A191 | Admin | Parent categories (sub-categories) (ERS) | Needs section check |  |  | Owner: Admin |
+| A191 | Admin | Parent categories (sub-categories) (ERS) | Behind switch | `catParentsOn`; `src/lib/catalog-more.ts` | `tests/a191-catalog-more.test.ts` | Parent categories in Admin |
 | A192 | Admin | Item in more than one category (IO) | Needs section check |  |  | Owner: Main |
 | A193 | Admin | Category-specific pricing (IO) | Needs section check |  |  | Owner: Main |
-| A194 | Admin | Collections (curated groups for the website) (BQ) | Needs section check |  |  | Owner: Admin |
+| A194 | Admin | Collections (curated groups for the website) (BQ) | Behind switch | `catCollectionsOn`; `src/lib/catalog-more.ts` | `tests/a191-catalog-more.test.ts` | Hand-picked item sets |
 | A195 | Admin | Tags on items (BQ, GS, IO) | Behind switch | `itemExtrasOn`; `src/lib/item-tools.ts` | `tests/a195-item-tools.test.ts` | Tags on items |
 | A196 | Admin | Attributes (color, size, material, age range) (GS) | Behind switch | `equipmentDetailsOn`; `equipmentDetailFields` | `tests/wf-equipment-details.test.ts` | equipment detail fields per category |
 | A197 | Admin | Client-visible vs internal attributes (GS) | Behind switch | `equipmentDetailsPublicOn`; `src/lib/equipment-details-public.ts` |  | Main WF-26: internal unless marked public |
@@ -238,16 +238,16 @@ Status words:
 | A212 | Admin | Sales items / consumables (sell, not rent) (IO, BQ) | Needs section check |  |  | Owner: Main |
 | A213 | Admin | Track consumable stock (IO, GS) | Needs section check |  |  | Owner: Main |
 | A214 | Admin | Staff as a service item (GS) | Behind switch | `taxOverrideOn`; `src/lib/order-services.ts` | `tests/setup-pos.test.ts` | Staff as a service item |
-| A215 | Admin | Gift card items (ERS) | Needs section check |  |  | Owner: Admin |
+| A215 | Admin | Gift card items (ERS) | Behind switch | `catGiftCardOn`; `src/lib/catalog-more.ts` | `tests/a191-catalog-more.test.ts` | Gift card mark only; selling waits for Abraham |
 | A216 | Admin | Sales-only items with no date (ERS) | Behind switch | `itemExtrasOn`; `src/lib/item-tools.ts` | `tests/a195-item-tools.test.ts` | Sales-only items with no date |
 | A217 | Admin | Unlimited images per item (IO) | Included | `src/app/admin/(app)/catalog` |  | item photos (website plan A); no limit was checked |
-| A218 | Admin | Videos per item (IO, ERS) | Needs section check |  |  | Owner: Admin |
+| A218 | Admin | Videos per item (IO, ERS) | Behind switch | `catVideoOn`; `src/lib/catalog-more.ts` | `tests/a191-catalog-more.test.ts` | Video link per item |
 | A219 | Admin | Photo background removal (IO) | Owner decision |  |  | Needs a paid background-removal service |
-| A220 | Admin | Image editor (crop/resize) (IO) | Needs section check |  |  | Owner: Admin |
+| A220 | Admin | Image editor (crop/resize) (IO) | Behind switch | `catPhotoCropOn`; `src/lib/catalog-more.ts` | `tests/a191-catalog-more.test.ts` | Focus point and zoom per photo |
 | A221 | Admin | Primary image choice (GS) | Behind switch | `taxCategoriesOn`; `src/app/admin/(app)/catalog/page.tsx` | `tests/nov17-catalog.test.ts` | Primary image choice |
 | A222 | Admin | Photos for staff only (pull sheets) (GS) | Behind switch | `itemExtrasOn`; `src/lib/item-tools.ts` | `tests/a195-item-tools.test.ts` | Photos for staff only (pull sheets) |
 | A223 | Admin | Images on quotes/invoices/pull sheets toggles (GS, BQ) | Behind switch | `itemExtrasOn`; `src/lib/item-tools.ts` | `tests/a195-item-tools.test.ts` | Images on quotes/invoices/pull sheets toggles |
-| A224 | Admin | Banners and badges on items (New, Popular) (IO) | Needs section check |  |  | Owner: Admin |
+| A224 | Admin | Banners and badges on items (New, Popular) (IO) | Behind switch | `catBadgesOn`; `src/lib/catalog-more.ts` | `tests/a191-catalog-more.test.ts` | Badge per item |
 | A225 | Admin | Setup / assembly instructions on item (GS) | Behind switch | `equipmentDetailsOn`; `src/lib/equipment-details.ts` | `tests/wf-equipment-details.test.ts` | Setup / assembly instructions on item |
 | A226 | Admin | Extra contract details per item (IO) | Behind switch | `signDocsOn`; `src/lib/sign-docs.ts` | `tests/a388-sign-docs.test.ts` | Template section marked [only if: Item] appears for that item |
 | A227 | Admin | Item weight (IO, GS) | Behind switch | `itemExtrasOn`; `src/lib/item-tools.ts` | `tests/a195-item-tools.test.ts` | Item weight |
@@ -259,9 +259,9 @@ Status words:
 | A233 | Admin | Bulk edit items (BQ, IO, GS) | Behind switch | `itemBulkOn`; `src/lib/item-tools.ts` | `tests/a195-item-tools.test.ts` | Bulk edit items |
 | A234 | Admin | Duplicate an item (GS) | Behind switch | `itemDuplicateOn`; `src/lib/item-tools.ts` | `tests/a195-item-tools.test.ts` | Duplicate an item |
 | A235 | Admin | Delete and recover items (IO, GS) | Behind switch | `taxCategoriesOn`; `src/app/admin/(app)/catalog/page.tsx` | `tests/nov17-catalog.test.ts` | Delete and recover items |
-| A236 | Admin | Export inventory (with images) (GS, BQ, IO) | Needs section check |  |  | Owner: Admin |
+| A236 | Admin | Export inventory (with images) (GS, BQ, IO) | Behind switch | `catExportOn`; `src/app/api/admin/catalog-export/route.ts` | `tests/a191-catalog-more.test.ts` | Owner-only item list download |
 | A237 | Admin | AI inventory search (GS) | Owner decision |  |  | AI search costs money per search |
-| A238 | Admin | Wholesale/private items hidden from website (GS, BQ) | Needs section check |  |  | Owner: Admin |
+| A238 | Admin | Wholesale/private items hidden from website (GS, BQ) | Behind switch | `catStaffOnlyOn`; `src/lib/catalog-more.ts` | `tests/a191-catalog-more.test.ts` | Staff Only items left off the website |
 | A239 | Admin | Display order of items (IO) | Behind switch | `taxCategoriesOn`; `src/app/admin/(app)/catalog/page.tsx` | `tests/nov17-catalog.test.ts` | Display order of items |
 | A240 | Admin | Packages / bundles (IO, ERS, GS, BQ) | Behind switch | `packagesOn`; `packageContents`; `src/lib/packages.ts` | `tests/cr2-packages.test.ts` | Main CR-2: a package has its own price and its availability comes from its contents |
 | A241 | Admin | Discounted package price (BQ, IO) | Behind switch | `packagesOn`; `packageContents`; `src/lib/packages.ts` | `tests/cr2-packages.test.ts` | Main CR-2: a package has its own price and its availability comes from its contents |
@@ -346,7 +346,7 @@ Status words:
 | A320 | Admin | Customer file upload from website (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#320) |
 | A321 | Admin | Order statuses (custom list) (IO, BQ, GS) | Included | `statusLists` |  | order statuses and stages; transitions behind orderStatusRulesOn |
 | A322 | Admin | Move status backwards (GS) | Needs section check |  |  | Owner: Main |
-| A323 | Admin | Lead flags (IO) | Needs section check |  |  | Owner: Admin |
+| A323 | Admin | Lead flags (IO) | Behind switch | `leadFlagsOn`; `src/lib/order-more.ts` | `tests/a323-order-more.test.ts` | Colored flags on orders and inquiries |
 | A324 | Admin | Order checklists (color-coded to-dos per order) (ERS) | Behind switch | `orderChecklistOn`; `src/lib/order-extras.ts` | `tests/a317-order-extras.test.ts` | Order checklists (color-coded to-dos per order) |
 | A325 | Admin | Lead lock (stop others editing) (IO) | Owner decision |  |  | Main D-6: lock or warn |
 | A326 | Admin | Multiple people editing warning (IO) | Behind switch | `orderEditConflictCheckOn`; `editPresenceOn`; `src/lib/edit-order.ts` | `tests/wf-order-edit-conflict.test.ts` | Main WF-13 |
@@ -359,7 +359,7 @@ Status words:
 | A333 | Admin | Record past orders from before the system (GS) | Behind switch | `outageImportOn`; `src/lib/outage-import.ts` |  | Main CR-17: paper order import |
 | A334 | Admin | Register pickups/deliveries and returns (BQ) | Included | `src/lib/delivery-stops.ts` |  | delivered and picked-up stages with photos and notes |
 | A335 | Admin | Late returns flagged (BQ) | Needs section check |  |  | Owner: Main |
-| A336 | Admin | Customer pickup (in-store) orders with TBD time (GS) | Needs section check |  |  | Owner: Admin |
+| A336 | Admin | Customer pickup (in-store) orders with TBD time (GS) | Behind switch | `orderTbdOn`; `src/lib/order-more.ts` | `tests/a323-order-more.test.ts` | Delivery or pickup time to be decided |
 | A337 | Admin | Delivered while balance owed warning (ERS, IO) | Included | `src/lib/balance-due.ts` | `tests/edit-order.test.ts` | Delivered while balance owed warning |
 | A338 | Admin | Edit a signed contract and track what changed (GS) | Behind switch | `amendmentPdfOn` |  | changes after booking with a PDF of each edit |
 | A339 | Admin | Send updated invoice without new signature (GS) | Included | `src/lib/invoice-send.ts` | `tests/books-audit-invoice-terms.test.ts` | Staff send an updated invoice with no new signature |
@@ -375,7 +375,7 @@ Status words:
 | A349 | Admin | Bulk actions (mark returned, tag, print) (BQ, GS) | Behind switch | `ordersBulkOn`; `src/lib/orders-list-views.ts` | `tests/a346-orders-list-views.test.ts` | Bulk actions (mark returned, tag, print) |
 | A350 | Admin | Bulk delete / bulk edit lines (GS) | Behind switch | `ordersColumnsPickOn`; `src/lib/orders-list-views.ts` | `tests/a346-orders-list-views.test.ts` | Bulk delete / bulk edit lines |
 | A351 | Admin | Filter by document signature status (IO) | Behind switch | `ordersTermsFilterOn`; `src/lib/orders-list-views.ts` | `tests/a346-orders-list-views.test.ts` | Filter by document signature status |
-| A352 | Admin | Incomplete order alerts (abandoned checkout) (ERS, IO) | Needs section check |  |  | Owner: Admin |
+| A352 | Admin | Incomplete order alerts (abandoned checkout) (ERS, IO) | Behind switch | `incompleteOrdersOn`; `src/app/admin/(app)/orders/incomplete/page.tsx` | `tests/a323-order-more.test.ts` | Unfinished checkouts, read only |
 | A353 | Admin | Expiring quotes (GS, IO) | Behind switch | `posQuotesOn`; `src/lib/pos-quotes.ts` | `tests/wf-pos-quotes.test.ts` | Main WF-11: a quote never holds stock; the optional quote hold waits for D-1 |
 | A354 | Admin | Operating hours (BQ) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
 | A355 | Admin | Blackout dates / closures (BQ, ERS, IO) | Included | `calendarOverrides`; `calendarEnabled`; `src/lib/jewish-calendar.ts` |  | Shabbos, Yom Tov and dates closed by hand (Other) |
@@ -428,9 +428,9 @@ Status words:
 | A402 | Admin | Download signed contracts (GS, IO) | Behind switch | `signedCopyPdfOn` |  | PDF copy of each terms acceptance |
 | A403 | Admin | Bulk download order documents (GS) | Behind switch | `signDocsOn`; `src/lib/sign-docs.ts` | `tests/a388-sign-docs.test.ts` | Bulk download order documents |
 | A404 | Admin | Default terms and conditions (GS, BQ) | Included | `legalTermsText` |  | Terms and Conditions page |
-| A405 | Admin | Bold/highlight key terms (GS) | Needs section check |  |  | Owner: Admin |
+| A405 | Admin | Bold/highlight key terms (GS) | Behind switch | `docMarksOn`; `src/lib/doc-marks.ts` | `tests/a405-doc-marks.test.ts` | bold and highlight marks in documents and terms |
 | A406 | Admin | Attach a file to terms (GS) | Behind switch | `signDocsOn`; `src/lib/sign-docs.ts` | `tests/a388-sign-docs.test.ts` | Attach a file to terms |
-| A407 | Admin | Terms per brand (GS) | Needs section check |  |  | Owner: Admin |
+| A407 | Admin | Terms per brand (GS) | NA |  |  | One brand (Hup Up Attractions) only |
 | A408 | Admin | Custom cancellation policy (GS, ERS) | Behind switch | `signDocsOn`; `src/lib/sign-docs.ts` | `tests/a388-sign-docs.test.ts` | Owner writes template; [cancellation] section can be left out |
 | A409 | Admin | Turn off cancellation policy on one contract (GS) | Behind switch | `signDocsOn`; `src/lib/sign-docs.ts` | `tests/a388-sign-docs.test.ts` | Turn off cancellation policy on one contract |
 | A410 | Admin | Item-dependent extra contract text (IO) | Behind switch | `signDocsOn`; `src/lib/sign-docs.ts` | `tests/a388-sign-docs.test.ts` | Item-dependent extra contract text |
@@ -441,33 +441,33 @@ Status words:
 | A415 | Admin | Quote updates live for the client (GS) | Behind switch | `quoteAcceptOnlineOn`; `src/lib/quote-accept.ts` | `tests/a413-quote-accept-online.test.ts` | Quote updates live for the client |
 | A416 | Admin | Quote templates (GS) | Behind switch | `posQuotesOn`; `src/lib/pos-quotes.ts` | `tests/wf-pos-quotes.test.ts` | quote templates |
 | A417 | Admin | Printed quotes (GS) | Included | `src/components/InvoiceDocument.tsx` | `tests/d7-invoice-paid-lines.test.ts` | Quote prints from the browser |
-| A418 | Admin | Photos and logo on quotes (GS) | Needs section check |  |  | Owner: Admin |
+| A418 | Admin | Photos and logo on quotes (GS) | Behind switch | `docItemPhotosOn`; `src/lib/doc-view.ts` | `tests/a435-doc-view-options.test.ts` | Catalog photo above each line on quotes |
 | A419 | Admin | Quote expiration date (GS, IO) | Behind switch | `booksQuoteExpiry`; `src/lib/invoices.ts` | `tests/books-spec-p2-11-quote-expiry.test.ts` | Quote expires at due date |
 | A420 | Admin | Default expiration rules for all new quotes (GS) | Behind switch | `quoteToolsOn`; `src/lib/quote-tools.ts` | `tests/a421-quote-tools.test.ts` | quoteExpiryDays sets the expiry on every quote |
 | A421 | Admin | Expiration based on first vs most recent send (GS) | Behind switch | `quoteToolsOn`; `src/lib/quote-tools.ts` | `tests/a421-quote-tools.test.ts` | Expiration based on first vs most recent send |
 | A422 | Admin | Automatic quote reminder emails before expiry (GS) | Behind switch | `quoteToolsOn`; `src/lib/quote-tools.ts` | `tests/a421-quote-tools.test.ts` | Automatic quote reminder emails before expiry |
 | A423 | Admin | See which expiry reminders were sent (GS) | Behind switch | `quoteToolsOn`; `src/lib/quote-tools.ts` | `tests/a421-quote-tools.test.ts` | See which expiry reminders were sent |
 | A424 | Admin | Expiry time shown in the quote email (GS) | Behind switch | `quoteToolsOn`; `src/lib/quote-tools.ts` | `tests/a421-quote-tools.test.ts` | Expiry time shown in the quote email |
-| A425 | Admin | All upcoming expirations in one list (GS) | Needs section check |  |  | Owner: Admin |
+| A425 | Admin | All upcoming expirations in one list (GS) | Behind switch | `quoteExpiryListOn`; `src/lib/quote-extras.ts` | `tests/a425-quote-extras.test.ts` | Every open quote with its end date, soonest first |
 | A426 | Admin | Disable online signatures on a quote (GS) | Behind switch | `quoteAcceptOnlineOn`; `src/lib/quote-accept.ts` | `tests/a413-quote-accept-online.test.ts` | Disable online signatures on a quote |
-| A427 | Admin | Retainer quote (record an inquiry) (GS) | Needs section check |  |  | Owner: Admin |
+| A427 | Admin | Retainer quote (record an inquiry) (GS) | Behind switch | `quoteHoldsInquiryOn`; `src/lib/quote-extras.ts` | `tests/a425-quote-extras.test.ts` | A quote holds a website inquiry |
 | A428 | Admin | Send quote to a third party (planner) for review (GS) | Behind switch | `quoteToolsOn`; `src/lib/quote-tools.ts` | `tests/a421-quote-tools.test.ts` | Send quote to a third party (planner) for review |
 | A429 | Admin | Multiple quote options to one client (GS) | Behind switch | `posQuotesOn` | `tests/wf-pos-quotes.test.ts` | a version for each save |
-| A430 | Admin | Event planning form / quote updates by client (IO) | Needs section check |  |  | Owner: Admin |
+| A430 | Admin | Event planning form / quote updates by client (IO) | Behind switch | `eventPlanFormOn`; `src/lib/quote-extras.ts` | `tests/a425-quote-extras.test.ts` | Signed-link form, draft words; staff review it |
 | A431 | Admin | Invoices update automatically with the order (BQ) | Included | `src/lib/invoice-send.ts` | `tests/d7-invoice-paid-lines.test.ts` | New invoice made when the order total changed, if unpaid |
 | A432 | Admin | Invoice revisions / credit invoice (BQ) | Behind switch | `invoiceAfterChangeStyle`; `invoiceCreditNoteWords` |  | credit note style after a change; "today" keeps one invoice |
 | A433 | Admin | Invoice per client (IO) | Included | `src/app/admin/(app)/bookkeeping` |  | Books invoices per customer |
 | A434 | Admin | Automatic document numbering with prefix (BQ, ERS) | Included | `booksInvoicePrefixes`; `orderNumberPrefix` |  |  |
-| A435 | Admin | Show or hide unit price and quantity (GS) | Needs section check |  |  | Owner: Admin |
-| A436 | Admin | Hide item descriptions (GS) | Needs section check |  |  | Owner: Admin |
+| A435 | Admin | Show or hide unit price and quantity (GS) | Behind switch | `docHidePriceQtyOn`; `src/lib/doc-view.ts` | `tests/a435-doc-view-options.test.ts` | Hides Quantity and Price columns |
+| A436 | Admin | Hide item descriptions (GS) | Behind switch | `docHideLineDetailOn`; `src/lib/doc-view.ts` | `tests/a435-doc-view-options.test.ts` | Hides the line under each item |
 | A437 | Admin | Hide inventory photos on contracts (GS) | Behind switch | `signDocsOn`; `src/lib/sign-docs.ts` | `tests/a388-sign-docs.test.ts` | Hide inventory photos on contracts |
 | A438 | Admin | Show/hide item attributes on contracts (GS) | Behind switch | `signDocsOn`; `src/lib/sign-docs.ts` | `tests/a388-sign-docs.test.ts` | Show/hide item attributes on contracts |
-| A439 | Admin | Show guest count and event type on invoice (GS) | Needs section check |  |  | Owner: Admin |
-| A440 | Admin | Show sales lead / sender name (GS) | Needs section check |  |  | Owner: Admin |
-| A441 | Admin | Attached PDF on quote/invoice emails on/off (GS) | Needs section check |  |  | Owner: Admin |
-| A442 | Admin | Document custom fields display (BQ) | Needs section check |  |  | Owner: Admin |
-| A443 | Admin | Document CSS / styling (BQ) | Needs section check |  |  | Owner: Admin |
-| A444 | Admin | Documents in English, Spanish or French (GS, BQ) | Needs section check |  |  | Owner: Admin |
+| A439 | Admin | Show guest count and event type on invoice (GS) | Behind switch | `docShowEventOn`; `src/lib/doc-view.ts` | `tests/a435-doc-view-options.test.ts` | Guest count and event type on the document |
+| A440 | Admin | Show sales lead / sender name (GS) | Behind switch | `docShowSenderOn`; `src/lib/doc-view.ts` | `tests/a435-doc-view-options.test.ts` | Sales rep or the staff member who made it |
+| A441 | Admin | Attached PDF on quote/invoice emails on/off (GS) | Deferred (future phase) |  |  | No printable file is made on the server; emails keep their link |
+| A442 | Admin | Document custom fields display (BQ) | Behind switch | `docPrintDetails`; `src/lib/doc-view.ts` | `tests/a435-doc-view-options.test.ts` | Chosen equipment details print under items |
+| A443 | Admin | Document CSS / styling (BQ) | Behind switch | `docAccentColor`; `src/lib/doc-view.ts` | `tests/a435-doc-view-options.test.ts` | Fixed accent colors and large print size |
+| A444 | Admin | Documents in English, Spanish or French (GS, BQ) | Behind switch | `docLanguage`; `src/lib/doc-view.ts` | `tests/a435-doc-view-options.test.ts` | Spanish and French draft headings |
 | A445 | Admin | Merge fields / personalization tokens (ERS, GS, BQ) | Included | `messageTemplates` |  | fill-ins in templates |
 | A446 | Admin | Thank-you page text after booking (ERS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (thank-you page after an online booking; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A447 | Admin | Packing slips / pull sheets (BQ, GS, IO) | Behind switch | `packingListOn` |  | the day's packing list on Deliveries |
@@ -484,7 +484,7 @@ Status words:
 | A458 | Admin | Surface load options (auto add stakes, sandbags, blowers by surface) (ERS) | Behind switch | `surfaceAccessoriesOn`; `src/lib/surface-accessories.ts` | `tests/a458-surface-accessories.test.ts` | Surface rules add stakes or sandbags |
 | A459 | Admin | Open/close fulfillment status (GS) | Behind switch | `pullSheetOn`; `src/lib/pull-sheet.ts` | `tests/a448-pull-sheet.test.ts` | Open/close fulfillment status |
 | A460 | Admin | Check-in items on return (GS, BQ) | Behind switch | `inspectOnReturnOn`; `src/lib/unit-care.ts` | `tests/wf-inspect-on-return.test.ts` | Main WF-20: inspection after pickup |
-| A461 | Admin | Auto check-in after event (GS) | Needs section check |  |  | Owner: Admin |
+| A461 | Admin | Auto check-in after event (GS) | Behind switch | `autoCheckInOn`; `src/lib/order-more.ts` | `tests/a323-order-more.test.ts` | Owner Run Check-in button |
 | A462 | Admin | Fulfillment sync when contract changes (GS) | Behind switch | `pullSheetOn`; `src/lib/pull-sheet.ts` | `tests/a448-pull-sheet.test.ts` | Fulfillment sync when contract changes |
 | A463 | Admin | Customer profiles created automatically (BQ, IO, GS, ERS) | Included | `src/app/admin/(app)/customers` |  |  |
 | A464 | Admin | Customer order history timeline (BQ, GS, IO) | Behind switch | `customerTimelineOn` |  | one customer timeline |
@@ -503,7 +503,7 @@ Status words:
 | A477 | Admin | Files on customer, company or venue that reappear on repeat orders (GS) | Behind switch | `recordFilesOn`; `src/lib/r2.ts` | `tests/a317-order-extras.test.ts` | Files on customer, company or venue that reappear on repeat orders |
 | A478 | Admin | Block / blacklist a customer (IO, ERS) | Behind switch | `customerBlockOn`; `src/lib/customer-profile.ts` | `tests/a467-customer-profile.test.ts` | Block / blacklist a customer |
 | A479 | Admin | Merge duplicate customers (GS, IO) | Included | `src/app/admin/(app)/customers/duplicates` |  |  |
-| A480 | Admin | Link customers together (same business/family) (ERS) | Needs section check |  |  | Owner: Admin |
+| A480 | Admin | Link customers together (same business/family) (ERS) | Behind switch | `customerLinksOn`; `src/app/admin/(app)/customers/[id]/LinkedCustomersBox.tsx` | `tests/a323-order-more.test.ts` | Linked customers, never merged |
 | A481 | Admin | Overwrite or create new profile when details differ (IO) | Behind switch | `posReadBackOn`; `src/app/admin/(app)/pos/PosForm.tsx` | `tests/a467-customer-profile.test.ts` | Overwrite or create new profile when details differ |
 | A482 | Admin | CRM spreadsheet view (ERS) | Included | `src/lib/directory-sheet.ts` | `tests/nov23-directory-sheet.test.ts` | CRM spreadsheet view |
 | A483 | Admin | Customer checklist (filterable checkboxes) (ERS) | Behind switch | `customerChecklistOn`; `src/lib/customer-profile.ts` | `tests/a467-customer-profile.test.ts` | Customer checklist (filterable checkboxes) |
@@ -604,7 +604,7 @@ Status words:
 | A578 | Admin | Print route packet (route, packing lists, contracts) in one shot (IO, GS, ERS) | Behind switch | `routePlannerOn`; `src/lib/sign-docs.ts` | `tests/a543-route-planner.test.ts` | Print route packet (route, packing lists, contracts) in one shot |
 | A579 | Admin | What is already on the truck (recent deliveries) (IO) | Behind switch | `routePlannerOn`; `src/lib/pull-sheet.ts` | `tests/a448-pull-sheet.test.ts` | What is already on the truck (recent deliveries) |
 | A580 | Admin | Managing pickups on the planner (IO) | Included | `src/app/admin/(app)/delivery-settings`; `src/lib/delivery-stops.ts` |  | pickups planned with deliveries |
-| A581 | Admin | Customer pickup paperwork (IO) | Needs section check |  |  | Owner: Admin |
+| A581 | Admin | Customer pickup paperwork (IO) | Behind switch | `pickupSheetOn`; `src/app/admin/(app)/orders/[id]/pickup-sheet/page.tsx` | `tests/a323-order-more.test.ts` | Printable pickup sheet, draft words |
 | A582 | Admin | Card view of the planner (IO) | Behind switch | `routePlannerOn`; `src/lib/route-planner.ts` | `tests/a543-route-planner.test.ts` | Card view of the planner |
 | A583 | Admin | Real-time driver tracking (ERS) | Behind switch | `routePlannerOn`; `src/lib/route-planner.ts` | `tests/a543-route-planner.test.ts` | Real-time driver tracking |
 | A584 | Admin | Delivery confirmation capture (ERS, BQ) | Included | `src/lib/delivery-photos.ts`; `deliveryPhotoRequired` |  | delivered stage with time and photo (photo required behind its switch) |
@@ -879,12 +879,12 @@ Status words:
 | Status | Items |
 |---|---|
 | Included | 144 |
-| Behind switch | 322 |
-| NA | 1 |
-| Deferred (future phase) | 84 |
+| Behind switch | 348 |
+| NA | 2 |
+| Deferred (future phase) | 85 |
 | Owner decision | 38 |
 | Rejected | 50 |
-| Needs section check | 210 |
+| Needs section check | 182 |
 | **Total** | **849** |
 
 ## Counts per Section
@@ -893,7 +893,7 @@ Status words:
 |---|---|---|---|---|---|---|---|---|
 | Phone Line | 13 | 17 | 0 | 1 | 0 | 0 | 23 | 54 |
 | Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
-| Admin | 99 | 258 | 0 | 38 | 11 | 1 | 119 | 526 |
+| Admin | 99 | 284 | 1 | 39 | 11 | 1 | 91 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
 | Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |
