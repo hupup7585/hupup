@@ -13,6 +13,9 @@ describe("new plan CF-2: how page titles join the page name and the business nam
     expect(brandTitle("Bounce Houses", { siteTitleStyle: "comma" })).toBe("Bounce Houses, Hup Up Attractions");
     expect(brandTitle("Bounce Houses", { siteTitleStyle: "name" })).toBe("Bounce Houses");
   });
+  it("a title that already names the business is used as it is", () => {
+    for (const st of ["bar", "comma", "name"]) expect(brandTitle("Bounce Houses at Hup Up Attractions", { siteTitleStyle: st })).toBe("Bounce Houses at Hup Up Attractions");
+  });
   it("every page that builds its title uses it", () => {
     for (const f of ["src/app/accessibility/page.tsx", "src/app/rentals/[item]/page.tsx", "src/app/categories/[category]/page.tsx", "src/app/areas/[town]/page.tsx", "src/app/p/[slug]/page.tsx", "src/app/contact/InquiryPage.tsx", "src/app/faq/page.tsx"]) {
       const src = readFileSync(f, "utf8");
