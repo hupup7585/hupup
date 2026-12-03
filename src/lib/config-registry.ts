@@ -343,6 +343,8 @@ const EXACT: Record<string, Spec> = {
   blockPickupDay: { mode: "edit", label: "Pickup Day Counts as Booked", group: "Bookings", type: "bool" }, // WF-19 (On reverses the Nov 24 rule)
   orderFieldHistoryOn: { mode: "edit", label: "Keep a Change History for Every Order Field", group: "Bookings", type: "bool" }, // WF-12
   priceTraceOn: { mode: "edit", label: "Show Why This Price on the Order Page", group: "Bookings", type: "bool" }, // WF-36
+  pricingOrderSpec71: { mode: "edit", label: "Work Out Totals in the Documents' Order (Discounts After Delivery and Fees, One Sales Tax)", group: "Payments", type: "bool" }, // CR-12
+  priceRuleVersionsOn: { mode: "edit", label: "Each Order Line Keeps the Price Rule and Version That Priced It", group: "Bookings", type: "bool" }, // WF-27
   uniformTenMinutePaymentHold: { mode: "edit", label: "Every Payment Hold Lasts Exactly 10 Minutes", group: "Payments", type: "bool" }, // WF-21
   orderStatusRulesOn: { mode: "edit", label: "Refuse Order Status Changes That Skip a Step", group: "Bookings", type: "bool" }, // WF-17
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },

@@ -237,6 +237,8 @@ export const orderItems = pgTable(
       .references(() => products.id),
     qty: integer("qty").notNull(),
     unitPriceCents: integer("unit_price_cents").notNull(),
+    /** WF-27 (migration 0170): the price rule and its version that priced this line; null = not recorded (switch priceRuleVersionsOn Off) */
+    priceRule: jsonb("price_rule").$type<{ id: string; name: string; version: number; unitCents: number; at: string } | null>(),
   },
   (t) => [index("order_items_order_idx").on(t.orderId), index("order_items_product_idx").on(t.productId)],
 );

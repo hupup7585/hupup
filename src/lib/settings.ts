@@ -642,6 +642,10 @@ export const SETTING_DEFAULTS = {
   orderFieldHistoryOn: false,
   /** New plan WF-36 (Website-First p7 §6, plan item 18): "Why This Price" on the Admin order page, each price step with its rule and amount (read only). Off = today. */
   priceTraceOn: false,
+  /** New plan CR-12 (Complete Rental p9 §7.1, plan item 15): every channel's totals are worked out in the document's order (src/lib/price-pipeline.ts): items, price by hand, services, delivery, fees, discounts and offers, then one sales tax, deposit. Off = today's steps, unchanged. */
+  pricingOrderSpec71: false,
+  /** New plan WF-27 (Website-First p7 §6, plan item 16): each order line keeps the price rule and version that priced it (src/lib/price-rules.ts, migration 0170). Off = nothing recorded, as today. */
+  priceRuleVersionsOn: false,
   /** New plan WF-21 (Website-First p6, plan item 6): every hold created by a payment step lasts exactly 10 minutes (src/lib/uniform-payment-hold.ts). Off = today (phone link 10, Admin link 25, website as its own settings). */
   uniformTenMinutePaymentHold: false,
   /** New plan WF-17 (Website-First p6, plan item 14): status changes outside the allowed table (src/lib/order-status-rules.ts) are refused and logged. Off = today (any change accepted). */
