@@ -803,6 +803,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "customerAccountWordsApproved": [
   "lib/customer-account.ts"
  ],
+ "privacyEraseOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/customer-privacy.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],

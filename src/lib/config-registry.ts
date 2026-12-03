@@ -101,6 +101,7 @@ const EXACT: Record<string, Spec> = {
   customerAccountOn: { mode: "edit", label: "Website: customer account page (My Bookings, sign in by a texted code)", group: "Website: switches", type: "bool" }, // A-21
   customerAccountCodeWords: { mode: "edit", label: "Customer account: the sign-in code text, with {code} (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-21
   customerAccountWordsApproved: { mode: "edit", label: "Customer account: page and code words approved (only then does the page open)", group: "Customer words", type: "bool" }, // A-21
+  privacyEraseOn: { mode: "edit", label: "Customers: Erase Personal Details button (Owner, typed confirmation)", group: "Customers", type: "bool" }, // A-33
   closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
   websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
   websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12
