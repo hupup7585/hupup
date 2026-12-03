@@ -585,6 +585,9 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the Admin sign-in screen. Set on the Staff page, Sign-In Rules.",
     ifChanged: "The next try on any code counts against the new number.",
   },
+  keysUnlockMinutes: { what: "How long the API Keys page stays open with no activity before it locks again. 10 to start (5 to 30).", where: "Owner only: the API Keys page.", ifChanged: "The next opening uses the new number." },
+  keysTries: { what: "Wrong page passwords or codes on the API Keys page before it locks and you are emailed. 5 to start (3 to 10).", where: "Owner only: the API Keys page.", ifChanged: "The lock comes after the new number of wrong tries." },
+  keysLockMinutes: { what: "How long the API Keys page stays locked after too many wrong tries. 30 to start (15 to 240).", where: "Owner only: the API Keys page.", ifChanged: "New locks last the new number of minutes." },
   signInMinChars: {
     what: "The fewest characters a staff password may have. 10 to start (10 to 64; it can never go below 10).",
     where: "Staff only: setting or changing a password in Staff and on My Account. Set on the Staff page, Sign-In Rules.",

@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { config } from "@/lib/config";
-import { KEYS_COOKIE, UNLOCK_MINUTES, checkCode, checkPagePassword, deleteKey, isUnlocked, lockNow, requestSetupCode, saveKey, setPagePassword } from "@/lib/api-keys";
+import { KEYS_COOKIE, keysNumbers, checkCode, checkPagePassword, deleteKey, isUnlocked, lockNow, requestSetupCode, saveKey, setPagePassword } from "@/lib/api-keys";
 
 const back = (q: Record<string, string>) => redirect(`/admin/keys?${new URLSearchParams(q).toString()}`);
 
@@ -16,7 +16,7 @@ async function who() {
 }
 
 async function setUnlockCookie(token: string) {
-  (await cookies()).set(KEYS_COOKIE, token, { httpOnly: true, secure: config.isProd(), sameSite: "strict", path: "/admin/keys", maxAge: UNLOCK_MINUTES * 60 * 6 });
+  (await cookies()).set(KEYS_COOKIE, token, { httpOnly: true, secure: config.isProd(), sameSite: "strict", path: "/admin/keys", maxAge: (await keysNumbers()).unlock * 60 * 6 });
 }
 
 async function unlocked() {

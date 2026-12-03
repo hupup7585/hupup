@@ -32,3 +32,15 @@ describe("A-29: the shortest password is set in Admin", () => {
     await saveSetting("signInMinChars", "10" as never);
   });
 });
+
+describe("A-29: the API Keys page numbers are set in Admin", () => {
+  it("today's 10 / 5 / 30 to start; a saved number within its limits is used, one outside them is not", async () => {
+    const { keysNumbers } = await import("@/lib/api-keys");
+    expect(await keysNumbers()).toEqual({ unlock: 10, tries: 5, lockout: 30 });
+    await saveSetting("keysUnlockMinutes" as never, "20" as never);
+    await saveSetting("keysTries" as never, "3" as never);
+    await saveSetting("keysLockMinutes" as never, "5" as never); // below 15: today's 30
+    expect(await keysNumbers()).toEqual({ unlock: 20, tries: 3, lockout: 30 });
+    for (const k of ["keysUnlockMinutes", "keysTries", "keysLockMinutes"]) await saveSetting(k as never, "" as never);
+  });
+});

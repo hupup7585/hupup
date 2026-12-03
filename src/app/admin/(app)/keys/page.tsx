@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { requireOwner } from "@/lib/auth";
 import { dualDateTime } from "@/lib/dual-date";
-import { KEYS_COOKIE, LOCKOUT_MINUTES, UNLOCK_MINUTES, isUnlocked, keysLog, listKeys, lockedUntil, masked, pagePasswordSet, vercelKeyNames } from "@/lib/api-keys";
+import { KEYS_COOKIE, isUnlocked, keysNumbers, keysLog, listKeys, lockedUntil, masked, pagePasswordSet, vercelKeyNames } from "@/lib/api-keys";
 import { codeAction, deleteKeyAction, lockAction, passwordAction, saveKeyAction, setPasswordAction, setupCodeAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ const ACTION_LABEL: Record<string, string> = {
   unlocked: "Opened",
   failed_password: "Wrong password",
   failed_code: "Wrong code",
-  locked_out: `Locked ${LOCKOUT_MINUTES} minutes (Owner emailed)`,
+  locked_out: "Locked (Owner emailed)",
   add: "Key added",
   replace: "Key replaced",
   delete: "Key deleted",
@@ -21,6 +21,7 @@ const ACTION_LABEL: Record<string, string> = {
 
 /** Owner-only API Keys page (Abraham, Nov 14, 2026). Its own password plus an emailed code; locks after 10 minutes. */
 export default async function KeysPage({ searchParams }: { searchParams: Promise<{ m?: string; step?: string }> }) {
+  const UNLOCK_MINUTES = (await keysNumbers()).unlock; // deep check A-29: from Admin
   const staff = await requireOwner("/admin/keys");
   const { m, step } = await searchParams;
   const token = (await cookies()).get(KEYS_COOKIE)?.value;

@@ -275,6 +275,9 @@ const EXACT: Record<string, Spec> = {
   signInLockMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes locked after too many wrong passwords", type: "int" }),
   signInCodeMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes a code works", type: "int" }),
   signInCodeTries: page("/admin/staff", "Sign-in", { label: "Sign-in: wrong tries for one code", type: "int" }),
+  keysUnlockMinutes: { mode: "edit", label: "API Keys page: minutes it stays open with no activity", group: "Sign-in", type: "int", min: 5, max: 30 }, // deep check A-29
+  keysTries: { mode: "edit", label: "API Keys page: wrong passwords or codes before it locks", group: "Sign-in", type: "int", min: 3, max: 10 }, // deep check A-29
+  keysLockMinutes: { mode: "edit", label: "API Keys page: minutes it stays locked", group: "Sign-in", type: "int", min: 15, max: 240 }, // deep check A-29
   signInMinChars: page("/admin/staff", "Sign-in", { label: "Sign-in: shortest password (characters)", type: "int" }),
   signInSessionHours: page("/admin/staff", "Sign-in", { label: "Sign-in: hours a normal sign-in lasts", type: "int" }),
   signInCodeSends: page("/admin/staff", "Sign-in", { label: "Sign-in: codes one person can ask for in 10 minutes", type: "int" }),

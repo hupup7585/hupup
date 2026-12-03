@@ -48,6 +48,10 @@ export const SETTING_DEFAULTS = {
   signInSessionHours: "12",
   /** Deep check A-29 (Dec 2, 2026): the shortest staff password (10 to start; never fewer) */
   signInMinChars: "10",
+  /** Deep check A-29 (Dec 2, 2026): the API Keys page: minutes open with no activity, wrong tries, minutes locked */
+  keysUnlockMinutes: "10",
+  keysTries: "5",
+  keysLockMinutes: "30",
   signInCodeSends: "5",
   signInWays: "{}",
   /** Item 44 (Abraham, Dec 2, 2026): statuses, stages and conditions: order, off, added (src/lib/status-lists.ts) */
