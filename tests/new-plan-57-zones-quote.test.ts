@@ -49,7 +49,7 @@ beforeAll(async () => {
   delete process.env.GOOGLE_MAPS_API_KEY;
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   await saveSetting("deliveryAreas", JSON.stringify(AREAS));
-  await saveSetting("geoBackupOsmOn", "false");
+  await saveSetting("geoBackupOsmOn", false);
 });
 beforeEach(async () => {
   await zoneList(null);
