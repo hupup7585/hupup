@@ -727,6 +727,14 @@ export const SETTING_DEFAULTS = {
   freeDeliveryOverDollars: "", // new plan WF-6-8: the amount (the rentals' price), set by the Owner
   minOrderOn: false, // new plan WF-6-8: a minimum order on New Booking; Off = as today
   minOrderDollars: "", // new plan WF-6-8: the minimum (the rentals' price), set by the Owner
+  durationPricingOn: false, // Main row 24 (WF-28): day and season prices on items; Off = today's prices
+  durationPriceRules: "", // one a line: Sunday = 110%, Chol Hamoed = 120%, 2026-12-20 to 2027-01-05 = 90%, Castle Bounce House: Sunday = $160
+  customerPriceListsOn: false, // Main row 24 (WF-29): a customer's own item prices; Off = today's prices
+  customerPriceList: "", // one a line: (845) 555-1234: Castle Bounce House = $150
+  damageWaiverOn: false, // Main row 24 (WF-33 / CR-14): a damage waiver line on New Booking orders, Owner only; Off = none (it charges the customer)
+  damageWaiverPercent: "", // the waiver, a percent of the item prices (empty = none)
+  damageWaiverLineName: "", // customer-facing line name: draft until the Owner approves it (empty = no line)
+  damageWaiverTaxed: true, // whether the waiver line is taxed (ask the accountant)
   identityCheckOn: false, // new plan WF-4.2-8: an order opened from a call hides private details until Identity Confirmed; Off = as today
   moreDriverStagesOn: false, // new plan WF-8-7: more driver steps (accepted, loaded, arrived, back, checked); Off = today's six
   posAlternativesOn: false, // new plan WF-4.4-5: New Booking shows the nearest options when an item has none free; Off = as today

@@ -45,6 +45,10 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   supportAccessOn: "WF-13-6 time-limited staff access",
   mfaRequiredOn: "WF-13-8 two-step sign-in",
   blockPickupDay: "WF-19 the pickup day counts against stock",
+  durationPricingOn: "Main row 24 WF-28 day and season prices on items",
+  customerPriceListsOn: "Main row 24 WF-29 customer price lists",
+  damageWaiverOn: "Main row 24 WF-33 / CR-14 damage waiver line (charges the customer, Owner only)",
+  autoFeesOn: "Main row 24 CR-14 automatic added fees (deep check A-22)",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {

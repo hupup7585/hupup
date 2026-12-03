@@ -308,7 +308,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   const table = paddles.length ? await paddleTableFor(db, input.eventDate) : null;
   const { paddleTableSplit } = await import("@/lib/y-options");
   const tsplit = table ? paddleTableSplit(paddles, table, (pid) => byId.get(pid)!.priceCents) : null;
-  const lines = priced.flatMap((l) => {
+  const todayLines = priced.flatMap((l) => {
     if (tsplit && isPaddleCat(l.category)) {
       const want = tsplit.get(l.productId);
       if (!want) return [];
@@ -323,6 +323,9 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
       { ...l, id: l.id + 10_000, qty: t.later, unitPriceCents: rule.later },
     ].filter((x) => x.qty > 0);
   });
+  // Main plan row 24 (WF-28 / WF-29): the same day and season prices and customer price lists a saved order gets
+  // (orders.ts recalcSubtotal). Both switches Off (default): the lines above, untouched (src/lib/rule-types/line-prices.ts)
+  const lines = await (await import("@/lib/rule-types/line-prices")).quoteLineRules(todayLines, (pid) => byId.get(pid)!.name, { eventDate: input.eventDate, phone: input.phone }, s as unknown as Record<string, unknown>);
   const itemsCents = lines.reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
   const { addDays, todayISO } = await import("@/lib/dates");
   const { pickupDateFor } = await import("@/lib/availability");

@@ -517,6 +517,10 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
   // sets are worked out again, as with the switch off); only a later catalog, rule or offer change is kept out
   const frozen = !opts.itemsEdited && (await pricesFrozen(tx, orderId));
   if (!frozen) await repriceLaserAddOns(tx, orderId);
+  // Main plan row 24 (WF-28 / WF-29): day and season prices and customer price lists on item lines, after the laser and
+  // paddle boat prices and before the hand price and the one offer. Both switches Off (default) = no read beyond one
+  // settings row, no write: today's prices. Kept in its own module: src/lib/rule-types/line-prices.ts
+  if (!frozen) await (await import("@/lib/rule-types/line-prices")).applyLineRulesInTx(tx, orderId);
   // Price on an order by hand (new plan item 58, Dec 2, 2026): the Owner's rentals amount, no offer on top; the sales
   // tax below is worked out on it as usual. Null = the usual price.
   const handRow = (await tx.execute(sql`SELECT hand_price_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { hand_price_cents: number | null } | undefined;
@@ -664,6 +668,9 @@ export async function createOrderWithItems(opts: {
         await tx.insert(schema.orderServices).values(autoFees.map((f) => ({ orderId: orderId!, name: f.name, amountCents: f.amountCents, taxable: f.taxed })));
         await tx.update(orders).set({ servicesCents: autoFees.reduce((n, f) => n + f.amountCents, 0) }).where(eq(orders.id, orderId!));
       }
+      // Main plan row 24 (WF-33 / CR-14): the Owner's damage waiver line (damageWaiverOn, Owner only, default Off = none,
+      // as today; no line until the Owner approves its name). src/lib/rule-types/damage-waiver.ts
+      await (await import("@/lib/rule-types/damage-waiver")).addWaiverInTx(tx, orderId!);
       return { ok: true as const, orderId: orderId! };
     });
   } catch (e) {
