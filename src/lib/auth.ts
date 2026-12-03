@@ -173,7 +173,9 @@ export async function sendLoginEmailCode(rawPhone: string): Promise<{ ok: boolea
   }
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   const CODE_TTL_MIN = (await signInNums()).codeMinutes;
-  const res = await sendEmail(to, `${BUSINESS_NAME} sign-in code: ${code}`, `${BUSINESS_NAME} staff sign-in code: ${code}\n\nIt expires in ${CODE_TTL_MIN} minutes. If you didn't request it, ignore this email.`, undefined, { kind: "code" });
+  // O-07: the words are the Owner's (All Settings > Sign-in), blank = today's; {code} and {minutes} always kept
+  const { loadCodeWords } = await import("@/lib/sign-in-code-words");
+  const res = await sendEmail(to, await loadCodeWords("signInCodeEmailSubject", code, CODE_TTL_MIN), await loadCodeWords("signInCodeEmailWords", code, CODE_TTL_MIN), undefined, { kind: "code" });
   await audit("login.email_code_sent", staff.userId, { role: staff.role, sent: res.sent });
   if (!res.sent) return { ok: false, message: EMAIL_NOT_SET_UP };
   await db.insert(loginCodes).values({ userId: staff.userId, channel, codeHash: hmac(code), expiresAt: new Date(Date.now() + CODE_TTL_MIN * 60_000) });
@@ -293,7 +295,7 @@ export async function sendLoginCode(rawPhone: string): Promise<{ ok: boolean; me
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   const CODE_TTL_MIN = (await signInNums()).codeMinutes;
   await db.insert(loginCodes).values({ userId: staff.userId, channel, codeHash: hmac(code), expiresAt: new Date(Date.now() + CODE_TTL_MIN * 60_000) });
-  const msg =`${BUSINESS_NAME} staff sign-in code: ${code}. It expires in ${CODE_TTL_MIN} minutes. If you didn't request it, ignore this message.`;
+  const msg = await (await import("@/lib/sign-in-code-words")).loadCodeWords("signInCodeTextWords", code, CODE_TTL_MIN); // O-07
   const res = await sendSms(staff.phone, msg, { kind: "system", event: "login_code", log: false });
   await audit("login.code_sent", staff.userId, { role: staff.role, sent: res.sent });
   if (!res.sent) return { ok: false, message: res.error || "Could not send the code." };

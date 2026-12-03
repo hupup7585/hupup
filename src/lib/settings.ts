@@ -266,6 +266,10 @@ export const SETTING_DEFAULTS = {
   ownerCodeEmail: "",
   // O-06 (Dec 2, 2026): a kept-signed-in device is signed out after this many unused days; blank = never (today)
   keptDeviceIdleDays: "",
+  // O-07 (Dec 2, 2026): the staff sign-in code words; blank = today's words (must keep {code} and {minutes})
+  signInCodeTextWords: "",
+  signInCodeEmailSubject: "",
+  signInCodeEmailWords: "",
   /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
    *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
   messageTemplates: "",

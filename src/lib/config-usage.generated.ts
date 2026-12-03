@@ -715,6 +715,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/auth.ts",
   "lib/kept-idle.ts"
  ],
+ "signInCodeTextWords": [
+  "lib/auth.ts",
+  "lib/sign-in-code-words.ts"
+ ],
+ "signInCodeEmailSubject": [
+  "lib/auth.ts",
+  "lib/sign-in-code-words.ts"
+ ],
+ "signInCodeEmailWords": [
+  "lib/auth.ts",
+  "lib/sign-in-code-words.ts"
+ ],
  "messageTemplates": [
   "lib/message-templates.ts"
  ],

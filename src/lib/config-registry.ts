@@ -19,6 +19,7 @@ import { checkEmailLookSetting } from "@/lib/email-look";
 import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 import { checkTrustedList } from "@/lib/email-auto-reply-trust";
 import { checkIdleDays } from "@/lib/kept-idle";
+import { checkCodeWords } from "@/lib/sign-in-code-words";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
@@ -88,6 +89,9 @@ const EXACT: Record<string, Spec> = {
   extraHelpWords: { mode: "edit", label: "Text rules: extra words that mean HELP", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
   extraNopromoWords: { mode: "edit", label: "Text rules: extra words that mean NOPROMO", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
   emailAutoReplyWho: { mode: "edit", label: "Email auto-replies: who gets them (real = today; signed, customers, list or off)", group: "Texts and emails", type: "choice", choices: ["real", "signed", "customers", "list", "off"] },
+  signInCodeTextWords: { mode: "edit", label: "Sign-in: words of the texted code (blank = today's; keep {code} and {minutes})", group: "Sign-in", type: "text", rule: (v) => checkCodeWords("signInCodeTextWords", v) },
+  signInCodeEmailSubject: { mode: "edit", label: "Sign-in: subject of the emailed code (blank = today's; keep {code})", group: "Sign-in", type: "text", rule: (v) => checkCodeWords("signInCodeEmailSubject", v) },
+  signInCodeEmailWords: { mode: "edit", label: "Sign-in: words of the emailed code (blank = today's; keep {code} and {minutes})", group: "Sign-in", type: "text", rule: (v) => checkCodeWords("signInCodeEmailWords", v) },
   keptDeviceIdleDays: { mode: "edit", label: "Sign-in: sign out a kept device after this many days unused (blank = never)", group: "Sign-in", type: "text", rule: (v) => checkIdleDays(v) },
   ownerCodeEmail: { mode: "edit", label: "Sign-in: email for the Owner's sign-in codes (blank = today's address)", group: "Sign-in", type: "text", rule: (v) => (!v.trim() || /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v.trim()) ? null : "Write one email address, or leave it blank.") },
   fullJobsEveryHours: page("/admin/status", "System", { label: "Full jobs every (hours)", type: "choice" }),
