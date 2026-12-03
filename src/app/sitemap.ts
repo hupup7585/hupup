@@ -14,7 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const { getSettings } = await import("@/lib/settings");
     const { sitePages } = await import("@/lib/site-pages");
-    own = sitePages(((await getSettings()) as Record<string, unknown>).sitePages).filter((p) => p.on).map((p) => `/p/${p.slug}`);
+    const s = (await getSettings()) as Record<string, unknown>;
+    const { pageShownNow } = await import("@/lib/page-schedule");
+    own = sitePages(s.sitePages).filter((p) => p.on && pageShownNow(s, p.slug)).map((p) => `/p/${p.slug}`);
   } catch {
     own = [];
   }

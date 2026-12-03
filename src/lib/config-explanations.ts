@@ -2445,6 +2445,16 @@ const OTHER: Record<string, Explanation> = {
     where: "The address /api/v1/catalog only; no page changes.",
     ifChanged: "Opens or closes at once. Every change is in the history and Undo puts back the setting before.",
   },
+  sitePageScheduleOn: {
+    what: "Publish and unpublish dates for your own pages. Off (now): every page that is on shows, as today. On: a page listed below shows only between its dates and goes away by itself after the end date; a page not listed shows as before. A date never turns on a page that is off.",
+    where: "Your own pages on the website, the menu and the list for Google.",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  sitePageSchedule: {
+    what: "One line per page: the page name from its address (/p/name), its first day and its last day, with a bar between them, for example chanukah | 2026-12-10 | 2027-01-02. Write - instead of the last day for no end. New York days, both included. Empty (now): no dates.",
+    where: "Your own pages on the website, the menu and the list for Google.",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",

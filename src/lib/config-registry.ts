@@ -4,6 +4,7 @@ import { checkSitePhotos } from "@/lib/logo-upload";
 import { checkYesAsk } from "@/lib/signup-yes";
 import { checkA11yStatement } from "@/lib/a11y-statement";
 import { checkZips } from "@/lib/decided-alternatives";
+import { checkPageSchedule } from "@/lib/page-schedule";
 import { checkItemDetailLabels, checkItemDetails } from "@/lib/item-details";
 import { checkFaq, checkFaqWords } from "@/lib/faq";
 import { checkAnnouncements } from "@/lib/announcements";
@@ -609,6 +610,8 @@ EXACT.siteItemDetailsOn = { mode: "edit", label: "Item pages: public details (ca
 EXACT.siteItemDetails = { mode: "edit", label: "Item details: one block per item (the item's name, then field: words lines), blocks separated by ---", group: "Website: pages", type: "text", wording: true, rule: (v) => checkItemDetails(String(v)) };
 EXACT.siteItemDetailLabels = { mode: "edit", label: "Item details: your field names, one per line as field: name (empty = the draft names, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkItemDetailLabels(String(v)) };
 EXACT.siteCatalogApiOn = { mode: "edit", label: "Catalog for the future apps (/api/v1/catalog, read only, public details only)", group: "Website: pages", type: "bool" };
+EXACT.sitePageScheduleOn = { mode: "edit", label: "Your pages: publish and unpublish dates", group: "Website: pages", type: "bool" };
+EXACT.sitePageSchedule = { mode: "edit", label: "Page dates: page name | start date | end date (or - for no end), one per line", group: "Website: pages", type: "text", rule: (v) => checkPageSchedule(String(v)) };
 EXACT.siteFaqOn = { mode: "edit", label: "Questions and answers page (/faq), with search when there are more than 10", group: "Website: pages", type: "bool" };
 EXACT.siteFaq = { mode: "edit", label: "Questions and answers: Q: question, then A: answer on the next line, a blank line between them", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaq(String(v)) };
 EXACT.siteFaqWords = { mode: "edit", label: "Questions and answers page: your words (heading, intro, search, none, call), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaqWords(String(v)) };

@@ -10,12 +10,14 @@ import { faqJsonLd, type PageBlock } from "@/lib/site-page-blocks";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { TEXTING_NUMBER_E164 } from "@/lib/sms-number";
 import { priceLine } from "@/lib/price-display";
+import { pageShownNow } from "@/lib/page-schedule";
 
 export const dynamic = "force-dynamic";
 
 async function findPage(slug: string) {
-  const pages = sitePages((await getSettings())["sitePages" as never]);
-  return pages.find((p) => p.slug === slug && p.on) ?? null;
+  const s = (await getSettings()) as Record<string, unknown>;
+  const pages = sitePages(s.sitePages);
+  return pages.find((p) => p.slug === slug && p.on && pageShownNow(s, p.slug)) ?? null; // P1-15: publish dates (off by default)
 }
 
 /** The Owner's own pages (website plan item 67): title and description from the page, its own address. */

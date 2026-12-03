@@ -849,6 +849,8 @@ export const SETTING_DEFAULTS = {
   siteItemDetails: "",
   siteItemDetailLabels: "",
   siteCatalogApiOn: false, // new plan P1-19: the app catalog address answers "not available" (today)
+  sitePageScheduleOn: false, // new plan P1-15: every page that is on shows (today)
+  sitePageSchedule: "",
   siteFaqOn: false, // new plan P1-11: no FAQ page (today)
   siteFaq: "", // new plan P1-11: no questions yet
   siteFaqWords: "", // new plan P1-11: draft page words, preview only

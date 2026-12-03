@@ -2787,6 +2787,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-notes.ts",
   "lib/website-preview.ts"
  ],
+ "sitePageScheduleOn": [
+  "lib/choice-notes.ts",
+  "lib/page-schedule.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePageSchedule": [
+  "lib/page-schedule.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",
