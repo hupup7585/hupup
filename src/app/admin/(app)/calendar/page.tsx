@@ -56,6 +56,7 @@ export default async function CalendarPage({
     runsForDay(selected),
   ]);
   // Free and bookable counts use the shared laser gun packs (Nov 24, 2026); the booked counts stay each item's own
+  const stockExtrasOn = ((st0) => st0.accessoryStockCheck === true || st0.rentalBuffersOn === true)((await getSettings()) as unknown as Record<string, unknown>); // Main's audit (Dec 3)
   const pooled = new Map(usage);
   applyLaserPools(pooled, await laserPoolInfo());
 
@@ -166,7 +167,7 @@ export default async function CalendarPage({
                         cls = "bg-[#FFE6E4] text-[#C83A2F]";
                         label = `${free} free`;
                       }
-                      const title = `${p.name} on ${dualDate(d)}: ${u.event} delivering, ${u.pickup} being picked up (free again the same day), ${u.between ?? 0} still out, ${free} free that day; ${canBook} bookable for an event this day.`;
+                      const title = `${p.name} on ${dualDate(d)}: ${u.event} delivering, ${u.pickup} being picked up (free again the same day), ${u.between ?? 0} still out, ${free} free that day; ${canBook} bookable for an event this day${stockExtrasOn ? " before accessories and cleaning days (New Booking checks those)" : ""}.`;
                       return (
                         <td key={d} className="border-b border-l border-line p-1">
                           <Link

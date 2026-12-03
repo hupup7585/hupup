@@ -16,6 +16,22 @@ export const YEAR_CLOSE_STEPS = [
   { key: "opening", label: "The opening balance for next year is set from the closing cash" },
 ] as const;
 
+/** The checklist: the five steps above (locked, always there; rule R7), then the Owner's own extra steps from Books
+ * Options "Year-End Extra Steps" (one per line; empty = none, today). Every step must be ticked to close the year. */
+export async function yearCloseSteps(): Promise<{ key: string; label: string; own?: true }[]> {
+  const { parseLabelList, labelKey } = await import("@/lib/books-list-parse");
+  const own = parseLabelList(await (await import("@/lib/books-options")).booksOptionNow("booksYearCloseExtra"), 10).list;
+  const core: { key: string; label: string; own?: true }[] = YEAR_CLOSE_STEPS.map((s) => ({ key: s.key, label: s.label }));
+  const keys = new Set(core.map((s) => s.key));
+  for (const label of own) {
+    const key = labelKey(label);
+    if (keys.has(key)) continue;
+    keys.add(key);
+    core.push({ key, label, own: true });
+  }
+  return core;
+}
+
 export async function yearCloseStatus(year: number) {
   const from = `${year}-01-01`;
   const to = `${year}-12-31`;
@@ -46,7 +62,7 @@ export async function yearCloseStatus(year: number) {
 export async function closeYear(year: number, ticked: string[], userId: number | null, today: string) {
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new BooksError("Choose the year.");
   if (`${year}-12-31` >= today) throw new BooksError("A year can be closed only after it ends.");
-  const missing = YEAR_CLOSE_STEPS.filter((s) => !ticked.includes(s.key));
+  const missing = (await yearCloseSteps()).filter((s) => !ticked.includes(s.key));
   if (missing.length) throw new BooksError(`Tick every step first. Still to tick: ${missing.map((s) => s.label.split(" (")[0]).join("; ")}.`);
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
   for (const month of months)

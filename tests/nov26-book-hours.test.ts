@@ -57,18 +57,19 @@ describe("the Bookings menu", () => {
     expect(lines[at + 2]).toBe(PROMPTS.book_r2.text);
     expect(xml).toMatch(new RegExp(`<Play>[^<]*${REC}[^<]*</Play>`));
     expect(lines).not.toContain(R3C); // the recording, never the Google voice
-    // the rest exactly as before: the same lines in the same order, without the hours recording
+    // the rest exactly as before: the same lines in the same order; with no recording the live voice says it there
     h.overrides = {};
     const before = heard(await call("book"));
-    expect(lines.filter((_, i) => i !== at + 1)).toEqual(before);
+    expect(before[at + 1]).toBe(R3C);
+    expect(lines.filter((_, i) => i !== at + 1)).toEqual(before.filter((_, i) => i !== at + 1));
   });
-  it("no recording: skipped silently (no Google voice)", async () => {
+  it("no recording: the live voice says it (TTS fallback, Abraham, Dec 2, 2026, 11:54 PM ET; replaces \"skipped\")", async () => {
     h.overrides = {};
     const xml = await call("book");
-    expect(heard(xml)).not.toContain(R3C);
-    expect((xml.match(/<Play>[^<]*<\/Play>/g) ?? []).filter((x) => !/pause-/.test(x))).toEqual([]); // only the half-second pauses
-    h.overrides = { book_r3c: { text: null, audioUrl: null, recordingId: null, googleRecordingId: 77 } }; // only a Google voice file
-    expect(await call("book")).not.toMatch(/<Play>[^<]*77/);
+    const lines = heard(xml);
+    expect(lines[lines.indexOf(PROMPTS.book_r3a.text) + 1]).toBe(R3C);
+    h.overrides = { book_r3c: { text: null, audioUrl: null, recordingId: null, googleRecordingId: 77 } }; // a Google voice recording of its words
+    expect(await call("book")).toMatch(/<Play>[^<]*77/);
   });
   it("turned off in Phone screens: skipped", async () => {
     const lay = defaultLayout("book");

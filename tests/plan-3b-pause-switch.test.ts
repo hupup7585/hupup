@@ -150,3 +150,17 @@ describe("First time on this screen, on a real call step", () => {
     await set("screenEditor", {});
   });
 });
+
+describe("new plan B5 (RS #14): known-customer case in the screens editor", () => {
+  it("a line set to 'saved customer' plays only for a saved customer, and 'not saved' only for a new caller", async () => {
+    const { LINE_WHENS, WHEN_LABEL, setLineWhen, applyLayout } = await import("@/lib/ivr/menu-editor");
+    expect(LINE_WHENS).toContain("knownCaller");
+    expect(LINE_WHENS).toContain("newCaller");
+    expect(WHEN_LABEL.knownCaller).toMatch(/saved customer/);
+    const known = setLineWhen({ ...EMPTY_EDITOR, layouts: { book_r2: defaultLayout("book_r2") } }, { layout: "book_r2" }, 0, "knownCaller");
+    const p = applyLayout(known.layouts.book_r2, defaultLayout("book_r2").map((l) => l.ref), { knownCaller: true, newCaller: false });
+    const q = applyLayout(known.layouts.book_r2, defaultLayout("book_r2").map((l) => l.ref), { knownCaller: false, newCaller: true });
+    expect(p.length).toBeGreaterThan(q.length);
+    expect(applyLayout(known.layouts.book_r2, defaultLayout("book_r2").map((l) => l.ref)).length).toBe(p.length); // no facts: plays
+  });
+});

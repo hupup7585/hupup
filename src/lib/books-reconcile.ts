@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, lte, ne } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { BooksError } from "@/lib/books";
+import { BooksError, maskAccountNumbers } from "@/lib/books";
 
 /**
  * Books Spec (Abraham, Dec 3, 2026), 4.3: reconcile a bank or card account to its statement. Books Options,
@@ -72,7 +72,7 @@ export async function completeReconciliation(
       adjustmentCents: clean ? 0 : v.differenceCents,
       adjustmentNote: clean ? null : note.slice(0, 500),
       snapshot: {
-        lines: v.lines.map((l) => ({ id: l.id, date: l.lineDate, description: l.description, cents: l.amountCents, status: l.status })),
+        lines: v.lines.map((l) => ({ id: l.id, date: l.lineDate, description: maskAccountNumbers(l.description), cents: l.amountCents, status: l.status })),
         uncleared: v.uncleared.map((e) => ({ id: e.id, date: e.date, kind: e.kind, cents: e.cents, method: e.method })),
       },
       statementFileId: input.statementFileId ?? null,

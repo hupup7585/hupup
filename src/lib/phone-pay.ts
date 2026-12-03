@@ -46,11 +46,12 @@ export function phonePayConfigured(env: Record<string, string | undefined> = pro
 }
 
 /** Does this caller get keypad payment right after the read-back? */
-export function keypadPayFor(callerFrom: string | null | undefined, mode: PhonePayMode = stripePhonePayMode(), env: Record<string, string | undefined> = process.env, testNumbers = ""): boolean {
+export function keypadPayFor(callerFrom: string | null | undefined, mode: PhonePayMode = stripePhonePayMode(), env: Record<string, string | undefined> = process.env, testNumbers = "", ownerFallback = "+18457777585"): boolean {
   if (mode === "off" || !phonePayConfigured(env)) return false;
   if (mode === "live") return true;
   const caller = toE164(callerFrom);
-  const list = [toE164(env.ADMIN_PHONE) ?? "+18457777585", ...testNumbers.split(/[\n,;]+/).map((x) => toE164(x.trim()))];
+  // Deep check Dec 2 item 24: with no ADMIN_PHONE, the Owner's phone from Admin ("ownerPhoneFallback", today's number)
+  const list = [toE164(env.ADMIN_PHONE) ?? toE164(ownerFallback) ?? "+18457777585", ...testNumbers.split(/[\n,;]+/).map((x) => toE164(x.trim()))];
   return Boolean(caller && list.includes(caller));
 }
 

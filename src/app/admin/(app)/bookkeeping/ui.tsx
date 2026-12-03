@@ -61,7 +61,7 @@ export async function recordMethodsOff(): Promise<string[]> {
 export async function MethodSelect({ defaultValue }: { defaultValue?: string }) {
   const own = await ownMethodOptions();
   return (
-    <select name="method" defaultValue={defaultValue ?? ""} className="input">
+    <select aria-label="Payment Method" name="method" defaultValue={defaultValue ?? ""} className="input">
       <option value="">Choose How It Was Paid</option>
       {METHODS.map((m) => (
         <option key={m} value={m}>
@@ -79,7 +79,7 @@ export async function MethodSelect({ defaultValue }: { defaultValue?: string }) 
 
 export function CategorySelect({ categories, name = "category", defaultValue }: { categories: string[]; name?: string; defaultValue?: string }) {
   return (
-    <select name={name} defaultValue={defaultValue ?? ""} className="input">
+    <select aria-label="Category" name={name} defaultValue={defaultValue ?? ""} className="input">
       <option value="">Choose a Category</option>
       {categories.map((c) => (
         <option key={c} value={c}>

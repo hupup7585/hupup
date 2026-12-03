@@ -9,14 +9,30 @@ import { recordingBytes, storeGoogleRecording, synthesize } from "@/lib/prompt-r
  */
 export const NAME_VOICE = "en-US-Chirp3-HD-Puck";
 
+/**
+ * Deep check Dec 2 item 23: the Google voice for names and live lines, from Admin "nameVoice" (default Puck, today), so
+ * a switch to Achird never mixes two voices in one sentence. Only a Google Chirp 3 HD voice name is taken.
+ */
+export async function nameVoiceSetting(): Promise<string> {
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    const v = String((await getSettings()).nameVoice ?? "").trim();
+    return /^en-US-Chirp3-HD-[A-Z][a-z]+$/.test(v) ? v : NAME_VOICE;
+  } catch {
+    return NAME_VOICE;
+  }
+}
+
 /** Hotline A item 7: the longest a call step waits for Google to make a name (then the computer voice says it). */
 export const NAME_VOICE_DEADLINE_MS = 3_000;
 
-const keyFor = (text: string, rate: number) => `name:${createHash("sha256").update(`${NAME_VOICE}|${rate.toFixed(2)}|${text}`).digest("hex").slice(0, 40)}`;
+/** The kept copy's name: the voice is part of it, so audio made in another voice is never reused. */
+export const keyFor = (text: string, rate: number, voice = NAME_VOICE) => `name:${createHash("sha256").update(`${voice}|${rate.toFixed(2)}|${text}`).digest("hex").slice(0, 40)}`;
 
 /** The name's audio: the kept copy, else made by Google now and kept. Null when Google could not make it. */
 export async function nameVoiceAudio(text: string, rate: number, fetcher: typeof fetch = fetch): Promise<Buffer | Uint8Array | null> {
-  const key = keyFor(text, rate);
+  const voice = await nameVoiceSetting();
+  const key = keyFor(text, rate, voice);
   const [have] = await db
     .select({ id: schema.promptRecordings.id })
     .from(schema.promptRecordings)
@@ -26,7 +42,7 @@ export async function nameVoiceAudio(text: string, rate: number, fetcher: typeof
   const kept = have ? await recordingBytes(have.id) : null;
   if (kept) return kept;
   try {
-    const audio = await synthesize(text, NAME_VOICE, fetcher, rate);
+    const audio = await synthesize(text, voice, fetcher, rate);
     await storeGoogleRecording(key, `${key.slice(5, 17)}.mp3`, text, audio, null);
     return audio;
   } catch {

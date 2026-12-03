@@ -20,3 +20,25 @@ export function heardWords(o: { recordingId?: number | null; audioUrl?: string |
   if (o?.recordingId || o?.audioUrl) return o.recordedWords?.trim() || null;
   return text;
 }
+
+/**
+ * PH-20: the keys a read-back line names for continue / start over / add more ("To continue, press pound." "If that is
+ * correct, press 1." "To try again, press 2." "To add more, press 3."). Each key at most once; null when a job has no
+ * key or two jobs share one (then today's keys stay).
+ */
+export function readbackKeys(words: string): { cont: string; restart: string; add: string | null } | null {
+  const out: { cont?: string; restart?: string; add?: string } = {};
+  for (const clause of words.split(/(?<=\.)\s+/)) {
+    const m = clause.toLowerCase().match(/press (pound|star|\d)\b/);
+    if (!m) continue;
+    const key = m[1] === "pound" ? "#" : m[1] === "star" ? "*" : m[1];
+    const c = clause.toLowerCase();
+    const job = /add more/.test(c) ? "add" : /start over|try again/.test(c) ? "restart" : /continue|correct/.test(c) ? "cont" : null;
+    if (!job || out[job]) return null;
+    out[job] = key;
+  }
+  if (!out.cont || !out.restart) return null;
+  const keys = [out.cont, out.restart, out.add].filter(Boolean);
+  if (new Set(keys).size !== keys.length || keys.includes("*")) return null;
+  return { cont: out.cont, restart: out.restart, add: out.add ?? null };
+}

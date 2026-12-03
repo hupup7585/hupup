@@ -105,7 +105,7 @@ function ReplyForm({ r, channel, all, files }: { r: AutoReply | null; channel: "
           <div>
             <span className="label">Only Answer If the Customer Already Texted</span>
             <div className="flex flex-wrap items-center gap-2">
-              <select name="afterReplyId" defaultValue={r?.afterReplyId ? String(r.afterReplyId) : ""} className="input w-auto">
+              <select aria-label="Only Answer If the Customer Already Texted" name="afterReplyId" defaultValue={r?.afterReplyId ? String(r.afterReplyId) : ""} className="input w-auto">
                 <option value="">No Previous Word Needed</option>
                 {all.filter((x) => x.id !== r?.id).map((x) => <option key={x.id} value={x.id}>{keywordsOf(x).join(", ")}</option>)}
               </select>

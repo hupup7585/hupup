@@ -12,6 +12,7 @@ export default function HolidayTable({ initial, lines }: { initial: HolidayRow[]
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [add, setAdd] = useState("");
   const [pending, start] = useTransition();
+  const [allowContraction, setAllowContraction] = useState(false); // deep check Dec 2 item 21
   const set = (i: number, patch: Partial<HolidayRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const when = (iso: string) => <DualDate yi iso={iso} />;
 
@@ -84,13 +85,16 @@ export default function HolidayTable({ initial, lines }: { initial: HolidayRow[]
           disabled={pending}
           onClick={() =>
             start(async () => {
-              const r = await saveHolidayRowsAction(rows.map(({ date, choice, hours, note, name, lines }) => ({ date, choice, hours, note, name, lines })));
+              const r = await saveHolidayRowsAction(rows.map(({ date, choice, hours, note, name, lines }) => ({ date, choice, hours, note, name, lines })), allowContraction);
               setMsg({ ok: r.ok, text: r.message });
             })
           }
         >
           {pending ? "Saving..." : "Save Changes"}
         </button>
+        <label className="flex items-center gap-2 text-xs font-semibold" data-allow-contraction>
+          <input type="checkbox" checked={allowContraction} onChange={(e) => setAllowContraction(e.target.checked)} /> Approved Exception: Keep the Contraction (only for words Abraham approved exactly)
+        </label>
         <button
           type="button"
           className="text-sm font-bold underline"

@@ -99,8 +99,11 @@ async function account(userId: number) {
 }
 
 /** The state a new sign-in starts in: null (no second step), "verify" (enter the app's code) or "setup" (first time). */
+/** The Owner's way back in (phone and recovery codes both lost): set TWO_STEP_OFF=1 in Vercel and no code is asked for. */
+export const twoStepEmergencyOff = () => process.env.TWO_STEP_OFF === "1";
+
 export async function stateForNewSession(staff: { userId: number | null; role: string }): Promise<"verify" | "setup" | null> {
-  if (!staff.userId || !(await twoStepRequired(staff))) return null;
+  if (twoStepEmergencyOff() || !staff.userId || !(await twoStepRequired(staff))) return null;
   const u = await account(staff.userId);
   return u?.enabledAt && u.secret ? "verify" : "setup";
 }

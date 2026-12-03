@@ -23,6 +23,20 @@ export const FORM_PATH = "/forms/hup-up-st-119-1.pdf";
 export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const FILE_TYPES: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", webp: "image/webp" };
 
+/**
+ * New plan WF-3.3-6 (Dec 3, 2026): what the file really is, from its first bytes (not from its name or what the
+ * browser says), so a file named .pdf that is something else is refused.
+ */
+export function fileKindFromBytes(b: Uint8Array): string | null {
+  const s = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
+  if (s(0, 5) === "%PDF-") return "application/pdf";
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && s(1, 4) === "PNG") return "image/png";
+  if (s(0, 4) === "RIFF" && s(8, 12) === "WEBP") return "image/webp";
+  if (s(4, 8) === "ftyp" && /^(heic|heix|hevc|heim|heis|mif1|msf1)$/.test(s(8, 12))) return "image/heic";
+  return null;
+}
+
 /** "123456", "EX123456" or "ex-123456" -> "EX-123456"; empty -> null; anything else -> false. */
 export function normalizeExemptNumber(raw: string | null | undefined): string | null | false {
   const t = String(raw ?? "").trim();
@@ -133,10 +147,12 @@ export async function attachExemptFile(orderId: number, file: { name: string; ty
   const type = FILE_TYPES[ext] ?? (Object.values(FILE_TYPES).includes(file.type) ? file.type : null);
   if (!type) return { ok: false, message: "Attach a PDF or a photo (JPG, PNG, HEIC)." };
   if (!file.bytes.length) return { ok: false, message: "That file is empty." };
+  const real = fileKindFromBytes(file.bytes.subarray(0, 16));
+  if (!real) return { ok: false, message: "That file is not a real PDF or photo. Attach the PDF or a photo (JPG, PNG, HEIC) of the certificate." };
   if (file.bytes.length > MAX_FILE_BYTES) return { ok: false, message: "Keep the file under 4 MB (a photo can be taken at a smaller size)." };
   const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return { ok: false, message: "Order not found." };
-  const [f] = await db.insert(schema.bookFiles).values({ name: file.name.slice(0, 200), contentType: type, sizeBytes: file.bytes.length, data: file.bytes, createdBy: userId }).returning({ id: schema.bookFiles.id });
+  const [f] = await db.insert(schema.bookFiles).values({ name: file.name.slice(0, 200), contentType: real, sizeBytes: file.bytes.length, data: file.bytes, createdBy: userId }).returning({ id: schema.bookFiles.id });
   const days = await bookingDays(orderId);
   await db.update(schema.orders).set({ exemptFileId: f.id, updatedAt: new Date() }).where(inArray(schema.orders.id, days)); // every day (V46)
   await audit(userId, orderId, "order.tax_exempt_file", { fileId: f.id, name: file.name, bytes: file.bytes.length, days });

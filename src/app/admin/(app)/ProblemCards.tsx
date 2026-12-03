@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { inventoryProblems, moneyProblems, type InventoryProblems, type MoneyProblems } from "@/lib/problem-cards";
+import { inventoryProblems, moneyProblems, officeQueue, type InventoryProblems, type MoneyProblems, type OfficeQueue } from "@/lib/problem-cards";
 import { dualDate } from "@/lib/dual-date";
 import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/orders";
@@ -102,6 +102,55 @@ export async function MoneyProblemsCard({ today }: { today: string }) {
           <ul className="text-sm">
             {p.creditOwed.slice(0, MAX).map((o) => <li key={o.id}>{link(o.id)} · {dualDate(o.eventDate, "short")} · {formatMoney(o.creditCents)} credit</li>)}
           </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** New plan WF-4.1-1 / 4.1-5 / 4.1-6: staff holds, voicemails not heard yet and open tasks per person (each by permission). */
+export async function OfficeQueueCard({ staff, today }: { staff: { userId: number | null; role: string }; today: string }) {
+  let q: OfficeQueue;
+  try {
+    q = await officeQueue(staff, today);
+  } catch {
+    return null;
+  }
+  if (q.holds === null && q.unheardVoicemails === null && q.tasks === null) return null;
+  return (
+    <div className="card mb-5 p-5" data-office-queue>
+      <p className="mb-2 text-lg font-bold">Office To-Do</p>
+      {q.holds !== null && (
+        <div className="mb-2" data-office-holds>
+          <p className="text-sm font-bold">Staff Holds Still On ({q.holds.length})</p>
+          {!q.holds.length ? <p className="text-sm text-muted">None.</p> : (
+            <ul className="text-sm">
+              {q.holds.slice(0, MAX).map((h) => (
+                <li key={h.id}>
+                  <Link href={orderPath(h.id)} className="hover:underline">{orderNumber(h.id)}</Link> · {h.customer ?? "No name"} · {dualDate(h.eventDate, "short")}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {q.unheardVoicemails !== null && (
+        <p className="mb-2 text-sm" data-office-voicemails>
+          <Link href="/admin/voicemail" className="font-bold text-navy hover:underline">Voicemails Not Heard Yet: {q.unheardVoicemails}</Link>
+        </p>
+      )}
+      {q.tasks !== null && (
+        <div data-office-tasks>
+          <p className="text-sm font-bold">Open Tasks by Person</p>
+          {!q.tasks.length ? <p className="text-sm text-muted">No open tasks.</p> : (
+            <ul className="text-sm">
+              {q.tasks.map((t) => (
+                <li key={t.name}>
+                  <Link href="/admin/tasks" className="hover:underline">{t.name}</Link>: {t.open} open{t.overdue ? `, ${t.overdue} overdue` : ""}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

@@ -23,8 +23,8 @@ import { taxOn } from "@/lib/pricing";
  * percent, which line, before or after delivery) is kept in the activity log row that records who added it and when.
  */
 export type DiscountType = "amount" | "percent";
-export type DiscountSpec = { type: DiscountType; amountCents?: number; percent?: number; lineId?: number | null; afterDelivery: boolean; reason: string | null };
-export type DiscountInput = { type: string; value: string; lineId?: string | number | null; afterDelivery?: boolean; reason?: string };
+export type DiscountSpec = { type: DiscountType; amountCents?: number; percent?: number; lineId?: number | null; afterDelivery: boolean; reason: string | null; coupon?: string };
+export type DiscountInput = { type: string; value: string; lineId?: string | number | null; afterDelivery?: boolean; reason?: string; coupon?: string };
 
 export const DISCOUNT_NAME = "Discount";
 export const DISCOUNT_REASON_MAX = 120;
@@ -140,10 +140,20 @@ export function discountReasonRefusal(st: Record<string, unknown>, reason: strin
 }
 
 export async function addDiscount(orderId: number, input: DiscountInput, userId: number | null, opts: { maxCents?: number | null } = {}): Promise<{ cents: number; serviceId: number }> {
+  const settings = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  // New plan WF-6-8: a coupon code sets the type and amount from the Owner's list
+  let couponCode: string | undefined;
+  if (String(input.coupon ?? "").trim()) {
+    const { findCoupon } = await import("@/lib/coupons");
+    const f = findCoupon(settings, String(input.coupon), new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
+    if (!f.ok) throw new DiscountError(f.message);
+    couponCode = f.coupon.code;
+    input = { ...input, type: f.coupon.type, value: f.coupon.value };
+  }
   const p = parseDiscount(input);
   if (!p.ok) throw new DiscountError(p.message);
-  const spec = p.spec;
-  const needReason = discountReasonRefusal((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, spec.reason);
+  const spec: DiscountSpec = couponCode ? { ...p.spec, coupon: couponCode } : p.spec;
+  const needReason = discountReasonRefusal(settings, spec.reason);
   if (needReason) throw new DiscountError(needReason);
   const { syncServiceTotals } = await import("@/lib/order-services");
   return db.transaction(async (tx) => {
@@ -170,7 +180,7 @@ export async function addDiscount(orderId: number, input: DiscountInput, userId:
     const line = spec.lineId ? (await tx.select({ name: schema.products.name }).from(schema.orderItems).innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).where(eq(schema.orderItems.id, spec.lineId)).limit(1))[0]?.name ?? "a line" : null;
     await tx.insert(schema.auditLog).values({ userId, action: "order.discount_added", entityType: "order", entityId: String(orderId), after: { id: row.id, cents, spec, by: who } as never });
     const [st] = await tx.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
-    await tx.insert(schema.orderStatusHistory).values({ orderId, fromStatus: null, toStatus: st?.status ?? "CONFIRMED", userId, reason: `Discount added: ${discountLabel(spec, cents)}${line ? ` on ${line}` : " on the order"}${spec.afterDelivery ? " (after delivery)" : ""}${spec.reason ? `, reason: ${spec.reason}` : ""} by ${who}`.slice(0, 1000) });
+    await tx.insert(schema.orderStatusHistory).values({ orderId, fromStatus: null, toStatus: st?.status ?? "CONFIRMED", userId, reason: `Discount added: ${discountLabel(spec, cents)}${line ? ` on ${line}` : " on the order"}${spec.afterDelivery ? " (after delivery)" : ""}${spec.coupon ? `, coupon ${spec.coupon}` : ""}${spec.reason ? `, reason: ${spec.reason}` : ""} by ${who}`.slice(0, 1000) });
     return { cents, serviceId: row.id };
   });
 }
@@ -257,7 +267,7 @@ export async function discountBoxProps(orderId: number, staff: { userId: number 
   const list = await listDiscounts(orderId);
   const maxCents = parseMoneyToCents(String(st.officeDiscountMax ?? "").replace(/[$,\s]/g, "")) ?? 0;
   const nameOf = (id: number) => full.items.find((i) => i.id === id)?.name ?? "a line";
-  const howOf = (x: (typeof list)[number]) => (x.spec ? `${x.spec.type === "percent" ? `${x.spec.percent}%` : "Dollar amount"} ${x.spec.lineId ? `on ${nameOf(x.spec.lineId)}` : x.spec.afterDelivery ? "on the order, after delivery" : "on the order"}` : "Discount");
+  const howOf = (x: (typeof list)[number]) => (x.spec ? `${x.spec.coupon ? `Coupon ${x.spec.coupon}: ` : ""}${x.spec.type === "percent" ? `${x.spec.percent}%` : "Dollar amount"} ${x.spec.lineId ? `on ${nameOf(x.spec.lineId)}` : x.spec.afterDelivery ? "on the order, after delivery" : "on the order"}` : "Discount");
   return {
     orderId,
     canEdit: !why,
@@ -266,6 +276,7 @@ export async function discountBoxProps(orderId: number, staff: { userId: number 
     lines: full.items.map((i) => ({ id: i.id, name: i.name, cents: i.qty * i.unitPriceCents })),
     discounts: list.map((x) => ({ id: x.id, cents: x.cents, reason: x.reason, paid: x.paid, how: howOf(x), by: x.by, at: dualDateTime(new Date(x.at)) })),
     creditCents: creditOwedCents(full.order),
+    couponsOn: st.couponsOn === true,
     maxNote: staff.role !== "owner" && maxCents > 0 ? `You can give a discount of up to ${money(maxCents)}.` : null,
   };
 }

@@ -55,7 +55,7 @@ export default async function DesignPreview() {
           <Field label="Phone"><input className="input" placeholder="845-415-7585" disabled /></Field>
           <Field label="Event Date"><input className="input" type="date" disabled /></Field>
           <Field label="Rental">
-            <select className="input" disabled><option>Choose a Rental</option></select>
+            <select aria-label="Rental" className="input" disabled><option>Choose a Rental</option></select>
           </Field>
           <div className="sm:col-span-2">
             <Field label="Delivery Address" hint="Orange County only."><input className="input" placeholder="House number, street, town" disabled /></Field>

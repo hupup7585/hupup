@@ -448,9 +448,18 @@ export async function quoteToInvoice(id: number, userId: number | null) {
   if (done?.inv) throw new BooksError("This quote already became an invoice.");
   return makeOnce(`quote-to-invoice:${id}`, 120, userId, () => quoteToInvoiceOnce(id, userId));
 }
+/**
+ * Books Spec P2-11 (Dec 3, 2026): Books Options, "Quotes Expire": "" (today) a quote never expires; "dueDate": a quote
+ * is good until its due date; after that it shows Expired and does not become an invoice (make a new quote).
+ */
+export async function quoteExpiryOn(): Promise<boolean> {
+  return (await (await import("@/lib/books-options")).booksOptionNow("booksQuoteExpiry")) === "dueDate";
+}
+
 async function quoteToInvoiceOnce(id: number, userId: number | null) {
   const q = await docDetail(id);
   if (!q || q.doc.kind !== "quote" || q.doc.status !== "open") throw new BooksError("Only a sent quote can become an invoice.");
+  if (q.doc.dueDate < todayISO() && (await quoteExpiryOn())) throw new BooksError(`This quote expired on ${q.doc.dueDate}. Make a new quote with today's prices.`);
   if (q.doc.relatedInvoiceId) throw new BooksError("This quote already became an invoice.");
   const inv = await createDoc(
     {

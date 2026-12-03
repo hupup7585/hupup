@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { isDbId } from "@/lib/db-id";
-import { PRESET_PERMS, baseFor, isPerm } from "@/lib/permissions";
+import { PRESET_PERMS, ROLE_TEMPLATES, baseFor, isPerm } from "@/lib/permissions";
 
 /**
  * Roles and permissions (Abraham, Dec 1, 2026, 10:31 PM ET), Admin > Staff > Roles: the Owner creates, renames and
@@ -43,8 +43,8 @@ const done = (message: string): RoleResult => {
   return { ok: true, message };
 };
 
-/** A new role with any name; it starts with the ticks of Secretary, Delivery, or nothing. */
-export async function createRoleAction(name: string, startFrom: "secretary" | "delivery" | "none"): Promise<RoleResult> {
+/** A new role with any name; it starts with the ticks of Secretary, Delivery, a ready-made Manager or Bookkeeping start (WF-13-2/4), or nothing. */
+export async function createRoleAction(name: string, startFrom: "secretary" | "delivery" | "manager" | "bookkeeping" | "none"): Promise<RoleResult> {
   const me = await mayDo("action:manageRoles");
   if (!me) return NOT_ALLOWED;
   const n = cleanName(name);
@@ -55,6 +55,8 @@ export async function createRoleAction(name: string, startFrom: "secretary" | "d
   if (startFrom === "secretary" || startFrom === "delivery") {
     const [p] = await db.select({ perms: schema.staffRoles.perms }).from(schema.staffRoles).where(eq(schema.staffRoles.preset, startFrom)).limit(1);
     perms = p?.perms ?? PRESET_PERMS[startFrom];
+  } else if (startFrom === "manager" || startFrom === "bookkeeping") {
+    perms = [...new Set(ROLE_TEMPLATES[startFrom].perms)].filter(isPerm);
   }
   const [r] = await db.insert(schema.staffRoles).values({ name: n, perms }).returning({ id: schema.staffRoles.id });
   await log(me.userId, "role.created", r.id, null, { name: n, perms });

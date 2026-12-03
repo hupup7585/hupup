@@ -1,5 +1,5 @@
 /**
- * WB-46 (open question Q46, Dec 2, 2026): what the text sign-up and catalog forms say when our database or a service
+ * WB-46 (open question Q46, Dec 2, 2026): what the text sign-up, catalog and inquiry forms say when our database or a service
  * fails while the form is being sent. Admin "siteFormDownLine":
  *  - "today" (default): as today (the website's error page).
  *  - "draft": "Sorry, we could not finish that right now. Please try again in a few minutes or call us at {phone}."

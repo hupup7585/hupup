@@ -329,6 +329,8 @@ export async function addBillAction(f: FormData) {
     const billDate = date(f, "billDate", "bill date");
     const dueDate = date(f, "dueDate", "due date");
     if (dueDate < billDate) throw new BooksError("The due date can't be before the bill date.");
+    // Books Spec P2-38: a bill that looks like one already entered stops (Books Options, Duplicate Bill Check)
+    await (await import("@/lib/books-bill-checks")).assertNotDuplicate(vendor, money(f, "amount"), billDate, s(f, "different") === "on");
     const fileId = await saveFile(f, "file", userId);
     const [b] = await db
       .insert(schema.bookBills)
@@ -344,6 +346,7 @@ export async function payBillAction(f: FormData) {
     const [b] = await db.select().from(schema.bookBills).where(eq(schema.bookBills.id, Number(s(f, "billId"))));
     if (!b) throw new BooksError("Bill not found.");
     if (b.status === "void") throw new BooksError("This bill was voided. A payment can't be recorded on it."); // deep check A11
+    await (await import("@/lib/books-bill-checks")).assertBillPayable(b); // Books Spec P2-39
     const paid = money(f, "amount");
     // Books audit Dec 2, 2026: the method list offers the Owner's own methods (item 59), which were refused here
     // ("Choose a payment method"); booked as other with their name, as Add entry and invoice payments do
@@ -358,6 +361,93 @@ export async function payBillAction(f: FormData) {
       userId,
     ));
     return `Payment number ${row.id} recorded on bill number ${b.id}.`;
+  });
+}
+
+/** Books Spec P2-22, P2-45, P2-57 to P2-60: Books Records (Books Options, off to start). */
+export async function addRecordAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const R = await import("@/lib/books-records");
+    if (!(await R.recordsOn())) throw new BooksError("Turn on Books Records in Books Options first.");
+    const kind = s(f, "kind");
+    const details: Record<string, string> = {};
+    for (const k of Object.keys(R.FIELD_LABEL)) if (s(f, `d_${k}`)) details[k] = s(f, `d_${k}`);
+    const amount = s(f, "amount");
+    const cents = amount ? (await import("@/lib/books")).parseMoney(amount) : null;
+    if (amount && cents === null) throw new BooksError("Check the amount.");
+    const fileId = await saveFile(f, "file", userId);
+    const r = await R.addRecord({ kind, title: s(f, "title"), details, orderId: bookingId(f), amountCents: cents, startsOn: s(f, "startsOn") || null, endsOn: s(f, "endsOn") || null, followUpOn: s(f, "followUpOn") || null, fileId, userId });
+    return `${R.RECORD_KINDS[r.kind as keyof typeof R.RECORD_KINDS].label} number ${r.id} saved.`;
+  });
+}
+
+export async function decideRecordAction(f: FormData) {
+  return run("settings", async () => {
+    const R = await import("@/lib/books-records");
+    if (!(await R.recordsOn())) throw new BooksError("Turn on Books Records in Books Options first.");
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const d = s(f, "decision");
+    if (d !== "approved" && d !== "declined" && d !== "closed") throw new BooksError("Choose a decision.");
+    await R.decideRecord(Number(s(f, "id")), d, { role: st?.role ?? "", userId: st?.userId ?? null }, s(f, "note"));
+    return d === "approved" ? "Approved. Record the payment in Expenses when it is paid; nothing is paid from here." : d === "declined" ? "Declined." : "Closed (kept on record).";
+  });
+}
+
+/** Books Spec P4-15: end-of-day cash count and its review (Books Options, off to start). */
+export async function cashCountAction(f: FormData) {
+  return run("payments", async (userId) => {
+    const C = await import("@/lib/books-cash-count");
+    if (!(await C.cashCountOn())) throw new BooksError("Turn on End-of-Day Cash Count in Books Options first.");
+    const cents = (await import("@/lib/books")).parseMoney(s(f, "counted"));
+    if (cents === null) throw new BooksError("Enter the cash counted.");
+    const r = await C.recordCashCount(s(f, "day"), cents, userId, s(f, "note"));
+    return r.differenceCents === 0 ? "Count saved: it matches the books." : `Count saved: ${r.differenceCents > 0 ? "over" : "short"} by ${formatMoney(Math.abs(r.differenceCents))}. A supervisor reviews it.`;
+  });
+}
+
+export async function reviewCashCountAction(f: FormData) {
+  return run("payments", async () => {
+    const C = await import("@/lib/books-cash-count");
+    if (!(await C.cashCountOn())) throw new BooksError("Turn on End-of-Day Cash Count in Books Options first.");
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    await C.reviewCashCount(Number(s(f, "id")), { role: st?.role ?? "", userId: st?.userId ?? null }, s(f, "note"));
+    return "Count reviewed.";
+  });
+}
+
+/** Books Spec P4-16 to P4-18: supplies and their movements (Books Options, off to start). */
+async function suppliesLib() {
+  const S = await import("@/lib/books-supplies");
+  if (!(await S.suppliesOn())) throw new BooksError("Turn on Supplies Stock in Books Options first.");
+  return S;
+}
+
+export async function addSupplyAction(f: FormData) {
+  return run("equipment", async (userId) => {
+    const s0 = await (await suppliesLib()).addSupply(s(f, "name"), s(f, "unit"), Number(s(f, "reorderAt") || 0), userId);
+    return `${s0.name} added to supplies.`;
+  });
+}
+
+export async function moveSupplyAction(f: FormData) {
+  return run("equipment", async () => {
+    const S = await suppliesLib();
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    await S.moveSupply({ supplyId: Number(s(f, "id")), kind: s(f, "kind"), qty: Number(s(f, "qty")), reason: s(f, "reason") || null, orderId: bookingId(f), override: s(f, "override") === "on" }, { role: st?.role ?? "", userId: st?.userId ?? null });
+    return "Stock updated.";
+  });
+}
+
+/** Books Spec P2-39, P2-40: the Owner approves a bill at or above the amount in Books Options. */
+export async function approveBillAction(f: FormData) {
+  return run("bills", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    await (await import("@/lib/books-bill-checks")).approveBill(Number(s(f, "id")), { role: st?.role ?? "", userId: st?.userId ?? null });
+    return `Bill number ${s(f, "id")} approved. It can be paid now.`;
   });
 }
 
@@ -562,6 +652,36 @@ export async function setChargebackStatusAction(f: FormData) {
   });
 }
 
+/** Books Spec P3-13: undo a statement upload (its lines set aside; nothing deleted). */
+export async function undoImportAction(f: FormData) {
+  return run("bank", async (userId) => {
+    const U = await import("@/lib/books-import-undo");
+    if (!(await U.importUndoOn())) throw new BooksError("Undo a Statement Upload is off in Books Options.");
+    const n = await U.undoImport(s(f, "key"), userId);
+    return `Upload undone: ${n} ${n === 1 ? "line" : "lines"} set aside. Nothing was deleted.`;
+  });
+}
+
+/** Books Spec P2-37: a bill's lines, its sales tax and its purchase order. */
+export async function saveBillLinesAction(f: FormData) {
+  return run("bills", async (userId) => {
+    const L = await import("@/lib/books-bill-lines");
+    if (!(await L.billLinesOn())) throw new BooksError("Bill Lines is off in Books Options.");
+    const d = await L.saveBillLines({ billId: Number(s(f, "id")), linesText: s(f, "lines"), tax: s(f, "tax"), poNumber: s(f, "po") }, userId);
+    return `Bill number ${d.billId}: ${d.lines.length} ${d.lines.length === 1 ? "line" : "lines"} saved${d.poNumber ? `, purchase order ${d.poNumber}` : ""}.`;
+  });
+}
+
+/** Books Spec P2-20: a chargeback's case (deadline, proof checklist, day sent). */
+export async function saveChargebackCaseAction(f: FormData) {
+  return run("refunds", async (userId) => {
+    const C = await import("@/lib/books-chargeback-cases");
+    if (!(await C.casesOn())) throw new BooksError("Chargeback Cases is off in Books Options.");
+    const k = await C.saveCase({ chargebackId: Number(s(f, "id")), deadline: s(f, "deadline"), submittedOn: s(f, "submitted"), have: f.getAll("have").map(String), note: s(f, "note") }, userId);
+    return `Case saved: ${k.have.length} of ${(await C.evidenceList()).length} proofs ticked${k.submittedOn ? `, sent ${k.submittedOn}` : k.deadline ? `, due ${k.deadline}` : ""}.`;
+  });
+}
+
 /** Books deep check B-33 (Dec 3, 2026): the cash and checks ticked went to the bank in one deposit (a record). */
 export async function makeDepositAction(f: FormData) {
   return run("payments", async (userId) => {
@@ -586,6 +706,29 @@ export async function markTaxFiledAction(f: FormData) {
   });
 }
 
+/** Books Spec P2-31, P2-34: filing proof and amended returns (Books Options, off to start). */
+export async function taxProofAction(f: FormData) {
+  return run("tax", async (userId) => {
+    const T = await import("@/lib/books-tax-amend");
+    if (!(await T.taxDetailsOn())) throw new BooksError("Turn on Sales Tax Filing Details in Books Options first.");
+    const fileId = await saveFile(f, "file", userId);
+    await T.addFilingProof({ period: s(f, "period"), preparedBy: s(f, "preparedBy"), reviewedBy: s(f, "reviewedBy"), fileId, userId });
+    return "Filing details saved.";
+  });
+}
+
+export async function amendedReturnAction(f: FormData) {
+  return run("tax", async (userId) => {
+    const T = await import("@/lib/books-tax-amend");
+    if (!(await T.taxDetailsOn())) throw new BooksError("Turn on Sales Tax Filing Details in Books Options first.");
+    const change = (await import("@/lib/books")).parseMoney(s(f, "change") || "0");
+    if (change === null) throw new BooksError("Enter the change in tax (minus for less).");
+    const fileId = await saveFile(f, "file", userId);
+    await T.addAmendedReturn({ period: s(f, "period"), filedOn: s(f, "filedOn"), reason: s(f, "reason"), confirmation: s(f, "confirmation"), changeCents: change, fileId, userId });
+    return "Amended return recorded next to the original. Enter any extra payment as a Sales tax payment.";
+  });
+}
+
 /** Books deep check B-43 (Dec 3, 2026): close the year (every step ticked and confirmed) = lock its twelve months. */
 export async function closeYearAction(f: FormData) {
   return run("settings", async (userId) => {
@@ -602,6 +745,12 @@ export async function lockMonthAction(f: FormData) {
     const month = s(f, "month");
     if (!/^\d{4}-\d{2}$/.test(month)) throw new BooksError("Choose a month.");
     if (month >= todayISO().slice(0, 7)) throw new BooksError("Only months that have ended can be locked.");
+    // Books Spec P1-13: with "Month Close Checklist" set to block, nothing on the checklist may be open
+    try {
+      await (await import("@/lib/books-close-checklist")).assertCanClose(month);
+    } catch (e) {
+      throw new BooksError(e instanceof Error ? e.message : "Not locked.");
+    }
     // Deep check A17 (Nov 27, 2026): a month that was reopened is locked again too (it was left open before)
     await db
       .insert(schema.bookLocks)
@@ -624,7 +773,12 @@ export async function importStatementAction(f: FormData) {
     const O = await import("@/lib/bank-ofx");
     const ofx = O.looksLikeOfx(file.name, text);
     if (ofx && (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileTypes")) !== "csvOfx") throw new BooksError("OFX and QFX files are off. Turn them on in Books Options (Bank File Types), or download a CSV from the bank.");
-    const lines = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text);
+    const details = (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileDetails")) === "on";
+    const read = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text, details);
+    const pending = "pendingSkipped" in read ? (read.pendingSkipped ?? 0) : 0;
+    // Books Spec P3-4: account numbers in the lines are kept as their last four digits
+    const { maskAccountNumbers } = await import("@/lib/books");
+    const lines = read.map((l) => ({ ...l, description: maskAccountNumbers(l.description) }));
     if (!lines.length) throw new BooksError("No transactions found in that file.");
     const account = s(f, "account") === "card" ? "card" : "bank";
     // Skip lines already imported (same date, description and amount). Deep check Nov 30 11:58 B26: by count, so two
@@ -634,7 +788,7 @@ export async function importStatementAction(f: FormData) {
     const key = (l: { lineDate: string; description: string; amountCents: number }) => `${account}|${l.lineDate}|${l.description}|${l.amountCents}`;
     const have = new Map<string, number>();
     for (const l of existing) {
-      const k = `${l.account}|${l.lineDate}|${l.description}|${l.amountCents}`;
+      const k = `${l.account}|${l.lineDate}|${maskAccountNumbers(l.description)}|${l.amountCents}`;
       have.set(k, (have.get(k) ?? 0) + 1);
     }
     const fresh = lines.filter((l) => {
@@ -653,16 +807,20 @@ export async function importStatementAction(f: FormData) {
     const lateCount = fresh.filter((l) => locked.has(l.lineDate.slice(0, 7))).length;
     await bookAudit(userId, "statement_imported", "book_bank_lines", null, { file: file.name, lines: lines.length, added: fresh.length, account });
     const st = await getSettings();
+    const before = (await db.select({ id: schema.bookBankLines.id }).from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched"))).map((r) => r.id);
     const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
-    return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.${lateCount ? ` ${lateCount} dated in a locked month: review ${lateCount === 1 ? "it" : "them"}.` : ""}`;
+    await (await import("@/lib/bank-line-tools")).auditAutoMatched(before, userId); // Books Spec P1-26
+    return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.${pending ? ` ${pending} pending left out: they come in once the bank posts them.` : ""}${lateCount ? ` ${lateCount} dated in a locked month: review ${lateCount === 1 ? "it" : "them"}.` : ""}`;
   });
 }
 
 export async function autoMatchAction() {
   return run("bank", async (userId) => {
     const st = await getSettings();
+    const before = (await db.select({ id: schema.bookBankLines.id }).from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched"))).map((r) => r.id);
     const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
     await bookAudit(userId, "auto_match", "book_bank_lines", null, { matched });
+    await (await import("@/lib/bank-line-tools")).auditAutoMatched(before, userId); // Books Spec P1-26
     return `${matched} line${matched === 1 ? "" : "s"} matched.`;
   });
 }
@@ -701,6 +859,42 @@ export async function matchLineAction(f: FormData) {
   });
 }
 
+/** Books Spec P1-24: Split, Transfer and Flag for the Owner (Books Options, "Bank Line Tools"). */
+async function lineTools() {
+  const T = await import("@/lib/bank-line-tools");
+  if (!(await T.lineToolsOn())) throw new BooksError("Turn on Bank Line Tools in Books Options first.");
+  return T;
+}
+
+export async function flagLineAction(f: FormData) {
+  return run("bank", async (userId) => {
+    await (await lineTools()).flagLine(Number(s(f, "id")), s(f, "question"), userId);
+    return "Line flagged for the Owner. It stays under Not matched.";
+  });
+}
+
+export async function transferLineAction(f: FormData) {
+  return run("bank", async (userId) => {
+    await (await lineTools()).transferLine(Number(s(f, "id")), s(f, "otherId") ? Number(s(f, "otherId")) : null, userId);
+    return s(f, "otherId") ? "Both lines marked as a transfer between your own accounts." : "Line marked as a transfer between your own accounts.";
+  });
+}
+
+export async function splitLineAction(f: FormData) {
+  return run("bank", async (userId) => {
+    const parts: { category: string; cents: number }[] = [];
+    for (let i = 0; i < 4; i++) {
+      const amount = s(f, `amount${i}`);
+      if (!amount) continue;
+      const cents = (await import("@/lib/books")).parseMoney(amount);
+      if (cents === null) throw new BooksError(`Check the amount ${amount}.`);
+      parts.push({ category: s(f, `category${i}`), cents });
+    }
+    const ids = await (await lineTools()).splitLine(Number(s(f, "id")), parts, userId);
+    return `Split into entries number ${ids.join(", ")}.`;
+  });
+}
+
 /* ---- equipment and mileage ---- */
 
 export async function addEquipmentAction(f: FormData) {
@@ -719,6 +913,16 @@ export async function addEquipmentAction(f: FormData) {
     const [q] = await db.insert(schema.bookEquipment).values({ productId, name, purchaseDate, costCents: money(f, "cost", "cost per unit"), qty, lifeYears: life, notes: s(f, "notes") || null }).returning();
     await bookAudit(userId, "equipment_added", "book_equipment", q.id, { ...q });
     return `${name} added to equipment.`;
+  });
+}
+
+/** Books Spec P4-1, P4-19: a piece of equipment's details (only while Equipment Details is on). */
+export async function equipmentDetailsAction(f: FormData) {
+  return run("equipment", async (userId) => {
+    if ((await (await import("@/lib/books-options")).booksOptionNow("booksEquipmentDetails")) !== "on") throw new BooksError("Equipment Details is off in Books Options.");
+    const { setEquipmentDetails } = await import("@/lib/books-equipment");
+    const q = await setEquipmentDetails(Number(s(f, "id")), { assetTag: s(f, "assetTag"), category: s(f, "category"), serial: s(f, "serial"), condition: s(f, "condition"), location: s(f, "location"), inServiceDate: s(f, "inServiceDate"), salvageCents: s(f, "salvage") ? money(f, "salvage", "salvage value") : null }, userId);
+    return `${q.name}: details saved.`;
   });
 }
 
@@ -1030,6 +1234,10 @@ export async function reopenReconciliationAction(f: FormData) {
   return run("bank", async () => {
     const { currentStaff } = await import("@/lib/auth");
     const st = await currentStaff();
+    if (st?.role === "owner") {
+      const rec = await (await import("@/lib/books-reconcile")).reconciliationById(Number(s(f, "id")));
+      if (rec) await (await import("@/lib/books-confirm")).requireTypedConfirm(rec.statementDate, s(f, "typed"));
+    }
     await (await import("@/lib/books-reconcile")).reopenReconciliation(Number(s(f, "id")), s(f, "reason"), { role: st?.role ?? "", userId: st?.userId ?? null });
     return "Reconciliation reopened. Its record stays.";
   });
