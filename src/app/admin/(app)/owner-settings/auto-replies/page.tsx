@@ -144,7 +144,7 @@ export default async function AutoRepliesPage({ searchParams }: { searchParams: 
   const files = new Map((fileIds.length ? await db.select({ id: schema.messageFiles.id, name: schema.messageFiles.fileName }).from(schema.messageFiles).where(inArray(schema.messageFiles.id, fileIds)) : []).map((f) => [f.id, { name: f.name }]));
   const d = await repeatDefaults();
   const st = (await getSettings()) as unknown as Record<string, unknown>;
-  const trust = { who: trustOf(st[TRUST_KEY]), list: trustedEntries(st[TRUST_LIST_KEY]).join("\n") };
+  const trust = { who: trustOf(st[TRUST_KEY]), list: trustedEntries(st[TRUST_LIST_KEY]).join("\n"), catalog: st.emailAutoReplyTrustCatalog === true || st.emailAutoReplyTrustCatalog === "true" };
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
   return (
@@ -178,6 +178,7 @@ export default async function AutoRepliesPage({ searchParams }: { searchParams: 
           {TRUST_CHOICES.map((c) => <option key={c} value={c}>{TRUST_LABELS[c]}</option>)}
         </select>
         <label className="block"><span className="label">Trusted Addresses and Domains</span><textarea name="trusted" rows={3} defaultValue={trust.list} className="input" placeholder={"name@example.com\nexample.com"} /><span className="text-xs text-muted">One per line: an address (name@example.com) or a whole domain (example.com). Used only with the list option.</span></label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="catalog" defaultChecked={trust.catalog} /> The built-in Catalog reply follows this choice too (off: as today)</label>
         <div><SubmitButton className="btn-dark">Save</SubmitButton></div>
       </form>
       <div className="grid gap-4 xl:grid-cols-2">

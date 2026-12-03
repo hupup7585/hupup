@@ -255,6 +255,7 @@ export const SETTING_DEFAULTS = {
   // Q64 (Dec 2, 2026): who gets an email automatic reply; "real" = today, until Abraham picks
   emailAutoReplyWho: "real",
   emailAutoReplyTrusted: "",
+  emailAutoReplyTrustCatalog: false,
   /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
    *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
   messageTemplates: "",

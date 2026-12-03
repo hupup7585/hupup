@@ -89,6 +89,8 @@ export async function saveEmailTrustAction(fd: FormData) {
   try {
     if (list !== String(s[TRUST_LIST_KEY] ?? "")) await publishNow(TRUST_LIST_KEY, list, owner.userId, "Email auto-replies: trusted list changed");
     if (who !== trustOf(s[TRUST_KEY])) await publishNow(TRUST_KEY, who, owner.userId, "Email auto-replies: who gets them changed");
+    const cat = fd.get("catalog") === "on";
+    if (cat !== (s.emailAutoReplyTrustCatalog === true || s.emailAutoReplyTrustCatalog === "true")) await publishNow("emailAutoReplyTrustCatalog", cat ? "true" : "false", owner.userId, "Email auto-replies: Catalog reply follows the choice changed");
   } catch (e) {
     msg = "";
     redirect(`${BACK}?${msgQuery(`Not saved: ${(e as Error).message}`, "err")}#email-trust`);

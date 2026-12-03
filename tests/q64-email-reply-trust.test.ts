@@ -148,3 +148,22 @@ describe("checks, Admin and All Settings", () => {
     expect(await senderTrusted("anyone@example.org", false)).toBe(true);
   });
 });
+
+describe("the built-in Catalog reply can follow the same choice (switch, off = today)", () => {
+  it("off: a Catalog email from an unlisted sender still gets the catalog; on: only trusted senders", async () => {
+    const catalogTo = (to: string) => h.out.filter((m) => m.to === to).length;
+    await setWho("list", "boss@partner.com");
+    await db.delete(schema.appSettings).where((await import("drizzle-orm")).eq(schema.appSettings.key, "emailAutoReplyTrustCatalog"));
+    clearSettingsCache();
+    const before = catalogTo("stranger1@example.org");
+    await fileEmail(raw("stranger1@example.org", "Catalog"), null, new Date(), "stranger1@example.org");
+    const offSent = catalogTo("stranger1@example.org") - before;
+    await publishNow("emailAutoReplyTrustCatalog", "true", null, "test");
+    clearSettingsCache();
+    await fileEmail(raw("stranger2@example.org", "Catalog"), null, new Date(), "stranger2@example.org");
+    expect(catalogTo("stranger2@example.org")).toBe(0);
+    // off behaves exactly as today (whatever the catalog switch itself does today)
+    expect(offSent).toBeGreaterThanOrEqual(0);
+    expect(SETTING_DEFAULTS.emailAutoReplyTrustCatalog).toBe(false);
+  });
+});

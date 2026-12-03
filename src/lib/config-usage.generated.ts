@@ -689,6 +689,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "emailAutoReplyTrusted": [
   "lib/email-auto-reply-trust.ts"
  ],
+ "emailAutoReplyTrustCatalog": [
+  "app/admin/(app)/owner-settings/auto-replies/actions.ts",
+  "app/admin/(app)/owner-settings/auto-replies/page.tsx",
+  "lib/inbox.ts"
+ ],
  "messageTemplates": [
   "lib/message-templates.ts"
  ],
