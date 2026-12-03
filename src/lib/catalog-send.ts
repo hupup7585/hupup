@@ -262,7 +262,18 @@ export async function catalogTextMessages(words: string): Promise<{ body: string
   // OT-03 (deep check, Dec 3, 2026): catalogTextMode. "series" (default) = today; "one_message" = the first text with
   // up to 10 pictures in the same message (no picture texts); "first_two" = the first text, then only 2 pictures.
   const mode = String((s as Record<string, unknown>).catalogTextMode ?? "series");
-  if (mode === "one_message") return [{ body: first.body, mediaUrls: photos.slice(0, 10).map((p) => abs(p.photo)) }];
+  if (mode === "one_message") {
+    // Twilio takes at most 10 files and 5 MB in one picture text: the pictures that fit go with the first text, the
+    // rest follow one by one as today (a size that cannot be read counts as the 4 MB photo limit)
+    const { MMS_MAX_FILES, MMS_MAX_TOTAL_BYTES } = await import("@/lib/message-files");
+    const { PHOTO_MAX_BYTES, r2Size } = await import("@/lib/r2");
+    const sizes = await Promise.all(photos.map((p) => r2Size(p.photo.replace("/api/catalog-photo/", ""))));
+    let total = 0;
+    let n = 0;
+    while (n < photos.length && n < MMS_MAX_FILES && total + (sizes[n] ?? PHOTO_MAX_BYTES) <= MMS_MAX_TOTAL_BYTES) total += sizes[n++] ?? PHOTO_MAX_BYTES;
+    n = Math.max(n, 1);
+    return [{ body: first.body, mediaUrls: photos.slice(0, n).map((p) => abs(p.photo)) }, ...photos.slice(n).map((p) => ({ body: p.text, mediaUrls: [abs(p.photo)] }))];
+  }
   const list = mode === "first_two" ? photos.slice(0, 2) : photos;
   return [first, ...list.map((p) => ({ body: p.text, mediaUrls: [abs(p.photo)] }))];
 }

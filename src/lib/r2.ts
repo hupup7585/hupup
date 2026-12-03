@@ -97,6 +97,18 @@ export async function r2Get(key: string): Promise<Response> {
   return client.fetch(`${base}/${key}`);
 }
 
+/** A stored file's size in bytes (a HEAD request; nothing is downloaded), or null when it cannot be read. */
+export async function r2Size(key: string): Promise<number | null> {
+  try {
+    const { client, base } = await r2();
+    const r = await client.fetch(`${base}/${key}`, { method: "HEAD" });
+    const n = Number(r.headers.get("content-length"));
+    return r.ok && Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
 /** For tests. */
 export function _resetR2() {
   cached = null;
