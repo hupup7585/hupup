@@ -58,7 +58,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderNumberPrefix": [
   "app/admin/(app)/owner-settings/order-number/actions.ts",
   "app/admin/(app)/owner-settings/order-number/page.tsx",
-  "lib/feature-switches.ts"
+  "lib/feature-switches.ts",
+  "lib/order-number.ts"
  ],
  "jobsOff": [
   "app/admin/(app)/status/job-actions.ts",
@@ -740,6 +741,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/parse.ts",
   "lib/phone-booking-window.ts"
+ ],
+ "orderPrefixShow": [
+  "lib/order-number.ts"
  ],
  "orderStopGapDays": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",

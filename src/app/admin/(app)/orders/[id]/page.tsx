@@ -72,7 +72,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     <div className="w-full">
       <Link href="/admin/orders" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← All Orders</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-black sm:text-3xl">Order Number {orderNumber(o.id)}</h1>
+        <h1 className="text-2xl font-black sm:text-3xl">Order Number {(await import("@/lib/order-number")).adminOrderNumber(o.id, (await getSettings()) as unknown as Record<string, unknown>)}</h1>
         <StatusBadge status={o.status} paidCents={o.paidCents} paymentResult={o.paymentResult} solaRefNum={o.solaRefNum} /><CertificateMissing o={o as never} />{await unpaidConfirmedBadge(o)}{o.status === "PENDING_PAYMENT" && <OrderPaidRefresh orderId={o.id} paidCents={o.paidCents} />}
         <span className="text-sm text-muted">{o.channel === "PHONE" ? "Booked by phone" : o.channel === "WEB" ? "Booked on the website" : "Booked in person"} · <DualDate yi at={o.createdAt} /></span>
       </div>

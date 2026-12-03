@@ -872,6 +872,11 @@ const OTHER: Record<string, Explanation> = {
   messageTemplates: { what: "The list on Messages and triggers > Templates: the order of the driver texts, which are turned off, and your own templates (their approved words and any draft waiting).", where: "The driver's list of texts on Deliveries; your own templates once a trigger sends them.", ifChanged: "Drivers see the new list on their next page. Only approved words are ever sent; a turned-off text is kept and can be turned on again." },
   messageDates: { what: "For each text and email that has a date: the English date only (as today), or the English and the Hebrew date side by side.", where: "Messages and triggers > Dates.", ifChanged: "The next message of that kind shows the date that way. With the Hebrew date a text counts 70 characters per part instead of 160, so it can take more parts." },
   ownerAlertRoutes: { what: "For each alert to the Owner (a delivery problem, a job that failed, a late payment and the others): on or off, by email, text or both, and which staff also get it; and the cell number that gets every info@ email by text.", where: "Messages and triggers > Owner alerts.", ifChanged: "The next alert goes the new way. Alerts about money always stay on and always keep the email to the Owner." },
+  orderPrefixShow: {
+    what: "Where the order number prefix (Settings > Order number) shows: none (today), or admin = before the number on Admin's order page and Orders list.",
+    where: "Staff only for now. Customers keep the plain number until Abraham approves how they see it.",
+    ifChanged: "admin: staff see the prefix on those two screens. The number itself, search and payment links do not change.",
+  },
   phoneWindowFromAdmin: {
     what: "Lets the phone book up to the months or days set in Phone booking window, instead of the fixed three months. Off to start.",
     where: "Callers: how far ahead a date can be booked by phone. The line \"Date too far ahead\" says \"the next three months\": change and approve its words first.",

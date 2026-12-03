@@ -8,7 +8,6 @@ import { canEditOrder } from "@/lib/edit-order";
 import { abandonedCartCount, hiddenCancelledCount, listOrders } from "@/lib/admin-queries";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
-import { orderNumber } from "@/lib/orders";
 import { StatusBadge, STATUS_LABEL } from "@/components/StatusBadge";
 import { db, schema } from "@/lib/db";
 import DualDate from "@/components/DualDate";
@@ -16,6 +15,7 @@ import { orderPath } from "@/lib/order-path";
 import { payState } from "@/lib/pay-label";
 import { word } from "@/lib/customer-words";
 import { getSettings } from "@/lib/settings";
+import { adminOrderNumber } from "@/lib/order-number";
 import { shownStatuses } from "@/lib/status-lists";
 import { ALWAYS_ON, ORDERS_CSV_COLUMNS, csvColumnsOff } from "@/lib/orders-csv";
 import { saveCsvColumnsAction } from "./csv-actions";
@@ -124,7 +124,7 @@ export default async function OrdersPage({
           <tbody>
             {list.map((o) => (
               <tr key={o.id} className="hover:bg-bg">
-                <td className="td font-bold"><Link className="text-navy underline-offset-2 hover:underline" href={orderPath(o.id)}>{orderNumber(o.id)}</Link></td>
+                <td className="td font-bold"><Link className="text-navy underline-offset-2 hover:underline" href={orderPath(o.id)}>{adminOrderNumber(o.id, editSt)}</Link></td>
                 <td className="td">
                   {o.customer_name ?? <span className="text-muted">Caller in progress</span>}
                   <div className="text-xs text-muted">{formatPhone(o.customer_phone)}</div>

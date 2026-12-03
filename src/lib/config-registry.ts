@@ -88,6 +88,7 @@ const EXACT: Record<string, Spec> = {
   messageTemplates: { mode: "edit", label: "Messages and triggers: template list (driver texts and your own templates)", group: "Texts and emails", type: "json", wording: true, rule: (v) => checkTemplatesSetting(v) },
   messageDates: { mode: "edit", label: "Messages and triggers: dates in texts and emails (English, or English and Hebrew, per message)", group: "Texts and emails", type: "json", rule: (v) => checkMessageDatesSetting(v) },
   ownerAlertRoutes: { mode: "edit", label: "Messages and triggers: Owner alerts (on or off, email or text, who gets them, the info@ texts number)", group: "Texts and emails", type: "json", rule: (v) => checkAlertsSetting(v) },
+  orderPrefixShow: { mode: "edit", label: "Order number prefix: where it shows", group: "Bookings", type: "choice", choices: ["none", "admin"] }, // deep check AD-02
   phoneWindowFromAdmin: { mode: "edit", label: "Phone booking window: the phone uses the months or days set in Admin", group: "Phone: booking", type: "bool" }, // deep check A-25
   ownTriggersSendOn: { mode: "edit", label: "Messages and triggers: your own triggers send", group: "Texts and emails", type: "bool" }, // deep check A-23
   messageTriggers: { mode: "edit", label: "Messages and triggers: your own triggers", group: "Texts and emails", type: "json", rule: (v) => checkTriggersSetting(v) },

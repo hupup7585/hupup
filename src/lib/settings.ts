@@ -276,6 +276,8 @@ export const SETTING_DEFAULTS = {
   ownTriggersSendOn: false,
   /** Deep check A-25 (Dec 3, 2026): the phone books up to the Admin booking window (Off = three months, as today) */
   phoneWindowFromAdmin: false,
+  /** Deep check AD-02 (Dec 3, 2026): where the order number prefix shows: "none" (today) or "admin" (Admin only) */
+  orderPrefixShow: "none",
   /** New plan item 35 (Dec 2, 2026), Messages and triggers > Text rules (src/lib/text-rules.ts): today's values */
   orderStopGapDays: "30",
   helpReplyText: "",
