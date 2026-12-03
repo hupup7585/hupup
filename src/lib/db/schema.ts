@@ -366,6 +366,8 @@ export type CallData = {
   ending?: boolean;
   /** PH-07 (e): the payment link email was asked again once on this call */
   payEmailRetried?: boolean;
+  /** PH-19: the payment link was offered once on an unpaid exit (never twice) */
+  unpaidLinkOffered?: boolean;
   /** Failed address tries since the caller last chose how to find the address (Nov 27, 2026) */
   addrFails?: number;
   /** Hotline A item 52: out-of-area answers on this call (the third goes to customer service) */

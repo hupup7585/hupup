@@ -7974,10 +7974,19 @@ const handlers: Record<string, Handler> = {
     if (group?.paid && !attention) sp(vr, ctx, "disconnect_goodbye"); // the paid goodbye only after a real payment (Hark's 2nd check, A2)
     else {
       if (attention) sp(vr, ctx, "paid_not_booked");
-      // Hotline A item 1: nothing paid (a payment step ended the call): never a silent hang-up; the before-payment
-      // goodbye (Abraham, Nov 27, 2026) and the shared "Bye for now!"
-      sp(vr, ctx, "goodbye_thanks_calling");
-      sp(vr, ctx, BYE_FOR_NOW_KEY);
+      // PH-19 (Admin "unpaidExitGoodbye"): "thanks_bye" (default, today: Hotline A item 1, the before-payment goodbye
+      // of Nov 27, 2026 and the shared "Bye for now!"), "silent", "disconnect" (the approved disconnect_goodbye) or
+      // "offer_link" (the approved payment link steps once, then today's goodbye)
+      const how = attention ? "thanks_bye" : String((await getSettings()).unpaidExitGoodbye ?? "thanks_bye");
+      if (how === "offer_link" && group && !group.paid && !ctx.session?.data.unpaidLinkOffered) {
+        await updateSession(ctx.callSid, { data: { unpaidLinkOffered: true } }, ctx.session);
+        return back(vr, "tx-which", { p: "pay", o: id ?? undefined });
+      }
+      if (how === "disconnect") sp(vr, ctx, "disconnect_goodbye");
+      else if (how !== "silent") {
+        sp(vr, ctx, "goodbye_thanks_calling");
+        sp(vr, ctx, BYE_FOR_NOW_KEY);
+      }
     }
     vr.hangup();
     return vr;
