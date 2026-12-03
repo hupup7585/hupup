@@ -881,6 +881,22 @@ export const SETTING_DEFAULTS = {
   campaignLinksOn: false,
   shiftRemindersOn: false,
   shiftReminderHour: "18",
+  surveyOn: false, // A533
+  surveyWordsDraft: "", // A533: draft until approved
+  surveyWordsApproved: false, // A533
+  surveyDaysAfter: "3", // A533
+  surveyChannel: "email", // A533: email, text or both
+  upsellOn: false, // A530
+  upsellWordsDraft: "", // A530: draft until approved
+  upsellWordsApproved: false, // A530
+  upsellDaysAfter: "2", // A530
+  upsellChannel: "email", // A530: email, text or both
+  referralOn: false, // A538
+  referralWordsDraft: "", // A538: draft until approved
+  referralWordsApproved: false, // A538
+  referralDaysAfter: "3", // A538
+  referralChannel: "email", // A538: email, text or both
+  surveyLink: "", // A533: the survey form link (for example a free Google Form), put where the words say {link}
   /** New plan A846 (Dec 3, 2026): Admin > Report a Problem for every staff member (Off = as today). */
   bugReportOn: false,
   /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */

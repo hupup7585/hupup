@@ -294,6 +294,22 @@ const EXACT: Record<string, Spec> = {
   campaignLinksOn: { mode: "edit", label: "Campaigns: link builder with UTM tags, QR codes and short links", group: "Texts and emails", type: "bool" },
   shiftRemindersOn: { mode: "edit", label: "Staff: reminder text the evening before a work day (costs texts)", group: "Texts and emails", type: "bool" },
   shiftReminderHour: { mode: "edit", label: "Staff reminder text: hour it goes (0 to 23, New York time)", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 23, "an hour") },
+  surveyOn: { mode: "edit", label: "Survey after the event: on", group: "Texts and emails", type: "bool" }, // A533
+  surveyWordsDraft: { mode: "edit", label: "Survey after the event: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A533
+  surveyWordsApproved: { mode: "edit", label: "Survey after the event: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A533
+  surveyDaysAfter: { mode: "edit", label: "Survey after the event: days after the pickup", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 60, "a number of days") }, // A533
+  surveyChannel: { mode: "edit", label: "Survey after the event: email, text or both", group: "Texts and emails", type: "text", rule: rules.oneOf(["email", "text", "both"]) }, // A533
+  upsellOn: { mode: "edit", label: "Add-on suggestion after a sale: on", group: "Texts and emails", type: "bool" }, // A530
+  upsellWordsDraft: { mode: "edit", label: "Add-on suggestion after a sale: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A530
+  upsellWordsApproved: { mode: "edit", label: "Add-on suggestion after a sale: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A530
+  upsellDaysAfter: { mode: "edit", label: "Add-on suggestion after a sale: days after the paid order", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 60, "a number of days") }, // A530
+  upsellChannel: { mode: "edit", label: "Add-on suggestion after a sale: email, text or both", group: "Texts and emails", type: "text", rule: rules.oneOf(["email", "text", "both"]) }, // A530
+  referralOn: { mode: "edit", label: "Referral invitation: on", group: "Texts and emails", type: "bool" }, // A538
+  referralWordsDraft: { mode: "edit", label: "Referral invitation: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A538
+  referralWordsApproved: { mode: "edit", label: "Referral invitation: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A538
+  referralDaysAfter: { mode: "edit", label: "Referral invitation: days after the pickup", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 60, "a number of days") }, // A538
+  referralChannel: { mode: "edit", label: "Referral invitation: email, text or both", group: "Texts and emails", type: "text", rule: rules.oneOf(["email", "text", "both"]) }, // A538
+  surveyLink: { mode: "edit", label: "Survey after the event: the survey link", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^https:\/\/\S+$/.test(v.trim()) ? null : "Write a link starting with https://, or leave it blank.") }, // A533
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1348 keys.
+1364 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -776,6 +776,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | recordingFlags | Recordings that need a new recording (automatic) | Phone: voice | not changeable |
 | recordingLinks | Settings spoken inside recordings | Phone: voice | its own page |
 | recordingValues | The value each recording was made with (automatic) | Phone: voice | not changeable |
+| referralChannel | Referral invitation: email, text or both | Texts and emails | All Settings |
+| referralDaysAfter | Referral invitation: days after the pickup | Texts and emails | All Settings |
+| referralOn | Referral invitation: on | Texts and emails | All Settings |
+| referralWordsApproved | Referral invitation: words approved (only then is it sent) | Customer words | All Settings |
+| referralWordsDraft | Referral invitation: the words (draft) | Customer words | All Settings |
 | refundReasonRequired | Refund Needs a Reason | Payments | All Settings |
 | rentalBufferDays | Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days) | Bookings | All Settings |
 | rentalBuffersOn | Cleaning Days After Pickup Hold the Unit | Bookings | All Settings |
@@ -1216,6 +1221,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stripePayRetryWaitSeconds | Stripe Backup: Wait for Try Again Key (seconds) | Payments | All Settings |
 | supportAccessOn | Time-limited staff access (Staff, Time-Limited Access) | System | All Settings |
 | supportPhone | Support phone (not in use) | Texts and emails | not changeable |
+| surveyChannel | Survey after the event: email, text or both | Texts and emails | All Settings |
+| surveyDaysAfter | Survey after the event: days after the pickup | Texts and emails | All Settings |
+| surveyLink | Survey after the event: the survey link | Texts and emails | All Settings |
+| surveyOn | Survey after the event: on | Texts and emails | All Settings |
+| surveyWordsApproved | Survey after the event: words approved (only then is it sent) | Customer words | All Settings |
+| surveyWordsDraft | Survey after the event: the words (draft) | Customer words | All Settings |
 | takenOldSlots | Item taken, key 2: the older nearest-day lines (as_today = they play, retire = never played and the newer lines play, fallback = the newer line when it has a recording) | Phone: voice | All Settings |
 | taxConfirmed | Sales tax rate: last confirmation (who, when, checked with) | Fees and tax | its own page |
 | taxConfirmOn | Sales tax rate: show who confirmed it, warn until confirmed | Payments | All Settings |
@@ -1324,6 +1335,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | unprovenAskText | Unproven website sign-ups: the text asking to reply YES (empty = not approved, nothing sent) | Texts and promotions | All Settings |
 | unprovenSignupMode | Unproven website sign-ups: leave (today), ask them to reply YES (Owner sends), or keep them out of promotions | Texts and promotions | All Settings |
 | untaxedItems | Catalog Items With No Sales Tax (Number or Exact Name per Line) | Payments | All Settings |
+| upsellChannel | Add-on suggestion after a sale: email, text or both | Texts and emails | All Settings |
+| upsellDaysAfter | Add-on suggestion after a sale: days after the paid order | Texts and emails | All Settings |
+| upsellOn | Add-on suggestion after a sale: on | Texts and emails | All Settings |
+| upsellWordsApproved | Add-on suggestion after a sale: words approved (only then is it sent) | Customer words | All Settings |
+| upsellWordsDraft | Add-on suggestion after a sale: the words (draft) | Customer words | All Settings |
 | uptimeAlertsOn | Email me when the website stops answering (and when it is back) | System | All Settings |
 | usageDisplayOn | System Status: show the database size and the largest tables | System | All Settings |
 | vehiclesOn | Vehicles and helpers on deliveries and pickups | Delivery | All Settings |

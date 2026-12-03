@@ -2803,6 +2803,24 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "shiftReminderHour": [
   "lib/shift-reminders.ts"
  ],
+ "surveyOn": [],
+ "surveyWordsDraft": [],
+ "surveyWordsApproved": [],
+ "surveyDaysAfter": [],
+ "surveyChannel": [],
+ "upsellOn": [],
+ "upsellWordsDraft": [],
+ "upsellWordsApproved": [],
+ "upsellDaysAfter": [],
+ "upsellChannel": [],
+ "referralOn": [],
+ "referralWordsDraft": [],
+ "referralWordsApproved": [],
+ "referralDaysAfter": [],
+ "referralChannel": [],
+ "surveyLink": [
+  "lib/after-sale.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",
