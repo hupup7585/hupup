@@ -733,6 +733,7 @@ export const SETTING_DEFAULTS = {
   posReadBackOn: false, // new plan WF-4.4-9: New Booking reads the order back and needs the Confirmed tick; Off = as today
   packingListOn: false, // new plan WF-8-4: Deliveries shows the day's packing list; Off = as today
   stockViewOn: false, // new plan WF-5-9: Stock by Day grid on Equipment Units (read only); Off = as today
+  outageImportOn: false, // CR-17: Paper Order Import after an outage (Settings > Paper Order Import, Owner only); Off = no page, as today
   taxConfirmOn: false, // new plan WF-6-10: Sales Tax shows who confirmed the rate, warning until confirmed; Off = as today
   taxConfirmed: "", // {"percent","by","day","checkedWith"} of the last confirmation
   mfaRequiredOn: false, // new plan WF-13-8: two-step sign-in (authenticator app) for the Owner and ticked roles; Off = as today
