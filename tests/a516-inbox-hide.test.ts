@@ -55,6 +55,16 @@ describe("A516 hide an email from staff", () => {
     expect(await folders.threadEmails({ subject: "Private question", fromAddress: "client@example.com" }, true)).toEqual([]);
   });
 
+  it("On: the customer page timeline leaves the hidden email out for staff, not for the Owner (audit Dec 3)", async () => {
+    const { moreTimeline } = await import("@/lib/customer-timeline");
+    const [cu] = await db.insert(schema.customers).values({ name: "Client", phone: "+18455550101", email: "client@example.com" }).returning();
+    const o = { statusName: (s: string) => s, orderPath: (id: number) => `/admin/orders/${id}`, orderNumber: (id: number) => String(id), showMoney: false };
+    const mails = (t: { kind: string; text: string }[]) => t.filter((x) => x.text.includes("Private question"));
+    expect(mails(await moreTimeline(cu, { ...o, hideHidden: true }))).toEqual([]);
+    expect(mails(await moreTimeline(cu, { ...o, hideHidden: false })).length).toBe(1);
+    expect(readFileSync("src/app/admin/(app)/customers/[id]/page.tsx", "utf8")).toContain("hidesFor(staff.role)");
+  });
+
   it("Show to Staff removes the mark; both are in the Activity log", async () => {
     await hide.setHidden(a, false, { userId: 1, name: "Owner" });
     expect(await hide.blockedFor("secretary", a)).toBe(false);
