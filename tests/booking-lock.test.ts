@@ -61,7 +61,7 @@ describe("choice A: the whole hotline is closed on Shabbes and Yom Tov (Abraham,
     expect(flow).toContain('const live = await vmBoxLive("9"); // S18: a switched-off box 9 uses Main'); // S18: box 9, or Main when box 9 is switched off
     expect(flow).toContain('if (!live.box.enabled) return vmOffLine(ctx, vr);'); // deep check Nov 29 T17: both off = the safety line
     expect(flow).toContain('return vmRecord(vr, live.box, "closed");');
-    expect(flow).toContain('if (!lock.locked || (process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, closedKey))) return null;');
+    expect(flow).toContain('if (process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, closedKey)) {'); // deep check Dec 2 item 9: then the Owner's fallback (menu, today)
     const { PROMPTS, fill } = await import("@/lib/ivr/prompts");
     expect(PROMPTS.closed_shabbos_greeting.vars).toEqual(["day", "time"]);
     expect(fill(PROMPTS.closed_shabbos_greeting.text, { day: "Saturday", time: "5:51 PM" })).toContain("open again on Saturday at 5:51 PM");

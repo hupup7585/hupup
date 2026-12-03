@@ -56,6 +56,7 @@ describe("key 1: booking by item", () => {
       "To receive our catalog by text or email, press 8.",
       "The fastest way to place an order is with our easy automated system.", // Nov 25, 2026, 2:02 PM
       "For information or questions, press 0 for customer service.",
+      "Our customer service is open Sunday through Thursday, from 11 AM to 2 PM, and at night from 7:30 PM to 10:30 PM.", // book_r3c in the live voice until uploaded (TTS fallback, Dec 2, 2026, 11:54 PM ET)
       "For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3.",
       "For schools, corporate events, and organizational bookings, press 9.",
       "To go back, press star.",
@@ -77,6 +78,24 @@ describe("key 1: booking by item", () => {
     // with no item yet, the old check stays (still open with Abraham)
     expect(said(await call("date-ask", {}, `d=${TUE}`))).toEqual(["You entered Tuesday, December first.", "If that is correct, press 1. To try again, press 2.", "To go back, press star."]);
     expect(redirect(await call("date-confirm", { Digits: "1" }, `p=${medium}&d=${TUE}`))).toBe(`qty?p=${medium}&d=${TUE}`);
+  });
+
+  it("P18 (Admin phoneBox18NoKeyBooks, off): no key on Box 18 books the date only when switched on", async () => {
+    const { clearSettingsCache } = await import("@/lib/settings");
+    const set = async (v: boolean) => {
+      await db.insert(schema.appSettings).values({ key: "phoneBox18NoKeyBooks", value: v as never }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value: v as never } });
+      clearSettingsCache();
+    };
+    // off (the default): no key asks again, never goes to booking
+    expect(redirect(await call("date-ask", {}, `p=${medium}&d=${TUE}`)) ?? "").not.toContain("box18-choice");
+    await set(true);
+    const to = redirect(await call("date-ask", {}, `p=${medium}&d=${TUE}`))!;
+    expect(to).toMatch(/^box18-choice\?.*nk=1/);
+    // the simulated no key (no Digits) books the date, the same as key 1
+    expect(redirect(await call("box18-choice", {}, to.split("?")[1]))).toBe(`qty?p=${medium}&d=${TUE}`);
+    // a key still wins: 3 = a different date
+    expect(redirect(await call("box18-choice", { Digits: "3" }, to.split("?")[1]))).toBe(`date?p=${medium}`);
+    await set(false);
   });
 
   it("available: straight on to the current booking steps", async () => {

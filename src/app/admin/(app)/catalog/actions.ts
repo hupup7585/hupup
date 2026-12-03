@@ -26,6 +26,14 @@ function done(msg: string, isError = false): never {
   redirect(`/admin/catalog?${isError ? "error" : "ok"}=${encodeURIComponent(msg)}`);
 }
 
+/** Deep check Dec 2 item 21: words the phone speaks are checked for contractions (tick = an approved exception). */
+async function spokenWordsCheck(fd: FormData, texts: string[], entityType: string, id: number) {
+  const { contractionGate } = await import("@/lib/no-contractions");
+  const owner = await requireOwner("/admin/catalog");
+  const refused = await contractionGate(texts, { exception: fd.get("allowContraction") === "on", userId: owner.userId ?? null, entityType, entityId: String(id || "new") });
+  if (refused) done(refused, true);
+}
+
 export async function saveCategoryAction(fd: FormData) {
   const me = await requireOwner("/admin/catalog");
   const id = Number(fd.get("id") || 0);
@@ -60,6 +68,7 @@ export async function saveCategoryAction(fd: FormData) {
     sortOrder: wholeSort(fd),
     active: fd.get("active") === "on",
   };
+  await spokenWordsCheck(fd, [values.spokenName], "category", id);
   // Extra check HQ7 (Nov 27, 2026): two saves at once with the same phone key: the second gets the usual message, not
   // an error page; a double "Add category" doesn't make the category twice
   // New plan WF-14 (Dec 3, 2026): category changes go in the activity log with the old and new values
@@ -111,6 +120,7 @@ export async function saveProductAction(fd: FormData) {
     // Item 41 (Abraham, Dec 2, 2026): items that share one unit, chosen in Admin (blank = its own stock, as before)
     ...(fd.has("stockGroup") ? { stockGroup: s(fd, "stockGroup").replace(/\s+/g, " ").slice(0, 40) || null } : {}),
   };
+  await spokenWordsCheck(fd, [name, values.spokenDescription], "product", id);
   const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, quantity: schema.products.quantity, active: schema.products.active, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId, stockGroup: schema.products.stockGroup }).from(schema.products).where(eq(schema.products.id, id)) : [];
   // deep check A-01 (Dec 3, 2026): a new item or a changed price needs the Change Prices tick (Staff > Roles)
   if (!was || was.priceCents !== priceCents) {

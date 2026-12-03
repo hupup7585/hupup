@@ -1,0 +1,44 @@
+import { accessoryNeedsRule, parseAccessoryNeeds } from "@/lib/accessory-needs";
+import { MAX_BUFFER_DAYS, parseRentalBufferDays, rentalBufferDaysRule } from "@/lib/rental-buffer-days";
+
+/**
+ * Main's follow-up to WF-16 / CR-7 (Dec 3, 2026): the Owner edits the accessories each item needs and the cleaning
+ * days after pickup on Catalog > Stock Rules, one item at a time, instead of typing the coded text on All Settings.
+ * These only build the same saved text (the same checks as All Settings); nothing else changes.
+ */
+export class StockRuleError extends Error {}
+
+const whole = (raw: unknown, min: number, max: number, what: string) => {
+  const t = String(raw ?? "").trim();
+  if (!/^\d{1,3}$/.test(t) || Number(t) < min || Number(t) > max) throw new StockRuleError(`${what}: a whole number from ${min} to ${max}.`);
+  return Number(t);
+};
+
+/** The accessoryNeeds text with one item's accessory set (perUnit 0 = taken off). */
+export function withAccessory(saved: unknown, itemId: number, accessoryId: number, perUnitRaw: unknown): string {
+  if (itemId === accessoryId) throw new StockRuleError("An item cannot be its own accessory.");
+  const per = whole(perUnitRaw, 0, 99, "How many for each unit");
+  const needs = parseAccessoryNeeds(saved);
+  const list = (needs.get(itemId) ?? []).filter((n) => n.accessoryProductId !== accessoryId);
+  if (per > 0) list.push({ accessoryProductId: accessoryId, qtyPerUnit: per });
+  if (list.length) needs.set(itemId, list);
+  else needs.delete(itemId);
+  const obj = Object.fromEntries([...needs].sort(([a], [b]) => a - b).map(([k, v]) => [String(k), v]));
+  const text = Object.keys(obj).length ? JSON.stringify(obj) : "";
+  const bad = accessoryNeedsRule(text);
+  if (bad) throw new StockRuleError(bad);
+  return text;
+}
+
+/** The rentalBufferDays text with one item's ("12") or category's ("c:3") days set (empty = its own entry taken off). */
+export function withBufferDays(saved: unknown, key: string, daysRaw: unknown): string {
+  if (!/^(c:)?\d{1,9}$/.test(key)) throw new StockRuleError("That item or category is not on the list.");
+  const b = parseRentalBufferDays(saved);
+  const map = new Map<string, number>([...[...b.products].map(([k, v]) => [String(k), v] as const), ...[...b.categories].map(([k, v]) => [`c:${k}`, v] as const)]);
+  if (String(daysRaw ?? "").trim() === "") map.delete(key);
+  else map.set(key, whole(daysRaw, 0, MAX_BUFFER_DAYS, "Cleaning days after pickup"));
+  const text = map.size ? JSON.stringify(Object.fromEntries(map)) : "";
+  const bad = rentalBufferDaysRule(text);
+  if (bad) throw new StockRuleError(bad);
+  return text;
+}

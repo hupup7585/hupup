@@ -72,6 +72,8 @@ export const customers = pgTable(
     email: text("email"),
     address: text("address"),
     notes: text("notes"),
+    /** New plan WF-4.2-4 (migration 0151): the customer's type, from the Owner's list (customerTypes); null = not set */
+    customerType: text("customer_type"),
     /** Replied STOP: Twilio blocks every message from our number until START. */
     smsOptOut: boolean("sms_opt_out").notNull().default(false),
     /** A test entry (Abraham marks these instead of deleting them); left out of campaigns */
@@ -138,6 +140,11 @@ export const orders = pgTable(
     linkRemoved: jsonb("link_removed").$type<{ productId: number; qty: number; eventDate: string; name: string }[]>().notNull().default([]),
     deliveryDriverId: integer("delivery_driver_id"),
     pickupDriverId: integer("pickup_driver_id"),
+    /** New plan WF-8-2 / WF-8-6 (migration 0150): the vehicle and the helper for each stop (vehiclesOn) */
+    deliveryVehicleId: integer("delivery_vehicle_id"),
+    pickupVehicleId: integer("pickup_vehicle_id"),
+    deliveryHelperId: integer("delivery_helper_id"),
+    pickupHelperId: integer("pickup_helper_id"),
     deliveryTime: text("delivery_time"),
     /** "Delivery info" (decision 13, Nov 30, 2026, 10:44 PM ET): extra details for the delivery team, edited by staff */
     deliveryInfo: text("delivery_info"),
@@ -326,6 +333,16 @@ export type CallData = {
   recording?: boolean;
   recordingSid?: string;
   recordingUrl?: string | null;
+  /** New plan C3: when the call recording was removed under the Owner's keep-days setting */
+  recordingRemovedAt?: string;
+  /** New plan F9/F10: the phone that rings first for this caller (assigned staff or event-day driver); "" = none found */
+  ringFirst?: string;
+  ringFirstKey?: string;
+  /** New plan F12 (RS 10.3): the site questions were asked on this call, and the surface answer */
+  siteAsked?: boolean;
+  siteSurface?: string;
+  /** New plan F6: staff were alerted to call back before a payment link (once a call) */
+  staffConfirmAlerted?: boolean;
   /** Key 1 booking: the rental day being shopped for now (date first, then items) */
   day?: string;
   /** Key 1 booking: every held order on this call, one per rental day (paid together with one charge) */
@@ -352,6 +369,11 @@ export type CallData = {
   /** Phone-number lookup (Nov 23, 2026): the number looked up, and the address the caller picked (for the owner alert) */
   dirPhone?: string;
   dirPick?: string;
+  /** PH-28: the halls found for key 4 (Directory entry numbers), and the hall picked */
+  hallMatches?: number[];
+  hallName?: string;
+  /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
+  dirSame?: number[];
   /** The address lookup ran before the name (Nov 23, 2026): the name step then goes straight to the house number */
   lookupDone?: boolean;
   /** The order name came from the directory (no name question) */
@@ -365,6 +387,12 @@ export type CallData = {
   dirArea?: string;
   /** Welcome back (Nov 23, 2026): the carts this call ended with, still holding items when the caller hung up */
   cartLeft?: number[];
+  /** Deep check Dec 2, item 1: the hang-up handling has started (a cart-add step finishing now releases its hold). */
+  ending?: boolean;
+  /** PH-07 (e): the payment link email was asked again once on this call */
+  payEmailRetried?: boolean;
+  /** PH-19: the payment link was offered once on an unpaid exit (never twice) */
+  unpaidLinkOffered?: boolean;
   /** Failed address tries since the caller last chose how to find the address (Nov 27, 2026) */
   addrFails?: number;
   /** Hotline A item 52: out-of-area answers on this call (the third goes to customer service) */
@@ -437,6 +465,12 @@ export type CallData = {
   acceptedAt?: number;
   /** When the current customer service ring call started (ms), to wait out its full ring time (Nov 25, 2026) */
   ringStart?: number;
+  /** New plan (RS 10.2, #26-28): when staff were first rung on this call, every phone rung (label and number), and
+   *  who took the call and when (kept for the call log and statistics; acceptedAt is cleared after the call) */
+  firstRingAt?: number;
+  rang?: { label: string; phone: string; line: string; at: number }[];
+  answeredAt?: number;
+  answeredBy?: string;
   /** Voicemail review menu: the latest recording on this call, its link, box and menu key */
   vmSid?: string;
   vmUrl?: string;
@@ -1832,7 +1866,7 @@ export const productPrices = pgTable("product_prices", {
   appliedAt: timestamp("applied_at", { withTimezone: true }),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   cancelledBy: integer("cancelled_by"),
-});
+}, (t) => [index("product_prices_product_idx").on(t.productId, t.effectiveFrom)]); // migration 0138
 
 /** New plan (Website-First p.6): an item's units blocked for a range of days (repair, maintenance, private use). Counted as
  * booked only while the setting stockBlocksOn is on. Ended, never deleted (migration 0137). */
@@ -1847,7 +1881,7 @@ export const stockBlocks = pgTable("stock_blocks", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   endedAt: timestamp("ended_at", { withTimezone: true }),
   endedBy: integer("ended_by"),
-});
+}, (t) => [index("stock_blocks_product_dates_idx").on(t.productId, t.fromDate, t.toDate)]); // migration 0137
 
 export const unitStatusHistory = pgTable("unit_status_history", {
   id: serial("id").primaryKey(),
@@ -2281,4 +2315,54 @@ export const bookChargebacks = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("book_chargebacks_stripe_idx").on(t.stripeDisputeId)],
+);
+
+/** New plan WF-8-2 / WF-8-6 (migration 0150): the Owner's vehicles. Turned off, never deleted. */
+export const vehicles = pgTable("vehicles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  /** how many items it can carry in a day; null = not checked */
+  capacity: integer("capacity"),
+  active: boolean("active").notNull().default(true),
+  notes: text("notes"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("vehicles_name_lower_idx").on(sql`lower(${t.name})`)]);
+
+/** New plan WF-4.2-3 (migration 0151): a customer's other phones, emails, addresses and people who may act for them. Removed, never deleted. */
+export const customerContacts = pgTable(
+  "customer_contacts",
+  {
+    id: serial("id").primaryKey(),
+    customerId: integer("customer_id").notNull(),
+    /** phone | email | address | person */
+    kind: text("kind").notNull(),
+    value: text("value").notNull(),
+    label: text("label"),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: integer("removed_by"),
+  },
+  (t) => [index("customer_contacts_customer_idx").on(t.customerId)],
+);
+
+/** New plan WF-4.4-7 / WF-4.4-8 (migration 0152): each save of a New Booking quote, with the Books quote made from it. */
+export const posQuoteVersions = pgTable(
+  "pos_quote_versions",
+  {
+    id: serial("id").primaryKey(),
+    /** The first version's id (the same for every version of one quote) */
+    quoteId: integer("quote_id"),
+    version: integer("version").notNull(),
+    bookInvoiceId: integer("book_invoice_id"),
+    eventDate: date("event_date", { mode: "string" }).notNull(),
+    customerName: text("customer_name").notNull(),
+    customerPhone: text("customer_phone"),
+    form: jsonb("form").$type<Record<string, unknown>>().notNull(),
+    totalCents: integer("total_cents"),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("pos_quote_versions_quote_version_idx").on(t.quoteId, t.version)],
 );

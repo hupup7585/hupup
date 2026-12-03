@@ -51,6 +51,11 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   if (status === "CANCELLED" && !why) return { ok: false, message: "Please write the reason for cancelling." };
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found" };
+  // New plan WF-17 (orderStatusRulesOn, Off = today): a jump that skips a step is refused (and logged) before anything changes
+  {
+    const refused = await (await import("@/lib/order-status-rules")).checkStatusChange(orderId, status, { from: full.order.status, by: staff.userId ?? null, via: "admin" });
+    if (refused) return { ok: false, message: refused };
+  }
   // Deep check A-01 (Dec 3, 2026): confirming an order that was waiting (a hold, payment pending, on hold or needs
   // attention) is approving it: the "Approve orders" tick on Staff > Roles (the Secretary preset has it, as today)
   if (status === "CONFIRMED" && ["HOLD", "PENDING_PAYMENT", "ON_HOLD", "NEEDS_ATTENTION"].includes(full.order.status)) {
@@ -76,6 +81,13 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
     if (full.order.eventDate > addDays(todayISO(), 1)) return { ok: false, message: "This order's event is more than a day away, so it can't be marked delivered yet." };
   }
   if (status === "PICKED_UP" && full.order.status !== "PICKED_UP" && full.order.status !== "DELIVERED") return { ok: false, message: "Mark it delivered first." };
+  // Audit D (Dec 3, 2026): the status rules (orderStatusRulesOn, Off = today) are checked here, before anything is
+  // written, against the order's real current status; the re-activation below writes the status first, so the later
+  // check in setOrderStatus saw no change and let every jump through
+  if (full.order.status !== status) {
+    const refused = await (await import("@/lib/order-status-rules")).checkStatusChange(orderId, status, { from: full.order.status, by: staff.userId, via: "admin" });
+    if (refused) return { ok: false, message: refused };
+  }
   // Hark's Admin list 4: "Needs staff attention" becomes Confirmed only after the whole order is checked again, locked
   if (full.order.status === "NEEDS_ATTENTION" && (status === "CONFIRMED" || status === "DELIVERED")) {
     const { confirmAttentionOrder } = await import("@/lib/late-payment");
@@ -103,6 +115,9 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
     const hold = status === "CONFIRMED" || status === "DELIVERED" ? { holdExpiresAt: null } : holdMinutes ? { holdExpiresAt: minutesFromNow(holdMinutes) } : {};
     try {
       await db.transaction(async (tx) => {
+        // Main's audit (Dec 3, 2026): the order row first, then the stock, the same order Edit Order locks them in, so the
+        // two at the same moment on one order wait for each other instead of deadlocking
+        await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
         await lockStock(tx, ids); // K2 (deep check 06:00 M48): items, groups and laser pools, one id-ordered step
         // Deep check 11-28 R4: back to Hold or Payment pending gets a live hold (the Admin link hold, 25 minutes by
         // default), so the order counts while it is checked and afterwards; the old expired hold counted for nothing
@@ -123,7 +138,8 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   // order moved to Payment pending kept no hold end, so it held its items for good and the ended-hold job never freed it.
   const needsHoldEnd = (status === "HOLD" || status === "PENDING_PAYMENT") && wasOccupying && !(full.order.holdExpiresAt && full.order.holdExpiresAt > new Date());
   const extra = status === "CONFIRMED" || status === "DELIVERED" ? { holdExpiresAt: null } : keepsStaffHold ? { linkHoldKind: "staff_hold" as const } : needsHoldEnd ? { holdExpiresAt: minutesFromNow(await linkHoldMinutes("admin")) } : {};
-  await setOrderStatus(orderId, status, extra, { reason: why || "Changed by staff in Admin", userId: staff.userId });
+  const set = await setOrderStatus(orderId, status, extra, { reason: why || "Changed by staff in Admin", userId: staff.userId });
+  if (!set.ok) return set;
   // Deep check Nov 30 17:58 D22: one delivery charge per booking sits on its first day; a booking day cancelled here
   // moves it: the booking's days still waiting with nothing paid are priced again together (in date order), so the
   // new first day carries it (the other days' link charged no delivery at all)

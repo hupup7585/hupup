@@ -100,3 +100,30 @@ describe("blocked dates take units out of stock (switch, migration 0137)", () =>
     expect((await db.select().from(schema.stockBlocks)).length).toBe(before + 1);
   });
 });
+
+describe("Main's audit (Dec 3, 2026): a block checks its last day, without cleaning days", () => {
+  it("a block's last day counts: refused when the last unit is out that day", async () => {
+    const [cat] = await db.insert(schema.categories).values({ name: "Boats", sortOrder: 9, active: true }).returning();
+    const boat = (await db.insert(schema.products).values({ categoryId: cat.id, name: "Last Day Boat", priceCents: 1, quantity: 1, active: true, sortOrder: 9 }).returning())[0].id;
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2027-12-12", pickupDate: "2027-12-13", subtotalCents: 1 }).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: boat, qty: 1, unitPriceCents: 1 });
+    const r = await addStockBlock({ productId: boat, qty: 1, fromDate: "2027-12-10", toDate: "2027-12-12", reason: "Repair" }, null);
+    expect(r.ok).toBe(false);
+    // the day after the block is not checked: a booking delivered then does not stop a block ending the day before
+    expect((await addStockBlock({ productId: boat, qty: 1, fromDate: "2027-12-09", toDate: "2027-12-11", reason: "Repair" }, null)).ok).toBe(true);
+  });
+  it("cleaning days after a booking's pickup do not stretch a block", async () => {
+    const [cat] = await db.insert(schema.categories).values({ name: "Slides", sortOrder: 10, active: true }).returning();
+    const slide = (await db.insert(schema.products).values({ categoryId: cat.id, name: "Buffer Slide", priceCents: 1, quantity: 1, active: true, sortOrder: 10 }).returning())[0].id;
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2027-11-05", pickupDate: "2027-11-06", subtotalCents: 1 }).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: slide, qty: 1, unitPriceCents: 1 });
+    await saveSetting("rentalBuffersOn" as never, true as never);
+    await saveSetting("rentalBufferDays" as never, JSON.stringify({ [slide]: 3 }) as never);
+    try {
+      expect((await addStockBlock({ productId: slide, qty: 1, fromDate: "2027-11-01", toDate: "2027-11-03", reason: "Repair" }, null)).ok).toBe(true);
+    } finally {
+      await saveSetting("rentalBuffersOn" as never, false as never);
+      await saveSetting("rentalBufferDays" as never, "" as never);
+    }
+  });
+});

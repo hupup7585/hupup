@@ -186,6 +186,7 @@ const CUSTOMER_TABLES = [
   "inbox_emails",
   "spoken_answers",
   "message_files",
+  "customer_contacts", // new plan WF-4.2-3: the merged record's other contacts follow it
 ] as const;
 
 export type MergeResult = { ok: boolean; message: string; moved?: Record<string, number> };
@@ -212,7 +213,7 @@ export async function mergeCustomers(keepId: number, otherIds: number[], userId:
     const ids = [keepId, ...others];
     const rows = (await tx.execute(sql`SELECT * FROM customers WHERE id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) ORDER BY id FOR UPDATE`)).rows as {
       id: number; name: string | null; phone: string | null; email: string | null; address: string | null; notes: string | null;
-      sms_opt_out: boolean; marketing_opt_in: boolean; marketing_opt_in_at: string | null; time_zone: string | null;
+      sms_opt_out: boolean; marketing_opt_in: boolean; marketing_opt_in_at: string | null; time_zone: string | null; customer_type?: string | null;
     }[];
     const keep = rows.find((r) => Number(r.id) === keepId);
     if (!keep || rows.length !== ids.length) return { ok: false, message: "One of these records no longer exists. Reload the page." };
@@ -258,6 +259,8 @@ export async function mergeCustomers(keepId: number, otherIds: number[], userId:
         ...(anyStop ? { marketingOptIn: false } : {}),
         ...(sameNumberOptIn ? { marketingOptIn: true, marketingOptInAt: sameNumberOptIn.marketing_opt_in_at ? new Date(sameNumberOptIn.marketing_opt_in_at) : new Date() } : {}),
         timeZone: keep.time_zone || (rest.map((r) => r.time_zone).find(Boolean) ?? null),
+        // new plan WF-4.2-4: the kept record's type, else the first merged record's
+        customerType: keep.customer_type || (rest.map((r) => r.customer_type).find(Boolean) ?? null),
       })
       .where(sql`${schema.customers.id} = ${keepId}`);
     for (const r of rest) {

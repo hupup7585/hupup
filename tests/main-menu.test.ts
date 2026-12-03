@@ -193,6 +193,7 @@ describe("every key, office open", () => {
       "To receive our catalog by text or email, press 8.",
       "The fastest way to place an order is with our easy automated system.", // Nov 25, 2026, 2:02 PM
       "For information or questions, press 0 for customer service.",
+      "Our customer service is open Sunday through Thursday, from 11 AM to 2 PM, and at night from 7:30 PM to 10:30 PM.", // book_r3c in the live voice until uploaded (TTS fallback, Dec 2, 2026, 11:54 PM ET)
       "For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3.",
       "For schools, corporate events, and organizational bookings, press 9.",
       "To go back, press star.",
@@ -276,7 +277,7 @@ describe("menus are keys only (Abraham): no speech in any menu", () => {
     const { readFileSync } = await import("node:fs");
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(flow).not.toContain("category-speech");
-    expect((flow.match(/= speech\(vr, url\("(\w|-)+"/g) || []).map((m) => m.match(/url\("([\w-]+)"/)![1]).sort()).toEqual(["heard"]); // only information is said (name, address, email); yes or no is keys only (Abraham, Nov 15); key 8 and directions have their own say-or-type steps
+    expect((flow.match(/= speech\(vr, url\("(\w|-)+"/g) || []).map((m) => m.match(/url\("([\w-]+)"/)![1]).sort()).toEqual(["hall-heard", "heard"]); // PH-28: the hall name (off by default, its words a draft); only information is said (name, address, email); yes or no is keys only (Abraham, Nov 15); key 8 and directions have their own say-or-type steps
   });
 });
 
@@ -299,6 +300,23 @@ describe("every key, office closed", () => {
     await saveSetting("ringAfterHours6", true);
     expect(redirect(await press("7"))).toBe("hours");
     expect(redirect(await press("9"))).toBe("voicemail?x=9");
+  });
+});
+
+describe("P8 alternative: key 9 (Admin phoneKey9Mode)", () => {
+  it("today: the feedback voicemail open or closed; Ring Staff While Open rings customer service only while open", async () => {
+    h.open = true;
+    expect(redirect(await press("9"))).toBe("voicemail?x=9");
+    await saveSetting("phoneKey9Mode", "ring_in_hours");
+    expect(redirect(await press("9"))).toBe("ring?k=4");
+    // audit: customer service switched off (rings no one) while the office is open: the feedback box, not line 4's
+    await saveSetting("ringOn4", false);
+    expect(redirect(await press("9"))).toBe("voicemail?x=9");
+    await saveSetting("ringOn4", true);
+    h.open = false;
+    expect(redirect(await press("9"))).toBe("voicemail?x=9");
+    await saveSetting("phoneKey9Mode", "voicemail");
+    h.open = true;
   });
 });
 

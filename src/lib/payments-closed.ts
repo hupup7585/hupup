@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { cutoffMinutesBeforeCandles as cutoffMinutesBeforeCandlesSync } from "@/lib/closing-line";
+import { paymentCutoffMinutesBeforeCandles as cutoffMinutesBeforeCandlesSync } from "@/lib/closing-line"; // PH-27: the closing line (today) or the earlier of the two
 import { addDaysISO, bookingCutoff, erevCandleLighting, isShabbosOrYomTov, kinds, localISO, type CalendarSettings } from "@/lib/jewish-calendar";
 import { effectiveLine, loadHours, scheduleOpenNow } from "@/lib/hours-schedule";
 import { getSettings } from "@/lib/settings";
@@ -66,8 +66,8 @@ export function reopenWindowMinutes(st: Record<string, unknown>): number {
 export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason: "Shabbes" | "Yom Tov"; lines: string[]; reopens: Date | null; until: Date | null } | null> {
   const st = await getSettings();
   // Closing line (Abraham, Dec 1, 2026, 11:35-11:46 PM ET): the phone's own cut-off moment (src/lib/closing-line.ts)
-  const { cutoffMinutesBeforeCandles, closingEnd } = await import("@/lib/closing-line");
-  let cut = bookingCutoff(at, st as never, cutoffMinutesBeforeCandles(st as never));
+  const { paymentCutoffMinutesBeforeCandles, closingEnd } = await import("@/lib/closing-line");
+  let cut = bookingCutoff(at, st as never, paymentCutoffMinutesBeforeCandles(st as never)); // PH-27
   // Deep check Nov 29 08:58 D21: Abraham, Nov 28, 2026, 11:05 PM ("only from the shkiah till the rabbanu tam"): never
   // open before Rabbeinu Tam, also if the reopen time in Admin is set earlier (tzeis or fewer minutes)
   const { websiteCheckoutWindow } = await import("@/lib/website-checkout-window");
@@ -376,10 +376,17 @@ export async function payLinkClosed(at: Date = calendarNow()): ReturnType<typeof
  * keeps the order held and gets the payment link, which pauses over Shabbos and reopens after it (Q18 / Q21).
  */
 export async function cardPayStopsSoon(at: Date = calendarNow()): Promise<boolean> {
+  return (await cardPayStopsSoonFor(at)) !== null;
+}
+
+/** Deep check Dec 2 item 14: which day the card payment cut-off coming in the next minutes is for, or null. */
+export async function cardPayStopsSoonFor(at: Date = calendarNow()): Promise<"Shabbes" | "Yom Tov" | null> {
   const st = await getSettings();
   const w0 = Number((st as Record<string, unknown>).phoneCardStopMinutes ?? 10);
   const w = Number.isInteger(w0) && w0 >= 0 && w0 <= 60 ? w0 : 10;
-  if (!w) return false;
+  if (!w) return null;
   const m = cutoffMinutesBeforeCandlesSync(st as never);
-  return !bookingCutoff(at, st as never, m).cut && bookingCutoff(new Date(at.getTime() + w * 60_000), st as never, m).cut;
+  if (bookingCutoff(at, st as never, m).cut) return null;
+  const later = bookingCutoff(new Date(at.getTime() + w * 60_000), st as never, m);
+  return later.cut ? (later.reason ?? "Shabbes") : null;
 }

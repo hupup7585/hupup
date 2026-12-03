@@ -7,8 +7,8 @@ describe("no contractions in spoken wording", () => {
   it.each(["you’re", "don’t", "it’s", "we’ll", "you're", "don't", "it's", "we've", "I’m", "he’d"])("%s is refused", (w) => expect(hasContraction(`Thank you, ${w} all set.`)).toBe(true));
   it.each(["You are all set.", "Let's begin.", "Let’s begin.", "Hup Up Attractions"])("%s passes (no contraction, or the allowed let's)", (t) => expect(hasContraction(t)).toBe(false));
   it("checked wherever spoken prompt text is saved: new slots (and lines added on Phone screens) and Hotline prompts", () => {
-    expect(readFileSync("src/lib/custom-slots.ts", "utf8")).toContain("if (hasContraction(text) && !input.allowContraction) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };"); // new plan 3B item 2: the Owner's logged override for an approved exception
-    expect(readFileSync("src/app/admin/(app)/phone/prompts/actions.ts", "utf8")).toContain("if (def && !def.message && hasContraction(text)) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };");
+    expect(readFileSync("src/lib/custom-slots.ts", "utf8")).toContain("if (hasContraction(text, allowLets) && !input.allowContraction) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };"); // new plan 3B item 2: the Owner's logged override for an approved exception
+    expect(readFileSync("src/app/admin/(app)/phone/prompts/actions.ts", "utf8")).toContain("if (def && !def.message && (await spokenContraction(text))) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };"); // deep check Dec 2 item 22: with the Admin "Let's" switch
   });
 });
 

@@ -49,6 +49,19 @@ const PARTS: [string, string, RegExp][] = [
   ["Hours", "Key 7 reads the hours from the Hours page with the number and date word recordings, or plays its own recordings set on the Key 7 screen.", /dates and times|number clips/i],
 ];
 
+const DOC_MENU: [string, string, string][] = [
+  ["1", "Reservations and bookings", "Reservations and bookings"],
+  ["2", "Instructions for the equipment", "Instructions for the equipment"],
+  ["3", "Customer service", "Our attractions"],
+  ["4", "Help during a rental", "Customer service"],
+  ["5", "Delivery and pickup", "Help during a rental"],
+  ["6", "Our attractions and services", "Delivery and pickup"],
+  ["7", "Hours", "Hours"],
+  ["8", "Catalog by text or email", "Schools, corporate events and organizations"],
+  ["9", "Feedback and comments", "General voicemail"],
+  ["0", "Operator", "Operator"],
+];
+
 export default async function ScreensPage({ searchParams }: { searchParams?: Promise<{ ok?: string; err?: string; q?: string }> }) {
   await requireOwner("/admin/phone/screens");
   const sp = (await searchParams) ?? {};
@@ -72,6 +85,21 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
       {sp.ok && <p className="mb-3 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]" role="status">{sp.ok}</p>}
       {sp.err && <p className="mb-3 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       <DraftBanner />
+      {/* New plan F4 (Rental spec 10.1): the specification's main menu next to the live one, for the Owner's decision (nothing changes) */}
+      <details className="card mb-5 p-4 text-sm" data-doc-menu>
+        <summary className="cursor-pointer font-bold">Main Menu in the Rental Specification (Draft, Not Live)</summary>
+        <p className="mt-2 text-muted">The Complete Rental System specification (section 10.1) lists a different main menu. The live menu stays as it is until you decide; nothing here changes the phone.</p>
+        <table className="mt-2 w-full">
+          <thead>
+            <tr className="text-left text-muted"><th className="py-1">Key</th><th className="py-1">Live Today</th><th className="py-1">In the Specification</th></tr>
+          </thead>
+          <tbody>
+            {DOC_MENU.map(([k, live, doc]) => (
+              <tr key={k} className={`border-t border-line ${live === doc ? "" : "font-semibold"}`}><td className="py-1">{k}</td><td className="py-1">{live}</td><td className="py-1">{doc}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
 
       <form method="get" className="mb-5 flex flex-wrap items-end gap-2" role="search" data-screens-search>
         <label className="grow">

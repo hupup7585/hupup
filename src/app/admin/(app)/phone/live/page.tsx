@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { requireStaff } from "@/lib/auth";
+import { getSettings } from "@/lib/settings";
+import { formatPhone } from "@/lib/phone";
+import { orderNumber } from "@/lib/orders";
+import { TZ } from "@/lib/dates";
+import { liveCallers } from "@/lib/caller-popup";
+import { StatusBadge } from "@/components/StatusBadge";
+import type { OrderStatus } from "@/lib/db/schema";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Calls on the Line · Hup Up Attractions", robots: { index: false } };
+
+/** New plan C2 (Rental spec 10.2, checklist #1): the caller pop-up. Admin "callerPopup" (off by default). */
+export default async function LiveCallsPage() {
+  await requireStaff(["owner", "secretary"]);
+  const on = ((await getSettings()) as { callerPopup?: unknown }).callerPopup === true;
+  if (!on) {
+    return (
+      <div className="w-full max-w-2xl">
+        <h1 className="mb-2 text-2xl font-black sm:text-3xl">Calls on the Line</h1>
+        <p className="text-muted">This page is off. The Owner can turn it on in Settings, &ldquo;Calls on the Line (Caller Pop-Up)&rdquo;.</p>
+      </div>
+    );
+  }
+  const calls = await liveCallers();
+  const time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
+  return (
+    <div className="w-full max-w-3xl">
+      <h1 className="mb-2 text-2xl font-black sm:text-3xl">Calls on the Line</h1>
+      <p className="mb-4 text-muted">The hotline calls happening now, with the customer saved under the caller&rsquo;s number. Press Check Again to see the latest (the page does not check by itself, to keep the database asleep when no one is using it). A matching number does not prove who is calling: confirm the caller&rsquo;s identity before giving any order or address details.</p>
+      <p className="mb-4"><Link href="/admin/phone/live" className="btn-ghost !py-1" data-live-again>Check Again</Link></p>
+      {calls.length === 0 ? (
+        <p className="card p-4 text-sm text-muted" data-live-none>No calls on the line right now.</p>
+      ) : (
+        <ul className="space-y-3" data-live-calls>
+          {calls.map((c) => (
+            <li key={c.callSid} className="card p-4" data-live-call>
+              <p className="font-bold">
+                {c.from ? formatPhone(c.from) : "Hidden Number"} <span className="text-sm font-semibold text-muted">· Since {time(c.startedAt)}</span>
+              </p>
+              {c.customer ? (
+                <>
+                  <p className="mt-1">
+                    <Link href={`/admin/customers/${c.customer.id}`} className="font-semibold text-navy underline">{c.customer.name || "Saved Customer, No Name"}</Link>{" "}
+                    <span className="badge ml-1 bg-sun/20 text-xs font-semibold" data-identity-not-confirmed>Identity Not Confirmed</span>
+                  </p>
+                  {c.orders.length ? (
+                    <ul className="mt-2 text-sm">
+                      {c.orders.map((o) => (
+                        <li key={o.id}>
+                          <Link href={`/admin/orders/${o.id}`} className="text-navy underline">Order {orderNumber(o.id)}</Link> · {o.eventDate} <StatusBadge status={o.status as OrderStatus} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-sm text-muted">No orders yet.</p>
+                  )}
+                </>
+              ) : (
+                <p className="mt-1 text-sm text-muted">No saved customer with this number.</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

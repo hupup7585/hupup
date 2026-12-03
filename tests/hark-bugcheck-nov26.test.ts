@@ -44,8 +44,8 @@ describe("Hark's bug check", () => {
     // deep check 06:00 M47: the ring steps are counted from the same list (the caller's own phone left out)
     expect(s).toContain("ringableTargets(list, from)");
     expect(s).toContain("ringableTargets(list, from).length) * ringAttempts(settings, k)");
-    expect(s).toContain("const steps = ringSteps(settings, k, ctx.from);");
+    expect(s).toContain("const steps = ringSteps(settings, k, ctx.from, ctx.session?.data.ringFirst);");
     expect(s).not.toContain("list.targets.length) * ringAttempts");
-    expect(s).toContain('sp(g, ctx, "terms_notice");');
+    expect(s).toContain("sp(g, ctx, termsKey(ctx));"); // deep check Dec 2 item 16: the "pound" draft once approved
   });
 });

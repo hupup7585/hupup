@@ -147,6 +147,13 @@ export function parseExtraLines(text: unknown): { lines: { number: string; name:
  * and name come from Admin): "Call from Hup Up Attractions, extension 3, Customer Service. Press 1 to accept, or
  * press 2 to reject."
  */
+/** PH-25 (d): does this line use the hold music (when it is on)? "all" (today) or a list of line keys. */
+export function holdMusicLine(s: Record<string, unknown>, k: RingKey): boolean {
+  const t = String(s.staffHoldMusicLines ?? "all").trim().toLowerCase();
+  if (!t || t === "all") return true;
+  return t.split(/[\s,]+/).includes(k);
+}
+
 export function staffAnnouncement(
   k: RingKey,
   name: string,
@@ -169,10 +176,33 @@ type RingSettings = Pick<Settings, "operatorTargets" | "operatorMode" | "operato
   Partial<Record<`ringMode${"2" | "4" | "5" | "6" | "8"}`, string>> &
   Partial<Record<`ringAccept${"2" | "4" | "5" | "6" | "8"}`, boolean>> &
   Partial<Record<`ringOn${RingKey}` | `ringShowHotline${RingKey}`, boolean>> &
-  Partial<Record<`ringFallback${RingKey}`, string>>;
+  Partial<Record<`ringFallback${RingKey}`, string>> &
+  Partial<Record<"mainKey8Action" | "staffDndPhones", string>>;
+
+/**
+ * New plan (Rental spec 10.2, checklist #9, Dec 3, 2026): Do Not Disturb. The staff phones on Admin "staffDndPhones"
+ * (empty = today) are never rung; a list left with no phone sends the caller on as an empty list does (voicemail).
+ */
+export function dndPhones(s: { staffDndPhones?: unknown }): Set<string> {
+  return new Set(String(s.staffDndPhones ?? "").split(/[\n,]+/).map((x) => toE164(x.trim())).filter((x): x is string => Boolean(x)));
+}
 
 /** The list a key rings. An empty list for 2, 4, 5, 6 or 8 falls back to the operator list (0). */
-export function ringListFor(s: RingSettings, key: RingKey): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
+export function ringListFor(s: RingSettings, key: RingKey, first?: string | null): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
+  const base = ringListBase(s, key);
+  const dnd = dndPhones(s);
+  const list = dnd.size ? { ...base, targets: base.targets.filter((t) => !dnd.has(toE164(t.phone) ?? t.phone)) } : base;
+  // New plan F9/F10 (RS #2, #3): the known caller's assigned staff member or event-day driver (found once per call,
+  // off by default) rings first on a one-after-another line, or with everyone on an everyone-at-once line. A line that
+  // rings no one (switched off, closed to voicemail) stays so; a phone on Do Not Disturb is never added.
+  const f = first ? toE164(first) : null;
+  if (!f || !list.targets.length || dnd.has(f)) return list;
+  const rest = list.targets.filter((t) => (toE164(t.phone) ?? t.phone) !== f);
+  const own = list.targets.find((t) => (toE164(t.phone) ?? t.phone) === f);
+  const secs = Math.min(RING_MAX, Math.max(RING_MIN, Number((s as Record<string, unknown>).assignedRingSeconds ?? 20) || 20));
+  return { ...list, targets: [{ label: own?.label ?? "Assigned", phone: f, ringSeconds: own?.ringSeconds ?? secs }, ...rest] };
+}
+function ringListBase(s: RingSettings, key: RingKey): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
   // New plan 9C item 21 (Abraham, Dec 2, 2026), Phone settings, each default today's: a line switched off rings no one
   // (callers go to its voicemail); an empty list rings the operator list, or (fallback "voicemail") no one; staff phones
   // show the caller's number, or the hotline number
@@ -182,6 +212,14 @@ export function ringListFor(s: RingSettings, key: RingKey): { targets: RouteTarg
     const own = parseTargets(s[`ringTargets${key}`] || "").targets;
     if (own.length) return { targets: own, mode: s[`ringMode${key}`] || "sequential", accept: s[`ringAccept${key}`] !== false, usesOperatorList: false, showHotline };
     if (s[`ringFallback${key}`] === "voicemail") return { targets: [], mode: "sequential", accept: true, usesOperatorList: false, showHotline };
+  }
+  // PH-01 (d), Admin "mainKey8Action" = "operator" (default "catalog", today): main menu key 0 also rings the schools
+  // line's own phones (line 8), after the operator's, each phone once
+  if (key === "0" && s.mainKey8Action === "operator") {
+    const ops = routeTargets(s);
+    const seen = new Set(ops.map((t) => t.phone));
+    const extra = parseTargets(s.ringTargets8 || "").targets.filter((t) => !seen.has(t.phone));
+    return { targets: [...ops, ...extra], mode: s.operatorMode, accept: s.operatorAcceptPrompt, usesOperatorList: false, showHotline };
   }
   return { targets: routeTargets(s), mode: s.operatorMode, accept: s.operatorAcceptPrompt, usesOperatorList: key !== "0", showHotline };
 }
@@ -259,7 +297,8 @@ export function lineRingsNow(k: RingKey, at: Date, s: AfterHoursSettings, cal: {
   const w = afterHoursWindow(k, s);
   const now = nyMinutes(at);
   const from = hhmm(w.from) ?? 0;
-  let end = hhmm(w.to) ?? 24 * 60;
+  const to = hhmm(w.to) ?? 24 * 60;
+  let end = to;
   if (cal.candleLighting) {
     // Abraham, Nov 26, 2026: stop at whichever comes FIRST, the season's Friday time or the minutes before candle
     // lighting; never past candle lighting itself (checked above). No summer time set: the winter one all year.
@@ -271,7 +310,11 @@ export function lineRingsNow(k: RingKey, at: Date, s: AfterHoursSettings, cal: {
   }
   // Hotline A item 24: a window that crosses midnight (8 PM to 2 AM) rings from "from" to midnight and from midnight
   // to "to" (it never rang: no moment is both after 8 PM and before 2 AM)
-  if (from > end) return now >= from || now < end;
+  // Deep check Dec 2 item 8: on Erev, an overnight window keeps its two parts: the early part (midnight to "to", the
+  // night before) as set, and the Friday cut only ends the evening part (before, the cut replaced "to", so 8 PM to 2 AM
+  // became 8 PM to 3 PM and rang from midnight through Friday morning)
+  if (from > to) return now < to || (now >= from && (!cal.candleLighting || now < end));
+  if (from > end) return false; // the Friday cut comes before the window starts: nothing rings that evening
   return now >= from && now < end;
 }
 
@@ -297,4 +340,15 @@ export function parseExtraRoutes(raw: unknown): Record<string, RingKey> {
 export function extraRoute(s: { ringExtraLines?: unknown; ringExtraRoutes?: unknown }, num: string): RingKey | null {
   if (!parseExtraLines(s.ringExtraLines).lines.some((l) => l.number === num)) return null;
   return parseExtraRoutes(s.ringExtraRoutes)[num] ?? null;
+}
+
+/**
+ * PH-15: added extensions on the main menu (pound) with Reached by "key" or "submenu", at least one added extension,
+ * and the pound line approved on Hotline prompts. Otherwise false (today: pound is not a menu choice).
+ */
+export function extKeyLive(s: Record<string, unknown>, waiting: (key: "ext_main_key" | "ext_enter_number" | "ext_submenu_entry") => boolean): boolean {
+  if (s.extReachedBy !== "key" && s.extReachedBy !== "submenu") return false;
+  if (String(s.extMainKey ?? "#").trim() !== "#") return false;
+  if (!parseExtraLines(s.ringExtraLines).lines.length) return false;
+  return !waiting("ext_main_key") && !waiting(s.extReachedBy === "submenu" ? "ext_submenu_entry" : "ext_enter_number");
 }

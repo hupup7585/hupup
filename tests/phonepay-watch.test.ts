@@ -155,7 +155,8 @@ describe("limits: tries per call and declines per phone in 24 hours (Admin setti
     await db.insert(schema.phonepayAttempts).values({ callSid: "CAd5", amountCents: 15000, callerPhone: phone, result: "declined" });
     h.emails.length = 0;
     expect(await blockIfTooManyDeclines(phone, 5, "order #1042")).toBe(true);
-    expect(h.emails[0]).toBe("Hup Up Attractions: card payment by phone blocked for (845) 555-0123");
+    // (the earlier test's broken database also sends the hourly "Settings could not be read" alert, deep check Dec 2 item 5)
+    expect(h.emails.filter((x) => !x.includes("Settings could not be read"))[0]).toBe("Hup Up Attractions: card payment by phone blocked for (845) 555-0123");
     expect(await isPhonePayBlocked(phone)).toBe(true);
     const [b] = await db.select().from(schema.phonepayBlocks).where(eq(schema.phonepayBlocks.phone, phone));
     await unlockNumber(b.id, 1);

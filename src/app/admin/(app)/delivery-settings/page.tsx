@@ -170,7 +170,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
         <h2 className="mb-1 text-lg font-extrabold">Kiryas Joel Street List</h2>
         <p className="mb-3 text-sm text-muted">One street per line. When a caller or staff member types a street that is close to one of these, the order page suggests the right spelling. It does not change any price.</p>
         <form action={saveLocalStreetsAction} className="grid gap-2">
-          <textarea name="streets" rows={8} defaultValue={String(settings.localStreets ?? "")} className="input font-mono text-sm" />
+          <textarea aria-label="Local Streets, One a Line" name="streets" rows={8} defaultValue={String(settings.localStreets ?? "")} className="input font-mono text-sm" />
           <button className="btn-dark w-fit">Save Streets</button>
         </form>
       </section>
@@ -195,6 +195,37 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
           <div className="sm:col-span-2"><button className="btn-dark w-fit">Save Address Check</button></div>
         </form>
       </section>
+      {/* New plan WF-8-2 / WF-8-6: the vehicle list (the Owner's switch, Off = not shown) */}
+      {settings.vehiclesOn === true && (await (async () => {
+        const { listVehicles } = await import("@/lib/vehicles");
+        const { addVehicleAction, updateVehicleAction } = await import("./vehicle-actions");
+        const list = await listVehicles();
+        return (
+          <section className="card mb-6 p-5" id="vehicles" data-vehicles>
+            <h2 className="mb-1 text-lg font-extrabold">Vehicles</h2>
+            <p className="mb-3 text-sm text-muted">Staff choose a vehicle and a helper for each delivery and pickup on the order page. Items per day: how many items it carries in a day (empty = not checked); the order page warns when a vehicle has more that day. A vehicle turned off stays on old orders.</p>
+            <ul className="mb-4 grid gap-2">
+              {list.map((v) => (
+                <li key={v.id}>
+                  <form action={updateVehicleAction} className="flex flex-wrap items-end gap-2" data-vehicle={v.id}>
+                    <input type="hidden" name="id" value={v.id} />
+                    <label className="block"><span className="label">Name</span><input name="name" defaultValue={v.name} maxLength={40} className="input" required /></label>
+                    <label className="block"><span className="label">Items per Day</span><input name="capacity" defaultValue={v.capacity ?? ""} inputMode="numeric" className="input w-28" /></label>
+                    <div className="flex items-center gap-2 pb-2 text-sm"><Segmented name="active" defaultOn={v.active} ariaLabel={`${v.name} in use`} /> In Use</div>
+                    <button className="btn-dark">Save</button>
+                  </form>
+                </li>
+              ))}
+              {!list.length && <li className="text-sm text-muted">No vehicles yet.</li>}
+            </ul>
+            <form action={addVehicleAction} className="flex flex-wrap items-end gap-2">
+              <label className="block"><span className="label">New Vehicle</span><input name="name" maxLength={40} className="input" placeholder="For example Big Van" required /></label>
+              <label className="block"><span className="label">Items per Day</span><input name="capacity" inputMode="numeric" className="input w-28" /></label>
+              <button className="btn-dark">Add Vehicle</button>
+            </form>
+          </section>
+        );
+      })())}
       <section className="card mb-6 p-5" id="stock">
         <h2 className="mb-3 text-lg font-extrabold">Delivery Routes: Stock Address</h2>
         <StockAddressForm initial={settings.stockAddress} />
