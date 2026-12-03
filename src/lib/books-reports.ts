@@ -1124,6 +1124,7 @@ export const QB_ACCOUNT_DEFAULTS = {
   Staff: KIND_LABEL.contractor,
   "Sales tax": "Sales Tax Payable",
   "Uncategorized expense": "Uncategorized Expense",
+  Discounts: "Discounts Given", // Q12: used only when "QuickBooks Discount Lines" is on
 } as const;
 export type QbAccounts = Record<keyof typeof QB_ACCOUNT_DEFAULTS, string>;
 
@@ -1142,7 +1143,7 @@ export function parseQbAccounts(raw: unknown): QbAccounts | null {
 }
 
 /** The lines of one entry: the bank side (+ money in) and each account it goes to (the opposite sign), merged by name. */
-export function qbSplits(e: Entry, names: QbAccounts = { ...QB_ACCOUNT_DEFAULTS }) {
+export function qbSplits(e: Entry, names: QbAccounts = { ...QB_ACCOUNT_DEFAULTS }, discountCents = 0) {
   const clean = (s: string | null | undefined) => (s ?? "").replace(/[\t\r\n]/g, " ");
   const inflow = ["income", "deposit", "cancellation_fee"].includes(e.kind);
   const sign = inflow ? 1 : -1;
@@ -1155,8 +1156,12 @@ export function qbSplits(e: Entry, names: QbAccounts = { ...QB_ACCOUNT_DEFAULTS 
     const tips = Math.max(0, e.tipCents ?? 0);
     const services = Math.max(0, e.servicesCents ?? 0);
     const rest = e.amountCents - tax - delivery - tips - services;
-    if (rest >= 0) parts.push([names.Rentals, rest], [names.Delivery, delivery], [names.Services, services], [names.Tips, tips]);
-    else parts.push([names.Rentals, e.amountCents - tax]); // parts that do not add up: all to rentals, as before
+    // Q12 (accountant tick): the booking's discount is shown as its own line: rentals at the full price, the discount as
+    // a debit to Discounts Given (the money in the bank does not change)
+    const d = Math.max(0, discountCents);
+    if (rest >= 0) parts.push([names.Rentals, rest + d], [names.Delivery, delivery], [names.Services, services], [names.Tips, tips]);
+    else parts.push([names.Rentals, e.amountCents - tax + d]); // parts that do not add up: all to rentals, as before
+    if (d) parts.push([names.Discounts, -d]);
   } else {
     const acct = e.kind === "expense" ? clean(e.category) || names["Uncategorized expense"] : ({ deposit: names.Deposits, cancellation_fee: names["Cancellation fees"], refund: names.Refunds, processor_fee: names["Processor fees"], contractor: names.Staff } as Record<string, string>)[e.kind] ?? KIND_LABEL[e.kind as EntryKind] ?? e.kind;
     parts.push([acct, e.amountCents - tax]);
@@ -1169,14 +1174,14 @@ export function qbSplits(e: Entry, names: QbAccounts = { ...QB_ACCOUNT_DEFAULTS 
 }
 
 /** QuickBooks Desktop IIF general journal: each entry as a transaction (bank account vs income/expense accounts). */
-export function quickbooksIif(entries: Entry[], names?: QbAccounts) {
+export function quickbooksIif(entries: Entry[], names?: QbAccounts, discounts?: Map<number, number>) {
   const lines = ["!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO", "!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO", "!ENDTRNS"];
   const clean = (s: string | null | undefined) => (s ?? "").replace(/[\t\r\n]/g, " ");
   for (const e of entries) {
     const d = `${e.entryDate.slice(5, 7)}/${e.entryDate.slice(8, 10)}/${e.entryDate.slice(0, 4)}`;
     const memo = clean(e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`);
     const who = clean(e.party || e.personName);
-    const s = qbSplits(e, names);
+    const s = qbSplits(e, names, discounts?.get(e.id) ?? 0);
     lines.push(`TRNS\tGENERAL JOURNAL\t${d}\t${s.bankAccount}\t${who}\t${(s.bankCents / 100).toFixed(2)}\t${memo}`);
     for (const l of s.lines) lines.push(`SPL\tGENERAL JOURNAL\t${d}\t${l.account}\t${who}\t${(l.cents / 100).toFixed(2)}\t${memo}`);
     lines.push("ENDTRNS");
@@ -1185,11 +1190,11 @@ export function quickbooksIif(entries: Entry[], names?: QbAccounts) {
 }
 
 /** B-18: a journal for QuickBooks Online's journal import (Excel): Journal No, Date, Account, Debits, Credits, Description, Name. */
-export function quickbooksJournalRows(entries: Entry[], names?: QbAccounts) {
+export function quickbooksJournalRows(entries: Entry[], names?: QbAccounts, discounts?: Map<number, number>) {
   const fmt = (d: string) => `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}`;
   const rows: (string | number | null)[][] = [];
   for (const e of entries) {
-    const s = qbSplits(e, names);
+    const s = qbSplits(e, names, discounts?.get(e.id) ?? 0);
     const desc = (e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`).replace(/[\r\n]/g, " ");
     const who = e.party || e.personName || "";
     for (const [account, cents] of [[s.bankAccount, s.bankCents] as [string, number], ...s.lines.map((l) => [l.account, l.cents] as [string, number])]) {
@@ -1198,4 +1203,28 @@ export function quickbooksJournalRows(entries: Entry[], names?: QbAccounts) {
     }
   }
   return { header: ["Journal No", "Date", "Account", "Debits", "Credits", "Description", "Name"], rows };
+}
+
+/**
+ * Q12 (built, Abraham's choice; needs the accountant's tick): Books Options "QuickBooks Discount Lines". Empty (today):
+ * the QuickBooks files show what was paid, as before. On: a booking's offer discount is its own line on the booking's
+ * first payment (rentals at the full price, the discount to Discounts Given). Returns entry id -> discount cents, only
+ * for entries in this file; empty when the option is off.
+ */
+export async function qbDiscounts(entries: Entry[]): Promise<Map<number, number>> {
+  const out = new Map<number, number>();
+  if ((await (await import("@/lib/books-options")).booksOptionNow("booksQbDiscountLines")) !== "on") return out;
+  const orderIds = [...new Set(entries.filter((e) => e.kind === "income" && e.orderId).map((e) => e.orderId!))];
+  if (!orderIds.length) return out;
+  const disc = new Map((await db.select({ id: schema.orders.id, d: schema.orders.offerDiscountCents }).from(schema.orders).where(inArray(schema.orders.id, orderIds))).filter((o) => o.d > 0).map((o) => [o.id, o.d]));
+  if (!disc.size) return out;
+  const firsts = await db.select({ id: schema.bookEntries.id, orderId: schema.bookEntries.orderId, date: schema.bookEntries.entryDate }).from(schema.bookEntries).where(and(inArray(schema.bookEntries.orderId, [...disc.keys()]), eq(schema.bookEntries.kind, "income"), sql`${schema.bookEntries.correctsId} IS NULL`));
+  const first = new Map<number, { id: number; date: string }>();
+  for (const f of firsts) {
+    const cur = first.get(f.orderId!);
+    if (!cur || f.date < cur.date || (f.date === cur.date && f.id < cur.id)) first.set(f.orderId!, { id: f.id, date: f.date });
+  }
+  const inFile = new Set(entries.map((e) => e.id));
+  for (const [orderId, f] of first) if (inFile.has(f.id)) out.set(f.id, disc.get(orderId)!);
+  return out;
 }

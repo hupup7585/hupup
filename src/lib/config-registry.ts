@@ -696,6 +696,7 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksQbDiscountLines: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: discounts as their own line in the QuickBooks files" }),
   booksDailyReconInvoices: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: invoices in the daily reconciliation" }),
   booksSettingsWho: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: who may change the Sola rate and reminders" }),
   booksDuplicateDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days apart for a possible duplicate bill or invoice" }),

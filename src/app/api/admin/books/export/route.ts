@@ -37,7 +37,8 @@ export async function GET(req: Request) {
   // Books deep check B-18: the Owner's QuickBooks account names (nothing changed = the same file as before)
   const qbNames = (await import("@/lib/books-reports")).parseQbAccounts((await import("@/lib/books-options")).booksOption((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "booksQuickbooksAccounts")) ?? undefined;
   if (format === "qbj") {
-    const j = quickbooksJournalRows(await entriesBetween(from, to), qbNames);
+    const ents = await entriesBetween(from, to);
+    const j = quickbooksJournalRows(ents, qbNames, await (await import("@/lib/books-reports")).qbDiscounts(ents)); // Q12
     const xlsx = buildXlsx([{ name: "Journal", header: j.header, rows: j.rows as Cell[][] }]);
     return new Response(new Uint8Array(xlsx), { headers: { "Content-Type": XLSX_MIME, "Content-Disposition": `attachment; filename="${name}-quickbooks-online-journal.xlsx"`, "Cache-Control": "no-store" } });
   }
@@ -47,7 +48,8 @@ export async function GET(req: Request) {
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-online.csv"`, "Cache-Control": "no-store" } });
   }
   if (format === "iif") {
-    return new Response(quickbooksIif(await entriesBetween(from, to), qbNames), { headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-desktop.iif"`, "Cache-Control": "no-store" } });
+    const ents = await entriesBetween(from, to);
+    return new Response(quickbooksIif(ents, qbNames, await (await import("@/lib/books-reports")).qbDiscounts(ents)), { headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-desktop.iif"`, "Cache-Control": "no-store" } });
   }
   const planSheets = plan ? await P.planReport(plan, from, to, today) : null;
   if (plan && !planSheets) return new Response("This report is turned off (Books Options).", { status: 404 });

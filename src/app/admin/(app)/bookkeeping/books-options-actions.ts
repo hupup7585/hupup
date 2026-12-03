@@ -95,6 +95,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksUnusualExpense: true,
   booksSettingsWho: true,
   booksDailyReconInvoices: true,
+  booksQbDiscountLines: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

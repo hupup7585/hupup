@@ -1462,6 +1462,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Overview, Daily Reconciliation and its download. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing in the books changes.",
   },
+  booksQbDiscountLines: {
+    what: "Empty (today): the QuickBooks files show what was paid. On (with the accountant's tick): a booking's offer discount is its own line on its first payment, rentals at the full price and the discount to Discounts Given.",
+    where: "Staff only: the QuickBooks downloads in Bookkeeping, Reports, and the year-end and month-end packages. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next QuickBooks download uses it; the books do not change.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
