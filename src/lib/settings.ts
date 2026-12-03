@@ -226,7 +226,9 @@ export const SETTING_DEFAULTS = {
   /** Open question built both ways (Dec 2, 2026): when a payment link refused for Shabbos or Yom Tov opens again. "q21" = right after the last closed day ends (today); "next_working_day" = when business hours start on the first open day. */
   payLinkReopenRule: "q21" as "q21" | "next_working_day",
   /** Open question (Dec 2, 2026), built both ways: what the editor switch covers. "new" = only the new-plan controls (today); "all" = every Phone screens change (off = the phone exactly as built). */
-  phoneScreensEditorScope: "new" as "new" | "all",
+  phoneScreensEditorScope: "new" as "new" | "all" | "split",
+  /** Deep check MN-02 option c: with the scope "split", whether the changes made with the Nov 26 editor play (on = today). */
+  phoneScreensOldChangesOn: true,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */

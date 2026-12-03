@@ -92,7 +92,7 @@ import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
 import { noKeyRules, type EndAction, type NoKeyRules } from "./no-key";
 import { silencePath } from "./silence";
-import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef, type WhenFacts } from "./menu-editor";
+import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, onlyNewPlan, stripPauses, type Editor, type KeyDef, type WhenFacts } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
@@ -392,7 +392,7 @@ const editorOf = (ctx: { prompts: PromptOverrides }) => EDITOR.get(ctx.prompts) 
 
 async function loadEditor(): Promise<{ e: Editor; texts: Record<string, string>; on?: boolean }> {
   try {
-    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn", "phoneScreensEditorScope"]));
+    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn", "phoneScreensEditorScope", "phoneScreensOldChangesOn"]));
     const get = (k: string) => rows.find((r) => r.key === k)?.value;
     const custom = Array.isArray(get("customRecordingSlots")) ? (get("customRecordingSlots") as { key: string; text: string }[]) : [];
     // New plan 3J item 2: the editor's new controls (a pause after a line) reach callers only with the Owner's switch on
@@ -400,8 +400,14 @@ async function loadEditor(): Promise<{ e: Editor; texts: Record<string, string>;
     const on = sw === true || sw === "true";
     const e = parseEditor(get("screenEditor"));
     // Open question built both ways (Dec 2, 2026): scope "all" + switch off = the phone exactly as built
-    const scopeAll = unwrapValue(get("phoneScreensEditorScope")) === "all";
-    return { on, e: on ? e : scopeAll ? EMPTY_EDITOR : stripPauses(e), texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
+    const scope = unwrapValue(get("phoneScreensEditorScope"));
+    const scopeAll = scope === "all";
+    // Deep check MN-02 option c: "split" = two switches, the Nov 26 changes (phoneScreensOldChangesOn, on by default) and
+    // the new-plan controls (phoneScreensEditorOn), each on its own
+    const oldSw = unwrapValue(get("phoneScreensOldChangesOn"));
+    const oldOn = oldSw === undefined || oldSw === null || oldSw === true || oldSw === "true";
+    const chosen = scope === "split" ? (on && oldOn ? e : on ? onlyNewPlan(e) : oldOn ? stripPauses(e) : EMPTY_EDITOR) : on ? e : scopeAll ? EMPTY_EDITOR : stripPauses(e);
+    return { on, e: chosen, texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
   } catch {
     return { e: EMPTY_EDITOR, texts: {} };
   }

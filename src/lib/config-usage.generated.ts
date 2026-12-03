@@ -631,6 +631,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneScreensEditorScope": [
   "lib/ivr/flow.ts"
  ],
+ "phoneScreensOldChangesOn": [
+  "lib/ivr/flow.ts"
+ ],
  "key7HoursSource": [
   "lib/ivr/flow.ts"
  ],
