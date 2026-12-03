@@ -442,8 +442,10 @@ async function pricesFrozen(tx: Tx | typeof db, orderId: number): Promise<boolea
   return Boolean(o && (Number(o.paid_cents) > 0 || ["CONFIRMED", "DELIVERED", "PICKED_UP"].includes(o.status)));
 }
 
-export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
-  const frozen = await pricesFrozen(tx, orderId);
+export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: { itemsEdited?: boolean } = {}) {
+  // Audit D (Dec 3, 2026): an edit of the items is a new pricing of those items (the tiers of paddle boats and laser
+  // sets are worked out again, as with the switch off); only a later catalog, rule or offer change is kept out
+  const frozen = !opts.itemsEdited && (await pricesFrozen(tx, orderId));
   if (!frozen) await repriceLaserAddOns(tx, orderId);
   // Price on an order by hand (new plan item 58, Dec 2, 2026): the Owner's rentals amount, no offer on top; the sales
   // tax below is worked out on it as usual. Null = the usual price.
@@ -638,7 +640,7 @@ async function editOrderItemsInTx(orderId: number, items: { productId: number; q
         if (!r.ok) throw new RollbackSignal(r);
       }
       for (const [productId, cents] of oldPrice) await tx.update(orderItems).set({ unitPriceCents: cents }).where(and(eq(orderItems.orderId, orderId), eq(orderItems.productId, productId)));
-      await recalcSubtotal(tx, orderId);
+      await recalcSubtotal(tx, orderId, { itemsEdited: true });
       return { ok: true as const, orderId };
     });
   } catch (e) {

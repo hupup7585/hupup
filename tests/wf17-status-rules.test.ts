@@ -83,7 +83,7 @@ describe("WF-17: allowed status changes (orderStatusRulesOn, Off = today)", () =
         expect(allowed && Boolean(REFUSED_REASON[`${from}>${to}`]), `${from} -> ${to} both allowed and refused`).toBe(false);
       }
     expect(statusChangeRefusal("HOLD", "PICKED_UP")).toMatch(/^An order cannot go from Held to Picked Up\. /);
-    expect(statusChangeRefusal("CANCELLED", "DELIVERED")).toMatch(/^An order cannot go from Cancelled to Delivered\. /);
+    expect(statusChangeRefusal("CANCELLED", "DELIVERED")).toBeNull(); // M57, audit D
     expect(statusChangeRefusal("CONFIRMED", "DELIVERED")).toBeNull();
   });
 
@@ -176,7 +176,7 @@ describe("WF-17: allowed status changes (orderStatusRulesOn, Off = today)", () =
     expect(changes.filter((c) => !isAllowedChange(c.split(">")[0], c.split(">")[1]))).toEqual([]);
   });
 
-  it("On: Held -> Picked Up and Cancelled -> Delivered are refused with the plain message and logged; nothing changes", async () => {
+  it("On: Held -> Picked Up and Hold Expired -> Held (the re-activation path, audit D) are refused and logged; nothing changes", async () => {
     await on(true);
     const held = await order("HOLD", { holdMinutes: 30 });
     const r = await updateStatusAction(held, "PICKED_UP");
@@ -185,9 +185,13 @@ describe("WF-17: allowed status changes (orderStatusRulesOn, Off = today)", () =
     expect((await get(held)).status).toBe("HOLD");
     const [row] = await refusals(held);
     expect(row).toMatchObject({ userId: who.userId, entityType: "order", after: { from: "HOLD", to: "PICKED_UP", via: "admin" } });
-    const gone = await order("CANCELLED");
-    expect((await updateStatusAction(gone, "DELIVERED")).message).toMatch(/^An order cannot go from Cancelled to Delivered\./);
-    expect((await get(gone)).status).toBe("CANCELLED");
+    // audit D: the re-activation path wrote the status before the rules saw it, so this jump went through
+    const ended = await order("HOLD_EXPIRED");
+    expect((await updateStatusAction(ended, "HOLD")).message).toMatch(/^An order cannot go from Hold Expired to Held\./);
+    expect((await get(ended)).status).toBe("HOLD_EXPIRED");
+    expect(await refusals(ended)).toHaveLength(1);
+    // M57: a cancelled order brought straight back to Delivered is a supported flow, so the rules allow it
+    expect(isAllowedChange("CANCELLED", "DELIVERED")).toBe(true);
     // the order service refuses the same jump (no change, logged)
     expect(await setOrderStatus(held, "PICKED_UP")).toMatchObject({ ok: false });
     expect((await get(held)).status).toBe("HOLD");

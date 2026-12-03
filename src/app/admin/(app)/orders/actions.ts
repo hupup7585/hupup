@@ -81,6 +81,13 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
     if (full.order.eventDate > addDays(todayISO(), 1)) return { ok: false, message: "This order's event is more than a day away, so it can't be marked delivered yet." };
   }
   if (status === "PICKED_UP" && full.order.status !== "PICKED_UP" && full.order.status !== "DELIVERED") return { ok: false, message: "Mark it delivered first." };
+  // Audit D (Dec 3, 2026): the status rules (orderStatusRulesOn, Off = today) are checked here, before anything is
+  // written, against the order's real current status; the re-activation below writes the status first, so the later
+  // check in setOrderStatus saw no change and let every jump through
+  if (full.order.status !== status) {
+    const refused = await (await import("@/lib/order-status-rules")).checkStatusChange(orderId, status, { from: full.order.status, by: staff.userId, via: "admin" });
+    if (refused) return { ok: false, message: refused };
+  }
   // Hark's Admin list 4: "Needs staff attention" becomes Confirmed only after the whole order is checked again, locked
   if (full.order.status === "NEEDS_ATTENTION" && (status === "CONFIRMED" || status === "DELIVERED")) {
     const { confirmAttentionOrder } = await import("@/lib/late-payment");

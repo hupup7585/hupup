@@ -28,7 +28,8 @@ export const ALLOWED: Record<OrderStatus, readonly OrderStatus[]> = {
   CONFIRMED: ["PENDING_PAYMENT", "DELIVERED", "CANCELLED", "NEEDS_ATTENTION"],
   DELIVERED: ["CONFIRMED", "PICKED_UP", "NEEDS_ATTENTION"],
   PICKED_UP: ["DELIVERED", "NEEDS_ATTENTION"],
-  CANCELLED: ["HOLD", "PENDING_PAYMENT", "CONFIRMED", "NEEDS_ATTENTION", "ON_HOLD"],
+  // audit D (Dec 3, 2026): a cancelled order brought straight back to Delivered is a supported flow today (M57)
+  CANCELLED: ["HOLD", "PENDING_PAYMENT", "CONFIRMED", "DELIVERED", "NEEDS_ATTENTION", "ON_HOLD"],
   NEEDS_ATTENTION: ["PENDING_PAYMENT", "CONFIRMED", "DELIVERED", "CANCELLED"],
   ON_HOLD: ["PENDING_PAYMENT", "CONFIRMED", "CANCELLED", "NEEDS_ATTENTION", "HOLD_EXPIRED"],
   HOLD_EXPIRED: ["ON_HOLD", "PENDING_PAYMENT", "CONFIRMED", "CANCELLED", "NEEDS_ATTENTION"],
@@ -73,7 +74,6 @@ export const REFUSED_REASON: Record<string, string> = {
   "PICKED_UP>CANCELLED": "The rental is finished, so it can't be cancelled; handle a refund on the order.",
   "PICKED_UP>ON_HOLD": FINISHED,
   "PICKED_UP>HOLD_EXPIRED": ONLY_ON_HOLD,
-  "CANCELLED>DELIVERED": "It would skip Confirmed; book it again and confirm it first.",
   "CANCELLED>PICKED_UP": "It was never delivered; book it again first.",
   "CANCELLED>HOLD_EXPIRED": ONLY_ON_HOLD,
   "NEEDS_ATTENTION>HOLD": "It is waiting for staff; confirm it, cancel it or move it to Awaiting Payment.",
