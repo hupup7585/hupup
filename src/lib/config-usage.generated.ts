@@ -532,6 +532,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "phonePayDeclinesBlockOn": [
+  "lib/sola-phonepay.ts"
+ ],
  "voidNoInvoiceAfterDecline": [
   "lib/sola-phonepay.ts"
  ],
@@ -865,7 +868,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/phonepay-watch.ts"
  ],
  "phonePayDeclinesPerDay": [
-  "lib/phonepay-watch.ts"
+  "lib/phonepay-watch.ts",
+  "lib/sola-phonepay.ts"
  ],
  "phonePayCallsPerDay": [
   "app/admin/(app)/phone/phonepay/actions.ts",

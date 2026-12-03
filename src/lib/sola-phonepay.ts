@@ -624,6 +624,15 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   await finishAttempt(attemptId, { matched: false, note: label });
   // Hark's 2nd phone check, A1: "Sola could not be checked" is never recorded as declined on the order
   if (result !== "check_failed") await recordPaymentResult(ids, "declined", null, null);
+  // Payments deep check Dec 2 item 7: the declines-per-day limit (Admin phonePayDeclinesPerDay), enforced only with the
+  // Owner's switch phonePayDeclinesBlockOn (Off = today: never enforced); a blocked number is offered the payment link
+  if (result !== "check_failed" && !deps.recheck && attempt?.callerPhone) {
+    const st7 = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+    if (st7.phonePayDeclinesBlockOn === true || st7.phonePayDeclinesBlockOn === "true") {
+      const w = await import("@/lib/phonepay-watch");
+      await w.blockIfTooManyDeclines(attempt.callerPhone, w.phonePayLimits(st7 as never).declinesPerDay, `order #${num}`).catch((e) => console.error("[declines block]", (e as Error).message));
+    }
+  }
   if (result === "check_failed" && news("check_failed") && (await (await import("@/lib/phonepay-safety")).failEmailOnNow("checkFailed"))) await mail(`Hup Up Attractions: phone payment could not be checked, order #${num}`, `A caller tried to pay order #${num} ($${(dueCents / 100).toFixed(2)}) by phone, but Sola could not be checked (${failed}). Please look in Sola before the caller tries again.`);
   return { result };
 }

@@ -181,6 +181,7 @@ export const SETTING_DEFAULTS = {
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
   cardApprovedKeepMinutes: "60",
+  phonePayDeclinesBlockOn: false,
   voidNoInvoiceAfterDecline: true,
   unmatchedPhoneChargeReport: false,
   cardApprovedVerifyRef: false,

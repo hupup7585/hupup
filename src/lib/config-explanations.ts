@@ -1029,10 +1029,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card whose card is declined.",
     ifChanged: "After this many tries the caller is offered a payment link instead.",
   },
+  phonePayDeclinesBlockOn: { what: "Payments deep check (Dec 2, 2026) item 7. Turns on the declines limit: after this many card tries by phone that did not go through from one number in the block window, card by phone is blocked for that number (unlock in Admin > Card blocks) and the caller is offered the payment link. The Owner is emailed once.", where: "The hotline's card payment by phone.", ifChanged: "Off (the default, today): the declines limit is not enforced; only the calls-per-day limit is. On: the declines limit is enforced too." },
   phonePayDeclinesPerDay: {
-    what: "Older limit, replaced by the calls-per-day limit below. Kept for history.",
-    where: "Not used for callers now.",
-    ifChanged: "No effect on callers; the calls-per-day limit is the one in use.",
+    what: "How many card tries by phone that did not go through, from one number in the block window, before that number is blocked. Used only when \"Enforce the declines limit\" is on (Off by default).",
+    where: "The hotline's card payment by phone.",
+    ifChanged: "With the switch off: no effect. With it on: a lower number blocks sooner.",
   },
   phonePayCallsPerDay: {
     what: "How many calls with card tries one phone number may make in 24 hours.",
