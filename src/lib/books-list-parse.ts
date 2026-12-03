@@ -17,3 +17,12 @@ export function parseLabelList(text: string, max = 20): { list: string[]; error:
 
 /** A stable key for a line the Owner wrote (a ticked box is saved under it). */
 export const labelKey = (label: string) => `x_${label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40)}`;
+
+/** A number of days the Owner may set (rule R2): empty uses today's number. */
+export function parseDays(v: string, min: number, max: number): { days: number | null; error: string | null } {
+  const t = String(v ?? "").trim();
+  if (!t) return { days: null, error: null };
+  const n = Number(t);
+  if (!Number.isInteger(n) || n < min || n > max) return { days: null, error: `Write a whole number of days from ${min} to ${max}, or leave it empty.` };
+  return { days: n, error: null };
+}

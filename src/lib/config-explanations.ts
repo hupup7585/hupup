@@ -1161,6 +1161,17 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Equipment, each purchase's details. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; a condition already saved on an item stays until changed.",
   },
+  booksChargebackRemindDays: {
+    what: "Empty (today): 7 days. A number from 1 to 60: the reminder shows on Overview that many days before the proof deadline.",
+    where: "Bookkeeping, Overview reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it only changes when the reminder shows.",
+  },
+  booksExemptRemindDays: {
+    what: "Empty (today): 30 days. A number from 1 to 120: Overview lists tax-exempt bookings that far ahead with a missing or old certificate.",
+    where: "Bookkeeping, Overview reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it only changes which bookings are listed.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

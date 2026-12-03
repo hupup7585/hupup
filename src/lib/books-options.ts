@@ -2,7 +2,7 @@ import { parseBudget } from "@/lib/books-budget-parse";
 import { parseGroups } from "@/lib/books-customer-groups";
 import { parseGoals } from "@/lib/books-goals-parse";
 import { parseReportEmails } from "@/lib/books-report-emails-parse";
-import { parseLabelList } from "@/lib/books-list-parse";
+import { parseDays, parseLabelList } from "@/lib/books-list-parse";
 
 /**
  * Books deep check (Abraham, Dec 2, 2026, 8:40 PM ET): every open Books choice is built and waits behind one of these
@@ -10,7 +10,7 @@ import { parseLabelList } from "@/lib/books-list-parse";
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -989,6 +989,19 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     help: "The condition choices on each equipment purchase. Empty: today's five (New, Good, Fair, Needs Repair, Out of Service). One per line to use your own list; a condition already saved on an item stays until you change it.",
     text: { rows: 5, placeholder: "New\nGood\nFair\nNeeds Repair\nOut of Service", check: (v) => parseLabelList(v).error },
     showWhen: ["booksEquipmentDetails", "on"],
+  },
+  {
+    key: "booksChargebackRemindDays",
+    label: "Chargeback Reminder Days",
+    help: "How many days before a chargeback's proof deadline its reminder shows on Overview. Empty: 7 (today). 1 to 60.",
+    text: { rows: 1, placeholder: "7", check: (v) => parseDays(v, 1, 60).error },
+    showWhen: ["booksChargebackCases", "on"],
+  },
+  {
+    key: "booksExemptRemindDays",
+    label: "Exempt Certificate Look-Ahead Days",
+    help: "How many days ahead Overview looks for tax-exempt bookings with a missing or old certificate. Empty: 30 (today). 1 to 120.",
+    text: { rows: 1, placeholder: "30", check: (v) => parseDays(v, 1, 120).error },
   },
   {
     key: "booksSimpleMode",

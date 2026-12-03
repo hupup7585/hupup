@@ -48,4 +48,12 @@ describe("Books Spec P2-27: exempt certificate check", () => {
     expect(r[1].label).toBe(`Order ${old}: exempt certificate on file since 2022-06-01, over 3 years old; check it is still good`);
     expect((await reminders(30, "2026-12-03")).filter((x) => x.label.includes("exempt")).length).toBe(2);
   });
+  it("look-ahead days set in Books Options (empty = 30)", async () => {
+    await saveSetting("booksExemptRemindDays", "70");
+    expect((await exemptReminders("2026-12-03")).map((x) => x.due)).toContain("2027-02-01");
+    await saveSetting("booksExemptRemindDays", "");
+    expect((await exemptReminders("2026-12-03")).map((x) => x.due)).not.toContain("2027-02-01");
+    const check = BOOKS_OPTIONS.find((o) => o.key === "booksExemptRemindDays")!.text!.check;
+    expect([check(""), check("30"), check("0"), check("121"), check("1.5")].map((x) => x === null)).toEqual([true, true, false, false, false]);
+  });
 });

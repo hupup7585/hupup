@@ -20,9 +20,11 @@ export async function reviewYears(): Promise<number | null> {
 
 const addYears = (d: Date, y: number) => new Date(Date.UTC(d.getUTCFullYear() + y, d.getUTCMonth(), d.getUTCDate()));
 
-export async function exemptReminders(today: string, days = 30): Promise<{ due: string; label: string; overdue: boolean }[]> {
+export async function exemptReminders(today: string, daysAhead?: number): Promise<{ due: string; label: string; overdue: boolean }[]> {
   const years = await reviewYears();
   if (!years) return [];
+  // how far ahead to look: Books Options, empty = 30 days (rule R2)
+  const days = daysAhead ?? (await import("@/lib/books-list-parse")).parseDays(await (await import("@/lib/books-options")).booksOptionNow("booksExemptRemindDays"), 1, 120).days ?? 30;
   const { addDaysISO } = await import("@/lib/jewish-calendar");
   const orders = await db
     .select({ id: schema.orders.id, eventDate: schema.orders.eventDate, fileId: schema.orders.exemptFileId, status: schema.orders.status })

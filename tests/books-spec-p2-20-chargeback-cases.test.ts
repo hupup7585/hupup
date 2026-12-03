@@ -44,4 +44,14 @@ describe("Books Spec P2-20: chargeback cases", () => {
     await setChargebackStatus(cb.id, "won", null);
     await expect(saveCase({ chargebackId: cb.id, have: [] }, null)).rejects.toThrow("closed");
   });
+  it("reminder days set in Books Options (empty = 7)", async () => {
+    const cb = await addChargeback({ provider: "sola", amountCents: 7000, disputeDate: "2026-12-01" }, null);
+    await saveCase({ chargebackId: cb.id, deadline: "2026-12-20", have: [] }, null);
+    const mine = async () => (await caseReminders("2026-12-03")).some((x) => x.label.startsWith(`Chargeback ${cb.id}:`));
+    expect(await mine()).toBe(false); // 17 days away, 7 by default
+    await saveSetting("booksChargebackRemindDays", "20");
+    expect(await mine()).toBe(true);
+    await saveSetting("booksChargebackRemindDays", "");
+    expect(await mine()).toBe(false);
+  });
 });

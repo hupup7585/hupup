@@ -84,6 +84,8 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksProfitBy: true,
   booksChargebackEvidence: true,
   booksEquipmentConditions: true,
+  booksChargebackRemindDays: true,
+  booksExemptRemindDays: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

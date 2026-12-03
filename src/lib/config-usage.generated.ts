@@ -222,6 +222,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksChargebackRemindDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-chargeback-cases.ts",
+  "lib/books-options.ts"
+ ],
+ "booksExemptRemindDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-exempt-review.ts",
+  "lib/books-options.ts"
+ ],
  "booksChargebackEvidence": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-chargeback-cases.ts",

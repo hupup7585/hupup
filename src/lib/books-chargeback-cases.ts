@@ -92,9 +92,11 @@ export async function caseReminders(today: string): Promise<{ due: string; label
   const cases = await casesFor(open.map((c) => c.id));
   const out: { due: string; label: string; overdue: boolean; cents: number }[] = [];
   const proofs = (await evidenceList()).length;
+  // how many days before the deadline the reminder shows: Books Options, empty = 7 (rule R2)
+  const ahead = (await import("@/lib/books-list-parse")).parseDays(await (await import("@/lib/books-options")).booksOptionNow("booksChargebackRemindDays"), 1, 60).days ?? 7;
   for (const cb of open) {
     const k = cases.get(cb.id);
-    if (!k?.deadline || k.submittedOn || k.deadline > addDaysISO(today, 7)) continue;
+    if (!k?.deadline || k.submittedOn || k.deadline > addDaysISO(today, ahead)) continue;
     const missing = proofs - k.have.length;
     out.push({ due: k.deadline, label: `Chargeback ${cb.id}: proof due to the card company${missing ? ` (${missing} of ${proofs} proofs not ticked)` : ""}`, overdue: k.deadline < today, cents: cb.amountCents });
   }
