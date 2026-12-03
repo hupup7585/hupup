@@ -509,8 +509,35 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
   const waiting = await BC.billsWaiting();
   const waitingIds = new Set(waiting.map((w) => w.bill.id));
   const isOwner = (await (await import("@/lib/auth")).currentStaff())?.role === "owner";
+  const BL = await import("@/lib/books-bill-lines"); // Books Spec P2-37
+  const openList = bills.filter((b) => b.status !== "void" && open.has(b.id));
+  const lineDetails = (await BL.billLinesOn()) ? await BL.billDetails(openList.map((b) => b.id)) : null;
   return (
     <>
+      {lineDetails && openList.length > 0 && (
+        <Card title="Bill Lines and Purchase Orders" note={'One line per row, like "Stakes, 120.00". The lines and the tax must add up to the bill. Nothing in the books changes.'}>
+          <div className="space-y-4" data-bill-lines>
+            {openList.slice(0, 30).map((b) => {
+              const d = lineDetails.get(b.id);
+              return (
+                <form key={b.id} action={A.saveBillLinesAction} className="space-y-2 border-b border-line pb-4">
+                  <input type="hidden" name="id" value={b.id} />
+                  <div className="font-bold">
+                    Bill Number {b.id}: {b.vendor}, {money(b.amountCents)}
+                    {d?.poNumber ? `, purchase order ${d.poNumber}${d.poCents !== null ? ` (${money(d.poCents)}${d.poCents !== b.amountCents ? `, difference ${money(b.amountCents - d.poCents)}` : ""})` : ""}` : ""}
+                  </div>
+                  <Grid>
+                    <Field label="Lines" wide><textarea name="lines" rows={3} className="input" defaultValue={d ? d.lines.map((l) => `${l.description}, ${(l.cents / 100).toFixed(2)}`).join("\n") : ""} /></Field>
+                    <Field label="Sales Tax on the Bill ($)"><input name="tax" inputMode="decimal" className="input" defaultValue={d?.taxCents ? (d.taxCents / 100).toFixed(2) : ""} /></Field>
+                    <Field label="Purchase Order Number"><input name="po" className="input" defaultValue={d?.poNumber ?? ""} /></Field>
+                  </Grid>
+                  <Save />
+                </form>
+              );
+            })}
+          </div>
+        </Card>
+      )}
       {waiting.length > 0 && (
         <Card title={`Bills Waiting for the Owner's OK (${waiting.length})`} note="These can be paid only after the Owner approves them. Nothing is paid by itself.">
           <div data-bills-waiting>

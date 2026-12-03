@@ -652,6 +652,16 @@ export async function setChargebackStatusAction(f: FormData) {
   });
 }
 
+/** Books Spec P2-37: a bill's lines, its sales tax and its purchase order. */
+export async function saveBillLinesAction(f: FormData) {
+  return run("bills", async (userId) => {
+    const L = await import("@/lib/books-bill-lines");
+    if (!(await L.billLinesOn())) throw new BooksError("Bill Lines is off in Books Options.");
+    const d = await L.saveBillLines({ billId: Number(s(f, "id")), linesText: s(f, "lines"), tax: s(f, "tax"), poNumber: s(f, "po") }, userId);
+    return `Bill number ${d.billId}: ${d.lines.length} ${d.lines.length === 1 ? "line" : "lines"} saved${d.poNumber ? `, purchase order ${d.poNumber}` : ""}.`;
+  });
+}
+
 /** Books Spec P2-20: a chargeback's case (deadline, proof checklist, day sent). */
 export async function saveChargebackCaseAction(f: FormData) {
   return run("refunds", async (userId) => {
