@@ -656,7 +656,7 @@ async function Equipment({ year }: { year: number }) {
         </form>
       </Card>
       <Card title="Profit per Item (All Time)">
-        <Table head={["Item", "Times Rented", "Income", "Repairs", "Purchase Cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
+        <Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Purchase Cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
       </Card>
       <Card title={`Depreciation list ${year} (for the accountant)`} note="Straight-line, by month of purchase. Your accountant chooses the actual tax method.">
         <Table head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so Far", "Value Now"]} empty="No equipment entered yet." rows={dep.map((q) => [q.name, q.purchaseDate, q.qty, money(q.totalCostCents), q.lifeYears, money(q.thisYearCents), money((nowDep?.get(q.id) ?? q).accumulatedCents), money((nowDep?.get(q.id) ?? q).bookValueCents)])} />
@@ -791,7 +791,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         </Card>
         <Card title="Receivables Aging" note="Open invoices customers still owe."><Table head={["Invoice", "Customer", "Still Owed", "How Late"]} empty="Nothing owed." minWidth={400} rows={ar.map((i) => [<a key="i" className="text-navy underline" href={`/admin/bookkeeping/invoice/${i.id}`}>Invoice {i.id}</a>, i.customerName, money(i.balanceCents), agingName(i.bucket)])} /></Card>
       </div>
-      <Card title="Income by Item" note="Income minus repairs for each rental item in this period."><Table head={["Item", "Times Rented", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
+      <Card title="Income by Item" note="What customers really paid for each rental item (after offers and discounts, with the second day), minus repairs, in this period."><Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
     </>
   );
 }

@@ -175,19 +175,50 @@ export async function incomeByItem(entries: Entry[]) {
   const orderIds = counted.filter((id) => (kept.get(id) ?? 1) > 0);
   const items = orderIds.length
     ? await db
-        .select({ orderId: schema.orderItems.orderId, productId: schema.orderItems.productId, qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name })
+        .select({ orderId: schema.orderItems.orderId, productId: schema.orderItems.productId, qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name, categoryName: sql<string | null>`(SELECT c.name FROM categories c WHERE c.id = ${schema.products.categoryId})` })
         .from(schema.orderItems)
         .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
         .where(inArray(schema.orderItems.orderId, orderIds))
     : [];
   const equipment = await db.select().from(schema.bookEquipment);
-  const m = new Map<number, { productId: number; name: string; rentals: number; incomeCents: number; repairsCents: number; costCents: number }>();
-  const row = (id: number, name: string) => m.get(id) ?? (m.set(id, { productId: id, name, rentals: 0, incomeCents: 0, repairsCents: 0, costCents: 0 }), m.get(id)!);
-  for (const i of items) {
-    const r = row(i.productId, i.name);
-    r.rentals += i.qty;
-    r.incomeCents += Math.round(i.qty * i.unit * (kept.get(i.orderId) ?? 1));
+  const m = new Map<number, { productId: number; name: string; rentals: number; listCents: number; secondDayCents: number; discountCents: number; incomeCents: number; repairsCents: number; costCents: number }>();
+  const row = (id: number, name: string) => m.get(id) ?? (m.set(id, { productId: id, name, rentals: 0, listCents: 0, secondDayCents: 0, discountCents: 0, incomeCents: 0, repairsCents: 0, costCents: 0 }), m.get(id)!);
+  // Books deep check B-05 and LONG LIST item 1 (Dec 3, 2026): an item's income is what the customer really paid for
+  // it, not its list price: each booking's rentals (after every offer, the hand price and the "Second day (50% off)"
+  // extra) are spread over its items by their list price (with each item's second day), largest remainder to the cent,
+  // so the items add up to the booking's rentals. The list price total, the discounts and the second day show beside it.
+  const orders = orderIds.length ? await db.select({ id: schema.orders.id, subtotalCents: schema.orders.subtotalCents, offerNote: schema.orders.offerNote, offerDiscountCents: schema.orders.offerDiscountCents, eventDate: schema.orders.eventDate }).from(schema.orders).where(inArray(schema.orders.id, orderIds)) : [];
+  const { secondDayItemLines } = await import("@/lib/second-day");
+  for (const o of orders) {
+    const share = kept.get(o.id) ?? 1;
+    const mine = items.filter((i) => i.orderId === o.id);
+    if (!mine.length) continue;
+    const sd = secondDayItemLines(mine.map((i) => ({ qty: i.qty, name: i.name, unitPriceCents: i.unit, categoryName: i.categoryName })), o);
+    const sdLeft = [...(sd?.lines ?? [])];
+    const w = mine.map((i) => {
+      const at = sdLeft.findIndex((l) => l.name === i.name && l.qty === i.qty);
+      const second = at >= 0 ? sdLeft.splice(at, 1)[0].cents : 0;
+      return { i, list: i.qty * i.unit, second };
+    });
+    const listTotal = w.reduce((t, x) => t + x.list + x.second, 0);
+    const real = Math.round(o.subtotalCents * share);
+    const raw = w.map((x) => (listTotal > 0 ? (real * (x.list + x.second)) / listTotal : real / w.length));
+    const got = raw.map(Math.floor);
+    let rest = real - got.reduce((t, c) => t + c, 0);
+    for (const k of raw.map((v, k) => [v - Math.floor(v), k] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, k]) => k)) {
+      if (rest <= 0) break;
+      got[k]++;
+      rest--;
+    }
+    w.forEach((x, k) => {
+      const r = row(x.i.productId, x.i.name);
+      r.rentals += x.i.qty;
+      r.listCents += Math.round((x.list + x.second) * share);
+      r.secondDayCents += Math.round(x.second * share);
+      r.incomeCents += got[k];
+    });
   }
+  for (const r of m.values()) r.discountCents = r.listCents - r.incomeCents;
   for (const e of entries) if (e.kind === "expense" && e.productId) row(e.productId, e.party || `Item ${e.productId}`).repairsCents += e.amountCents;
   for (const q of equipment) if (q.productId) row(q.productId, q.name).costCents += q.costCents * q.qty;
   return [...m.values()].map((r) => ({ ...r, profitCents: r.incomeCents - r.repairsCents - r.costCents })).sort((a, b) => b.incomeCents - a.incomeCents);
@@ -434,7 +465,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
     case "cashflow":
       return [{ name: "Cash flow", header: ["Month", "Money in", "Money out", "Net", "Running total"], rows: cashFlow(entries).map((r) => [r.month, $(r.moneyIn), $(r.moneyOut), $(r.net), $(r.running)]) }];
     case "by-item":
-      return [{ name: "By item", header: ["Item", "Rentals", "Income", "Repairs", "Purchase cost", "Profit"], rows: (await incomeByItem(entries)).map((r) => [r.name, r.rentals, $(r.incomeCents), $(r.repairsCents), $(r.costCents), $(r.profitCents)]) }];
+      return [{ name: "By item", header: ["Item", "Rentals", "List price total", "Second day (50% off)", "Discounts given", "Income", "Repairs", "Purchase cost", "Profit"], rows: (await incomeByItem(entries)).map((r) => [r.name, r.rentals, $(r.listCents), $(r.secondDayCents), $(r.discountCents), $(r.incomeCents), $(r.repairsCents), $(r.costCents), $(r.profitCents)]) }];
     case "by-channel":
       return [{ name: "By channel", header: ["Channel", "Income (before sales tax)"], rows: (await incomeByChannel(entries)).map((r) => [r.channel, $(r.cents)]) }];
     case "expenses":
