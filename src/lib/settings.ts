@@ -1597,6 +1597,9 @@ export const SETTING_DEFAULTS = {
   siteReviewsTitle: "What Customers Say", // deep check W-10: draft
   siteVisitsOn: false, // deep check W-09: no counting (today)
   siteSloganCapsOn: false, // new plan CF-1: Title Case (today, capitals style guide)
+  siteCatalogToolsOn: false, // new plan future phase: category page search, sort, view, badges (Off = plain list, today)
+  siteCatalogToolsWords: "", // empty = the draft words (preview site only)
+  siteItemBadges: "", // no badges or featured items (today)
   siteVisitsPerIpHour: "60", // Main CR-19 (Dec 3, 2026): at most 60 counts an hour from one internet address
   siteItemPagesOn: false, // deep check W-08: no item pages (today)
   siteTownPagesOn: false, // deep check W-08: no town pages (today)

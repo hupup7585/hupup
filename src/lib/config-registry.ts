@@ -17,6 +17,7 @@ import { checkMediaDetails } from "@/lib/media-library";
 import { checkPageMoves, checkPageSeo } from "@/lib/page-seo";
 import { checkItemDetailLabels, checkItemDetails } from "@/lib/item-details";
 import { checkFaq, checkFaqWords } from "@/lib/faq";
+import { checkBadges, checkToolWords } from "@/lib/catalog-tools";
 import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
 import { checkLayers, layerAllowed } from "@/lib/option-layers";
@@ -1119,6 +1120,9 @@ EXACT.siteReviewsOn = { mode: "edit", label: "Reviews: show the What Customers S
 EXACT.siteReviews = { mode: "edit", label: "Reviews: one per line (Name | stars | review | date | source | on or off)", group: "Website: reviews", type: "list", wording: true, rule: (v) => checkReviews(String(v)) };
 EXACT.siteReviewsTitle = { mode: "edit", label: "Reviews: the section's title", group: "Website: reviews", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 60 ? "3 to 60 characters" : /[<>]/.test(String(v)) ? "Plain words only" : null) };
 // Deep check W-09 (Dec 2, 2026): website visit numbers (cookie-free daily totals), Off
+EXACT.siteCatalogToolsOn = { mode: "edit", label: "Category pages: search, sort, list or grid view, badges and featured items (Off = the plain list, today)", group: "Website: pages", type: "bool" };
+EXACT.siteCatalogToolsWords = { mode: "edit", label: "Category page tools: your words (search, searchButton, sort, sortOrder, sortName, sortPrice, view, grid, list, none, featured), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkToolWords(String(v)) };
+EXACT.siteItemBadges = { mode: "edit", label: "Category pages: badges and featured items, one per line: item name | badge words | featured (both optional)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkBadges(String(v)) };
 EXACT.siteSloganCapsOn = { mode: "edit", label: "Slogan: show it in capitals (the documents' version; Off = Title Case, today)", group: "Website: look", type: "bool" };
 EXACT.siteVisitsOn = { mode: "edit", label: "Count website visits (daily totals, no cookies)", group: "Website: switches", type: "bool" };
 EXACT.siteVisitsPerIpHour = { mode: "edit", label: "Visit counter: most counts from one internet address in an hour", group: "Website: switches", type: "int", min: 1, max: 1000 };

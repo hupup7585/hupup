@@ -3757,6 +3757,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteCatalogToolsOn: {
+    what: "Adds a search box, a sort choice (our picks, name A to Z, price low to high when prices show) and a grid or list view to each category page, with the badges and featured items below. Off (now): the plain list, as today.",
+    where: "The category pages (only while category pages are on).",
+    ifChanged: "The category pages show the tools at once (on the live site only once the tool words are yours). Every change is in the history and Undo puts back the setting before.",
+  },
+  siteCatalogToolsWords: {
+    what: "Your words for the category page tools, one per line as name: words. Empty (now): the draft words, shown on the preview site only, so the live site shows no tools until you approve the words here.",
+    where: "The category pages, above the items.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemBadges: {
+    what: "A small badge on an item (for example New or Most Popular) and items shown first, one line per item: the item's name | the badge words | featured. Empty (now): no badges.",
+    where: "The category pages, while the category page tools are on.",
+    ifChanged: "The badges show at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteSloganCapsOn: {
     what: "Shows the slogan at the top of the home page in capitals, as the Website-First and rental system documents ask. Off (now): the slogan in Title Case, as the capitals style guide says. Only the capitals change, never the words.",
     where: "The home page, the big slogan at the top.",

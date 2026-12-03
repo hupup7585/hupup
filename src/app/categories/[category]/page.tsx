@@ -29,13 +29,23 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
 }
 
 /** One category's page (Website: category pages, off by default). */
-export default async function CategoryPage({ params }: { params: Promise<{ category: string }> }) {
+export default async function CategoryPage({ params, searchParams }: { params: Promise<{ category: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const f = await find((await params).category);
   if (!f) notFound();
   const { s, cat } = f;
   const c = await getSiteContent();
-  const items = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name)); // by id: two categories with one name never mix
+  const all = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name)); // by id: two categories with one name never mix
   const links = itemPagesOn(s);
+  // New plan (future phase as a switch): search, sort, list or grid, badges and featured; Off = today's plain list
+  const ct = await import("@/lib/catalog-tools");
+  const tools = ct.catalogTools(s as Record<string, unknown>);
+  const sp = (await searchParams) ?? {};
+  const pricesShown = all.some((i) => priceLine(s, i.priceCents) !== null);
+  const q = tools ? ct.cleanQuery(sp.q) : "";
+  const sort = tools ? ct.parseSort(sp.sort, pricesShown) : "order";
+  const view = tools ? ct.parseView(sp.view) : "grid";
+  const badges = tools ? ct.parseBadges((s as Record<string, unknown>).siteItemBadges) : undefined;
+  const items = tools ? ct.applyCatalogTools(all, { q, sort, badges }) : all;
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
@@ -47,8 +57,33 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {cat.imageUrl && <img src={cat.imageUrl} alt={cat.name} className="mt-8 aspect-[16/7] w-full rounded-2xl object-cover" />}
         {cat.description.trim() && <p className="mt-6 text-lg leading-relaxed">{cat.description}</p>}
+        {tools && all.length > 0 && (
+          <form method="get" className="mt-8 flex flex-wrap items-end gap-3" data-catalog-tools role="search">
+            <label className="flex flex-col text-sm font-bold">
+              {titleCase(tools.search)}
+              <input type="search" name="q" defaultValue={q} maxLength={60} className="mt-1 rounded-xl border border-hu-deep/20 px-3 py-2 font-normal" />
+            </label>
+            <label className="flex flex-col text-sm font-bold">
+              {titleCase(tools.sort)}
+              <select name="sort" defaultValue={sort} className="mt-1 rounded-xl border border-hu-deep/20 px-3 py-2 font-normal">
+                <option value="order">{titleCase(tools.sortOrder)}</option>
+                <option value="name">{titleCase(tools.sortName)}</option>
+                {pricesShown && <option value="price">{titleCase(tools.sortPrice)}</option>}
+              </select>
+            </label>
+            <label className="flex flex-col text-sm font-bold">
+              {titleCase(tools.view)}
+              <select name="view" defaultValue={view} className="mt-1 rounded-xl border border-hu-deep/20 px-3 py-2 font-normal">
+                <option value="grid">{titleCase(tools.grid)}</option>
+                <option value="list">{titleCase(tools.list)}</option>
+              </select>
+            </label>
+            <button type="submit" className="rounded-full bg-hu-deep px-5 py-2 font-bold text-white">{titleCase(tools.searchButton)}</button>
+          </form>
+        )}
+        {tools && all.length > 0 && items.length === 0 && <p className="mt-6" data-catalog-none>{tools.none}</p>}
         {items.length > 0 && (
-        <ul className="mt-8 grid gap-6 sm:grid-cols-2" data-category-items>
+        <ul className={view === "list" ? "mt-8 grid gap-4" : "mt-8 grid gap-6 sm:grid-cols-2"} data-category-items data-view={tools ? view : undefined}>
           {items.map((i) => {
             const price = priceLine(s, i.priceCents);
             return (
@@ -56,6 +91,11 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {i.imageUrl && <img src={i.imageUrl} alt={i.name} className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
                 <h2 className="text-lg font-bold">{links ? <a href={`/rentals/${i.slug}`} className="underline">{titleCase(i.name)}</a> : titleCase(i.name)}</h2>
+                {(() => {
+                  const b = badges?.get(i.name.toLowerCase());
+                  const words = b?.badge || (b?.featured ? tools?.featured : "");
+                  return words ? <p className="mt-1 inline-block rounded-full bg-hu-yellow px-3 py-0.5 text-sm font-bold" data-item-badge>{titleCase(words)}</p> : null;
+                })()}
                 {price !== null && <p className="font-semibold">{price}</p>}
               </li>
             );

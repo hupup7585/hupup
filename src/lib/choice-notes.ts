@@ -159,6 +159,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
     "*/5 * * * *": { label: "Every 5 Minutes", note: "The scheduler calls the website every 5 minutes (today)." },
     "0 */3 * * *": { label: "Every 3 Hours", note: "The scheduler calls every 3 hours; 5-minute jobs wait." },
   },
+  siteCatalogToolsOn: onOff("Category pages have search, sort, view, badges and featured items.", "The plain list (today)."),
   siteSloganCapsOn: onOff("The slogan shows in capitals (the documents' version).", "Title Case, as the capitals style guide (today)."),
   siteVisitsOn: onOff("Daily visit numbers are counted, without cookies.", "No counting (today)."),
   siteReviewsOn: onOff("The What Customers Say section shows your pasted reviews.", "No reviews section (today)."),
