@@ -108,6 +108,7 @@ import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib
 import { takenKeys, phoneOffers } from "@/lib/phone-offers";
 import { attractionLines, attractionMenuGate, parseAttractionTypes } from "@/lib/attraction-lines";
 import { heardWords } from "@/lib/menu-words";
+import { effectiveVoiceMode, voiceModeOf, type VoiceMode } from "@/lib/voice-mode";
 import { takenOldModeOf, takenSlotToPlay, type TakenOldSlot } from "@/lib/taken-old-slots";
 import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
@@ -141,6 +142,9 @@ const MAX_NO_INPUT = 3;
 /** 9C item 30: the hotline voice the Owner chose on Phone settings for this request (blank: IVR_VOICE, today Puck). One
  *  value for every call (a setting), so two calls at once always agree. */
 let VOICE_NOW: string | null = null;
+/** MN-08: the Owner's voice answer for this request's prompts (as today when not set). */
+const VOICE_MODE = new WeakMap<PromptOverrides, VoiceMode>();
+const voiceModeNow = (prompts: PromptOverrides): VoiceMode => effectiveVoiceMode(VOICE_MODE.get(prompts) ?? "puck_until_all", googleLiveOn(prompts));
 /** 9C item 30: the speaking speed for lines with no recording (Phone settings; 1 = normal, today). */
 let RATE_NOW = 1;
 /** 0.75 to 1.5 in steps of 0.05; anything else is normal speed (1). */
@@ -240,17 +244,24 @@ function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pro
     if (lead !== null) return byeSplit(target, ctx, key, lead);
   }
   if (audio) return void target.play(audio);
+  // MN-08: the Owner's voice answer (today's unless changed; achird_everywhere only with the paid Google voice on)
+  const vm = voiceModeNow(ctx.prompts);
   // Achird for the whole line (Owner switch): put together from Hark's recordings when every part is recorded
-  const clips = vars ? composeClips(ctx.prompts, key, vars) : null;
+  const clips = vars && vm !== "achird_fixed_puck_live" ? composeClips(ctx.prompts, key, vars) : null;
   if (clips) return void clips.forEach((u) => target.play(u));
   // Nov 23, 2026 (Abraham): every recorded piece plays; the live voice only says a piece with no recording yet
-  const mixed = composeMixed(ctx.prompts, key, vars ?? {});
+  const mixed = composeMixed(ctx.prompts, key, vars ?? {}, { liveValues: vm === "achird_fixed_puck_live" });
   if (mixed) {
     if (vars) logVoice(ctx.prompts, key, mixed);
-    return void mixed.forEach((p) => ("url" in p ? target.play(p.url) : say(target, p.say)));
+    return void mixed.forEach((p) => ("url" in p ? target.play(p.url) : vm === "achird_everywhere" ? target.play(liveVoiceLink(spokenSpelling(p.say))) : say(target, p.say)));
   }
   // Option B (Owner switch, off): Google speaks the line in Achird; otherwise the live voice (Puck)
-  if (vars && googleLiveOn(ctx.prompts)) return void target.play(liveVoiceLink(spokenSpelling(promptText(ctx.prompts, key, vars))));
+  if (vars && googleLiveOn(ctx.prompts) && vm !== "achird_fixed_puck_live") return void target.play(liveVoiceLink(spokenSpelling(promptText(ctx.prompts, key, vars))));
+  // MN-08 achird_everywhere (paid Google voice already on): a fixed line with no recording in Achird too
+  if (vm === "achird_everywhere") {
+    liveLine(ctx.prompts, key);
+    return void target.play(liveVoiceLink(spokenSpelling(promptText(ctx.prompts, key, vars))));
+  }
   // Abraham's test calls, Nov 26, 2026, 8:41 PM: every line the computer voice reads is named in the call log, so
   // Admin shows exactly which slots still have no recording on the line (approved and chosen with "Use this one")
   liveLine(ctx.prompts, key);
@@ -283,6 +294,8 @@ function spPrice(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pr
 const isGather = (t: VR | Gather): t is Gather => t.constructor?.name === "Gather";
 /** For tests: the line player. */
 export const _speakForTests = (target: VR | Gather, prompts: PromptOverrides, key: PromptKey, vars?: Record<string, string | number>) => sp(target, { prompts }, key, vars);
+/** For tests: the Owner's voice answer (MN-08) for these prompts, as handleVoice sets it from the settings. */
+export const _setVoiceModeForTests = (prompts: PromptOverrides, mode: VoiceMode) => void VOICE_MODE.set(prompts, mode);
 
 /** A line ending with "Bye for now!": its lead (recording, else the computer voice), a 0.3 s gap, the shared piece. */
 export const BYE_GAP_FILE = "/audio/pause-300ms.wav";
@@ -366,6 +379,8 @@ function sayOptions(g: Gather, text: string) {
 
 /** A part said live between recordings (digits, a key): Hark's word clips, else Google Achird, else the live voice. */
 function sayLive(target: VR | Gather, ctx: { prompts: PromptOverrides }, text: string) {
+  // MN-08 achird_fixed_puck_live: a changing part is always the computer voice (Puck)
+  if (voiceModeNow(ctx.prompts) === "achird_fixed_puck_live") return say(target, text);
   const clips = liveClips(ctx.prompts, text);
   if (clips) return void clips.forEach((u) => target.play(u));
   if (googleLiveOn(ctx.prompts)) return void target.play(liveVoiceLink(spokenSpelling(text)));
@@ -8430,6 +8445,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
   const prompts = await loadPromptOverrides();
+  VOICE_MODE.set(prompts, voiceModeOf(allSettings.voiceSwitchMode)); // MN-08
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));

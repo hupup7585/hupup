@@ -244,6 +244,10 @@ export const SETTING_DEFAULTS = {
    *  stuck-caller problem and broken key (today); "block_critical" = refuse only loops, no way out and keys to a missing
    *  screen; "warn" = warn only for those. Other broken keys are refused in every answer. See src/lib/screen-stuck.ts. */
   screenSafetyMode: "block" as "block" | "block_critical" | "warn",
+  /** MN-08 (owner options, Dec 3, 2026): the voice of each part. "puck_until_all" = today; "achird_fixed_puck_live" =
+   *  recordings for fixed parts, the computer voice (Puck) for every changing part; "achird_everywhere" = Achird for every
+   *  part with no recording, only with the paid Google voice already on (Admin refuses it otherwise). src/lib/voice-mode.ts */
+  voiceSwitchMode: "puck_until_all" as "puck_until_all" | "achird_fixed_puck_live" | "achird_everywhere",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
