@@ -8562,7 +8562,7 @@ const handlers: Record<string, Handler> = {
     const { nextPiece } = await import("@/lib/music");
     const piece = await nextPiece("pay").catch(() => null);
     if (piece) vr.play(piece.url);
-    else vr.pause({ length: 2 });
+    else vr.pause({ length: T(vr, "timerNoMusicPause") }); // no music chosen: quiet (Admin timer)
     return back(vr, "pay-wait", { o, a, n });
   },
 
