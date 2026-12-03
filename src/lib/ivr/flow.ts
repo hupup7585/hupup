@@ -519,7 +519,12 @@ function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts
  * is uploaded; still waiting for his OK, it is skipped.
  */
 function bookHoursOn(ctx: { prompts: PromptOverrides }) {
-  return !promptWaiting(ctx.prompts, "book_r3c") || DRAFT_TTS.has(ctx.prompts);
+  if (promptWaiting(ctx.prompts, "book_r3c") && !DRAFT_TTS.has(ctx.prompts)) return false;
+  const o = ctx.prompts.book_r3c;
+  if (o?.recordingId || o?.audioUrl) return true; // its own upload
+  // TTS only: never in place of an uploaded whole bookings-menu recording (its words have no hours line), so that
+  // recording keeps playing as today
+  return !(ctx.prompts.whole_book?.recordingId || ctx.prompts.whole_book_again?.recordingId);
 }
 /** Box 148's dates line (Nov 25, 2026, 4:43 PM): off until Abraham approves the exact words (5:50 PM). */
 export const PAY_DATES_LIVE = true; // Abraham approved the exact words (Nov 26, 2026, 01:25 ET)
@@ -9296,7 +9301,7 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   // deep check Dec 2 item 28: slow steps and caught errors are kept for System status (both off by default)
   const note = (error?: unknown) => import("@/lib/phone-health").then((m) => m.noteStep({ callSid: raw.callSid, action: raw.action, ms: Date.now() - began, ...(error ? { error: (error as Error)?.message ?? String(error) } : {}) })).catch(() => false);
   try {
-    const opts = { dateYear: String(((await getSettings().catch(() => ({}))) as Record<string, unknown>).spokenDateYear ?? "never") };
+    const opts = { dateYear: "never" }; // P14: filled from the step's own settings load (a failed load stays the tech_error ending)
     const xml = starFallthrough(await CALL_OPTS.run(opts, () => handleVoiceInner(raw)));
     await note();
     return xml;
@@ -9359,6 +9364,8 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
   RETIRED.set(prompts, (await import("@/lib/prompt-status")).retiredSlots(allSettings));
+  const callOpts = CALL_OPTS.getStore();
+  if (callOpts) callOpts.dateYear = String(allSettings.spokenDateYear ?? "never"); // P14
   if (allSettings.ttsDraftWording === true) DRAFT_TTS.add(prompts); // TTS fallback: off unless the Owner turns it on
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));
   {
