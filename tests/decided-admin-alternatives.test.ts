@@ -110,7 +110,7 @@ describe("A3: All Settings for the Secretary", () => {
 });
 
 describe("A2: settings history", () => {
-  it("history with Undo and Reset by default; Compare With Now is Off; the word comparison", async () => {
+  it("history with Undo and Reset by default; Compare with Now is Off; the word comparison", async () => {
     expect(D.configCompareOn).toBe(false);
     const { wordDiff } = await import("@/lib/word-diff");
     const parts = wordDiff("Thank you for calling Hup Up Attractions", "Thank you so much for calling Hup Up Attractions today");
@@ -155,5 +155,29 @@ describe("A5: saving", () => {
     expect(sheet).toContain("The marked changes are still waiting.");
     expect(sheet).toContain('window.addEventListener("beforeunload", warn);');
     expect(readFileSync("src/app/admin/(app)/customers/directory/page.tsx", "utf8")).toContain(".explicitSave === true} />");
+  });
+});
+
+describe("A12: the side menu", () => {
+  it("the decided order by default; the Owner's order and per-role hiding are empty (Off)", async () => {
+    expect([D.menuOrder, D.menuHideSecretary, D.menuHideDelivery]).toEqual(["", "", ""]);
+    const { arrangeNav, parseHidden } = await import("@/lib/nav-arrange");
+    const { NAV_GROUPS } = await import("@/components/Sidebar");
+    const lab = (i: (typeof NAV_GROUPS)[number]["items"][number]) => i[2];
+    const titles = (g: { title: string | null }[]) => g.map((x) => x.title);
+    // empty: exactly the decided menu
+    expect(arrangeNav(NAV_GROUPS, lab, "")).toEqual(NAV_GROUPS);
+    // Staff first (Dashboard stays on top), then the rest in today's order; items listed first inside their group
+    const a = arrangeNav(NAV_GROUPS, lab, "staff\nInbox: SMS, Email\nNo Such Group");
+    expect(titles(a).slice(0, 3)).toEqual([null, "Staff", "Inbox"]);
+    expect(titles(a).slice(3)).toEqual(titles(NAV_GROUPS).filter((t) => t !== null && t !== "Staff" && t !== "Inbox"));
+    expect(a[2].items.map(lab)).toEqual(["SMS", "Email"]);
+    // hiding: the entry goes, an emptied group goes
+    const h = arrangeNav(NAV_GROUPS, lab, "", parseHidden("search, Email,sms"));
+    expect(h.flatMap((g) => g.items.map(lab))).not.toContain("Search");
+    expect(titles(h)).not.toContain("Inbox");
+    expect(readFileSync("src/app/admin/(app)/layout.tsx", "utf8")).toContain("extra={extra} menu={menu}");
+    const def = configDef("menuOrder")!;
+    expect([validateConfig(def, "Staff").ok, validateConfig(def, "<b>").ok]).toEqual([true, false]);
   });
 });

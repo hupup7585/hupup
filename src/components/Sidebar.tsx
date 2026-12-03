@@ -9,6 +9,7 @@ import { titleCase } from "@/lib/title-case";
 import CalculatorButton from "@/components/Calculator";
 import type { Role } from "@/lib/db/schema";
 import { sectionFor } from "@/lib/permissions";
+import { arrangeNav } from "@/lib/nav-arrange";
 
 const O: Role[] = ["owner"];
 const OS: Role[] = ["owner", "secretary"];
@@ -156,13 +157,15 @@ export const isActive = (path: string, href: string, tab: string | null = null) 
 
 /** Staff navigation: navy bar, yellow marker on the current page. Hidden when printing. */
 /** `bookNames`: the Bookkeeping tab names in the Owner's words (Settings > Wording), from the layout. */
-export default function Sidebar({ logout, role = "owner", sections = null, name, taskBadge, inboxUnread = 0, bookNames, extra = [] }: { logout: () => Promise<void>; role?: Role; sections?: string[] | null; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string>; extra?: string[] }) {
+export default function Sidebar({ logout, role = "owner", sections = null, name, taskBadge, inboxUnread = 0, bookNames, extra = [], menu }: { logout: () => Promise<void>; role?: Role; sections?: string[] | null; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string>; extra?: string[]; /** decided item A12 (empty = the decided menu) */ menu?: { order: string; hidden: string[] } }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const tab = useSearchParams()?.get("tab") ?? null;
   const active = (href: string) => isActive(path, href, tab);
   // Decided item B1 alternative: a Bookkeeping tab given no name (the simple view) is left out of the menu
-  const groups = navFor(role, sections, extra).map((g) => ({ ...g, items: g.items.filter(([href]) => !(href.startsWith("/admin/bookkeeping?tab=") && bookNames?.[href.slice("/admin/bookkeeping?tab=".length)] === "")) }));
+  const groups0 = navFor(role, sections, extra).map((g) => ({ ...g, items: g.items.filter(([href]) => !(href.startsWith("/admin/bookkeeping?tab=") && bookNames?.[href.slice("/admin/bookkeeping?tab=".length)] === "")) }));
+  // decided item A12: the Owner's order and the entries hidden for this role (nothing set: the decided menu)
+  const groups = menu && (menu.order.trim() || menu.hidden.length) ? arrangeNav(groups0, (it) => it[2], menu.order, menu.hidden) : groups0;
   // Which groups are open: the group of the current page starts open; a click opens or closes any group.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   // Bookkeeping folders: the one the Owner clicked open ("" = all closed); otherwise the one holding the open page.

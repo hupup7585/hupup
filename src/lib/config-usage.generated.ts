@@ -122,6 +122,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderWatchNumbers": [
   "lib/shared-phones.ts"
  ],
+ "menuOrder": [
+  "app/admin/(app)/layout.tsx",
+  "app/admin/(app)/phone/menu-order/actions.ts",
+  "app/admin/(app)/phone/menu-order/page.tsx",
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-order.ts",
+  "lib/nav-arrange.ts"
+ ],
+ "menuHideSecretary": [
+  "app/admin/(app)/layout.tsx",
+  "lib/nav-arrange.ts"
+ ],
+ "menuHideDelivery": [
+  "app/admin/(app)/layout.tsx",
+  "lib/nav-arrange.ts"
+ ],
  "explicitSave": [
   "app/admin/(app)/customers/directory/DirectorySheet.tsx",
   "app/admin/(app)/customers/directory/page.tsx"

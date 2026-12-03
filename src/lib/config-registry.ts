@@ -1,3 +1,4 @@
+import { checkMenuText } from "@/lib/nav-arrange";
 import { checkAssignedList } from "@/lib/assigned-list";
 import { placeholderPageOn } from "@/lib/page-templates";
 import { checkTakenPerCategory } from "@/lib/phone-offers";
@@ -683,6 +684,9 @@ const EXACT: Record<string, Spec> = {
   holidayMutzeDeliveryAfterMin: lock("Retired: the Mutze Shabbos delivery time is set by \"Mutze Shabbos delivery: minutes after Rabbeinu Tam\" (Bookings). This old field is no longer used.", "Bookings", { label: "Old Mutze Shabbos delivery minutes (retired)" }),
   infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
+  menuOrder: { mode: "edit", label: "Side Menu Order (one group per line, e.g. Staff or Orders & Bookings: Calendar, Orders; empty = as decided)", group: "System", type: "text", rule: checkMenuText }, // decided item A12
+  menuHideSecretary: { mode: "edit", label: "Side Menu Entries Hidden for the Secretary (names, comma separated; empty = none)", group: "System", type: "text", rule: checkMenuText }, // decided item A12
+  menuHideDelivery: { mode: "edit", label: "Side Menu Entries Hidden for Delivery Staff (names, comma separated; empty = none)", group: "System", type: "text", rule: checkMenuText }, // decided item A12
   explicitSave: { mode: "edit", label: "Save Button Instead of Saving at Once", group: "System", type: "bool" }, // decided item A5
   switchStyle: { mode: "edit", label: "Switch Style in Admin", group: "System", type: "choice", choices: ["pill", "toggle"] }, // decided item A4
   infoTextMode: { mode: "edit", label: "info@ Email Texts: Each Email, a Digest, or Once a Day", group: "Texts and emails", type: "choice", choices: ["each", "digest", "daily"] }, // decided item A25

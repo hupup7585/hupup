@@ -29,13 +29,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (staff.role === "secretary" && (await (await import("@/lib/auth")).configSecretaryView())) extra.push("/admin/config");
   // Staff are using Admin, so the database is awake anyway: the time-sensitive jobs get a chance to run, after the page
   // decided item A4: the switch style (the pill by default)
-  const switchStyle = (await (await import("@/lib/settings")).getSettings().catch(() => null) as unknown as Record<string, unknown> | null)?.switchStyle === "toggle" ? "toggle" : "pill";
+  const st = (await (await import("@/lib/settings")).getSettings().catch(() => null)) as unknown as Record<string, unknown> | null;
+  const switchStyle = st?.switchStyle === "toggle" ? "toggle" : "pill";
+  // decided item A12: the Owner's menu order and the entries hidden per role (empty = the decided menu)
+  const { parseHidden } = await import("@/lib/nav-arrange");
+  const menu = { order: String(st?.menuOrder ?? ""), hidden: parseHidden(String((staff.role === "secretary" ? st?.menuHideSecretary : staff.role === "delivery" ? st?.menuHideDelivery : "") ?? "")) };
   after(() => runWhileAwake().catch((e) => console.error("[run while awake]", e)));
   return (
     <SwitchStyleProvider value={switchStyle}>
     <div className="min-h-screen bg-bg lg:flex">
       <Suspense fallback={null}>
-        <Sidebar bookNames={await sidebarBookNames()} logout={logoutAction} role={staff.role} sections={sections} extra={extra} name={staff.name} taskBadge={await myTaskBadge(staff)} inboxUnread={staff.role === "owner" ? await inboxUnreadCount() : 0} />
+        <Sidebar bookNames={await sidebarBookNames()} logout={logoutAction} role={staff.role} sections={sections} extra={extra} menu={menu} name={staff.name} taskBadge={await myTaskBadge(staff)} inboxUnread={staff.role === "owner" ? await inboxUnreadCount() : 0} />
       </Suspense>
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
         {/* Abraham, Nov 29, 2026, 3:40 PM: recordings whose words a saved setting made wrong, on every Admin page for the

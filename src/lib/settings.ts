@@ -51,6 +51,9 @@ export const SETTING_DEFAULTS = {
   callbackCallerId: "",
   sharedNumbers: "[]",
   orderWatchNumbers: "",
+  menuOrder: "", // decided item A12: empty = the decided menu order
+  menuHideSecretary: "", // decided item A12: menu entries hidden for the Secretary (empty = none)
+  menuHideDelivery: "", // decided item A12: menu entries hidden for Delivery staff (empty = none)
   explicitSave: false, // decided item A5: changes save at once (the decision); a Save button is the alternative
   switchStyle: "pill", // decided item A4: the two-button pill (the decision); "toggle" is the alternative
   infoTextMode: "each", // decided item A25: a text for each info@ email (the decision); digest / daily are the alternatives // decided item A34: the Owner's watch list of numbers (empty = Off)
@@ -765,7 +768,7 @@ export const SETTING_DEFAULTS = {
   configSecretaryReadOnly: false, // decided item A3: All Settings is the Owner's; On = the Secretary may look (read only)
   configDetailedView: false,
   guardConfirmMode: "both", // decided item A10: the safety check asks for the code and the typed words (the decision)
-  configCompareOn: false, // decided item A2: Off = history with Undo and Reset (the decision); On adds Compare With Now // decided item A6: All Settings explanations short (the decision); On adds each setting's name and where it is read
+  configCompareOn: false, // decided item A2: Off = history with Undo and Reset (the decision); On adds Compare with Now // decided item A6: All Settings explanations short (the decision); On adds each setting's name and where it is read
   posPickerStyle: "full", // decided item A18: photo, "Category - Item", price (the decision); nameOnly / list are the alternatives
   /** Settings plan "Not editable yet" (Dec 1, 2026): the size of New booking's "N available" number (large: as today). */
   posAvailableSize: "large",
