@@ -17,6 +17,7 @@ import Segmented from "@/components/Segmented";
 import { ChoiceList, OptionsPanel } from "./SettingOptions";
 import { layerAllowed, parseLayers } from "@/lib/option-layers";
 import { SMS_TERMS_CONFIRM, SMS_TERMS_KEYS } from "@/lib/sms-terms-lock";
+import { PAGE_TEMPLATES, withTemplatePage, type PageTemplate } from "@/lib/page-templates";
 
 export const metadata = { title: "All settings | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -126,6 +127,25 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         <input name="reason" required minLength={3} defaultValue={rejected !== null ? (sp.r ?? "") : ""} className="input w-auto min-w-[12rem]" placeholder="Reason (kept in the history)" />
                         <SubmitButton>Save Draft</SubmitButton>
                       </form>
+                    )}
+                    {d.key === "sitePages" && d.mode === "edit" && (
+                      // New plan P1-18: start a new page from a template (saved as a draft, page off, out of the menu)
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm" data-page-templates>
+                        <span className="font-semibold">Start a New Page From a Template:</span>
+                        {(Object.keys(PAGE_TEMPLATES) as PageTemplate[]).map((t) => {
+                          const next = withTemplatePage(current, t);
+                          return next === null ? null : (
+                            <form key={t} action={saveDraftAction} className="inline">
+                              <input type="hidden" name="key" value="sitePages" />
+                              <input type="hidden" name="type" value={d.type} />
+                              <input type="hidden" name="value" value={next} />
+                              <input type="hidden" name="reason" value={`New page from the ${PAGE_TEMPLATES[t].label} template`} />
+                              <button className="rounded-full border border-line px-3 py-1 font-semibold" data-page-template={t}>{PAGE_TEMPLATES[t].label}</button>
+                            </form>
+                          );
+                        })}
+                        <span className="text-muted">Saved as a draft; the new page is off until you write its words and turn it on.</span>
+                      </div>
                     )}
                     {layerAllowed(d.key, d) && <OptionsPanel d={d} layer={layers[d.key]} />}
                     {draft && d.mode !== "edit" && (
