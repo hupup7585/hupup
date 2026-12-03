@@ -18,7 +18,7 @@ export const PAYMENT_TIMING = {
   stripePayMaxTries: { def: 3, min: 1, max: 3, label: "Stripe Backup: Card Tries per Hand-off", what: "How many card tries the Stripe backup keypad allows per hand-off (never more than 3)." },
   stripePayCardWaitSeconds: { def: 10, min: 5, max: 30, label: "Stripe Backup: Wait for Card Keys (seconds)", what: "How long the Stripe backup keypad waits for each card detail." },
   stripePayRetryWaitSeconds: { def: 8, min: 3, max: 20, label: "Stripe Backup: Wait for Try Again Key (seconds)", what: "How long the Stripe backup waits for key 1 or 2 after a declined card." },
-  payWebhookAlertMinutes: { def: 60, min: 10, max: 1_440, label: "Refused Sola Notice: Email at Most Every (minutes)", what: "A refused Sola payment notice emails the Owner at most once in this many minutes (every notice is still logged)." },
+  paySolaNoticeAlertMinutes: { def: 60, min: 10, max: 1_440, label: "Refused Sola Notice: Email at Most Every (minutes)", what: "A refused Sola payment notice emails the Owner at most once in this many minutes (every notice is still logged)." },
 } as const;
 export type PaymentTimingKey = keyof typeof PAYMENT_TIMING;
 

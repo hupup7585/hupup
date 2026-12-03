@@ -18,7 +18,7 @@ describe("Payments deep check item 16: payment timing values in Admin", () => {
     expect(paymentTiming("payPreviousTrySlackSeconds", {}) * 1000).toBe(PREVIOUS_TRY_SLACK_MS);
     expect(paymentTiming("stripePayMaxTries", {})).toBe(MAX_TRIES);
     expect([paymentTiming("payDialTimeoutSeconds", {}), paymentTiming("payDialTimeLimitSeconds", {}), paymentTiming("payTryLookbackHours", {}), paymentTiming("payCheckFailedWindowMinutes", {})]).toEqual([30, 900, 48, 60]);
-    expect([paymentTiming("stripePayCardWaitSeconds", {}), paymentTiming("stripePayRetryWaitSeconds", {}), paymentTiming("payWebhookAlertMinutes", {})]).toEqual([10, 8, 60]);
+    expect([paymentTiming("stripePayCardWaitSeconds", {}), paymentTiming("stripePayRetryWaitSeconds", {}), paymentTiming("paySolaNoticeAlertMinutes", {})]).toEqual([10, 8, 60]);
     for (const [k, v] of Object.entries(PAYMENT_TIMING)) {
       expect(d[k]).toBe(String(v.def));
       expect(specFor(k)).toMatchObject({ mode: "edit", group: "Payments", type: "int", min: v.min, max: v.max });
@@ -52,7 +52,7 @@ describe("Payments deep check item 16: payment timing values in Admin", () => {
     const v = readFileSync("src/lib/stripe-pay-voice.ts", "utf8");
     for (const k of ["stripePayMaxTries", "stripePayCardWaitSeconds", "stripePayRetryWaitSeconds"]) expect(v).toContain(`paymentTiming("${k}")`);
     const r = readFileSync("src/app/api/sola/webhook/route.ts", "utf8");
-    expect(r).toContain('paymentTiming("payWebhookAlertMinutes"');
+    expect(r).toContain('paymentTiming("paySolaNoticeAlertMinutes"');
     expect(r).not.toContain("interval '1 hour'");
   });
 });

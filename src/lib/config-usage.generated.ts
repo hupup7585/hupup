@@ -539,6 +539,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-daily.ts"
  ],
  "solaHealthCheck": [
+  "app/admin/(app)/status/page.tsx",
   "lib/payments-daily.ts"
  ],
  "solaDownAutoLinkOnly": [
@@ -546,6 +547,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sola-phonepay.ts"
  ],
  "solaHealthDown": [
+  "app/admin/(app)/status/page.tsx",
   "lib/payments-daily.ts",
   "lib/sola-phonepay.ts"
  ],
@@ -617,7 +619,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payment-timing.ts",
   "lib/stripe-pay-voice.ts"
  ],
- "payWebhookAlertMinutes": [
+ "paySolaNoticeAlertMinutes": [
   "app/api/sola/webhook/route.ts",
   "lib/payment-timing.ts"
  ],

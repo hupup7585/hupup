@@ -117,7 +117,7 @@ const EXACT: Record<string, Spec> = {
   stripePayMaxTries: { mode: "edit", label: "Stripe Backup: Card Tries per Hand-off", group: "Payments", type: "int", min: 1, max: 3 },
   stripePayCardWaitSeconds: { mode: "edit", label: "Stripe Backup: Wait for Card Keys (seconds)", group: "Payments", type: "int", min: 5, max: 30 },
   stripePayRetryWaitSeconds: { mode: "edit", label: "Stripe Backup: Wait for Try Again Key (seconds)", group: "Payments", type: "int", min: 3, max: 20 },
-  payWebhookAlertMinutes: { mode: "edit", label: "Refused Sola Notice: Email at Most Every (minutes)", group: "Payments", type: "int", min: 10, max: 1440 },
+  paySolaNoticeAlertMinutes: { mode: "edit", label: "Refused Sola Notice: Email at Most Every (minutes)", group: "Payments", type: "int", min: 10, max: 1440 },
   phonePayPinOneTimeUrl: { mode: "edit", label: "Sola PIN Key Tones From a One-Time Link", group: "Payments", type: "bool" },
   pciReminderMonth: { mode: "edit", label: "Yearly Card Security Self-Check: Reminder Month", group: "Payments", type: "choice", choices: ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] },
   pciSaqNote: { mode: "edit", label: "Card Security Self-Check: Note (Date and Who)", group: "Payments", type: "text", rule: (v) => (v.length <= 500 ? null : "Up to 500 characters.") },

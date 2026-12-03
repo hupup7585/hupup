@@ -204,7 +204,7 @@ export const SETTING_DEFAULTS = {
   stripePayMaxTries: "3",
   stripePayCardWaitSeconds: "10",
   stripePayRetryWaitSeconds: "8",
-  payWebhookAlertMinutes: "60",
+  paySolaNoticeAlertMinutes: "60",
   cardRetryNoKey: "end",
   afterLastTry: "end",
   taxRounding: "perDay",

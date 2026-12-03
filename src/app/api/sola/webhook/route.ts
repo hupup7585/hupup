@@ -26,7 +26,7 @@ async function handle(req: Request): Promise<Response> {
 
   const pin = process.env.SOLA_WEBHOOK_PIN;
   // Payments deep check item 16: the refused-notice email gap is an Admin value (default 60 minutes, today)
-  const alertMinutes = (await import("@/lib/payment-timing")).paymentTiming("payWebhookAlertMinutes", (await (await import("@/lib/settings")).getSettings().catch(() => ({}))) as Record<string, unknown>);
+  const alertMinutes = (await import("@/lib/payment-timing")).paymentTiming("paySolaNoticeAlertMinutes", (await (await import("@/lib/settings")).getSettings().catch(() => ({}))) as Record<string, unknown>);
   if (!pin) {
     console.error("SOLA_WEBHOOK_PIN not set - rejecting webhook");
     await logWebhookHit({ fields, format, contentType, status: 503, answer: "Webhook PIN not configured", reason: "SOLA_WEBHOOK_PIN is not set in Vercel", signature: "not_checked" });
