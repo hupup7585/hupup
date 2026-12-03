@@ -195,9 +195,11 @@ export async function setCustomerPolicy(customerId: number, policyId: string | n
 export async function orderPolicy(orderId: number): Promise<{ policy: PaymentPolicy; terms: PolicyTerms; customerId: number } | null> {
   const { st } = await current();
   if (!policiesOn(st)) return null;
-  const r = (await db.execute(sql`SELECT o.customer_id, o.event_date::text AS event_date, COALESCE(o.total_cents, o.subtotal_cents) AS total, c.payment_policy_id FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = ${orderId}`)).rows[0] as { customer_id: number | null; event_date: string; total: number; payment_policy_id: string | null } | undefined;
+  const r = (await db.execute(sql`SELECT o.customer_id, o.event_date::text AS event_date, COALESCE(o.total_cents, o.subtotal_cents) AS total, c.payment_policy_id, o.payment_policy_id AS order_policy_id FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = ${orderId}`)).rows[0] as { customer_id: number | null; event_date: string; total: number; payment_policy_id: string | null; order_policy_id: string | null } | undefined;
   if (!r?.customer_id) return null;
-  const policy = policyById(st, r.payment_policy_id);
+  // Payments A65 (paymentPolicyPerOrderOn, Off = as today): the order's own policy comes before the customer's
+  const own = on(st.paymentPolicyPerOrderOn) ? policyById(st, r.order_policy_id) : null;
+  const policy = own ?? policyById(st, r.payment_policy_id);
   if (!policy) return null;
   return { policy, terms: policyTerms(policy, Number(r.total), r.event_date), customerId: r.customer_id };
 }

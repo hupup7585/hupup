@@ -1868,6 +1868,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payment-policies.ts"
  ],
  "paymentPolicies": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/page.tsx",
   "lib/db/schema.ts",
   "lib/payment-policies.ts"
@@ -1951,7 +1952,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/payments/more/page.tsx",
-  "lib/gift-cards.ts"
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/gift-cards.ts",
+  "lib/payments-parked.ts"
  ],
  "loyaltyOn": [
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
@@ -1970,6 +1974,82 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/payments/more/page.tsx",
   "lib/post-event-charges.ts"
+ ],
+ "depositPerOrderOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/db/schema.ts",
+  "lib/deposit-rules.ts",
+  "lib/orders.ts",
+  "lib/payments-parked.ts"
+ ],
+ "paymentPolicyPerOrderOn": [
+  "lib/db/schema.ts",
+  "lib/payment-policies.ts",
+  "lib/payments-parked.ts"
+ ],
+ "offlineReceiptOn": [
+  "app/admin/(app)/orders/actions.ts",
+  "lib/payments-parked.ts"
+ ],
+ "offlineReceiptSubjectDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "offlineReceiptSubject": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "offlineReceiptWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "offlineReceiptWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "cashPerOrderOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/db/schema.ts",
+  "lib/payment-methods.ts",
+  "lib/payments-parked.ts"
+ ],
+ "giftCardPayPageOn": [
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/payments-parked.ts"
+ ],
+ "giftCardPayPageWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "giftCardPayPageWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "damageWaiverGiveBackOn": [
+  "lib/payments-parked.ts"
+ ],
+ "orderTipsOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-parked.ts"
+ ],
+ "tipLineNameDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "tipLineName": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
  ],
  "notReadyFeeDollars": [
   "lib/post-event-charges.ts"
@@ -2733,6 +2813,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/rule-types/damage-waiver.ts"
  ],
  "damageWaiverLineName": [
+  "lib/payments-parked.ts",
   "lib/rule-types/damage-waiver.ts"
  ],
  "damageWaiverTaxed": [

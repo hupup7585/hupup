@@ -4,7 +4,7 @@ import { titleCase } from "@/lib/title-case";
 import ToolForm from "../../payments/more/ToolForm";
 
 type S = Record<string, unknown>;
-type O = { id: number; status: string; customerId: number | null; totalCents: number | null; subtotalCents: number; paidCents: number; eventDate: string; poNumber?: string | null };
+type O = { id: number; status: string; customerId: number | null; totalCents: number | null; subtotalCents: number; paidCents: number; eventDate: string; poNumber?: string | null; depositOverrideCents?: number | null; paymentPolicyId?: string | null; cashHidden?: boolean };
 
 /**
  * Payments, Abraham's approved list of 26 (Dec 3, 2026): the order page's More Payment Tools. Each part shows only
@@ -25,6 +25,56 @@ export default async function MorePaymentPanel({ o, st, role, due, methods }: { 
         <h3 className="font-bold">Payment Policy</h3>
         {op ? <p className="text-sm">{op.terms.line}</p> : <p className="text-sm text-muted">This customer has no payment policy (paid as usual).</p>}
         {lead && op?.terms.confirmWithoutPayment && ["PENDING_PAYMENT", "ON_HOLD"].includes(o.status) && <ToolForm tool="confirmOnPolicy" button="Confirm on Payment Policy" hidden={{ orderId: o.id }} confirm="Confirm this order with nothing paid, on the customer's payment policy?" />}
+      </div>,
+    );
+  }
+  // Parked items built around Abraham's open questions (Dec 3, 2026): each only while its own switch is On
+  const X = await import("@/lib/payments-parked");
+  if (X.policyPerOrderOn(st) && P.policiesOn(st)) {
+    const list = P.parsePolicies(st.paymentPolicies);
+    parts.push(
+      <div key="order-policy" className="space-y-2" data-more-part="order-policy">
+        <h3 className="font-bold">Payment Policy for This Order</h3>
+        <p className="text-sm">{o.paymentPolicyId ? `This order's own policy: ${list.find((p) => p.id === o.paymentPolicyId)?.name ?? o.paymentPolicyId}` : "None (the customer's policy, if any)."}</p>
+        {lead && <ToolForm tool="orderPolicy" button="Save Order's Policy" hidden={{ orderId: o.id }} fields={[{ name: "policyId", label: "Policy", options: [{ value: "", label: "The Customer's Policy" }, ...list.map((p) => ({ value: p.id, label: p.name }))] }]} />}
+        {owner && <ToolForm tool="policyAdd" button="Make a New Policy" hidden={{ orderId: o.id }} fields={[{ name: "name", label: "Name" }, { name: "kind", label: "Kind", options: P.POLICY_KINDS.map((k) => ({ value: k, label: P.POLICY_KIND_LABEL[k] })) }, { name: "value", label: "Percent or Amount", placeholder: "50 or 100.00" }, { name: "daysBefore", label: "Rest Due Days Before", placeholder: "0" }, { name: "netDays", label: "Net Days", placeholder: "30" }]} />}
+      </div>,
+    );
+  }
+  if (X.depositPerOrderOn(st) && owner && open) {
+    parts.push(
+      <div key="order-deposit" className="space-y-2" data-more-part="order-deposit">
+        <h3 className="font-bold">Deposit for This Order</h3>
+        <p className="text-sm">{o.depositOverrideCents ? `This order's own deposit: ${formatMoney(o.depositOverrideCents)} (used while deposits are on).` : "The usual deposit rule."}</p>
+        <ToolForm tool="orderDeposit" button="Save Deposit" hidden={{ orderId: o.id }} fields={[{ name: "amount", label: "Deposit (Empty = Usual Rule)" }]} />
+      </div>,
+    );
+  }
+  if (X.cashPerOrderOn(st) && lead && open) {
+    parts.push(
+      <div key="cash" className="space-y-2" data-more-part="cash">
+        <h3 className="font-bold">Cash on the Payment Page</h3>
+        <p className="text-sm">{o.cashHidden ? "Cash is left off this order's payment page." : "Cash shows as usual."}</p>
+        <ToolForm tool="cashHidden" button={o.cashHidden ? "Show Cash Again" : "Hide Cash on This Order"} hidden={{ orderId: o.id, hidden: o.cashHidden ? "no" : "yes" }} />
+      </div>,
+    );
+  }
+  if (X.giveBackWaiverOn(st) && owner) {
+    const w = await X.waiverLineOf(st, o.id);
+    if (w) parts.push(
+      <div key="waiver" className="space-y-2" data-more-part="waiver">
+        <h3 className="font-bold">Damage Waiver</h3>
+        <p className="text-sm">{w.name}: {formatMoney(w.amountCents)}</p>
+        <ToolForm tool="waiverGiveBack" button="Give Back Damage Waiver" hidden={{ orderId: o.id }} confirm="Give back the damage waiver as a discount of the same amount? Nothing is refunded by itself." />
+      </div>,
+    );
+  }
+  if (X.orderTipsOn(st) && lead) {
+    const name = X.tipLineName(st);
+    parts.push(
+      <div key="tip" className="space-y-2" data-more-part="tip">
+        <h3 className="font-bold">Tip</h3>
+        {name ? <ToolForm tool="tipAdd" button="Add Tip Line" hidden={{ orderId: o.id }} fields={[{ name: "amount", label: "Tip Amount" }]} /> : <p className="text-sm text-muted">The tip line name waits for approval (Payments, More Payment Tools).</p>}
       </div>,
     );
   }

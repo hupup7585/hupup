@@ -262,3 +262,46 @@ export async function setSetupAction(orderId: number, token: string, wanted: boo
   if (wanted) for (const t of targets) await applySetupChoice(t.orderId, true, "pay_page", t.countIds);
   return { ok: true };
 }
+
+/**
+ * Payments A97 (giftCardPayPageOn with giftCardsOn, and the box words approved; Off = no box, as today): the customer
+ * types a gift card code to pay part or all of the balance. The card's balance is taken in one locked step and the
+ * amount is recorded on the order as a payment ("other", gift card), never a card charge; a refused payment puts the
+ * balance back. At most 5 refused tries an hour per order.
+ */
+export async function payGiftCardAction(orderId: number, token: string, code: string, amount: string): Promise<{ ok: boolean; message: string }> {
+  const NO = "That gift card could not be used. Please check the code, or call us.";
+  if (!verifyPayToken(orderId, token) || (await paymentsClosedNow())) return { ok: false, message: NO };
+  const { getSettings } = await import("@/lib/settings");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const { giftCardBoxWords } = await import("@/lib/payments-parked");
+  if (!giftCardBoxWords(st)) return { ok: false, message: NO };
+  const { db, schema } = await import("@/lib/db");
+  const { sql } = await import("drizzle-orm");
+  const wrong = (await db.execute(sql`SELECT count(*)::int AS n FROM audit_log WHERE action = 'pay.gift_card_refused' AND entity_id = ${String(orderId)} AND created_at > now() - interval '1 hour'`)).rows[0] as { n: number };
+  if (Number(wrong.n) >= 5) return { ok: false, message: "Too many tries. Please call us." };
+  const group = await getPaymentGroup(orderId);
+  const day = group?.orders.find((d) => d.order.id === orderId)?.order;
+  const { balanceDueCents } = await import("@/lib/balance-due");
+  const due = day && day.status === "PENDING_PAYMENT" ? Math.max(0, balanceDueCents(day)) : 0;
+  const { parseMoneyToCents } = await import("@/lib/money");
+  const cents = String(amount ?? "").trim() === "" ? due : (parseMoneyToCents(String(amount)) ?? 0);
+  const refuse = async (why: string) => {
+    await db.insert(schema.auditLog).values({ action: "pay.gift_card_refused", entityType: "order", entityId: String(orderId), after: { why } });
+    return { ok: false, message: NO };
+  };
+  if (!day || due <= 0) return refuse("nothing due");
+  if (!(cents > 0) || cents > due) return { ok: false, message: `Enter an amount up to $${(due / 100).toFixed(2)}.` };
+  const G = await import("@/lib/gift-cards");
+  const by = { userId: null, name: "Customer (payment page)" };
+  const take = await G.takeFromGiftCard(String(code ?? ""), orderId, cents, by);
+  if (!take.ok) return refuse(take.message);
+  const { markPaid } = await import("@/lib/orders");
+  const r = await markPaid(orderId, cents, "other", `gift-card-${take.useId}`).catch(() => null);
+  if (!r) {
+    await G.putBackGiftCardUse(take.useId, "the payment was not recorded", by);
+    return { ok: false, message: NO };
+  }
+  await db.insert(schema.auditLog).values({ action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method: "other", methodName: `Gift card ${take.code}`, by: "customer" } });
+  return { ok: true, message: `$${(cents / 100).toFixed(2)} from your gift card was applied to your order.` };
+}

@@ -360,10 +360,10 @@
   "note": "Payments: waived deposit on a customer's policy (Confirm on Payment Policy)"
  },
  "A61": {
-  "status": "Owner decision",
-  "where": "paymentPoliciesOn; src/lib/payment-policies.ts",
-  "test": "tests/payments-26-more-tools.test.ts",
-  "note": "Payments: a deposit can be waived through the customer's policy; typing a different deposit amount for one order is not built (asks Abraham)"
+  "status": "Behind switch",
+  "where": "depositPerOrderOn; src/lib/payments-parked.ts; src/lib/deposit-rules.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: the Owner types one order's own deposit (question for Abraham noted; Off)"
  },
  "A62": {
   "status": "Behind switch",
@@ -384,16 +384,16 @@
   "note": "Payments: one deposit rule applies to every new order (a named default policy is not built)"
  },
  "A65": {
-  "status": "Owner decision",
-  "where": "paymentPoliciesOn; src/lib/payment-policies.ts",
-  "test": "tests/payments-26-more-tools.test.ts",
-  "note": "Payments: a policy is per customer; a different policy for one order is not built (asks Abraham)"
+  "status": "Behind switch",
+  "where": "paymentPolicyPerOrderOn; src/lib/payments-parked.ts; src/lib/payment-policies.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: a policy for one order before the customer's (question noted; Off)"
  },
  "A66": {
-  "status": "Owner decision",
-  "where": "paymentPoliciesOn; src/app/admin/(app)/payments/more/actions.ts",
-  "test": "tests/payments-26-more-tools.test.ts",
-  "note": "Payments: policies are made on Payments > More Payment Tools, not inside an order (asks Abraham)"
+  "status": "Behind switch",
+  "where": "paymentPolicyPerOrderOn; src/app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: Make a New Policy from the order page (Owner; Off)"
  },
  "A67": {
   "status": "Behind switch",
@@ -498,16 +498,16 @@
   "note": "cash and check today; bank transfer behind its switch"
  },
  "A84": {
-  "status": "Owner decision",
-  "where": "src/app/admin/(app)/orders/actions.ts",
-  "test": "",
-  "note": "Payments: no receipt to the customer when cash or check is recorded; new customer words (asks Abraham)"
+  "status": "Behind switch",
+  "where": "offlineReceiptOn; offlineReceiptWords; src/lib/payments-parked.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: receipt email after a hand payment; words wait for Abraham"
  },
  "A85": {
-  "status": "Owner decision",
-  "where": "hideCashInstructions; src/lib/payment-methods.ts",
-  "test": "tests/payments-26-more-tools.test.ts",
-  "note": "Payments: cash can be hidden for every order only, not for one order (asks Abraham)"
+  "status": "Behind switch",
+  "where": "cashPerOrderOn; src/lib/payment-methods.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: cash left off one order's payment page (Off)"
  },
  "A86": {
   "status": "Behind switch",
@@ -576,10 +576,10 @@
   "note": "Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval (gift card sales, #718)"
  },
  "A97": {
-  "status": "Owner decision",
-  "where": "giftCardsOn; src/lib/gift-cards.ts",
-  "test": "tests/payments-26-more-tools.test.ts",
-  "note": "Payments: gift cards are used by the Owner on the order; a code box for customers on the pay page is new customer words (asks Abraham)"
+  "status": "Behind switch",
+  "where": "giftCardPayPageOn; giftCardPayPageWords; src/app/pay/[orderId]/actions.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: gift card code box on the payment page; words wait for Abraham"
  },
  "A98": {
   "status": "Behind switch",
@@ -594,10 +594,10 @@
   "note": "Payments: gift card balance and history"
  },
  "A100": {
-  "status": "Owner decision",
-  "where": "giftCardsOn; src/lib/gift-cards.ts",
+  "status": "Included",
+  "where": "src/lib/gift-cards.ts",
   "test": "tests/payments-26-more-tools.test.ts",
-  "note": "Payments: issuing a gift card is a record only, with no tax; tax rules for a sold card are for Abraham and Books"
+  "note": "Payments: issuing a gift card is a record only, with no tax; tax is on the order it pays for (Books' liability entry is a question for the accountant)"
  },
  "A101": {
   "status": "Behind switch",
@@ -642,16 +642,16 @@
   "note": "Payments: a late return charge proposed by staff, approved by the Owner; no automatic overtime rate"
  },
  "A108": {
-  "status": "Owner decision",
-  "where": "damageWaiverOn; src/lib/rule-types/damage-waiver.ts",
-  "test": "tests/rule-types-damage-waiver.test.ts",
-  "note": "Payments: giving back a damage waiver as a discount line is not built (asks Abraham)"
+  "status": "Behind switch",
+  "where": "damageWaiverGiveBackOn; src/lib/payments-parked.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: the damage waiver given back as a discount (taxed line) or taken off (untaxed line); Owner; Off"
  },
  "A109": {
-  "status": "Owner decision",
-  "where": "src/lib/books.ts",
-  "test": "tests/bookkeeping.test.ts",
-  "note": "Payments: tips are in Books only (money paid above the total); a tip line on the order is not built (asks Abraham)"
+  "status": "Behind switch",
+  "where": "orderTipsOn; tipLineName; src/lib/payments-parked.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: a tip line with no tax; line name waits for Abraham"
  },
  "A110": {
   "status": "Needs section check",

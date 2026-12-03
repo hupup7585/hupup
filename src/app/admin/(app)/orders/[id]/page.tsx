@@ -973,7 +973,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const s = (await getSettings()) as unknown as Record<string, unknown>;
           const pm = await import("@/lib/payment-methods");
           const methods = pm.recordOptions(pm.parseMethods(s.paymentMethodList as never), { bank: (await import("@/lib/offline-payments")).bankTransferOn(s) }).map((m) => ({ value: m.value, label: m.label }));
-          return <MorePaymentPanel o={{ id: o.id, status: o.status, customerId: o.customerId ?? null, totalCents: o.totalCents, subtotalCents: o.subtotalCents, paidCents: o.paidCents, eventDate: String(o.eventDate), poNumber: (o as { poNumber?: string | null }).poNumber ?? null }} st={s} role={staff.role} due={due} methods={methods} />;
+          return <MorePaymentPanel o={{ id: o.id, status: o.status, customerId: o.customerId ?? null, totalCents: o.totalCents, subtotalCents: o.subtotalCents, paidCents: o.paidCents, eventDate: String(o.eventDate), poNumber: o.poNumber ?? null, depositOverrideCents: o.depositOverrideCents ?? null, paymentPolicyId: o.paymentPolicyId ?? null, cashHidden: o.cashHidden ?? false }} st={s} role={staff.role} due={due} methods={methods} />;
         })()}
         <OrderActions
           rentalTimes={(await import("@/lib/rental-days")).rentalTimes((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)}

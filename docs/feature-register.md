@@ -84,12 +84,12 @@ Status words:
 | A58 | Payments | Refundable security deposit (separate from rental price) (BQ) | Behind switch | `securityDepositOn`; `src/lib/security-deposits.ts` | `tests/payments-26-more-tools.test.ts` | Payments: security deposit recorded, returned or kept (records only) |
 | A59 | Payments | Security deposit by fixed amount, percent of order, or percent of item value (BQ) | Behind switch | `securityDepositMethod`; `securityDepositValue`; `src/lib/security-deposits.ts` | `tests/payments-26-more-tools.test.ts` | Payments: suggested security deposit |
 | A60 | Payments | Waive deposit for regular customers (BQ) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: waived deposit on a customer's policy (Confirm on Payment Policy) |
-| A61 | Payments | Change the deposit on one order (GS) | Owner decision | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: a deposit can be waived through the customer's policy; typing a different deposit amount for one order is not built (asks Abraham) |
+| A61 | Payments | Change the deposit on one order (GS) | Behind switch | `depositPerOrderOn`; `src/lib/payments-parked.ts`; `src/lib/deposit-rules.ts` | `tests/payments-parked.test.ts` | Payments: the Owner types one order's own deposit (question for Abraham noted; Off) |
 | A62 | Payments | Minimum deposit before booking is confirmed (ERS, IO) | Behind switch | `depositOn` |  | Deposit confirms the order |
 | A63 | Payments | Named payment policies (e.g. "50% now, rest 7 days before") (GS) | Behind switch | `paymentPoliciesOn`; `paymentPolicies`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments > More Payment Tools: named policies |
 | A64 | Payments | Default payment policy (GS) | Included | `depositOn`; `depositKind`; `depositValue`; `src/lib/deposit-rules.ts` | `tests/b20-balance-by-link.test.ts` | Payments: one deposit rule applies to every new order (a named default policy is not built) |
-| A65 | Payments | Change payment policy on one order (GS) | Owner decision | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: a policy is per customer; a different policy for one order is not built (asks Abraham) |
-| A66 | Payments | Create a payment policy from inside an order (GS) | Owner decision | `paymentPoliciesOn`; `src/app/admin/(app)/payments/more/actions.ts` | `tests/payments-26-more-tools.test.ts` | Payments: policies are made on Payments > More Payment Tools, not inside an order (asks Abraham) |
+| A65 | Payments | Change payment policy on one order (GS) | Behind switch | `paymentPolicyPerOrderOn`; `src/lib/payments-parked.ts`; `src/lib/payment-policies.ts` | `tests/payments-parked.test.ts` | Payments: a policy for one order before the customer's (question noted; Off) |
+| A66 | Payments | Create a payment policy from inside an order (GS) | Behind switch | `paymentPolicyPerOrderOn`; `src/app/admin/(app)/orders/[id]/MorePaymentPanel.tsx` | `tests/payments-parked.test.ts` | Payments: Make a New Policy from the order page (Owner; Off) |
 | A67 | Payments | Permanent payment policy per customer (GS) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: a standing policy per customer |
 | A68 | Payments | Rename / delete payment policies (GS) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: net terms (pay after the event) |
 | A69 | Payments | Monthly payment schedule (installments) (GS, BQ) | Behind switch | `paymentPlanOn`; `src/lib/payment-plan.ts` |  | payment plans in parts, Owner only |
@@ -107,8 +107,8 @@ Status words:
 | A81 | Payments | Payment request QR code (BQ) | Behind switch | `payLinkQrOn`; `src/lib/pay-link-qr.ts` | `tests/pay-link-qr.test.ts` | QR code on the Admin order page |
 | A82 | Payments | Billing statements to share (GS) | Included | `src/app/admin/(app)/bookkeeping/statement` |  | customer statement in Bookkeeping |
 | A83 | Payments | Record cash, check, bank or other offline payments (BQ, IO, GS, ERS) | Included | `src/lib/offline-payments.ts`; `offlineBankTransferOn` |  | cash and check today; bank transfer behind its switch |
-| A84 | Payments | Notify client when an offline payment is recorded (GS) | Owner decision | `src/app/admin/(app)/orders/actions.ts` |  | Payments: no receipt to the customer when cash or check is recorded; new customer words (asks Abraham) |
-| A85 | Payments | Turn off cash or check option on one order (GS) | Owner decision | `hideCashInstructions`; `src/lib/payment-methods.ts` | `tests/payments-26-more-tools.test.ts` | Payments: cash can be hidden for every order only, not for one order (asks Abraham) |
+| A84 | Payments | Notify client when an offline payment is recorded (GS) | Behind switch | `offlineReceiptOn`; `offlineReceiptWords`; `src/lib/payments-parked.ts` | `tests/payments-parked.test.ts` | Payments: receipt email after a hand payment; words wait for Abraham |
+| A85 | Payments | Turn off cash or check option on one order (GS) | Behind switch | `cashPerOrderOn`; `src/lib/payment-methods.ts` | `tests/payments-parked.test.ts` | Payments: cash left off one order's payment page (Off) |
 | A86 | Payments | Hide cash-payment instructions (GS) | Behind switch | `hideCashInstructions`; `src/lib/payment-methods.ts` | `tests/payments-26-more-tools.test.ts` | Payments: hide cash methods on the pay page |
 | A87 | Payments | Edit or remove offline payments (GS) | Included | `src/lib/payment-correct.ts`; `correctPaymentAskOwner` |  |  |
 | A88 | Payments | Record an offline refund (GS) | Included | `src/lib/refund-anytime.ts`; `src/lib/refunds.ts` | `tests/refund-anytime.test.ts` | Payments: a cash or check refund is recorded on the order and in Books |
@@ -120,10 +120,10 @@ Status words:
 | A94 | Payments | Cancel with raincheck (keep payment as credit) (ERS) | Behind switch | `storeCreditOn` |  | store credit per customer, given by the Owner |
 | A95 | Payments | Issue credit or gift card for canceled/postponed event (IO) | Behind switch | `storeCreditOn`; `weatherToolsOn` |  | credit for a weather day; gift cards not built |
 | A96 | Payments | Sell gift cards online (ERS, IO) | Owner decision |  |  | Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval (gift card sales, #718) |
-| A97 | Payments | Redeem gift card at checkout (ERS, IO) | Owner decision | `giftCardsOn`; `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments: gift cards are used by the Owner on the order; a code box for customers on the pay page is new customer words (asks Abraham) |
+| A97 | Payments | Redeem gift card at checkout (ERS, IO) | Behind switch | `giftCardPayPageOn`; `giftCardPayPageWords`; `src/app/pay/[orderId]/actions.ts` | `tests/payments-parked.test.ts` | Payments: gift card code box on the payment page; words wait for Abraham |
 | A98 | Payments | Issue gift cards manually from Admin (IO, ERS) | Behind switch | `giftCardsOn`; `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments > More Payment Tools: issue gift cards (Owner) |
 | A99 | Payments | Gift card balance lookup and history (ERS) | Behind switch | `giftCardsOn`; `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments: gift card balance and history |
-| A100 | Payments | Gift cards not taxed at sale (ERS) | Owner decision | `giftCardsOn`; `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments: issuing a gift card is a record only, with no tax; tax rules for a sold card are for Abraham and Books |
+| A100 | Payments | Gift cards not taxed at sale (ERS) | Included | `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments: issuing a gift card is a record only, with no tax; tax is on the order it pays for (Books' liability entry is a question for the accountant) |
 | A101 | Payments | Loyalty points (ERS) | Behind switch | `loyaltyOn`; `src/lib/loyalty.ts` | `tests/payments-26-more-tools.test.ts` | Payments: loyalty points ledger |
 | A102 | Payments | Combined billing (pay several orders at once) (ERS) | Behind switch | `combinedBillingOn`; `src/lib/combined-billing.ts`; `src/app/api/admin/statement/route.ts` | `tests/payments-26-more-tools.test.ts` | Payments: customer statement of open balances |
 | A103 | Payments | Multi-invoice summary document (ERS) | Behind switch | `combinedBillingOn`; `src/lib/combined-billing.ts` | `tests/payments-26-more-tools.test.ts` | Payments: several invoices on one statement |
@@ -131,8 +131,8 @@ Status words:
 | A105 | Payments | Organization statements, invoices and payments (IO) | Behind switch | `combinedBillingOn`; `monthlyBillingOn`; `src/lib/combined-billing.ts` | `tests/payments-26-more-tools.test.ts` | Payments: statements per customer (an organization is a customer) |
 | A106 | Payments | Charge client for a damaged item (GS, ERS) | Behind switch | `postEventChargesOn`; `src/lib/post-event-charges.ts` | `tests/payments-26-more-tools.test.ts` | Payments: charges after the event, Owner review |
 | A107 | Payments | Late return / overtime charge (ERS, GS) | Behind switch | `postEventChargesOn`; `src/lib/post-event-charges.ts` | `tests/payments-26-more-tools.test.ts` | Payments: a late return charge proposed by staff, approved by the Owner; no automatic overtime rate |
-| A108 | Payments | Refund a damage waiver using a discount line (GS) | Owner decision | `damageWaiverOn`; `src/lib/rule-types/damage-waiver.ts` | `tests/rule-types-damage-waiver.test.ts` | Payments: giving back a damage waiver as a discount line is not built (asks Abraham) |
-| A109 | Payments | Tips line on the order (amount only) (IO, GS) | Owner decision | `src/lib/books.ts` | `tests/bookkeeping.test.ts` | Payments: tips are in Books only (money paid above the total); a tip line on the order is not built (asks Abraham) |
+| A108 | Payments | Refund a damage waiver using a discount line (GS) | Behind switch | `damageWaiverGiveBackOn`; `src/lib/payments-parked.ts` | `tests/payments-parked.test.ts` | Payments: the damage waiver given back as a discount (taxed line) or taken off (untaxed line); Owner; Off |
+| A109 | Payments | Tips line on the order (amount only) (IO, GS) | Behind switch | `orderTipsOn`; `tipLineName`; `src/lib/payments-parked.ts` | `tests/payments-parked.test.ts` | Payments: a tip line with no tax; line name waits for Abraham |
 | A110 | Admin | Hourly rate (BQ, GS, IO) | Needs section check |  |  | Owner: Main |
 | A111 | Admin | Daily rate (BQ, GS, IO) | Included | `src/lib/order-pricing.ts` | `tests/pricing.test.ts` | per-day price (Main WF-28 evidence) |
 | A112 | Admin | Weekly and monthly rates (BQ, GS) | Needs section check |  |  | Owner: Main |
@@ -878,11 +878,11 @@ Status words:
 
 | Status | Items |
 |---|---|
-| Included | 126 |
-| Behind switch | 176 |
+| Included | 127 |
+| Behind switch | 184 |
 | NA | 1 |
 | Deferred (future phase) | 84 |
-| Owner decision | 43 |
+| Owner decision | 34 |
 | Rejected | 50 |
 | Needs section check | 369 |
 | **Total** | **849** |
@@ -892,7 +892,7 @@ Status words:
 | Section | Included | Behind switch | NA | Deferred (future phase) | Owner decision | Rejected | Needs section check | Total |
 |---|---|---|---|---|---|---|---|---|
 | Phone Line | 13 | 18 | 0 | 1 | 0 | 0 | 22 | 54 |
-| Payments | 9 | 36 | 0 | 0 | 10 | 0 | 0 | 55 |
+| Payments | 10 | 44 | 0 | 0 | 1 | 0 | 0 | 55 |
 | Admin | 77 | 87 | 0 | 38 | 7 | 1 | 316 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |

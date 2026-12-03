@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1439 keys.
+1454 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -209,6 +209,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | careRemindersOn | Equipment Units: care reminders (last cleaned, inspected, inspection due) | Delivery | All Settings |
 | cartClearConfirmSeconds | Cart Key 4: Seconds to Wait Before Keeping the Cart | Phone: menus | All Settings |
 | cartKey4Mode | Cart Key 4 (Clear the Cart) | Phone: menus | All Settings |
+| cashPerOrderOn | Hide Cash on One Order | Payments | All Settings |
 | catalogAutoAttach | Attach the catalog file to the catalog email | Texts and emails | its own page |
 | catalogDraftsOn | Catalog: Save as Draft and Publish Draft for items | Catalog | All Settings |
 | catalogEmailBodyText | Catalog email words | Texts and emails | its own page |
@@ -277,6 +278,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dailyPaymentsExport | Daily Export of Payment Records | Payments | All Settings |
 | dailySolaReconcile | Daily Money Check Email | Payments | All Settings |
 | dailySolaReconcileTime | Daily Money Check: Send Time (Eastern, HH:MM) | Payments | All Settings |
+| damageWaiverGiveBackOn | Give Back the Damage Waiver | Payments | All Settings |
 | damageWaiverLineName | Damage Waiver: Line Name Customers See (Draft Until Approved; Empty = No Line) | Payments | All Settings |
 | damageWaiverOn | Damage Waiver on New Booking Orders (Charges the Customer; Keep Off Until Abraham Approves) | Payments | All Settings |
 | damageWaiverPercent | Damage Waiver: Percent of the Item Prices (Empty = None) | Payments | All Settings |
@@ -345,6 +347,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | depositKind | Deposit: percent or amount | Bookings | its own page |
 | depositOn | Deposit confirms the order | Bookings | its own page |
 | depositPerItemOn | Deposit per Item | Payments | All Settings |
+| depositPerOrderOn | Deposit for One Order | Payments | All Settings |
 | depositSplitRule | Set-Dollar Deposit Over Several Days: Leftover Cent | Payments | All Settings |
 | depositValue | Deposit: the percent or amount | Bookings | its own page |
 | depositWords | Deposit words for customers (approved) | Payments | its own page |
@@ -419,6 +422,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | geoBackupOsmOn | Address check backup 2: OpenStreetMap | Delivery | its own page |
 | geoGoogleOn | Addresses: ask Google Maps first (needs GOOGLE_MAPS_API_KEY; can cost money) | Delivery | All Settings |
 | geoOrder | Address checks: the order the map services are asked (google_census_osm = today) | Delivery | All Settings |
+| giftCardPayPageOn | Gift Card Box on the Payment Page | Payments | All Settings |
+| giftCardPayPageWords | Gift card box words (approved) | Payments | its own page |
+| giftCardPayPageWordsDraft | Gift card box words (draft) | Payments | its own page |
 | giftCardsOn | Gift Cards | Payments | All Settings |
 | glAccountingMethod | Gl Accounting Method | Bookkeeping | its own page |
 | glApprovalThresholdCents | Gl Approval Threshold Cents | Bookkeeping | its own page |
@@ -584,6 +590,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | officeSendsInvoices | Secretary May Send Books Invoices | Payments | All Settings |
 | offlineAwaitingReview | Offline Payments Wait for Owner Review | Payments | All Settings |
 | offlineBankTransferOn | Bank Transfer as a Way to Record a Payment | Payments | All Settings |
+| offlineReceiptOn | Receipt Email for Hand Payments | Payments | All Settings |
+| offlineReceiptSubject | Hand payment receipt subject (approved) | Payments | its own page |
+| offlineReceiptSubjectDraft | Hand payment receipt subject (draft) | Payments | its own page |
+| offlineReceiptWords | Hand payment receipt words (approved) | Payments | its own page |
+| offlineReceiptWordsDraft | Hand payment receipt words (draft) | Payments | its own page |
 | offlineReferenceRequired | Reference Number for Offline Payments | Payments | All Settings |
 | oldSolaSalesMode | Sola Sales From Before Nov 29 Not on Their Order | Payments | All Settings |
 | operatorAcceptPrompt | Operator Accept Prompt | Phone: ringing | its own page |
@@ -603,6 +614,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ordersNoDeleteOn | Orders can never be deleted (the database refuses; cancel instead) | Bookings | All Settings |
 | orderStatusRulesOn | Refuse Order Status Changes That Skip a Step | Bookings | All Settings |
 | orderStopGapDays | Text rules: "Reply STOP to opt out." again after (days without an order text) | Texts and emails | All Settings |
+| orderTipsOn | Tip Line on the Order | Payments | All Settings |
 | orderWatchNumbers | Watch List: Alert Me on Any Order From These Numbers (one per line) | Texts and emails | All Settings |
 | outageImportOn | Paper Order Import After an Outage | Bookings | All Settings |
 | overrideReasonRequiredOn | Every discount needs a reason | Payments | All Settings |
@@ -672,6 +684,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paymentPlanOn | Payment Plans in Parts (Owner Only) | Payments | All Settings |
 | paymentPolicies | Payment policies list | Payments | its own page |
 | paymentPoliciesOn | Payment Policies per Customer | Payments | All Settings |
+| paymentPolicyPerOrderOn | Payment Policy for One Order | Payments | All Settings |
 | paymentReceivedTextOnShabbos | Payment Received Text on Shabbos or Yom Tov | Payments | All Settings |
 | paymentReminderBeforeDeposit | Payment Reminder Emails: Amount Before the Deposit Is Paid | Payments | All Settings |
 | paymentReminderDays | Payment Reminder Emails: Days Before the Due Day | Payments | All Settings |
@@ -1399,6 +1412,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | timerVmPlaybackKey | Full voicemail by phone: seconds a key still counts after each message | Phone: timing | All Settings |
 | timerVoicemailOptions | Voicemail: seconds to wait after the send, listen, record-again choice | Phone: timing | All Settings |
 | timerVoicemailSilence | Voicemail: seconds of silence that end the message | Phone: timing | All Settings |
+| tipLineName | Tip line name (approved) | Payments | its own page |
+| tipLineNameDraft | Tip line name (draft) | Payments | its own page |
 | transferLineSilentLines | Lines That Ring with No Connecting Line | Phone: ringing | All Settings |
 | ttsAlertOn | Email me when the Google voice tally passes the alert percent | Phone: voice | All Settings |
 | ttsAlertPercent | Google voice alert at this percent of 999,000 | Phone: voice | All Settings |

@@ -60,7 +60,7 @@ export function depositOnRefusal(value: unknown, approvedWords: unknown): string
   return on && !cleanWords(approvedWords) ? DEPOSIT_WORDS_REFUSAL : null;
 }
 
-type PlanDay = { total: number; paid: number; due: number };
+type PlanDay = { total: number; paid: number; due: number; /** A61: the Owner's own deposit for this order */ override?: number | null };
 
 /**
  * B-20: the deposit for the days paid together (one day, or every day of a payment group still waiting). Percent: each
@@ -118,6 +118,9 @@ export function depositPlan(days: PlanDay[], st: St): { thresholds: number[]; ne
   else {
     thresholds = splitSetDeposit(depositFor(T, st)!, days.map((d) => d.total), String(st?.depositSplitRule ?? "firstDay"));
   }
+  // Payments A61 (depositPerOrderOn, Off = as today): an order with the Owner's own deposit uses it instead
+  const perOrder = st?.depositPerOrderOn === true || st?.depositPerOrderOn === "true";
+  if (perOrder) thresholds = thresholds.map((t, i) => (days[i].override != null && days[i].override! >= 1 ? Math.min(Math.max(0, days[i].total), days[i].override!) : t));
   const needs = days.map((d, i) => Math.max(0, Math.min(d.due, thresholds[i] - d.paid)));
   const needCents = needs.reduce((n, x) => n + x, 0);
   const due = days.reduce((n, d) => n + Math.max(0, d.due), 0);
@@ -125,9 +128,9 @@ export function depositPlan(days: PlanDay[], st: St): { thresholds: number[]; ne
   return { thresholds, needs, needCents };
 }
 
-type LinkDay = { order: { status: string; totalCents: number | null; subtotalCents: number; paidCents: number; refundDueAgainCents?: number | null } };
+type LinkDay = { order: { status: string; totalCents: number | null; subtotalCents: number; paidCents: number; refundDueAgainCents?: number | null; depositOverrideCents?: number | null } };
 /** A day for depositPlan: paid as markPaid counts it, due as the link and markGroupPaid count it (balanceDueCents). */
-export const planDay = (o: LinkDay["order"]): PlanDay => ({ total: o.totalCents ?? o.subtotalCents, paid: o.paidCents, due: Math.max(0, balanceDueCents(o)) });
+export const planDay = (o: LinkDay["order"]): PlanDay => ({ total: o.totalCents ?? o.subtotalCents, paid: o.paidCents, due: Math.max(0, balanceDueCents(o)), override: o.depositOverrideCents ?? null });
 const dayOf = (d: LinkDay): PlanDay => planDay(d.order);
 
 /**

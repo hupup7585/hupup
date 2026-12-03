@@ -1177,6 +1177,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | archived_by | text |  |  |  |
 | span_days_exact | numeric |  |  |  |
 | po_number | text |  |  |  |
+| deposit_override_cents | integer |  |  |  |
+| payment_policy_id | text |  |  |  |
+| cash_hidden | boolean | yes | false |  |
 
 ## paid_services
 

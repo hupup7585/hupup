@@ -205,6 +205,12 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
   const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null, { book: { userId: staff.userId ?? null, ...(offRef ? { checkNo: offRef } : {}) } }); // B-45: who recorded it
   // Code audit M6: every payment recorded by hand is in the audit log (who, how much, how); confirmed only when paid in full
   if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}), ...(methodName ? { methodName } : {}), ...(offRef ? { reference: offRef } : {}), ...(review ? { awaitingReview: true, by: staff.name } : {}) } });
+  // Payments A84 (offlineReceiptOn, Off = as today): an email receipt for a hand payment, only with approved words;
+  // never blocks or undoes the payment
+  if (r && method !== "sola") {
+    const { sendOfflineReceipt } = await import("@/lib/payments-parked");
+    await sendOfflineReceipt(settings, orderId, cents, methodName ?? ({ cash: "Cash", check: "Check", zelle: "Zelle", bank: "Bank transfer" } as Record<string, string>)[method] ?? "Other", staff.userId ?? null);
+  }
   revalidatePath("/admin", "layout");
   return r ? { ok: true, message: "Payment recorded" } : { ok: false, message: "Order not found" };
 }

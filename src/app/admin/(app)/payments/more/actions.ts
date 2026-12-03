@@ -156,6 +156,40 @@ export async function moreAction(tool: string, f: F): Promise<MoreResult> {
       if (!isId(f.id)) return { ok: false, message: "Charge not found." };
       return done(await C.decideCharge(Number(f.id), f.approve === "yes", f.reason ?? "", by));
     }
+    // Parked items, built around Abraham's open questions (Dec 3, 2026); each Off by default
+    case "orderDeposit":
+    case "orderPolicy":
+    case "cashHidden":
+    case "waiverGiveBack":
+    case "tipAdd": {
+      const X = await import("@/lib/payments-parked");
+      if (!orderId) return { ok: false, message: "Order not found." };
+      if (tool === "orderDeposit") {
+        if (!X.depositPerOrderOn(st)) return { ok: false, message: OFF };
+        if (!owner) return { ok: false, message: OWNER };
+        const c = String(f.amount ?? "").trim() === "" ? null : parseMoneyToCents(f.amount ?? "");
+        if (c === 0 || (c === null && String(f.amount ?? "").trim() !== "")) return { ok: false, message: "Enter dollars and cents, or leave it empty for the usual rule." };
+        return done(await X.setOrderDeposit(orderId, c, by));
+      }
+      if (tool === "orderPolicy") {
+        if (!X.policyPerOrderOn(st) || !(await import("@/lib/payment-policies")).policiesOn(st)) return { ok: false, message: OFF };
+        if (!owner && me.role !== "secretary") return { ok: false, message: "Only the Owner or the Secretary can choose an order's payment policy." };
+        return done(await X.setOrderPolicy(st, orderId, f.policyId || null, by));
+      }
+      if (tool === "cashHidden") {
+        if (!X.cashPerOrderOn(st)) return { ok: false, message: OFF };
+        if (!owner && me.role !== "secretary") return { ok: false, message: "Only the Owner or the Secretary can change this." };
+        return done(await X.setCashHidden(orderId, f.hidden === "yes", by));
+      }
+      if (tool === "waiverGiveBack") {
+        if (!X.giveBackWaiverOn(st)) return { ok: false, message: OFF };
+        if (!owner) return { ok: false, message: OWNER };
+        return done(await X.giveBackWaiver(st, orderId, by));
+      }
+      if (!X.orderTipsOn(st)) return { ok: false, message: OFF };
+      if (!owner && me.role !== "secretary") return { ok: false, message: "Only the Owner or the Secretary can add a tip line." };
+      return done(await X.addTip(st, orderId, cents(f.amount), by));
+    }
     default:
       return { ok: false, message: "Unknown tool." };
   }
