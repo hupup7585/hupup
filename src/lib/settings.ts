@@ -1597,6 +1597,8 @@ export const SETTING_DEFAULTS = {
   siteReviewsTitle: "What Customers Say", // deep check W-10: draft
   siteVisitsOn: false, // deep check W-09: no counting (today)
   siteSloganCapsOn: false, // new plan CF-1: Title Case (today, capitals style guide)
+  siteAvailabilityInfoOn: false, // new plan difference 3: availability never shown (today)
+  siteAvailabilityWords: "", // empty = the draft words (preview site only)
   siteInquiryExtraOn: false, // new plan difference 5: the short form (today)
   siteInquiryExtraWords: "", // empty = the draft words (preview site only)
   siteBlogOn: false, // new plan future phase: no blog page (today)

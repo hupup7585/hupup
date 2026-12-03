@@ -22,6 +22,7 @@ import { checkWidgetWords } from "@/lib/site-widgets";
 import { checkAds, checkCookieWords, checkGa4, checkPixel } from "@/lib/site-analytics";
 import { checkBlogPosts, checkBlogWords } from "@/lib/site-blog";
 import { checkExtraWords as checkInquiryExtraWords } from "@/lib/inquiry-extra";
+import { checkAvailWords } from "@/lib/availability-info";
 import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
 import { checkLayers, layerAllowed } from "@/lib/option-layers";
@@ -1163,6 +1164,8 @@ EXACT.siteAreaCardStyle = { mode: "edit", label: "Service Area: card style (toda
 EXACT.adminExportExcelOn = { mode: "edit", label: "Admin downloads: Download Excel button on All Orders", group: "Admin", type: "bool" };
 EXACT.adminExportSheetsOn = { mode: "edit", label: "Admin downloads: Google Sheets buttons on Reports", group: "Admin", type: "bool" };
 EXACT.optionLayers = { mode: "edit", label: "Extra options for the deep check settings (rules by channel, item, customer, order, dates, times, Shabbos and Yom Tov; who may change each). Edited on the Options page.", group: "Owner: extra options", type: "json", wording: true, rule: (v) => checkLayers(String(v), (key, value) => { const d = configDef(key); if (!d) return "unknown setting"; if (d.mode === "page") return typeof value === "boolean" ? null : "choose On or Off."; const r = validateConfig(d, typeof value === "boolean" ? String(value) : String(value ?? "")); return r.ok ? null : r.error; }, (key) => layerAllowed(key, configDef(key))) };
+EXACT.siteAvailabilityInfoOn = { mode: "edit", label: "Item pages: a Check a Date box that says likely free or likely booked, only as a guide (Off = availability never shown, today)", group: "Website: pages", type: "bool" };
+EXACT.siteAvailabilityWords = { mode: "edit", label: "Check a Date box: your words (label, button, free, booked, note, badDate), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkAvailWords(String(v)) };
 EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };
 EXACT.siteInquiryExtraWords = { mode: "edit", label: "Contact form extra questions: your words, one per line as name: words (empty = the draft, preview site only)", group: "Website: inquiry forms", type: "text", wording: true, rule: (v) => checkInquiryExtraWords(String(v)) };
 EXACT.siteBlogOn = { mode: "edit", label: "Blog: a Party Ideas and News page (/blog) listing your pages marked as posts (Off = no page, today)", group: "Website: pages", type: "bool" };

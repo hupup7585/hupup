@@ -3757,6 +3757,16 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteAvailabilityInfoOn: {
+    what: "Adds a Check a Date box to each item page. It answers only likely free or likely booked for that date (never how many, never who), says it is only a guide, and that the team confirms every date by phone. Nothing is held or booked. Off (now): the website never shows availability, as today. On the live site it shows only once every one of its words is yours.",
+    where: "The item pages (only while item pages are on).",
+    ifChanged: "The box shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAvailabilityWords: {
+    what: "Your words for the Check a Date box, one per line as name: words (label, button, free, booked, note, badDate). Empty (now): the draft words, shown on the preview site only.",
+    where: "The item pages, while the box is on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteInquiryExtraOn: {
     what: "Makes the contact form longer, as the customer app document suggests (a party planner): it also asks for the on-site contact, how many of the rental, delivery, the surface, power, access, the guest count, and a box to tick that it is a request, not a booking. The answers are added to the inquiry's message. Off (now): today's short form. On the live site it shows only once every extra question's words are yours.",
     where: "The contact form (Ask Us About a Rental), and the message in Website Inquiries.",

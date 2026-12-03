@@ -5523,6 +5523,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/slogan-caps.ts",
   "lib/website-preview.ts"
  ],
+ "siteAvailabilityInfoOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/availability-info.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAvailabilityWords": [
+  "lib/availability-info.ts",
+  "lib/website-preview.ts"
+ ],
  "siteInquiryExtraOn": [
   "app/contact/InquiryForm.tsx",
   "app/contact/actions.ts",

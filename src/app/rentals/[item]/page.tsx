@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ item: str
 }
 
 /** One catalog item's page (Website: item pages, Off by default). */
-export default async function ItemPage({ params }: { params: Promise<{ item: string }> }) {
+export default async function ItemPage({ params, searchParams }: { params: Promise<{ item: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const f = await find((await params).item);
   if (!f) notFound();
   const { s, item } = f;
@@ -36,6 +36,12 @@ export default async function ItemPage({ params }: { params: Promise<{ item: str
   const price = priceLine(s as Record<string, unknown>, item.priceCents); // new plan P1-9 (today: as the prices switch)
   const size = s.siteItemPageSizeOn === true;
   const details = itemDetailRows(s as Record<string, unknown>, item.name);
+  // New plan difference 3 (switch siteAvailabilityInfoOn, Off): "likely free / likely booked" for a date, never a number
+  const av = await import("@/lib/availability-info");
+  const avail = av.availabilityInfo(s as Record<string, unknown>);
+  const asked = avail ? ((await searchParams) ?? {}).date : undefined;
+  const day = avail && asked !== undefined ? av.availDate(asked) : null;
+  const answer = avail && day ? await av.availabilityFor(item.id, day) : null;
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
@@ -59,6 +65,20 @@ export default async function ItemPage({ params }: { params: Promise<{ item: str
             </dl>
           )}
         </div>
+        {avail && (
+          <section className="mt-8 rounded-2xl border border-hu-deep/10 bg-white p-5" data-availability-info>
+            <form method="get" className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col font-bold">
+                {titleCase(avail.label)}
+                <input type="date" name="date" defaultValue={day ?? ""} className="mt-1 rounded-xl border border-hu-deep/20 px-3 py-2 font-normal" />
+              </label>
+              <button type="submit" className="rounded-full bg-hu-deep px-5 py-2 font-bold text-white">{titleCase(avail.button)}</button>
+            </form>
+            {asked !== undefined && !day && <p className="mt-3" role="status">{avail.badDate}</p>}
+            {answer && <p className="mt-3 font-bold" role="status" data-availability-answer={answer}>{answer === "free" ? avail.free : avail.booked}</p>}
+            <p className="mt-2 text-sm opacity-80">{avail.note}</p>
+          </section>
+        )}
         <p className="mt-8">
           <a href={`tel:${c.phoneE164}`} className="inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90">{titleCase(c.words.labels.callCard)}</a>
         </p>
