@@ -179,7 +179,7 @@ describe("Jumping Balloons and no slashes", () => {
     expect(all.match(/bounce house/gi) ?? []).toEqual([]); // never in visible copy
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(readFileSync("src/lib/site-seo.ts", "utf8")).toContain("Jumping Balloons (bounce houses)"); // meta description (website W3)
-    expect(page).toContain("Jumping Balloon (bounce house)");
+    expect(readFileSync("src/lib/site-schema.ts", "utf8")).toContain("Jumping Balloon (bounce house)"); // structured data description (deep check W-05: Admin default)
   });
   it("starter category data uses the new name and description", async () => {
     const sql = readFileSync("drizzle/0003_rename_jumping_balloons.sql", "utf8");
