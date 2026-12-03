@@ -5,7 +5,7 @@ import { POS_PAY_CHOICES } from "@/lib/pos-pay-choices";
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import TextConsentBoxes from "@/components/TextConsentBoxes";
-import { availabilityFor, createBookingAction, type PosResult , calendarFor, checkDateFor, type CalendarDay, type DateCheck, quoteAction, directorySuggestAction, type DirectoryHit, savedAddressAction } from "./actions";
+import { availabilityFor, createBookingAction, type PosResult , calendarFor, checkDateFor, type CalendarDay, type DateCheck, quoteAction, alternativesFor, directorySuggestAction, type DirectoryHit, savedAddressAction } from "./actions";
 import type { BookingQuote } from "@/lib/order-pricing";
 import DualDate, { HebrewDay } from "@/components/DualDate";
 import { englishDate } from "@/lib/dual-date";
@@ -80,6 +80,8 @@ export default function PosForm(props: {
   edit?: EditPrefill & { isOwner: boolean; homeAddress: string | null };
   /** New plan WF-4.4-9: Book It first shows the order to read back to the customer, with a Confirmed tick (switch posReadBackOn) */
   readBack?: boolean;
+  /** New plan WF-4.4-5: a Show Other Options button under items with none free (switch posAlternativesOn) */
+  alternatives?: boolean;
 }) {
   const edit = props.edit;
   // Book It fix (Dec 2, 2026): effects follow values, not objects, so a page refresh (new props) never restarts them
@@ -127,6 +129,9 @@ export default function PosForm(props: {
   // WF-4.4-9: the read-back summary (open, and whether staff ticked Confirmed)
   const [readBackOpen, setReadBackOpen] = useState(false);
   const [readBackTick, setReadBackTick] = useState(false);
+  // WF-4.4-5: the nearest options found for an item with none free (per item, for the chosen date)
+  const [alts, setAlts] = useState<Record<number, Awaited<ReturnType<typeof alternativesFor>> | "loading">>({});
+  useEffect(() => setAlts({}), [date]);
   // Ocean balls right after a jumping balloon is added (Abraham, Nov 19, 2026): asked under that balloon
   const [oceanFor, setOceanFor] = useState<number | null>(null);
   const types = parseItemTypes(props.itemTypes ?? "");
@@ -387,6 +392,22 @@ export default function PosForm(props: {
                         <div className={`${props.availableSize === "small" ? "text-sm font-bold" : props.availableSize === "medium" ? "text-base font-black sm:text-lg" : "text-xl font-black sm:text-2xl"} leading-tight ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free} data-pos-available-size={props.availableSize ?? "large"}>
                           {free ? `${free} available` : "0 available"}
                         </div>
+                        {props.alternatives && !free && date && (() => {
+                          const a = alts[p.id];
+                          if (a === undefined) return <button type="button" className="text-xs font-semibold underline" onClick={() => { setAlts((x) => ({ ...x, [p.id]: "loading" })); alternativesFor(p.id, date).then((r) => setAlts((x) => ({ ...x, [p.id]: r }))); }} data-pos-alt-show>Show Other Options</button>;
+                          if (a === "loading") return <p className="text-xs text-muted">Looking…</p>;
+                          if (!a || (!a.sizes.length && !a.before && !a.after)) return <p className="text-xs text-muted" data-pos-alt-none>No other size or nearby day is free.</p>;
+                          return (
+                            <div className="mt-1 flex flex-wrap gap-1.5 text-xs" data-pos-alts>
+                              {a.sizes.map((s) => {
+                                const other = props.products.find((x) => x.id === s.id);
+                                return <button key={s.id} type="button" className="btn-ghost px-2 py-1 text-xs" disabled={edit?.addOnly === true} onClick={() => setQty({ ...qty, [s.id]: (qty[s.id] || 0) + 1 })} data-pos-alt-size={s.id}>Add {other ? itemDisplayName(props.categories.find((k) => k.id === other.categoryId)?.name ?? "", other.name) : s.name} ({s.dir === "up" ? "Bigger" : "Smaller"})</button>;
+                              })}
+                              {!edit?.addOnly && a.before && <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setDate(a.before!)} data-pos-alt-day={a.before}>Free {englishDate(a.before, "short")}</button>}
+                              {!edit?.addOnly && a.after && <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setDate(a.after!)} data-pos-alt-day={a.after}>Free {englishDate(a.after, "short")}</button>}
+                            </div>
+                          );
+                        })()}
                       </div>
                       <div className="flex items-center gap-2">
                         <button

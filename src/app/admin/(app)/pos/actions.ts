@@ -47,6 +47,13 @@ export async function availabilityFor(date: string, thuSun = false) {
   return Object.fromEntries(prods.map((p) => [p.id, bookableQty(p.quantity, usage, p.id, date, pickup)]));
 }
 
+/** New plan WF-4.4-5: the nearest options for an item with none free that day (switch posAlternativesOn, Off = null). */
+export async function alternativesFor(productId: number, date: string) {
+  await requireAdmin();
+  if (!Number.isInteger(productId) || productId <= 0 || productId > 2147483647 || !isValidISO(date)) return null;
+  return (await import("@/lib/pos-alternatives")).posAlternatives(productId, date);
+}
+
 export type CalendarDay = { date: string; hebrew: string; hebrewHe: string; names: string[]; closed: boolean; reason: string | null; closesAtLabel: string | null; /** Chanukah or Chol Hamoed week (Nov 24, 2026: light blue on the calendar) */ holidayWeek?: "chanukah" | "cholHamoed" | null; /** Closed Saturday that staff can book for Saturday night (Mutze Shabbes, Nov 26, 2026) */ mutze?: boolean };
 export type DateCheck = { ok: boolean; message: string | null; pickupWarning: string | null; pickup: string; day: CalendarDay; /** Mutze Shabbes by staff (Nov 26, 2026): the delivery and pickup times for this Saturday night */ mutze?: { deliveryLabel: string; pickupLabel: string } };
 
