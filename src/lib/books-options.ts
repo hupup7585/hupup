@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -585,6 +585,16 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     help: "For the record: how much work could be lost at most (RPO, for example 1 day) and how fast the books must be back (RTO, for example 1 business day), where the copies are kept, and who tests them.",
     text: { rows: 3, placeholder: "RPO: 1 day. RTO: 1 business day. Copies: database backups and the Books files copy in storage. Tested by: the Owner.", check: (v) => (v.length > 1000 ? "Keep it under 1,000 letters." : null) },
     showWhen: ["booksRestoreTest", "quarterly"],
+  },
+  {
+    key: "booksCloseChecklist",
+    label: "Month Close Checklist",
+    help: "Before a month is locked: bank lines not matched, the statement not reconciled, cash and checks not deposited, bills due and not paid, overdue invoices, refund requests waiting, expenses with no receipt, and card payouts not in the bank.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "show", label: "Shown before locking", note: "A month can still be locked with items open." },
+      { value: "block", label: "Shown, and a month locks only when nothing is open", note: "Overdue customer invoices never block." },
+    ],
   },
   {
     key: "booksSimpleMode",

@@ -133,6 +133,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "settings" && <RefundSwitches />}
       {tab === "settings" && <PaidServices />}
       {tab === "settings" && <BookkeeperRole />}
+      {tab === "settings" && <CloseChecklist month={(sp as Record<string, string | undefined>).closeMonth} />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
   );
@@ -1657,6 +1658,30 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
 }
 
 /** Books Spec Phase 0 (Dec 3, 2026): the paid services register (only while Books Options shows it). */
+/** Books Spec P1-13 (Dec 3, 2026): the month close checklist (while Books Options shows it); last month to start. */
+async function CloseChecklist({ month }: { month?: string } = {}) {
+  const C = await import("@/lib/books-close-checklist");
+  const mode = await C.closeChecklistMode();
+  if (!mode) return null;
+  const t = todayISO();
+  const last = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  const m = month && /^\d{4}-\d{2}$/.test(month) ? month : last;
+  const items = await C.closeChecklist(m);
+  const open = items.filter((i) => i.open).length;
+  return (
+    <Card title={`Month Close Checklist: ${m}`} note={open ? `${open} item${open === 1 ? "" : "s"} open.${mode === "block" ? " The month can be locked when nothing is open." : ""}` : "Nothing open. The month is ready to lock."}>
+      <form method="get" className="mb-3 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="tab" value="settings" />
+        <Field label="Month"><input type="month" name="closeMonth" defaultValue={m} className="input" /></Field>
+        <button className="btn-ghost text-sm">Check</button>
+      </form>
+      <div data-close-checklist>
+        <Table head={["Item", "How Many", "Amount", "Status"]} empty="" minWidth={520} rows={items.map((i) => [i.note ? `${i.label} (${i.note})` : i.label, String(i.count), i.cents == null ? "" : money(i.cents), i.open ? "Open" : "Done"])} />
+      </div>
+    </Card>
+  );
+}
+
 /** Website-First p9 (Books plan B6, N8; Dec 3, 2026): the ready-made Bookkeeper role (Owner, while Books Options offers it). */
 async function BookkeeperRole() {
   const R = await import("@/lib/books-roles");

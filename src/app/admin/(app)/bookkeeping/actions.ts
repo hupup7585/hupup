@@ -602,6 +602,12 @@ export async function lockMonthAction(f: FormData) {
     const month = s(f, "month");
     if (!/^\d{4}-\d{2}$/.test(month)) throw new BooksError("Choose a month.");
     if (month >= todayISO().slice(0, 7)) throw new BooksError("Only months that have ended can be locked.");
+    // Books Spec P1-13: with "Month Close Checklist" set to block, nothing on the checklist may be open
+    try {
+      await (await import("@/lib/books-close-checklist")).assertCanClose(month);
+    } catch (e) {
+      throw new BooksError(e instanceof Error ? e.message : "Not locked.");
+    }
     // Deep check A17 (Nov 27, 2026): a month that was reopened is locked again too (it was left open before)
     await db
       .insert(schema.bookLocks)

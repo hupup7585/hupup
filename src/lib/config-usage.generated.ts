@@ -198,6 +198,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksCloseChecklist": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-close-checklist.ts",
+  "lib/books-options.ts"
+ ],
  "booksRestoreTest": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
@@ -2691,6 +2696,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "bookOpeningDate": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-basis.ts",
   "lib/books-missing-orders.ts",
   "lib/books-reports.ts",
   "lib/books-year-close.ts"

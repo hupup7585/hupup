@@ -35,6 +35,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksRestoreTest: true,
   booksRestoreTestedOn: true,
   booksBackupPlan: true,
+  booksCloseChecklist: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
