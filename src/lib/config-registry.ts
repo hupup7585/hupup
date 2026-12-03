@@ -1123,6 +1123,9 @@ EXACT.siteReviewsTitle = { mode: "edit", label: "Reviews: the section's title", 
 EXACT.siteCatalogToolsOn = { mode: "edit", label: "Category pages: search, sort, list or grid view, badges and featured items (Off = the plain list, today)", group: "Website: pages", type: "bool" };
 EXACT.siteCatalogToolsWords = { mode: "edit", label: "Category page tools: your words (search, searchButton, sort, sortOrder, sortName, sortPrice, view, grid, list, none, featured), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkToolWords(String(v)) };
 EXACT.siteItemBadges = { mode: "edit", label: "Category pages: badges and featured items, one per line: item name | badge words | featured (both optional)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkBadges(String(v)) };
+EXACT.siteUtmOn = { mode: "edit", label: "Website Inquiries: keep the campaign codes (utm_source, utm_medium, utm_campaign) of the page a form was sent from", group: "Website: inquiry forms", type: "bool" };
+EXACT.siteFunnelOn = { mode: "edit", label: "Website Inquiries: show the website funnel (visits, inquiries, orders, sources; last 30 days)", group: "Website: inquiry forms", type: "bool" };
+EXACT.siteLeadScoreOn = { mode: "edit", label: "Website Inquiries: show a lead score (Hot, Warm, Cool) on each inquiry", group: "Website: inquiry forms", type: "bool" };
 EXACT.siteSloganCapsOn = { mode: "edit", label: "Slogan: show it in capitals (the documents' version; Off = Title Case, today)", group: "Website: look", type: "bool" };
 EXACT.siteVisitsOn = { mode: "edit", label: "Count website visits (daily totals, no cookies)", group: "Website: switches", type: "bool" };
 EXACT.siteVisitsPerIpHour = { mode: "edit", label: "Visit counter: most counts from one internet address in an hour", group: "Website: switches", type: "int", min: 1, max: 1000 };

@@ -3757,6 +3757,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteUtmOn: {
+    what: "Keeps the campaign codes (utm_source, utm_medium, utm_campaign) of the page a form was sent from, for example from an ad or a flyer link, with the inquiry. Nothing else about the visitor, no cookies. Off (now): only the form's page is kept.",
+    where: "Website Inquiries (Came from), and the funnel's sources.",
+    ifChanged: "Forms sent after the change keep the codes. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteFunnelOn: {
+    what: "Shows a box at the top of Website Inquiries with the last 30 days: page views and taps (while the visit counter is on), inquiries, inquiries turned into orders, and inquiries by source. Off (now): no box.",
+    where: "Admin > Website Inquiries (staff only).",
+    ifChanged: "The box shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteLeadScoreOn: {
+    what: "Shows a score from 0 to 100 and Hot, Warm or Cool on each inquiry, from what the form says: how soon the event is, a school or organization, how many people, details filled in. A guide for who to call first; it changes nothing by itself. Off (now): no score.",
+    where: "Admin > Website Inquiries (staff only).",
+    ifChanged: "The scores show at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteCatalogToolsOn: {
     what: "Adds a search box, a sort choice (our picks, name A to Z, price low to high when prices show) and a grid or list view to each category page, with the badges and featured items below. Off (now): the plain list, as today.",
     where: "The category pages (only while category pages are on).",

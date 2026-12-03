@@ -5523,6 +5523,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/slogan-caps.ts",
   "lib/website-preview.ts"
  ],
+ "siteUtmOn": [
+  "app/contact/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/lead-insights.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFunnelOn": [
+  "lib/choice-notes.ts",
+  "lib/lead-insights.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLeadScoreOn": [
+  "lib/choice-notes.ts",
+  "lib/lead-insights.ts",
+  "lib/website-preview.ts"
+ ],
  "siteCatalogToolsOn": [
   "lib/catalog-tools.ts",
   "lib/choice-notes.ts",

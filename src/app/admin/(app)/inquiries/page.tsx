@@ -30,6 +30,11 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const formsOn = s.siteInquiryFormOn === true || s.siteInquiryOrgFormOn === true;
   const filters: [string, string][] = [["open", "Open"], ["", "All"], ...INQUIRY_STATUSES.map((x): [string, string] => [x, INQUIRY_STATUS_LABELS[x]])];
   const matches = await Promise.all(rows.map((r) => (r.customerId ? Promise.resolve([]) : possibleCustomers(r))));
+  // new plan (switches, Off): the website funnel, lead scores and where each lead came from (staff only)
+  const li = await import("@/lib/lead-insights");
+  const funnel = li.funnelOn(s) ? await li.websiteFunnel(30) : null;
+  const scoring = li.leadScoreOn(s);
+  const today = (await import("@/lib/dates")).todayISO();
 
   return (
     <div className="space-y-6">
@@ -47,6 +52,18 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </nav>
+      {funnel && (
+        <section data-website-funnel className="rounded-lg border bg-white p-4 text-sm">
+          <h2 className="font-semibold">Website Funnel, Last {funnel.days} Days</h2>
+          <p className="mt-1">
+            Page views: {funnel.views ?? "not counted (the visit counter is off)"}. Phone taps: {funnel.calls ?? "not counted"}. Text taps: {funnel.texts ?? "not counted"}.
+            {" "}Inquiries: <strong>{funnel.inquiries}</strong>. Turned into orders: <strong>{funnel.converted}</strong>.
+          </p>
+          {funnel.bySource.length > 0 && (
+            <p className="mt-1" data-funnel-sources>By source: {funnel.bySource.map(([k, n]) => `${k} ${n}`).join(", ")}.</p>
+          )}
+        </section>
+      )}
       {rows.length === 0 && <p data-inquiries-empty className="text-gray-600">No inquiries here.</p>}
       <ul className="space-y-4">
         {rows.map((r, i) => (
@@ -58,6 +75,15 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
               </h2>
               <span className="text-sm text-gray-600">Inquiry {r.id}, {fmt(r.createdAt)}</span>
             </div>
+            {(scoring || li.utmFrom(r.sourcePage).source) && (
+              <p className="mt-1 text-sm" data-inquiry-insights>
+                {scoring && (() => {
+                  const sc = li.leadScore(r, today);
+                  return <span data-lead-score={sc.score} title={sc.why.join(", ")} className="mr-3 rounded bg-amber-100 px-2 py-0.5 font-semibold">{sc.label}, {sc.score}</span>;
+                })()}
+                {li.utmFrom(r.sourcePage).source && <span data-lead-source>Came from: {li.leadSource(r.sourcePage)}{li.utmFrom(r.sourcePage).campaign ? ` (${li.utmFrom(r.sourcePage).campaign})` : ""}</span>}
+              </p>
+            )}
             {r.duplicateOf && <p data-inquiry-duplicate className="mt-1 text-sm text-amber-700">Same phone or email as inquiry {r.duplicateOf} (kept; no second alert).</p>}
             <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               <div><dt className="inline font-medium">Phone: </dt><dd className="inline"><a href={`tel:${r.phone}`} className="underline">{r.phone}</a></dd></div>

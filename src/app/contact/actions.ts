@@ -33,7 +33,12 @@ async function send(kind: InquiryKind, form: FormData): Promise<InquiryState> {
       promoTexts: form.get("promoTexts") === "on",
       trap: g("website"),
     },
-    { ip, userAgent: h.get("user-agent"), page: kind === "organization" ? "/contact/organizations" : "/contact" },
+    {
+      ip,
+      userAgent: h.get("user-agent"),
+      // new plan (switch siteUtmOn, Off): the UTM codes of the page the form was sent from are kept with the page
+      page: (await import("@/lib/lead-insights")).pageWithUtm(kind === "organization" ? "/contact/organizations" : "/contact", h.get("referer"), (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>),
+    },
     words,
   );
   if (r.ok) return { done: true };

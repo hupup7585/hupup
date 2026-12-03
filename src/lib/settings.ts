@@ -1597,6 +1597,9 @@ export const SETTING_DEFAULTS = {
   siteReviewsTitle: "What Customers Say", // deep check W-10: draft
   siteVisitsOn: false, // deep check W-09: no counting (today)
   siteSloganCapsOn: false, // new plan CF-1: Title Case (today, capitals style guide)
+  siteUtmOn: false, // new plan future phase: campaign codes kept with an inquiry (Off, today)
+  siteFunnelOn: false, // new plan future phase: website funnel on Website Inquiries (Off, today)
+  siteLeadScoreOn: false, // new plan future phase: lead scores on Website Inquiries (Off, today)
   siteCatalogToolsOn: false, // new plan future phase: category page search, sort, view, badges (Off = plain list, today)
   siteCatalogToolsWords: "", // empty = the draft words (preview site only)
   siteItemBadges: "", // no badges or featured items (today)
