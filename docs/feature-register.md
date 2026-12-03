@@ -66,7 +66,7 @@ Status words:
 | A40 | Phone Line | Picture texts (MMS) (IO) | Needs section check |  |  | Owner: Phone Line |
 | A41 | Phone Line | Create a customer from a text (IO) | Needs section check |  |  | Owner: Phone Line |
 | A42 | Phone Line | Emoji in texts (IO) | Needs section check |  |  | Owner: Phone Line |
-| A43 | Phone Line | Text more than one number per customer (IO) | Needs section check |  |  | Owner: Phone Line |
+| A43 | Phone Line | Text more than one number per customer (IO) | Behind switch | `textSecondNumberOn`; `src/lib/sms.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: Transactional texts only; each copy passes its own number's consent and STOP checks. Needs customerContactsOn too. |
 | A44 | Phone Line | Text notifications to staff (IO) | Included | `smsForwardEnabled`; `incomingTextEmail` |  | copies and emails of incoming texts |
 | A45 | Phone Line | Payment-due reminder texts (IO) | Needs section check |  |  | Owner: Phone Line |
 | A46 | Phone Line | Delivery time / on-the-way texts (IO, GS, ERS) | Needs section check |  |  | Owner: Phone Line |
@@ -131,108 +131,108 @@ Status words:
 | A105 | Payments | Organization statements, invoices and payments (IO) | Needs section check |  |  | Owner: Payments |
 | A106 | Payments | Charge client for a damaged item (GS, ERS) | Needs section check |  |  | Owner: Payments |
 | A107 | Payments | Late return / overtime charge (ERS, GS) | Needs section check |  |  | Owner: Payments |
-| A108 | Payments | Refund a damage waiver using a discount line (GS) | Needs section check |  |  | Owner: Payments |
+| A108 | Payments | Refund a damage waiver using a discount line (GS) | Behind switch | `waiverRefundByDiscountOn`; `src/lib/rule-types/damage-waiver.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: Server function; no order-page button yet (FOR Admin). |
 | A109 | Payments | Tips line on the order (amount only) (IO, GS) | Needs section check |  |  | Owner: Payments |
-| A110 | Admin | Hourly rate (BQ, GS, IO) | Needs section check |  |  | Owner: Main |
-| A111 | Admin | Daily rate (BQ, GS, IO) | Included | `src/lib/order-pricing.ts` | `tests/pricing.test.ts` | per-day price (Main WF-28 evidence) |
-| A112 | Admin | Weekly and monthly rates (BQ, GS) | Needs section check |  |  | Owner: Main |
-| A113 | Admin | Rate curve for longer rentals (e.g. 50% off each extra day) (BQ, GS) | Needs section check |  |  | Owner: Main |
-| A114 | Admin | Pricing structure templates (BQ) | Needs section check |  |  | Owner: Main |
-| A115 | Admin | Fixed price regardless of length (BQ, GS) | Needs section check |  |  | Owner: Main |
-| A116 | Admin | Minimum hours then extra hours or half-hours (GS, ERS) | Needs section check |  |  | Owner: Main |
-| A117 | Admin | Overnight pricing (IO) | Needs section check |  |  | Owner: Main |
-| A118 | Admin | Weekend pricing (IO, BQ) | Behind switch | `durationPricingOn`; `durationPriceRules`; `src/lib/rule-types/line-prices.ts` |  | Main row 24 (WF-28): day and season prices |
-| A119 | Admin | Weekday-only pricing (IO) | Behind switch | `durationPricingOn`; `durationPriceRules`; `src/lib/rule-types/line-prices.ts` |  | Main row 24 (WF-28): day and season prices |
-| A120 | Admin | Date-based / seasonal pricing (ERS, BQ, IO) | Behind switch | `durationPricingOn`; `durationPriceRules`; `src/lib/rule-types/line-prices.ts` |  | Main row 24 (WF-28): day and season prices |
-| A121 | Admin | Time-of-day pricing (IO) | Needs section check |  |  | Owner: Main |
-| A122 | Admin | Price by area / location of event (IO) | Needs section check |  |  | Owner: Main |
-| A123 | Admin | Customer-level pricing (special prices for one customer) (ERS) | Behind switch | `customerPriceListsOn`; `customerPriceList` |  | Main row 24 (WF-29): customer price lists |
-| A124 | Admin | Customer types with own pricing (IO) | Needs section check |  |  | Owner: Main |
+| A110 | Admin | Hourly rate (BQ, GS, IO) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Needs Rental Starts / Rental Ends (new staff event-detail fields). |
+| A111 | Admin | Daily rate (BQ, GS, IO) | Included | `src/lib/order-pricing.ts` | `tests/decision-47-two-full-days.test.ts` | Main proof 3: Catalog price is the day price. |
+| A112 | Admin | Weekly and monthly rates (BQ, GS) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A113 | Admin | Rate curve for longer rentals (e.g. 50% off each extra day) (BQ, GS) | Included | `src/lib/offers.ts` | `tests/decision-47-two-full-days.test.ts` | Main proof 3: Second day at 50% off (Nov 29 rule). |
+| A114 | Admin | Pricing structure templates (BQ) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A115 | Admin | Fixed price regardless of length (BQ, GS) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A116 | Admin | Minimum hours then extra hours or half-hours (GS, ERS) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A117 | Admin | Overnight pricing (IO) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Overnight read as: pickup day after the event day (question Q3). |
+| A118 | Admin | Weekend pricing (IO, BQ) | Behind switch | `durationPricingOn`; `src/lib/rule-types/line-prices.ts` | `tests/rule-types-duration-pricing.test.ts` | Main proof 3: Weekday rules (Friday = 110%, Sunday = 110%). |
+| A119 | Admin | Weekday-only pricing (IO) | Behind switch | `durationPricingOn`; `src/lib/rule-types/line-prices.ts` | `tests/rule-types-duration-pricing.test.ts` | Main proof 3: Monday = 90% style lines. |
+| A120 | Admin | Date-based / seasonal pricing (ERS, BQ, IO) | Behind switch | `durationPricingOn`; `src/lib/rule-types/line-prices.ts` | `tests/rule-types-duration-pricing.test.ts` | Main proof 3: Date ranges, Chanukah and Chol Hamoed weeks. |
+| A121 | Admin | Time-of-day pricing (IO) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A122 | Admin | Price by area / location of event (IO) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A123 | Admin | Customer-level pricing (special prices for one customer) (ERS) | Behind switch | `customerPriceListsOn`; `src/lib/rule-types/line-prices.ts` | `tests/rule-types-customer-price-lists.test.ts` | Main proof 3 |
+| A124 | Admin | Customer types with own pricing (IO) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Customer types from customerTypes (WF-4.2-4). |
 | A125 | Admin | Recurring customer discount (BQ, GS) | Included | `src/lib/customer-discounts.ts` |  | customer discounts with an end date |
-| A126 | Admin | Conditional pricing rules (IO) | Needs section check |  |  | Owner: Main |
-| A127 | Admin | Exclude pickup and return days from the charge (BQ) | Included | `src/lib/availability.ts` | `tests/rental-days.test.ts` | Main CR-6 (exists): a Friday holds Shabbos without charging it |
-| A128 | Admin | Charged period different from reserved period (BQ) | Included | `src/lib/availability.ts` | `tests/rental-days.test.ts` | Main CR-6 (exists): a Friday holds Shabbos without charging it |
-| A129 | Admin | Manual price override on an order (BQ, GS, ERS) | Behind switch | `handPriceOn`; `src/lib/hand-price.ts` |  | Owner price by hand with a reason (Main WF-29, WF-37) |
+| A126 | Admin | Conditional pricing rules (IO) | Included | `src/lib/custom-offers.ts` | `tests/item49-offers-list.test.ts` | Main proof 3: Each offer has its own on/off; none set = today. |
+| A127 | Admin | Exclude pickup and return days from the charge (BQ) | Included | `src/lib/availability.ts` | `tests/rental-days.test.ts` | Main proof 3: Pickup day and Shabbos are not charged. |
+| A128 | Admin | Charged period different from reserved period (BQ) | Included | `src/lib/availability.ts` | `tests/rental-days.test.ts` | Main proof 3 |
+| A129 | Admin | Manual price override on an order (BQ, GS, ERS) | Behind switch | `handPriceOn`; `src/lib/hand-price.ts` | `tests/new-plan-58-hand-price.test.ts` | Main proof 3: Order rentals amount by hand (not per line: question Q4). |
 | A130 | Admin | Discount per unit (GS) | Needs section check |  |  | Owner: Main |
-| A131 | Admin | Discount before or after tax (GS) | Behind switch | `pricingOrderSpec71` |  | Main CR-12: discounts after delivery and fees in the documents' order |
+| A131 | Admin | Discount before or after tax (GS) | Behind switch | `discountAfterTaxOn`; `src/lib/order-discounts.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
 | A132 | Admin | Custom discount as a negative line (GS) | Needs section check |  |  | Owner: Main |
-| A133 | Admin | Mark up an item on one order (GS) | Behind switch | `handPriceOn`; `src/lib/hand-price.ts` |  | Owner price by hand with a reason (Main WF-29, WF-37) |
-| A134 | Admin | Exclude delivery and services from discounts and percent fees (GS) | Included | `src/lib/order-pricing.ts` |  | Main CR-12 evidence: discounts never touch delivery or services today |
-| A135 | Admin | In-line price calculation on order (GS) | Needs section check |  |  | Owner: Main |
+| A133 | Admin | Mark up an item on one order (GS) | Behind switch | `handPriceOn`; `src/lib/hand-price.ts` | `tests/new-plan-58-hand-price.test.ts` | Main proof 3: A higher hand price marks the order up. |
+| A134 | Admin | Exclude delivery and services from discounts and percent fees (GS) | Included | `src/lib/order-pricing.ts` | `tests/cr12-pricing-pipeline.test.ts` | Main proof 3 |
+| A135 | Admin | In-line price calculation on order (GS) | Behind switch | `priceFormulaOn`; `src/lib/price-formula.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: In the Owner's Price by Hand box. |
 | A136 | Admin | Order-level discount (GS, ERS) | Included | `src/lib/order-discounts.ts` |  | Add Discount on an order |
 | A137 | Admin | Hide prices from customers (BQ, GS) | Included | `sitePriceDisplay` |  | the website shows no prices today (website plan P1-9) |
-| A138 | Admin | Delivery fee by town/city (ERS, IO, GS) | Behind switch | `deliveryRulesOn`; `deliveryRules`; `src/lib/delivery-rules.ts` | `tests/wf30-delivery-rules.test.ts` | Main WF-30; the zone map is today |
-| A139 | Admin | Delivery fee by zip code (ERS, IO, GS) | Behind switch | `deliveryRulesOn`; `deliveryRules`; `src/lib/delivery-rules.ts` | `tests/wf30-delivery-rules.test.ts` | Main WF-30; the zone map is today |
-| A140 | Admin | Delivery fee by state (IO, GS) | Needs section check |  |  | Owner: Main |
-| A141 | Admin | Delivery fee by distance tiers (ERS, IO) | Behind switch | `deliveryDistanceBandsOn` |  | Main WF-30: locked placeholder, needs a paid map service |
-| A142 | Admin | Delivery fee per mile (ERS, IO, GS, BQ) | Needs section check |  |  | Owner: Main |
-| A143 | Admin | Delivery rule order (zip, then distance, then state, then mile rate) (IO) | Needs section check |  |  | Owner: Main |
-| A144 | Admin | Free delivery over an order amount (BQ) | Behind switch | `freeDeliveryOverOn`; `freeDeliveryOverDollars` | `tests/wf-order-thresholds.test.ts` |  |
-| A145 | Admin | Minimum order for delivery (BQ) | Behind switch | `minOrderOn`; `minOrderDollars` | `tests/wf-order-thresholds.test.ts` | a minimum order on New Booking (not delivery-only) |
-| A146 | Admin | Maximum delivery distance (BQ, IO) | Needs section check |  |  | Owner: Main |
-| A147 | Admin | Delivery restrictions by zip, distance, state or order total (IO) | Behind switch | `deliveryRulesOnly` | `tests/wf30-delivery-rules.test.ts` | no automatic price outside every rule |
-| A148 | Admin | Delivery methods with own fees (drop-off, staffed, customer pickup) (IO) | Deferred (future phase) |  |  | Main CR-25 (future): delivery methods and customer pickup |
-| A149 | Admin | Customer pickup at warehouse option (IO, GS, BQ) | Deferred (future phase) |  |  | Main CR-25 (future): delivery methods and customer pickup |
-| A150 | Admin | Setup surface fee (grass, dirt, concrete, indoor) (ERS, IO) | Needs section check |  |  | Owner: Main |
-| A151 | Admin | Setup surface fee per item (ERS) | Needs section check |  |  | Owner: Main |
-| A152 | Admin | Sandbag fee (IO) | Needs section check |  |  | Owner: Main |
+| A138 | Admin | Delivery fee by town/city (ERS, IO, GS) | Included | `src/lib/pricing.ts` | `tests/pricing.test.ts` | Main proof 3: Zone map today; town rules behind deliveryRulesOn (tests/wf30-delivery-rules.test.ts). |
+| A139 | Admin | Delivery fee by zip code (ERS, IO, GS) | Behind switch | `deliveryRulesOn`; `src/lib/delivery-rules.ts` | `tests/wf30-delivery-rules.test.ts` | Main proof 3 |
+| A140 | Admin | Delivery fee by state (IO, GS) | Behind switch | `deliveryRulesOn`; `src/lib/delivery-miles.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: State NY: $20 lines. |
+| A141 | Admin | Delivery fee by distance tiers (ERS, IO) | Behind switch | `deliveryMilesOn`; `src/lib/delivery-miles.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: Straight-line miles from free map services (question Q1). |
+| A142 | Admin | Delivery fee per mile (ERS, IO, GS, BQ) | Behind switch | `deliveryMilesOn`; `src/lib/delivery-miles.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3 |
+| A143 | Admin | Delivery rule order (zip, then distance, then state, then mile rate) (IO) | Behind switch | `deliveryRuleOrder`; `src/lib/delivery-miles.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: Choice: written (today) or zip-distance-state-mile. |
+| A144 | Admin | Free delivery over an order amount (BQ) | Behind switch | `freeDeliveryOverOn`; `src/lib/order-thresholds.ts` | `tests/wf-order-thresholds.test.ts` | Main proof 3 |
+| A145 | Admin | Minimum order for delivery (BQ) | Behind switch | `minOrderOn`; `src/lib/order-thresholds.ts` | `tests/wf-order-thresholds.test.ts` | Main proof 3: Every New Booking order is a delivery. |
+| A146 | Admin | Maximum delivery distance (BQ, IO) | Behind switch | `deliveryMilesOn`; `src/lib/delivery-miles.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3 |
+| A147 | Admin | Delivery restrictions by zip, distance, state or order total (IO) | Behind switch | `deliveryRulesOnly`; `src/lib/delivery-rules.ts` | `tests/wf30-delivery-rules.test.ts` | Main proof 3: Plus outside-area refusal today (tests/pricing.test.ts: anything else is outside the area). |
+| A148 | Admin | Delivery methods with own fees (drop-off, staffed, customer pickup) (IO) | Deferred (future phase) |  |  | Main proof 3: The plan marks CR-25 a future phase. |
+| A149 | Admin | Customer pickup at warehouse option (IO, GS, BQ) | Deferred (future phase) |  |  | Main proof 3: The plan marks CR-25 a future phase. |
+| A150 | Admin | Setup surface fee (grass, dirt, concrete, indoor) (ERS, IO) | Behind switch | `feeRulesOn`; `src/lib/rule-types/fee-rules.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: Fee names are draft wording. |
+| A151 | Admin | Setup surface fee per item (ERS) | Behind switch | `feeRulesOn`; `src/lib/rule-types/fee-rules.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3 |
+| A152 | Admin | Sandbag fee (IO) | Behind switch | `feeRulesOn`; `src/lib/rule-types/fee-rules.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: Counts the sandbags the surface rules add (A458). |
 | A153 | Admin | Setup and teardown fee per item quantity (ERS, GS) | Included | `setupPriceMode`; `src/lib/setup-addon.ts` | `tests/setup-addon.test.ts` | setup offered as a service: tiered or flat |
 | A154 | Admin | Flat setup and teardown fee (ERS, GS) | Included | `setupPriceMode`; `src/lib/setup-addon.ts` | `tests/setup-addon.test.ts` | setup offered as a service: tiered or flat |
-| A155 | Admin | Staffing / attendant charge (IO) | Needs section check |  |  | Owner: Main |
-| A156 | Admin | Tax on staffing toggle (IO) | Needs section check |  |  | Owner: Main |
-| A157 | Admin | Damage waiver as a percent of rentals (IO, GS) | Behind switch | `damageWaiverOn`; `damageWaiverPercent` |  | Main row 24 (WF-33, CR-14): percent of the item prices; Owner only; no line until its name is approved |
-| A158 | Admin | Damage waiver optional (customer chooses) (IO) | Needs section check |  |  | Owner: Main |
-| A159 | Admin | Items excluded from damage waiver (IO) | Needs section check |  |  | Owner: Main |
-| A160 | Admin | Exclude delivery from damage waiver (GS) | Behind switch | `damageWaiverOn`; `damageWaiverPercent` |  | Main row 24 (WF-33, CR-14): percent of the item prices; Owner only; no line until its name is approved |
-| A161 | Admin | Minimum order total fee (IO, ERS) | Behind switch | `minOrderOn` | `tests/wf-order-thresholds.test.ts` |  |
-| A162 | Admin | Minimum order by town or zip (ERS) | Needs section check |  |  | Owner: Main |
-| A163 | Admin | Minimum based on subtotal or total (ERS) | Needs section check |  |  | Owner: Main |
-| A164 | Admin | Max capacity fee (IO) | Needs section check |  |  | Owner: Main |
-| A165 | Admin | Fee on specific items only (GS) | Needs section check |  |  | Owner: Main |
-| A166 | Admin | Promotions and fees engine (auto-applied specials) (IO) | Included | `customOffers`; `src/lib/offers.ts` |  | offers apply automatically on the phone and in Admin |
-| A167 | Admin | Holiday fee (IO) | Behind switch | `durationPricingOn` |  | holiday prices through day and season rules (Main row 24) |
+| A155 | Admin | Staffing / attendant charge (IO) | Included | `src/lib/service-catalog.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: Test written today. |
+| A156 | Admin | Tax on staffing toggle (IO) | Included | `src/lib/service-catalog.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: Test written today. |
+| A157 | Admin | Damage waiver as a percent of rentals (IO, GS) | Behind switch | `damageWaiverOn`; `src/lib/rule-types/damage-waiver.ts` | `tests/rule-types-damage-waiver.test.ts` | Main proof 3 |
+| A158 | Admin | Damage waiver optional (customer chooses) (IO) | Behind switch | `damageWaiverOptional`; `src/lib/rule-types/damage-waiver.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3 |
+| A159 | Admin | Items excluded from damage waiver (IO) | Behind switch | `damageWaiverOn`; `src/lib/rule-types/damage-waiver.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: List damageWaiverExcludedItems (empty = today). |
+| A160 | Admin | Exclude delivery from damage waiver (GS) | Behind switch | `damageWaiverOn`; `src/lib/rule-types/damage-waiver.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: Built before; test written today. |
+| A161 | Admin | Minimum order total fee (IO, ERS) | Behind switch | `minOrderOn`; `src/lib/order-thresholds.ts` | `tests/rule-types-minimum-order.test.ts` | Main proof 3: Blocks (no fee). |
+| A162 | Admin | Minimum order by town or zip (ERS) | Behind switch | `minOrderOn`; `src/lib/order-thresholds.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: List minOrderByArea (empty = today). |
+| A163 | Admin | Minimum based on subtotal or total (ERS) | Behind switch | `minOrderMeasure`; `src/lib/order-thresholds.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: Choice: rentals (today) or total. |
+| A164 | Admin | Max capacity fee (IO) | Behind switch | `feeRulesOn`; `src/lib/rule-types/fee-rules.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3 |
+| A165 | Admin | Fee on specific items only (GS) | Behind switch | `feeRulesOn`; `src/lib/rule-types/fee-rules.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3 |
+| A166 | Admin | Promotions and fees engine (auto-applied specials) (IO) | Included | `src/lib/offers.ts` | `tests/item49-offers-list.test.ts` | Main proof 3 |
+| A167 | Admin | Holiday fee (IO) | Behind switch | `autoFeesOn`; `src/lib/fees-tax.ts` | `tests/deep-check-a22-auto-fees.test.ts` | Main proof 3: A fee between two dates; holiday prices also via durationPricingOn. |
 | A168 | Admin | Coupon code flat amount (ERS, IO, BQ) | Behind switch | `couponsOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/wf-coupons.test.ts` | coupon codes on Add Discount |
 | A169 | Admin | Coupon code percent off (ERS, IO, BQ) | Behind switch | `couponsOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/wf-coupons.test.ts` | coupon codes on Add Discount |
-| A170 | Admin | Coupon start and expiry dates (ERS, BQ) | Behind switch | `couponsOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/wf-coupons.test.ts` | coupon codes on Add Discount |
-| A171 | Admin | Coupon usage limits (BQ) | Needs section check |  |  | Owner: Main |
-| A172 | Admin | Coupon minimum spend (BQ) | Needs section check |  |  | Owner: Main |
-| A173 | Admin | Coupon eligible items only (BQ) | Needs section check |  |  | Owner: Main |
-| A174 | Admin | Coupon availability rules (e.g. only weekdays) (ERS) | Needs section check |  |  | Owner: Main |
+| A170 | Admin | Coupon start and expiry dates (ERS, BQ) | Behind switch | `couponRulesOn`; `src/lib/coupons.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Until date existed (couponsOn); start date new. |
+| A171 | Admin | Coupon usage limits (BQ) | Behind switch | `couponRulesOn`; `src/lib/coupons.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A172 | Admin | Coupon minimum spend (BQ) | Behind switch | `couponRulesOn`; `src/lib/coupons.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A173 | Admin | Coupon eligible items only (BQ) | Behind switch | `couponRulesOn`; `src/lib/coupons.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A174 | Admin | Coupon availability rules (e.g. only weekdays) (ERS) | Behind switch | `couponRulesOn`; `src/lib/coupons.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
 | A175 | Admin | Coupon by phone keypad (IO, ERS) | Behind switch | `couponsOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/wf-coupons.test.ts` | coupon codes on Add Discount |
-| A176 | Admin | Default tax rate (ERS, BQ, GS, IO) | Included | `salesTaxPercent` |  |  |
+| A176 | Admin | Default tax rate (ERS, BQ, GS, IO) | Included | `src/lib/pricing.ts` | `tests/pricing.test.ts` | Main proof 3 |
 | A177 | Admin | Tax rates by city /zip/county (ERS, GS, BQ) | Included | `salesTaxByCounty`; `salesTaxCountyRates`; `taxRatesByZone` |  | county and zone rates (Main WF-34 evidence) |
 | A178 | Admin | Automatic sales tax by address (IO, GS) | Needs section check |  |  | Owner: Main |
-| A179 | Admin | Origin vs destination based tax (GS) | Needs section check |  |  | Owner: Main |
+| A179 | Admin | Origin vs destination based tax (GS) | Behind switch | `taxBasis`; `src/lib/fees-tax.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Choice: destination (today) or origin. |
 | A180 | Admin | Tax-exempt customers and orders (IO, GS) | Included | `src/lib/tax-exempt.ts` |  | tax-exempt orders; certificate rule behind taxExemptRulesOn |
-| A181 | Admin | Tax resale vs tax exempt status (GS) | Needs section check |  |  | Owner: Main |
+| A181 | Admin | Tax resale vs tax exempt status (GS) | Behind switch | `taxExemptReasonsOn`; `src/lib/tax-exempt-reasons.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Server function and Why This Price; no picker on the order page yet (FOR Admin). |
 | A182 | Admin | Required reason when tax is 0% (GS) | Behind switch | `taxOverrideOn`; `src/lib/tax-override.ts` | `tests/wf37-tax-override.test.ts` | Main WF-37: tax by hand with a reason |
-| A183 | Admin | Tax types per item (taxable / not taxable / special) (GS, BQ) | Behind switch | `taxCategoriesOn`; `taxCategoryList`; `src/lib/tax-categories.ts` | `tests/wf34-tax-categories.test.ts` | Main WF-34 |
-| A184 | Admin | Override tax on an order (GS) | Behind switch | `taxOverrideOn`; `src/lib/tax-override.ts` | `tests/wf37-tax-override.test.ts` | Main WF-37: tax by hand with a reason |
-| A185 | Admin | Recalculate tax on an order (GS) | Needs section check |  |  | Owner: Main |
-| A186 | Admin | Show tax per line (GS) | Needs section check |  |  | Owner: Main |
-| A187 | Admin | Prices shown with or without tax (BQ) | Needs section check |  |  | Owner: Main |
+| A183 | Admin | Tax types per item (taxable / not taxable / special) (GS, BQ) | Behind switch | `taxCategoriesOn`; `src/lib/tax-categories.ts` | `tests/wf34-tax-categories.test.ts` | Main proof 3 |
+| A184 | Admin | Override tax on an order (GS) | Behind switch | `taxOverrideOn`; `src/lib/tax-override.ts` | `tests/wf37-tax-override.test.ts` | Main proof 3 |
+| A185 | Admin | Recalculate tax on an order (GS) | Included | `src/lib/orders.ts` | `tests/audit-h2.test.ts` | Main proof 3 |
+| A186 | Admin | Show tax per line (GS) | Behind switch | `taxPerLineOn`; `src/lib/tax-lines.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Shown in Why This Price (priceTraceOn). |
+| A187 | Admin | Prices shown with or without tax (BQ) | Behind switch | `priceTaxDisplay`; `src/lib/tax-lines.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Staff helper only; customer display waits for wording approval (draft D2). |
 | A188 | Admin | Tax rounding rule (BQ) | Included | `taxRoundPerBooking`; `taxRounding` |  |  |
-| A189 | Admin | Special local tax types (e.g. amusement tax) (IO) | Needs section check |  |  | Owner: Main |
+| A189 | Admin | Special local tax types (e.g. amusement tax) (IO) | Behind switch | `feeRulesOn`; `src/lib/rule-types/fee-rules.ts` | `tests/main-proof-3-fees.test.ts` | Main proof 3: A percent of chosen items as its own line (question Q2). |
 | A190 | Admin | Categories (IO, ERS, GS, BQ) | Included | `src/app/admin/(app)/catalog` |  | categories made in Admin (website plan A) |
 | A191 | Admin | Parent categories (sub-categories) (ERS) | Needs section check |  |  | Owner: Admin |
-| A192 | Admin | Item in more than one category (IO) | Needs section check |  |  | Owner: Main |
-| A193 | Admin | Category-specific pricing (IO) | Needs section check |  |  | Owner: Main |
+| A192 | Admin | Item in more than one category (IO) | Behind switch | `extraCategoriesOn`; `src/lib/extra-categories.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A193 | Admin | Category-specific pricing (IO) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: Also wet/dry two listings with own prices (A200). Question Q5. |
 | A194 | Admin | Collections (curated groups for the website) (BQ) | Needs section check |  |  | Owner: Admin |
 | A195 | Admin | Tags on items (BQ, GS, IO) | Needs section check |  |  | Owner: Admin |
 | A196 | Admin | Attributes (color, size, material, age range) (GS) | Behind switch | `equipmentDetailsOn`; `equipmentDetailFields` | `tests/wf-equipment-details.test.ts` | equipment detail fields per category |
 | A197 | Admin | Client-visible vs internal attributes (GS) | Behind switch | `equipmentDetailsPublicOn`; `src/lib/equipment-details-public.ts` |  | Main WF-26: internal unless marked public |
 | A198 | Admin | Custom fields on items (BQ, GS) | Behind switch | `equipmentDetailsOn`; `equipmentDetailFields` | `tests/wf-equipment-details.test.ts` | equipment detail fields per category |
-| A199 | Admin | Variations (size/model choices) (BQ) | Needs section check |  |  | Owner: Main |
-| A200 | Admin | Wet/dry same unit, two listings (IO) | Included | `src/lib/availability.ts` (stock groups) |  | Main §9: wet/dry shared stock exists via stock group |
-| A201 | Admin | Multi-unit items (parts rented separately) (IO) | Needs section check |  |  | Owner: Main |
-| A202 | Admin | Obstacle course relationships (IO) | Needs section check |  |  | Owner: Main |
-| A203 | Admin | Art / mod panels (IO) | Needs section check |  |  | Owner: Main |
-| A204 | Admin | Parent/child items (IO, GS) | Needs section check |  |  | Owner: Main |
-| A205 | Admin | Cousin items (IO) | Needs section check |  |  | Owner: Main |
+| A199 | Admin | Variations (size/model choices) (BQ) | Behind switch | `variationsOn`; `src/lib/item-variations.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: Data in New Booking's nearest options; the box's display is FOR Admin. |
+| A200 | Admin | Wet/dry same unit, two listings (IO) | Included | `src/lib/availability.ts` | `tests/item41-addons-shared-stock.test.ts` | Main proof 3 |
+| A201 | Admin | Multi-unit items (parts rented separately) (IO) | Behind switch | `packagesOn`; `src/lib/packages.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: The course is a package of its parts; test written today. |
+| A202 | Admin | Obstacle course relationships (IO) | Behind switch | `packagesOn`; `src/lib/packages.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
+| A203 | Admin | Art / mod panels (IO) | Behind switch | `accessoryStockCheck`; `src/lib/accessory-stock.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: A panel is its own Catalog item (with units if wanted); test written today. |
+| A204 | Admin | Parent/child items (IO, GS) | Behind switch | `packagesOn`; `src/lib/packages.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
+| A205 | Admin | Cousin items (IO) | Included | `src/lib/availability.ts` | `tests/item41-addons-shared-stock.test.ts` | Main proof 3: Cousin items = a stock group. |
 | A206 | Admin | Accessories the customer chooses (options) (IO) | Needs section check |  |  | Owner: Main |
-| A207 | Admin | Required accessories (GS, ERS) | Behind switch | `accessoryStockCheck`; `accessoryNeeds`; `src/lib/accessory-stock.ts` | `tests/wf16-accessory-stock.test.ts` | Main WF-16 |
-| A208 | Admin | Auto-hide accessories (staff-only on documents) (GS) | Needs section check |  |  | Owner: Main |
-| A209 | Admin | Nested accessories (GS) | Needs section check |  |  | Owner: Main |
+| A207 | Admin | Required accessories (GS, ERS) | Behind switch | `accessoryStockCheck`; `src/lib/accessory-stock.ts` | `tests/wf16-accessory-stock.test.ts` | Main proof 3: Required add-ons also: item41 (type add-ons can be marked required). |
+| A208 | Admin | Auto-hide accessories (staff-only on documents) (GS) | Behind switch | `packingListPartsOn`; `src/lib/packing-list.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: Accessories are never order lines, so never on customer papers. |
+| A209 | Admin | Nested accessories (GS) | Behind switch | `nestedAccessoriesOn`; `src/lib/accessory-needs.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
 | A210 | Admin | Add-on items (blower, generator, extension cord) (ERS, IO) | Needs section check |  |  | Owner: Main |
 | A211 | Admin | Service items (setup, labor, insurance) (BQ, GS) | Included | `src/lib/service-catalog.ts` |  | services such as setup |
 | A212 | Admin | Sales items / consumables (sell, not rent) (IO, BQ) | Needs section check |  |  | Owner: Main |
@@ -253,8 +253,8 @@ Status words:
 | A227 | Admin | Item weight (IO, GS) | Needs section check |  |  | Owner: Admin |
 | A228 | Admin | Staff needed per item (IO) | Needs section check |  |  | Owner: Admin |
 | A229 | Admin | Setup space needed (length x width, power outlets) (IO, ERS) | Behind switch | `siteItemDetailsOn`; `siteItemDetails` |  | website plan P1-8: space, power and surface on item pages |
-| A230 | Admin | Serial numbers / individual units (IO, BQ) | Included | `src/lib/units.ts` | `tests/units.test.ts` | Main WF-15 (exists) |
-| A231 | Admin | Bulk quantity items (no unit IDs) (BQ) | Included | `src/lib/units.ts` | `tests/units.test.ts` | Main WF-15 (exists) |
+| A230 | Admin | Serial numbers / individual units (IO, BQ) | Included | `src/lib/units.ts` | `tests/units.test.ts` | Main proof 3 |
+| A231 | Admin | Bulk quantity items (no unit IDs) (BQ) | Included | `src/lib/units.ts` | `tests/units.test.ts` | Main proof 3: Items without units are counted by quantity. |
 | A232 | Admin | Import items by CSV /Excel (BQ, IO, GS) | Needs section check |  |  | Owner: Admin |
 | A233 | Admin | Bulk edit items (BQ, IO, GS) | Needs section check |  |  | Owner: Admin |
 | A234 | Admin | Duplicate an item (GS) | Needs section check |  |  | Owner: Admin |
@@ -263,19 +263,19 @@ Status words:
 | A237 | Admin | AI inventory search (GS) | Needs section check |  |  | Owner: Admin |
 | A238 | Admin | Wholesale/private items hidden from website (GS, BQ) | Needs section check |  |  | Owner: Admin |
 | A239 | Admin | Display order of items (IO) | Needs section check |  |  | Owner: Admin |
-| A240 | Admin | Packages / bundles (IO, ERS, GS, BQ) | Behind switch | `packagesOn`; `packageContents`; `src/lib/packages.ts` | `tests/cr2-packages.test.ts` | Main CR-2: a package has its own price and its availability comes from its contents |
-| A241 | Admin | Discounted package price (BQ, IO) | Behind switch | `packagesOn`; `packageContents`; `src/lib/packages.ts` | `tests/cr2-packages.test.ts` | Main CR-2: a package has its own price and its availability comes from its contents |
-| A242 | Admin | Package priced by its contents (GS) | Needs section check |  |  | Owner: Main |
-| A243 | Admin | Packages inside packages (ERS, GS) | Needs section check |  |  | Owner: Main |
-| A244 | Admin | Package with optional accessories (GS) | Needs section check |  |  | Owner: Main |
-| A245 | Admin | Configurable packages (choose one of several) (GS) | Needs section check |  |  | Owner: Main |
-| A246 | Admin | Edit a package on one order only (GS) | Needs section check |  |  | Owner: Main |
-| A247 | Admin | Reorder package contents (GS) | Needs section check |  |  | Owner: Main |
-| A248 | Admin | Package multiplication (GS) | Behind switch | `packagesOn`; `packageContents`; `src/lib/packages.ts` | `tests/cr2-packages.test.ts` | Main CR-2: a package has its own price and its availability comes from its contents |
-| A249 | Admin | Prompt to add a service when a package is added (GS) | Needs section check |  |  | Owner: Main |
+| A240 | Admin | Packages / bundles (IO, ERS, GS, BQ) | Behind switch | `packagesOn`; `src/lib/packages.ts` | `tests/cr2-packages.test.ts` | Main proof 3 |
+| A241 | Admin | Discounted package price (BQ, IO) | Behind switch | `packagesOn`; `src/lib/packages.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3: A package has its own price (CR-2); contents = 90% rule with rateRulesOn. |
+| A242 | Admin | Package priced by its contents (GS) | Behind switch | `rateRulesOn`; `src/lib/rule-types/rate-rules.ts` | `tests/main-proof-3-prices.test.ts` | Main proof 3 |
+| A243 | Admin | Packages inside packages (ERS, GS) | Behind switch | `nestedPackagesOn`; `src/lib/package-contents.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
+| A244 | Admin | Package with optional accessories (GS) | Behind switch | `packageExtrasOn`; `src/lib/package-options.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
+| A245 | Admin | Configurable packages (choose one of several) (GS) | Behind switch | `packageUnpackOn`; `src/lib/package-options.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: Server functions; order-page buttons FOR Admin. |
+| A246 | Admin | Edit a package on one order only (GS) | Behind switch | `packageUnpackOn`; `src/lib/package-options.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
+| A247 | Admin | Reorder package contents (GS) | Behind switch | `packingListPartsOn`; `src/lib/packing-list.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3: Order set in packageContentsOrder. |
+| A248 | Admin | Package multiplication (GS) | Behind switch | `packagesOn`; `src/lib/packages.ts` | `tests/cr2-packages.test.ts` | Main proof 3: Quantity x contents. |
+| A249 | Admin | Prompt to add a service when a package is added (GS) | Behind switch | `packageExtrasOn`; `src/lib/package-options.ts` | `tests/main-proof-3-stock.test.ts` | Main proof 3 |
 | A250 | Admin | Party packages from a link (IO) | Needs section check |  |  | Owner: Admin |
-| A251 | Admin | Real-time availability (IO, ERS, GS, BQ) | Included | `src/lib/stock-lock.ts`; `src/lib/orders.ts` | `tests/reserve.int.test.ts` | Main WF-22 (exists) |
-| A252 | Admin | Prevent double booking (IO, ERS, GS, BQ) | Included | `src/lib/stock-lock.ts`; `src/lib/orders.ts` | `tests/reserve.int.test.ts` | Main WF-22 (exists) |
+| A251 | Admin | Real-time availability (IO, ERS, GS, BQ) | Included | `src/lib/stock-lock.ts` | `tests/reserve.int.test.ts` | Main proof 3: Runs on Postgres in the Race tests job (CR-18). |
+| A252 | Admin | Prevent double booking (IO, ERS, GS, BQ) | Included | `src/lib/stock-lock.ts` | `tests/race-pos-phone.int.test.ts` | Main proof 3: POS-vs-phone race on Postgres. |
 | A253 | Admin | Conflict warnings for close events (IO, GS) | Needs section check |  |  | Owner: Main |
 | A254 | Admin | Conflict list for all upcoming conflicts (GS) | Needs section check |  |  | Owner: Main |
 | A255 | Admin | See which orders cause a conflict (GS) | Needs section check |  |  | Owner: Main |
@@ -878,22 +878,22 @@ Status words:
 
 | Status | Items |
 |---|---|
-| Included | 122 |
-| Behind switch | 150 |
+| Included | 129 |
+| Behind switch | 199 |
 | NA | 1 |
 | Deferred (future phase) | 84 |
 | Owner decision | 34 |
 | Rejected | 50 |
-| Needs section check | 408 |
+| Needs section check | 352 |
 | **Total** | **849** |
 
 ## Counts per Section
 
 | Section | Included | Behind switch | NA | Deferred (future phase) | Owner decision | Rejected | Needs section check | Total |
 |---|---|---|---|---|---|---|---|---|
-| Phone Line | 13 | 17 | 0 | 1 | 0 | 0 | 23 | 54 |
-| Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
-| Admin | 77 | 86 | 0 | 38 | 7 | 1 | 317 | 526 |
+| Phone Line | 13 | 18 | 0 | 1 | 0 | 0 | 22 | 54 |
+| Payments | 5 | 13 | 0 | 0 | 1 | 0 | 36 | 55 |
+| Admin | 84 | 133 | 0 | 38 | 7 | 1 | 263 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
 | Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |

@@ -142,8 +142,9 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const shownKeys = stops.map(stopKey).join(",");
   // New plan WF-8-4: the packing list adds up the items of the stops shown (a driver sees only their own stops)
   const packingOn = ((await getSettings()) as unknown as Record<string, unknown>).packingListOn === true;
-  // Main proof 3 (packingListPartsOn, Off = today): the accessories and package contents too, staff only
-  const packing = packingOn ? (await import("@/lib/packing-list")).packingTotals(stops, await (await import("@/lib/packing-list")).withHiddenParts(items)) : { out: [], back: [] };
+  const packing = packingOn ? (await import("@/lib/packing-list")).packingTotals(stops, items) : { out: [], back: [] };
+  // Main proof 3 (packingListPartsOn, Off = the same list): the accessories and package contents too, staff only
+  if (packingOn) Object.assign(packing, (await import("@/lib/packing-list")).packingTotals(stops, await (await import("@/lib/packing-list")).withHiddenParts(items)));
 
   // Navigation (free Google Maps / Waze links): stops in the order shown, then back to stock
   // Deep check A-34: with two or more storage places, the route starts from the chosen one (else the stock address, as today)
