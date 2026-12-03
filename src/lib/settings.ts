@@ -359,6 +359,9 @@ export const SETTING_DEFAULTS = {
   paymentReminderSubject: "",
   paymentReminderWordsDraft: "",
   paymentReminderWords: "",
+  offlineBankTransferOn: false, // Website-First p7: Bank Transfer offered when recording a payment by hand (Off = today)
+  offlineReferenceRequired: "never", // never (today) | checkAndBank | allOffline
+  offlineAwaitingReview: false, // Off = today: no review mark on payments recorded by hand
   refundReasonRequired: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",

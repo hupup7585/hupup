@@ -89,7 +89,8 @@ const date = (f: FormData, k: string, label = "date") => isoDate(s(f, k)) ?? (()
 /** Item 59 follow-up: the method chosen, as booked (General settings > Payment Methods; nothing set = as before). */
 async function chosenMethod(f: FormData, fallback: string, booking = false) {
   const { parseMethods } = await import("@/lib/payment-methods");
-  const m = bookMethod(s(f, "method") || fallback, parseMethods((await getSettings()).paymentMethodList), booking);
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const m = bookMethod(s(f, "method") || fallback, parseMethods(st.paymentMethodList as never), booking, { bank: (await import("@/lib/offline-payments")).bankTransferOn(st) });
   if (!m) throw new BooksError("Choose how it was paid from the list.");
   return m;
 }
@@ -208,6 +209,12 @@ async function claimOnce<T>(key: string, what: { cents: string; method: string }
   }
 }
 
+/** Website-First p7 (Admin switch offlineReferenceRequired, "never" = today): the check number box is the reference. */
+async function offlineReferenceCheck(f: FormData, method: string) {
+  const off = await import("@/lib/offline-payments");
+  if (!off.cleanReference(s(f, "checkNo")) && off.referenceNeeded((await getSettings()) as unknown as Record<string, unknown>, method)) throw new BooksError(off.REFERENCE_MISSING);
+}
+
 export async function payInvoiceAction(f: FormData) {
   return run("invoices", async (userId) => {
     const [inv] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, Number(s(f, "invoiceId"))));
@@ -223,6 +230,7 @@ export async function payInvoiceAction(f: FormData) {
       if (o) {
         const cents = money(f, "amount");
         const how = await chosenMethod(f, "check", true);
+        await offlineReferenceCheck(f, how.method);
         const ref = `invoice-${inv.id}-${Date.now().toString(36)}`; // never a long run of digits (the card-number guard)
         // Deep check Nov 30 03:00 Z2: "Record payment" pressed twice recorded the booking's payment twice (each click its
         // own ref). The same locked 15-second claim as Record payment on the order page (M54), shared with it.
@@ -251,7 +259,14 @@ export async function payInvoiceAction(f: FormData) {
         }
         await db.insert(schema.auditLog).values({ userId, action: "order.payment_claim", entityType: "order", entityId: String(o.id), after: { cents: String(cents), method: payMethod, invoiceId: inv.id } });
         const [e] = await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.orderId, o.id), eq(schema.bookEntries.ref, ref)));
-        await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method: payMethod, invoiceId: inv.id, ...(how.name ? { methodName: how.name } : {}) } });
+        // Website-First p5 (Admin switch offlineAwaitingReview, Off = today): recorded by anyone but the Owner, it waits
+        // for the Owner's review (a mark only, as on the order page)
+        const off = await import("@/lib/offline-payments");
+        const offSt = (await getSettings()) as unknown as Record<string, unknown>;
+        const who = off.needsReview(offSt, "staff", payMethod) ? await (await import("@/lib/auth")).currentStaff() : null; // only read with the switch On
+        const review = Boolean(who) && off.needsReview(offSt, who?.role, payMethod);
+        const offRef = off.cleanReference(s(f, "checkNo"));
+        await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method: payMethod, invoiceId: inv.id, ...(how.name ? { methodName: how.name } : {}), ...(offRef ? { reference: offRef } : {}), ...(review ? { awaitingReview: true, by: who?.name ?? null } : {}) } });
         return `Payment${e ? ` number ${e.id}` : ""} recorded on invoice number ${inv.id} and on its booking.`;
       }
     }
@@ -267,6 +282,7 @@ export async function payInvoiceAction(f: FormData) {
     }
     // Deep check Nov 30 06:00 A4: Save pressed twice recorded the payment twice (Z2 covered invoices from a booking only)
     const how = await chosenMethod(f, "check");
+    await offlineReferenceCheck(f, how.method);
     const row = await claimOnce(`invoice-pay:${inv.id}`, { cents: String(paid), method: s(f, "method") || "check" }, userId, () => addEntry(
       {
         entryDate: date(f, "date"),

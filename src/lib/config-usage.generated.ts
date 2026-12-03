@@ -1107,6 +1107,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/draft-words.ts",
   "lib/payment-reminder-rules.ts"
  ],
+ "offlineBankTransferOn": [
+  "app/admin/(app)/orders/actions.ts",
+  "lib/books.ts",
+  "lib/money-alternatives.ts",
+  "lib/offline-payments.ts",
+  "lib/payment-methods.ts"
+ ],
+ "offlineReferenceRequired": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/orders/[id]/OrderActions.tsx",
+  "app/admin/(app)/orders/actions.ts",
+  "lib/offline-payments.ts"
+ ],
+ "offlineAwaitingReview": [
+  "app/admin/(app)/PaymentExceptionsCard.tsx",
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/actions.ts",
+  "lib/offline-payments.ts",
+  "lib/payment-exceptions.ts"
+ ],
  "refundReasonRequired": [
   "app/admin/(app)/orders/[id]/stripe-actions.ts"
  ],

@@ -87,7 +87,8 @@ export function payMethodChangeAllowed(s: S, role: string): boolean {
   return role === "secretary" && !isOn(s.payMethodChangeOwnerOnly);
 }
 
-export const CHANGE_METHODS = ["cash", "check", "zelle", "sola", "other"] as const;
+// "bank" is offered only when Record a Payment offers it (Admin switch offlineBankTransferOn, Off = today)
+export const CHANGE_METHODS = ["cash", "check", "zelle", "sola", "bank", "other"] as const;
 
 /** Changes only the recorded way of paying on the order (no money moves); logged with the old and new way. */
 export async function changePaymentMethod(orderId: number, method: string, reason: string, by: { userId: number | null; name: string; role: string }): Promise<{ ok: boolean; message: string }> {

@@ -238,7 +238,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 const s = (await getSettings()) as unknown as Record<string, unknown>;
                 const canCorrect = await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment");
                 const pm = await import("@/lib/payment-methods");
-                const methods = pm.recordOptions(pm.parseMethods(s.paymentMethodList as never)).filter((m) => (alt.CHANGE_METHODS as readonly string[]).includes(m.value));
+                const methods = pm.recordOptions(pm.parseMethods(s.paymentMethodList as never), { bank: (await import("@/lib/offline-payments")).bankTransferOn(s) }).filter((m) => (alt.CHANGE_METHODS as readonly string[]).includes(m.value));
                 return (
                   <>
                     {!canCorrect && alt.secretaryMayAskCorrection(s, staff.role) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} ask />}
@@ -289,6 +289,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   </div>
                 );
               })())}
+              {staff.role === "owner" && (await (async () => {
+                // Website-First p5 (Dec 3, 2026, switch offlineAwaitingReview): payments recorded by hand by staff that
+                // wait for the Owner's check; Mark Checked is logged with who and when (no money moves)
+                const waiting = await (await import("@/lib/offline-payments")).offlineAwaitingReview(o.id);
+                if (!waiting.length) return null;
+                const { OfflineReviewPanel } = await import("./OfflineReviewPanel");
+                return <OfflineReviewPanel orderId={o.id} rows={waiting.map((w) => ({ id: w.id, text: `${inboxWhen(w.at)} · ${formatMoney(w.cents)} · ${w.methodName ?? paymentSourceLabel(w.method)}${w.reference ? ` · Ref # ${w.reference}` : ""}${w.by ? ` · Recorded by ${w.by}` : ""}` }))} />;
+              })())}
               {(await (async () => {
                 // Every phone card try on this order: time and result, never card numbers (Abraham, Nov 15, 2026)
                 const tries = await db.select().from(schema.phonepayAttempts).where((await import("drizzle-orm")).eq(schema.phonepayAttempts.orderId, o.id)).orderBy(schema.phonepayAttempts.startedAt);
@@ -317,7 +325,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 // Each payment on its own line (Nov 30, 10:35 PM ET): amount, how, date and time, and the card reference
                 // Sola or Stripe gave (saved with the payment in Bookkeeping); corrected (undone) entries are left out
                 const { sql: sqlP } = await import("drizzle-orm");
-                const pays = (await db.execute(sqlP`SELECT e.id, e.amount_cents, e.method, e.ref, e.created_at FROM book_entries e WHERE e.order_id = ${o.id} AND e.kind = 'income' AND e.source = 'auto' AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id) ORDER BY e.created_at, e.id`)).rows as { id: number; amount_cents: number; method: string | null; ref: string | null; created_at: string | Date }[];
+                const pays = (await db.execute(sqlP`SELECT e.id, e.amount_cents, e.method, e.ref, e.check_no, e.created_at FROM book_entries e WHERE e.order_id = ${o.id} AND e.kind = 'income' AND e.source = 'auto' AND e.corrects_id IS NULL AND NOT EXISTS (SELECT 1 FROM book_entries c WHERE c.corrects_id = e.id) ORDER BY e.created_at, e.id`)).rows as { id: number; amount_cents: number; method: string | null; ref: string | null; check_no: string | null; created_at: string | Date }[];
                 if (!pays.length) return null;
                 return (
                   <table className="mt-2 w-full text-xs" data-payments>
@@ -331,7 +339,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                           <td className="td">{formatMoney(Number(p.amount_cents))}</td>
                           <td className="td">{paymentSourceLabel(p.method)}</td>
                           <td className="td">{inboxWhen(new Date(p.created_at))}</td>
-                          <td className="td">{p.ref && !/^(manual|cash|check|zelle|other)/i.test(p.ref) ? p.ref : "—"}</td>
+                          <td className="td">{p.ref && !/^(manual|cash|check|zelle|other)/i.test(p.ref) ? p.ref : p.check_no || "—"}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -684,7 +692,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           paidCents={o.paidCents}
           homeAddress={customer?.address ?? null}
           canRefund={await (await import("@/lib/refund-anytime")).canRefund(staff)}
-          recordMethods={(await import("@/lib/payment-methods")).recordOptions((await import("@/lib/payment-methods")).parseMethods((await getSettings()).paymentMethodList))}
+          recordMethods={(await import("@/lib/payment-methods")).recordOptions((await import("@/lib/payment-methods")).parseMethods((await getSettings()).paymentMethodList), { bank: (await import("@/lib/offline-payments")).bankTransferOn((await getSettings()) as unknown as Record<string, unknown>) })}
+          referenceMethods={await (async () => {
+            const off = await import("@/lib/offline-payments");
+            const st = (await getSettings()) as unknown as Record<string, unknown>;
+            return off.OFFLINE_METHODS.filter((m) => off.referenceNeeded(st, m));
+          })()}
         />
       </div>
     </div>

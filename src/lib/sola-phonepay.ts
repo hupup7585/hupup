@@ -307,7 +307,7 @@ export const PHONEPAY_METHOD = "sola_phonepay";
 export const isSolaMethod = (m: string | null | undefined) => m === "sola" || m === PHONEPAY_METHOD || m === "sola_phonepay_custom";
 export const PHONEPAY_CUSTOM_METHOD = "sola_phonepay_custom";
 export const paymentSourceLabel = (m: string | null | undefined) =>
-  m === PHONEPAY_CUSTOM_METHOD ? "Phone, custom charge (owner)" : m === PHONEPAY_METHOD ? "Phone (Sola PhonePay)" : m === "sola" ? "Sola payment link" : m === "stripe" ? "Phone (Stripe keypad)" : m ? m.charAt(0).toUpperCase() + m.slice(1) : "";
+  m === PHONEPAY_CUSTOM_METHOD ? "Phone, custom charge (owner)" : m === PHONEPAY_METHOD ? "Phone (Sola PhonePay)" : m === "sola" ? "Sola payment link" : m === "stripe" ? "Phone (Stripe keypad)" : m === "bank" ? "Bank Transfer" : m ? m.charAt(0).toUpperCase() + m.slice(1) : "";
 
 // Payments deep check Dec 2 item 11: the old matchPhonePay (no callers since the card retry flow) was taken out.
 

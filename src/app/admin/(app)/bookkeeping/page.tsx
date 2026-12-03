@@ -307,6 +307,8 @@ async function Invoices({ today }: { today: string }) {
   // an invoice made from a booking takes what "Record a payment" on the order page takes: a record method the Owner
   // turned off there is not offered (nothing set = all offered, as before)
   const recordOff = await recordMethodsOff();
+  // Website-First p7 (Admin switch offlineReferenceRequired, "never" = today): the check number box takes any reference
+  const refAsked = (await import("@/lib/offline-payments")).referenceRule(settings as unknown as Record<string, unknown>) !== "never";
   const docs = await listDocs();
   const invoices = docs.filter((d) => d.kind === "invoice");
   const ar = await receivablesAging(today);
@@ -395,7 +397,7 @@ async function Invoices({ today }: { today: string }) {
                 <input type="date" name="date" defaultValue={today} className="input w-36 py-1 text-xs" />
                 <input name="amount" placeholder="Amount $" aria-label="Amount paid" className="input w-24 py-1 text-xs" />
                 <select name="method" aria-label="How paid" className="input w-24 py-1 text-xs" defaultValue={d.orderId && recordOff.includes("check") ? undefined : "check"}>{([["check", "Check"], ["zelle", "Zelle"], ["cash", "Cash"], ["bank", "Bank"], ["other", "Other"]] as const).filter(([v]) => !(d.orderId && recordOff.includes(v))).map(([v, l]) => <option key={v} value={v}>{l}</option>)}{own.map((m) => <option key={m.value} value={m.value} data-own-method>{m.label}</option>)}</select>
-                <input name="checkNo" placeholder="Check number" aria-label="Check number" className="input w-28 py-1 text-xs" />
+                <input name="checkNo" placeholder={refAsked ? "Check or reference number" : "Check number"} aria-label={refAsked ? "Check or reference number" : "Check number"} className="input w-28 py-1 text-xs" />
                 <button className="text-xs font-bold text-navy">Save</button>
               </form>
             ) : "",

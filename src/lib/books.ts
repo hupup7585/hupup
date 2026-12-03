@@ -48,8 +48,11 @@ export function ownBookMethods(list: PayMethod[]): { value: string; label: strin
  * from a booking, which is the booking's own payment, so it follows "Record a payment" on the order page (a built-in
  * method turned off there is refused); a books method that page does not have (card, Stripe, bank) is "other", as before.
  */
-export function bookMethod(raw: string, list: PayMethod[], booking = false): { method: string; name: string | null } | null {
+// Website-First p7 (Dec 3, 2026): with the Admin switch offlineBankTransferOn (`bank`, Off = today) a booking's bank
+// transfer is booked as "bank", as Record a Payment on the order page then offers it; without it "other", as before
+export function bookMethod(raw: string, list: PayMethod[], booking = false, opts: { bank?: boolean } = {}): { method: string; name: string | null } | null {
   if (!raw) return { method: "", name: null };
+  if (booking && raw === "bank" && opts.bank) return { method: "bank", name: null };
   const own = list.find((m) => m.key === raw && !m.builtIn);
   if (own) {
     const r = recordAs(raw, list);

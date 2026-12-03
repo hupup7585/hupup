@@ -11,6 +11,9 @@ import RefundQuestion from "@/components/staff/RefundQuestion";
 import { refundOfferAction } from "./cancel-refund-actions";
 import type { RefundOffer } from "@/lib/cancel-refund-words";
 
+/** What a method key is recorded as: the built-in keys as they are, the Owner's own methods (m...) as "other". */
+const recordedAs = (key: string, list?: { value: string }[]) => (/^m[a-z0-9]/.test(key) && (list ?? []).some((m) => m.value === key) ? "other" : key);
+
 const NEXT: { status: OrderStatus; label: string; cls: string }[] = [
   { status: "CONFIRMED", label: "Confirmed", cls: "btn-ghost" },
   { status: "DELIVERED", label: "Delivered", cls: "btn-ghost" },
@@ -48,6 +51,8 @@ export default function OrderActions(props: {
   canRefund?: boolean;
   /** Item 59: "Record a payment" methods from General settings > Payment Methods (missing = today's five) */
   recordMethods?: { value: string; label: string }[];
+  /** Website-First p7 (offlineReferenceRequired, "never" = today): the methods whose payment needs a reference */
+  referenceMethods?: string[];
 }) {
   const [refundAsk, setRefundAsk] = useState<RefundOffer | null>(null);
   // Books request B-20: the deposit is offered while deposits are active (cardOffer); else the balance due, as today
@@ -61,6 +66,7 @@ export default function OrderActions(props: {
   const [amount, setAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [method, setMethod] = useState(props.recordMethods?.find((m) => props.canChargeCard || m.value !== "sola")?.value ?? "cash");
   const [solaRef, setSolaRef] = useState("");
+  const [offRef, setOffRef] = useState("");
   const [reason, setReason] = useState("");
   const run = (fn: () => Promise<ActionResult>) => start(async () => setMsg(await fn()));
 
@@ -153,13 +159,20 @@ export default function OrderActions(props: {
           <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
             {(props.recordMethods ?? [{ value: "cash", label: "Cash" }, { value: "check", label: "Check" }, { value: "zelle", label: "Zelle" }, { value: "sola", label: "Card (Sola)" }, { value: "other", label: "Other" }]).filter((m) => props.canChargeCard || m.value !== "sola").map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
-          <button className="btn-ghost" disabled={pending} onClick={() => run(() => recordPaymentAction(props.orderId, amount, method, solaRef))}>Record</button>
+          <button className="btn-ghost" disabled={pending} onClick={() => run(() => (props.referenceMethods?.length ? recordPaymentAction(props.orderId, amount, method, solaRef, offRef) : recordPaymentAction(props.orderId, amount, method, solaRef)))}>Record</button>
         </div>
         {/* U5 (Nov 29, 2026): a card payment needs its Sola reference, so Sola's own notice for it is not counted again */}
         {method === "sola" && (
           <label className="mt-2 block" data-sola-ref>
             <span className="label">Sola Reference Number (Ref # in Sola)</span>
             <input className="input" value={solaRef} onChange={(e) => setSolaRef(e.target.value)} inputMode="numeric" placeholder="For example 123456789" />
+          </label>
+        )}
+        {/* Website-First p7 (Dec 3, 2026): shown only when the Owner's switch asks a reference for this method */}
+        {props.referenceMethods?.includes(recordedAs(method, props.recordMethods)) && (
+          <label className="mt-2 block" data-offline-ref>
+            <span className="label">Reference Number (Check, Transfer or Receipt)</span>
+            <input className="input" value={offRef} onChange={(e) => setOffRef(e.target.value)} maxLength={60} />
           </label>
         )}
           </>

@@ -142,9 +142,10 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
 
 /** Code audit M6: the ways staff can record a payment by hand (the list on the order page) */
 // Zelle added (Abraham, Nov 30, 2026, 10:35 PM ET: "Record (cash, check, Zelle, Other)")
-const RECORD_METHODS = ["cash", "check", "zelle", "sola", "other"] as const;
+// Website-First p7 (Dec 3, 2026): "bank" only when the Admin switch offlineBankTransferOn is On (recordAs refuses it otherwise)
+const RECORD_METHODS = ["cash", "check", "zelle", "sola", "bank", "other"] as const;
 
-export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string): Promise<ActionResult> {
+export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string, reference?: string): Promise<ActionResult> {
   const staff = await requireAdmin();
   // deep check AD-04 (b): "Record cash, check and other payments" records anything but a card (Sola) payment
   const perms = await import("@/lib/staff-perms");
@@ -156,7 +157,9 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
   // Item 59 (Abraham, Dec 2, 2026): the methods on General settings > Payment Methods; the Owner's own methods are
   // recorded as "other" with their name (nothing set = today's five)
   const { parseMethods, recordAs } = await import("@/lib/payment-methods");
-  const as = recordAs(method, parseMethods((await (await import("@/lib/settings")).getSettings()).paymentMethodList));
+  const settings = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const off = await import("@/lib/offline-payments");
+  const as = recordAs(method, parseMethods(settings.paymentMethodList), { bank: off.bankTransferOn(settings) });
   if (!as || !RECORD_METHODS.includes(as.method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid from the list." };
   const methodName = as.method === method ? null : as.name;
   method = as.method;
@@ -166,6 +169,13 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
   // Sola), so the notice is recognised as the same payment.
   const ref = (solaRef ?? "").replace(/\s/g, "");
   if (method === "sola" && !/^\d{1,20}$/.test(ref)) return { ok: false, message: "Enter the Sola reference number (the Ref # of the transaction in Sola, digits only), so Sola's own notice for this payment is not counted again." };
+  // Website-First p7 (Admin switch offlineReferenceRequired, "never" = today): the check number, transfer reference or
+  // receipt number, saved on the payment in the books (check number box) and shown in the order's payment list
+  const offRef = method === "sola" ? "" : off.cleanReference(reference);
+  if (!offRef && off.referenceNeeded(settings, method)) return { ok: false, message: off.REFERENCE_MISSING };
+  // Admin switch offlineAwaitingReview (Off = today): a payment recorded by hand by anyone but the Owner waits for the
+  // Owner's review. Only a mark in the activity log: the payment and the order's status are exactly as without it.
+  const review = off.needsReview(settings, staff.role, method);
   // Deep check 0600 M54 (Nov 27, 2026): a double click counted the cash twice. The order is locked while a payment of
   // the same amount and way recorded by hand in the last 15 seconds is looked for; the first click claims it.
   const claimed = await db.transaction(async (tx) => {
@@ -176,11 +186,20 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
     return true;
   });
   if (!claimed) return { ok: false, message: "This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again." };
-  const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null, { book: { userId: staff.userId ?? null } }); // B-45: who recorded it
+  const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null, { book: { userId: staff.userId ?? null, ...(offRef ? { checkNo: offRef } : {}) } }); // B-45: who recorded it
   // Code audit M6: every payment recorded by hand is in the audit log (who, how much, how); confirmed only when paid in full
-  if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}), ...(methodName ? { methodName } : {}) } });
+  if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}), ...(methodName ? { methodName } : {}), ...(offRef ? { reference: offRef } : {}), ...(review ? { awaitingReview: true, by: staff.name } : {}) } });
   revalidatePath("/admin", "layout");
   return r ? { ok: true, message: "Payment recorded" } : { ok: false, message: "Order not found" };
+}
+
+/** Website-First p5 (Dec 3, 2026): the Owner's Mark Checked on an offline payment waiting for review (logged). */
+export async function markOfflineCheckedAction(orderId: number, recordedId: number): Promise<ActionResult> {
+  const staff = await requireAdmin();
+  if (!isDbId(orderId) || !isDbId(recordedId)) return { ok: false, message: "Order not found" };
+  const r = await (await import("@/lib/offline-payments")).markOfflineChecked(orderId, recordedId, { userId: staff.userId, name: staff.name, role: staff.role });
+  revalidatePath("/admin", "layout");
+  return r;
 }
 
 export async function sendPayLinkAction(orderId: number): Promise<ActionResult> {
