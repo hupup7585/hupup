@@ -130,7 +130,7 @@ export function judgeLoad(reports: KindReport[], t: LoadTargets): { lines: strin
 /** Item pages linked from the home page HTML (read only), at most MAX_ITEM_PAGES, never a NEVER path. */
 export function itemPathsFrom(html: string): string[] {
   const out = new Set<string>();
-  for (const m of html.matchAll(/href="(\/rentals\/[^"?#]+)"/g)) {
+  for (const m of html.matchAll(/href="(\/rentals\/[^"?#]+)[^"]*"/g)) {
     const p = m[1];
     if (ITEM_PATH.test(p) && !NEVER.test(p)) out.add(p);
     if (out.size >= MAX_ITEM_PAGES) break;
