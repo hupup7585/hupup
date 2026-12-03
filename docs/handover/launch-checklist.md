@@ -325,3 +325,93 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] weatherAlertsOn: Every 3 hours the system reads the free National Weather Service alerts for the business area. When a severe or extreme alert (storm, high wind, flood, winter storm, heat) covers a day with bookings in the next 3 days, y
 - [ ] weatherToolsOn: Shows Weather Day on the Calendar: a day's bookings with Move to Another Day, Credit for Later (with store credit on) and a link to the order page's refund.
 - [ ] webConsentMarketingWebOn: Shows the new promotions box words (above) instead of today's. Off (now): today's words. Turn on only after the new words are approved and published.
+
+## Final Handover Check (CR-B163)
+
+Before the handover, the Owner ticks each line: every login and key is the business's own, every paid service is listed, every automation is on Admin > Automations, and no message goes out with words the Owner has not approved (the list above).
+
+### Keys and Logins (20)
+
+Each is saved in Vercel under the business's own account (not a developer's), and its service's login is the business's own.
+
+- [ ] ADMIN_EMAIL
+- [ ] ADMIN_PHONE
+- [ ] AUTH_SECRET
+- [ ] BUSINESS_TIMEZONE
+- [ ] CRON_SECRET
+- [ ] DATABASE_URL
+- [ ] EMAIL_FROM
+- [ ] FORWARD_PHONE
+- [ ] GOOGLE_CALENDAR_SA_JSON
+- [ ] IVR_VOICE
+- [ ] NEXT_PUBLIC_HOTLINE_DISPLAY
+- [ ] NEXT_PUBLIC_HOTLINE_E164
+- [ ] PUBLIC_BASE_URL
+- [ ] RESEND_API_KEY
+- [ ] SOLA_API_KEY
+- [ ] SOLA_PAYMENTSITE_NAME
+- [ ] SOLA_WEBHOOK_PIN
+- [ ] TWILIO_ACCOUNT_SID
+- [ ] TWILIO_AUTH_TOKEN
+- [ ] TWILIO_PHONE_NUMBER
+
+### Services in Use (10)
+
+Each is listed on Admin > Paid Services with its cost (see services-and-costs.md), in the business's name.
+
+- [ ] Vercel: Website and Admin hosting (in use today)
+- [ ] Neon: Database (in use today)
+- [ ] Twilio: Phone line, texts and voice (in use today)
+- [ ] Resend: Email sending (in use today)
+- [ ] Sola Payments: Card payments (in use today); fees from the merchant agreement
+- [ ] Cloudflare: Domain, DNS and file storage (in use today)
+- [ ] Google Maps: Addresses, maps and routes (in use today)
+- [ ] Domain renewal: The website's domain name (in use today)
+- [ ] Xero: Accounting sync (Complete Rental System A782). Not chosen; files download free today
+- [ ] TaxCloud: Outside sales tax calculation or filing (Complete Rental System A783). Not chosen; the built-in sales tax report is free
+
+### Timed Jobs (41)
+
+Every automation the system runs; each is on Admin > Automations and Admin > System Status > Jobs, with who is emailed when it fails.
+
+- [ ] Release ended holds
+- [ ] Staff holds whose time is up
+- [ ] Phone hang-up checks
+- [ ] Unmatched phone charges
+- [ ] Payment checks
+- [ ] Phone card tries never checked
+- [ ] Sola sales not on their order
+- [ ] Sola auto-match
+- [ ] Card Approved banners on orders paid in full
+- [ ] info@ emails digest text
+- [ ] Voicemail alerts safety net
+- [ ] Erase deleted voicemails after 30 days
+- [ ] Held promotional texts
+- [ ] Held texts
+- [ ] Order emails held for Shabbos
+- [ ] New-device alerts held for Shabbos
+- [ ] Scheduled emails
+- [ ] Your own triggers
+- [ ] Review requests
+- [ ] Address re-checks
+- [ ] JOIN invitations
+- [ ] Weekly backup by email
+- [ ] Failed texts and emails report
+- [ ] No email received at info@
+- [ ] Weather alerts on booked days
+- [ ] Wind alerts on booked days
+- [ ] Budget alerts
+- [ ] After-sale messages
+- [ ] Google Calendar sync
+- [ ] Problems summary and error log clean-up
+- [ ] Daily money summary
+- [ ] Orders missing from the books
+- [ ] Scheduled Books report emails
+- [ ] Time-limited staff access
+- [ ] Scheduled prices
+- [ ] Erase old call events
+- [ ] Google voice check
+- [ ] Slow or failed phone steps email
+- [ ] Old call recordings
+- [ ] Balance due after a deposit
+- [ ] Payment reminders

@@ -179,6 +179,19 @@ export async function launchChecklist(): Promise<string> {
   const costs = (k: string) => /\$\d|costs? (about|money)|paid plan/i.test(`${CONFIG_EXPLANATIONS[k].what} ${CONFIG_EXPLANATIONS[k].ifChanged}`);
   out += `\n## Switches That Start Off (${off.length}; money or costs: ${off.filter(costs).length})\n\n`;
   for (const k of off) out += `- [ ] ${k}${costs(k) ? " (money or costs)" : ""}: ${cell(CONFIG_EXPLANATIONS[k].what).slice(0, 220)}\n`;
+  // CR-B163 (Other, Dec 3, 2026): the final handover check: no developer-only logins, no unlisted paid service, no
+  // hidden automation, no unapproved message. Made from the code, so nothing can be left off the list.
+  const { JOB_LIST } = await import("../src/lib/job-settings");
+  const { CURRENT_VENDORS } = await import("../src/lib/paid-services");
+  const envNames = [...new Set([...readFileSync(".env.example", "utf8").matchAll(/^([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1]))].sort();
+  out += "\n## Final Handover Check (CR-B163)\n\n";
+  out += "Before the handover, the Owner ticks each line: every login and key is the business's own, every paid service is listed, every automation is on Admin > Automations, and no message goes out with words the Owner has not approved (the list above).\n\n";
+  out += `### Keys and Logins (${envNames.length})\n\nEach is saved in Vercel under the business's own account (not a developer's), and its service's login is the business's own.\n\n`;
+  for (const n of envNames) out += `- [ ] ${n}\n`;
+  out += `\n### Services in Use (${CURRENT_VENDORS.length})\n\nEach is listed on Admin > Paid Services with its cost (see services-and-costs.md), in the business's name.\n\n`;
+  for (const v of CURRENT_VENDORS) out += `- [ ] ${v.name}: ${cell(v.purpose)}\n`;
+  out += `\n### Timed Jobs (${JOB_LIST.length})\n\nEvery automation the system runs; each is on Admin > Automations and Admin > System Status > Jobs, with who is emailed when it fails.\n\n`;
+  for (const j of JOB_LIST) out += `- [ ] ${j.name}\n`;
   return out;
 }
 
