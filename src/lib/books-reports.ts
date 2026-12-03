@@ -443,6 +443,50 @@ export async function missingReceipts(from: string, to = todayISO()) {
   return { overCents: over, rows: list.filter((e) => e.correctsId == null && !corrected.has(e.id)) };
 }
 
+/**
+ * Books deep check B-39 (Dec 3, 2026): discounts given, per booking (by event date, cancelled left out): the list price
+ * of the items, the offer applied (one discount per order: its name and amount, the customer discount included), the
+ * change from a price set by hand, and the second day at 50% (an extra charge, shown apart); totals per offer per month.
+ * Read from the order as saved (offerNote, offerDiscountCents, handPriceCents), so no new field is needed.
+ */
+export async function discountsGiven(from: string, to: string) {
+  const orders = await db
+    .select({ id: schema.orders.id, eventDate: schema.orders.eventDate, status: schema.orders.status, subtotalCents: schema.orders.subtotalCents, offerNote: schema.orders.offerNote, offerDiscountCents: schema.orders.offerDiscountCents, handPriceCents: schema.orders.handPriceCents, handPriceReason: schema.orders.handPriceReason })
+    .from(schema.orders)
+    .where(and(gte(schema.orders.eventDate, from), lte(schema.orders.eventDate, to), sql`${schema.orders.status} NOT IN ('CANCELLED', 'HOLD_EXPIRED')`));
+  const ids = orders.map((o) => o.id);
+  const items = ids.length
+    ? await db.select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name, categoryName: sql<string | null>`(SELECT c.name FROM categories c WHERE c.id = ${schema.products.categoryId})` }).from(schema.orderItems).innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).where(inArray(schema.orderItems.orderId, ids))
+    : [];
+  const { secondDayItemLines } = await import("@/lib/second-day");
+  const rows = orders
+    .map((o) => {
+      const mine = items.filter((i) => i.orderId === o.id);
+      const listCents = mine.reduce((t, i) => t + i.qty * i.unit, 0);
+      const sd = secondDayItemLines(mine.map((i) => ({ qty: i.qty, name: i.name, unitPriceCents: i.unit, categoryName: i.categoryName })), o);
+      const secondDayCents = sd ? sd.lines.reduce((t, l) => t + l.cents, 0) : 0;
+      const offerCents = o.handPriceCents == null && o.offerDiscountCents > 0 ? o.offerDiscountCents : 0;
+      const handCents = o.handPriceCents != null ? listCents + secondDayCents - o.handPriceCents : 0;
+      return { orderId: o.id, eventDate: o.eventDate, listCents, offer: offerCents ? (o.offerNote ?? "Offer") : "", offerCents, handCents, handReason: o.handPriceReason ?? "", secondDayCents, totalCents: offerCents + handCents };
+    })
+    .filter((r) => r.offerCents || r.handCents || r.secondDayCents)
+    .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.orderId - b.orderId);
+  const totals = new Map<string, { month: string; name: string; count: number; cents: number }>();
+  const add = (month: string, name: string, cents: number) => {
+    if (!cents) return;
+    const k = `${month}|${name}`;
+    const t = totals.get(k) ?? { month, name, count: 0, cents: 0 };
+    t.count++;
+    t.cents += cents;
+    totals.set(k, t);
+  };
+  for (const r of rows) {
+    add(r.eventDate.slice(0, 7), r.offer, r.offerCents);
+    add(r.eventDate.slice(0, 7), "Price set by hand", r.handCents);
+  }
+  return { rows, totals: [...totals.values()].sort((a, b) => a.month.localeCompare(b.month) || b.cents - a.cents) };
+}
+
 export async function receivablesAging(today = todayISO(), asOf?: string) {
   const edges = agingDays(await booksSettings());
   return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today, edges) }));
@@ -687,7 +731,7 @@ export function datePresets(today: string, start = 1): { key: string; label: str
 
 const $ = (c: number) => Math.round(c) / 100;
 
-export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category", "refunds", "to-collect", "payouts"] as const;
+export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category", "refunds", "to-collect", "payouts", "discounts"] as const;
 export type BookReport = (typeof BOOK_REPORTS)[number];
 export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   ledger: "All entries (ledger)",
@@ -709,6 +753,7 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   refunds: "Refunds and voids",
   "to-collect": "Money still to collect",
   payouts: "Card money vs bank",
+  discounts: "Discounts given",
 };
 
 /**
@@ -805,6 +850,13 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
           rows: entries.map((e) => [e.id, e.entryDate, bookKindName(e.kind), e.category, e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
         },
       ];
+    case "discounts": {
+      const d = await discountsGiven(from, to);
+      return [
+        { name: "Discounts given", header: ["Event date", "Booking", "List price total", "Offer", "Offer discount", "Price set by hand (change)", "Hand price reason", "Second day (50%, extra)", "Total discount"], rows: d.rows.map((r) => [r.eventDate, r.orderId, $(r.listCents), r.offer, $(r.offerCents), $(r.handCents), r.handReason, $(r.secondDayCents), $(r.totalCents)]) },
+        { name: "By offer and month", header: ["Month", "Offer", "Bookings", "Discount"], rows: d.totals.map((t) => [t.month, t.name, t.count, $(t.cents)]) },
+      ];
+    }
     case "payouts":
       return [{ name: "Card money vs bank", header: ["Date", "Card company", "Payout or deposit", "Payments", "Refunds", "Fees", "Fees are", "Expected in the bank", "Bank received", "Matched", "Difference"], rows: (await payoutReconciliation(from, to)).map((r) => [r.date, r.provider, r.ref, $(r.grossCents), $(r.refundsCents), $(r.feesCents), r.feesEstimated ? "estimated" : "actual", $(r.expectedCents), r.bankCents == null ? null : $(r.bankCents), r.matched ? "yes" : "no", r.differenceCents == null ? null : $(r.differenceCents)]) }];
     case "to-collect": {
