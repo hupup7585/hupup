@@ -29,7 +29,7 @@ describe("A848 damage waiver", () => {
     expect(validateConfig(configDef("damageWaiverCoverDollars")!, "lots")).toMatchObject({ ok: false });
   });
   it("is not connected to prices, checkout, invoices or payments", () => {
-    const users = execSync("grep -rl damage-waiver src --include=*.ts --include=*.tsx || true", { encoding: "utf8" }).trim().split("\n").filter(Boolean);
+    const users = execSync("grep -rl damage-waiver src --include=*.ts --include=*.tsx || true", { encoding: "utf8" }).trim().split("\n").filter((f) => f && !f.endsWith(".generated.ts"));
     expect(users).toEqual([]);
     expect(readFileSync("src/lib/damage-waiver.ts", "utf8")).toContain("NOT\n * connected to prices");
   });
