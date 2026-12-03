@@ -52,6 +52,8 @@ export async function sendHeldEmails(now = new Date()): Promise<{ due: number; s
   const { getSettings } = await import("@/lib/settings");
   const { bookingLock } = await import("@/lib/jewish-calendar");
   if (bookingLock(now, (await getSettings()) as never).locked) return { due: 0, sent: 0, waiting: "Shabbos or Yom Tov" };
+  // O40 audit (Dec 3, 2026): while the emergency pause is on, held emails wait (their tries are not used up)
+  if (await (await import("@/lib/emergency-pause")).sendsPaused({}).catch(() => false)) return { due: 0, sent: 0, waiting: "Emergency pause" };
   const h = schema.heldEmails;
   const due = await db.select().from(h).where(and(isNull(h.sentAt), isNull(h.claimedAt), lte(h.sendAt, now), sql`${h.tries} < 5`));
   const { sendEmail } = await import("@/lib/notify");
