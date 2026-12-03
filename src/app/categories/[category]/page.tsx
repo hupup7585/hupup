@@ -36,6 +36,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const c = await getSiteContent();
   const all = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name)); // by id: two categories with one name never mix
   const links = itemPagesOn(s);
+  const hover = (s as Record<string, unknown>).siteHoverPreviewOn === true; // coverage A686 (Off): the description on hover or focus
   // Coverage A191 (switch siteSubCategoriesOn, Off): links to sub-categories, and back to the parent
   const family = (await import("@/lib/site-groups")).categoryFamily(s as Record<string, unknown>, cat, await landingCategories());
   // New plan (future phase as a switch): search, sort, list or grid, badges and featured; Off = today's plain list
@@ -106,7 +107,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
           {items.map((i) => {
             const price = priceLine(s, i.priceCents);
             return (
-              <li key={i.id} className="rounded-2xl border border-hu-deep/10 bg-white p-4">
+              <li key={i.id} className={hover ? "group relative rounded-2xl border border-hu-deep/10 bg-white p-4" : "rounded-2xl border border-hu-deep/10 bg-white p-4"} tabIndex={hover && !links && i.description.trim() ? 0 : undefined}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {i.imageUrl && <img src={i.imageUrl} alt={i.name} className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
                 <h2 className="text-lg font-bold">{links ? <a href={`/rentals/${i.slug}`} className="underline">{titleCase(i.name)}</a> : titleCase(i.name)}</h2>
@@ -116,6 +117,9 @@ export default async function CategoryPage({ params, searchParams }: { params: P
                   return words ? <p className="mt-1 inline-block rounded-full bg-hu-yellow px-3 py-0.5 text-sm font-bold" data-item-badge>{titleCase(words)}</p> : null;
                 })()}
                 {price !== null && <p className="font-semibold">{price}</p>}
+                {hover && i.description.trim() && (
+                  <p data-hover-preview className="pointer-events-none absolute inset-x-2 bottom-2 hidden rounded-xl bg-hu-deep/95 p-3 text-sm text-white group-hover:block group-focus-within:block">{i.description}</p>
+                )}
               </li>
             );
           })}

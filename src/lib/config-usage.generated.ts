@@ -5598,6 +5598,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-hidden-items.ts",
   "lib/website-preview.ts"
  ],
+ "siteHoverPreviewOn": [
+  "app/categories/[category]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

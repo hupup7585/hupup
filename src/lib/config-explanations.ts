@@ -3816,6 +3816,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The item, category, collection and town pages, the sitemap, and the catalog and partner addresses.",
     ifChanged: "The website follows at once. Every change is in the history and Undo puts back the list before.",
   },
+  siteHoverPreviewOn: {
+    what: "On a category page, an item's catalog description shows over its card while the mouse is on it, or while it is selected with the keyboard. It uses the description already in the catalog, so there are no new words. Off (now): the cards show names, photos and prices only, as today.",
+    where: "The category pages (only while category pages are on).",
+    ifChanged: "The cards change at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",
