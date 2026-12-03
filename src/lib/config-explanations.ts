@@ -281,6 +281,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The unit number screen in phone checkout.",
     ifChanged: "Callers who press star while typing the unit get the chosen result.",
   },
+  extraBalloonsMode: {
+    what: "Balloons added in Catalog past the 12 recorded ones. \"list\" (today): read in the balloons list as key 13 and on, in the hotline voice (\"For the Rainbow, press 13.\"), then the date. \"off\": not offered on the phone (staff and the website still book them). \"describe\": as list, then a short screen with the balloon's name before the date, once its words are approved on Hotline prompts. \"free_list\": read only in the list of balloons free on the date the caller chose.",
+    where: "The jumping balloons list on the phone (key 1).",
+    ifChanged: "Callers hear more or fewer balloons, or one more screen for the added ones.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

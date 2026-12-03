@@ -116,6 +116,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "balloon_extra": [
   "lib/ivr/flow.ts"
  ],
+ "balloon_extra_info": [
+  "lib/ivr/flow.ts"
+ ],
  "balloon_key_1": [
   "lib/ivr/flow.ts"
  ],

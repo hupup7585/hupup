@@ -1745,6 +1745,22 @@ export function laserOfferChoice(st: Record<string, unknown>, productId: number)
   }
 }
 
+/**
+ * PH-11 (Dec 2, 2026): balloons added in Catalog past the 12 recorded ones. Admin "extraBalloonsMode": "list" (today,
+ * Hotline item 47: read in the list as key 13 and on by the hotline voice, then the date), "off" (not on the phone),
+ * "describe" (as "list", then a short screen with the name, once its words are approved), "free_list" (only in the
+ * list of balloons free on the chosen date).
+ */
+function extraBalloonsMode(st: Record<string, unknown>): "list" | "off" | "describe" | "free_list" {
+  const v = String(st.extraBalloonsMode ?? "list");
+  return v === "off" || v === "describe" || v === "free_list" ? v : "list";
+}
+function extraBalloonListed(mode: ReturnType<typeof extraBalloonsMode>, f: string | null | undefined): boolean {
+  if (mode === "off") return false;
+  if (mode === "free_list") return Boolean(f);
+  return true;
+}
+
 /** Laser tag sets and paddle boat packages get a second one offered in box 25 (Abraham, Nov 22, 2026). */
 async function secondOneKind(categoryId: number): Promise<"laser" | "paddle" | null> {
   if (await isLaserBase(categoryId)) return "laser";
@@ -4696,10 +4712,13 @@ const handlers: Record<string, Handler> = {
     const items = await listItems(Number(c), f ?? null);
     const g = keypad(vr, url("balloon-key", { c, f }), { numDigits: 1 });
     // Hotline item 47: the list from Admin (Catalog, in the Phone settings order); today's list by default
-    const slots = balloonSlots((await getSettings()) as Record<string, unknown>, await phoneProducts(Number(c)));
+    const st = (await getSettings()) as Record<string, unknown>;
+    const slots = balloonSlots(st, await phoneProducts(Number(c)));
+    const xm = extraBalloonsMode(st); // PH-11
     await playMenu(g, ctx, "balloons", (g) => {
       for (const x of slots) {
         if (x.off || !items.some((p) => p.id === x.productId)) continue; // off, not in Catalog, or not free that date: not read
+        if (!slotRecorded(x) && !extraBalloonListed(xm, f)) continue; // PH-11: an added balloon left out of this list
         if (slotRecorded(x)) {
           // Nov 22, 2026: three fixed recordings per balloon (name, item number, "press N."), nothing said live
           sp(g, ctx, `balloon_name_${x.number}` as PromptKey);
@@ -4745,18 +4764,48 @@ const handlers: Record<string, Handler> = {
     return back(vr, "balloon-pick", { c, f, k: `${first}${d}` });
   },
 
+  /** PH-11 (c): an added balloon's own short screen: 1 chooses it (the date), star goes back to the balloons. */
+  async "balloon-extra-info"(ctx, vr) {
+    const p = await getProduct(Number(ctx.query.get("p")));
+    const c = ctx.query.get("c") ?? undefined;
+    const f = ctx.query.get("f") ?? undefined;
+    if (!p) return back(vr, "balloons", { c, f });
+    const g = keypad(vr, url("balloon-extra-choice", { p: p.id, c, f }));
+    sp(g, ctx, "balloon_extra_info", { item: p.name });
+    return back(vr, "balloons", { c, f });
+  },
+
+  "balloon-extra-choice"(ctx, vr) {
+    const p = ctx.query.get("p") ?? "";
+    const c = ctx.query.get("c") ?? undefined;
+    const f = ctx.query.get("f") ?? undefined;
+    const d = ctx.body.Digits;
+    if (d === "1") return back(vr, "date", { p });
+    if (d === "*" || !d) return back(vr, "balloons", { c, f });
+    sp(vr, ctx, "not_valid");
+    return back(vr, "balloon-extra-info", { p, c, f });
+  },
+
   async "balloon-pick"(ctx, vr) {
     const c = catNum(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
-    const p = slotForKey(k, balloonSlots((await getSettings()) as Record<string, unknown>, await phoneProducts(c)), await listItems(c, f ?? null)); // item 47
+    const bst = (await getSettings()) as Record<string, unknown>;
+    const bslots = balloonSlots(bst, await phoneProducts(c));
+    const p0 = slotForKey(k, bslots, await listItems(c, f ?? null)); // item 47
+    // PH-11: an added balloon left out of the list read is not a key either
+    const p = p0 && !extraBalloonListed(extraBalloonsMode(bst), f) && !bslots.some((x) => x.productId === p0.id && slotRecorded(x)) ? null : p0;
     if (!p) {
       sp(vr, ctx, "not_valid");
       return back(vr, "balloons", { c, f });
     }
     await track(ctx.callSid, "item_heard", `Chose ${p.name}`, { item: p.name, productId: p.id });
     // item 47: an Admin-added balloon has no item number for box 154: straight to the date, as other categories' items
-    if (!balloonEntry(p.name)) return back(vr, "date", { p: p.id });
+    if (!balloonEntry(p.name)) {
+      // PH-11 (c): a short screen with its name first, once its words are approved (Google voice says the name)
+      if (extraBalloonsMode(bst) === "describe" && !promptWaiting(ctx.prompts, "balloon_extra_info")) return back(vr, "balloon-extra-info", { p: p.id, c, f });
+      return back(vr, "date", { p: p.id });
+    }
     return back(vr, "balloon", { p: p.id, f }); // P21: the list's "free that date" filter comes along for star
   },
 

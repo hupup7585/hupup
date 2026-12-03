@@ -94,6 +94,10 @@ exports[`baseline: every phone step as it plays today > balloon 1`] = `"<?xml ve
 
 exports[`baseline: every phone step as it plays today > balloon-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > balloon-extra-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/balloons</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > balloon-extra-info 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/balloons</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > balloon-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=balloons</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > balloon-key2 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/balloon-pick?c=null&amp;k=1</Redirect></Response>"`;
@@ -479,6 +483,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "attraction-options",
   "balloon",
   "balloon-choice",
+  "balloon-extra-choice",
+  "balloon-extra-info",
   "balloon-key",
   "balloon-key2",
   "balloon-pick",

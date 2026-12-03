@@ -600,6 +600,7 @@ export const SETTING_DEFAULTS = {
   ringLine2Visible: false, // PH-09: key 2 instructions not ready ring the instructions line (2) instead of customer service
   phoneStarHouseMode: "default", // PH-10: "default" (the item 44 switch, off = today), "pound", "star" or "star_clears"
   phoneStarUnitMode: "default", // PH-10: the same for the unit screen
+  extraBalloonsMode: "list", // PH-11: "list" (today, item 47), "off", "describe" or "free_list"
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

@@ -1888,6 +1888,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneStarUnitMode": [
   "lib/ivr/flow.ts"
  ],
+ "extraBalloonsMode": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],
