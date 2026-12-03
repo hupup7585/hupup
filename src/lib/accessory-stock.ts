@@ -33,11 +33,70 @@ const isOn = (v: unknown) => v === true || v === "true";
  * accessoryStockCheck is Off or no needs are set.
  */
 export async function accessoryNeedsInEffect(exec: Exec): Promise<AccessoryNeeds | null> {
+  const { on, needs } = await accessorySettings(exec);
+  return on && needs.size ? needs : null;
+}
+
+/** accessoryStockCheck and the needs, read through the caller's connection. */
+async function accessorySettings(exec: Exec): Promise<{ on: boolean; needs: AccessoryNeeds }> {
   const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('accessoryStockCheck', 'accessoryNeeds')`);
   const v = new Map((r.rows as { key: string; value: unknown }[]).map((x) => [x.key, x.value]));
-  if (!isOn(v.get("accessoryStockCheck"))) return null;
-  const needs = parseAccessoryNeeds(v.get("accessoryNeeds"));
-  return needs.size ? needs : null;
+  const on = isOn(v.get("accessoryStockCheck"));
+  return { on, needs: on ? parseAccessoryNeeds(v.get("accessoryNeeds")) : new Map() };
+}
+
+/** One day's use of an accessory onto the map, with the booking's kind of day (WF-19: the pickup day counts when marked). */
+function addDayUse(map: UsageMap, acc: number, day: string, kind: string, q: number, heldQ: number, pickupCounts: boolean) {
+  const byDay = map.get(acc) ?? new Map<string, Usage>();
+  const u = byDay.get(day) ?? { event: 0, pickup: 0, between: 0, held: 0 };
+  if (kind === "event") u.event += q;
+  else if (kind === "pickup") {
+    u.pickup += q;
+    if (pickupCounts) {
+      u.between = (u.between ?? 0) + q;
+      u.pickupHeld = (u.pickupHeld ?? 0) + q;
+    }
+  } else u.between = (u.between ?? 0) + q;
+  if (kind !== "pickup" || pickupCounts) {
+    u.held += heldQ;
+    u.accessory = (u.accessory ?? 0) + q;
+  }
+  byDay.set(day, u);
+  map.set(acc, byDay);
+}
+
+/**
+ * New plan A458 (surfaceAccessoriesOn): the free accessories added to an order for its setup surface (stakes, sandbags),
+ * saved in the order's event details (surfaceAccessories), count against those accessories on the days the order is
+ * out, exactly like the accessories WF-16 adds for the items. Only while accessoryStockCheck is On (Off = not read).
+ * Orders have none until staff pick a surface while surfaceAccessoriesOn is On, so this adds nothing before then.
+ */
+async function addSurfaceUse(map: UsageMap, fromISO: string, toISO: string, productIds: number[] | undefined, exec: Exec): Promise<void> {
+  const wanted = (acc: number) => !productIds || !productIds.length || productIds.includes(acc);
+  const res = await exec.execute(sql`
+    SELECT (e.value->>'productId')::int AS acc,
+           d.day::text AS day,
+           d.kind AS kind,
+           SUM((e.value->>'qty')::int)::int AS qty,
+           SUM(CASE WHEN o.status = 'HOLD' THEN (e.value->>'qty')::int ELSE 0 END)::int AS held
+    FROM orders o
+    CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(o.event_details->'surfaceAccessories') = 'array' THEN o.event_details->'surfaceAccessories' ELSE '[]'::jsonb END) AS e
+    CROSS JOIN LATERAL (
+      SELECT g::date AS day,
+             CASE WHEN g::date = o.event_date THEN 'event' WHEN g::date = o.pickup_date THEN 'pickup' ELSE 'between' END AS kind
+      FROM generate_series(o.event_date::timestamp, greatest(o.pickup_date, o.event_date)::timestamp, interval '1 day') AS g
+    ) AS d
+    WHERE ${ACTIVE_ORDER_SQL}
+      AND o.event_date <= ${toISO}::date AND greatest(o.pickup_date, o.event_date) >= ${fromISO}::date
+      AND d.day BETWEEN ${fromISO}::date AND ${toISO}::date
+      AND (e.value->>'productId') ~ '^[0-9]+$' AND (e.value->>'qty') ~ '^[0-9]+$'
+    GROUP BY 1, 2, 3`);
+  const pickupCounts = pickupDayCounted(map);
+  for (const r of res.rows as { acc: number; day: string; kind: string; qty: number; held: number }[]) {
+    const acc = Number(r.acc);
+    if (!wanted(acc) || !(Number(r.qty) > 0)) continue;
+    addDayUse(map, acc, r.day, r.kind, Number(r.qty), Number(r.held), pickupCounts);
+  }
 }
 
 /** The accessories these items need (to lock them with the items). Empty while the switch is Off. */
@@ -53,7 +112,11 @@ export async function accessoryIdsFor(exec: Exec, productIds: number[]): Promise
  * asked for (`productIds`, or all). Nothing at all while the switch is Off.
  */
 export async function addAccessoryUse(map: UsageMap, fromISO: string, toISO: string, productIds: number[] | undefined, exec: Exec): Promise<void> {
-  const needs = await accessoryNeedsInEffect(exec);
+  const st = await accessorySettings(exec);
+  if (!st.on) return;
+  // A458: the surface accessories saved on orders (none until surfaceAccessoriesOn is used)
+  await addSurfaceUse(map, fromISO, toISO, productIds, exec);
+  const needs = st.needs.size ? st.needs : null;
   if (!needs) return;
   const wanted = (acc: number) => !productIds || !productIds.length || productIds.includes(acc);
   const items = [...needs].filter(([, list]) => list.some((n) => wanted(n.accessoryProductId))).map(([id]) => id);
@@ -80,23 +143,7 @@ export async function addAccessoryUse(map: UsageMap, fromISO: string, toISO: str
   for (const r of res.rows as { product_id: number; day: string; kind: string; qty: number; held: number }[]) {
     for (const n of needs.get(Number(r.product_id)) ?? []) {
       if (!wanted(n.accessoryProductId)) continue;
-      const q = Number(r.qty) * n.qtyPerUnit;
-      const byDay = map.get(n.accessoryProductId) ?? new Map<string, Usage>();
-      const u = byDay.get(r.day) ?? { event: 0, pickup: 0, between: 0, held: 0 };
-      if (r.kind === "event") u.event += q;
-      else if (r.kind === "pickup") {
-        u.pickup += q;
-        if (pickupCounts) {
-          u.between = (u.between ?? 0) + q;
-          u.pickupHeld = (u.pickupHeld ?? 0) + q;
-        }
-      } else u.between = (u.between ?? 0) + q;
-      if (r.kind !== "pickup" || pickupCounts) {
-        u.held += Number(r.held) * n.qtyPerUnit;
-        u.accessory = (u.accessory ?? 0) + q;
-      }
-      byDay.set(r.day, u);
-      map.set(n.accessoryProductId, byDay);
+      addDayUse(map, n.accessoryProductId, r.day, r.kind, Number(r.qty) * n.qtyPerUnit, Number(r.held) * n.qtyPerUnit, pickupCounts);
     }
   }
 }
