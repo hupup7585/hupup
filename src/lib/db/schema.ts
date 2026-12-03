@@ -2531,3 +2531,14 @@ export const staffEntries = pgTable("staff_entries", {
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("staff_entries_kind_idx").on(t.kind, t.status, t.createdAt)]);
+
+/** New plan A294: order templates, a named set of items to load on New Booking (orderTemplatesOn). Never deleted. */
+export const orderTemplates = pgTable("order_templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  items: jsonb("items").$type<Record<string, number>>().notNull().default({}),
+  notes: text("notes"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});

@@ -37,6 +37,8 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   problemTypesOn: "CR-2-9 kinds of driver problems, injury Owner only",
   payQrOn: "CR-8-2 pay link QR code on the order page",
   returnChecklistOn: "CR-12-7 pickup return checklist per unit",
+  orderTemplatesOn: "A294 order templates: a named set of items loaded on New Booking",
+  orderDuplicateOn: "A293 Duplicate Order: New Booking filled from an old order's chosen parts",
   orderCoordinatorOn: "A314 project coordinator across many orders",
   orderLostOn: "A331 mark an order lost with a reason",
   orderChecklistOn: "A324 color-coded checklist on each order",

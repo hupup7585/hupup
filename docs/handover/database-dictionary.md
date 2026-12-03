@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 120 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 121 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -1119,6 +1119,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | at | timestamp with time zone | yes | now() |  |
 | user_id | integer |  |  |  |
 | reason | text |  |  |  |
+
+## order_templates
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('order_templates_id_seq') |  |
+| name | text | yes |  |  |
+| items | jsonb | yes | '{}' |  |
+| notes | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| removed_at | timestamp with time zone |  |  |  |
 
 ## orders
 

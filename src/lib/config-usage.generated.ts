@@ -205,6 +205,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/extras-actions.ts",
   "lib/order-extras.ts"
  ],
+ "orderDuplicateOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/order-copy.ts"
+ ],
+ "orderTemplatesOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "app/admin/(app)/pos/template-actions.ts",
+  "lib/db/schema.ts",
+  "lib/order-copy.ts"
+ ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",

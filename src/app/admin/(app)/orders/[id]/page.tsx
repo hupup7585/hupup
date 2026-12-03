@@ -54,7 +54,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ dup?: string; dups?: string; drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -867,6 +867,41 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         })())}
         {/* new plan (Abraham's list, Dec 3, 2026): coordinator, lost, checklist, files, team notes; each switch Off */}
         <OrderExtrasBox orderId={o.id} customerId={o.customerId ?? null} role={staff.role} st={(await getSettings()) as unknown as Record<string, unknown>} />
+        {staff.role !== "delivery" && (await (async () => {
+          // New plan A293 / CR-B52 and A294 (Dec 3, 2026): Duplicate Order (choose the parts) and Save Items as a Template;
+          // orderDuplicateOn and orderTemplatesOn (both Off). Only opens New Booking filled in; this order is only read.
+          const oc = await import("@/lib/order-copy");
+          const st = (await getSettings()) as unknown as Record<string, unknown>;
+          const dupOn = oc.orderDuplicateOn(st);
+          const tplOn = oc.orderTemplatesOn(st);
+          if (!dupOn && !tplOn) return null;
+          const sp = (await searchParams) ?? {};
+          const { trustedMsg } = await import("@/lib/url-message");
+          const msg = trustedMsg(sp.dup, sp.dups);
+          const { saveTemplateFromOrderAction } = await import("../../pos/template-actions");
+          return (
+            <section id="duplicate-order" className="card mb-5 p-4 text-sm" data-duplicate-order>
+              <h2 className="mb-2 text-lg font-extrabold">Duplicate Order</h2>
+              {msg && <p className="mb-2 font-semibold">{msg}</p>}
+              {dupOn && (
+                <form action="/admin/pos" method="get" className="flex flex-wrap items-center gap-3" data-duplicate-form>
+                  <input type="hidden" name="copy" value={o.id} />
+                  {oc.COPY_PARTS.map(([k, label]) => (
+                    <label key={k} className="flex items-center gap-1"><input type="checkbox" name="part" value={k} defaultChecked /> {label}</label>
+                  ))}
+                  <button className="btn-ghost" type="submit">Open New Booking with These</button>
+                </form>
+              )}
+              {tplOn && (
+                <form action={saveTemplateFromOrderAction} className="mt-3 flex flex-wrap items-end gap-2" data-template-form>
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <label className="block"><span className="label">Template Name</span><input name="name" maxLength={80} required className="input" /></label>
+                  <button className="btn-ghost" type="submit">Save Items as a Template</button>
+                </form>
+              )}
+            </section>
+          );
+        })())}
         {await (async () => {
           // New plan CR-8-2 (Dec 3, 2026): a QR code of this order's pay link while something is still due; payQrOn (Off)
           const pq = await import("@/lib/pay-qr");
