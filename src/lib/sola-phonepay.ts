@@ -272,7 +272,9 @@ export function givenBackRefs(txns: SolaTxn[], ours: Set<string> = new Set()): S
  */
 export function isSaleTxn(t: Pick<SolaTxn, "command" | "voided" | "amountCents">): boolean {
   if (t.voided || t.amountCents <= 0) return false;
-  return !t.command || !/refund|void|credit|adjust|save|returned|auth/i.test(t.command);
+  // Payments audit (Dec 3, 2026): only an authorization that moves no money is left out (cc:authonly, a pre-auth); a
+  // plain "auth" also dropped cc:postauth, a real charge made with an authorization code, so it was never found
+  return !t.command || !/refund|void|credit|adjust|save|returned|auth[\s_-]?only|pre[\s_-]?auth/i.test(t.command);
 }
 
 /**
