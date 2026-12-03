@@ -57,6 +57,8 @@ export const products = pgTable(
     trashedAt: timestamp("trashed_at", { withTimezone: true }),
     /** Items that share one unit (Abraham, Nov 17, 2026: one maze, two maze items): booked together at most `quantity` a day */
     stockGroup: text("stock_group"),
+    /** WF-5-13..16 / WF-12-2 (migration 0160): equipment details by the Owner's field names (staff only; itemDetailsOn) */
+    details: jsonb("details").$type<Record<string, string>>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("products_category_idx").on(t.categoryId)],

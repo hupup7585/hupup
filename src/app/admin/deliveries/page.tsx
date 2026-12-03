@@ -59,7 +59,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const ids = rows.map((r) => r.id);
   const items = ids.length
     ? await db
-        .select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, name: schema.products.name })
+        .select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, name: schema.products.name, details: schema.products.details, categoryId: schema.products.categoryId })
         .from(schema.orderItems)
         .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
         .where(inArray(schema.orderItems.orderId, ids))
@@ -123,6 +123,10 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const stopKey = (x: { o: { id: number }; stop: string }) => `${x.o.id}-${x.stop}`;
   const stops = orderOn ? so.applyStopOrder(stopsByTime, stopKey, so.parseStopOrder(soSt.deliveryStopOrder)[day]) : stopsByTime;
   const canMove = orderOn && (staff.role === "owner" || staff.role === "secretary");
+  // New plan WF-5-13..16: equipment details on the stop (staff only; only while equipmentDetailsOn is on)
+  const idm = await import("@/lib/equipment-details");
+  const detailsOn = idm.equipmentDetailsOn(soSt);
+  const catNames = new Map(detailsOn ? (await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories)).map((c) => [c.id, c.name]) : []);
   const shownKeys = stops.map(stopKey).join(",");
   // New plan WF-8-4: the packing list adds up the items of the stops shown (a driver sees only their own stops)
   const packingOn = ((await getSettings()) as unknown as Record<string, unknown>).packingListOn === true;
@@ -301,6 +305,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                     </div>
                   )}
                   <div className="mt-0.5 text-sm text-muted">{its.map((i) => `${i.qty} × ${i.name}`).join(", ")}</div>
+                  {/* New plan WF-5-13..16: the items' equipment details for the crew (only while equipmentDetailsOn is on) */}
+                  {detailsOn && its.map((i, n) => ((line) => line && <div key={n} className="text-xs text-muted" data-stop-equipment-details>{i.name}: {line}</div>)(idm.detailsLine(i.details, idm.fieldsFor(catNames.get(i.categoryId) ?? "", soSt.equipmentDetailFields))))}
                   {(() => {
                     // Extra check HD1: a Delivery login sees the delivery directions only, never money lines
                     const note = staff.role === "delivery" ? driverNotes(o.notes) : o.notes;

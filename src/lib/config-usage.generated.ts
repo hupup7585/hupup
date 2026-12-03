@@ -1858,6 +1858,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/stop-order.ts"
  ],
+ "equipmentDetailsOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/equipment-details.ts"
+ ],
+ "equipmentDetailFields": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/equipment-details.ts"
+ ],
  "customerContactsOn": [
   "lib/customer-contacts.ts"
  ],

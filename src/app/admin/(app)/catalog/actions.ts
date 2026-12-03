@@ -152,6 +152,24 @@ export async function saveProductAction(fd: FormData) {
     if (changed.length)
       await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: changed.includes("priceCents") ? "catalog.price_changed" : "catalog.item_changed", entityType: "product", entityId: String(id), before: Object.fromEntries(changed.map((k) => [k, was[k]])), after: Object.fromEntries(changed.map((k) => [k, values[k]])) });
   }
+  // New plan WF-5-13..16 / WF-12-2: the equipment details (only while equipmentDetailsOn is on and the form had the box)
+  if (id && fd.get("detailsBox") === "1") {
+    const { getSettings } = await import("@/lib/settings");
+    const st = (await getSettings()) as unknown as Record<string, unknown>;
+    const idm = await import("@/lib/equipment-details");
+    if (idm.equipmentDetailsOn(st)) {
+      const [cat] = await db.select({ name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.id, categoryId)).limit(1);
+      const fields = idm.fieldsFor(cat?.name ?? "", st.equipmentDetailFields);
+      const [cur] = await db.select({ details: schema.products.details }).from(schema.products).where(eq(schema.products.id, id)).limit(1);
+      const old = (cur?.details ?? {}) as Record<string, string>;
+      // names taken off the list keep their saved value (only the category's fields are changed here)
+      const next = { ...Object.fromEntries(Object.entries(old).filter(([k]) => !fields.includes(k))), ...idm.detailsFromForm(fd, fields) };
+      if (JSON.stringify(old) !== JSON.stringify(next)) {
+        await db.update(schema.products).set({ details: next }).where(eq(schema.products.id, id));
+        await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.details_changed", entityType: "product", entityId: String(id), before: old, after: next });
+      }
+    }
+  }
   // New plan WF-6-1: the price history keeps every price change (audit only)
   if (was && was.priceCents !== values.priceCents) await (await import("@/lib/product-prices")).recordPriceChange(id, values.priceCents, me.userId ?? null).catch((e) => console.error("[price history]", e));
   // Extra check HQ2 (Nov 27, 2026): an item with equipment units takes its stock from its Available units, never from
