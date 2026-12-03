@@ -202,7 +202,9 @@ export async function editOrderAction(
     }
   } catch (e) {
     console.error("[edit order] failed, putting the order back", e);
-    const back = await restoreEdit(o, beforeLines, cBefore ?? null).catch((x) => (console.error("[edit order] restore failed", x), true));
+    // audit (Dec 3, 2026): when putting the order back fails too, staff are not told "Nothing was changed"
+    const back = await restoreEdit(o, beforeLines, cBefore ?? null).catch((x) => (console.error("[edit order] restore failed", x), null));
+    if (back === null) return { ok: false, message: "Not saved, and the order could not be put back as it was. Open the order and check its items, day and total." };
     if (!back) return { ok: false, message: `Not saved, and the order could not be put back on ${dualDate(o.eventDate)} because that day is no longer free. It stays on ${dualDate(input.date)} with the new items. See its history and check it.` };
     return { ok: false, message: "Not saved. Nothing was changed." };
   }
@@ -310,6 +312,9 @@ async function restoreEdit(o: typeof schema.orders.$inferSelect, lines: (typeof 
     await db.update(schema.orders).set({ ...(flag ? { status: "NEEDS_ATTENTION" as const } : {}), updatedAt: new Date(), notes: sql`COALESCE(${schema.orders.notes}, '') || ${note}` }).where(eq(schema.orders.id, o.id));
     await db.insert(schema.orderStatusHistory).values({ orderId: o.id, fromStatus: flag ? "CONFIRMED" : null, toStatus: flag ? "NEEDS_ATTENTION" : (now?.status ?? o.status), userId: null, reason: note.trim().slice(0, 1000) });
     await db.insert(schema.auditLog).values({ action: "order.edit_restore_refused", entityType: "order", entityId: String(o.id), before: { eventDate: o.eventDate, pickupDate: o.pickupDate }, after: { eventDate: now?.eventDate ?? null, reason: e.message } });
+    // audit: the order stays on the new day with the new items, so it is priced for them (a pricing failure leaves it
+    // "Not priced yet", as the order page shows)
+    await (await import("@/lib/order-pricing")).ensurePriced(o.id).catch((x) => console.error("[edit order] pricing after a refused restore failed", x));
     const u = await import("@/lib/units");
     if (u.holdsUnits(o)) await u.assignUnits(o.id, { quiet: true });
     return false;
