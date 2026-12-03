@@ -807,7 +807,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "taxRoundPerBooking": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
-  "lib/order-pricing.ts"
+  "lib/order-pricing.ts",
+  "lib/price-trace.ts"
  ],
  "booksTaxBasis": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
@@ -2046,6 +2047,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/edit-actions.ts",
   "lib/order-field-history.ts",
   "lib/orders.ts"
+ ],
+ "priceTraceOn": [
+  "app/admin/(app)/bookkeeping/invoice-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/price-trace.ts"
  ],
  "orderStatusRulesOn": [
   "app/admin/(app)/orders/actions.ts",
