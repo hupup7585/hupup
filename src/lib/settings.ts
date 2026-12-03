@@ -646,6 +646,12 @@ export const SETTING_DEFAULTS = {
   uniformTenMinutePaymentHold: false,
   /** New plan WF-17 (Website-First p6, plan item 14): status changes outside the allowed table (src/lib/order-status-rules.ts) are refused and logged. Off = today (any change accepted). */
   orderStatusRulesOn: false,
+  /** New plan CR-4 (Complete Rental p6 §4.1, plan item 32): the Owner may archive a finished order (hidden from the order lists, everything kept; Unarchive brings it back). Off = today (no Archive button; every order listed). */
+  orderArchiveOn: false,
+  /** New plan CR-5 (Complete Rental p6 §4.1, plan item 34): a closed-day span (1.5 days) is also saved and read as an exact number (span_days_exact) and its extra is worked out in whole hundredths, so it is exact to the cent. Off = today (span_days only). */
+  fractionalSpanOn: false,
+  /** New plan WF-26 (Website-First p6 §5, plan item 36): equipment details the Owner marks Public on an item show on its website page; every other detail stays internal. Off = today (no equipment detail on the website). */
+  equipmentDetailsPublicOn: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */

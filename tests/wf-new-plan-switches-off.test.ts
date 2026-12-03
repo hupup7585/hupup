@@ -45,6 +45,9 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   supportAccessOn: "WF-13-6 time-limited staff access",
   mfaRequiredOn: "WF-13-8 two-step sign-in",
   blockPickupDay: "WF-19 the pickup day counts against stock",
+  orderArchiveOn: "CR-4 archive a finished order instead of deleting it",
+  fractionalSpanOn: "CR-5 closed-day spans saved as exact numbers",
+  equipmentDetailsPublicOn: "WF-26 equipment details marked public show on the website",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {

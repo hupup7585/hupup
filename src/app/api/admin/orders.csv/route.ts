@@ -32,7 +32,8 @@ export async function GET(req: Request) {
     to: u.searchParams.get("to") || undefined,
     // Deep audit (Dec 1, 2026): the Placed By filter too, so the file holds exactly the orders the list shows
     placedBy: u.searchParams.get("placedBy") || undefined,
-    showCancelled: u.searchParams.get("cancelled") === "1", // Q70: the same as the list (cancelled only with Show Cancelled)
+    showCancelled: u.searchParams.get("cancelled") === "1" || u.searchParams.get("archived") === "1", // Q70: the same as the list (cancelled only with Show Cancelled)
+    showArchived: u.searchParams.get("archived") === "1", // CR-4: the same as the list (only while orderArchiveOn is on)
     limit: 10000,
     dash,
   });
