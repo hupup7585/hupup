@@ -46,6 +46,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/inbox/sent/[id] | yes |  |  |
 | /admin/inquiries | yes | yes |  |
 | /admin/keys | yes |  |  |
+| /admin/links | yes |  |  |
+| /admin/marketing | yes | yes |  |
 | /admin/message-triggers | yes |  |  |
 | /admin/messages | yes | yes |  |
 | /admin/offers | yes |  |  |
@@ -72,6 +74,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/surface-accessories | yes |  |  |
 | /admin/owner-settings/words | yes |  |  |
 | /admin | yes |  |  |
+| /admin/pay-sheets | yes |  |  |
 | /admin/payments/exceptions | yes |  |  |
 | /admin/phone/card-blocks | yes | yes |  |
 | /admin/phone/dnd | yes | yes |  |
@@ -110,6 +113,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/staff | yes |  |  |
 | /admin/status | yes |  |  |
 | /admin/team | yes | yes |  |
+| /admin/time-clock | yes | yes |  |
 | /admin/units | yes | yes |  |
 | /admin/voicemail | yes | yes |  |
 | /admin/website/online-booking | yes |  |  |

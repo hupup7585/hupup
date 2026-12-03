@@ -4,6 +4,7 @@ import { myTaskBadge } from "@/lib/tasks";
 import { inboxUnreadCount } from "@/lib/inbox";
 import Sidebar from "@/components/Sidebar";
 import RecordingFlagsBanner from "@/components/staff/RecordingFlagsBanner";
+import NewOrderAlerts from "@/components/staff/NewOrderAlerts";
 import DateInputHints from "@/components/DateInputHints";
 import { SwitchStyleProvider } from "@/components/Segmented";
 import { logoutAction } from "../login/actions";
@@ -45,6 +46,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {/* Abraham, Nov 29, 2026, 3:40 PM: recordings whose words a saved setting made wrong, on every Admin page for the
             Owner right after saving, until each new recording is uploaded (with the A / B choice per line) */}
         {staff.role === "owner" && <RecordingFlagsBanner choices />}
+        {/* New plan A526 (browserAlertsOn, Off): browser pop-ups for new website orders and inquiries */}
+        {staff.role !== "delivery" && st?.browserAlertsOn === true && <NewOrderAlerts />}
         {children}
       </main>
       <DateInputHints />

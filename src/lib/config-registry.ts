@@ -236,6 +236,9 @@ const EXACT: Record<string, Spec> = {
   customerFieldsOn: { mode: "edit", label: "Customers: Your Own Fields on Each Customer", group: "Customers", type: "bool", }, // new plan A469
   customerFieldList: { mode: "edit", label: "Customers: Own Field Names, One a Line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A469
   customerReferralOn: { mode: "edit", label: "Customers: Referred By", group: "Customers", type: "bool", }, // new plan A474
+  customerSurveyOn: { mode: "edit", label: "Customers: Satisfaction Survey by Phone", group: "Customers", type: "bool", }, // new plan A533
+  referralRewardsOn: { mode: "edit", label: "Customers: Referral Rewards", group: "Customers", type: "bool", }, // new plan A538
+  referralRewardDollars: { mode: "edit", label: "Referral Rewards: Reward in Dollars", group: "Customers", type: "int", min: 0, max: 500, }, // new plan A538
   customerBlockOn: { mode: "edit", label: "Customers: Block a Customer with a Reason (Owner Only)", group: "Customers", type: "bool", }, // new plan A478
   customerIdNoteOn: { mode: "edit", label: "Customers: Note That ID Was Checked (Never a Picture)", group: "Customers", type: "bool", }, // new plan A475
   customerChecklistOn: { mode: "edit", label: "Customers: Checklist of Tick Boxes on Each Customer", group: "Customers", type: "bool", }, // new plan A483
@@ -349,6 +352,15 @@ const EXACT: Record<string, Spec> = {
   backupHowOften: { mode: "edit", label: "Backups: how often (weekly = today, daily)", group: "System", type: "choice", choices: ["weekly", "daily"] },
   emailReadReceiptsOn: { mode: "edit", label: "Emails: keep a note when an email is opened or a link in it is clicked", group: "Texts and emails", type: "bool" },
   emailSkipBadAddresses: { mode: "edit", label: "Emails: skip addresses that bounced or marked us as spam", group: "Texts and emails", type: "bool" },
+  emailCcOn: { mode: "edit", label: "Inbox: Copy Others on Staff Emails", group: "Texts and emails", type: "bool", }, // new plan A508
+  orderEmailHistoryOn: { mode: "edit", label: "Orders: Email History on the Order Page", group: "Texts and emails", type: "bool", }, // new plan A511
+  shortLinksOn: { mode: "edit", label: "Promotions: Our Own Short Links", group: "Texts and promotions", type: "bool", }, // new plan A513
+  shortLinkHosts: { mode: "edit", label: "Short Links: Other Approved Websites", group: "Texts and promotions", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A513
+  trackingLinksOn: { mode: "edit", label: "Promotions: Tracking Links and Square Barcodes", group: "Texts and promotions", type: "bool", }, // new plan A539
+  campaignFiltersOn: { mode: "edit", label: "Promotions: Choose Customers by Filters", group: "Texts and promotions", type: "bool", }, // new plan A528
+  upsellAfterBookingOn: { mode: "edit", label: "Promotions: Add-on Offer After Booking (Draft)", group: "Texts and promotions", type: "bool", }, // new plan A530
+  upsellAtCheckoutOn: { mode: "edit", label: "Promotions: Add-on Offer Before Checkout (Draft)", group: "Texts and promotions", type: "bool", }, // new plan A531
+  upsellRules: { mode: "edit", label: "Promotions: Add-on Offer Rules", group: "Texts and promotions", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A530
   uptimeAlertsOn: { mode: "edit", label: "Email me when the website stops answering (and when it is back)", group: "System", type: "bool" },
   duplicateGuardMinutes: { mode: "edit", label: "Texts and emails: do not send the same message to the same person again within (minutes; 0 = today)", group: "Texts and emails", type: "int", min: 0, max: 1440 },
   weatherAlertsOn: { mode: "edit", label: "Email me a serious weather alert that covers a booked day", group: "System", type: "bool" },
@@ -709,6 +721,9 @@ const EXACT: Record<string, Spec> = {
   calendarEnabled: lock(PROTECTED, "Hours and calendar", { label: "Shabbos and Yom Tov closing" }),
   googleLiveVoice: lock("Switched only on Hotline prompts, slots page, and it costs money; with the safety check on it needs a fresh code there.", "Phone: voice", { label: "Google voice for the changing parts", page: "/admin/phone/prompts/slots" }),
   promosPerYear: { mode: "edit", label: "Promo texts per customer per year (most)", group: "Offers and discounts", type: "int", min: 1, max: 12 },
+  pastCustomerPromoOn: { mode: "edit", label: "Offers: Suggested Discount for Past Customers", group: "Offers and discounts", type: "bool", }, // new plan A542
+  pastCustomerMinOrders: { mode: "edit", label: "Past Customers: Past Orders Needed", group: "Offers and discounts", type: "int", min: 1, max: 50, }, // new plan A542
+  pastCustomerPercent: { mode: "edit", label: "Past Customers: Suggested Percent Off", group: "Offers and discounts", type: "int", min: 1, max: 50, }, // new plan A542
   handPriceOn: page("/admin/settings", "Offers and discounts", { label: "Price on an order by hand (Owner, with a reason)", type: "bool" }),
   joinInviteOn: page("/admin/campaigns", "Texts and emails", { label: "JOIN invitation by text (on or off)", type: "bool" }),
   promoStartHour: { mode: "edit", label: "Promo texts: earliest hour (8 = 8 AM; never earlier)", group: "Texts and emails", type: "int", min: 8, max: 20 },
@@ -803,9 +818,14 @@ const EXACT: Record<string, Spec> = {
   staffTrainingList: { mode: "edit", label: "Team Training List", group: "Staff", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A627
   staffSafetyOn: { mode: "edit", label: "Team: Safety Records", group: "Staff", type: "bool", }, // new plan A628
   staffSurveyOn: { mode: "edit", label: "Team: Post-Event Survey", group: "Staff", type: "bool", }, // new plan A629
+  browserAlertsOn: { mode: "edit", label: "Admin: Browser Pop-Up for New Website Orders", group: "Admin", type: "bool", }, // new plan A526
   staffEventReportOn: { mode: "edit", label: "Team: Event Reports", group: "Staff", type: "bool", }, // new plan A630
   staffPositionsOn: { mode: "edit", label: "Team: Positions", group: "Staff", type: "bool", }, // new plan A632
   staffPositions: { mode: "edit", label: "Team Positions", group: "Staff", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A632
+  timeClockOn: { mode: "edit", label: "Team: Time Clock", group: "Staff", type: "bool", }, // new plan A620
+  driverPayOn: { mode: "edit", label: "Team: Driver Pay Sheet", group: "Staff", type: "bool", }, // new plan A624
+  mileagePayOn: { mode: "edit", label: "Team: Mileage Pay Sheet", group: "Staff", type: "bool", }, // new plan A625
+  workerTipsOn: { mode: "edit", label: "Team: Tips to Workers", group: "Staff", type: "bool", }, // new plan A626
   itemExtrasOn: { mode: "edit", label: "Item Tools: Staff Details", group: "Catalog", type: "bool", }, // new plan A195
   itemFieldList: { mode: "edit", label: "Item Tools: Own Fields", group: "Catalog", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A198
   itemDuplicateOn: { mode: "edit", label: "Item Tools: Duplicate an Item", group: "Catalog", type: "bool", }, // new plan A234

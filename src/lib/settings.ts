@@ -98,9 +98,14 @@ export const SETTING_DEFAULTS = {
   staffTrainingList: "", // new plan A627 Title | Question | Answer, one a line
   staffSafetyOn: false, // new plan A628 safety records per worker with dates that run out
   staffSurveyOn: false, // new plan A629 manager post-event survey per order
+  browserAlertsOn: false, // new plan A526 browser pop-up for a new website order or inquiry while Admin is open
   staffEventReportOn: false, // new plan A630 worker event report per order
   staffPositionsOn: false, // new plan A632 positions list and each worker's position
   staffPositions: "", // new plan A632 the positions, one a line
+  timeClockOn: false, // new plan A620 time clock, clock in and out and breaks, hours per week
+  driverPayOn: false, // new plan A624 driver pay sheet per delivery and pickup
+  mileagePayOn: false, // new plan A625 mileage pay sheet from the mileage log
+  workerTipsOn: false, // new plan A626 tips paid to workers, entered by hand
   itemExtrasOn: false, // new plan A195 A198 A216 A222 CR-4-6 CR-5.4-1 staff details per item
   itemFieldList: "", // new plan A198 own field names for items, one a line
   itemDuplicateOn: false, // new plan A234 duplicate an item
@@ -881,6 +886,9 @@ export const SETTING_DEFAULTS = {
   customerFieldsOn: false, // new plan A469 own customer fields
   customerFieldList: "", // new plan A469 the names of the own fields, one a line
   customerReferralOn: false, // new plan A474 referred by
+  customerSurveyOn: false, // new plan A533 customer satisfaction survey answers taken by phone
+  referralRewardsOn: false, // new plan A538 referral program, who referred whom and rewards marked as given
+  referralRewardDollars: "0", // new plan A538 the reward for a referral, in dollars
   customerBlockOn: false, // new plan A478 / CR-A-478 block a customer with a reason; Owner override
   customerIdNoteOn: false, // new plan A475 ID on file, a short note only (waits for Abraham's decision)
   customerChecklistOn: false, // new plan A483 customer checklist of tick boxes
@@ -1028,6 +1036,15 @@ export const SETTING_DEFAULTS = {
   uptimeAlertsOn: false,
   /** O47: no email to an address that bounced or marked us as spam (until cleared); sign-in codes always go. */
   emailSkipBadAddresses: false,
+  emailCcOn: false, // new plan A508 copy others on staff-written emails from the Admin inbox
+  orderEmailHistoryOn: false, // new plan A511 list of emails sent about the order on the order page
+  shortLinksOn: false, // new plan A513 our own short links with a click count
+  shortLinkHosts: "", // new plan A513 other websites a short link may send visitors to
+  trackingLinksOn: false, // new plan A539 tracking links with campaign tags and square barcodes for flyers
+  campaignFiltersOn: false, // new plan A528 choose promotion recipients by filters, preview only
+  upsellAfterBookingOn: false, // new plan A530 add-on offer after booking, staff preview with draft words
+  upsellAtCheckoutOn: false, // new plan A531 add-on offer before checkout, staff preview with draft words
+  upsellRules: "", // new plan A530 A531 offer rules, Item = Add-on, one a line
   /** Plan O48 (Dec 3, 2026): keep Resend's "opened" and "clicked" notices and show them (Off = not kept, as today; Abraham: yes or no?). */
   emailReadReceiptsOn: false,
   /** O23: how often the backup runs: weekly on the backup day (Abraham's decision, item 70) or daily. */
@@ -1632,6 +1649,9 @@ export const SETTING_DEFAULTS = {
   staffMutzeEveryWeek: true,
   /** Abraham, Nov 26, 2026: at most this many promo texts per customer per calendar year (the wording says 5) */
   promosPerYear: "5",
+  pastCustomerPromoOn: false, // new plan A542 suggested discount for past customers, staff apply it by hand
+  pastCustomerMinOrders: "3", // new plan A542 past orders needed for the suggested discount
+  pastCustomerPercent: "10", // new plan A542 the suggested percent off for past customers
   /** Mutze Shabbes by staff: delivery this many minutes after Shabbes ends (150 = two and a half hours) */
   staffMutzeDeliveryAfterMin: "150",
   /** Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a delivery time from midnight until this time belongs to the Saturday before */

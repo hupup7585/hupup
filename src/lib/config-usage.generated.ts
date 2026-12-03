@@ -367,6 +367,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/team/page.tsx",
   "lib/staff-extras.ts"
  ],
+ "browserAlertsOn": [
+  "app/admin/(app)/layout.tsx",
+  "app/api/admin/new-alerts/route.ts",
+  "components/staff/NewOrderAlerts.tsx",
+  "lib/msg-extras.ts"
+ ],
  "staffEventReportOn": [
   "app/admin/(app)/team/actions.ts",
   "app/admin/(app)/team/page.tsx",
@@ -380,6 +386,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "staffPositions": [
   "lib/staff-extras.ts"
+ ],
+ "timeClockOn": [
+  "app/admin/(app)/time-clock/actions.ts",
+  "app/admin/(app)/time-clock/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "components/staff/TimeClockBox.tsx",
+  "lib/worker-time-pay.ts"
+ ],
+ "driverPayOn": [
+  "app/admin/(app)/pay-sheets/actions.ts",
+  "app/admin/(app)/pay-sheets/page.tsx",
+  "lib/worker-time-pay.ts"
+ ],
+ "mileagePayOn": [
+  "app/admin/(app)/pay-sheets/actions.ts",
+  "app/admin/(app)/pay-sheets/page.tsx",
+  "lib/worker-time-pay.ts"
+ ],
+ "workerTipsOn": [
+  "app/admin/(app)/pay-sheets/actions.ts",
+  "app/admin/(app)/pay-sheets/page.tsx",
+  "lib/worker-time-pay.ts"
  ],
  "itemExtrasOn": [
   "app/admin/(app)/catalog/item-tools/actions.ts",
@@ -3034,6 +3062,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/customers/[id]/ProfileBox.tsx",
   "lib/customer-profile.ts"
  ],
+ "customerSurveyOn": [
+  "app/admin/(app)/marketing/actions.ts",
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "referralRewardsOn": [
+  "app/admin/(app)/marketing/actions.ts",
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "referralRewardDollars": [
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
  "customerBlockOn": [
   "app/admin/(app)/customers/[id]/ProfileBox.tsx",
   "app/admin/(app)/pos/actions.ts",
@@ -3570,6 +3612,51 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/email-events.ts",
   "lib/notify.ts"
+ ],
+ "emailCcOn": [
+  "app/admin/(app)/inbox/[id]/ReplyForm.tsx",
+  "app/admin/(app)/inbox/[id]/page.tsx",
+  "app/admin/(app)/inbox/actions.ts",
+  "app/admin/(app)/inbox/new/page.tsx",
+  "lib/msg-extras.ts",
+  "lib/notify.ts"
+ ],
+ "orderEmailHistoryOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/msg-extras.ts"
+ ],
+ "shortLinksOn": [
+  "app/admin/(app)/campaigns/page.tsx",
+  "app/admin/(app)/links/actions.ts",
+  "app/admin/(app)/links/page.tsx",
+  "app/l/[code]/route.ts",
+  "lib/links.ts"
+ ],
+ "shortLinkHosts": [
+  "lib/links.ts"
+ ],
+ "trackingLinksOn": [
+  "app/admin/(app)/campaigns/page.tsx",
+  "app/admin/(app)/links/actions.ts",
+  "app/admin/(app)/links/page.tsx",
+  "lib/links.ts"
+ ],
+ "campaignFiltersOn": [
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "upsellAfterBookingOn": [
+  "app/admin/(app)/marketing/page.tsx",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "upsellAtCheckoutOn": [
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "upsellRules": [
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
  ],
  "emailReadReceiptsOn": [
   "app/admin/(app)/status/page.tsx",
@@ -5699,6 +5786,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/campaigns.ts",
   "lib/promo-limit.ts",
   "lib/sms.ts"
+ ],
+ "pastCustomerPromoOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "pastCustomerMinOrders": [
+  "lib/marketing-extras.ts"
+ ],
+ "pastCustomerPercent": [
+  "lib/marketing-extras.ts"
  ],
  "staffMutzeDeliveryAfterMin": [
   "app/admin/(app)/offers/actions.ts",
