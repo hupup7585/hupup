@@ -144,6 +144,8 @@ export async function createBookingAction(input: {
   setup?: boolean;
   /** Add Discount (Abraham, Dec 2, 2026): dollars or percent on the whole order, before or after delivery, with a reason */
   discount?: { type: string; value: string; afterDelivery?: boolean; reason?: string } | null;
+  /** New plan WF-4.4-9: staff read the order back to the customer and ticked Confirmed (needed while posReadBackOn is on) */
+  readBackConfirmed?: boolean;
 }): Promise<PosResult> {
   {
     // Abraham, Nov 14, 2026: no booking on Shabbes or Yom Tov (candle lighting until Rabbeinu Tam)
@@ -176,6 +178,10 @@ export async function createBookingAction(input: {
   if (items.some((i) => !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99 || !Number.isInteger(i.productId))) return { ok: false, message: "Each quantity must be a whole number from 1 to 99." };
   if (!items.length) return { ok: false, message: "Add at least one item." };
   if (!input.name.trim()) return { ok: false, message: "Enter the customer's name." };
+  {
+    const noReadBack = (await import("@/lib/read-back")).readBackRefusal(((await getSettings()) as unknown as Record<string, unknown>).posReadBackOn, input.readBackConfirmed);
+    if (noReadBack) return { ok: false, message: noReadBack };
+  }
   const termsOn = await (await import("@/lib/terms-scope")).termsOnFor("booking"); // WB-49
   if (termsOn && !TERMS_VIA.includes(input.termsVia as (typeof TERMS_VIA)[number])) return { ok: false, message: "Choose how the customer accepted the Terms and Conditions." };
   const phone = input.phone ? toE164(input.phone) : null;

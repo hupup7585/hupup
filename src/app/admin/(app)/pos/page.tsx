@@ -85,6 +85,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         products={shownProds.map((p) => ({ id: p.id, categoryId: p.categoryId, name: p.name, priceCents: p.priceCents, quantity: p.quantity }))}
         askTerms={await (await import("@/lib/terms-scope")).termsOnFor("booking")}
         offerThuSun={Boolean(settings.offerThuSunOn)}
+        readBack={(settings as unknown as Record<string, unknown>).posReadBackOn === true}
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
         edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}
         consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }}

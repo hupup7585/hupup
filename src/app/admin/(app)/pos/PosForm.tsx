@@ -24,6 +24,7 @@ import type { EditPrefill } from "@/lib/edit-order";
 import { availabilityForEdit, editOrderAction, type EditResult } from "./edit-actions";
 import EditMoneyPanel from "./EditMoneyPanel";
 import Segmented from "@/components/Segmented";
+import { readBackLines } from "@/lib/read-back";
 
 type P = { id: number; categoryId: number; name: string; priceCents: number; quantity: number };
 
@@ -77,6 +78,8 @@ export default function PosForm(props: {
    * order (same number). The Terms, text consent, tax exempt and payment parts belong to the order page and are hidden.
    */
   edit?: EditPrefill & { isOwner: boolean; homeAddress: string | null };
+  /** New plan WF-4.4-9: Book It first shows the order to read back to the customer, with a Confirmed tick (switch posReadBackOn) */
+  readBack?: boolean;
 }) {
   const edit = props.edit;
   // Book It fix (Dec 2, 2026): effects follow values, not objects, so a page refresh (new props) never restarts them
@@ -121,6 +124,9 @@ export default function PosForm(props: {
   const [days, setDays] = useState<CalendarDay[]>([]);
   const [check, setCheck] = useState<DateCheck | null>(null);
   const [pending, start] = useTransition();
+  // WF-4.4-9: the read-back summary (open, and whether staff ticked Confirmed)
+  const [readBackOpen, setReadBackOpen] = useState(false);
+  const [readBackTick, setReadBackTick] = useState(false);
   // Ocean balls right after a jumping balloon is added (Abraham, Nov 19, 2026): asked under that balloon
   const [oceanFor, setOceanFor] = useState<number | null>(null);
   const types = parseItemTypes(props.itemTypes ?? "");
@@ -265,7 +271,7 @@ export default function PosForm(props: {
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
 
-  const submit = () =>
+  const submit = (readBackConfirmed?: boolean) =>
     start(async () => {
       if (edit) {
         setEditResult(null);
@@ -284,9 +290,11 @@ export default function PosForm(props: {
         if (v !== null && q?.totalCents != null) amountPaid = v;
       }
       const holdFields = payment === "hold" ? (hold.mode === "length" ? { holdAmount: hold.amount, holdUnit: hold.unit } : { holdDate: hold.date, holdTime: hold.time }) : {};
-      const r = await createBookingAction({ date, items: qty, ...form, amountPaid, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn, discount: discInput });
+      const r = await createBookingAction({ date, items: qty, ...form, amountPaid, payment, ...holdFields, smsTransactional: sms.transactional, smsMarketing: sms.marketing, thuSun: thuSun && isThursday, taxExempt: exempt.on, exemptNumber: exempt.number, exemptFile: exempt.on ? exemptFile : null, billing: payment === "card" ? billing : null, setup: Boolean(props.setup) && setupOn, discount: discInput, readBackConfirmed: readBackConfirmed === true });
       setResult(r);
       if (r.ok) {
+        setReadBackOpen(false);
+        setReadBackTick(false);
         setQty({});
         setForm({ name: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "", termsVia: "" });
         setAmountTyped(false);
@@ -640,10 +648,38 @@ export default function PosForm(props: {
         </div>
         {/* Book It fix (Dec 2, 2026): never held back by the live total loading (the server prices the order on save);
             when it is held back for a real reason, one line says which */}
-        <button className="btn w-full py-3.5" disabled={pending || Boolean(blockedWhy)} onClick={submit} data-pos-submit>
+        <button className="btn w-full py-3.5" disabled={pending || Boolean(blockedWhy)} onClick={() => (props.readBack && !edit ? (setReadBackOpen(true), setReadBackTick(false)) : submit())} data-pos-submit>
           {edit ? (pending ? "Saving…" : "Save Changes") : pending ? "Booking…" : w("bookButton", "Book It")}
         </button>
         {blockedWhy && !pending && <p className="text-xs font-semibold text-muted" data-pos-blocked-why>{blockedWhy}</p>}
+        {props.readBack && !edit && readBackOpen && !blockedWhy && (
+          <div className="rounded-xl border-2 border-ink p-3 text-sm" data-pos-read-back>
+            <p className="mb-2 font-bold">Read the Order Back to the Customer</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              {readBackLines({
+                date: date ? englishDate(date) : "",
+                pickup: check?.ok ? englishDate(check.pickup) : null,
+                address: form.address,
+                items: props.products.filter((p) => (qty[p.id] ?? 0) > 0).map((p) => ({ name: itemDisplayName(props.categories.find((c) => c.id === p.categoryId)?.name ?? "", p.name), qty: qty[p.id] ?? 0 })),
+                totalCents: fullTotal,
+                itemsCents: total,
+                phone: form.phone,
+              }).map(([k, v]) => (
+                <Fragment key={k}>
+                  <dt className="font-semibold text-muted">{k}</dt>
+                  <dd data-read-back-line={k}>{v}</dd>
+                </Fragment>
+              ))}
+            </dl>
+            <label className="mt-3 flex items-center gap-2 font-semibold">
+              <input type="checkbox" checked={readBackTick} onChange={(e) => setReadBackTick(e.target.checked)} data-read-back-tick /> Confirmed With the Customer
+            </label>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="btn flex-1" disabled={pending || !readBackTick} onClick={() => submit(true)} data-read-back-book>{pending ? "Booking…" : "Book It"}</button>
+              <button type="button" className="btn-ghost" onClick={() => setReadBackOpen(false)}>Back</button>
+            </div>
+          </div>
+        )}
         {missingAddOns.length > 0 && <p className="text-xs font-semibold text-coral" data-pos-required-addons>Required with these items: {missingAddOns.join(", ")}.</p>}
         {edit && editResult && (
           <div className={`rounded-xl p-3 text-sm font-semibold ${editResult.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`} data-edit-result>
