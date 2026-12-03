@@ -115,3 +115,21 @@ describe("contact form photos", () => {
     expect(readFileSync("src/app/admin/(app)/inquiries/page.tsx", "utf8")).toContain("photoKeysIn(r.message)");
   });
 });
+
+describe("extra questions and a long message", () => {
+  it("the customer is told how much room is left, instead of a refusal they cannot explain", async () => {
+    Object.assign(process.env, { VERCEL_ENV: "preview" });
+    await saveSetting("siteInquiryFormOn" as never, true as never);
+    await saveSetting("siteInquiryExtraOn" as never, true as never);
+    const f = form("8455550605");
+    f.set("message", "x".repeat(1990));
+    f.set("xAck", "on");
+    const r = await sendContactInquiry({}, f);
+    expect(r.field).toBe("message");
+    expect(r.error).toMatch(/^Please keep this to \d+ characters\.$/);
+    const room = Number(/(\d+)/.exec(r.error!)![1]);
+    f.set("message", "x".repeat(room));
+    expect(await sendContactInquiry({}, f)).toEqual({ done: true });
+    await saveSetting("siteInquiryExtraOn" as never, false as never);
+  });
+});

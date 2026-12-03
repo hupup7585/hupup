@@ -21,6 +21,9 @@ async function send(kind: InquiryKind, form: FormData): Promise<InquiryState> {
     if (xw && !g("website").trim()) {
       const x = extraDetails((k) => (form.get(k) === null ? null : String(form.get(k))), xw);
       if (!x.ok) return { error: x.error, field: x.field };
+      // the message box and the extra answers share the inquiry's 2,000 characters: say how much room is left
+      const room = Math.max(0, 2000 - x.text.length - 2);
+      if (message.trim().length > room) return { error: `Please keep this to ${room} characters.`, field: "message" };
       message = message.trim() ? `${message.trim()}\n\n${x.text}` : x.text;
     }
   }
