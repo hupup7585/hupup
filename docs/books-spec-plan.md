@@ -523,3 +523,16 @@ Parked (not built), with the reason:
 - N57 discount lines and N23 extra columns in the QuickBooks files, N56 income account per item: they change how income is booked in the accountant's files. New question Q12: should the QuickBooks files show discounts as their own line? (a) No, as today. (b) Yes, after the accountant approves.
 - N17/N58 vendors and purchase orders, N19/N20/N59 QuickBooks Online or Xero sync: D1 open (and Books Spec P2-36, P2-43 queued).
 - N41 coupon report: already in Discounts Given (per offer per month); N48 client activity: the customer statement.
+
+## Old list status (Books Spec P0 to P5; Dec 3, 2026, updated as items land)
+
+Each built item has its own Books Options switch, set to today's behavior to start, with tests.
+
+| Status | Items |
+|---|---|
+| Built this week (with tests) | P0-2 to P0-12; P1-4, P1-6, P1-8, P1-11, P1-12, P1-13, P1-14, P1-16 to P1-24, P1-26 to P1-34; P2-1, P2-2, P2-5 |
+| Exists (regression tests) | P1-1, P1-2, P1-3, P1-5, P1-9, P1-10, P1-25, P1-35; P2-3, P2-4, P2-7, P2-8, P2-10, P2-16, P2-18, P2-19, P2-24, P2-26, P2-32, P2-46, P2-56; P3-2, P3-15; P4-2, P4-20, P4-21, P4-22; P5-15, P5-19, P5-21, P5-23, P5-28, P5-31, P5-33, P5-40 to P5-44 |
+| Covered by another item | P1-7 (B1 download log); P5-17 (P1-11 typed confirmation) |
+| Parked for Abraham | P1-15 and P2-49 (no tax IDs or W-9 forms are stored: Q13, store them or keep them with the accountant); P1-14 EIN (Q13); P3-1, P3-3, P3-5 to P3-10 (Plaid costs money: Q10); P3-11, P3-12 (QuickBooks Online: D1); P2-54 (time clock: no time tracking was asked for); one-time code by text (texts cost money) |
+| Other sections | P5-18, P5-20 (Admin sign-in and devices); P5-25, P5-26 (all screens) |
+| Remaining, in this order | P2-38, P2-39, P2-40, P2-42, P2-45, P2-22, P2-57 to P2-60, P2-30, P2-35, P2-28, P2-31, P2-33, P2-34, P5-6, P5-7, P5-9, P5-30, P4-15 to P4-18, P1-36, P2-9, P2-11 to P2-15, P2-17, P2-20, P2-21, P2-23, P2-25, P2-27, P2-29, P2-36, P2-37, P2-41, P2-43, P2-44, P2-47, P2-48, P2-50 to P2-53, P2-55, P3-4, P3-13, P3-14, P3-16, P4-1, P4-3 to P4-14, P4-19, P5-1 to P5-5, P5-8, P5-10, P5-12 to P5-14, P5-16, P5-22, P5-24, P5-27, P5-29, P5-32, P5-35, P5-36 |
