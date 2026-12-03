@@ -73,6 +73,11 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
   // AD-09 (d): only the drivers listed (names as on the Staff page, comma separated) need it; empty = everyone, as today
   const onlyFor = String(dst.deliveryPhotoDrivers ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
   const photoPerson = !onlyFor.length || onlyFor.includes(String(staff.name ?? "").trim().toLowerCase()) || (staff.userId !== null && onlyFor.includes(String(staff.userId)));
+  // Deep check A-19: the customer's signature before Delivered, when the Owner set it to required (words approved)
+  if (stop === "delivery") {
+    const block = await (await import("@/lib/delivery-signature")).signatureBlock(orderId, dst);
+    if (block) return { ok: false, message: block };
+  }
   if ((need === true || String(need) === "true") && photoStop && photoPerson) {
     const { and: andP, eq: eqP } = await import("drizzle-orm");
     const [photo] = await db.select({ id: schema.deliveryPhotos.id }).from(schema.deliveryPhotos).where(andP(eqP(schema.deliveryPhotos.orderId, orderId), eqP(schema.deliveryPhotos.stop, stop))).limit(1);
@@ -166,4 +171,27 @@ export async function stageAction(orderId: number, stop: "delivery" | "pickup", 
   await db.insert(schema.auditLog).values({ userId: staff.userId, action: `delivery.${stage}`, entityType: "order", entityId: String(orderId), after: { stop, stage, note: note ?? null } });
   revalidatePath("/admin/deliveries");
   return { ok: true, message: stage === "problem" ? "Problem reported. The office was told." : stage === "out_for_delivery" ? "Out for delivery." : "Out for pickup." };
+}
+
+/** Deep check A-19: the customer's signature on a delivery stop (only when the Owner turned it on and approved the words). */
+export async function signatureAction(form: FormData): Promise<DeliveryResult> {
+  const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  const orderId = Number(form.get("orderId"));
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
+  const full = await getOrderWithItems(orderId);
+  if (!full) return { ok: false, message: "Order not found." };
+  if (staff.role === "delivery" && !isMyStop(full.order, "delivery", staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const sig = await import("@/lib/delivery-signature");
+  const words = sig.signatureWords(st);
+  if (sig.signatureMode(st) === "off" || !words) return { ok: false, message: "Signatures are off (or their words are not approved yet)." };
+  const file = form.get("signature") as Blob | null;
+  if (!file) return { ok: false, message: "Ask the customer to sign in the box." };
+  try {
+    await sig.saveSignature(orderId, String(form.get("name") ?? ""), new Uint8Array(await file.arrayBuffer()), words, { userId: staff.userId, name: staff.name ?? null });
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+  revalidatePath("/admin/deliveries");
+  return { ok: true, message: "Signature saved." };
 }

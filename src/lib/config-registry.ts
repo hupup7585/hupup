@@ -88,6 +88,9 @@ const EXACT: Record<string, Spec> = {
   storeCreditOn: { mode: "edit", label: "Store credit (Owner gives it on a weather day; shown on the customer until marked used)", group: "Bookings", type: "bool" }, // A-18
   weatherWordsDraft: { mode: "edit", label: "Weather day message to customers (draft words)", group: "Customer words", type: "text" }, // A-18
   weatherWordsApproved: { mode: "edit", label: "Weather day message: words approved (only then can it be sent)", group: "Customer words", type: "bool" }, // A-18
+  signatureAtDelivery: { mode: "edit", label: "Deliveries: customer signature on the driver's phone (off, optional, required before Delivered)", group: "Delivery", type: "choice", choices: ["off", "optional", "required"] }, // A-19
+  signatureWordsDraft: { mode: "edit", label: "Deliveries: the words the customer signs under (draft)", group: "Customer words", type: "text" }, // A-19
+  signatureWordsApproved: { mode: "edit", label: "Deliveries: signature words approved (only then is the signature box shown)", group: "Customer words", type: "bool" }, // A-19
   closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
   websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
   websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12

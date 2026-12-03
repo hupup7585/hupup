@@ -276,6 +276,9 @@ export const SETTING_DEFAULTS = {
   storeCreditOn: false, // A-18: store credit per customer (Owner gives; staff mark used)
   weatherWordsDraft: "", // A-18: the customer message, draft until approved
   weatherWordsApproved: false, // A-18: the Owner approved the words above
+  signatureAtDelivery: "off", // A-19: off (today), optional, or required before Delivered
+  signatureWordsDraft: "", // A-19: the words the customer signs under (draft until approved)
+  signatureWordsApproved: false, // A-19: the Owner approved those words
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"

@@ -764,6 +764,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "weatherWordsApproved": [
   "lib/weather-day.ts"
  ],
+ "signatureAtDelivery": [
+  "lib/delivery-signature.ts"
+ ],
+ "signatureWordsDraft": [
+  "lib/delivery-signature.ts"
+ ],
+ "signatureWordsApproved": [
+  "lib/delivery-signature.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],

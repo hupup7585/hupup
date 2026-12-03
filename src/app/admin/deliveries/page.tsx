@@ -16,6 +16,7 @@ import { Badge, PageHeader } from "@/components/staff/ui";
 import PrintButton from "@/components/staff/PrintButton";
 import { logoutAction } from "../login/actions";
 import StopActions from "./StopActions";
+import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
 import DualDate from "@/components/DualDate";
 import { rentalTimes } from "@/lib/rental-days";
@@ -87,6 +88,12 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
       for (const u of ub) if (st.get(u.id)?.due) careDue.set(u.orderId, [...(careDue.get(u.orderId) ?? []), u.code]);
     }
   }
+  // Deep check A-19: the customer signature box on delivery stops (off by default; only with approved words)
+  const sigLib = await import("@/lib/delivery-signature");
+  const sigSt = (await getSettings()) as unknown as Record<string, unknown>;
+  const sigWords = sigLib.signatureMode(sigSt) !== "off" ? sigLib.signatureWords(sigSt) : null;
+  const signedIds = new Set<number>();
+  if (sigWords) for (const id of ids) if (await sigLib.hasSignature(id)) signedIds.add(id);
   const custIds = rows.map((r) => r.customerId).filter((x): x is number => Boolean(x));
   const customers = custIds.length ? await db.select().from(schema.customers).where(inArray(schema.customers.id, custIds)) : [];
   const stops = rows
@@ -256,6 +263,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                         ))}
                     </div>
                   )}
+                  {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
                   <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} />
                   {(() => {
                     const leg = nextLeg(route, route.findIndex((r) => r.key === `${o.id}-${stop}`), stockAddress);
