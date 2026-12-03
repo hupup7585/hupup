@@ -6,7 +6,7 @@ import { saveJobSettingsAction, undoJobSettingsAction, type JobsResult } from ".
 
 type Job = { name: string; locked: string };
 
-export default function JobsForm({ jobs, initial, weekdays }: { jobs: readonly Job[]; initial: { off: string[]; backupWeekday: string; voicemailKeepDays: string; emails: string }; weekdays: readonly string[] }) {
+export default function JobsForm({ jobs, initial, weekdays }: { jobs: readonly Job[]; initial: { off: string[]; backupWeekday: string; voicemailKeepDays: string; emails: string; fullHours?: string }; weekdays: readonly string[] }) {
   const [v, setV] = useState(initial);
   const [msg, setMsg] = useState<JobsResult | null>(null);
   const [pending, start] = useTransition();
@@ -45,6 +45,13 @@ export default function JobsForm({ jobs, initial, weekdays }: { jobs: readonly J
           <span className="label">Keep Deleted Voicemails (Days)</span>
           <input className="input" inputMode="numeric" value={v.voicemailKeepDays} onChange={(e) => setV({ ...v, voicemailKeepDays: e.target.value })} />
           <span className="mt-1 block text-xs text-muted">30 to start (7 to 365). After that they are erased for good.</span>
+        </label>
+        <label className="block">
+          <span className="label">Full Jobs Every (Hours)</span>
+          <select className="input" value={v.fullHours ?? "3"} onChange={(e) => setV({ ...v, fullHours: e.target.value })} aria-label="Full jobs every (hours)">
+            {["1", "2", "3", "4", "6", "8", "12", "24"].map((h) => <option key={h} value={h}>{h === "3" ? "3 (today)" : h}</option>)}
+          </select>
+          <span className="mt-1 block text-xs text-muted">Release ended holds, the Sola sweep, the voicemail safety net, held promotional texts and more. A run that was missed is caught up at the next 5-minute call. Fewer hours wake the free database more often.</span>
         </label>
         <label className="block">
           <span className="label">Email When a Job Fails</span>

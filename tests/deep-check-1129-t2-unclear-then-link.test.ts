@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 /* Deep check Sun Nov 29, 2026, 3:00 AM, T2: a phone card try that could not be confirmed (another caller was paying the
    same amount, so the charge was set aside as unclear), then the customer pays the texted link. The link payment
@@ -20,6 +20,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { invoiceFor } from "@/lib/sola";
 import { POST as solaWebhook } from "@/app/api/sola/webhook/route";
+import { saveSetting } from "@/lib/settings";
 
 process.env.SOLA_WEBHOOK_PIN = "pin";
 process.env.SOLA_API_KEY = "test";
@@ -33,6 +34,8 @@ const post = (fields: Record<string, string>) => {
 const day = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
 
 describe("deep check Nov 29 T2", () => {
+  // the void after a link payment runs only with the Owner's switch On (long list item 8, Off by default)
+  beforeAll(async () => saveSetting("linkPayVoidPhoneCharges" as never, true as never));
   it("an unclear phone charge is voided once the booking is paid by the link (charged once, Owner emailed)", async () => {
     const phoneCharge = { xRefNum: "PHONE1", xAmount: "150.00", xEnteredDate: eastern(new Date(Date.now() - 5 * 60_000)), xInvoice: "8457777585", xResponseResult: "Approved" };
     globalThis.fetch = (async (_u: string, init: { body: string }) => {

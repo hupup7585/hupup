@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { savePronunciationsAction, undoPronunciationsAction, type PronResult } from "./actions";
 import type { Pronunciation } from "@/lib/pronunciation";
+import Segmented from "@/components/Segmented";
 
 /** Item 73 (new plan, Abraham, Dec 2, 2026): add, edit, remove, reorder and turn off pronunciations. Owner only. */
 export default function PronunciationForm({ initial }: { initial: Pronunciation[] }) {
@@ -36,9 +37,7 @@ export default function PronunciationForm({ initial }: { initial: Pronunciation[
             <span className="label">How the Voice Says It</span>
             <input className="input" value={p.spoken} maxLength={60} onChange={(e) => set(i, { spoken: e.target.value })} />
           </label>
-          <label className="flex items-center gap-1 pb-2 text-sm">
-            <input type="checkbox" checked={p.on} onChange={(e) => set(i, { on: e.target.checked })} /> On
-          </label>
+          <span className="flex items-center pb-2"><Segmented on={p.on} onChange={(v) => set(i, { on: v })} ariaLabel={`${p.written || "Word"} on or off`} /></span>
           <span className="flex gap-1 pb-1">
             <button type="button" className="btn-ghost px-2 py-1 text-sm" disabled={i === 0} onClick={() => move(i, -1)}>Move Up</button>
             <button type="button" className="btn-ghost px-2 py-1 text-sm" disabled={i === list.length - 1} onClick={() => move(i, 1)}>Move Down</button>

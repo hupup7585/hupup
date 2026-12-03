@@ -13,6 +13,8 @@ import { SubmitButton } from "@/components/staff/SubmitButton";
 import { SCREEN_EXPLANATIONS } from "@/lib/ivr/screen-explanations";
 import DraftBanner from "./DraftBanner";
 import { PHONE_WIDE_LINKS } from "@/lib/screen-settings-links";
+import { getSettings } from "@/lib/settings";
+import { editorSwitchRows } from "@/lib/editor-switches";
 
 export const metadata = { title: "Phone screens | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -59,6 +61,8 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
   const drafts = await draftChanges();
   const own = (await editingEditor()).own ?? {};
   const areas = new Map<string, string[]>(screensInCallerOrder(found));
+  // Deep check MN-02 (Dec 3, 2026): the editor's switches at the top of the page, each with its current value
+  const switches = editorSwitchRows((await getSettings()) as Record<string, unknown>);
   return (
     <div className="w-full" data-phone-screens>
       <h1 className="text-2xl font-black sm:text-3xl">Phone Screens</h1>
@@ -78,6 +82,15 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
         {q && <Link className="text-navy underline" href="/admin/phone/screens">Show All</Link>}
       </form>
       {q && <p className="mb-3 text-sm text-muted" role="status" data-search-count>{found.length} {found.length === 1 ? "screen matches" : "screens match"} &ldquo;{q}&rdquo;.</p>}
+
+      <section className="card mb-5 p-5" data-editor-switches>
+        <h2 className="mb-1 text-lg font-black">Editor Switches</h2>
+        <ul className="grid gap-0.5 text-sm">
+          {switches.map((r) => (
+            <li key={r.key}><Link className="font-semibold text-navy underline" href={r.href}>{r.label}</Link>: <span className="font-semibold">{r.value}</span>{r.note && <span className="text-muted"> ({r.note})</span>}</li>
+          ))}
+        </ul>
+      </section>
 
       <section className="card mb-5 p-5" data-phone-wide-links>
         <h2 className="mb-1 text-lg font-black">Settings for Every Screen</h2>

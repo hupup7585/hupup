@@ -24,6 +24,8 @@ import {
   parseMoney,
   parseStatementCsv,
   requireBooks,
+  canWriteBooks,
+  BOOKS_READ_ONLY,
   reverseEntry,
   type EntryKind,
 } from "@/lib/books";
@@ -38,6 +40,8 @@ const back = (tab: string, msg: string, err = false): never => redirect(`/admin/
 
 async function run(tab: string, fn: (userId: number | null) => Promise<string>) {
   const staff = await requireBooks();
+  // Books deep check B-01: someone with Books open but not "add and correct entries" sees, never changes
+  if (!(await canWriteBooks(staff))) return back(tab, BOOKS_READ_ONLY, true);
   let msg: string;
   try {
     msg = await fn(staff.userId);
@@ -100,6 +104,8 @@ export async function addEntryAction(f: FormData) {
     const tipCents = optMoney(f, "tip");
     const deliveryCents = optMoney(f, "delivery");
     if (taxCents + tipCents + deliveryCents > amountCents) throw new BooksError("Tax, tip and delivery can't add up to more than the amount.");
+    // LONG LIST item 2 (Dec 3, 2026): a tax exempt sale has no sales tax
+    if (taxCents > 0 && s(f, "taxExempt") === "on") throw new BooksError("A tax exempt sale has no sales tax. Leave the tax empty, or untick Tax Exempt.");
     const fileId = await saveFile(f, "file", userId);
     const how = await chosenMethod(f, "");
     const row = await addEntry(
@@ -327,6 +333,11 @@ export async function payBillAction(f: FormData) {
     // Books audit Dec 2, 2026: the method list offers the Owner's own methods (item 59), which were refused here
     // ("Choose a payment method"); booked as other with their name, as Add entry and invoice payments do
     const how = await chosenMethod(f, "");
+    // Books audit Dec 3, 2026: a payment above what is still owed on the bill (a typo: 1000 for 100) was recorded and
+    // left the bill owing less than nothing
+    const { openBills } = await import("@/lib/books");
+    const left = (await openBills()).find((x) => x.id === b.id)?.balanceCents ?? b.amountCents;
+    if (paid > left) throw new BooksError(left > 0 ? `That is more than the ${formatMoney(left)} still owed on this bill.` : "This bill is already paid in full.");
     const row = await claimOnce(`bill-pay:${b.id}`, { cents: String(paid), method: s(f, "method") || "" }, userId, () => addEntry( // A4: pressed twice
       { entryDate: date(f, "date"), kind: "expense", category: b.category, amountCents: paid, method: how.method || null, checkNo: s(f, "checkNo") || null, party: b.vendor, billId: b.id, notes: paidByNote(s(f, "notes") || null, how.name) },
       userId,
@@ -551,7 +562,7 @@ export async function importStatementAction(f: FormData) {
     if (fresh.length) await db.insert(schema.bookBankLines).values(fresh.map((l) => ({ ...l, account, importName: file.name.slice(0, 200) })));
     await bookAudit(userId, "statement_imported", "book_bank_lines", null, { file: file.name, lines: lines.length, added: fresh.length, account });
     const st = await getSettings();
-    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>));
+    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
     return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.`;
   });
 }
@@ -559,7 +570,7 @@ export async function importStatementAction(f: FormData) {
 export async function autoMatchAction() {
   return run("bank", async (userId) => {
     const st = await getSettings();
-    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>));
+    const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
     await bookAudit(userId, "auto_match", "book_bank_lines", null, { matched });
     return `${matched} line${matched === 1 ? "" : "s"} matched.`;
   });
@@ -706,5 +717,78 @@ export async function syncStripeAction() {
       if (e instanceof StripeError) throw new BooksError(e.message);
       throw e;
     }
+  });
+}
+
+/**
+ * Books deep check B-04 (Dec 3, 2026): the money on a booking that is not in the books (the books could not record it)
+ * is recorded after the Owner's (or an allowed person's) click, split like any booking payment. A second click books
+ * nothing: the difference is then $0.
+ */
+export async function recordMissingInBooksAction(f: FormData) {
+  return run("overview", async () => {
+    const id = Number(s(f, "orderId"));
+    if (!Number.isInteger(id) || id <= 0) throw new BooksError("Booking not found.");
+    const { reconcileOrders } = await import("@/lib/order-reconcile");
+    const m = (await reconcileOrders()).find((x) => x.id === id && x.check === "books");
+    const diff = m ? m.expectedCents - m.actualCents : 0;
+    if (diff <= 0) throw new BooksError("Nothing to record: the books already have this booking's payments.");
+    const [o] = await db.select({ method: schema.orders.paymentMethod }).from(schema.orders).where(eq(schema.orders.id, id));
+    const { recordBookingPayment } = await import("@/lib/books");
+    await recordBookingPayment(id, diff, o?.method ?? "other", null, undefined, { notes: "Recorded from the Order Totals Check (the books had missed it)." });
+    return `Recorded ${formatMoney(diff)} in the books for this booking.`;
+  });
+}
+
+/**
+ * Books deep check B-08 (Dec 3, 2026): a sale's town that is on no list is put in the county the Owner chose (added to
+ * the towns for sales tax); its earlier sales move to that county in the sales tax report. Owner only.
+ */
+export async function placeTownAction(f: FormData) {
+  return run("tax", async (userId) => {
+    const staff = await (await import("@/lib/auth")).currentStaff();
+    if (staff?.role !== "owner") throw new BooksError("Only the Owner can change the towns for sales tax.");
+    const town = s(f, "town").toLowerCase().replace(/\s+/g, " ");
+    const county = s(f, "county").replace(/\s+/g, " ");
+    if (!/^[a-z][a-z .'-]{0,39}$/.test(town)) throw new BooksError("Write the town name in letters, like Hillcrest.");
+    if (!/^[A-Za-z][A-Za-z .'-]{1,29}$/.test(county)) throw new BooksError("Choose the county.");
+    const { getSettings, saveSetting } = await import("@/lib/settings");
+    const { formatCountyTowns, parseCountyTowns } = await import("@/lib/books-settings");
+    const before = String(((await getSettings()) as unknown as Record<string, unknown>).booksCountyTowns ?? "");
+    const list = parseCountyTowns(before) ?? {};
+    const key = Object.keys(list).find((c) => c.toLowerCase() === county.toLowerCase()) ?? county.replace(/\b\w/g, (c) => c.toUpperCase());
+    list[key] = [...new Set([...(list[key] ?? []), town])];
+    const next = formatCountyTowns(list);
+    if (parseCountyTowns(next) === null) throw new BooksError("The added towns list is full (up to 10 counties, 60 towns each). Edit it in Bookkeeping, Settings.");
+    await saveSetting("booksCountyTowns" as never, next as never, userId, "Bookkeeping: Sales with a Town We Could Not Place");
+    await db.insert(schema.auditLog).values({ userId, action: "settings.books_town_placed", entityType: "settings", entityId: "booksCountyTowns", before: { booksCountyTowns: before }, after: { booksCountyTowns: next, town, county: key } });
+    return `${town.replace(/\b\w/g, (c) => c.toUpperCase())} is now in ${key} County for sales tax.`;
+  });
+}
+
+/** Books deep check B-16 (Dec 3, 2026): this month's Sola fees from the statement (amount and the statement file). */
+export async function addSolaFeesAction(f: FormData) {
+  return run("processor", async (userId) => {
+    const cents = money(f, "amount", "total fees on the statement");
+    const month = s(f, "month");
+    const fileId = await saveFile(f, "file", userId);
+    const row = await (await import("@/lib/books")).addMonthlySolaFees(month, cents, fileId, userId);
+    return `Saved: Sola fees for ${month}, entry number ${row.id}.`;
+  });
+}
+
+/** Books deep check B-17: the Sola deposit match options (Books Options), read once before matching. */
+async function solaMatchNow() {
+  const { booksOption } = await import("@/lib/books-options");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  return (await import("@/lib/books")).solaMatchOptions({ booksSolaMatchTolerance: booksOption(st, "booksSolaMatchTolerance"), booksSolaBatchDays: booksOption(st, "booksSolaBatchDays") });
+}
+
+/** B-17: add the difference of a Sola deposit matched within the tolerance as a Sola fee (one click, once). */
+export async function addSolaDifferenceAction(f: FormData) {
+  return run("bank", async (userId) => {
+    const st = await getSettings();
+    const row = await (await import("@/lib/books")).addSolaDifference(Number(s(f, "lineId")), st.solaFeePercent, st.solaFeeCents, userId);
+    return `Saved: the difference as a Sola fee, entry number ${row.id}.`;
   });
 }

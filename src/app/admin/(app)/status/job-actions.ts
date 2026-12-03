@@ -6,11 +6,11 @@ import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
 import { JOB_LIST, WEEKDAY_NAMES } from "@/lib/job-settings";
 
-const KEYS = ["jobsOff", "backupWeekday", "voicemailKeepDays", "jobFailureEmails"] as const;
+const KEYS = ["jobsOff", "backupWeekday", "voicemailKeepDays", "jobFailureEmails", "fullJobsEveryHours"] as const;
 export type JobsResult = { ok: boolean; message: string };
 
 /** Item 70 (new plan, Abraham, Dec 2, 2026): System status > Jobs. Owner only, checked, logged; undo below. */
-export async function saveJobSettingsAction(v: { off: string[]; backupWeekday: string; voicemailKeepDays: string; emails: string }): Promise<JobsResult> {
+export async function saveJobSettingsAction(v: { off: string[]; backupWeekday: string; voicemailKeepDays: string; emails: string; fullHours?: string }): Promise<JobsResult> {
   const me = await requireOwner();
   const allowed = new Set<string>(JOB_LIST.filter((j) => !j.locked).map((j) => j.name));
   const off = [...new Set((v.off ?? []).map(String))];
@@ -20,8 +20,11 @@ export async function saveJobSettingsAction(v: { off: string[]; backupWeekday: s
   if (!/^\d{1,3}$/.test(days) || Number(days) < 7 || Number(days) > 365) return { ok: false, message: "Keep deleted voicemails 7 to 365 days." };
   const emails = String(v.emails ?? "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
   if (emails.length > 5 || emails.some((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))) return { ok: false, message: "Up to 5 email addresses, separated by commas, or blank for your own." };
-  const next: Record<(typeof KEYS)[number], string> = { jobsOff: JSON.stringify(off), backupWeekday: v.backupWeekday, voicemailKeepDays: String(Number(days)), jobFailureEmails: emails.join(", ") };
   const before = (await getSettings()) as unknown as Record<string, unknown>;
+  const { FULL_JOB_HOURS } = await import("@/lib/cron-schedule");
+  const fullHours = v.fullHours === undefined ? String(before.fullJobsEveryHours ?? "3") : String(v.fullHours).trim();
+  if (!(FULL_JOB_HOURS as readonly number[]).map(String).includes(fullHours)) return { ok: false, message: "Choose how often the full jobs run." };
+  const next: Record<(typeof KEYS)[number], string> = { jobsOff: JSON.stringify(off), backupWeekday: v.backupWeekday, voicemailKeepDays: String(Number(days)), jobFailureEmails: emails.join(", "), fullJobsEveryHours: fullHours };
   const changed: Record<string, [string, string]> = {};
   for (const k of KEYS) {
     if (String(before[k] ?? "") === next[k]) continue;

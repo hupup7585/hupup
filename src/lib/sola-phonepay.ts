@@ -626,6 +626,15 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   await finishAttempt(attemptId, { matched: false, note: label });
   // Hark's 2nd phone check, A1: "Sola could not be checked" is never recorded as declined on the order
   if (result !== "check_failed") await recordPaymentResult(ids, "declined", null, null);
+  // Payments deep check Dec 2 item 7: the declines-per-day limit (Admin phonePayDeclinesPerDay), enforced only with the
+  // Owner's switch phonePayDeclinesBlockOn (Off = today: never enforced); a blocked number is offered the payment link
+  if (result !== "check_failed" && !deps.recheck && attempt?.callerPhone) {
+    const st7 = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+    if (st7.phonePayDeclinesBlockOn === true || st7.phonePayDeclinesBlockOn === "true") {
+      const w = await import("@/lib/phonepay-watch");
+      await w.blockIfTooManyDeclines(attempt.callerPhone, w.phonePayLimits(st7 as never).declinesPerDay, `order #${num}`).catch((e) => console.error("[declines block]", (e as Error).message));
+    }
+  }
   if (result === "check_failed" && news("check_failed") && (await (await import("@/lib/phonepay-safety")).failEmailOnNow("checkFailed"))) await mail(`Hup Up Attractions: phone payment could not be checked, order #${num}`, `A caller tried to pay order #${num} ($${(dueCents / 100).toFixed(2)}) by phone, but Sola could not be checked (${failed}). Please look in Sola before the caller tries again.`);
   return { result };
 }
@@ -643,7 +652,10 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
  * another order's payment, never the link's own charge). Each void is written on the order (status history) and in the
  * audit log; a void that fails, or Sola that cannot be checked, alerts the Owner by email.
  */
-export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mail: (subject: string, text: string) => Promise<void>, fetcher?: typeof fetch) {
+export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mail: (subject: string, text: string) => Promise<void>, fetcher?: typeof fetch, opts: { voidOn?: boolean } = {}) {
+  // Long list item 8 (Dec 2, 2026): after a link payment the void runs only when the Owner's switch is on
+  // (linkPayVoidPhoneCharges, Off by default); Off: the same charges are found and listed for the Owner, nothing voided
+  const voidOn = opts.voidOn !== false;
   const tries = (await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, orderId))).filter(
     // Hotline deep check B item 10 (Dec 1, 2026): a declined try too (Sola approved it late after it was recorded
     // declined, then the next try was paid: that late charge is voided, never a double charge)
@@ -662,6 +674,11 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
   // the charges to void: refs set aside on a try, plus the charges found in the time of a try that kept none
   const targets = new Map<string, number>(); // ref -> try id
   for (const a of tries) for (const r of (a.unclearRefs ?? "").split(",").filter(Boolean)) targets.set(r, a.id);
+  // Payments deep check Dec 2 item 6: for a try recorded declined, a sale with no invoice in its time may be a walk-in
+  // typed in Sola's site; with voidNoInvoiceAfterDecline off it is listed for the Owner, never voided (on = today)
+  const st6 = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+  const noInvoiceOnDecline = !(st6.voidNoInvoiceAfterDecline === false || st6.voidNoInvoiceAfterDecline === "false");
+  const checkOnly: { ref: string; cents: number }[] = [];
   if (approved)
     for (const a of tries.filter((t) => !t.unclearRefs)) {
       const end = (a.endedAt ?? new Date(a.startedAt.getTime() + 20 * 60_000)).getTime() + 2 * 60_000;
@@ -672,19 +689,24 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
         if (!t.approved || !isSaleTxn(t)) continue;
         if (t.amountCents !== a.amountCents || t.at.getTime() < a.startedAt.getTime() - 60_000 || t.at.getTime() > end || targets.has(t.refNum)) continue;
         const byPhone = Boolean(phone) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone;
-        if (byPhone || (!t.invoice && !(await otherCallPaying(a, t.at)))) targets.set(t.refNum, a.id);
+        if (byPhone) targets.set(t.refNum, a.id);
+        else if (!t.invoice && !(await otherCallPaying(a, t.at))) {
+          if (a.result === "declined" && !noInvoiceOnDecline) checkOnly.push({ ref: t.refNum, cents: t.amountCents });
+          else targets.set(t.refNum, a.id);
+        }
       }
     }
   targets.delete(paidRef);
-  if (!targets.size && approved) return;
+  const checkLines = checkOnly.filter((c) => c.ref !== paidRef && !targets.has(c.ref)).map((c) => `$${(c.cents / 100).toFixed(2)} (Sola reference ${c.ref}): a sale with no invoice in the time of a declined phone try; NOT voided (it may be another sale typed in Sola), please check it in Sola`);
+  if (!targets.size && approved && !checkLines.length) return;
   const { orderNumber } = await import("@/lib/orders");
   const [o] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId));
   const note = async (reason: string, after: Record<string, unknown>) => {
     await db.insert(schema.orderStatusHistory).values({ orderId, fromStatus: o?.status ?? null, toStatus: o?.status ?? "PENDING_PAYMENT", reason: reason.slice(0, 300) });
     await db.insert(schema.auditLog).values({ action: "phonepay.unconfirmed_void", entityType: "order", entityId: String(orderId), after });
   };
-  const lines: string[] = [];
-  let failed = !approved;
+  const lines: string[] = [...checkLines];
+  let failed = !approved || checkLines.length > 0;
   if (!approved) {
     lines.push("Sola could not be checked, so the phone charges that could not be confirmed were not voided: please look in Sola now.");
     await note("Unconfirmed phone charges not voided: Sola could not be checked (Owner emailed)", { paidRef, voided: false, reason: "sola_unreachable" });
@@ -698,6 +720,12 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
       const { orderNumber } = await import("@/lib/orders");
       lines.push(`Sola reference ${ref}: also unclear on order #${orderNumber(otherOrder.get(ref)!)} (it may be that caller's payment), so it was left alone; please check it in Sola`);
     }
+    else if (!voidOn) {
+      const amount = `$${(t.amountCents / 100).toFixed(2)}`;
+      lines.push(`${amount} (Sola reference ${ref}): NOT voided (the Owner's switch "void unconfirmed phone charges after a link payment" is off); please check it in Sola and void or refund it if the customer was charged twice`);
+      failed = true;
+      await note(`Unconfirmed phone charge ${amount} not voided (switch off; reference ${ref}): Owner emailed`, { ref, cents: t.amountCents, paidRef, voided: false, reason: "switch_off" });
+    }
     else {
       const v = await solaVoid(ref, fetcher);
       const amount = `$${(t.amountCents / 100).toFixed(2)}`;
@@ -706,7 +734,7 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
       await note(v.ok ? `Unconfirmed phone charge ${amount} voided in Sola (reference ${ref}); paid by the link (${paidRef})` : `Unconfirmed phone charge ${amount} could NOT be voided in Sola (reference ${ref}): Owner emailed`, { ref, cents: t.amountCents, paidRef, voided: v.ok, error: v.error });
     }
   }
-  if (approved) await db.update(schema.phonepayAttempts).set({ unclearRefs: null }).where(inArray(schema.phonepayAttempts.id, tries.map((a) => a.id)));
+  if (approved && voidOn) await db.update(schema.phonepayAttempts).set({ unclearRefs: null }).where(inArray(schema.phonepayAttempts.id, tries.map((a) => a.id)));
   await mail(
     failed ? `Hup Up Attractions: phone charge NOT voided, order #${orderNumber(orderId)}` : `Hup Up Attractions: unclear phone payment checked, order #${orderNumber(orderId)}`,
     `Order #${orderNumber(orderId)} was paid by the link (Sola reference ${paidRef}). The earlier phone charges that could not be confirmed:\n\n${lines.join("\n")}`,
@@ -826,24 +854,41 @@ export async function otherCallPaying(attempt: { id: number; callSid: string; st
 }
 
 /** cents = null: no amount entered on our line, the charge is matched by the time of the call to Sola (pickWindowMatch). */
-export async function matchCustomCharge(attemptId: number, cents: number | null, orderId: number | null, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; madeBy?: string } = {}): Promise<{ found: boolean; reason: string; orderId?: number | null }> {
+export async function matchCustomCharge(attemptId: number, cents: number | null, orderId: number | null, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; madeBy?: string; budgetMs?: number; onLater?: (r: { found: boolean; reason: string; orderId?: number | null }) => Promise<void> } = {}): Promise<{ found: boolean; reason: string; orderId?: number | null; later?: boolean }> {
   const { orderNumber, markGroupPaid } = await import("@/lib/orders");
   const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
   const from = attempt?.startedAt ?? new Date(Date.now() - 15 * 60_000);
   const num = orderId ? orderNumber(orderId) : "";
   let reason = "not_found";
   let found: SolaTxn | null = null;
+  // Payments deep check Dec 2 item 4: during the call (budgetMs) the looks stay inside Twilio's 15 seconds, like a
+  // customer's card try (CHECK_BUDGET_MS); not found in time = finished after the reply (runLater), Owner emailed
+  const start = Date.now();
+  const budget = deps.budgetMs;
   for (let i = 0; i < 3 && !found; i++) {
-    if (i) await new Promise((r) => setTimeout(r, deps.waitMs ?? 3000));
+    const left = budget ? budget - (Date.now() - start) : Infinity;
+    if (i && budget && left < 2_500) break;
+    if (i) await new Promise((r) => setTimeout(r, budget ? Math.min(deps.waitMs ?? 2000, Math.max(0, left - 2_000)) : (deps.waitMs ?? 3000)));
     try {
       const now = deps.now?.() ?? new Date();
-      const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher);
+      const lookMs = budget ? Math.max(1_500, Math.min(5_000, budget - (Date.now() - start))) : 5_000;
+      const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
       const r = cents === null ? pickWindowMatch(txns, { from, to: now, phone: attempt?.callerPhone, othersPaying: await otherCallPaying(attempt, now) }, await usedSolaRefs()) : pickMatch(txns, { amountCents: cents, orderNumber: num || "none", from, to: now }, await usedSolaRefs());
       reason = r.reason;
       found = r.match;
     } catch (e) {
       reason = `lookup_failed: ${(e as Error).message}`.slice(0, 200);
     }
+  }
+  if (!found && budget) {
+    // not found inside the call's time: the full check (3 looks, no time limit) runs after the reply
+    const rest = { fetcher: deps.fetcher, waitMs: deps.waitMs, now: deps.now, madeBy: deps.madeBy };
+    const job = matchCustomCharge(attemptId, cents, orderId, rest)
+      .then((r) => deps.onLater?.(r))
+      .catch((e) => console.error("[custom charge later]", (e as Error).message));
+    const { runLater } = await import("@/lib/speech-to-text");
+    runLater(() => job);
+    return { found: false, reason, later: true };
   }
   if (!found) {
     await finishAttempt(attemptId, { matched: false, note: reason });

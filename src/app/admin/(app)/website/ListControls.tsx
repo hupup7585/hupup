@@ -56,7 +56,7 @@ export function SectionsControl({ initial }: { initial: { key: string; name: str
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-xs text-muted">The top of the page stays first and on (it holds the page&rsquo;s main heading and Call to Book); Stay Informed stays last.</p>
+      <p className="mt-1 text-xs text-muted">The top of the page stays first and on (it holds the page&rsquo;s main heading and Call to Book); Stay Informed stays last. A menu link to a hidden section is left out of the menu while it is hidden.</p>
       <DraftForm settingKey="siteHomeSections" value={value} />
     </div>
   );

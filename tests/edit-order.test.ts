@@ -413,3 +413,16 @@ describe("Edit Order point 5 (Abraham, Nov 30, 10:05 PM ET): the extra charge is
     expect(e.rentalCents + e.deliveryCents + e.taxCents + e.tipCents + e.servicesCents).toBe(due);
   });
 });
+
+describe("Long list item 2 (Dec 2, 2026): a save that changes nothing adds no history line", () => {
+  it("three saves with no change leave no 'Order edited: no changes' lines; a real change still adds one", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-07-13"); // a free day (the castle is taken above)
+    const lines = async () => (await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id))).filter((h) => /Order edited/.test(h.reason ?? ""));
+    for (let i = 0; i < 3; i++) expect((await editOrderAction(id, await input(id))).ok).toBe(true);
+    expect(await lines()).toHaveLength(0);
+    expect((await editOrderAction(id, await input(id, { notes: "Gate code 1234" }))).ok).toBe(true);
+    const l = await lines();
+    expect(l).toHaveLength(1);
+    expect(l[0].reason).not.toMatch(/no changes/);
+  });
+});

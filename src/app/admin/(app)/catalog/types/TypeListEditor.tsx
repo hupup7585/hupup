@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { saveTypeListAction, undoItemTypesAction, type TypesResult } from "./actions";
 import type { TypeDef } from "@/lib/item-types";
+import Segmented from "@/components/Segmented";
 
 /**
  * Item 40 (new plan, Abraham, Dec 2, 2026): the Item types list with Add, Edit, Turn Off, Move Up / Down and one Save,
@@ -96,13 +97,11 @@ export default function TypeListEditor({ initial, kinds, clips }: { initial: Typ
             </fieldset>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={t.offers} onChange={(e) => set(i, { offers: e.target.checked })} /> Offers Cover It
-            </label>
+            <span className="flex items-center gap-2 text-sm">
+              Offers Cover It <Segmented on={t.offers} onChange={(v) => set(i, { offers: v })} ariaLabel={`Offers cover ${t.name}`} />
+            </span>
             {t.id !== "other" && (
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={t.on} onChange={(e) => set(i, { on: e.target.checked })} /> On
-              </label>
+              <Segmented on={t.on} onChange={(v) => set(i, { on: v })} ariaLabel={`${t.name} on or off`} />
             )}
             {!builtin(t.id) && (
               <button type="button" className="text-sm font-semibold text-coral underline" onClick={() => confirm(`Remove the type "${t.name}"? Categories that use it go back to what their name gives.`) && setList((l) => l.filter((x) => x.id !== t.id))}>

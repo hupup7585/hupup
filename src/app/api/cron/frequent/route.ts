@@ -4,7 +4,7 @@ import { notifyStragglers } from "@/lib/voicemail";
 import { processHeldPromotions } from "@/lib/sms";
 import { runJob } from "@/lib/jobs";
 import { sendScheduledEmails } from "@/lib/inbox";
-import { dueNow } from "@/lib/cron-schedule";
+import { fullJobsDue, fullHoursOf, markFullJobsDone } from "@/lib/cron-schedule";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
   // Address re-checks (Abraham, Nov 27, 2026): every 15 minutes for the first hour, then hourly. A small file on our
   // free Cloudflare storage says when the next one is due, so the database wakes only then (Neon free plan)
   const { recheckDue, runAddressChecks } = await import("@/lib/address-checks");
-  if (!dueNow() && new URL(req.url).searchParams.get("all") !== "1") {
+  if (!(await fullJobsDue()) && new URL(req.url).searchParams.get("all") !== "1") {
     // Held offer texts and staff alerts (Abraham, Nov 27, 2026, option B): sent when their time has come, oldest first
     const { wakeDue } = await import("@/lib/wake-flags");
     const out: Record<string, unknown> = {};
@@ -66,6 +66,7 @@ export async function GET(req: Request) {
   }
   const addressChecks = await runJob("Address re-checks (every 3 hours, and when due)", () => runAddressChecks());
   const released = await runJob("Release ended holds (every 3 hours)", () => releaseExpired());
+  await runJob("Unmatched phone charges (every 3 hours)", async () => (await import("@/lib/unmatched-phone-charges")).runUnmatchedPhoneChargeReport());
   // Staff holds (Nov 26, 2026): the items are free at the end time anyway; this shows the order as Hold expired
   const staffHolds = await runJob("Staff holds whose time is up (every 3 hours)", async () => (await import("@/lib/staff-hold")).expireStaffHolds());
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded
@@ -91,5 +92,8 @@ export async function GET(req: Request) {
   // Extra check G7 (Nov 27, 2026): the JOIN invitation also runs here, in the daytime runs; the daily run is at 4-5 AM,
   // outside promo hours, so it could never send one. Still switched off until Abraham picks the wording.
   const joinInvites = await runJob("JOIN invitations (every 3 hours)", async () => (await import("@/lib/join-invite")).sendJoinInvites());
+  // O-02: the next full run is written only now, after the batch finished (a run cut off midway is tried again)
+  const { jobSettings } = await import("@/lib/job-settings");
+  await markFullJobsDone(new Date(), fullHoursOf((await jobSettings()).fullJobsEveryHours)).catch(() => undefined);
   return Response.json({ released, staffHolds, voicemailAlerts, heldPromotions, scheduledEmails, addressChecks, joinInvites });
 }

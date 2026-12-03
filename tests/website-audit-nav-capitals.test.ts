@@ -56,3 +56,16 @@ describe("Owner menu pages added to the menu", () => {
     expect(withOwnerPages(NAV_DEFAULT, [])).toEqual(NAV_DEFAULT.map(([l, h]) => [l, h]));
   });
 });
+
+describe("menu links to hidden home sections", () => {
+  it("are left out while the section is off; nothing changes with every section on", async () => {
+    const { navWithoutHidden, HOME_SECTIONS_DEFAULT } = await import("@/lib/home-sections");
+    expect(navWithoutHidden(NAV_DEFAULT, HOME_SECTIONS_DEFAULT)).toEqual(NAV_DEFAULT.map(([l, h]) => [l, h]));
+    expect(navWithoutHidden(NAV_DEFAULT, undefined)).toEqual(NAV_DEFAULT.map(([l, h]) => [l, h]));
+    const hoursOff = HOME_SECTIONS_DEFAULT.replace(/^hours$/m, "hours off");
+    const out = navWithoutHidden(NAV_DEFAULT, hoursOff);
+    expect(out.map(([, h]) => h)).not.toContain("/#hours");
+    expect(out).toHaveLength(NAV_DEFAULT.length - 1);
+    expect(navWithoutHidden([["Tips", "/p/tips"], ["Hours", "/#hours"]], hoursOff)).toEqual([["Tips", "/p/tips"]]);
+  });
+});

@@ -97,7 +97,7 @@ describe("Admin polling and the scheduler setup", () => {
     const hits = execSync("grep -rln setInterval src || true", { encoding: "utf8" }).trim().split("\n").filter(Boolean);
     expect(hits).toEqual(["src/app/admin/(app)/inbox/RefreshMail.tsx"]);
   });
-  it("the Cloudflare scheduler file is set to every 3 hours for its next deploy", () => {
-    expect(readFileSync("cloudflare/wrangler.scheduler.toml", "utf8")).toContain('crons = ["0 */3 * * *"]');
+  it("the Cloudflare scheduler file matches the live build (O-01, Dec 2: every 5 minutes; full jobs every 3 hours in the site)", () => {
+    expect(readFileSync("cloudflare/wrangler.scheduler.toml", "utf8")).toContain('crons = ["*/5 * * * *"]');
   });
 });

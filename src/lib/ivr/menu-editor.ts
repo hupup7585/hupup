@@ -185,6 +185,17 @@ export function stripPauses(e: Editor): Editor {
   return { layouts: strip(e.layouts), extra: strip(extra), keys };
 }
 
+/**
+ * Deep check MN-02 option c (Dec 3, 2026): only the new-plan controls, without the Nov 26 editor changes: the Owner's own
+ * screens (their lines and keys) and the new-plan key actions; the built screens' line order and lines stay as built.
+ */
+export function onlyNewPlan(e: Editor): Editor {
+  const toOwn = (d: KeyDef) => d.action.type === "screen" && isOwnScreen(d.action.target);
+  const keys = Object.fromEntries(Object.entries(e.keys).map(([k, list]) => [k, isOwnScreen(k) ? list : list.filter((d) => NEW_PLAN_KEY_TYPES.includes(d.action.type) || toOwn(d))]).filter(([, list]) => (list as KeyDef[]).length));
+  const extra = Object.fromEntries(Object.entries(e.extra).filter(([k]) => isOwnScreen(k)));
+  return { layouts: {}, extra, keys };
+}
+
 /** Set (or clear, with null) when one line plays. */
 export function setLineWhen(e: Editor, where: { layout?: string; screen?: string }, index: number, when: LineWhen | null, switchKey?: string): Editor {
   return edit(e, where, (l) =>

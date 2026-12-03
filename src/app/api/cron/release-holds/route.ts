@@ -20,8 +20,13 @@ async function weeklyBackupEmail(now = new Date()) {
   if (!to) return { skipped: "no Owner email" };
   const b = await buildBackup(now);
   const fits = b.gz.length <= 8 * 1024 * 1024;
-  const text = `Your weekly backup of Hup Up Attractions: ${b.tables} tables, ${b.rows} rows.\n\n${fits ? "It is attached. Keep it somewhere safe." : "It is too big to attach this week. Download it here:"}\n${config.baseUrl()}/api/admin/backup\n\nKeys, passwords and sign-in codes are never in the backup.`;
-  const r = await sendEmail(to, "Hup Up Attractions: weekly backup", text, fits ? [{ filename: backupFileName(now), content: b.gz.toString("base64") }] : [], { kind: "backup" });
+  // Books deep check B-14 (Dec 3, 2026): the Books files (receipts, certificates) too, only with that option on
+  const files = await (await import("@/lib/books-files-backup")).booksFilesForBackupEmail(now, config.baseUrl());
+  const filesFit = Boolean(files?.attachment) && fits && b.gz.length + Buffer.byteLength(files!.attachment!.content, "base64") <= 8 * 1024 * 1024;
+  const filesText = files ? `\n\n${files.attachment && !filesFit ? `Books files (receipts and certificates): too big to attach with the backup this week. Download them here:\n${config.baseUrl()}/api/admin/books/files-backup` : files.text}` : "";
+  const text = `Your weekly backup of Hup Up Attractions: ${b.tables} tables, ${b.rows} rows.\n\n${fits ? "It is attached. Keep it somewhere safe." : "It is too big to attach this week. Download it here:"}\n${config.baseUrl()}/api/admin/backup${filesText}\n\nKeys, passwords and sign-in codes are never in the backup.`;
+  const attachments = [...(fits ? [{ filename: backupFileName(now), content: b.gz.toString("base64") }] : []), ...(filesFit ? [files!.attachment!] : [])];
+  const r = await sendEmail(to, "Hup Up Attractions: weekly backup", text, attachments, { kind: "backup" });
   if (!r?.sent) throw new Error("The backup email could not be sent.");
   return { sent: true, bytes: b.gz.length, tables: b.tables, rows: b.rows };
 }
