@@ -129,3 +129,4 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 125 | 0125_error_log |
 | 126 | 0126_email_events |
 | 127 | 0127_staff_last_active |
+| 128 | 0128_second_step |

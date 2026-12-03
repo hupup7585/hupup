@@ -338,7 +338,10 @@ async function startSession(staffIn: StaffUser, method: "sms_code" | "email_code
   const h = await headers();
   const ua = h.get("user-agent")?.slice(0, 300) ?? null;
   const location = kd.requestLocation(h);
-  await db.insert(adminSessions).values({ userId: staff.userId, method, tokenHash: hmac(token), expiresAt, userAgent: ua });
+  // O4 (setting signInSecondStep, off by default): a person who set up an authenticator app gives its code next; until
+  // then this session does not count as signed in
+  const secondStepPending = await (await import("@/lib/second-step")).needsSecondStep(staff.userId, staff.role).catch((e) => (console.error("second-step check failed", e), false));
+  await db.insert(adminSessions).values({ userId: staff.userId, method, tokenHash: hmac(token), expiresAt, userAgent: ua, secondStepPending });
   // Remembered device (Nov 29, 2026): every successful sign-in remembers its computer or phone
   const known = staff.userId ? await kd.rememberDevice(staff.userId, ua, location).catch((e) => (console.error("could not remember the device", e), null)) : null;
   // The sign-in log (Abraham, Nov 20, 2026): kept after sign-out, with the sign-out time; and (Nov 29) about where,
@@ -354,7 +357,7 @@ async function startSession(staffIn: StaffUser, method: "sms_code" | "email_code
   jar.set(SESSION_COOKIE, token, { httpOnly: true, secure: config.isProd(), sameSite: "lax", path: "/", ...(kept ? { maxAge: kd.COOKIE_DAYS * 86_400 } : { expires: expiresAt }) });
   if (kept) jar.set(kd.KEEP_COOKIE, "1", { httpOnly: true, secure: config.isProd(), sameSite: "lax", path: "/", maxAge: kd.COOKIE_DAYS * 86_400 });
   else jar.delete(kd.KEEP_COOKIE);
-  await audit("login.success", staff.userId, { role: staff.role, method, kept, newDevice: Boolean(known?.isNew), location });
+  await audit("login.success", staff.userId, { role: staff.role, method, kept, newDevice: Boolean(known?.isNew), location, ...(secondStepPending ? { secondStepPending } : {}) });
   if (known && !known.isNew && staff.role === "owner") await audit("login.remembered_device", staff.userId, { deviceId: known.device.id });
   if (known?.isNew && logged?.id) await kd.newDeviceAlert(logged.id).catch((e) => console.error("new-device alert failed", e));
 }
@@ -483,6 +486,8 @@ export async function getSession() {
     .where(and(eq(adminSessions.tokenHash, hmac(token)), gt(adminSessions.expiresAt, new Date())))
     .limit(1);
   if (!s) return null;
+  // O4: signed in with the first step only, still waiting for the authenticator code
+  if (s.secondStepPending) return null;
   // O-06: a kept device unused for the days set in All Settings (keptDeviceIdleDays; blank = never) is signed out
   const { keptIdleCheck } = await import("@/lib/kept-idle");
   if ((await keptIdleCheck(s)) === "ended") return null;

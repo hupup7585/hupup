@@ -2,7 +2,7 @@ import { Badge, Section } from "@/components/staff/ui";
 import { getSettings } from "@/lib/settings";
 import { rememberedDevices, signInReport } from "@/lib/known-devices";
 import { alertDateTime } from "@/lib/voicemail";
-import { removeDeviceAction, saveLoginSettingsAction, signOutEveryoneAction, signOutPersonAction, signOutSignInAction } from "./actions";
+import { clearAppCodeAction, removeDeviceAction, saveLoginSettingsAction, signOutEveryoneAction, signOutPersonAction, signOutSignInAction } from "./actions";
 import Segmented from "@/components/Segmented";
 
 /**
@@ -15,6 +15,10 @@ export async function DevicesSection() {
   const now = new Date();
   const [report, devices, s] = await Promise.all([signInReport(200, now), rememberedDevices(), getSettings()]);
   const active = report.filter((r) => !r.signedOutAt && r.expiresAt > now);
+  // O4: who has an authenticator app set up (none until someone sets one up on My Account)
+  const { db, schema } = await import("@/lib/db");
+  const { isNotNull } = await import("drizzle-orm");
+  const withApp = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(isNotNull(schema.adminUsers.totpOnAt)).catch(() => []);
   return (
     <div id="devices" className="space-y-6" data-devices-section>
       <Section title="Sign-in Settings">
@@ -30,6 +34,20 @@ export async function DevicesSection() {
           <button className="btn-dark">Save</button>
         </form>
       </Section>
+
+      {withApp.length > 0 && (
+        <Section title="Authenticator Apps">
+          <p className="mb-2 text-sm text-muted">These people give a code from their phone app at sign-in. If someone loses their phone and recovery codes, clear their app: they sign in as before and can set it up again on My Account.</p>
+          <div className="flex flex-wrap gap-2 text-sm" data-app-code-people>
+            {withApp.map((p) => (
+              <form key={p.id} action={clearAppCodeAction}>
+                <input type="hidden" name="userId" value={String(p.id)} />
+                <button className="btn-ghost text-sm">Clear {p.name}&apos;s App</button>
+              </form>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section title={`Signed in now (${active.length})`}>
         <p className="mb-2 text-sm text-muted">Every browser signed in to Admin right now. Sign out ends that sign-in at once.</p>

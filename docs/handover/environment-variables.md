@@ -28,6 +28,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | RESEND_API_KEY | app/api, lib/config.ts, lib/notify.ts |
 | RESEND_WEBHOOK_SECRET | app/admin, app/api |
 | RUN_WHILE_AWAKE_TEST | lib/cron-schedule.ts |
+| SECOND_STEP_OFF | lib/second-step.ts |
 | SOLA_API_KEY | app/admin, lib/refunds.ts, lib/saved-card.ts |
 | SOLA_LISTEN_KEY | lib/feature-switches.ts |
 | SOLA_PAYMENTSITE_NAME | app/admin, lib/config.ts, lib/sola.ts |

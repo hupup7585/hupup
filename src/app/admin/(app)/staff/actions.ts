@@ -366,3 +366,13 @@ export async function saveLoginSettingsAction(form: FormData) {
     if (before[k] && form.get(k) !== "on") await shortenKeptSessions(role);
   revalidatePath("/admin/staff");
 }
+
+/** O4: clear a person's authenticator app (a lost phone); they sign in as today and can set it up again. */
+export async function clearAppCodeAction(form: FormData) {
+  const me = await requireOwner();
+  if (me.role !== "owner") return;
+  const id = Number(form.get("userId"));
+  const { isDbId } = await import("@/lib/db-id");
+  if (isDbId(id)) await (await import("@/lib/second-step")).clearSecondStep(id, me.userId);
+  revalidatePath("/admin/staff");
+}

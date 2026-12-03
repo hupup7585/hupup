@@ -340,6 +340,8 @@ export const SETTING_DEFAULTS = {
   newDeviceEmailToStaff: false,
   /** O3: keep when each staff member last used Admin and show it on the Staff page (off = not kept, as today). */
   staffLastActiveOn: false,
+  /** O4: who is asked for an authenticator-app code after the first step (off = today; once set up, never a lockout). */
+  signInSecondStep: "off",
   // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
   fullJobsEveryHours: "3",
   // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address

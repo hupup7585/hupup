@@ -34,3 +34,31 @@ export async function signOutOtherDevicesAction() {
   await db.insert(schema.auditLog).values({ userId: me.userId, action: "auth.signed_out_other_devices", entityType: "admin_user", entityId: String(me.userId), after: { devices: gone.length } });
   redirect(`/admin/account?others=${gone.length}#devices`);
 }
+
+/** O4: set up an authenticator app, step 1 (a new secret to add to the app). */
+export async function beginAppSetupAction(): Promise<{ ok: boolean; secret?: string; link?: string; error?: string }> {
+  const { currentStaff } = await import("@/lib/auth");
+  const me = await currentStaff();
+  if (!me?.userId || (me.role !== "owner" && me.role !== "secretary")) return { ok: false, error: "Sign in again." };
+  const r = await (await import("@/lib/second-step")).beginSetup(me.userId, me.name);
+  return { ok: true, ...r };
+}
+
+/** O4: step 2, the first code from the app turns it on and gives the 10 recovery codes (shown once). */
+export async function confirmAppSetupAction(code: string): Promise<{ ok: boolean; error?: string; recoveryCodes?: string[] }> {
+  const { currentStaff } = await import("@/lib/auth");
+  const me = await currentStaff();
+  if (!me?.userId || (me.role !== "owner" && me.role !== "secretary")) return { ok: false, error: "Sign in again." };
+  return (await import("@/lib/second-step")).confirmSetup(me.userId, code);
+}
+
+/** O4: turn the app off for yourself; needs a code from the app (or a recovery code) so a borrowed screen cannot. */
+export async function turnOffAppAction(code: string): Promise<{ ok: boolean; error?: string }> {
+  const { currentStaff } = await import("@/lib/auth");
+  const me = await currentStaff();
+  if (!me?.userId) return { ok: false, error: "Sign in again." };
+  const ss = await import("@/lib/second-step");
+  if (!(await ss.codeIsRight(me.userId, code))) return { ok: false, error: "That code is not right." };
+  await ss.clearSecondStep(me.userId, me.userId);
+  return { ok: true };
+}
