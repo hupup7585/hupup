@@ -33,7 +33,7 @@ const lines = async () => (await db.select().from(schema.orderServices).where(eq
 describe("PA-23: added fees", () => {
   it("waiting (today): automatic fees wait to be connected and are not on the staff list", () => {
     const list = parseFees(FEES);
-    expect(feeStatus(list[1])).toEqual({ connected: false, label: FEE_PENDING });
+    expect(feeStatus(list[1])).toEqual({ connected: false, label: "Waiting: Automatic Added Fees Is Off" });
     expect(staffFees(list).map((f) => f.id)).toEqual(["trip"]);
   });
   it("off: automatic fees stay off and staff can add them by hand", () => {
