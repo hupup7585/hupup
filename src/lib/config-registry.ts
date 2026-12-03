@@ -250,6 +250,7 @@ const EXACT: Record<string, Spec> = {
   solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },
   refundReasonRequired: { mode: "edit", label: "Refund Needs a Reason", group: "Payments", type: "bool" },
   paymentExceptionsOn: { mode: "edit", label: "Payment Exceptions List", group: "Payments", type: "bool" },
+  paymentPlanOn: { mode: "edit", label: "Payment Plans in Parts (Owner Only)", group: "Payments", type: "bool" },
   offlineBankTransferOn: { mode: "edit", label: "Bank Transfer as a Way to Record a Payment", group: "Payments", type: "bool" },
   offlineReferenceRequired: { mode: "edit", label: "Reference Number for Offline Payments", group: "Payments", type: "choice", choices: ["never", "checkAndBank", "allOffline"] },
   offlineAwaitingReview: { mode: "edit", label: "Offline Payments Wait for Owner Review", group: "Payments", type: "bool" },

@@ -19,7 +19,7 @@ import { approvedReminder, fillReminder, reminderDueDay, reminderMax, reminderSc
  * order.payment_reminders_off (the latest row says whether reminders are off for that order).
  */
 type St = Record<string, unknown>;
-export type ReminderSend = { at: Date; day: string; manual: boolean; to: string; held: string | null; by: string | null };
+export type ReminderSend = { at: Date; day: string; dueDay: string; manual: boolean; to: string; held: string | null; by: string | null };
 export type ReminderState = { off: boolean; sent: ReminderSend[] };
 
 const REMINDER_STATUSES = ["PENDING_PAYMENT", "CONFIRMED"] as const;
@@ -38,13 +38,24 @@ export async function reminderState(orderId: number): Promise<ReminderState> {
   for (const r of rows) {
     const a = (r.after ?? {}) as Record<string, unknown>;
     if (r.action === "order.payment_reminders_off") off = a.off === true;
-    else sent.push({ at: r.at, day: String(a.day ?? ""), manual: a.manual === true, to: String(a.to ?? ""), held: (a.held as string | null) ?? null, by: a.manual ? (r.name ?? (r.userId ? "Staff" : "Owner")) : null });
+    else sent.push({ at: r.at, day: String(a.day ?? ""), dueDay: String(a.dueDay ?? ""), manual: a.manual === true, to: String(a.to ?? ""), held: (a.held as string | null) ?? null, by: a.manual ? (r.name ?? (r.userId ? "Staff" : "Owner")) : null });
   }
   return { off, sent };
 }
 
 type OrderRow = typeof schema.orders.$inferSelect;
 type CustomerRow = typeof schema.customers.$inferSelect | null;
+
+/**
+ * The due day and amount a reminder is about. Usually the order's due day and its balance (today); with a payment plan
+ * (paymentPlanOn, Off to start) the next part's date and what is left of it. `perPart`: the most sends count per part.
+ */
+async function dueFor(o: OrderRow, st: St): Promise<{ dueDay: string; cents: number; perPart: boolean }> {
+  const plan = await (await import("@/lib/payment-plan")).planDue(st, o);
+  if (plan) return { dueDay: plan.dueDay, cents: Math.min(plan.cents, balanceDueCents(o)), perPart: true };
+  return { dueDay: reminderDueDay(o.eventDate, st), cents: balanceDueCents(o), perPart: false };
+}
+const countedSends = (s: ReminderState, due: { dueDay: string; perPart: boolean }) => (due.perPart ? s.sent.filter((x) => x.dueDay === due.dueDay) : s.sent).length;
 
 /** Why this order cannot get a reminder now (null = it can). Never touches money. */
 function refusal(o: OrderRow, c: CustomerRow, st: St): string | null {
@@ -59,9 +70,10 @@ function refusal(o: OrderRow, c: CustomerRow, st: St): string | null {
 
 async function deliver(o: OrderRow, c: NonNullable<CustomerRow>, st: St, opts: { manual: boolean; userId: number | null; now: Date }) {
   const a = approvedReminder(st);
-  const dueDay = reminderDueDay(o.eventDate, st);
+  const due = await dueFor(o, st);
+  const dueDay = due.dueDay;
   const { payPageLink } = await import("@/lib/rental-terms");
-  const v = { order: orderNumber(o.id), balanceCents: balanceDueCents(o), date: writtenDay(dueDay), link: a.words.includes("{link}") ? payPageLink(o.id) : "" };
+  const v = { order: orderNumber(o.id), balanceCents: due.cents, date: writtenDay(dueDay), link: a.words.includes("{link}") ? payPageLink(o.id) : "" };
   const to = c.email!.trim();
   const { sendOrHoldInvoiceEmail } = await import("@/lib/invoice-send");
   const r = await sendOrHoldInvoiceEmail({ to, subject: fillReminder(a.subject, v), body: fillReminder(a.words, v), userId: opts.userId, now: opts.now });
@@ -86,10 +98,11 @@ export async function paymentReminders(now = new Date()): Promise<{ sent: number
   let sent = 0;
   let failed = 0;
   for (const { o, c } of rows) {
-    if (!reminderSchedule(reminderDueDay(o.eventDate, st), st).includes(today)) continue;
     if (refusal(o, c, st)) continue;
+    const due = await dueFor(o, st);
+    if (!reminderSchedule(due.dueDay, st).includes(today)) continue;
     const s = await reminderState(o.id);
-    if (s.off || s.sent.some((x) => x.day === today) || s.sent.length >= max) continue;
+    if (s.off || s.sent.some((x) => x.day === today) || countedSends(s, due) >= max) continue;
     try {
       await deliver(o, c!, st, { manual: false, userId: null, now });
       sent++;
@@ -134,8 +147,9 @@ export async function reminderLine(o: OrderRow, now = new Date()): Promise<{ off
   if (!remindersReady(st)) return null;
   const s = await reminderState(o.id);
   const today = easternDay(now);
-  const left = Math.max(0, reminderMax(st) - s.sent.length); // a reminder sent by hand counts too
+  const d = await dueFor(o, st);
+  const left = Math.max(0, reminderMax(st) - countedSends(s, d)); // a reminder sent by hand counts too
   const due = balanceDueCents(o) > 0 && (REMINDER_STATUSES as readonly string[]).includes(o.status);
-  const next = s.off || !due ? [] : reminderSchedule(reminderDueDay(o.eventDate, st), st).filter((d) => d >= today && !s.sent.some((x) => x.day === d)).slice(0, left);
+  const next = s.off || !due ? [] : reminderSchedule(d.dueDay, st).filter((d) => d >= today && !s.sent.some((x) => x.day === d)).slice(0, left);
   return { off: s.off, next, sent: s.sent, max: reminderMax(st) };
 }

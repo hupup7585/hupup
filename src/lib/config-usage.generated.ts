@@ -910,10 +910,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pa-options.ts"
  ],
  "deliveryPriceBase": [
+  "lib/choice-info.ts",
   "lib/order-pricing.ts",
   "lib/y-options.ts"
  ],
  "deliveryChargeDays": [
+  "lib/choice-info.ts",
   "lib/ivr/flow.ts",
   "lib/order-pricing.ts",
   "lib/y-options.ts"
@@ -928,6 +930,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-override.ts"
  ],
  "zoneLinePrice": [
+  "lib/choice-info.ts",
   "lib/delivery-areas.ts",
   "lib/y-options.ts"
  ],
@@ -938,6 +941,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/y-options.ts"
  ],
  "fourthSundayReward": [
+  "lib/choice-info.ts",
   "lib/offers.ts",
   "lib/y-options.ts"
  ],
@@ -962,10 +966,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/y-options.ts"
  ],
  "dollarDiscountDays": [
+  "lib/choice-info.ts",
   "lib/offers.ts",
   "lib/y-options.ts"
  ],
  "laserPackCount": [
+  "lib/choice-info.ts",
   "lib/orders.ts",
   "lib/y-options.ts"
  ],
@@ -976,10 +982,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "oceanSecondDay": [
+  "lib/choice-info.ts",
   "lib/offers.ts",
   "lib/y-options.ts"
  ],
  "twoDayAddons": [
+  "lib/choice-info.ts",
   "lib/offers.ts",
   "lib/y-options.ts"
  ],
@@ -1027,6 +1035,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pay-alternatives.ts"
  ],
  "payRefusedShabbesOrder": [
+  "lib/choice-info.ts",
   "lib/pay-alternatives.ts"
  ],
  "payLinkNumberAfterPayment": [
@@ -1048,6 +1057,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sola.ts"
  ],
  "payLinkBillingBox": [
+  "lib/choice-info.ts",
   "lib/pay-alternatives.ts"
  ],
  "paidPendingPage": [
@@ -1077,6 +1087,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/PaymentExceptionsCard.tsx",
   "app/admin/(app)/payments/exceptions/page.tsx",
   "lib/payment-exceptions.ts"
+ ],
+ "paymentPlanOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/payment-plan.ts",
+  "lib/payment-reminders.ts"
  ],
  "paymentRemindersOn": [
   "lib/payment-reminder-rules.ts"
@@ -1119,6 +1134,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "app/admin/(app)/orders/[id]/OrderActions.tsx",
   "app/admin/(app)/orders/actions.ts",
+  "lib/choice-info.ts",
   "lib/offline-payments.ts"
  ],
  "offlineAwaitingReview": [
@@ -1168,6 +1184,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/money-alternatives.ts"
  ],
  "invoiceAfterChangeStyle": [
+  "lib/choice-info.ts",
   "lib/money-alternatives.ts"
  ],
  "invoiceCreditNoteWords": [

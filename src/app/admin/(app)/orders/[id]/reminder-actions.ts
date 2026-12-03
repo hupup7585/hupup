@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireStaff } from "@/lib/auth";
+import { requireOwner, requireStaff } from "@/lib/auth";
 import { isDbId } from "@/lib/db-id";
 import { orderPath } from "@/lib/order-path";
 import { msgQuery } from "@/lib/url-message";
@@ -25,4 +25,15 @@ export async function setPaymentRemindersOffAction(orderId: number, off: boolean
   await setOrderRemindersOff(orderId, off, s.userId ?? null);
   revalidatePath(orderPath(orderId));
   redirect(`${orderPath(orderId)}?${msgQuery(off ? "Payment reminders are off for this order." : "Payment reminders are on again for this order.", "reminder")}`);
+}
+
+/** Payment Plan (NEW PLAN Phase 1, Off to start): the Owner saves or removes an order's plan. Never charges. */
+export async function savePaymentPlanAction(orderId: number, formData: FormData) {
+  if (!isDbId(orderId)) return;
+  const s = await requireOwner("/admin/orders/x");
+  const { getSettings } = await import("@/lib/settings");
+  const { savePlan } = await import("@/lib/payment-plan");
+  const r = await savePlan(orderId, String(formData.get("plan") ?? ""), { userId: s.userId ?? null, role: s.role }, (await getSettings()) as unknown as Record<string, unknown>);
+  revalidatePath(orderPath(orderId));
+  redirect(`${orderPath(orderId)}?${msgQuery(r.message, "plan")}`);
 }

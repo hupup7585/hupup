@@ -52,7 +52,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -625,6 +625,43 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 </form>
               </div>
               <p className="mt-2 text-xs text-muted">An email only: a reminder never charges a card or cancels the order.</p>
+            </section>
+          );
+        })())}
+        {staff.role === "owner" && (await (async () => {
+          // Payment plans in parts (NEW PLAN Phase 1): Owner only, only while the switch is On (otherwise nothing shows,
+          // as today). The plan never charges; payments recorded on the order pay the parts in date order
+          const PP = await import("@/lib/payment-plan");
+          const { getSettings: gs } = await import("@/lib/settings");
+          if (!PP.paymentPlanOn((await gs()) as unknown as Record<string, unknown>)) return null;
+          const parts = await PP.planFor(o.id);
+          const problem = PP.planProblem(parts, PP.planTotal(o));
+          const status = PP.partsStatus(parts, PP.planPaid(o));
+          const { savePaymentPlanAction } = await import("./reminder-actions");
+          const { trustedMsg } = await import("@/lib/url-message");
+          const { writtenDay } = await import("@/lib/deposit-rules");
+          const { formatMoney } = await import("@/lib/money");
+          const sp = (await searchParams) ?? {};
+          const m = trustedMsg(sp.plan, sp.plans);
+          return (
+            <section className="card mb-5 p-5" data-payment-plan>
+              <h2 className="mb-1 font-bold">Payment Plan</h2>
+              {m && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold text-navy" data-payment-plan-msg>{m}</p>}
+              {parts.length > 0 && (
+                <ul className="mb-3 text-sm" data-payment-plan-parts>
+                  {status.map((p) => (
+                    <li key={p.date}>{writtenDay(p.date)}: {formatMoney(p.cents)} · {p.leftCents === 0 ? "Paid" : p.paidCents > 0 ? `${formatMoney(p.paidCents)} paid, ${formatMoney(p.leftCents)} left` : "Not paid yet"}</li>
+                  ))}
+                </ul>
+              )}
+              {problem && <p className="mb-3 text-sm font-semibold text-red-700" data-payment-plan-problem>{problem}</p>}
+              <form action={savePaymentPlanAction.bind(null, o.id)}>
+                <label className="block"><span className="label">Parts (One per Line: Date = Amount)</span>
+                  <textarea name="plan" className="input font-mono" rows={4} defaultValue={PP.planText(parts)} placeholder="2026-12-10 = 150.00" />
+                </label>
+                <button className="btn-dark mt-2">Save Payment Plan</button>
+              </form>
+              <p className="mt-2 text-xs text-muted">The parts must add up to the order total ({formatMoney(PP.planTotal(o))}). Leave the box empty to remove the plan. A plan never charges a card.</p>
             </section>
           );
         })())}
