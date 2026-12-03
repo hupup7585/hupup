@@ -5,7 +5,8 @@ import SiteFooterView from "./SiteFooterView";
 /** New plan CF-3 (switch siteFooterHoursAreaOn, Off): the hours and towns, in the words of their own sections. */
 export function footerExtra(c: Pick<SiteContent, "footerHoursAreaOn" | "officeHours" | "serviceArea">): { hours: string[]; towns: string[] } | undefined {
   if (!c.footerHoursAreaOn) return undefined;
-  const towns = [c.serviceArea.main, ...c.serviceArea.also].filter((t) => t && !/\bmiddletown\b/i.test(t));
+  // the towns as the Service Area section shows them (already without the hidden town)
+  const towns = [c.serviceArea.main, ...c.serviceArea.also].filter(Boolean);
   return { hours: c.officeHours.lines, towns };
 }
 
