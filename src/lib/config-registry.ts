@@ -321,6 +321,7 @@ const EXACT: Record<string, Spec> = {
   reopenNameAfterYomTov: { mode: "edit", label: "Closed greeting: the evening a weekday Yom Tov ends is called", group: "Phone: errors", type: "choice", choices: ["weekday", "mutzeYomTov"] },
   closedGreetingFallback: { mode: "edit", label: "Shabbos or Yom Tov while the closed greeting waits for approval", group: "Phone: errors", type: "choice", choices: ["menu", "voicemail"] }, // deep check Dec 2 item 9
   callEventsKeepDays: { mode: "edit", label: "Call Journey: Days to Keep Each Step (0 = Keep Forever)", group: "System", type: "int", min: 0, max: 3650 }, // deep check Dec 2 item 30
+  mainKey8Action: { mode: "edit", label: "Main Menu Key 8", group: "Phone: menus", type: "choice", choices: ["catalog", "schools", "submenu", "operator"] }, // PH-01
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

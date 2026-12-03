@@ -587,6 +587,7 @@ export const SETTING_DEFAULTS = {
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
   callEventsKeepDays: "0", // deep check Dec 2 item 30: 0 = keep call events forever (today)
+  mainKey8Action: "catalog", // PH-01: "catalog" (today), "schools", "submenu" (both once their line is approved) or "operator"
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

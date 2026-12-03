@@ -849,6 +849,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "lset_nomaze_third_no6_full": [
   "lib/ivr/flow.ts"
  ],
+ "main_key8_schools": [
+  "lib/ivr/flow.ts"
+ ],
+ "main_key8_submenu": [
+  "lib/ivr/flow.ts"
+ ],
  "main_menu": [
   "lib/ivr/flow.ts"
  ],

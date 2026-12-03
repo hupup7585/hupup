@@ -169,7 +169,8 @@ type RingSettings = Pick<Settings, "operatorTargets" | "operatorMode" | "operato
   Partial<Record<`ringMode${"2" | "4" | "5" | "6" | "8"}`, string>> &
   Partial<Record<`ringAccept${"2" | "4" | "5" | "6" | "8"}`, boolean>> &
   Partial<Record<`ringOn${RingKey}` | `ringShowHotline${RingKey}`, boolean>> &
-  Partial<Record<`ringFallback${RingKey}`, string>>;
+  Partial<Record<`ringFallback${RingKey}`, string>> &
+  Partial<Record<"mainKey8Action", string>>;
 
 /** The list a key rings. An empty list for 2, 4, 5, 6 or 8 falls back to the operator list (0). */
 export function ringListFor(s: RingSettings, key: RingKey): { targets: RouteTarget[]; mode: string; accept: boolean; usesOperatorList: boolean; showHotline: boolean } {
@@ -182,6 +183,14 @@ export function ringListFor(s: RingSettings, key: RingKey): { targets: RouteTarg
     const own = parseTargets(s[`ringTargets${key}`] || "").targets;
     if (own.length) return { targets: own, mode: s[`ringMode${key}`] || "sequential", accept: s[`ringAccept${key}`] !== false, usesOperatorList: false, showHotline };
     if (s[`ringFallback${key}`] === "voicemail") return { targets: [], mode: "sequential", accept: true, usesOperatorList: false, showHotline };
+  }
+  // PH-01 (d), Admin "mainKey8Action" = "operator" (default "catalog", today): main menu key 0 also rings the schools
+  // line's own phones (line 8), after the operator's, each phone once
+  if (key === "0" && s.mainKey8Action === "operator") {
+    const ops = routeTargets(s);
+    const seen = new Set(ops.map((t) => t.phone));
+    const extra = parseTargets(s.ringTargets8 || "").targets.filter((t) => !seen.has(t.phone));
+    return { targets: [...ops, ...extra], mode: s.operatorMode, accept: s.operatorAcceptPrompt, usesOperatorList: false, showHotline };
   }
   return { targets: routeTargets(s), mode: s.operatorMode, accept: s.operatorAcceptPrompt, usesOperatorList: key !== "0", showHotline };
 }

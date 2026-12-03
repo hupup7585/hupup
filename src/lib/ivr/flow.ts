@@ -3567,7 +3567,29 @@ const handlers: Record<string, Handler> = {
       }
     }
     spLines(g, ctx, "main_menu");
+    // PH-01 (b): with key 8 on the schools line, its approved line plays after the main menu (never while it waits)
+    if (String((await getSettings()).mainKey8Action ?? "catalog") === "schools" && !promptWaiting(ctx.prompts, "main_key8_schools")) sp(g, ctx, "main_key8_schools");
     return menuNoChoice(vr, ctx);
+  },
+
+  /** PH-01 (c): main menu key 8 as a small menu: 1 the catalog, 2 schools, corporate events and organizations. */
+  async "key8-menu"(ctx, vr) {
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("key8-choice"), method: "POST" });
+    sp(g, ctx, "main_key8_submenu");
+    return back(vr, "menu");
+  },
+
+  async "key8-choice"(ctx, vr) {
+    const d = ctx.body.Digits;
+    await track(ctx.callSid, "step", `Key 8 menu: ${d === "1" ? "catalog" : d === "2" ? "schools, corporate events and organizations" : d === "*" ? "back to the main menu" : "not a menu choice"}`, { key: d ?? "" }, "key8-choice");
+    if (d === "1") {
+      if (ctx.session?.data.catalogFromBook) await updateSession(ctx.callSid, { data: { catalogFromBook: false } }, ctx.session);
+      return back(vr, "catalog");
+    }
+    if (d === "2") return back(vr, "ring", { k: "8" });
+    if (d === "*") return back(vr, "menu");
+    if (d) sp(vr, ctx, "not_valid");
+    return back(vr, "key8-menu");
   },
 
   async "menu-choice"(ctx, vr) {
@@ -3597,7 +3619,13 @@ const handlers: Record<string, Handler> = {
         return back(vr, "learn");
       case "0":
         return back(vr, "ring", { k: d });
-      case "8": // catalog by text or email
+      case "8": { // catalog by text or email
+        // PH-01: Admin "mainKey8Action" (default "catalog", today). "schools" and "submenu" turn on only once their
+        // line is approved (main_key8_schools / main_key8_submenu); until then key 8 stays the catalog
+        const k8 = String((await getSettings()).mainKey8Action ?? "catalog");
+        if (k8 === "schools" && !promptWaiting(ctx.prompts, "main_key8_schools")) return back(vr, "ring", { k: "8" });
+        if (k8 === "submenu" && !promptWaiting(ctx.prompts, "main_key8_submenu")) return back(vr, "key8-menu");
+      }
         if (ctx.session?.data.catalogFromBook) await updateSession(ctx.callSid, { data: { catalogFromBook: false } }, ctx.session); // V21
         return back(vr, "catalog");
       case "7": // hours of operation, read from Admin (never rings the operator)

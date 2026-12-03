@@ -216,6 +216,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The call journey on the Calls page, and the nightly cleanup.",
     ifChanged: "Steps older than that many days are erased each night and can no longer be seen on the Calls page. The table stays small, so the phone's hang-up checks stay fast.",
   },
+  mainKey8Action: {
+    what: "What main menu key 8 does. \"catalog\" (today): the catalog by text or email; schools are reached through the bookings menu, key 9. \"schools\": key 8 rings the schools, corporate events and organizations line, and the catalog stays on bookings menu key 8. \"submenu\": key 8 asks: 1 for the catalog, 2 for schools. \"operator\": key 8 stays the catalog, and main menu key 0 also rings the schools line's phones. \"schools\" and \"submenu\" start only once their line is approved on Hotline prompts; until then key 8 stays the catalog.",
+    where: "The main menu on the hotline (and key 0 with \"operator\").",
+    ifChanged: "Callers pressing 8 reach the new choice. With \"schools\", remove the catalog sentence from the main menu words when approving the new line.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

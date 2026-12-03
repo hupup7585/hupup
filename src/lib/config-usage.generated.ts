@@ -1843,6 +1843,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/cron/frequent/route.ts",
   "lib/call-journey.ts"
  ],
+ "mainKey8Action": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts",
+  "lib/ivr/routing.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],
@@ -1850,6 +1855,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/phone-health.ts"
  ],
  "ttsHealthLast": [
+  "app/admin/(app)/status/page.tsx",
   "lib/phone-health.ts"
  ],
  "ttsFallbackVoice": [
@@ -1866,6 +1872,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/phone-health.ts"
  ],
  "ivrProblemLog": [
+  "app/admin/(app)/status/page.tsx",
   "lib/phone-health.ts"
  ],
  "stopInSentence": [
