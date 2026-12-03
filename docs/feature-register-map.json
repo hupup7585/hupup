@@ -738,10 +738,10 @@
   "note": "Main row 24 (WF-29): customer price lists"
  },
  "A124": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "customerPriceListsOn; customerPriceList; src/lib/rule-types/line-prices.ts",
+  "test": "tests/main-proof-1-builds.test.ts",
+  "note": "Main proof 1 (WF-121): Type School: item = price lines"
  },
  "A125": {
   "status": "Included",
@@ -1944,10 +1944,10 @@
   "note": "Owner: Admin"
  },
  "A325": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Main D-6: lock or warn"
+  "status": "Behind switch",
+  "where": "orderEditLockOn; src/lib/edit-order.ts",
+  "test": "tests/main-proof-1-builds.test.ts",
+  "note": "Main proof 1 (D-6): lock option beside the warning (orderEditConflictCheckOn, editPresenceOn); which one is a question"
  },
  "A326": {
   "status": "Behind switch",
@@ -2802,10 +2802,10 @@
   "note": "Owner: Admin"
  },
  "A468": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerProfileExtrasOn; src/lib/record-profiles.ts",
+  "test": "tests/main-proof-1-builds.test.ts",
+  "note": "Main proof 1 (CR-B25): tags on the customer page Profile box"
  },
  "A469": {
   "status": "Needs section check",
@@ -2838,10 +2838,10 @@
   "note": "more phones, emails, addresses and people, and a customer type"
  },
  "A474": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerProfileExtrasOn; referralSourceList; src/lib/record-profiles.ts",
+  "test": "tests/main-proof-1-builds.test.ts",
+  "note": "Main proof 1 (CR-B25): referral source, from the Owner list or typed"
  },
  "A475": {
   "status": "Needs section check",
@@ -2862,10 +2862,10 @@
   "note": "Owner: Admin"
  },
  "A478": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerProfileExtrasOn; src/lib/record-profiles.ts",
+  "test": "tests/main-proof-1-builds.test.ts",
+  "note": "Main proof 1 (CR-B25): Blocked with a reason, a staff note; refusing bookings is a question for Abraham"
  },
  "A479": {
   "status": "Included",

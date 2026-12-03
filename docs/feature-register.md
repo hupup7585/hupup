@@ -147,7 +147,7 @@ Status words:
 | A121 | Admin | Time-of-day pricing (IO) | Needs section check |  |  | Owner: Main |
 | A122 | Admin | Price by area / location of event (IO) | Needs section check |  |  | Owner: Main |
 | A123 | Admin | Customer-level pricing (special prices for one customer) (ERS) | Behind switch | `customerPriceListsOn`; `customerPriceList` |  | Main row 24 (WF-29): customer price lists |
-| A124 | Admin | Customer types with own pricing (IO) | Needs section check |  |  | Owner: Main |
+| A124 | Admin | Customer types with own pricing (IO) | Behind switch | `customerPriceListsOn`; `customerPriceList`; `src/lib/rule-types/line-prices.ts` | `tests/main-proof-1-builds.test.ts` | Main proof 1 (WF-121): Type School: item = price lines |
 | A125 | Admin | Recurring customer discount (BQ, GS) | Included | `src/lib/customer-discounts.ts` |  | customer discounts with an end date |
 | A126 | Admin | Conditional pricing rules (IO) | Needs section check |  |  | Owner: Main |
 | A127 | Admin | Exclude pickup and return days from the charge (BQ) | Included | `src/lib/availability.ts` | `tests/rental-days.test.ts` | Main CR-6 (exists): a Friday holds Shabbos without charging it |
@@ -348,7 +348,7 @@ Status words:
 | A322 | Admin | Move status backwards (GS) | Needs section check |  |  | Owner: Main |
 | A323 | Admin | Lead flags (IO) | Needs section check |  |  | Owner: Admin |
 | A324 | Admin | Order checklists (color-coded to-dos per order) (ERS) | Needs section check |  |  | Owner: Admin |
-| A325 | Admin | Lead lock (stop others editing) (IO) | Owner decision |  |  | Main D-6: lock or warn |
+| A325 | Admin | Lead lock (stop others editing) (IO) | Behind switch | `orderEditLockOn`; `src/lib/edit-order.ts` | `tests/main-proof-1-builds.test.ts` | Main proof 1 (D-6): lock option beside the warning (orderEditConflictCheckOn, editPresenceOn); which one is a question |
 | A326 | Admin | Multiple people editing warning (IO) | Behind switch | `orderEditConflictCheckOn`; `editPresenceOn`; `src/lib/edit-order.ts` | `tests/wf-order-edit-conflict.test.ts` | Main WF-13 |
 | A327 | Admin | Past-date warning (IO) | Needs section check |  |  | Owner: Admin |
 | A328 | Admin | Force recalculation of totals (IO) | Needs section check |  |  | Owner: Main |
@@ -491,17 +491,17 @@ Status words:
 | A465 | Admin | Full communication history (emails, texts, calls, notes) (IO, GS) | Behind switch | `customerTimelineOn` |  | one customer timeline |
 | A466 | Admin | Journal notes with date and time (IO) | Needs section check |  |  | Owner: Admin |
 | A467 | Admin | Last contact and last customer action dates (IO) | Needs section check |  |  | Owner: Admin |
-| A468 | Admin | Customer tags (BQ, IO) | Needs section check |  |  | Owner: Admin |
+| A468 | Admin | Customer tags (BQ, IO) | Behind switch | `customerProfileExtrasOn`; `src/lib/record-profiles.ts` | `tests/main-proof-1-builds.test.ts` | Main proof 1 (CR-B25): tags on the customer page Profile box |
 | A469 | Admin | Custom customer fields (BQ) | Needs section check |  |  | Owner: Admin |
 | A470 | Admin | Customer types (IO) | Behind switch | `customerContactsOn`; `customerTypes` | `tests/wf-customer-contacts.test.ts` | more phones, emails, addresses and people, and a customer type |
 | A471 | Admin | Multiple addresses per customer (BQ) | Behind switch | `customerContactsOn`; `customerTypes` | `tests/wf-customer-contacts.test.ts` | more phones, emails, addresses and people, and a customer type |
 | A472 | Admin | Billing and mailing address (GS) | Needs section check |  |  | Owner: Admin |
 | A473 | Admin | Second phone and multiple emails (GS, IO) | Behind switch | `customerContactsOn`; `customerTypes` | `tests/wf-customer-contacts.test.ts` | more phones, emails, addresses and people, and a customer type |
-| A474 | Admin | Referred by (GS) | Needs section check |  |  | Owner: Admin |
+| A474 | Admin | Referred by (GS) | Behind switch | `customerProfileExtrasOn`; `referralSourceList`; `src/lib/record-profiles.ts` | `tests/main-proof-1-builds.test.ts` | Main proof 1 (CR-B25): referral source, from the Owner list or typed |
 | A475 | Admin | Driver's license / ID on file (GS) | Needs section check |  |  | Owner: Admin |
 | A476 | Admin | Saved terms, discounts and preferences per customer (GS) | Included | `src/lib/customer-discounts.ts` |  | customer discounts apply automatically |
 | A477 | Admin | Files on customer, company or venue that reappear on repeat orders (GS) | Needs section check |  |  | Owner: Admin |
-| A478 | Admin | Block / blacklist a customer (IO, ERS) | Needs section check |  |  | Owner: Admin |
+| A478 | Admin | Block / blacklist a customer (IO, ERS) | Behind switch | `customerProfileExtrasOn`; `src/lib/record-profiles.ts` | `tests/main-proof-1-builds.test.ts` | Main proof 1 (CR-B25): Blocked with a reason, a staff note; refusing bookings is a question for Abraham |
 | A479 | Admin | Merge duplicate customers (GS, IO) | Included | `src/app/admin/(app)/customers/duplicates` |  |  |
 | A480 | Admin | Link customers together (same business/family) (ERS) | Needs section check |  |  | Owner: Admin |
 | A481 | Admin | Overwrite or create new profile when details differ (IO) | Needs section check |  |  | Owner: Admin |
@@ -879,12 +879,12 @@ Status words:
 | Status | Items |
 |---|---|
 | Included | 122 |
-| Behind switch | 150 |
+| Behind switch | 155 |
 | NA | 1 |
 | Deferred (future phase) | 84 |
-| Owner decision | 34 |
+| Owner decision | 33 |
 | Rejected | 50 |
-| Needs section check | 408 |
+| Needs section check | 404 |
 | **Total** | **849** |
 
 ## Counts per Section
@@ -893,7 +893,7 @@ Status words:
 |---|---|---|---|---|---|---|---|---|
 | Phone Line | 13 | 17 | 0 | 1 | 0 | 0 | 23 | 54 |
 | Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
-| Admin | 77 | 86 | 0 | 38 | 7 | 1 | 317 | 526 |
+| Admin | 77 | 91 | 0 | 38 | 6 | 1 | 313 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
 | Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |
