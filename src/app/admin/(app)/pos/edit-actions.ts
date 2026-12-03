@@ -196,7 +196,8 @@ export async function editOrderAction(
     }
   } catch (e) {
     console.error("[edit order] failed, putting the order back", e);
-    await restoreEdit(o, beforeLines, cBefore ?? null).catch((x) => console.error("[edit order] restore failed", x));
+    const back = await restoreEdit(o, beforeLines, cBefore ?? null).catch((x) => (console.error("[edit order] restore failed", x), true));
+    if (!back) return { ok: false, message: `Not saved, and the order could not be put back on ${dualDate(o.eventDate)} because that day is no longer free. It stays on ${dualDate(input.date)} with the new items. See its history and check it.` };
     return { ok: false, message: "Not saved. Nothing was changed." };
   }
   const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
@@ -283,13 +284,59 @@ function editOrderCollectMode(v: unknown): "link" | "chargeNow" | "savedCard" | 
 /** Fields a payment, a refund or the payment link changes: never put back by a failed edit (audit, Dec 3, 2026). */
 const PAYMENT_FIELDS = ["status", "paidCents", "refundedCents", "refundDueAgainCents", "paymentMethod", "solaRefNum", "paymentResult", "paymentResultAt", "cardLast4", "stripePaymentId", "paidNoticeRef", "holdExpiresAt", "linkOpenedAt", "linkHoldKind", "linkRemoved"] as const satisfies readonly (keyof typeof schema.orders.$inferSelect)[];
 
-/** Deep check A-09: the order, its items, its customer and its units exactly as they were before a failed edit. */
-async function restoreEdit(o: typeof schema.orders.$inferSelect, lines: (typeof schema.orderItems.$inferSelect)[], c: typeof schema.customers.$inferSelect | null) {
+class OldDayTaken extends Error {}
+
+/**
+ * Deep check A-09: the order, its items, its customer and its units exactly as they were before a failed edit.
+ * Main's CR-11 audit (Dec 3, 2026): the move was already saved, so the old day may have been booked in the gap. The
+ * order row and the stock are locked the same way as Edit Order (order, then lockStock in id order) and the old items
+ * are checked on the old days; if they no longer fit, the order is left where the edit put it (never two bookings on
+ * one unit), its history says so and a confirmed order is set to Needs Attention. Returns false in that case.
+ */
+async function restoreEdit(o: typeof schema.orders.$inferSelect, lines: (typeof schema.orderItems.$inferSelect)[], c: typeof schema.customers.$inferSelect | null): Promise<boolean> {
+  try {
+    await restoreEditTx(o, lines, c);
+  } catch (e) {
+    if (!(e instanceof OldDayTaken)) throw e;
+    const [now] = await db.select({ status: schema.orders.status, eventDate: schema.orders.eventDate }).from(schema.orders).where(eq(schema.orders.id, o.id)).limit(1);
+    const flag = now?.status === "CONFIRMED";
+    const note = `Edit Order failed after the move, and the order could not be put back on ${o.eventDate}: ${e.message}. It stays on ${now?.eventDate ?? "the new day"} with the new items. `;
+    await db.update(schema.orders).set({ ...(flag ? { status: "NEEDS_ATTENTION" as const } : {}), updatedAt: new Date(), notes: sql`COALESCE(${schema.orders.notes}, '') || ${note}` }).where(eq(schema.orders.id, o.id));
+    await db.insert(schema.orderStatusHistory).values({ orderId: o.id, fromStatus: flag ? "CONFIRMED" : null, toStatus: flag ? "NEEDS_ATTENTION" : (now?.status ?? o.status), userId: null, reason: note.trim().slice(0, 1000) });
+    await db.insert(schema.auditLog).values({ action: "order.edit_restore_refused", entityType: "order", entityId: String(o.id), before: { eventDate: o.eventDate, pickupDate: o.pickupDate }, after: { eventDate: now?.eventDate ?? null, reason: e.message } });
+    const u = await import("@/lib/units");
+    if (u.holdsUnits(o)) await u.assignUnits(o.id, { quiet: true });
+    return false;
+  }
+  const u = await import("@/lib/units");
+  await u.releaseUnits(o.id);
+  if (u.holdsUnits(o)) await u.assignUnits(o.id, { quiet: true });
+  return true;
+}
+
+async function restoreEditTx(o: typeof schema.orders.$inferSelect, lines: (typeof schema.orderItems.$inferSelect)[], c: typeof schema.customers.$inferSelect | null) {
   await db.transaction(async (tx) => {
     // Audit (Dec 3, 2026): with the order locked; what the edit changed is put back, never what a payment or a
     // refund changed meanwhile (money received, its status and card details stay as they are now)
     await tx.execute(sql`SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE`);
+    const [cur] = await tx.select({ eventDate: schema.orders.eventDate, pickupDate: schema.orders.pickupDate }).from(schema.orders).where(eq(schema.orders.id, o.id)).limit(1);
+    const curLines = await tx.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
+    const { lockStock } = await import("@/lib/stock-lock");
+    await lockStock(tx as never, [...new Set([...lines.map((l) => l.productId), ...curLines.map((l) => l.productId)])].sort((a, b) => a - b));
     await tx.delete(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
+    // CR-11: the old items must still fit on the old days (only what the edit took away is checked when the days are the same)
+    const sum = (ls: { productId: number; qty: number }[]) => ls.reduce((m, l) => m.set(l.productId, (m.get(l.productId) ?? 0) + l.qty), new Map<number, number>());
+    const was = sum(lines);
+    const nowQ = sum(curLines);
+    const sameDays = cur?.eventDate === o.eventDate && (cur?.pickupDate ?? null) === (o.pickupDate ?? null);
+    const { checkBookable } = await import("@/lib/availability");
+    const names = new Map((await tx.select({ id: schema.products.id, name: schema.products.name, quantity: schema.products.quantity }).from(schema.products)).map((p) => [p.id, p]));
+    for (const [productId, qty] of was) {
+      if (sameDays && qty <= (nowQ.get(productId) ?? 0)) continue;
+      const p = names.get(productId);
+      const free = await checkBookable(productId, p?.quantity ?? 0, o.eventDate, tx as never, o.pickupDate ?? undefined);
+      if (free < qty) throw new OldDayTaken(`${p?.name ?? "an item"} is no longer free on that day`);
+    }
     if (lines.length) await tx.insert(schema.orderItems).values(lines);
     const order: Partial<typeof o> = { ...o };
     delete order.id;
@@ -301,7 +348,4 @@ async function restoreEdit(o: typeof schema.orders.$inferSelect, lines: (typeof 
       await tx.update(schema.customers).set(cust).where(eq(schema.customers.id, c.id));
     }
   });
-  const u = await import("@/lib/units");
-  await u.releaseUnits(o.id);
-  if (u.holdsUnits(o)) await u.assignUnits(o.id, { quiet: true });
 }
