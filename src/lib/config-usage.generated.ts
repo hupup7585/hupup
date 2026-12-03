@@ -27,6 +27,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/message-triggers.ts",
   "lib/owner-alerts.ts"
  ],
+ "alertNamesFirstFirst": [
+  "lib/name-last-first.ts",
+  "lib/voicemail.ts"
+ ],
  "keepSignedInOwner": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
@@ -114,6 +118,108 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/business-numbers/actions.ts",
   "app/admin/(app)/owner-settings/business-numbers/page.tsx",
   "lib/business-numbers.ts"
+ ],
+ "orderWatchNumbers": [
+  "lib/shared-phones.ts"
+ ],
+ "authAppOn": [
+  "app/admin/(app)/account/actions.ts",
+  "app/admin/(app)/account/page.tsx",
+  "app/admin/login/page.tsx",
+  "lib/auth-app.ts",
+  "lib/auth.ts"
+ ],
+ "reauthOn": [
+  "app/admin/(app)/confirm/actions.ts",
+  "app/admin/(app)/confirm/page.tsx",
+  "app/admin/(app)/orders/[id]/cancel-refund-actions.ts",
+  "app/admin/(app)/orders/[id]/stripe-actions.ts",
+  "app/admin/(app)/staff/roles-actions.ts",
+  "app/api/admin/activity/export/route.ts",
+  "app/api/admin/backup/route.ts",
+  "app/api/admin/export/[report]/route.ts",
+  "app/api/admin/orders.csv/route.ts",
+  "lib/reauth.ts"
+ ],
+ "reauthMinutes": [
+  "lib/reauth.ts"
+ ],
+ "authAppSecrets": [
+  "app/admin/(app)/account/actions.ts",
+  "lib/auth-app.ts"
+ ],
+ "staffSendNowOn": [
+  "app/admin/(app)/inbox/actions.ts",
+  "app/admin/(app)/inbox/page.tsx",
+  "app/admin/(app)/messages/actions.ts",
+  "app/admin/(app)/messages/page.tsx",
+  "lib/inbox.ts",
+  "lib/send-now.ts",
+  "lib/sms.ts"
+ ],
+ "deliveryFreeTextOn": [
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/delivery-free-text.ts"
+ ],
+ "quoteSendOn": [
+  "app/admin/(app)/quote-calc-actions.ts",
+  "lib/quote-send.ts"
+ ],
+ "quoteSubjectDraft": [
+  "lib/quote-send.ts"
+ ],
+ "quoteWordsDraft": [
+  "lib/quote-send.ts"
+ ],
+ "quoteWordsApproved": [
+  "lib/quote-send.ts"
+ ],
+ "calendarMonthView": [
+  "app/admin/(app)/pos/page.tsx",
+  "lib/past-booking.ts"
+ ],
+ "ownerPastDayBooking": [
+  "lib/past-booking.ts"
+ ],
+ "dashboardPerUser": [
+  "app/admin/(app)/dashboard-cards-actions.ts",
+  "app/admin/(app)/page.tsx",
+  "lib/dashboard-cards.ts"
+ ],
+ "dashboardCardsByUser": [
+  "app/admin/(app)/dashboard-cards-actions.ts",
+  "lib/dashboard-cards.ts"
+ ],
+ "menuOrder": [
+  "app/admin/(app)/layout.tsx",
+  "app/admin/(app)/phone/menu-order/actions.ts",
+  "app/admin/(app)/phone/menu-order/page.tsx",
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-order.ts",
+  "lib/nav-arrange.ts"
+ ],
+ "menuHideSecretary": [
+  "app/admin/(app)/layout.tsx",
+  "lib/nav-arrange.ts"
+ ],
+ "menuHideDelivery": [
+  "app/admin/(app)/layout.tsx",
+  "lib/nav-arrange.ts"
+ ],
+ "explicitSave": [
+  "app/admin/(app)/customers/directory/DirectorySheet.tsx",
+  "app/admin/(app)/customers/directory/page.tsx"
+ ],
+ "switchStyle": [
+  "app/admin/(app)/layout.tsx",
+  "components/Segmented.tsx",
+  "lib/choice-info.ts"
+ ],
+ "infoTextMode": [
+  "lib/choice-info.ts",
+  "lib/inbox.ts",
+  "lib/info-digest.ts"
  ],
  "signInLockMinutes": [
   "app/admin/(app)/staff/sign-in-actions.ts",
@@ -1073,6 +1179,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/recording-flags.ts",
   "lib/slot-status.ts"
  ],
+ "recordingAlertEmailOn": [
+  "lib/recording-flags.ts"
+ ],
  "recordingValues": [
   "components/staff/RecordingFlagsBanner.tsx",
   "lib/recording-flags.ts"
@@ -1725,6 +1834,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/edit-actions.ts",
   "lib/choice-info.ts"
  ],
+ "editOrderOwnerOnly": [
+  "lib/edit-order.ts"
+ ],
  "paymentReceivedTextOnShabbos": [
   "lib/choice-info.ts",
   "lib/payment-result.ts"
@@ -2255,6 +2367,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/event-details.ts"
  ],
+ "customerNoteOn": [
+  "app/admin/(app)/orders/[id]/customer-note-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/pay/[orderId]/page.tsx",
+  "lib/customer-note.ts",
+  "lib/db/schema.ts"
+ ],
  "customerTimelineOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-timeline.ts"
@@ -2415,7 +2534,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffHoldMaxDays": [
   "lib/staff-hold.ts"
  ],
+ "askBeforeRevive": [
+  "lib/orders.ts"
+ ],
  "directorySuggestMax": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/directory-address-query.ts"
+ ],
+ "directoryFuzzyOn": [
   "app/admin/(app)/pos/actions.ts",
   "lib/directory-address-query.ts"
  ],
@@ -2423,6 +2549,24 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx",
   "lib/choice-notes.ts"
+ ],
+ "configSecretaryReadOnly": [
+  "lib/auth.ts"
+ ],
+ "configDetailedView": [
+  "app/admin/(app)/config/page.tsx"
+ ],
+ "guardConfirmMode": [
+  "lib/choice-info.ts",
+  "lib/switch-guard.ts"
+ ],
+ "configCompareOn": [
+  "app/admin/(app)/config/page.tsx",
+  "lib/word-diff.ts"
+ ],
+ "posPickerStyle": [
+  "app/admin/(app)/pos/page.tsx",
+  "lib/choice-info.ts"
  ],
  "posAvailableSize": [
   "app/admin/(app)/pos/PosForm.tsx",
@@ -2491,6 +2635,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/setting-choices.ts",
   "lib/setup-addon.ts"
+ ],
+ "duplicatesSuggestOnly": [
+  "app/admin/(app)/customers/duplicates/actions.ts",
+  "app/admin/(app)/customers/duplicates/page.tsx"
  ],
  "mergeConsentRecords": [
   "lib/choice-info.ts",
@@ -2571,6 +2719,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "privacyEraseOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-privacy.ts"
+ ],
+ "bookingsRangeOn": [
+  "lib/bookings-by-date.ts"
+ ],
+ "routeStartTime": [
+  "lib/storage-places.ts"
  ],
  "storagePlaces": [
   "app/admin/(app)/units/page.tsx",
@@ -4294,7 +4448,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
+ "hallsListOn": [
+  "app/admin/(app)/customers/directory/page.tsx",
+  "lib/directory-halls.ts"
+ ],
  "lookupHallIds": [
+  "lib/directory-halls.ts",
   "lib/ivr/flow.ts"
  ],
  "dirSameAddress": [

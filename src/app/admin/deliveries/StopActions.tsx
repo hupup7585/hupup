@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { AlertTriangle, Camera, CheckCircle2, MessageSquareText, Phone, Truck } from "lucide-react";
 import { DELIVERY_TEMPLATES } from "@/lib/delivery-templates";
-import { markDoneAction, sendTemplateAction, stageAction, uploadPhotoAction } from "./actions";
+import { markDoneAction, requestFreeTextAction, sendTemplateAction, stageAction, uploadPhotoAction } from "./actions";
 
 /** Shrink a phone photo to at most 1600 pixels on the long side, as a JPEG (keeps uploads small and inside the free tier). */
 async function shrink(file: File): Promise<Blob> {
@@ -20,7 +20,9 @@ async function shrink(file: File): Promise<Blob> {
 /** `choices`: the driver's list from Messages and triggers > Templates (order, on/off, the Owner's own); today's list if not given. */
 /** `stagesOff` (item 44): stages the Owner turned off in Settings > Statuses hide their buttons. */
 /** `extraStages` (new plan WF-8-7): the extra driver steps for this stop while More Driver Steps is on; none = today. */
-export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[] }) {
+/** `freeText` (decided item A42, Off): a message of their own, sent once the Owner approves it. */
+export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone, freeText }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[]; freeText?: boolean }) {
+  const [own, setOwn] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const list = choices ?? Object.entries(DELIVERY_TEMPLATES).map(([key, t]) => ({ key, label: t.label }));
   const first = stop === "delivery" ? "on_the_way" : "pickup_reminder";
@@ -106,6 +108,19 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
           </button>
         </div>
       )}
+      {freeText && (own === null ? (
+        <button type="button" className="btn-ghost w-full" data-free-text disabled={pending} onClick={() => setOwn("")}>
+          <MessageSquareText className="h-4 w-4" aria-hidden /> Write Your Own Message
+        </button>
+      ) : (
+        <div className="space-y-2" data-free-text-box>
+          <textarea aria-label="Your message to the customer" className="input" rows={2} maxLength={320} value={own} onChange={(e) => setOwn(e.target.value)} />
+          <p className="text-xs text-muted">The Owner reads it first; the customer gets it once the Owner approves it.</p>
+          <button type="button" className="btn-dark w-full" disabled={pending} onClick={() => start(async () => { const r = await requestFreeTextAction(orderId, own); setMsg(r); if (r.ok) setOwn(null); })}>
+            Send to the Owner for OK
+          </button>
+        </div>
+      ))}
       {msg && <p className={`text-sm font-semibold ${msg.ok ? "text-navy" : "text-[#b3261e]"}`}>{msg.message}</p>}
     </div>
   );

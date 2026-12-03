@@ -180,7 +180,9 @@ export async function createBookingAction(input: {
     if (noExempt) return { ok: false, message: `Not booked. ${noExempt}` };
   }
   if (!isValidISO(input.date)) return { ok: false, message: "Pick an event date." };
-  if (input.date < todayISO()) return { ok: false, message: "That date is in the past." };
+  // decided item A17 (Off): the Owner may book a past day when the switch is on (logged below)
+  const pastNo = (await import("@/lib/past-booking")).pastDateRefusal(input.date, todayISO(), session.role, (await getSettings()) as unknown as Record<string, unknown>);
+  if (pastNo) return { ok: false, message: pastNo };
   const dateCheck = checkEventDate(input.date, await getSettings());
   // Mutze Shabbes by staff every week (Abraham, Nov 26, 2026, 8:34 PM): Saturday night, delivered after Shabbes,
   // picked up Sunday morning, one day's price. Only staff here; the phone and the website keep their own rules.
@@ -297,6 +299,7 @@ export async function createBookingAction(input: {
   }
   // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): the signed-in staff member who made it, saved now, never edited
   await db.update(schema.orders).set({ createdByStaffId: session.userId ?? null, createdByRole: session.role, createdByName: session.name ?? null }).where(eq(schema.orders.id, r.orderId));
+  if (input.date < todayISO()) await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.past_day_booking", entityType: "order", entityId: String(r.orderId), after: { eventDate: input.date, bookedOn: todayISO(), at: "new booking" } }); // decided item A17
   // Tax exempt: set before ANY pricing (deep check Nov 30 W: a cash or check taken now priced the order, tax included,
   // before the flag was written, so the tax-free amount staff took counted as short and the books showed a taxed sale)
   if (input.taxExempt) {
@@ -475,8 +478,9 @@ export async function directorySuggestAction(q: string): Promise<DirectoryHit[]>
   const words = text.replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter((w) => /\p{L}/u.test(w)); // a phone number typed with dashes is not a name
   // B5 (Hark for Abraham, Dec 1, 2026): an address typed ("48 Satmar Dr", "48 Satmar Drive unit 302") is matched by its
   // parts: the house exactly, the street words (short or long form), the unit exactly, the town / zip when typed
-  const { parseAddressQuery, streetWordForms, unitOrder, directoryMatchScore, directorySuggestMax } = await import("@/lib/directory-address-query");
-  const cap = directorySuggestMax((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  const { parseAddressQuery, streetWordForms, unitOrder, directoryMatchScore, directorySuggestMax, directoryFuzzyOn } = await import("@/lib/directory-address-query");
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const cap = directorySuggestMax(st);
   const aq = pd ? null : parseAddressQuery(text);
   let rows: (typeof d.$inferSelect)[];
   if (aq) {
@@ -498,6 +502,20 @@ export async function directorySuggestAction(q: string): Promise<DirectoryHit[]>
     for (const w of words) { const e = likeEscape(w); conds.push(or(ilike(d.lastName, `${e}%`), ilike(d.firstName, `${e}%`), ilike(d.street, `%${e}%`), ilike(d.yiddishLastName, `${e}%`), ilike(d.yiddishFirstName, `${e}%`))!); } // Admin bug 1
     if (!conds.length) return [];
     rows = await db.select().from(d).where(and(...conds)).orderBy(d.lastName, d.firstName, d.id).limit(cap);
+    // decided item A20: fuzzy mode (Off): only when nothing matched, names one or two letters off, closest first
+    if (!rows.length && words.length && !digits && directoryFuzzyOn(st)) {
+      const { fuzzyNameScore } = await import("@/lib/directory-address-query");
+      const firstLetters = [...new Set(words.map((w) => w[0]))];
+      const pool = await db.select().from(d).where(or(...firstLetters.flatMap((l) => [ilike(d.lastName, `${likeEscape(l)}%`), ilike(d.firstName, `${likeEscape(l)}%`)]))!).limit(5000);
+      const scored = pool
+        .map((r) => {
+          const per = words.map((w) => Math.min(...[r.lastName, r.firstName].map((n) => fuzzyNameScore(w, n) ?? 99)));
+          return { r, score: per.every((x) => x < 99) ? per.reduce((t, x) => t + x, 0) : null };
+        })
+        .filter((x): x is { r: (typeof d.$inferSelect); score: number } => x.score !== null);
+      scored.sort((a, b) => a.score - b.score || a.r.lastName.localeCompare(b.r.lastName) || a.r.id - b.r.id);
+      rows = scored.slice(0, cap).map((x) => x.r);
+    }
   }
   const phones = [...new Set(rows.map((r) => r.phone).filter(Boolean))] as string[];
   const counts = new Map<string, number>();

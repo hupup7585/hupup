@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { addLine, amountToCents, quoteTotals, setQty, usd, type QuoteLine } from "@/lib/quote-calc";
 import { quoteCatalogAction, type QuoteCatalog } from "@/app/admin/(app)/quote-calc-actions";
+import { quoteSendAction } from "@/app/admin/(app)/quote-send-actions";
 
 /**
  * Quote mode of the Admin calculator (Abraham, Dec 1, 2026, 4:08 PM ET: "And I can just calculate items and custom
@@ -19,6 +20,10 @@ export default function QuoteCalc() {
   const [customErr, setCustomErr] = useState("");
   const [taxOff, setTaxOff] = useState(false);
   const [n, setN] = useState(0); // numbers the custom lines
+  // decided item A19 (Off): email the quote to the customer
+  const [email, setEmail] = useState("");
+  const [sendMsg, setSendMsg] = useState<{ ok: boolean; message: string } | null>(null);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -154,8 +159,30 @@ export default function QuoteCalc() {
         </div>
       </div>
 
+      {cat.sendOn && lines.length > 0 && (
+        <div className="rounded-xl bg-white/10 p-2" data-quote-send>
+          <div className="flex gap-2">
+            <input value={email} onChange={(e) => setEmail(e.target.value.slice(0, 200))} placeholder="Customer Email" inputMode="email" className={`${field} min-w-0 flex-1`} aria-label="Customer Email" />
+            <button
+              type="button"
+              disabled={sending || !email.trim()}
+              onClick={async () => {
+                setSending(true);
+                setSendMsg(await quoteSendAction({ email, lines, taxOff }).catch(() => ({ ok: false, message: "Not sent. Please try again." })));
+                setSending(false);
+              }}
+              className="shrink-0 rounded-lg bg-sun px-3 font-bold text-navy disabled:opacity-50"
+              data-quote-send-button
+            >
+              {sending ? "Sending…" : "Email Quote"}
+            </button>
+          </div>
+          {sendMsg && <p className={`mt-1 text-xs ${sendMsg.ok ? "text-white" : "text-sun"}`} role="status">{sendMsg.message}</p>}
+        </div>
+      )}
+
       <button type="button" onClick={clear} className="w-full rounded-xl bg-white/15 py-2 font-bold hover:bg-white/25" data-quote-clear>Clear</button>
-      <p className="text-xs text-white/70">Only a calculation: nothing is saved, no order is made and nothing is charged.</p>
+      <p className="text-xs text-white/70">Only a calculation: nothing is saved, no order is made and nothing is charged.{cat.sendOn ? " Email Quote only sends the email." : ""}</p>
     </div>
   );
 }

@@ -24,6 +24,8 @@ export const SETTING_DEFAULTS = {
   vmBoxRules: "",
   /** Owner alerts (Abraham, Nov 9, 2026): a missed-call alert, and an email copy of every text to the hotline. */
   missedCallAlerts: true,
+  // decided item A47 (Dec 1, 2026): names last name first; the alternative, first name first, is Off
+  alertNamesFirstFirst: false,
   // Abraham, Nov 29, 2026, 12:15 AM: "Keep this device signed in" on the sign-in screen, per role (Owner can turn it off)
   keepSignedInOwner: true,
   keepSignedInOffice: true,
@@ -48,6 +50,27 @@ export const SETTING_DEFAULTS = {
   infoAlertPhone: "",
   callbackCallerId: "",
   sharedNumbers: "[]",
+  orderWatchNumbers: "",
+  authAppOn: false, // decided item A35: password or a sent code (the decision); an authenticator app is the alternative (Owner and Secretary)
+  reauthOn: false, // new plan EA-3: the password or PIN again before refunds, role changes and downloads; Off = as today
+  reauthMinutes: "10", // new plan EA-3: how long a sign-in or a right password counts before it is asked again
+  authAppSecrets: "", // decided item A35: each person's authenticator key, encrypted (set up under My Account; never shown in All Settings)
+  staffSendNowOn: false, // decided item A44: held texts and info@ emails wait until after Shabbos or Yom Tov (the decision); the Owner's Send Now is the alternative
+  deliveryFreeTextOn: false, // decided item A42: template texts only (the decision); a driver's own words after the Owner's OK is the alternative
+  quoteSendOn: false, // decided item A19: the Quote tab is read only (the decision); emailing it is the alternative
+  quoteSubjectDraft: "", // decided item A19: the quote email subject (customer words, draft until approved)
+  quoteWordsDraft: "", // decided item A19: the quote email words (customer words, draft until approved)
+  quoteWordsApproved: false, // decided item A19: the Owner approved the subject and words above
+  calendarMonthView: false, // decided item A17: week rows (the decision); whole months is the alternative
+  ownerPastDayBooking: false, // decided item A17: past days can't be booked (the decision); Owner only, logged, is the alternative
+  dashboardPerUser: false, // decided item A13: one Dashboard for everyone (the decision); per-user layouts are the alternative
+  dashboardCardsByUser: "", // decided item A13: each person's own Cards Shown (JSON by user id), used only while dashboardPerUser is on
+  menuOrder: "", // decided item A12: empty = the decided menu order
+  menuHideSecretary: "", // decided item A12: menu entries hidden for the Secretary (empty = none)
+  menuHideDelivery: "", // decided item A12: menu entries hidden for Delivery staff (empty = none)
+  explicitSave: false, // decided item A5: changes save at once (the decision); a Save button is the alternative
+  switchStyle: "pill", // decided item A4: the two-button pill (the decision); "toggle" is the alternative
+  infoTextMode: "each", // decided item A25: a text for each info@ email (the decision); digest / daily are the alternatives // decided item A34: the Owner's watch list of numbers (empty = Off)
   /** Item 64 (Abraham, Dec 2, 2026): sign-in numbers and ways for each role (src/lib/sign-in-rules.ts). Blank = today. */
   signInLockMinutes: "15",
   signInCodeMinutes: "10",
@@ -349,6 +372,7 @@ export const SETTING_DEFAULTS = {
    *  starting list), and the slots that need a new recording because one of them changed (filled in automatically) */
   recordingLinks: "",
   recordingFlags: "[]",
+  recordingAlertEmailOn: true, // decided item A11: the alert email (On); Off = the Owner's banner only
   /** Abraham, Nov 30, 2026, 10:17 PM ET: the value each slot's whole recording was made with ("<slot>|<source>" -> raw
    *  value). While the setting still equals it, the whole recording plays; filled in automatically */
   recordingValues: "{}",
@@ -535,6 +559,7 @@ export const SETTING_DEFAULTS = {
   declinedLineStyle: "today",
   phonePaySameAmountRoute: "today",
   editOrderAddedCollect: "link",
+  editOrderOwnerOnly: false, // decided item A28: Off = Owner and Secretary use Edit Order (the decision)
   paymentReceivedTextOnShabbos: "send",
   payLinkCutoffMode: "atCutoff",
   payLinkCloseBeforeCutoffMinutes: "0",
@@ -713,6 +738,7 @@ export const SETTING_DEFAULTS = {
   equipmentDetailsOn: false, // new plan WF-5-13..16 / WF-12-2: staff equipment details on Catalog items and driver stops; Off = none
   equipmentDetailFields: "Jumping balloons: Capacity, Blower, Outlet Distance, Anchoring, Surface, Wind Limit, Wet or Dry, Cleaning\nMaze: Modules, Footprint, Compatible Pieces, Power, Staffing\nLaser: Sets, Guns, Vests, Headsets, Chargers, Batteries\nPaddle: Boat Number, Capacity, Safety Equipment, Launch Location", // WF-5-13..16 field names per category
   eventDetailsOn: false, // new plan WF-4.4-3: venue, on-site contact and phone, event type, surface, power, guests; Off = none
+  customerNoteOn: false, // new plan CR-A-315: a Note for the Customer on the order, shown on the pay page as typed; Off = none
   customerTimelineOn: false, // new plan WF-4.2-5: orders, Bookkeeping documents, emails and inquiries in the customer timeline
   customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
@@ -752,10 +778,17 @@ export const SETTING_DEFAULTS = {
   posPayChoicesOff: "",
   /** Settings plan step 4: the longest hold staff can set on New booking or an order (days; was a fixed 90). */
   staffHoldMaxDays: "90",
+  askBeforeRevive: false, // decided item A32: Off = a cash payment in full revives an automatically cancelled order
   /** Amsterdam fix (Abraham, Dec 2, 2026): how many directory suggestions New Booking shows (5 to 50; 12 as before). */
   directorySuggestMax: "12",
+  directoryFuzzyOn: false, // decided item A20: Off = names matched from their start (the decision)
   /** Settings plan step 4: item photos in New booking's item picker (on: as today). */
   posItemPhotosOn: true,
+  configSecretaryReadOnly: false, // decided item A3: All Settings is the Owner's; On = the Secretary may look (read only)
+  configDetailedView: false,
+  guardConfirmMode: "both", // decided item A10: the safety check asks for the code and the typed words (the decision)
+  configCompareOn: false, // decided item A2: Off = history with Undo and Reset (the decision); On adds Compare with Now // decided item A6: All Settings explanations short (the decision); On adds each setting's name and where it is read
+  posPickerStyle: "full", // decided item A18: photo, "Category - Item", price (the decision); nameOnly / list are the alternatives
   /** Settings plan "Not editable yet" (Dec 1, 2026): the size of New booking's "N available" number (large: as today). */
   posAvailableSize: "large",
   /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */
@@ -776,6 +809,7 @@ export const SETTING_DEFAULTS = {
   setupTempPrice: "", // AD-01: a Setup price for everyone (e.g. "150"); empty = the Services price (today)
   setupTempUntil: "", // AD-01: until when (Eastern date or date and time); empty = until changed back
   setupPriceMode: "tiered", // AD-01: "tiered" first + each additional (today) or "flat" one price whatever the item count
+  duplicatesSuggestOnly: false, // decided item A22: Off = Merge buttons on Possible Duplicate Customers (the decision)
   mergeConsentRecords: "keep", // AD-06: keep (today), show (read-only copy on the kept record) or refuse the merge
   staffPageVersion: "full", // AD-10: full (today), simple, or per_person
   staffPageSimpleFor: "", // AD-10: names or staff ids (or "owner") who get the simpler Staff page, when per_person
@@ -799,6 +833,8 @@ export const SETTING_DEFAULTS = {
   reviewEveryMonths: "6", // A-20: at most once per customer in this many months
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
+  bookingsRangeOn: false, // decided item A15: Bookings by Date shows one date (the decision); On adds a range, print and CSV
+  routeStartTime: "", // decided item A43: empty = no start time shown (deliveries start 9 AM until done, as decided)
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
   staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
@@ -1291,6 +1327,7 @@ export const SETTING_DEFAULTS = {
   staffWhisperCaller: "off", // PH-25 (b): staff hear who is calling before press 1: "off" (today), "number" or "name_number"
   cutoffRules: "one", // PH-27: "one" (today: payments close with the closing line) or "both" (also the older cut-off before candle lighting)
   lookupHallKey: "off", // PH-28: lookup screen 1 key 4 for a hall: "off" (today), "speech", "list", "letters" or "cs"
+  hallsListOn: false, // decided item A21: halls stay in the Directory (the decision); On = a Halls list on the Directory page
   lookupHallIds: "", // PH-28: the Directory entry numbers that are halls (empty = entries with no first name and no phone)
   dirSameAddress: "none", // PH-29: two households at the same address and unit: "none" (today: no match), "ask" or "newest"
   dirUnitAsk: "today", // PH-29: the unit question for a house in the Directory: "today", "never" (no unit there) or "multi" (only 2+ units)

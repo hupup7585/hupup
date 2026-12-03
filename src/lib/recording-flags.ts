@@ -255,7 +255,8 @@ export async function linkedValueChanged(source: string, before: unknown, after:
       await auditFlag("recording.alert", f.slot, { slotLabel: f.slotLabel, oldWords: f.oldWords, newWords: f.newWords, source, label: f.label, from: f.from, to: f.to, choice: f.choice ?? "A", clipMade: Boolean(f.clipId) }, userId);
     }
     await saveSetting("recordingFlags" as never, JSON.stringify(flags) as never, userId, "Needs a new recording (automatic)");
-    if (touched.length) await emailOwner(touched);
+    // decided item A11: the email is the default; the alternative (email Off: the Owner's banner only) is a switch
+    if (touched.length && recordingAlertEmailOn(s)) await emailOwner(touched);
   } catch (e) {
     console.error("[recording flags]", source, e);
   }
@@ -422,6 +423,9 @@ export async function setFlagChoice(slot: string, choice: FlagChoice, userId: nu
   await auditFlag("recording.alert_choice", slot, { choice, meaning: choice === "A" ? "New computer voice" : "Split recordings", clipMade: Boolean(mine[0].clipId) }, userId);
   return true;
 }
+
+/** Decided item A11 (Nov 29, 2026): the recording alert is emailed to the Owner (On, the default); Off = banner only. */
+export const recordingAlertEmailOn = (st: Record<string, unknown>) => st.recordingAlertEmailOn !== false;
 
 async function emailOwner(list: RecordingFlag[]) {
   const { config, LIVE_PUBLIC_EMAIL } = await import("@/lib/config");

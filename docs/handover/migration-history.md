@@ -156,3 +156,4 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 159 | 0159_catalog_drafts |
 | 160 | 0160_product_details |
 | 162 | 0162_order_event_details |
+| 171 | 0171_order_customer_note |

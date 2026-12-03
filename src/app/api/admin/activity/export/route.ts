@@ -11,6 +11,9 @@ export const dynamic = "force-dynamic";
  *  The Activity screen's own rule: the Owner, or someone the Owner ticked for Activity (Staff > Roles). Logged. */
 export async function GET(req: Request) {
   const s = await currentStaff();
+  // new plan EA-3 (reauthOn, Off): downloads ask for the password again when the last proof is too old
+  const reauth = s ? await (await import("@/lib/reauth")).reauthRedirect(s, req) : null;
+  if (reauth) return reauth;
   if (!s) return new Response("Unauthorized", { status: 401 });
   if (s.role !== "owner" && !(await canAny(s, ["/admin/activity"]))) return new Response("Not allowed", { status: 403 });
   const u = new URL(req.url);
