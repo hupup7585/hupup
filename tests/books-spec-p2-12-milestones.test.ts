@@ -54,3 +54,13 @@ describe("Books Spec P2-12: payment milestones", () => {
     expect(readFileSync("src/app/invoice/[id]/page.tsx", "utf8")).not.toMatch(/milestone/i);
   });
 });
+
+describe("Books Spec P2-12: a schedule that no longer adds up", async () => {
+  const { scheduleGap } = await import("@/lib/books-milestones");
+  it("shows the gap after the invoice total changes (a late fee)", () => {
+    const list = [{ due: "2027-01-01", cents: 100, label: "" }, { due: "2027-02-01", cents: 200, label: "" }];
+    expect(scheduleGap(list, 300)).toBe(0);
+    expect(scheduleGap(list, 325)).toBe(25);
+    expect(scheduleGap([], 999)).toBe(0);
+  });
+});

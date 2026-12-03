@@ -73,7 +73,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           Email to customer is turned off (Bookkeeping, Settings, Refunds and invoice emails). The approved wording: Subject: &ldquo;{INVOICE_EMAIL_DRAFT.subject("INV-1001")}&rdquo;. Message: &ldquo;{INVOICE_EMAIL_DRAFT.body("INV-1001", "(link)")}&rdquo;
         </p>
       )}
-      {doc.kind === "invoice" && doc.status === "open" && (await Milestones({ id: doc.id, inCents: d.paidCents + d.creditCents }))}
+      {doc.kind === "invoice" && doc.status === "open" && (await Milestones({ id: doc.id, inCents: d.paidCents + d.creditCents, totalCents: doc.amountCents }))}
       {doc.kind === "invoice" && d.payments.length > 0 && (
         <section className="no-print card mt-5 p-5">
           <h2 className="mb-2 text-lg font-bold">Payments</h2>
@@ -85,7 +85,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
 }
 
 /** Books Spec P2-12: the invoice's payment milestones (Admin only), behind Books Options "Payment Milestones". */
-async function Milestones({ id, inCents }: { id: number; inCents: number }) {
+async function Milestones({ id, inCents, totalCents }: { id: number; inCents: number; totalCents: number }) {
   const M = await import("@/lib/books-milestones");
   if (!(await M.milestonesOn())) return null;
   const list = (await M.milestonesFor(id)) ?? [];
@@ -95,6 +95,11 @@ async function Milestones({ id, inCents }: { id: number; inCents: number }) {
   return (
     <section className="no-print card mt-5 p-5" data-milestones>
       <h2 className="mb-2 text-lg font-bold">Payment Milestones</h2>
+      {M.scheduleGap(list, totalCents) !== 0 && (
+        <p className="mb-2 text-sm font-semibold text-[#C83A2F]" role="alert" data-milestones-gap>
+          The milestones add up to {m(totalCents - M.scheduleGap(list, totalCents))}; the invoice is now {m(totalCents)} (for example after a late fee). Save them again so they add up.
+        </p>
+      )}
       {states.length > 0 && (
         <ul className="mb-3 text-sm">
           {states.map((x, i) => (

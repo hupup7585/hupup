@@ -53,6 +53,11 @@ export function parseMilestones(text: string, totalCents: number): Milestone[] {
   return out;
 }
 
+/** How far a saved schedule is from the invoice total now (0 = adds up; an empty schedule is 0). */
+export function scheduleGap(list: Milestone[], totalCents: number): number {
+  return list.length ? totalCents - list.reduce((t, m) => t + m.cents, 0) : 0;
+}
+
 /** What is filled: money in (payments less refunds plus credit notes) fills the milestones in date order. */
 export function milestoneStates(list: Milestone[], inCents: number, today: string): MilestoneState[] {
   let left = Math.max(0, inCents);
