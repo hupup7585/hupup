@@ -325,6 +325,8 @@ async function Invoices({ today }: { today: string }) {
   const docs = await listDocs();
   const quoteExpiry = await (await import("@/lib/invoices")).quoteExpiryOn(); // Books Spec P2-11
   const todayQ = todayISO();
+  const it = await import("@/lib/invoice-tracking"); // Books Spec P2-14
+  const viewed = (await it.trackingOn()) ? await it.viewsFor(docs.filter((d) => d.kind === "invoice").map((d) => d.id)) : new Map<number, import("@/lib/invoice-tracking").ViewInfo>();
   const invoices = docs.filter((d) => d.kind === "invoice");
   const ar = await receivablesAging(today);
   const buckets = agingBuckets(agingDays((await getSettings()) as unknown as Record<string, unknown>)); // item 72
@@ -405,7 +407,14 @@ async function Invoices({ today }: { today: string }) {
             d.kind === "invoice" ? d.dueDate : quoteExpiry && d.kind === "quote" ? `Good until ${d.dueDate}` : "—",
             money(d.amountCents),
             d.kind === "invoice" ? <b key="b">{money(d.balanceCents)}</b> : "—",
-            quoteExpiry && d.kind === "quote" && d.display === "Sent" && d.dueDate < todayQ ? <span key="s" className="font-bold text-muted" data-quote-expired>Expired</span> : <span key="s" className={d.display === "Overdue" ? "font-bold text-[#C83A2F]" : d.display === "Paid" ? "font-bold text-[#13895C]" : ""}>{d.display}</span>,
+            quoteExpiry && d.kind === "quote" && d.display === "Sent" && d.dueDate < todayQ ? <span key="s" className="font-bold text-muted" data-quote-expired>Expired</span> : <span key="s" className={d.display === "Overdue" ? "font-bold text-[#C83A2F]" : d.display === "Paid" ? "font-bold text-[#13895C]" : ""}>
+              {d.display}
+              {viewed.has(d.id) ? (
+                <span className="block text-xs text-muted" data-invoice-viewed title={`First ${viewed.get(d.id)!.first.toLocaleString("en-US", { timeZone: "America/New_York" })}`}>
+                  Viewed {viewed.get(d.id)!.last.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })}
+                </span>
+              ) : null}
+            </span>,
             d.kind === "invoice" && d.status === "open" && d.balanceCents > 0 ? (
               <form key="p" action={A.payInvoiceAction} className="flex flex-wrap gap-1">
                 <input type="hidden" name="invoiceId" value={d.id} />

@@ -1046,6 +1046,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Invoices. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once for every open quote.",
   },
+  booksInvoiceTracking: {
+    what: "Empty (today): nothing is recorded. Views: each time the customer opens the invoice link, the time is kept, and the invoice list shows Viewed.",
+    where: "Bookkeeping, Invoices. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; only openings after the change are shown.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
