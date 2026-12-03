@@ -2313,6 +2313,31 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "minOrderDollars": [
   "lib/order-thresholds.ts"
  ],
+ "durationPricingOn": [
+  "lib/rule-types/line-prices.ts"
+ ],
+ "durationPriceRules": [
+  "lib/rule-types/line-prices.ts"
+ ],
+ "customerPriceListsOn": [
+  "lib/rule-types/line-prices.ts"
+ ],
+ "customerPriceList": [
+  "lib/rule-types/line-prices.ts"
+ ],
+ "damageWaiverOn": [
+  "lib/orders.ts",
+  "lib/rule-types/damage-waiver.ts"
+ ],
+ "damageWaiverPercent": [
+  "lib/rule-types/damage-waiver.ts"
+ ],
+ "damageWaiverLineName": [
+  "lib/rule-types/damage-waiver.ts"
+ ],
+ "damageWaiverTaxed": [
+  "lib/rule-types/damage-waiver.ts"
+ ],
  "identityCheckOn": [
   "app/admin/(app)/calls/page.tsx",
   "app/admin/(app)/orders/[id]/identity-actions.ts",

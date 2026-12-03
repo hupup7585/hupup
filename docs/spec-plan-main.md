@@ -45,6 +45,7 @@ Column keys:
 | WF-36 | Built, Off (`priceTraceOn`) | `src/lib/price-trace.ts`, Admin order page "Why This Price"; 14:46 batch |
 | CR-2 | Built, Off (`packagesOn`) | `src/lib/packages.ts`; live |
 | CR-7 | Built, Off (`rentalBuffersOn`) | `src/lib/rental-buffers.ts`; live |
+| WF-28, WF-29, WF-33, CR-14 (row 24) | Built, each Off: day and season prices (`durationPricingOn`), customer price lists (`customerPriceListsOn`), damage waiver (`damageWaiverOn`, Owner only, no line until its name is approved). Already existed (acceptance tests added): coupons (`couponsOn`), minimum order (`minOrderOn`), automatic fees (`autoFeesOn`) | `src/lib/rule-types/line-prices.ts` (hooked in `recalcSubtotal` and `quoteBooking`), `src/lib/rule-types/damage-waiver.ts` (hooked in `createOrderWithItems`); `tests/rule-types-*.test.ts` |
 | CR-15 | Already existed | `phoneLinkHoldMinutes` 10, `adminLinkHoldMinutes` 25 (Nov 25), `timerCartHoldMinutes` 15 (Dec 2); the +4 on first open was replaced Nov 30 by the start-paying timer (`late-payment.ts`) |
 | WF-6 (part) | Built | The deploy stops before migrating when a pending migration is dated too early (`scripts/migration-order-guard.ts`, Dec 3) |
 
