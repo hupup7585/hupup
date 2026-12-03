@@ -170,7 +170,7 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
         <h2 className="mb-1 text-lg font-extrabold">Kiryas Joel Street List</h2>
         <p className="mb-3 text-sm text-muted">One street per line. When a caller or staff member types a street that is close to one of these, the order page suggests the right spelling. It does not change any price.</p>
         <form action={saveLocalStreetsAction} className="grid gap-2">
-          <textarea name="streets" rows={8} defaultValue={String(settings.localStreets ?? "")} className="input font-mono text-sm" />
+          <textarea aria-label="Local Streets, One a Line" name="streets" rows={8} defaultValue={String(settings.localStreets ?? "")} className="input font-mono text-sm" />
           <button className="btn-dark w-fit">Save Streets</button>
         </form>
       </section>

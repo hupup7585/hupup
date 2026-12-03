@@ -508,7 +508,7 @@ export default function PosForm(props: {
         </div>
         {/* Whole rental days (Abraham): no delivery time; delivery is always 9:00 AM - 12:00 PM, pickup by 9:00 AM */}
         <p data-rental-window className="text-sm text-muted">Delivery {props.rentalTimes?.window ?? DELIVERY_WINDOW} · pickup by {props.rentalTimes?.pickupBy ?? PICKUP_BY} on the pickup day</p>
-        <textarea className="input" placeholder={w("notes", "Notes")} rows={2} value={form.notes} onChange={set("notes")} />
+        <textarea aria-label="Notes" className="input" placeholder={w("notes", "Notes")} rows={2} value={form.notes} onChange={set("notes")} />
         {props.askTerms !== false && !edit && (
         <label className="block">
           <span className="label">{w("termsLabel", "Customer accepted the Terms and Conditions by *")}</span>

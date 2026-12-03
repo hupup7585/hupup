@@ -1346,22 +1346,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "accessoryStockCheck": [
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/accessory-stock.ts",
   "lib/availability.ts",
   "lib/orders.ts",
   "lib/stock-lock.ts"
  ],
  "accessoryNeeds": [
+  "app/admin/(app)/catalog/stock-rules/actions.ts",
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/accessory-needs.ts",
-  "lib/accessory-stock.ts"
+  "lib/accessory-stock.ts",
+  "lib/stock-rules-edit.ts"
  ],
  "rentalBuffersOn": [
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/availability.ts",
   "lib/rental-buffers.ts"
  ],
  "rentalBufferDays": [
+  "app/admin/(app)/catalog/stock-rules/actions.ts",
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/rental-buffer-days.ts",
-  "lib/rental-buffers.ts"
+  "lib/rental-buffers.ts",
+  "lib/stock-rules-edit.ts"
  ],
  "key7HoursSource": [
   "lib/choice-info.ts",

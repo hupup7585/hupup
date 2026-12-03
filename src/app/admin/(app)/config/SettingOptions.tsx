@@ -91,9 +91,9 @@ export function OptionsPanel({ d, layer }: { d: ConfigDef; layer: Layer | undefi
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">Value:</span>
           {list ? (
-            <select name="value" className="input w-auto">{list.map(([c, n]) => <option key={c} value={c}>{n.label}</option>)}</select>
+            <select aria-label="Value for This Rule" name="value" className="input w-auto">{list.map(([c, n]) => <option key={c} value={c}>{n.label}</option>)}</select>
           ) : d.type === "text" || d.type === "list" || d.type === "json" ? (
-            <textarea name="value" rows={2} className="input min-w-[16rem] flex-1" placeholder="The value for this rule" required />
+            <textarea aria-label="Value for This Rule" name="value" rows={2} className="input min-w-[16rem] flex-1" placeholder="The value for this rule" required />
           ) : (
             <input name="value" inputMode="decimal" className="input w-32" placeholder={d.type === "int" || d.type === "number" ? "Amount, minutes, days or percent" : "Value"} required />
           )}

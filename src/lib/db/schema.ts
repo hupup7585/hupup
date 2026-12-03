@@ -2300,7 +2300,7 @@ export const vehicles = pgTable("vehicles", {
   notes: text("notes"),
   createdBy: integer("created_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex("vehicles_name_lower_idx").on(sql`lower(${t.name})`)]);
 
 /** New plan WF-4.2-3 (migration 0151): a customer's other phones, emails, addresses and people who may act for them. Removed, never deleted. */
 export const customerContacts = pgTable(

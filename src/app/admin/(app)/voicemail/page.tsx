@@ -190,7 +190,7 @@ export default async function VoicemailPage() {
                 <b>{TEXT_ALERTS_NOT_ACTIVE}.</b> Until then every voicemail goes by email with the recording attached. Text alerts start by themselves once texting is approved.
               </span>
             )}
-            <textarea name="notifySms" defaultValue={box.notifySms.map((p) => formatPhone(p)).join("\n")} rows={2} className="input" />
+            <textarea aria-label="Text Alerts to These Phones" name="notifySms" defaultValue={box.notifySms.map((p) => formatPhone(p)).join("\n")} rows={2} className="input" />
           </label>
           <label className="block">
             <span className="label">Email a New-Message Alert to (One Email per Line)</span>

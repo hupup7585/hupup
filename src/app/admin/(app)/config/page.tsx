@@ -141,7 +141,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                             })}
                           </fieldset>
                         ) : d.type === "list" || d.type === "text" ? (
-                          <textarea name="value" rows={3} defaultValue={current} className="input min-w-[18rem] flex-1" />
+                          <textarea aria-label="Value" name="value" rows={3} defaultValue={current} className="input min-w-[18rem] flex-1" />
                         ) : (
                           <input name="value" defaultValue={current} className="input w-auto min-w-[10rem]" inputMode={d.type === "int" || d.type === "number" ? "decimal" : undefined} />
                         )}

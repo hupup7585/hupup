@@ -80,7 +80,6 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   sitePageSeoOn: onOff("Each page follows its search line, and old addresses move to the new ones.", "Every page as today; old addresses show Page Not Found."),
   siteMediaLibraryOn: onOff("Admin > Website shows every picture with its details and where it is used.", "Admin > Website shows the photos as today."),
   siteCategoryPagesOn: onOff("Each active category has its own page.", "No category pages (today)."),
-  customerAccountOn: onOff("Customers can sign in with a texted code to see their bookings (/account).", "No customer account page (today)."),
   siteFaqOn: onOff("The questions and answers page shows (live site: with your own page words).", "No questions and answers page (today)."),
   siteAnnouncementsOn: onOff("The announcement whose dates include today shows at the top of the home page.", "No announcement (today)."),
   sitePriceDisplay: {

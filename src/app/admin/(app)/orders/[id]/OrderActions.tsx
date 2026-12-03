@@ -134,7 +134,7 @@ export default function OrderActions(props: {
           <>
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
           <input className="input" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" inputMode="decimal" />
-          <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
+          <select aria-label="Payment Method" className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
             {(props.recordMethods ?? [{ value: "cash", label: "Cash" }, { value: "check", label: "Check" }, { value: "zelle", label: "Zelle" }, { value: "sola", label: "Card (Sola)" }, { value: "other", label: "Other" }]).filter((m) => props.canChargeCard || m.value !== "sola").map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
           <button className="btn-ghost" disabled={pending} onClick={() => run(() => recordPaymentAction(props.orderId, amount, method, solaRef))}>Record</button>
@@ -162,7 +162,7 @@ export default function OrderActions(props: {
         </div>
         <p className="text-sm text-muted">Delivery {props.rentalTimes?.window ?? DELIVERY_WINDOW} · pickup by {props.rentalTimes?.pickupBy ?? PICKUP_BY} (whole rental days)</p>
         {/* Admin bug 3: the box shows the saved notes again after a save (keyed on them), so a second save starts from them */}
-        <div><label className="label">Private Notes (Staff Only)</label><textarea key={props.notes ?? ""} name="notes" defaultValue={props.notes} rows={3} className="input" /><input type="hidden" name="notesBefore" value={props.notes ?? ""} /></div>
+        <div><label className="label">Private Notes (Staff Only)</label><textarea aria-label="Private Notes (Staff Only)" key={props.notes ?? ""} name="notes" defaultValue={props.notes} rows={3} className="input" /><input type="hidden" name="notesBefore" value={props.notes ?? ""} /></div>
         <button className="btn-dark w-full" disabled={pending}>Save</button>
       </form>
 

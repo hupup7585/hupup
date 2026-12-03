@@ -97,7 +97,7 @@ export default function ReplyForm({ phone }: { phone: string }) {
         send();
       }}
     >
-      <textarea name="body" rows={3} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} className="input" placeholder="Type a reply..." />
+      <textarea aria-label="Reply" name="body" rows={3} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} className="input" placeholder="Type a reply..." />
       {files.length > 0 && (
         <ul className="flex flex-wrap gap-2" data-attachments>
           {files.map((f) => (
