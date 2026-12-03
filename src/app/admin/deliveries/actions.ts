@@ -54,6 +54,7 @@ export async function sendTemplateAction(orderId: number, key: TemplateKey | str
 /** Delivered (delivery stop) or Picked up (pickup stop). Audited. The steps are in src/lib/delivery-stop-steps.ts. */
 export async function markDoneAction(orderId: number, stop: "delivery" | "pickup"): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep check 0600 M56 (also checked in delivery-stop-steps)
   const r = await (await import("@/lib/delivery-stop-steps")).markStopDone(staff, orderId, stop);
   if (r.ok) revalidatePath("/admin/deliveries");
   return r;
@@ -85,6 +86,7 @@ export async function uploadPhotoAction(form: FormData): Promise<DeliveryResult>
 /** Out for delivery, Out for pickup, or Problem reported (with a note; the office is emailed). Audited. See src/lib/delivery-stop-steps.ts. */
 export async function stageAction(orderId: number, stop: "delivery" | "pickup", stage: Stage, note?: string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep check 0600 M56 (also checked in delivery-stop-steps)
   const r = await (await import("@/lib/delivery-stop-steps")).setStopStage(staff, orderId, stop, stage, note);
   if (r.ok) revalidatePath("/admin/deliveries");
   return r;
