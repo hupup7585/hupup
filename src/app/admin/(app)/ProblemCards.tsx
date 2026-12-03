@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { inventoryProblems, moneyProblems, officeQueue, type InventoryProblems, type MoneyProblems, type OfficeQueue } from "@/lib/problem-cards";
+import { inventoryProblems, moneyProblems, officeQueue, quotesWaiting, type InventoryProblems, type MoneyProblems, type OfficeQueue, type QuoteWaiting } from "@/lib/problem-cards";
 import { dualDate } from "@/lib/dual-date";
 import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/orders";
@@ -152,6 +152,32 @@ export async function OfficeQueueCard({ staff, today }: { staff: { userId: numbe
             </ul>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** WF-4.1-1 / WF-4.1-4: Bookkeeping quotes not yet an invoice; past or near their date flagged. */
+export async function QuotesWaitingCard({ today }: { today: string }) {
+  let q: QuoteWaiting[];
+  try {
+    q = await quotesWaiting(today);
+  } catch {
+    return null;
+  }
+  return (
+    <div className="card mb-5 p-5" data-quotes-waiting>
+      <p className="mb-2 text-lg font-bold">Quotes Waiting ({q.length})</p>
+      {!q.length ? <p className="text-sm text-muted">None.</p> : (
+        <ul className="text-sm">
+          {q.map((x) => (
+            <li key={x.id}>
+              <Link href={`/admin/bookkeeping/invoice/${x.id}`} className="hover:underline">{x.number ?? `Number ${x.id}`}</Link> · {x.customer} · {formatMoney(x.cents)} · {x.status === "draft" ? "Draft" : "Sent"} · valid until {dualDate(x.dueDate, "short")}
+              {x.past && <span className="ml-1 font-bold text-coral" data-quote-past> Past Its Date</span>}
+              {x.soon && <span className="ml-1 font-bold text-[#8A5A00]" data-quote-soon> Ends This Week</span>}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

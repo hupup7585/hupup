@@ -1,4 +1,5 @@
 import { notFound, permanentRedirect } from "next/navigation";
+import { brandTitle } from "@/lib/title-style";
 import type { Metadata } from "next";
 import { getSiteContent } from "@/lib/site-content";
 import { websiteSettings as getSettings } from "@/lib/setting-options"; // deep check addendum: Website channel rules
@@ -25,8 +26,9 @@ async function findPage(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await findPage((await params).slug);
   if (!p) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
-  const seo = pageSeo((await getSettings()) as Record<string, unknown>, p.slug); // P1-17 (off by default)
-  const base: Metadata = { title: `${titleCase(p.title)} | Hup Up Attractions`, description: pageDescription(p), alternates: { canonical: `/p/${p.slug}` } };
+  const st = (await getSettings()) as Record<string, unknown>;
+  const seo = pageSeo(st, p.slug); // P1-17 (off by default)
+  const base: Metadata = { title: brandTitle(titleCase(p.title), st), description: pageDescription(p), alternates: { canonical: `/p/${p.slug}` } };
   return {
     ...base,
     ...(seo?.noindex ? { robots: { index: false, follow: true } } : {}),

@@ -40,7 +40,7 @@ function CategoryForm({ c }: { c?: Category }) {
   );
 }
 
-function ProductForm({ p, categories, categoryId, menu, draftsOn }: { p?: Product; categories: Category[]; categoryId?: number; menu?: readonly BalloonMenuEntry[]; draftsOn?: boolean }) {
+function ProductForm({ p, categories, categoryId, menu, draftsOn, detailFields }: { p?: Product; categories: Category[]; categoryId?: number; menu?: readonly BalloonMenuEntry[]; draftsOn?: boolean; detailFields?: string[] }) {
   const entry = p ? balloonEntry(p.name, menu) : null;
   return (
     <form action={saveProductAction} className="grid gap-3 sm:grid-cols-6">
@@ -75,6 +75,16 @@ function ProductForm({ p, categories, categoryId, menu, draftsOn }: { p?: Produc
       <div className="sm:col-span-4"><label className="label">Description</label><input name="description" defaultValue={p?.description} className="input" /></div>
       <div className="sm:col-span-2" data-dimensions><label className="label">Dimensions</label><input name="dimensions" defaultValue={p?.dimensions} className="input" placeholder="e.g. 15 by 15 feet" maxLength={120} /></div>
       <div className="sm:col-span-6"><label className="label">What the Phone Voice Says for “Hear Description”</label><textarea aria-label="What the Phone Voice Says for Hear Description" name="spokenDescription" defaultValue={p?.spokenDescription} rows={2} className="input" /></div>
+      {/* New plan WF-5-13..16 / WF-12-2: equipment details (staff only; never on the website or the phone) */}
+      {p && detailFields && detailFields.length > 0 && (
+        <fieldset className="grid gap-2 rounded-xl border border-line p-3 sm:col-span-6 sm:grid-cols-4" data-equipment-details>
+          <legend className="px-1 text-sm font-bold">Equipment Details (Staff Only)</legend>
+          <input type="hidden" name="detailsBox" value="1" />
+          {detailFields.map((f) => (
+            <label key={f} className="block text-sm"><span className="label">{f}</span><input name={`detail:${f}`} defaultValue={((p.details ?? {}) as Record<string, string>)[f] ?? ""} maxLength={120} className="input" /></label>
+          ))}
+        </fieldset>
+      )}
       <div className="sm:col-span-4 text-sm text-muted">{p ? "Photo: use Upload photo above this form." : "Add the item first, then upload its photo."}</div>
       <div className="flex items-end gap-4 pb-2 sm:col-span-2">
         <div className="flex items-center gap-2 font-semibold"><Segmented name="active" defaultOn={p?.active ?? true} ariaLabel="Active" /> Active</div>
@@ -127,6 +137,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const draftsOn = drMod.catalogDraftsOn(st as unknown as Record<string, unknown>);
   const drafts = new Map((draftsOn ? await drMod.openDrafts().catch(() => []) : []).map((d) => [d.productId, d]));
   const catName = (id: number) => cats.find((c) => c.id === id)?.name ?? `Category ${id}`;
+  // New plan WF-5-13..16: equipment detail names for each category (only while equipmentDetailsOn is on)
+  const idm = await import("@/lib/equipment-details");
+  const detailsOn = idm.equipmentDetailsOn(st as unknown as Record<string, unknown>);
+  const detailFieldsOf = (catId: number) => (detailsOn ? idm.fieldsFor(catName(catId), (st as unknown as Record<string, unknown>).equipmentDetailFields) : []);
   const menu = balloonMenu(st as unknown as Record<string, unknown>);
   // Hotline item 47 (Dec 2, 2026): the phone reads every active balloon from Catalog; each one's real key, as on the phone
   const slots = balloonSlots(st as unknown as Record<string, unknown>, await balloonCategoryProducts());
@@ -201,7 +215,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                   </summary>
                   <div className="mt-3 grid gap-3 rounded-xl bg-bg p-4">
                     <PhotoUpload kind="product" id={p.id} current={p.imageUrl} />
-                    <ProductForm p={p} categories={cats} menu={menu} draftsOn={draftsOn} />
+                    <ProductForm p={p} categories={cats} menu={menu} draftsOn={draftsOn} detailFields={detailFieldsOf(p.categoryId)} />
                   </div>
                   {((d) =>
                     d && (
