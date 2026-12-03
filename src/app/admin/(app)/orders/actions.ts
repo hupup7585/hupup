@@ -459,7 +459,9 @@ export async function cardPaymentStatusAction(orderId: number): Promise<{ paid: 
 export async function setTaxExemptAction(orderId: number, on: boolean, exemptNumber: string): Promise<ActionResult> {
   const staff = await requireAdmin();
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 W: a crafted id
-  const { setTaxExempt } = await import("@/lib/tax-exempt");
+  const { setTaxExempt, taxExemptRefusal, normalizeExemptNumber } = await import("@/lib/tax-exempt");
+  const no = await taxExemptRefusal(staff, Boolean(on), normalizeExemptNumber(exemptNumber));
+  if (no) return { ok: false, message: `Not saved. ${no}` };
   const r = await setTaxExempt(orderId, Boolean(on), exemptNumber, staff.userId ?? null);
   revalidatePath("/admin", "layout");
   return r;

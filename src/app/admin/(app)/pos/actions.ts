@@ -159,6 +159,10 @@ export async function createBookingAction(input: {
   const { normalizeExemptNumber, NUMBER_PROBLEM } = await import("@/lib/tax-exempt");
   const exemptNumber = input.taxExempt ? normalizeExemptNumber(input.exemptNumber) : null;
   if (exemptNumber === false) return { ok: false, message: `Not booked. ${NUMBER_PROBLEM}` };
+  if (input.taxExempt) {
+    const noExempt = await (await import("@/lib/tax-exempt")).taxExemptRefusal(session, true, exemptNumber);
+    if (noExempt) return { ok: false, message: `Not booked. ${noExempt}` };
+  }
   if (!isValidISO(input.date)) return { ok: false, message: "Pick an event date." };
   if (input.date < todayISO()) return { ok: false, message: "That date is in the past." };
   const dateCheck = checkEventDate(input.date, await getSettings());
