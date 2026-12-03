@@ -4,7 +4,7 @@ import { asc } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { Category, Product } from "@/lib/db/schema";
 import { formatMoney } from "@/lib/money";
-import { cancelScheduledPriceAction, saveCategoryAction, saveProductAction, schedulePriceAction, trashProductAction } from "./actions";
+import { cancelScheduledPriceAction, restoreCatalogChangeAction, saveCategoryAction, saveProductAction, schedulePriceAction, trashProductAction } from "./actions";
 import { dualDate } from "@/lib/dual-date";
 import PhotoUpload from "./PhotoUpload";
 import LaserAddonsBlock from "./LaserAddonsBlock";
@@ -112,6 +112,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   if (schedOn) await pp.applyDuePrices().catch(() => 0);
   const [upcoming, priceLog] = await Promise.all([schedOn ? pp.upcomingPrices().catch(() => []) : [], pp.recentPriceChanges().catch(() => [])]);
   // the phone's balloon menu as the Owner ordered it (Phone Line 9C item 22), not only the recorded keys
+  // New plan WF-3.3-4: Catalog change history with Put Back, only while catalogHistoryOn is on
+  const chMod = await import("@/lib/catalog-history");
+  const historyOn = chMod.catalogHistoryOn(st as unknown as Record<string, unknown>);
+  const changes = historyOn ? await chMod.recentCatalogChanges().catch(() => []) : [];
   const menu = balloonMenu(st as unknown as Record<string, unknown>);
   // Hotline item 47 (Dec 2, 2026): the phone reads every active balloon from Catalog; each one's real key, as on the phone
   const slots = balloonSlots(st as unknown as Record<string, unknown>, await balloonCategoryProducts());
@@ -257,6 +261,32 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           </ul>
         )}
       </details>
+
+      {historyOn && (
+        <details className="card mb-6 p-5" data-catalog-history>
+          <summary className="cursor-pointer text-xl font-black">Change History</summary>
+          <p className="mt-1 text-sm text-muted">The last 40 changes to items and categories, with who and when. Put Back returns the price, units owned, on or off, or list order to what it was before that change. Names, categories and phone keys are changed with Edit.</p>
+          {changes.length === 0 && <p className="mt-2 text-sm text-muted">No changes yet.</p>}
+          <ul className="mt-3 divide-y divide-line text-sm">
+            {changes.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-catalog-change={c.id}>
+                <span>
+                  <b>{c.name}</b> · {c.at.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}{c.userName ? ` · ${c.userName}` : ""}
+                  {c.action === "catalog.change_restored" && " · put back"}
+                  <br />
+                  {Object.keys(c.before).map((k) => <span key={k} className="mr-3">{chMod.FIELD_LABEL[k] ?? k}: {chMod.showValue(k, c.before[k])} → {chMod.showValue(k, c.after[k])}</span>)}
+                </span>
+                {c.restorable.length > 0 && (
+                  <form action={restoreCatalogChangeAction}>
+                    <input type="hidden" name="changeId" value={c.id} />
+                    <ConfirmSubmit message={`Put back ${c.restorable.map((k) => chMod.FIELD_LABEL[k] ?? k).join(", ")} on "${c.name}" to what it was before this change?`} className="btn-ghost px-3 py-1 text-sm">Put Back</ConfirmSubmit>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <section className="card p-5">
         <h2 className="mb-3 text-xl font-black">+ Add a New Category</h2>
