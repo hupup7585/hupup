@@ -54,6 +54,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           <form action={I.addLateFeeAction} data-late-fee><input type="hidden" name="id" value={doc.id} /><button className="btn-secondary">Add Late Fee</button></form>
         )}
         {doc.status === "draft" && <form action={I.issueDocAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Issue</button></form>}
+        {doc.kind === "quote" && (await import("@/lib/quote-tools")).quoteToolsOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) && <a className="btn-ghost" href={`/admin/quote-tools?id=${doc.id}`} data-quote-tools-link>Quote Tools</a>}
         {doc.kind === "quote" && doc.status === "open" && !doc.relatedInvoiceId && <form action={I.quoteToInvoiceAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Turn Into an Invoice</button></form>}
         {books && doc.kind === "invoice" && doc.status === "open" && (
           <form action={I.manualStatusAction} className="flex flex-wrap items-center gap-1">

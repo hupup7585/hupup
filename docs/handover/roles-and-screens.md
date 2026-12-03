@@ -88,6 +88,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/pos | yes | yes |  |
 | /admin/privacy-requests | yes |  |  |
 | /admin/pull-sheet | yes | yes |  |
+| /admin/quote-tools | yes | if given Books |  |
 | /admin/reports | yes | yes | yes |
 | /admin/search | yes | yes |  |
 | /admin/services | yes |  |  |

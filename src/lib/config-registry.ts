@@ -757,6 +757,11 @@ const EXACT: Record<string, Spec> = {
   dashboardRolePresets: { mode: "edit", label: "Dashboard: Cards for Each Role", group: "Dashboard", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A378
   chartShareOn: { mode: "edit", label: "Dashboard: Download Charts", group: "Dashboard", type: "bool", }, // new plan A380
   deliveryReportOn: { mode: "edit", label: "Reports: Delivery Report", group: "Dashboard", type: "bool", }, // new plan ED-28
+  quoteToolsOn: { mode: "edit", label: "Quote Tools", group: "Bookings", type: "bool", }, // new plan CR-B56
+  quoteExpiryDays: { mode: "edit", label: "Quote Tools: Days a Quote Stays Open", group: "Bookings", type: "int", min: 0, max: 1000, }, // new plan A421
+  quoteExpiryFrom: { mode: "edit", label: "Quote Tools: Count the Days From", group: "Bookings", type: "choice", choices: ["first", "latest"] }, // new plan A421
+  quoteReminderDays: { mode: "edit", label: "Quote Tools: Remind Days Before the End", group: "Bookings", type: "int", min: 0, max: 1000, }, // new plan A422
+  quoteExpiryLineDraft: { mode: "edit", label: "Quote Tools: End Date Line (Draft)", group: "Bookings", type: "text", }, // new plan A424
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318

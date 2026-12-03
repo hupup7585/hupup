@@ -109,6 +109,11 @@ export const SETTING_DEFAULTS = {
   dashboardRolePresets: "", // new plan A378 role: card, card lines
   chartShareOn: false, // new plan A380 download chart numbers
   deliveryReportOn: false, // new plan ED-28 delivery report
+  quoteToolsOn: false, // new plan CR-B56 CR-B57 A302 A414 A421-A424 A428 A429 quote tools
+  quoteExpiryDays: "0", // new plan A421 days a quote stays open
+  quoteExpiryFrom: "first", // new plan A421 count from first or latest send
+  quoteReminderDays: "0", // new plan A422 days before the end to remind
+  quoteExpiryLineDraft: "", // new plan A424 draft expiry line for the quote email
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer

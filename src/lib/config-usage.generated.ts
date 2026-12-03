@@ -404,6 +404,25 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/reports/page.tsx",
   "lib/calendar-reports.ts"
  ],
+ "quoteToolsOn": [
+  "app/admin/(app)/bookkeeping/invoice/[id]/page.tsx",
+  "app/admin/(app)/quote-tools/actions.ts",
+  "app/admin/(app)/quote-tools/page.tsx",
+  "lib/quote-tools.ts"
+ ],
+ "quoteExpiryDays": [
+  "lib/quote-tools.ts"
+ ],
+ "quoteExpiryFrom": [
+  "app/admin/(app)/quote-tools/page.tsx",
+  "lib/quote-tools.ts"
+ ],
+ "quoteReminderDays": [
+  "lib/quote-tools.ts"
+ ],
+ "quoteExpiryLineDraft": [
+  "lib/quote-tools.ts"
+ ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
