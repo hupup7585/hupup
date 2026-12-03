@@ -259,7 +259,7 @@ const EXACT: Record<string, Spec> = {
   taxConfirmOn: { mode: "edit", label: "Sales tax rate: show who confirmed it, warn until confirmed", group: "Payments", type: "bool" }, // new plan WF-6-10
   mfaRequiredOn: { mode: "edit", label: "Two-step sign-in with an authenticator app (Owner and ticked roles)", group: "System", type: "bool" }, // new plan WF-13-8
   supportAccessOn: { mode: "edit", label: "Time-limited staff access (Staff, Time-Limited Access)", group: "System", type: "bool" }, // new plan WF-13-6
-  apiV1On: { mode: "edit", label: "Staff app connection (/api/v1/staff, staff keys only, read only plus Delivered and stop steps)", group: "System", type: "bool" }, // new plan WF-8 / CA-1 / ED-1
+  apiV1On: { mode: "edit", label: "Staff App Connection (Staff Keys Only; Read Only Plus Delivery Stop Steps)", group: "System", type: "bool" }, // new plan WF-8 / CA-1 / ED-1
   overrideReasonRequiredOn: { mode: "edit", label: "Every discount needs a reason", group: "Payments", type: "bool" }, // new plan WF-6-13
   priceHistoryOn: { mode: "edit", label: "Scheduled price changes (Catalog, Price History)", group: "Payments", type: "bool" }, // new plan WF-6-1
   inspectOnReturnOn: { mode: "edit", label: "Inspect every unit after pickup before it is booked again (waiting for Abraham's choice; keep Off)", group: "Bookings", type: "bool" }, // new plan WF-5-12
