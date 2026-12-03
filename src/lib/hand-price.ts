@@ -47,7 +47,9 @@ export function handPriceBlocked(o: { status: string; paidCents: number }, hasIt
  * on a cancelled order or after a payment. The order's total and sales tax follow at once. Logged in Activity.
  */
 export async function setHandPrice(orderId: number, cents: number | null, reason: string, by: { userId: number | null; name: string }): Promise<void> {
-  if (!(await handPriceOn())) throw new HandPriceError("Price by hand is turned off (General Settings).");
+  // audit (Dec 3, 2026): with the switch off a new hand price is refused, but going back to the usual price always
+  // works (an order priced by hand before the switch was turned off is never stuck at that price)
+  if (cents !== null && !(await handPriceOn())) throw new HandPriceError("Price by hand is turned off (General Settings).");
   const why = reason.replace(/\s+/g, " ").trim();
   if (cents !== null && (why.length < HAND_REASON_MIN || why.length > HAND_REASON_MAX)) throw new HandPriceError(`Write the reason (${HAND_REASON_MIN} to ${HAND_REASON_MAX} letters).`);
   if (cents !== null && (!Number.isInteger(cents) || cents < 0 || cents > HAND_PRICE_MAX_CENTS)) throw new HandPriceError("Write the amount in dollars and cents.");

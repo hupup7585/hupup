@@ -6,7 +6,8 @@ import { clearHandPriceAction, setHandPriceAction, type HandPriceResult } from "
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 /** Price on an order by hand (new plan item 58): Owner only, shown while the switch in General Settings is on. */
-export default function HandPricePanel(props: { orderId: number; rentalsCents: number; hand: { cents: number; reason: string; by: string | null; at: string | null } | null; blocked: string | null }) {
+export default function HandPricePanel(props: { orderId: number; rentalsCents: number; hand: { cents: number; reason: string; by: string | null; at: string | null } | null; blocked: string | null; switchOn?: boolean }) {
+  const on = props.switchOn !== false;
   const [amount, setAmount] = useState(props.hand ? (props.hand.cents / 100).toFixed(2) : "");
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<HandPriceResult | null>(null);
@@ -24,6 +25,13 @@ export default function HandPricePanel(props: { orderId: number; rentalsCents: n
       )}
       {props.blocked ? (
         <p className="text-sm text-muted" data-hand-price-blocked>{props.blocked}</p>
+      ) : !on ? (
+        <>
+          <p className="mb-2 text-sm text-muted" data-hand-price-switch-off>Price by hand is turned off in General Settings: a new price cannot be set, but this order can go back to the usual price.</p>
+          {props.hand && (
+            <button type="button" className="btn-ghost" disabled={pending} onClick={() => start(async () => setMsg(await clearHandPriceAction(props.orderId)))}>Back to the Usual Price</button>
+          )}
+        </>
       ) : (
         <>
           <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
