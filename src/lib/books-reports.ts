@@ -289,9 +289,17 @@ export async function people1099(year: number) {
 
 export async function mileageSummary(from: string, to: string) {
   const trips = await db.select().from(schema.bookMileage).where(and(gte(schema.bookMileage.tripDate, from), lte(schema.bookMileage.tripDate, to))).orderBy(asc(schema.bookMileage.tripDate));
-  const byVehicle = new Map<string, number>();
-  for (const t of trips) byVehicle.set(t.vehicle || "Unnamed vehicle", (byVehicle.get(t.vehicle || "Unnamed vehicle") ?? 0) + t.milesTenths);
-  return { trips, totalTenths: trips.reduce((s, t) => s + t.milesTenths, 0), byVehicle: [...byVehicle.entries()].map(([vehicle, tenths]) => ({ vehicle, tenths })) };
+  // Books audit Dec 3, 2026: one vehicle typed two ways ("Van 1", "van 1 ") was two vehicles; the same name in any
+  // capitals and spacing is one vehicle (shown as first typed)
+  const byVehicle = new Map<string, { vehicle: string; tenths: number }>();
+  for (const t of trips) {
+    const vehicle = (t.vehicle ?? "").trim().replace(/\s+/g, " ") || "Unnamed vehicle";
+    const k = vehicle.toLowerCase();
+    const r = byVehicle.get(k) ?? { vehicle, tenths: 0 };
+    r.tenths += t.milesTenths;
+    byVehicle.set(k, r);
+  }
+  return { trips, totalTenths: trips.reduce((s, t) => s + t.milesTenths, 0), byVehicle: [...byVehicle.values()] };
 }
 
 /** Sola payments with the estimated fee and net deposit (actual fees can be entered as Processor fee entries). */
