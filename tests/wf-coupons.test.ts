@@ -90,6 +90,13 @@ describe("coupons on Add Discount", () => {
       expect((await add(id, "WELCOME")).ok).toBe(true);
       expect((await listDiscounts(id)).map((d) => d.cents).sort()).toEqual([2000, 2500]);
       expect((await add(id, "WRONG")).message).toMatch(/no coupon WRONG/);
+      // audit: a coupon is used once on an order; removed, it can be added again
+      expect((await add(id, "summer10")).message).toMatch(/The coupon SUMMER10 is already on this order/);
+      expect((await listDiscounts(id))).toHaveLength(2);
+      const { removeDiscount } = await import("@/lib/order-discounts");
+      const s10 = (await listDiscounts(id)).find((d) => d.cents === 2000)!;
+      await removeDiscount(id, s10.id, null);
+      expect((await add(id, "SUMMER10")).ok).toBe(true);
     } finally {
       await saveSetting("couponsOn" as never, false as never);
     }
