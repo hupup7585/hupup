@@ -17,3 +17,12 @@ describe("long list A: search descriptions are cut after a whole word", () => {
     expect(cutAtWord("x".repeat(200))).toHaveLength(160);
   });
 });
+
+describe("town pages: search description kept to 160 characters at a word (long list A)", () => {
+  it("uses cutAtWord for the meta description only", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/app/areas/[town]/page.tsx", "utf8");
+    expect(src).toContain("description: cutAtWord(townDescription(");
+    expect(src).toContain("<p className=\"mt-6 text-lg leading-relaxed\">{townDescription(s, town.name)}</p>");
+  });
+});
