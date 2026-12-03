@@ -470,6 +470,13 @@ async function loadWhenFacts(ctx: Ctx) {
     facts.officeOpen = open;
     facts.officeClosed = !open;
   }
+  if (asked.has("knownCaller") || asked.has("newCaller")) {
+    // New plan B5 (RS #14): the caller ID matches a saved customer (a hidden number is never known)
+    const from = usPhone(ctx.session?.fromNumber ?? ctx.from);
+    const known = Boolean(from && (await customerByPhone(from).catch(() => null)));
+    facts.knownCaller = known;
+    facts.newCaller = !known;
+  }
   if (asked.has("firstTime")) facts.seen = ctx.session?.data?.seenScreens ?? [];
   if (asked.has("switchOn")) {
     const st = (await getSettings()) as Record<string, unknown>;
