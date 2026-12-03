@@ -135,6 +135,7 @@ const EXACT: Record<string, Spec> = {
   emailSkipBadAddresses: { mode: "edit", label: "Emails: skip addresses that bounced or marked us as spam", group: "Texts and emails", type: "bool" },
   uptimeAlertsOn: { mode: "edit", label: "Email me when the website stops answering (and when it is back)", group: "System", type: "bool" },
   duplicateGuardMinutes: { mode: "edit", label: "Texts and emails: do not send the same message to the same person again within (minutes; 0 = today)", group: "Texts and emails", type: "int", min: 0, max: 1440 },
+  emergencyPauseSends: { mode: "edit", label: "Emergency pause: stop all texts and emails now (sign-in codes still go)", group: "Texts and emails", type: "bool" },
   emailTestOnlyTo: { mode: "edit", label: "Emails: send every email only to this test address (blank = today)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? null : "An email address, or blank.") },
   previewNoRealSends: { mode: "edit", label: "Preview site: never send real texts or emails", group: "System", type: "bool" },
   dashboardJobHealth: { mode: "edit", label: "Dashboard: show the Scheduled Jobs card (each job's last run, failures first)", group: "System", type: "bool" },

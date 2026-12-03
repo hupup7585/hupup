@@ -460,6 +460,11 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   const a2pOff = process.env.VERCEL_ENV === "production" && !process.env.TWILIO_MESSAGING_SERVICE_SID;
   const testOnly = !a2pOff && (await testWindowBlocks(to, input.event));
 
+  // O40 (emergencyPauseSends, off = today): every text stops except sign-in and switch codes
+  if (await (await import("@/lib/emergency-pause")).sendsPaused({ event: input.event }).catch(() => false)) {
+    await db.insert(schema.auditLog).values({ action: "sms.paused", entityType: "order", entityId: input.orderId ? String(input.orderId) : null, after: { phoneLast4: to.slice(-4), event: input.event ?? null } }).catch(() => null);
+    return { sent: false, error: (await import("@/lib/emergency-pause")).PAUSED_NOTE };
+  }
   // O42 (duplicateGuardMinutes, 0 = off): the same words to this number a few minutes ago are not sent again
   if (!input.mmsResend) {
     const dup = await (await import("@/lib/duplicate-guard")).duplicateText(to, input.body, input.event, input.now).catch(() => null);

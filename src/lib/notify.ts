@@ -56,6 +56,8 @@ export async function sendEmail(to: string, subject: string, text: string, attac
   // O47: with "emailSkipBadAddresses" on, an address that bounced or marked us as spam is skipped (not sign-in codes)
   const bad = await (await import("@/lib/email-events")).skipBadAddress(to, opts.kind).catch(() => null);
   if (bad) return { sent: false, error: `Not sent: this address ${bad}. Clear it in System Status to send again.` };
+  // O40 (emergencyPauseSends, off = today): every email stops except sign-in codes
+  if (await (await import("@/lib/emergency-pause")).sendsPaused({ kind: opts.kind }).catch(() => false)) return { sent: false, error: (await import("@/lib/emergency-pause")).PAUSED_NOTE };
   // O42 (duplicateGuardMinutes, 0 = off): the same email to this address a few minutes ago is not sent again
   const dup = await (await import("@/lib/duplicate-guard")).duplicateEmail(to, subject, text, opts.kind).catch(() => null);
   if (dup) return { sent: false, error: (await import("@/lib/duplicate-guard")).DUPLICATE_NOTE };

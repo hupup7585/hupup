@@ -1603,6 +1603,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "emailTestOnlyTo": [
   "lib/notify.ts"
  ],
+ "emergencyPauseSends": [
+  "lib/emergency-pause.ts",
+  "lib/notify.ts",
+  "lib/sms.ts"
+ ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
   "lib/notify.ts",
