@@ -9671,6 +9671,8 @@ export async function handleCallStatus(callSid: string, status: string) {
     .limit(1)
     .catch(() => []); // journey logging must never break the hang-up handling
   const booked = s.outcome === "checked_out";
+  // New plan F7 (RS #49): one order text with the Owner's own approved template (Admin "phoneCartLeftTemplate", empty = off)
+  if (left.length && !booked) await (await import("@/lib/cart-left-text")).sendCartLeftText({ callSid, from: s.fromNumber, cartLeft: left, booked }).catch((e) => console.error("[cart left text]", (e as Error).message));
   // Voicemail the caller didn't confirm is kept (with a note if they pressed # and hung up). Never lost.
   const keptMessages = await finalizeCallRecordings(callSid).catch((e) => (console.error("voicemail finalize failed", e), 0));
   // Owner alert (Abraham): missed call = reached voicemail and hung up without a message, or hung up while ringing.

@@ -2750,6 +2750,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "callRecordingKeepDays": [
   "lib/call-recording.ts"
  ],
+ "phoneCartLeftTemplate": [
+  "lib/cart-left-text.ts",
+  "lib/ivr/flow.ts"
+ ],
  "staffDndPhones": [
   "app/admin/(app)/phone/dnd/actions.ts",
   "lib/ivr/routing.ts"
