@@ -94,6 +94,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
+      {tab === "overview" && <ToCollect />}
       {tab === "income" && <Income cats={activeCats} />}
       {tab === "payments" && <PaymentsTab from={from} to={to} group={(["day", "week", "month", "year"].includes(sp.group ?? "") ? sp.group : "day") as "day"} />}
       {tab === "invoices" && <Invoices today={today} />}
@@ -1082,6 +1083,26 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
         <p className="mt-3 text-sm">Download: <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=xlsx`}>Excel</a> · <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=csv`}>CSV</a></p>
       </Card>
     </>
+  );
+}
+
+/** Books deep check B-36 (Dec 3, 2026): Overview, money still to collect on bookings, by event date. */
+async function ToCollect() {
+  const { moneyToCollect } = await import("@/lib/books-reports");
+  const { STATUS_LABEL } = await import("@/lib/status-history");
+  const c = await moneyToCollect();
+  return (
+    <Card title="Money Still to Collect" note={`Booked: ${money(c.bookedCents)}. On hold (not booked yet): ${money(c.onHoldCents)}. Every booking not cancelled with a balance due, by event date.`}>
+      <div data-to-collect>
+        <Table
+          head={["Event Date", "Booking", "Customer", "Status", "Balance Due"]}
+          empty="Nothing to collect."
+          minWidth={560}
+          rows={c.rows.slice(0, 50).map((r) => [r.eventDate ?? "", <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.customer ?? "", `${STATUS_LABEL[r.status] ?? r.status}${r.onHold ? " (not booked yet)" : ""}`, money(r.dueCents)])}
+        />
+      </div>
+      {c.rows.length > 50 && <p className="mt-2 text-sm text-muted">Showing the first 50 of {c.rows.length}. The download under Reports has them all.</p>}
+    </Card>
   );
 }
 

@@ -355,6 +355,25 @@ export async function refundsReport(entries: Entry[]) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/**
+ * Books deep check B-36 (Dec 3, 2026): money still to collect: every booking that is not cancelled (nor a staff hold
+ * that ran out) with a balance due above $0 (balanceDueCents: a refund added back to the balance counts), by event
+ * date. Holds (phone and staff holds: not booked yet) are totalled apart from booked orders.
+ */
+export const NOT_BOOKED_YET = ["HOLD", "ON_HOLD"] as const;
+export async function moneyToCollect() {
+  const { balanceDueCents } = await import("@/lib/balance-due");
+  const rows = await db
+    .select({ id: schema.orders.id, status: schema.orders.status, eventDate: schema.orders.eventDate, totalCents: schema.orders.totalCents, subtotalCents: schema.orders.subtotalCents, paidCents: schema.orders.paidCents, refundDueAgainCents: schema.orders.refundDueAgainCents, customer: sql<string | null>`(SELECT c.name FROM customers c WHERE c.id = ${schema.orders.customerId})` })
+    .from(schema.orders)
+    .where(sql`${schema.orders.status} NOT IN ('CANCELLED', 'HOLD_EXPIRED')`);
+  const list = rows
+    .map((o) => ({ orderId: o.id, status: o.status, eventDate: o.eventDate, customer: o.customer, dueCents: balanceDueCents(o), onHold: (NOT_BOOKED_YET as readonly string[]).includes(o.status) }))
+    .filter((o) => o.dueCents > 0)
+    .sort((a, b) => String(a.eventDate ?? "").localeCompare(String(b.eventDate ?? "")) || a.orderId - b.orderId);
+  return { rows: list, bookedCents: list.filter((o) => !o.onHold).reduce((t, o) => t + o.dueCents, 0), onHoldCents: list.filter((o) => o.onHold).reduce((t, o) => t + o.dueCents, 0) };
+}
+
 export async function receivablesAging(today = todayISO(), asOf?: string) {
   const edges = agingDays(await booksSettings());
   return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today, edges) }));
@@ -599,7 +618,7 @@ export function datePresets(today: string, start = 1): { key: string; label: str
 
 const $ = (c: number) => Math.round(c) / 100;
 
-export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category", "refunds"] as const;
+export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category", "refunds", "to-collect"] as const;
 export type BookReport = (typeof BOOK_REPORTS)[number];
 export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   ledger: "All entries (ledger)",
@@ -619,6 +638,7 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   "tax-exempt": "Tax-exempt sales",
   "by-category": "Income by category",
   refunds: "Refunds and voids",
+  "to-collect": "Money still to collect",
 };
 
 /**
@@ -715,6 +735,11 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
           rows: entries.map((e) => [e.id, e.entryDate, bookKindName(e.kind), e.category, e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
         },
       ];
+    case "to-collect": {
+      const { STATUS_LABEL } = await import("@/lib/status-history");
+      const c = await moneyToCollect();
+      return [{ name: "Money still to collect", header: ["Event date", "Booking", "Customer", "Status", "Balance due", "On hold (not booked yet)"], rows: [...c.rows.map((r) => [r.eventDate, r.orderId, r.customer, STATUS_LABEL[r.status] ?? r.status, $(r.dueCents), r.onHold ? "yes" : ""]), ["Total booked", null, null, null, $(c.bookedCents), null], ["Total on hold", null, null, null, $(c.onHoldCents), null]] }];
+    }
     case "refunds":
       return [{ name: "Refunds and voids", header: ["Date", "Type", "Booking", "Customer", "Amount", "Sales tax part", "Method", "Reason", "Who", "Final or added back", "Ref"], rows: (await refundsReport(entries)).map((r) => [r.date, r.type, r.orderId, r.customer, $(r.cents), $(r.taxCents), r.method, r.reason, r.who, r.balance, r.ref]) }];
     case "by-category": {
