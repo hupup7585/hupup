@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { msgQuery } from "@/lib/url-message";
 
-/** O-20: Owner only: save the switches that were in the code (Features page). */
+/** O-20: Owner only: save the switches that were in the code (Features page); saved in the setting codeSwitchOverrides. */
 export async function saveCodeSwitchesAction(f: FormData) {
   const owner = await requireOwner();
   const { saveCodeSwitches } = await import("@/lib/code-switch-save");
