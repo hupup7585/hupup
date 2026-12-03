@@ -66,8 +66,11 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
   }
   // Settings plan step 5: when the Owner's switch "photo required" is on, a stop needs its photo before Delivered / Picked up
   const { getSettings } = await import("@/lib/settings");
-  const need = (await getSettings()).deliveryPhotoRequired;
-  if (need === true || String(need) === "true") {
+  const dst = (await getSettings()) as unknown as Record<string, unknown>;
+  const need = dst.deliveryPhotoRequired;
+  // AD-09 (Dec 3, 2026): which stops need the photo: both (default, as today) or the delivery only
+  const photoStop = dst.deliveryPhotoStops === "delivery" ? stop === "delivery" : true;
+  if ((need === true || String(need) === "true") && photoStop) {
     const { and: andP, eq: eqP } = await import("drizzle-orm");
     const [photo] = await db.select({ id: schema.deliveryPhotos.id }).from(schema.deliveryPhotos).where(andP(eqP(schema.deliveryPhotos.orderId, orderId), eqP(schema.deliveryPhotos.stop, stop))).limit(1);
     if (!photo) return { ok: false, message: `Add a photo of this ${stop} first (Add photo). A photo is needed before it is marked ${stop === "delivery" ? "delivered" : "picked up"}.` };
@@ -75,12 +78,21 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
   const from = full.order.status;
   const ok = stop === "delivery" ? toDeliver(full.order) : from === "DELIVERED"; // deep audit Dec 1: or partly paid, waiting for the rest
   if (!ok) return { ok: false, message: stop === "delivery" ? "Only confirmed (paid) orders can be marked delivered." : "Mark it delivered first." };
+  // Deep check A-16 (Dec 3, 2026): the Owner's choice "Drivers may mark Delivered while a balance is due" (yes = today).
+  // No: a stop with money still owed says to collect it first (the Owner can still mark it).
+  if (stop === "delivery" && staff.role !== "owner" && dst.deliveryBalanceDueOk === "no") {
+    const due = (await import("@/lib/balance-due")).balanceDueCents(full.order);
+    if (due > 0) return { ok: false, message: `Collect $${(due / 100).toFixed(2)} first. This order still has a balance due, so it can be marked delivered once it is paid (or by the Owner).` };
+  }
   const to = stop === "delivery" ? "DELIVERED" : "PICKED_UP";
   // Deep check 0600 M55 (Nov 27, 2026): not a stop more than a day ahead (the evening before is fine), and a double
   // click records it once (the status changes only if it is still what it was)
   const { todayISO, addDays } = await import("@/lib/dates");
   const day = stop === "delivery" ? full.order.eventDate : full.order.pickupDate;
-  if (day > addDays(todayISO(), 1)) return { ok: false, message: `This ${stop} is for ${day}. It can be marked ${stop === "delivery" ? "delivered" : "picked up"} from the day before.` };
+  // AD-08 (Dec 3, 2026): how many days before the stop it can be marked done, from Admin (1 = the day before, as today;
+  // 0 = the same day only)
+  const ahead = Number.isInteger(Number(dst.deliveryMarkDaysAhead)) ? Math.min(30, Math.max(0, Number(dst.deliveryMarkDaysAhead))) : 1;
+  if (day > addDays(todayISO(), ahead)) return { ok: false, message: `This ${stop} is for ${day}. It can be marked ${stop === "delivery" ? "delivered" : "picked up"} ${ahead === 0 ? "on that day" : ahead === 1 ? "from the day before" : `from ${ahead} days before`}.` };
   const { and, eq } = await import("drizzle-orm");
   const [changed] = await db.update(schema.orders).set({ status: to, updatedAt: new Date() }).where(and(eq(schema.orders.id, orderId), eq(schema.orders.status, from))).returning({ id: schema.orders.id });
   if (!changed) return { ok: false, message: `Already marked ${stop === "delivery" ? "delivered" : "picked up"}.` };

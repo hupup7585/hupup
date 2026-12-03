@@ -246,6 +246,9 @@ export const SETTING_DEFAULTS = {
   /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */
   deliveryPhotoRequired: false,
   customServicePricesTick: false,
+  deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
+  deliveryMarkDaysAhead: "1", // AD-08: a stop can be marked done from the day before (today)
+  deliveryPhotoStops: "both", // AD-09: when a photo is needed, for both stops (today)
   latePaymentClaimMinutes: "4", // deep check A-14 (Dec 3, 2026): the short hold while a late payment is checked // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
   cardApprovedShowPaid: false,
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the

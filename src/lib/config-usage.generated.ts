@@ -675,6 +675,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "customServicePricesTick": [
   "app/admin/(app)/orders/[id]/services-actions.ts"
  ],
+ "deliveryBalanceDueOk": [
+  "app/admin/deliveries/actions.ts"
+ ],
+ "deliveryMarkDaysAhead": [
+  "app/admin/deliveries/actions.ts"
+ ],
+ "deliveryPhotoStops": [
+  "app/admin/deliveries/actions.ts"
+ ],
  "latePaymentClaimMinutes": [
   "lib/late-payment.ts"
  ],
