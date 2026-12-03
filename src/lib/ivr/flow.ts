@@ -97,7 +97,7 @@ import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { extraRoute, RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { extKeyLive, extraRoute, parseExtraLines, RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -3669,6 +3669,8 @@ const handlers: Record<string, Handler> = {
     spLines(g, ctx, "main_menu");
     // PH-01 (b): with key 8 on the schools line, its approved line plays after the main menu (never while it waits)
     if (String((await getSettings()).mainKey8Action ?? "catalog") === "schools" && !promptWaiting(ctx.prompts, "main_key8_schools")) sp(g, ctx, "main_key8_schools");
+    // PH-15 (b, d): the pound line plays only once approved, with Reached by on the key or the small menu
+    if (extKeyLive((await getSettings()) as Record<string, unknown>, (k) => promptWaiting(ctx.prompts, k))) sp(g, ctx, "ext_main_key");
     return menuNoChoice(vr, ctx);
   },
 
@@ -3732,6 +3734,10 @@ const handlers: Record<string, Handler> = {
         return back(vr, "hours");
       case "9":
         return back(vr, "voicemail", { x: "9" }); // feedback and comments: its own box, greeting and confirmation
+      case "#": // PH-15: added extensions, only once their line is approved (today: not a menu choice)
+        if (extKeyLive((await getSettings()) as Record<string, unknown>, (k) => promptWaiting(ctx.prompts, k))) return back(vr, "ext-pick");
+        sp(vr, ctx, "not_valid");
+        return back(vr, "menu");
       default:
         // Abraham: any key with no action says this, then the main menu plays again
         sp(vr, ctx, "not_valid");
@@ -7962,6 +7968,36 @@ const handlers: Record<string, Handler> = {
   async ext(ctx, vr) {
     const k = extraRoute((await getSettings()) as Record<string, unknown>, ctx.query.get("n") ?? "");
     return k ? back(vr, "ring", { k }) : back(vr, "voicemail", { x: "9" });
+  },
+
+  /**
+   * PH-15 (b) "key": type the extension number, then pound. (d) "submenu": one key for each added extension (the
+   * first nine). Each extension rings its line through "ring", so closed hours and Shabbos apply as for every line.
+   */
+  async "ext-pick"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const lines = parseExtraLines(s.ringExtraLines).lines;
+    if (!lines.length) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "menu");
+    }
+    const sub = s.extReachedBy === "submenu";
+    const g = vr.gather({ input: ["dtmf"], ...(sub ? { numDigits: 1, finishOnKey: "" } : { finishOnKey: "#" }), timeout: T(vr, "timerMenuWait") + (sub ? 0 : 2), action: url("ext-pick-choice", { r: ctx.query.get("r") || undefined }), method: "POST" });
+    if (sub) lines.slice(0, 9).forEach((l, i) => sp(g, ctx, "ext_submenu_entry", { name: l.name, key: i + 1 }));
+    else sp(g, ctx, "ext_enter_number");
+    return back(vr, "ext-pick-choice", { r: ctx.query.get("r") || undefined });
+  },
+
+  async "ext-pick-choice"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const lines = parseExtraLines(s.ringExtraLines).lines;
+    const d = (ctx.body.Digits ?? "").replace(/#$/, "");
+    const n = s.extReachedBy === "submenu" ? lines.slice(0, 9)[Number(d) - 1]?.number : lines.find((l) => l.number === d)?.number;
+    await track(ctx.callSid, "step", `Added extensions: ${n ? `extension ${n}` : d === "*" ? "back to the main menu" : d ? "not an extension" : "no key"}`, { key: d }, "ext-pick-choice");
+    if (n) return back(vr, "ext", { n });
+    if (d === "*" || Number(ctx.query.get("r") || 0) >= 1) return back(vr, "menu");
+    if (d) sp(vr, ctx, "not_valid");
+    return back(vr, "ext-pick", { r: 1 });
   },
 
   /** The waiting caller's music (Enqueue waitUrl): the next piece of the staff-wait songs; Twilio asks again after it. */

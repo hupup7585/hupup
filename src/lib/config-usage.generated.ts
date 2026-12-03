@@ -1795,6 +1795,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/extension-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/ivr/flow.ts",
   "lib/ivr/routing.ts"
  ],
  "ringExtraRoutes": [
@@ -1897,6 +1898,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneAddAnotherCats": [
   "lib/ivr/flow.ts"
+ ],
+ "extReachedBy": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "extMainKey": [
+  "lib/ivr/routing.ts"
  ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"

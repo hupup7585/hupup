@@ -590,6 +590,18 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx"
  ],
+ "ext_enter_number": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ext_main_key": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/routing.ts"
+ ],
+ "ext_submenu_entry": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/routing.ts"
+ ],
  "field_trouble": [
   "lib/ivr/flow.ts"
  ],

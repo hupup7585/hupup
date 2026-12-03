@@ -312,3 +312,14 @@ export function extraRoute(s: { ringExtraLines?: unknown; ringExtraRoutes?: unkn
   if (!parseExtraLines(s.ringExtraLines).lines.some((l) => l.number === num)) return null;
   return parseExtraRoutes(s.ringExtraRoutes)[num] ?? null;
 }
+
+/**
+ * PH-15: added extensions on the main menu (pound) with Reached by "key" or "submenu", at least one added extension,
+ * and the pound line approved on Hotline prompts. Otherwise false (today: pound is not a menu choice).
+ */
+export function extKeyLive(s: Record<string, unknown>, waiting: (key: "ext_main_key" | "ext_enter_number" | "ext_submenu_entry") => boolean): boolean {
+  if (s.extReachedBy !== "key" && s.extReachedBy !== "submenu") return false;
+  if (String(s.extMainKey ?? "#").trim() !== "#") return false;
+  if (!parseExtraLines(s.ringExtraLines).lines.length) return false;
+  return !waiting("ext_main_key") && !waiting(s.extReachedBy === "submenu" ? "ext_submenu_entry" : "ext_enter_number");
+}

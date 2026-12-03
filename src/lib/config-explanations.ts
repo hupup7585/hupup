@@ -296,6 +296,8 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The added screen in phone booking.",
     ifChanged: "Callers can add more of the same item one at a time, instead of the quantity question.",
   },
+  extReachedBy: { what: "How callers reach the extensions added in Phone settings. Not reachable (the starting value, today): only a staff transfer or a forwarding rule leads to them. Main menu key: the caller presses pound on the main menu, then types the extension number. Staff transfers only: the same as today, written down on purpose. Small menu: pound plays a short list, one key for each added extension.", where: "The main menu (pound), and the added extensions' ringing.", ifChanged: "The main menu key and the small menu start only once their spoken words are approved on Hotline prompts; until then the main menu stays as today. Shabbos and the closed hours still apply: a closed extension goes to its voicemail." },
+  extMainKey: { what: "The main menu key that leads to the added extensions. Only pound is free; every other key already has a job, so it is refused.", where: "The main menu.", ifChanged: "Nothing changes unless Reached by is set to the main menu key or the small menu." },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

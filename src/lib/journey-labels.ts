@@ -180,6 +180,8 @@ export const SHORT_STEP: Record<string, string> = {
   "pay-leg-status": "Card payment line ended",
   "pay-leg-wait": "Waiting for the payment line",
   "key8-menu": "Key 8 menu",
+  "ext-pick": "Added extensions menu",
+  "ext-pick-choice": "Added extensions choice",
   "balloon-extra-info": "Added balloon screen",
   "balloon-extra-choice": "Added balloon choice",
   "cart-clear": "Clear the cart?",
