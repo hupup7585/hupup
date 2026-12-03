@@ -70,6 +70,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksBillLines: true,
   booksReview1099: true,
   booksWorkerRecords: true,
+  booksImportUndo: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

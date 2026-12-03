@@ -726,6 +726,8 @@ async function Bank({ cats }: { cats: string[] }) {
   const suggest = (await SG.suggestionsOn()) ? await SG.suggestFor(unmatched) : new Map<number, import("@/lib/bank-suggest").Suggestion>();
   const LT = await import("@/lib/bank-line-tools"); // Books Spec P1-22, P1-24
   const tools = await LT.lineToolsOn();
+  const IU = await import("@/lib/books-import-undo"); // Books Spec P3-13
+  const batches = (await IU.importUndoOn()) ? await IU.importBatches() : null;
   const pairs = tools ? await LT.transferPairs((await import("@/lib/books-settings")).bankMatchDays((await getSettings()) as unknown as Record<string, unknown>)) : new Map<number, number>();
   return (
     <>
@@ -744,6 +746,30 @@ async function Bank({ cats }: { cats: string[] }) {
         </form>
         <form action={A.autoMatchAction} className="mt-3"><button className="text-sm font-bold text-navy underline">Try Matching Again</button></form>
       </Card>
+      {batches && batches.length > 0 && (
+        <Card title="Last Uploads" note="Undo an upload made by mistake (the wrong file or account). Nothing is deleted: its lines are set aside as ignored.">
+          <div data-import-batches>
+            <Table
+              head={["Uploaded", "File", "Account", "Lines", "Matched", "Undo"]}
+              empty=""
+              minWidth={700}
+              rows={batches.map((b) => [
+                b.at.toLocaleString("en-US", { timeZone: "America/New_York" }),
+                b.importName || "—",
+                accountName(b.account),
+                b.lines,
+                b.matched,
+                b.undone ? "Undone" : b.blocked ? <span key="b" className="text-xs text-muted">Not possible: {b.blocked}</span> : (
+                  <form key="u" action={A.undoImportAction}>
+                    <input type="hidden" name="key" value={b.key} />
+                    <ConfirmSubmit message={`Undo the upload of ${b.importName || "this file"} (${b.lines} lines)? They are set aside, not deleted.`} className="text-xs font-bold text-navy">Undo</ConfirmSubmit>
+                  </form>
+                ),
+              ])}
+            />
+          </div>
+        </Card>
+      )}
       <Card title={`Not matched (${unmatched.length})`} note="Match by hand with the entry number(s) from All entries, add the missing income or expense first, or mark a line as ignored (for example a transfer between your own accounts).">
         <Table
           head={["Date", "Account", "Description From the Bank", "Amount", "What to Do"]}

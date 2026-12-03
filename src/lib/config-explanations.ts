@@ -1089,6 +1089,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, People (the Owner only). Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; it is a view and pays nothing.",
   },
+  booksImportUndo: {
+    what: "Empty (today): not shown. On: Bookkeeping, Bank lists the last uploads with Undo; the lines are set aside as ignored, never deleted.",
+    where: "Bookkeeping, Bank. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; uploads already undone stay set aside.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

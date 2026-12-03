@@ -222,6 +222,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksImportUndo": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-import-undo.ts",
+  "lib/books-options.ts"
+ ],
  "booksWorkerRecords": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",

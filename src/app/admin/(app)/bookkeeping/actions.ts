@@ -652,6 +652,16 @@ export async function setChargebackStatusAction(f: FormData) {
   });
 }
 
+/** Books Spec P3-13: undo a statement upload (its lines set aside; nothing deleted). */
+export async function undoImportAction(f: FormData) {
+  return run("bank", async (userId) => {
+    const U = await import("@/lib/books-import-undo");
+    if (!(await U.importUndoOn())) throw new BooksError("Undo a Statement Upload is off in Books Options.");
+    const n = await U.undoImport(s(f, "key"), userId);
+    return `Upload undone: ${n} ${n === 1 ? "line" : "lines"} set aside. Nothing was deleted.`;
+  });
+}
+
 /** Books Spec P2-37: a bill's lines, its sales tax and its purchase order. */
 export async function saveBillLinesAction(f: FormData) {
   return run("bills", async (userId) => {
