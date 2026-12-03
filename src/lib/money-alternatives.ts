@@ -104,7 +104,7 @@ export async function changePaymentMethod(orderId: number, method: string, reaso
   return { ok: true, message: "Payment method changed. No money was charged or refunded." };
 }
 
-type Row = { id: number; after: unknown; createdAt: Date };
+type Row = { id: number; after: unknown; before?: unknown; createdAt: Date };
 const afterOf = (r: Row) => (r.after ?? {}) as Record<string, unknown>;
 
 /* ---------------------------------------------------------------- Y46 correction with the Owner's approval */
@@ -130,7 +130,10 @@ export async function pendingCorrections(orderId: number) {
   const asks = (await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "order.payment_correct_request"), mine))) as Row[];
   const done = (await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "order.payment_correct_decided"), mine))) as Row[];
   const closed = new Set(done.map((d) => Number(afterOf(d).requestId)));
-  return asks.filter((a) => !closed.has(a.id)).map((a) => ({ id: a.id, cents: Number(afterOf(a).cents) || 0, reason: String(afterOf(a).reason ?? ""), by: String(afterOf(a).by ?? ""), at: a.createdAt }));
+  return asks.filter((a) => !closed.has(a.id)).map((a) => {
+    const was = Number(((a.before ?? {}) as Record<string, unknown>).paidCents);
+    return { id: a.id, cents: Number(afterOf(a).cents) || 0, reason: String(afterOf(a).reason ?? ""), by: String(afterOf(a).by ?? ""), at: a.createdAt, paidWhenAsked: Number.isInteger(was) ? was : undefined };
+  });
 }
 
 /** The Owner approves (the correction is made, as the Owner's own Correct) or declines (nothing changes). */
@@ -139,7 +142,8 @@ export async function decideCorrection(orderId: number, requestId: number, appro
   if (!ask) return { ok: false, message: "This request was already answered." };
   if (approve) {
     const { correctPaidAmount } = await import("@/lib/payment-correct");
-    const r = await correctPaidAmount(orderId, ask.cents, `${ask.reason} (asked by ${ask.by || "the Secretary"}, approved by ${owner.name})`, owner);
+    // audit (Admin, Dec 3, 2026): refused, nothing changed, when the amount paid moved since the request was made
+    const r = await correctPaidAmount(orderId, ask.cents, `${ask.reason} (asked by ${ask.by || "the Secretary"}, approved by ${owner.name})`, owner, ask.paidWhenAsked);
     if (!r.ok) return r;
     await db.insert(schema.auditLog).values({ userId: owner.userId, action: "order.payment_correct_decided", entityType: "order", entityId: String(orderId), after: { requestId, decision: "approved", by: owner.name } });
     return r;

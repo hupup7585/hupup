@@ -130,6 +130,25 @@ describe("Y46 Secretary correction with the Owner's approval", () => {
     expect((await orderRow(orderId)).paidCents).toBe(9500);
     expect((await alt.decideCorrection(orderId, pend[0].id, true, owner)).ok).toBe(false); // answered already
   });
+  it("approve is refused, nothing changed, when the amount paid moved since the request (Admin audit, Dec 3, 2026)", async () => {
+    const { orderId } = await paidOrder(15000);
+    const sec = { userId: null, name: "Leah" };
+    const owner = { userId: null, name: "Owner" };
+    await alt.requestCorrection(orderId, 10000, "Typed wrong", sec);
+    let pend = await alt.pendingCorrections(orderId);
+    expect(pend[0].paidWhenAsked).toBe(15000);
+    await db.update(schema.orders).set({ paidCents: 20000 }).where(eq(schema.orders.id, orderId)); // a payment came in
+    const r = await alt.decideCorrection(orderId, pend[0].id, true, owner);
+    expect(r.ok).toBe(false);
+    expect(r.message).toContain("Not changed");
+    expect((await orderRow(orderId)).paidCents).toBe(20000);
+    // declined, then asked again with the right amount: applies
+    expect((await alt.decideCorrection(orderId, pend[0].id, false, owner)).ok).toBe(true);
+    await alt.requestCorrection(orderId, 18000, "Typed wrong", sec);
+    pend = await alt.pendingCorrections(orderId);
+    expect((await alt.decideCorrection(orderId, pend[0].id, true, owner)).ok).toBe(true);
+    expect((await orderRow(orderId)).paidCents).toBe(18000);
+  });
 });
 
 describe("Y47 Setup per path", () => {
