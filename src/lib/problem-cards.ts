@@ -107,7 +107,7 @@ export async function officeQueue(staff: { userId: number | null; role: string }
           SELECT COALESCE(u.name, 'Not assigned') AS name, COUNT(*)::int AS open,
                  COUNT(*) FILTER (WHERE t.due_date < ${today}::date)::int AS overdue
           FROM tasks t LEFT JOIN admin_users u ON u.id = t.assigned_to
-          WHERE t.status <> 'done' GROUP BY u.name ORDER BY COUNT(*) DESC, u.name LIMIT 30`)
+          WHERE t.status <> 'done' GROUP BY u.id, u.name ORDER BY COUNT(*) DESC, u.name LIMIT 30`)
       ).map((r) => ({ name: r.name ?? "Not assigned", open: Number(r.open), overdue: Number(r.overdue) }))
     : null;
   return { holds, unheardVoicemails, tasks };

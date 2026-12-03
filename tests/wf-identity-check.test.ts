@@ -50,9 +50,23 @@ describe("identity confirmed before private details (WF-4.2-8)", () => {
       bad.set("orderId", "2147483648");
       bad.set("call", CALL);
       await expect(confirmIdentityAction(bad)).rejects.toThrow("NEXT_REDIRECT /admin/calls");
+      // audit: a call that never happened is not recorded
+      const fake = new FormData();
+      fake.set("orderId", String(orderId));
+      fake.set("call", "CA0000000000abcdef0123456789abcdef");
+      await expect(confirmIdentityAction(fake)).rejects.toThrow(/NEXT_REDIRECT/);
+      expect(await identityGate(await st(), orderId, "CA0000000000abcdef0123456789abcdef")).toEqual({ call: "CA0000000000abcdef0123456789abcdef" });
     } finally {
       await saveSetting("identityCheckOn" as never, false as never);
     }
+  });
+  it("audit: the tick is refused while the switch is off", async () => {
+    const f = new FormData();
+    f.set("orderId", String(orderId));
+    f.set("call", CALL);
+    const before = (await db.select().from(schema.auditLog)).filter((l) => l.action === "identity.confirmed").length;
+    await expect(confirmIdentityAction(f)).rejects.toThrow(/NEXT_REDIRECT/);
+    expect((await db.select().from(schema.auditLog)).filter((l) => l.action === "identity.confirmed").length).toBe(before);
   });
   it("the gate page shows no private details, and Calls links carry the call only while the switch is on", () => {
     const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
