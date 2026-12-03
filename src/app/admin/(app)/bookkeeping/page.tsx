@@ -1373,6 +1373,7 @@ async function Mileage({ from, to }: { from: string; to: string }) {
 
 async function Reports({ from, to, group }: { from: string; to: string; group: "month" | "quarter" | "year" }) {
   const entries = await entriesBetween(from, to);
+  const monthEnd = await (await import("@/lib/books-year-end")).monthEndOn(); // Books Spec P5-5
   const rows = pnl(entries, group, await fiscalStart());
   const cats = [...new Set(rows.flatMap((r) => Object.keys(r.expenses)))].sort();
   const flow = cashFlow(entries);
@@ -1411,6 +1412,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
             ...BOOK_REPORTS.map((r) => [BOOK_REPORT_LABEL[r], <a className="text-navy underline" href={q(r)}>Excel</a>, <a className="text-navy underline" href={q(r, "csv")}>CSV</a>, <a className="text-navy underline" href={`/admin/bookkeeping/print?report=${r}&from=${from}&to=${to}&group=${group}`} target="_blank">Print</a>]),
             // Books deep check B-42: the accountant's year-end package (the year of the end date chosen)
             ["Year-End Package for the Accountant", <a key="y" className="text-navy underline" href={`/api/admin/books/year-end?year=${to.slice(0, 4)}`} data-year-end>Download Year-End Package {to.slice(0, 4)} (Zip)</a>, "", ""],
+            ...(monthEnd ? [["Month-End Package for the Accountant", <a key="m" className="text-navy underline" href={`/api/admin/books/month-end?month=${to.slice(0, 7)}`} data-month-end>Download Month-End Package {to.slice(0, 7)} (Zip)</a>, "", ""]] : []),
             ["QuickBooks", <a className="text-navy underline" href={q("ledger", "qbo")}>QuickBooks Online CSV</a>, <a className="text-navy underline" href={q("ledger", "iif")}>QuickBooks Desktop IIF</a>, <a className="text-navy underline" href={q("ledger", "qbj")}>QuickBooks Online Journal (Excel)</a>],
           ]}
         />

@@ -75,6 +75,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksPayback: true,
   booksSeasonReport: true,
   booksVehicleCategories: true,
+  booksMonthEndPackage: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
