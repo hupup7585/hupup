@@ -385,6 +385,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "cart_updated": [
   "lib/ivr/flow.ts"
  ],
+ "catalog_add_more_3": [
+  "lib/ivr/flow.ts"
+ ],
  "catalog_back_to_menu": [
   "lib/ivr/flow.ts"
  ],
@@ -415,6 +418,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "catalog_got": [
+  "lib/ivr/flow.ts"
+ ],
+ "catalog_got_heard": [
   "lib/ivr/flow.ts"
  ],
  "catalog_keypad_help": [
@@ -515,7 +521,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "confirm_ending": [
-  "lib/ivr/flow.ts"
+  "lib/config-registry.ts",
+  "lib/ivr/flow.ts",
+  "lib/settings.ts"
  ],
  "confirmation_text_failed": [
   "lib/ivr/flow.ts"

@@ -2096,6 +2096,24 @@ async function takenPlanFor(ctx: Ctx, p: { id: number; categoryId: number }) {
   return takenPlan(s, { categoryId: p.categoryId, single: !others.some((o) => o.id !== p.id) }, heardWords(ctx.prompts.item_not_available, promptText(ctx.prompts, "item_not_available")), (k) => promptWaiting(ctx.prompts, k));
 }
 
+/**
+ * PH-20 (Admin "catalogGotKeys"): the email read-back's keys. "today" (default): pound continues, 1 starts over, 2 adds
+ * more. "confirm_ending": "We got ..." + the shared confirm ending (1 correct, 2 try again) + "To add more, press 3."
+ * (both drafts; today's until approved). "custom": the keys the catalog_got words say (Abraham's own words on Hotline
+ * prompts); today's when the words do not name each job once.
+ */
+async function catalogGotPlan(ctx: Ctx): Promise<{ mode: "today" | "confirm_ending" | "custom"; keys: { cont: string; restart: string; add: string | null } }> {
+  const TODAY = { cont: "#", restart: "1", add: "2" };
+  const mode = String((await getSettings()).catalogGotKeys ?? "today");
+  if (mode === "confirm_ending" && !promptWaiting(ctx.prompts, "catalog_got_heard") && !promptWaiting(ctx.prompts, "catalog_add_more_3")) return { mode, keys: { cont: "1", restart: "2", add: "3" } };
+  if (mode === "custom") {
+    const { readbackKeys } = await import("@/lib/menu-words");
+    const k = readbackKeys(promptText(ctx.prompts, "catalog_got", { letters: "" }));
+    if (k) return { mode, keys: k };
+  }
+  return { mode: "today", keys: TODAY };
+}
+
 async function getProduct(id: number) {
   if (!(Number.isInteger(id) && id > 0 && id < 2 ** 31)) return null; // phone audit: not an item number
   const [p] = await db.select().from(products).where(eq(products.id, id));
@@ -4115,9 +4133,16 @@ const handlers: Record<string, Handler> = {
       return back(vr, "catalog-part", { part });
     }
     const g = keypad(vr, url("catalog-got-choice", { part }));
-    const links = ctx.session?.data.catStt ? await googleReadback(lineTemplate(ctx, "catalog_got"), { letters: spellOut(value) }) : null;
+    // PH-20: "confirm_ending" = the shared confirm ending and key 3 for add more (its two lines once approved)
+    const plan = await catalogGotPlan(ctx);
+    const slot = plan.mode === "confirm_ending" ? "catalog_got_heard" : "catalog_got";
+    const links = ctx.session?.data.catStt ? await googleReadback(lineTemplate(ctx, slot), { letters: spellOut(value) }) : null;
     if (links) for (const l of links) g.play(l); // speech to text: read back in the Google voice, not Twilio's Say
-    else sp(g, ctx, "catalog_got", { letters: spellOut(value) });
+    else sp(g, ctx, slot, { letters: spellOut(value) });
+    if (plan.mode === "confirm_ending") {
+      sp(g, ctx, "confirm_ending");
+      sp(g, ctx, "catalog_add_more_3");
+    }
     backLine(g, ctx);
     return repeatMenu(vr, ctx, "catalog-got", { part });
   },
@@ -4126,7 +4151,8 @@ const handlers: Record<string, Handler> = {
     const part = ctx.query.get("part") === "domain" ? "domain" : "local";
     const d = ctx.body.Digits;
     const value = catPart(ctx, part);
-    if (d === "#") {
+    const keys = (await catalogGotPlan(ctx)).keys;
+    if (d && d === keys.cont) {
       const ok = part === "domain" ? validDomain(value) : validLocal(value);
       if (!ok) {
         sp(vr, ctx, "field_unclear");
@@ -4134,8 +4160,8 @@ const handlers: Record<string, Handler> = {
       }
       return back(vr, part === "domain" ? "catalog-final" : "catalog-ending");
     }
-    if (d === "1") return back(vr, "catalog-part", { part }); // start over
-    if (d === "2") return back(vr, "catalog-part", { part, add: 1 }); // add more, keeping what was entered
+    if (d && d === keys.restart) return back(vr, "catalog-part", { part }); // start over
+    if (d && d === keys.add) return back(vr, "catalog-part", { part, add: 1 }); // add more, keeping what was entered
     if (d === "*") return part === "domain" ? back(vr, "catalog-ending") : emailHome(ctx, vr);
     sp(vr, ctx, "not_valid");
     return back(vr, "catalog-got", { part });

@@ -144,6 +144,11 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     disconnect: { label: "The Paid Goodbye", note: "The approved line that ends a paid call (we look forward to serving you again)." },
     offer_link: { label: "Offer the Payment Link First", note: "The approved payment link steps once, then today's goodbye." },
   },
+  catalogGotKeys: {
+    today: { label: "Pound, 1 and 2", note: "Pound continues, 1 starts over and 2 adds more, as today." },
+    confirm_ending: { label: "The Shared Confirm Ending", note: "1 is correct, 2 tries again and 3 adds more, once its two lines are approved." },
+    custom: { label: "Your Own Words", note: "The keys follow the words you write for this line on Hotline Prompts." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },
