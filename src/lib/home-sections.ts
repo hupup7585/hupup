@@ -70,3 +70,15 @@ export function homeSections(v: unknown): HomeSection[] {
 }
 
 export const homeSectionName = (k: string) => HOME_SECTIONS.find((s) => s.key === k)?.name ?? k;
+
+/** Where each home section starts on the page (the menu's /#... links); the top, why, call band and Stay Informed have none. */
+export const SECTION_ANCHORS: Partial<Record<HomeSectionKey, string>> = { rentals: "rentals", how: "how-it-works", area: "service-area", hours: "hours", contact: "contact" };
+
+/**
+ * The menu without links to home sections that are off (audit Dec 3, 2026): a link like /#hours would go nowhere while
+ * Our Hours is hidden. Every other link stays as it is; nothing is hidden while all sections are on (today).
+ */
+export function navWithoutHidden(nav: readonly (readonly [string, string])[], v: unknown): [string, string][] {
+  const off = new Set(homeSections(v).filter((x) => !x.on).map((x) => SECTION_ANCHORS[x.key]).filter(Boolean) as string[]);
+  return nav.filter(([, h]) => !(h.startsWith("/#") && off.has(h.slice(2)))).map(([l, h]) => [l, h]);
+}
