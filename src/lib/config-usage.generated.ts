@@ -206,6 +206,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/extras-actions.ts",
   "lib/order-extras.ts"
  ],
+ "salesRepsOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/sales-reps/actions.ts",
+  "app/admin/(app)/sales-reps/page.tsx",
+  "lib/sales-reps.ts"
+ ],
  "orderDuplicateOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/pos/page.tsx",
@@ -5737,7 +5743,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "assignedStaffRoute": [
   "lib/choice-info.ts",
-  "lib/ring-first.ts"
+  "lib/ring-first.ts",
+  "lib/sales-reps.ts"
  ],
  "assignedStaffList": [
   "lib/assigned-list.ts",

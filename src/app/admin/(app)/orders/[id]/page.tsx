@@ -927,6 +927,34 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <p className="mb-3 text-sm" data-order-route-link><a className="text-navy underline" href={`/admin/route-planner?d=${o.eventDate}`}>See the Delivery Day on the Route Planner</a>{o.pickupDate && o.pickupDate !== o.eventDate ? <> · <a className="text-navy underline" href={`/admin/route-planner?d=${o.pickupDate}`}>The Pickup Day</a></> : null}</p>
         )}
         {staff.role !== "delivery" && (await (async () => {
+          // New plan A313 / A634 (salesRepsOn, Off): the sales rep who owns this order
+          const SR = await import("@/lib/sales-reps");
+          if (!SR.salesRepsOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const { setSalesRepAction } = await import("../../sales-reps/actions");
+          const [rep, reps] = await Promise.all([SR.repOf(o.id), SR.repChoices()]);
+          const ssp = ((await searchParams) ?? {}) as { sr?: string; srs?: string };
+          const srMsg = (await import("@/lib/url-message")).trustedMsg(ssp.sr, ssp.srs);
+          const canSet = staff.role === "owner" || staff.role === "secretary";
+          return (
+            <section id="sales-rep" className="card mb-5 p-4 text-sm" data-sales-rep-box>
+              <h2 className="mb-2 text-lg font-extrabold">Sales Rep</h2>
+              {srMsg && <p className="mb-2 font-semibold" role="status">{srMsg}</p>}
+              {canSet ? (
+                <form action={setSalesRepAction} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <label className="block"><span className="label">Sales Rep</span>
+                    <select name="repId" defaultValue={rep ?? ""} className="input"><option value="">None</option>{reps.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+                  </label>
+                  <button className="btn-ghost" type="submit">Save Sales Rep</button>
+                  <a className="text-navy underline" href="/admin/sales-reps">All Sales Reps</a>
+                </form>
+              ) : (
+                <p>{reps.find((r) => r.id === rep)?.name ?? "None"}</p>
+              )}
+            </section>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
           // Repeat Orders (recurringOrdersOn, Off): each date checked like New Booking; held, never charged or sent
           const st = (await getSettings()) as unknown as Record<string, unknown>;
           if (st.recurringOrdersOn !== true && st.recurringOrdersOn !== "true") return null;

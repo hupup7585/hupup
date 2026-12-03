@@ -98,6 +98,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/reports | yes | yes | yes |
 | /admin/route-planner/packet | yes | yes |  |
 | /admin/route-planner | yes | yes |  |
+| /admin/sales-reps | yes | yes |  |
 | /admin/scan/labels | yes | yes |  |
 | /admin/scan | yes | yes | yes |
 | /admin/search | yes | yes |  |

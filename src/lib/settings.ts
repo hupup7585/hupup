@@ -65,6 +65,7 @@ export const SETTING_DEFAULTS = {
   payQrOn: false, // new plan CR-8-2: a QR code of the pay link on the Admin order page; Off = no QR
   returnChecklistOn: false, // new plan CR-12-7: pickup return checklist per unit (Returned, Damaged, Missing); Off = no checklist
   orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
+  salesRepsOn: false, // new plan A313 A634 sales rep on orders and each rep's leads
   orderDuplicateOn: false, // new plan A293 Duplicate Order: New Booking filled from an old order's chosen parts
   orderTemplatesOn: false, // new plan A294 order templates: a named set of items loaded on New Booking
   ordersColumnsPickOn: false, // new plan A346 choose which columns the Orders list shows

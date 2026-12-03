@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1496 keys.
+1497 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1018,6 +1018,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | routeSkipVehicles | Route Planner: Vehicles Left out of One Click | Deliveries | All Settings |
 | routeStartTime | Deliveries: Route Start Time (HH:MM, 24-hour; empty = not shown) | Delivery | All Settings |
 | routeStopMinutes | Route Planner: Minutes on Site | Deliveries | All Settings |
+| salesRepsOn | Orders: Sales Rep on Each Order | Orders | All Settings |
 | salesTaxByCounty | Sales tax by the delivery county (on or off) | Bookkeeping | its own page |
 | salesTaxCountyRates | Sales tax rate of each county | Bookkeeping | its own page |
 | salesTaxNewFrom | New Sales Tax Rate: From Date | Payments | All Settings |

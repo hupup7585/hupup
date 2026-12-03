@@ -760,6 +760,7 @@ const EXACT: Record<string, Spec> = {
   payQrOn: { mode: "edit", label: "Orders: Pay Link QR Code on the Order Page", group: "Orders", type: "bool" }, // new plan CR-8-2
   returnChecklistOn: { mode: "edit", label: "Deliveries: Return Checklist at Pickup (Returned, Damaged, Missing)", group: "Delivery", type: "bool" }, // new plan CR-12-7
   orderCoordinatorOn: { mode: "edit", label: "Orders: Project Name and Coordinator Across Many Orders", group: "Orders", type: "bool", }, // new plan A314
+  salesRepsOn: { mode: "edit", label: "Orders: Sales Rep on Each Order", group: "Orders", type: "bool", }, // new plan A313
   orderDuplicateOn: { mode: "edit", label: "Duplicate Order", group: "Orders", type: "bool", }, // new plan A293
   orderTemplatesOn: { mode: "edit", label: "Order Templates", group: "Orders", type: "bool", }, // new plan A294
   ordersColumnsPickOn: { mode: "edit", label: "Orders List: Choose Columns", group: "Orders", type: "bool", }, // new plan A346
