@@ -261,6 +261,9 @@ export const SETTING_DEFAULTS = {
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
   deliveryMarkDaysAhead: "1", // AD-08: a stop can be marked done from the day before (today)
   deliveryPhotoStops: "both", // AD-09: when a photo is needed, for both stops (today)
+  setupTempPrice: "", // AD-01: a Setup price for everyone (e.g. "150"); empty = the Services price (today)
+  setupTempUntil: "", // AD-01: until when (Eastern date or date and time); empty = until changed back
+  setupPriceMode: "tiered", // AD-01: "tiered" first + each additional (today) or "flat" one price whatever the item count
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"

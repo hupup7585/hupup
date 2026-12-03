@@ -73,6 +73,9 @@ const EXACT: Record<string, Spec> = {
   latePaymentClaimMinutes: { mode: "edit", label: "Late payment: hold while its items are checked (minutes)", group: "Payments", type: "int", min: 1, max: 30 }, // deep check A-14
   deliveryBalanceDueOk: { mode: "edit", label: "Deliveries: drivers may mark Delivered while a balance is due", group: "Bookings", type: "choice", choices: ["yes", "no"] }, // deep check A-16
   deliveryMarkDaysAhead: { mode: "edit", label: "Deliveries: a stop can be marked done this many days before it (0 = that day only, 999 = any time)", group: "Bookings", type: "int", min: 0, max: 999 }, // AD-08
+  setupTempPrice: { mode: "edit", label: "Setup: price for everyone for now, in dollars (empty = the Services price)", group: "Payments", type: "text" }, // AD-01
+  setupTempUntil: { mode: "edit", label: "Setup: that price until (Eastern, e.g. 2026-12-10 or 2026-12-10T18:00; empty = until changed back)", group: "Payments", type: "text" }, // AD-01
+  setupPriceMode: { mode: "edit", label: "Setup: tiered (first item + each additional) or flat (one price whatever the item count)", group: "Payments", type: "choice", choices: ["tiered", "flat"] }, // AD-01
   closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
   websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
   websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12

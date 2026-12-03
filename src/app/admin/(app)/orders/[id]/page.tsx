@@ -324,7 +324,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               const items = full.items.reduce((n, i) => n + i.qty, 0);
               const list = await (await import("@/lib/service-catalog")).listCatalog({ activeOnly: true });
               const inKj = list.some((c) => c.outsideKjExtraCents) ? await m.setupInKj(full.order.deliveryAddress ?? full.customer?.address ?? null) : true;
-              return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor({ priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, items, inKj), taxable: c.taxable }));
+              const st = await getSettings(); // AD-01: a temporary or flat Setup price, when the Owner turned one on
+              return list.map((c) => ({ id: c.id, name: c.name, priceCents: m.setupPriceFor(m.withSetupOptions({ name: c.name, priceCents: c.priceCents, additionalCents: c.additionalPriceCents, outsideKjExtraCents: c.outsideKjExtraCents }, st as never), items, inKj), taxable: c.taxable }));
             })()}
             fees={(await import("@/lib/fees-tax")).parseFees((await getSettings()).addedFees).filter((f) => f.on && f.when === "manual").map((f) => ({ id: f.id, name: f.name, amountCents: f.amountCents, taxed: f.taxed }))}
             isOwner={staff.role === "owner"}

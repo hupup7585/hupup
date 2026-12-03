@@ -717,6 +717,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryPhotoStops": [
   "app/admin/deliveries/actions.ts"
  ],
+ "setupTempPrice": [
+  "lib/setup-addon.ts"
+ ],
+ "setupTempUntil": [
+  "lib/setup-addon.ts"
+ ],
+ "setupPriceMode": [
+  "lib/setup-addon.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],
