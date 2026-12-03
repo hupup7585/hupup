@@ -244,6 +244,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "screenLabelRenames": [
   "lib/screen-labels.ts"
  ],
+ "sunsetDefaultOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/sunset-default.ts"
+ ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",

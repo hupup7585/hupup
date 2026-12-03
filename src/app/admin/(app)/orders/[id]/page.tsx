@@ -853,13 +853,19 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const m = trustedMsg(sp.m, sp.ms);
           const d = (o.eventDetails ?? {}) as Record<string, string>;
           const canSave = staff.role === "owner" || staff.role === "secretary";
+          // New plan A306: sunset on the event day, and an empty Arrive By starts at sunset (sunsetDefaultOn, Off)
+          const SD = await import("@/lib/sunset-default");
+          const evSt = (await getSettings()) as unknown as Record<string, unknown>;
+          const sunsetLine = SD.sunsetDefaultOn(evSt) ? SD.sunsetText(o.eventDate, evSt) : null;
+          const sunsetArrive = SD.sunsetArriveBy(o.eventDate, evSt);
           return (
             <form id="event-details" action={saveEventDetailsAction} className="card mb-5 grid gap-2 p-5 sm:grid-cols-2" data-event-details>
               <h2 className="font-bold sm:col-span-2">Event Details (Staff Only)</h2>
               {m && <p className="text-sm font-semibold sm:col-span-2">{m}</p>}
               <input type="hidden" name="orderId" value={o.id} />
+              {sunsetLine && <p className="text-sm text-muted sm:col-span-2" data-sunset-line>Sunset on the event day: {sunsetLine}.{!d.windowTo && sunsetArrive ? ` Arrive By starts at ${sunsetArrive}; press Save Event Details to keep it.` : ""}</p>}
               {ev.EVENT_FIELDS.map((f) => (
-                <label key={f} className="block text-sm"><span className="label">{ev.EVENT_LABEL[f]}</span><input name={f} defaultValue={f === "contactPhone" && d[f] ? formatPhone(d[f]) : (d[f] ?? "")} maxLength={120} inputMode={f === "guests" ? "numeric" : f === "contactPhone" ? "tel" : undefined} disabled={!canSave} className="input" /></label>
+                <label key={f} className="block text-sm"><span className="label">{ev.EVENT_LABEL[f]}</span><input name={f} defaultValue={f === "contactPhone" && d[f] ? formatPhone(d[f]) : f === "windowTo" && !d[f] && sunsetArrive ? sunsetArrive : (d[f] ?? "")} maxLength={120} inputMode={f === "guests" ? "numeric" : f === "contactPhone" ? "tel" : undefined} disabled={!canSave} className="input" /></label>
               ))}
               {canSave && <button className="btn-ghost sm:col-span-2 sm:w-fit">Save Event Details</button>}
             </form>

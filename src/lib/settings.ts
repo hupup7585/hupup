@@ -74,6 +74,8 @@ export const SETTING_DEFAULTS = {
   ordersBulkOn: false, // new plan A349 bulk team note or to-do on ticked orders, show only ticked
   screenLabelsOn: false, // new plan A837 rename words on the Admin screens (for example Quote to Estimate)
   screenLabelRenames: "", // new plan A837 the renames, one Old = New a line
+  sunsetDefaultOn: false, // new plan A306 default time at sunset in Event Details
+  sunsetLeadMinutes: "0", // new plan A306 minutes before sunset for the Arrive By default
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer
