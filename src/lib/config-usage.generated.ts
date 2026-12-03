@@ -2307,6 +2307,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/error-log.ts",
   "lib/request-ref.ts"
  ],
+ "privacyRequestLogOn": [
+  "app/admin/(app)/privacy-requests/actions.ts",
+  "app/admin/(app)/privacy-requests/page.tsx",
+  "lib/privacy-requests.ts"
+ ],
+ "privacyRequestDueDays": [
+  "app/admin/(app)/privacy-requests/page.tsx",
+  "lib/privacy-requests.ts"
+ ],
  "jobRerunButtons": [
   "app/admin/(app)/status/page.tsx",
   "app/admin/(app)/status/rerun-actions.ts",

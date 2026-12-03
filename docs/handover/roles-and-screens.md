@@ -74,6 +74,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/phone/settings/voicemail-boxes | yes |  |  |
 | /admin/phone/timing | yes |  |  |
 | /admin/pos | yes | yes |  |
+| /admin/privacy-requests | yes |  |  |
 | /admin/reports | yes | yes | yes |
 | /admin/search | yes | yes |  |
 | /admin/services | yes |  |  |
