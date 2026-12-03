@@ -272,6 +272,10 @@ export const SETTING_DEFAULTS = {
   careInspectEveryRentals: "0", // A-17: inspection due after this many rentals (0 = off)
   careInspectEveryDays: "0", // A-17: inspection due this many days after the last (0 = off)
   careBlockOverdue: false, // A-17: skip a unit with an overdue inspection when assigning units
+  weatherToolsOn: false, // A-18: Calendar > Weather Day (move, credit, refund link)
+  storeCreditOn: false, // A-18: store credit per customer (Owner gives; staff mark used)
+  weatherWordsDraft: "", // A-18: the customer message, draft until approved
+  weatherWordsApproved: false, // A-18: the Owner approved the words above
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"

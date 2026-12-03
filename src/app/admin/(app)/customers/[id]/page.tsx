@@ -73,6 +73,11 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const showMoney = staff.role === "owner";
   const { mergeLinks } = await import("@/lib/duplicate-customers");
   const merges = await mergeLinks(c.id).catch(() => ({ mergedIn: [] as number[], mergedInto: null as number | null }));
+  // Deep check A-18: store credit (only when the Owner turned it on)
+  const wd = await import("@/lib/weather-day");
+  const credit = wd.creditOn((await (await import("@/lib/settings")).getSettings()) as never) ? await wd.creditOf(c.id).catch(() => null) : null;
+  const { useCreditAction } = await import("@/app/admin/(app)/calendar/weather/actions");
+  const creditOrderNo = (await import("@/lib/order-number")).orderNumber;
   // Deep check AD-06 (b): a read-only copy of the merged records' consent and Terms records, when the Owner turned it on
   const legalCopy = merges.mergedIn.length && (await (await import("@/lib/duplicate-customers")).mergeConsentChoice()) === "show" ? await (await import("@/lib/duplicate-customers")).mergedLegalRecords(merges.mergedIn).catch(() => []) : [];
 
@@ -106,6 +111,20 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                 ))}
               </ul>
             </div>
+          )}
+        </div>
+      )}
+      {credit && credit.entries.length > 0 && (
+        <div className="card mt-3 p-3 text-sm" data-store-credit>
+          <div className="font-bold">Store Credit: ${(credit.balanceCents / 100).toFixed(2)}</div>
+          <ul className="mt-1 list-disc pl-5">{credit.entries.map((e, i) => <li key={i}>{e.used ? "Used" : "Given"} ${(e.cents / 100).toFixed(2)}{e.orderId ? ` (order number ${creditOrderNo(e.orderId)})` : ""}, {new Date(e.at).toLocaleDateString("en-US", { timeZone: "America/New_York" })}</li>)}</ul>
+          {credit.balanceCents > 0 && (
+            <form action={useCreditAction} className="mt-2 flex flex-wrap items-end gap-2">
+              <input type="hidden" name="customerId" value={c.id} />
+              <label className="block"><span className="label">Amount Used</span><input name="amount" inputMode="decimal" className="input" /></label>
+              <label className="block"><span className="label">On Order Number</span><input name="orderNumber" inputMode="numeric" className="input" /></label>
+              <button className="btn-ghost">Mark Credit Used</button>
+            </form>
           )}
         </div>
       )}

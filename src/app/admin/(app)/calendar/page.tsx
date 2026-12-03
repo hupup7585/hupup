@@ -73,6 +73,8 @@ export default async function CalendarPage({
           <p className="text-xs text-muted" data-week-rows-help>{word("calendar.help")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {/* Deep check A-18: Weather Day, only when the Owner turned the tools on */}
+          {((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).weatherToolsOn === true && <Link className="btn-ghost" href={`/admin/calendar/weather?d=${sp.day ?? today}`} data-weather-day>Weather Day</Link>}
           {/* Abraham, Nov 28, 2026, 7:43 PM: "I wanna can change every week": ‹ › one week, « » a month, This week comes back */}
           <Link className="btn-ghost" href={q({ start: shiftMonthWeeks(start, -1) })} title="Previous month" aria-label="Previous month" data-prev-month>«</Link>
           <Link className="btn-ghost" href={q({ start: shiftWeeks(start, -1) })} title="Previous week" aria-label="Previous week" data-prev-week>‹</Link>

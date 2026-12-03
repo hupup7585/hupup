@@ -84,6 +84,10 @@ const EXACT: Record<string, Spec> = {
   careInspectEveryRentals: { mode: "edit", label: "Equipment Units: inspection due after this many rentals (0 = off)", group: "Delivery", type: "int", min: 0, max: 1000 }, // A-17
   careInspectEveryDays: { mode: "edit", label: "Equipment Units: inspection due every this many days (0 = off)", group: "Delivery", type: "int", min: 0, max: 3650 }, // A-17
   careBlockOverdue: { mode: "edit", label: "Equipment Units: block booking a unit when its inspection is overdue", group: "Delivery", type: "bool" }, // A-17
+  weatherToolsOn: { mode: "edit", label: "Calendar: Weather Day tools (move a day's bookings, credit for later, refund link)", group: "Bookings", type: "bool" }, // A-18
+  storeCreditOn: { mode: "edit", label: "Store credit (Owner gives it on a weather day; shown on the customer until marked used)", group: "Bookings", type: "bool" }, // A-18
+  weatherWordsDraft: { mode: "edit", label: "Weather day message to customers (draft words)", group: "Customer words", type: "text" }, // A-18
+  weatherWordsApproved: { mode: "edit", label: "Weather day message: words approved (only then can it be sent)", group: "Customer words", type: "bool" }, // A-18
   closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
   websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
   websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12

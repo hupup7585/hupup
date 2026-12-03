@@ -751,6 +751,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "careBlockOverdue": [
   "lib/unit-care.ts"
  ],
+ "weatherToolsOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/weather-day.ts"
+ ],
+ "storeCreditOn": [
+  "lib/weather-day.ts"
+ ],
+ "weatherWordsDraft": [
+  "lib/weather-day.ts"
+ ],
+ "weatherWordsApproved": [
+  "lib/weather-day.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],
