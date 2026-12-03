@@ -29,7 +29,10 @@ import {
 import { payPageLink } from "@/lib/rental-terms";
 import { TERMS_TEXT } from "@/lib/terms-content";
 import { sendEmail, sendSms } from "@/lib/notify";
-import { getSettings, unwrapValue } from "@/lib/settings";
+import { getSettings as getSettingsRaw, unwrapValue } from "@/lib/settings";
+import { withSafeSwitches } from "@/lib/ivr/settings-bools";
+/** Phone Line audit (Dec 3, 2026): every switch read on the phone counts "false" and "0" as Off (settings-bools.ts). */
+const getSettings = async () => withSafeSwitches(await getSettingsRaw());
 import { totalsWithFee } from "@/lib/pricing";
 import { deliveryQuote, fallbackQuote, type DeliveryQuote } from "@/lib/delivery-areas";
 import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";
