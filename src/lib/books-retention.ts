@@ -6,7 +6,7 @@ import { db, schema } from "@/lib/db";
  * for good, nothing listed; a number of years (3 to 30): Settings lists the Owner the receipts and certificates older
  * than that, for review. The accountant says how long to keep them (New York and the IRS usually ask for at least 3
  * years, often 7). Q14 (built, Abraham's choice): Books Options "Remove Old Files After Review": empty (today) nothing is
- * ever removed; "afterReview": the Owner may remove one listed file at a time, typing REMOVE; its content is cleared but
+ * ever removed; "afterReview": the Owner may remove one listed file at a time, typing the word remove; its content is cleared but
  * its record (name, date, size, a fingerprint) stays, and the removal is in the Activity log. Never by itself.
  */
 export function retentionYears(raw: string): number | null {
@@ -35,7 +35,7 @@ export async function removeOldFile(o: { fileId: number; typed: string; today: s
   const { BooksError, bookAudit } = await import("@/lib/books");
   if (!(await removeAfterReviewOn())) throw new BooksError("Old files are kept for good. Books Options, Remove Old Files After Review, can allow removing them.");
   if (o.role !== "owner") throw new BooksError("Only the Owner can remove a file.");
-  if (o.typed.trim() !== "REMOVE") throw new BooksError("Type REMOVE to remove this file. It cannot be brought back.");
+  if (o.typed.trim().toLowerCase() !== "remove") throw new BooksError("Type the word remove to remove this file. It cannot be brought back.");
   const past = await filesPastRetention(o.today);
   if (!past?.rows.some((r) => r.id === o.fileId)) throw new BooksError("Only a file older than the years kept can be removed.");
   const { eq } = await import("drizzle-orm");

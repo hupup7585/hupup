@@ -1496,7 +1496,7 @@ const OTHER: Record<string, Explanation> = {
     askAccountant: true,
   },
   booksRetentionRemove: {
-    what: "Empty (today): Books files are kept for good. After review: the Owner may remove one file older than the years kept by typing REMOVE; its record stays.",
+    what: "Empty (today): Books files are kept for good. After review: the Owner may remove one file older than the years kept by typing the word remove; its record stays.",
     where: "Owner only: Bookkeeping, Settings, Files Older Than. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing is removed by itself.",
   },

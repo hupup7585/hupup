@@ -986,7 +986,7 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   {
     key: "booksRetentionRemove",
     label: "Remove Old Files After Review",
-    help: "Question Q14 for Abraham. Works with Keep Books Files for (Years). Remove after review: the Owner may remove one listed file at a time by typing REMOVE; the file's content is gone for good, its record (name, date, size, fingerprint) stays in the Activity log. Never by itself. Ask the accountant first.",
+    help: "Question Q14 for Abraham. Works with Keep Books Files for (Years). Remove after review: the Owner may remove one listed file at a time by typing the word remove; the file's content is gone for good, its record (name, date, size, fingerprint) stays in the Activity log. Never by itself. Ask the accountant first.",
     choices: [
       { value: "", label: "Kept for good (today)" },
       { value: "afterReview", label: "The Owner may remove a file after review" },
