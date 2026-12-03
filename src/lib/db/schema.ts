@@ -2031,3 +2031,26 @@ export const bookDepositItems = pgTable(
   },
   (t) => [uniqueIndex("book_deposit_items_entry_idx").on(t.entryId)],
 );
+
+/** Books deep check B-34 (Dec 3, 2026): card chargebacks (disputes); a lost one is booked once as money out. */
+export const bookChargebacks = pgTable(
+  "book_chargebacks",
+  {
+    id: serial("id").primaryKey(),
+    /** sola | stripe | other */
+    provider: text("provider").notNull(),
+    orderId: integer("order_id"),
+    amountCents: integer("amount_cents").notNull(),
+    feeCents: integer("fee_cents").notNull().default(0),
+    disputeDate: date("dispute_date", { mode: "string" }).notNull(),
+    reason: text("reason"),
+    /** open | won | lost */
+    status: text("status").notNull().default("open"),
+    stripeDisputeId: text("stripe_dispute_id"),
+    bookedAt: timestamp("booked_at", { withTimezone: true }),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("book_chargebacks_stripe_idx").on(t.stripeDisputeId)],
+);

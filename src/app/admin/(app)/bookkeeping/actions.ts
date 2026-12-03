@@ -528,6 +528,23 @@ export async function saveRefundSwitchesAction(f: FormData) {
   });
 }
 
+/** Books deep check B-34 (Dec 3, 2026): a card chargeback added by hand (Sola), and its status. */
+export async function addChargebackAction(f: FormData) {
+  return run("refunds", async (userId) => {
+    const { addChargeback } = await import("@/lib/books-chargebacks");
+    const cb = await addChargeback({ provider: s(f, "provider"), orderId: bookingId(f), amountCents: money(f, "amount"), feeCents: optMoney(f, "fee"), disputeDate: s(f, "date"), reason: s(f, "reason"), status: s(f, "status") }, userId);
+    return `Chargeback of ${formatMoney(cb.amountCents)} added${cb.status === "lost" ? " and booked as money out" : ""}.`;
+  });
+}
+
+export async function setChargebackStatusAction(f: FormData) {
+  return run("refunds", async (userId) => {
+    const { setChargebackStatus } = await import("@/lib/books-chargebacks");
+    const cb = await setChargebackStatus(Number(s(f, "id")), s(f, "status"), userId);
+    return cb.status === "lost" ? "Marked lost and booked as money out." : `Marked ${cb.status}.`;
+  });
+}
+
 /** Books deep check B-33 (Dec 3, 2026): the cash and checks ticked went to the bank in one deposit (a record). */
 export async function makeDepositAction(f: FormData) {
   return run("payments", async (userId) => {

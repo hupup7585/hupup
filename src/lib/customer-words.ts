@@ -151,6 +151,7 @@ export const WORD_DEFS: WordDef[] = [
   W("booktabs", "booktab.invoices", "Invoices tab", "Invoices", "Money in: invoices, quotes and credit notes.", "Invoices", 40),
   W("booktabs", "booktab.expenses", "Expenses tab", "Expenses", "Money out: what the business spent.", "Expenses", 40),
   W("booktabs", "booktab.bills", "Bills I owe tab", "Bills I owe", "Money out: bills still to pay.", "Bills I owe", 40),
+  W("booktabs", "booktab.refunds", "Refunds tab", "Refunds", "Money out: refunds, voids and card chargebacks.", "Refunds", 40),
   W("booktabs", "booktab.processor", "Sola fees tab", "Sola fees", "Money out: card fees taken by Sola.", "Sola fees", 40),
   W("booktabs", "booktab.stripe", "Stripe fees tab", "Stripe fees", "Money out: card fees taken by Stripe.", "Stripe fees", 40),
   W("booktabs", "booktab.bank", "Bank & card tab", "Bank & card", "The bank account and credit card entries.", "Bank & card", 40),

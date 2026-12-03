@@ -109,6 +109,12 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
       }
     }
     await db.insert(schema.auditLog).values({ action: `stripe.${event.type}`, entityType: "order", entityId: o ? String(o.id) : null, after: { dispute: d.id, status: d.status, amount: d.amount } });
+    // Books deep check B-34 (Dec 3, 2026): the dispute in the books' chargebacks; a lost one is booked once as money out
+    try {
+      await (await import("@/lib/books-chargebacks")).syncStripeDispute({ id: d.id, amount: d.amount, reason: d.reason, status: d.status, created: (d as { created?: number }).created }, o?.id ?? null);
+    } catch (e) {
+      console.error("books: could not record the Stripe dispute", d.id, e);
+    }
     return;
   }
   if (event.type === "charge.refunded") {

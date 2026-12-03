@@ -307,6 +307,54 @@ export async function incomeByCategory(entries: Entry[], group: "month" | "quart
   return { periods, rows, totalCents: rows.reduce((t, r) => t + r.totalCents, 0) };
 }
 
+/**
+ * Books deep check B-35 (Dec 3, 2026): every refund and void of the period, once each: a refund sent (with its
+ * overpayment part, when there is one, in the same line), a Sola void, a payment kept as a cancellation fee, and a lost
+ * chargeback. With the booking, customer, amount, sales tax part, method, reason, who, and whether the refund is final
+ * or was added back to the balance due. Entries fixed by a correction are left out.
+ */
+export async function refundsReport(entries: Entry[]) {
+  const corrected = new Set(entries.filter((e) => e.correctsId != null).map((e) => e.correctsId!));
+  const refunds = entries.filter((e) => e.kind === "refund" && e.correctsId == null && !corrected.has(e.id));
+  const base = (ref: string | null) => (ref ?? "").replace(/:overpayment$/, "");
+  const groups = new Map<string, Entry[]>();
+  for (const e of refunds) {
+    const k = e.ref ? `${e.orderId ?? ""}|${base(e.ref)}` : `id:${e.id}`;
+    groups.set(k, [...(groups.get(k) ?? []), e]);
+  }
+  const refIds = [...new Set(refunds.map((e) => base(e.ref)).filter(Boolean))];
+  const rows = refIds.length ? await db.select().from(schema.orderRefunds).where(inArray(schema.orderRefunds.stripeRefundId, refIds)) : [];
+  const byRef = new Map(rows.map((r) => [r.stripeRefundId!, r]));
+  const orderIds = [...new Set(refunds.map((e) => e.orderId).filter((x): x is number => x != null))];
+  const names = orderIds.length ? ((await db.execute(sql`SELECT o.id, c.name FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id IN (${sql.join(orderIds.map((i) => sql`${i}`), sql`, `)})`)).rows as { id: number; name: string | null }[]) : [];
+  const customer = new Map(names.map((n) => [Number(n.id), n.name]));
+  const userIds = [...new Set([...rows.map((r) => r.userId), ...refunds.map((e) => e.createdBy)].filter((x): x is number => x != null))];
+  const users = userIds.length ? await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(inArray(schema.adminUsers.id, userIds)) : [];
+  const userName = new Map(users.map((u) => [u.id, u.name]));
+  return [...groups.values()]
+    .map((g) => {
+      const e = g[0];
+      const r = byRef.get(base(e.ref));
+      const ref = base(e.ref);
+      const type = ref.startsWith("sola-void:") ? "Void" : g.some((x) => x.category === "Chargeback") ? "Chargeback" : g.some((x) => x.category === "Kept as cancellation fee") ? "Kept as cancellation fee" : g.every((x) => x.category === "Overpayment (refund due)") ? "Overpayment given back" : "Refund";
+      const who = r?.userId != null ? userName.get(r.userId) : e.createdBy != null ? userName.get(e.createdBy) : null;
+      return {
+        date: g.reduce((m, x) => (x.entryDate < m ? x.entryDate : m), e.entryDate),
+        type,
+        orderId: e.orderId,
+        customer: e.orderId ? (customer.get(e.orderId) ?? null) : e.party,
+        cents: g.reduce((t, x) => t + x.amountCents, 0),
+        taxCents: g.reduce((t, x) => t + x.taxCents, 0),
+        method: methodLabel(e),
+        reason: g.map((x) => x.notes).filter(Boolean).join("; ") || e.category || "",
+        who: who ?? (r?.source === "stripe_dashboard" ? "Stripe dashboard" : e.source === "auto" ? "Automatic" : ""),
+        balance: type === "Refund" || type === "Overpayment given back" ? (r?.balanceMode === "balance" ? "Added back to balance due" : "Final") : "",
+        ref: ref || null,
+      };
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export async function receivablesAging(today = todayISO(), asOf?: string) {
   const edges = agingDays(await booksSettings());
   return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today, edges) }));
@@ -551,7 +599,7 @@ export function datePresets(today: string, start = 1): { key: string; label: str
 
 const $ = (c: number) => Math.round(c) / 100;
 
-export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category"] as const;
+export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category", "refunds"] as const;
 export type BookReport = (typeof BOOK_REPORTS)[number];
 export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   ledger: "All entries (ledger)",
@@ -570,6 +618,7 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   "by-method": "Payments by method",
   "tax-exempt": "Tax-exempt sales",
   "by-category": "Income by category",
+  refunds: "Refunds and voids",
 };
 
 /**
@@ -666,6 +715,8 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
           rows: entries.map((e) => [e.id, e.entryDate, bookKindName(e.kind), e.category, e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
         },
       ];
+    case "refunds":
+      return [{ name: "Refunds and voids", header: ["Date", "Type", "Booking", "Customer", "Amount", "Sales tax part", "Method", "Reason", "Who", "Final or added back", "Ref"], rows: (await refundsReport(entries)).map((r) => [r.date, r.type, r.orderId, r.customer, $(r.cents), $(r.taxCents), r.method, r.reason, r.who, r.balance, r.ref]) }];
     case "by-category": {
       const c = await incomeByCategory(entries, group, await fiscalStart());
       return [{ name: "Income by category", header: ["Category", ...c.periods, "Total"], rows: [...c.rows.map((r) => [r.name, ...c.periods.map((p) => $(r.byPeriod[p])), $(r.totalCents)]), ["Total", ...c.periods.map((p) => $(c.rows.reduce((t, r) => t + r.byPeriod[p], 0))), $(c.totalCents)]] }];

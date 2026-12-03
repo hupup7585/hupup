@@ -99,6 +99,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "invoices" && <Invoices today={today} />}
       {tab === "expenses" && <Expenses cats={activeCats} />}
       {tab === "bills" && <Bills cats={activeCats} today={today} />}
+      {tab === "refunds" && <RefundsTab from={from} to={to} />}
       {tab === "processor" && <Processor from={from} to={to} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} />}
       {tab === "processor" && <CardStatuses from={from} to={to} />}
       {tab === "stripe" && <StripeFees from={from} to={to} />}
@@ -1015,6 +1016,70 @@ async function PaymentsTab({ from, to, group }: { from: string; to: string; grou
         <p className="mt-3 text-sm">
           Download: <a className="text-navy underline" href={dl("xlsx")}>Excel</a> · <a className="text-navy underline" href={dl("csv")}>CSV</a> · <a className="text-navy underline" href={`/api/admin/books/export?report=payments-received&from=${from}&to=${to}&format=xlsx`}>Each Payment (Excel)</a>
         </p>
+      </Card>
+    </>
+  );
+}
+
+/** Books deep check B-34 and B-35 (Dec 3, 2026): Money out, Refunds: chargebacks, and every refund and void. */
+async function RefundsTab({ from, to }: { from: string; to: string }) {
+  const C = await import("@/lib/books-chargebacks");
+  const { refundsReport } = await import("@/lib/books-reports");
+  const list = await C.listChargebacks();
+  const rows = await refundsReport(await entriesBetween(from, to));
+  const provider = (p: string) => (p === "sola" ? "Sola" : p === "stripe" ? "Stripe" : "Other");
+  return (
+    <>
+      <Card title="Add a Chargeback" note="When a customer disputes a card payment with their bank. Open and Won book nothing; Lost books the money taken back (and the fee) as money out, once. Stripe disputes are added by themselves.">
+        <form action={A.addChargebackAction} className="space-y-3">
+          <Grid>
+            <Field label="Card Company"><select name="provider" className="input" defaultValue="sola"><option value="sola">Sola</option><option value="stripe">Stripe</option><option value="other">Other</option></select></Field>
+            <Field label="Booking Number"><input name="orderId" className="input" inputMode="numeric" /></Field>
+            <Field label="Amount Taken Back ($)"><input name="amount" inputMode="decimal" className="input" required /></Field>
+            <Field label="Chargeback Fee ($)"><input name="fee" inputMode="decimal" className="input" /></Field>
+            <Field label="Date"><input type="date" name="date" defaultValue={todayISO()} className="input" /></Field>
+            <Field label="Status"><select name="status" className="input" defaultValue="open"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select></Field>
+            <Field label="Reason" wide><input name="reason" className="input" /></Field>
+          </Grid>
+          <Save />
+        </form>
+      </Card>
+      <Card title="Chargebacks">
+        <div data-chargebacks>
+          <Table
+            head={["Date", "Card Company", "Booking", "Amount", "Fee", "Reason", "Status", "Change"]}
+            empty="No chargebacks."
+            minWidth={720}
+            rows={list.map((c) => [
+              c.disputeDate,
+              provider(c.provider),
+              c.orderId ? <Link key="o" className="text-navy underline" href={orderPath(c.orderId)}>Booking Number {orderNumber(c.orderId)}</Link> : "—",
+              money(c.amountCents),
+              money(c.feeCents),
+              c.reason ?? "",
+              <b key="s">{(C.CHARGEBACK_STATUS as Record<string, string>)[c.status] ?? c.status}{c.bookedAt ? " (booked)" : ""}</b>,
+              c.bookedAt ? "" : (
+                <form key="f" action={A.setChargebackStatusAction} className="flex gap-1">
+                  <input type="hidden" name="id" value={c.id} />
+                  <select name="status" defaultValue={c.status} className="input py-1 text-xs"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select>
+                  <button className="text-xs font-bold text-navy underline">Save</button>
+                </form>
+              ),
+            ])}
+          />
+        </div>
+      </Card>
+      <RangeForm tab="refunds" from={from} to={to} />
+      <Card title="Refunds and Voids" note="Every refund, void, payment kept as a cancellation fee and lost chargeback in these dates, once each.">
+        <div data-refunds-report>
+          <Table
+            head={["Date", "Type", "Booking", "Customer", "Amount", "Sales Tax Part", "Method", "Reason", "Who", "Final or Added Back"]}
+            empty="No refunds in these dates."
+            minWidth={900}
+            rows={rows.map((r) => [r.date, r.type, r.orderId ? <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link> : "—", r.customer ?? "", money(r.cents), money(r.taxCents), r.method, r.reason, r.who, r.balance])}
+          />
+        </div>
+        <p className="mt-3 text-sm">Download: <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=xlsx`}>Excel</a> · <a className="text-navy underline" href={`/api/admin/books/export?report=refunds&from=${from}&to=${to}&format=csv`}>CSV</a></p>
       </Card>
     </>
   );
