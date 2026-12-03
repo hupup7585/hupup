@@ -2562,6 +2562,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-privacy.ts"
  ],
+ "bookingsRangeOn": [
+  "lib/bookings-by-date.ts"
+ ],
  "routeStartTime": [
   "lib/storage-places.ts"
  ],

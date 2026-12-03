@@ -799,6 +799,7 @@ export const SETTING_DEFAULTS = {
   reviewEveryMonths: "6", // A-20: at most once per customer in this many months
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
+  bookingsRangeOn: false, // decided item A15: Bookings by Date shows one date (the decision); On adds a range, print and CSV
   routeStartTime: "", // decided item A43: empty = no start time shown (deliveries start 9 AM until done, as decided)
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
