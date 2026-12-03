@@ -35,3 +35,6 @@ CREATE TABLE IF NOT EXISTS "website_inquiries" (
 CREATE INDEX IF NOT EXISTS "website_inquiries_phone_idx" ON "website_inquiries" ("phone");
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "website_inquiries_status_idx" ON "website_inquiries" ("status", "created_at");
+--> statement-breakpoint
+-- the saved Secretary role gets Website Inquiries (Owner and Secretary, as decided); add only, nothing removed
+UPDATE "staff_roles" SET "perms" = array_append("perms", '/admin/inquiries') WHERE "preset" = 'secretary' AND NOT ('/admin/inquiries' = ANY("perms"));
