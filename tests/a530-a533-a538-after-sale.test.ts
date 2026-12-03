@@ -60,6 +60,10 @@ describe("after-sale messages", () => {
     expect((await runAfterSale(now)).survey).toEqual({ sent: 1 });
     expect(h.emails).toEqual([{ to: "t@example.com", text: "How was it?", promo: undefined }]);
     expect((await runAfterSale(now)).survey).toEqual({ sent: 0 });
+    // audit (Dec 3): a second order of the same customer in the window does not bring a second survey the next run
+    await db.insert(schema.orders).values({ customerId: cust, channel: "POS", deliveryAddress: "1 Test Rd, Monroe NY", subtotalCents: 0, eventDate: "2026-12-04", pickupDate: "2026-12-05", status: "PICKED_UP" } as never);
+    expect((await runAfterSale(now)).survey).toEqual({ sent: 0 });
+    expect(h.emails.length).toBe(1);
   });
 
   it("upsell: a promotion, only while the event is 3+ days away; referral carries the code", async () => {

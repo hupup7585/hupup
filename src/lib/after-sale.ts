@@ -43,6 +43,14 @@ async function sentBefore(kind: AfterSaleKind, orderId: number) {
   return r.rows.length > 0;
 }
 
+/** Audit (Dec 3, 2026): this kind already went to this customer in the last 14 days (for another order), so a
+ * customer with two orders in the window gets it once, not once per run. */
+async function sentToCustomerRecently(kind: AfterSaleKind, customerId: number, now: Date) {
+  const since = new Date(now.getTime() - 14 * 86400000);
+  const r = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = ${`aftersale.${kind}`} AND (after->>'customerId') = ${String(customerId)} AND created_at >= ${since} LIMIT 1`);
+  return r.rows.length > 0;
+}
+
 async function orderConsent(phone: string | null) {
   if (!phone) return false;
   const c = await import("@/lib/sms-consent");
@@ -78,7 +86,7 @@ export async function runAfterSale(now = new Date()): Promise<AfterSaleRun> {
     let sent = 0;
     const seen = new Set<number>();
     for (const o of await dueOrders(kind, r.daysAfter, today)) {
-      if (!o.customerId || seen.has(o.customerId) || (await sentBefore(kind, o.id))) continue;
+      if (!o.customerId || seen.has(o.customerId) || (await sentBefore(kind, o.id)) || (await sentToCustomerRecently(kind, o.customerId, now))) continue;
       seen.add(o.customerId);
       const [c] = await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1);
       const words = r.words.split("{code}").join(referralCode(o.customerId));
