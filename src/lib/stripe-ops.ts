@@ -1,7 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
-import { sendEmail } from "@/lib/notify";
 import { getPaymentGroup, orderNumber } from "@/lib/orders";
 import { recordAutoMoneyOut } from "@/lib/books";
 import { messageDate } from "@/lib/dual-date";
@@ -105,7 +104,8 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
       if (!made) return;
       const owner = process.env.ADMIN_EMAIL;
       if (owner) {
-        await sendEmail(
+        // Payments deep check Dec 2 item 17: through the Owner alert routes (Admin > Alerts), like every other money alert
+        await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("dispute",
           owner,
           `Dispute on ${o ? `order #${orderNumber(o.id)}` : "a Stripe payment"}: ${money(d.amount)}`,
           `A customer disputed a Stripe phone payment.\n\nOrder: ${o ? `#${orderNumber(o.id)} (${config.baseUrl()}${orderPath(o.id)})` : "not matched"}\nAmount: ${money(d.amount)}\nReason: ${d.reason.replace(/_/g, " ")}\n${due ? `Send proof by: ${inboxWhen(due)}\n` : ""}\nOpen the order in Admin and press "Send proof to Stripe".`,

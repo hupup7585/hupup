@@ -193,4 +193,17 @@ describe("Stripe webhook (long list item 9)", () => {
     const [d] = await db.select().from(schema.orderDisputes).where(eq(schema.orderDisputes.stripeDisputeId, "dp_i9"));
     expect(d.status).toBe("won");
   });
+
+  it("Payments deep check item 17: the dispute alert follows its Owner alert route (Admin > Alerts)", async () => {
+    const { ALERTS_KEY, OWNER_ALERT_LIST } = await import("@/lib/owner-alert-routes");
+    expect(OWNER_ALERT_LIST.find((x) => x.id === "dispute")).toMatchObject({ today: "Email to the Owner" });
+    process.env.ADMIN_PHONE = "+18455550100";
+    await db.insert(schema.appSettings).values({ key: ALERTS_KEY, value: JSON.stringify({ routes: { dispute: { on: true, via: "both", staff: [] } }, infoTextPhone: "" }) as never }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value: JSON.stringify({ routes: { dispute: { on: true, via: "both", staff: [] } }, infoTextPhone: "" }) as never } });
+    h.emails.length = 0;
+    h.texts.length = 0;
+    await stripePost({ type: "charge.dispute.created", data: { object: { id: "dp_i9b", amount: 20000, reason: "fraudulent", status: "needs_response", charge: "ch_i9", evidence_details: { due_by: 1795000000 } } } });
+    expect(h.emails.filter((x) => x.startsWith("Dispute on order"))).toHaveLength(1);
+    expect(h.texts.filter((x) => x.startsWith("Dispute on order"))).toHaveLength(1);
+    delete process.env.ADMIN_PHONE;
+  });
 });
