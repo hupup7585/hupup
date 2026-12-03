@@ -637,6 +637,8 @@ async function Bank({ cats }: { cats: string[] }) {
   const waitingLines = (await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched")).orderBy(desc(schema.bookBankLines.lineDate), desc(schema.bookBankLines.id))).filter((l) => !seenLines.has(l.id));
   const lines = [...latestLines, ...waitingLines].sort((a, b) => (a.lineDate === b.lineDate ? b.id - a.id : a.lineDate < b.lineDate ? 1 : -1));
   const unmatched = lines.filter((l) => l.status === "unmatched");
+  const SG = await import("@/lib/bank-suggest"); // Books Spec P1-23
+  const suggest = (await SG.suggestionsOn()) ? await SG.suggestFor(unmatched) : new Map<number, import("@/lib/bank-suggest").Suggestion>();
   return (
     <>
       <Steps steps={["Download the statement as a CSV file from the bank or credit card website.", "Choose Bank account or Credit card, choose the file and press Upload and match.", "Most lines match by themselves. For each line under Not matched: type the entry number and press Match, choose a category and press Add to books, or press Ignore for a move between your own accounts.", "When Not matched is empty, the books match the bank."]} />
@@ -662,7 +664,24 @@ async function Bank({ cats }: { cats: string[] }) {
           rows={unmatched.map((l) => [
             l.lineDate,
             accountName(l.account),
-            l.matchNote ? <span key="d">{l.description}<span className="block text-xs font-bold text-[#C83A2F]" data-late-line>{l.matchNote}</span></span> : l.description,
+            <span key="d">
+              {l.description}
+              {l.matchNote && <span className="block text-xs font-bold text-[#C83A2F]" data-late-line>{l.matchNote}</span>}
+              {(() => {
+                const g = suggest.get(l.id);
+                if (!g) return null;
+                return (
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-xs" data-suggestion={g.confidence}>
+                    <span>Suggested: {g.kind === "entry" ? `entry #${g.entryId}` : g.category} ({g.confidence}; {g.reason})</span>
+                    {g.kind === "entry" ? (
+                      <form action={A.matchLineAction}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="entryIds" value={g.entryId} /><button className="font-bold text-navy underline">Use</button></form>
+                    ) : (
+                      <form action={A.categorizeLineAction}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="category" value={g.category} /><button className="font-bold text-navy underline">Use</button></form>
+                    )}
+                  </span>
+                );
+              })()}
+            </span>,
             <b className={l.amountCents < 0 ? "text-[#C83A2F]" : ""}>{money(l.amountCents)}</b>,
             <div className="flex flex-wrap gap-2">
               <form action={A.matchLineAction} className="flex gap-1"><input type="hidden" name="id" value={l.id} /><input name="entryIds" placeholder="Entry number" aria-label="Entry number(s), separated by commas" className="input w-28 py-1 text-xs" /><button className="text-xs font-bold text-navy">Match</button></form>
