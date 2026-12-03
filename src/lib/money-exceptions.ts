@@ -46,6 +46,10 @@ export async function moneyExceptions(today: string): Promise<MoneyException[]> 
 
   for (const l of await db.select().from(schema.bookBankLines).where(and(eq(schema.bookBankLines.status, "unmatched"), lt(schema.bookBankLines.lineDate, addDaysISO(today, -7)), sql`${schema.bookBankLines.amountCents} > 0`)))
     out.push({ kind: "deposit", label: `Bank deposit not matched to the books: ${l.description}`, date: l.lineDate, cents: l.amountCents, orderId: null, href: books("bank") });
+  // Books Spec P1-24: lines flagged for the Owner
+  const { FLAG_PREFIX } = await import("@/lib/bank-line-tools");
+  for (const l of await db.select().from(schema.bookBankLines).where(and(eq(schema.bookBankLines.status, "unmatched"), sql`${schema.bookBankLines.matchNote} LIKE ${`${FLAG_PREFIX}%`}`)))
+    out.push({ kind: "flagged", label: `${l.matchNote}: ${l.description}`, date: l.lineDate, cents: l.amountCents, orderId: null, href: books("bank") });
 
   const { missingOrders } = await import("@/lib/books-missing-orders");
   for (const m of await missingOrders(addDaysISO(today, -35), today))

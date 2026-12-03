@@ -661,7 +661,9 @@ export async function importStatementAction(f: FormData) {
     const lateCount = fresh.filter((l) => locked.has(l.lineDate.slice(0, 7))).length;
     await bookAudit(userId, "statement_imported", "book_bank_lines", null, { file: file.name, lines: lines.length, added: fresh.length, account });
     const st = await getSettings();
+    const before = (await db.select({ id: schema.bookBankLines.id }).from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched"))).map((r) => r.id);
     const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
+    await (await import("@/lib/bank-line-tools")).auditAutoMatched(before, userId); // Books Spec P1-26
     return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.${pending ? ` ${pending} pending left out: they come in once the bank posts them.` : ""}${lateCount ? ` ${lateCount} dated in a locked month: review ${lateCount === 1 ? "it" : "them"}.` : ""}`;
   });
 }
@@ -669,8 +671,10 @@ export async function importStatementAction(f: FormData) {
 export async function autoMatchAction() {
   return run("bank", async (userId) => {
     const st = await getSettings();
+    const before = (await db.select({ id: schema.bookBankLines.id }).from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched"))).map((r) => r.id);
     const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
     await bookAudit(userId, "auto_match", "book_bank_lines", null, { matched });
+    await (await import("@/lib/bank-line-tools")).auditAutoMatched(before, userId); // Books Spec P1-26
     return `${matched} line${matched === 1 ? "" : "s"} matched.`;
   });
 }
@@ -706,6 +710,42 @@ export async function matchLineAction(f: FormData) {
     if (!done.length) throw new BooksError("That statement line was not found, or it is already matched or ignored.");
     await bookAudit(userId, ignore ? "line_ignored" : "line_matched", "book_bank_line", id, { ids });
     return ignore ? "Line marked as ignored." : "Line matched.";
+  });
+}
+
+/** Books Spec P1-24: Split, Transfer and Flag for the Owner (Books Options, "Bank Line Tools"). */
+async function lineTools() {
+  const T = await import("@/lib/bank-line-tools");
+  if (!(await T.lineToolsOn())) throw new BooksError("Turn on Bank Line Tools in Books Options first.");
+  return T;
+}
+
+export async function flagLineAction(f: FormData) {
+  return run("bank", async (userId) => {
+    await (await lineTools()).flagLine(Number(s(f, "id")), s(f, "question"), userId);
+    return "Line flagged for the Owner. It stays under Not matched.";
+  });
+}
+
+export async function transferLineAction(f: FormData) {
+  return run("bank", async (userId) => {
+    await (await lineTools()).transferLine(Number(s(f, "id")), s(f, "otherId") ? Number(s(f, "otherId")) : null, userId);
+    return s(f, "otherId") ? "Both lines marked as a transfer between your own accounts." : "Line marked as a transfer between your own accounts.";
+  });
+}
+
+export async function splitLineAction(f: FormData) {
+  return run("bank", async (userId) => {
+    const parts: { category: string; cents: number }[] = [];
+    for (let i = 0; i < 4; i++) {
+      const amount = s(f, `amount${i}`);
+      if (!amount) continue;
+      const cents = (await import("@/lib/books")).parseMoney(amount);
+      if (cents === null) throw new BooksError(`Check the amount ${amount}.`);
+      parts.push({ category: s(f, `category${i}`), cents });
+    }
+    const ids = await (await lineTools()).splitLine(Number(s(f, "id")), parts, userId);
+    return `Split into entries number ${ids.join(", ")}.`;
   });
 }
 

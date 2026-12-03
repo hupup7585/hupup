@@ -948,6 +948,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Bank, Upload a Statement. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "On the next upload; lines already uploaded stay as they are.",
   },
+  booksBankLineTools: {
+    what: "Empty (today): Match, Ignore and Add to Books. On: also Split (parts must add up), Transfer between own accounts (pairs suggested) and Flag for Owner (listed in money exceptions).",
+    where: "Bookkeeping, Bank, Not Matched. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; lines already settled stay as they are.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

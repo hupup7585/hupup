@@ -650,6 +650,9 @@ async function Bank({ cats }: { cats: string[] }) {
   const unmatched = lines.filter((l) => l.status === "unmatched");
   const SG = await import("@/lib/bank-suggest"); // Books Spec P1-23
   const suggest = (await SG.suggestionsOn()) ? await SG.suggestFor(unmatched) : new Map<number, import("@/lib/bank-suggest").Suggestion>();
+  const LT = await import("@/lib/bank-line-tools"); // Books Spec P1-22, P1-24
+  const tools = await LT.lineToolsOn();
+  const pairs = tools ? await LT.transferPairs((await import("@/lib/books-settings")).bankMatchDays((await getSettings()) as unknown as Record<string, unknown>)) : new Map<number, number>();
   return (
     <>
       <Steps steps={["Download the statement as a CSV file from the bank or credit card website.", "Choose Bank account or Credit card, choose the file and press Upload and match.", "Most lines match by themselves. For each line under Not matched: type the entry number and press Match, choose a category and press Add to books, or press Ignore for a move between your own accounts.", "When Not matched is empty, the books match the bank."]} />
@@ -705,6 +708,36 @@ async function Bank({ cats }: { cats: string[] }) {
                 </select>
                 <button className="text-xs font-bold text-navy">Add to Books</button>
               </form>
+              {tools && (
+                <div className="flex w-full flex-wrap gap-2" data-line-tools>
+                  <form action={A.transferLineAction} className="flex gap-1">
+                    <input type="hidden" name="id" value={l.id} />
+                    {pairs.get(l.id) && <input type="hidden" name="otherId" value={pairs.get(l.id)} />}
+                    <ConfirmSubmit message={pairs.get(l.id) ? "Mark this line and its matching line on the other account as a transfer between your own accounts?" : "Mark this line as a transfer between your own accounts?"} className="text-xs font-bold text-navy">{pairs.get(l.id) ? "Transfer (Pair Found)" : "Transfer"}</ConfirmSubmit>
+                  </form>
+                  <form action={A.flagLineAction} className="flex gap-1">
+                    <input type="hidden" name="id" value={l.id} />
+                    <input name="question" placeholder="Question for the Owner" aria-label="Question for the Owner" className="input w-40 py-1 text-xs" />
+                    <button className="text-xs font-bold text-navy">Flag for Owner</button>
+                  </form>
+                  <details className="text-xs">
+                    <summary className="cursor-pointer font-bold text-navy">Split</summary>
+                    <form action={A.splitLineAction} className="mt-1 space-y-1">
+                      <input type="hidden" name="id" value={l.id} />
+                      {[0, 1, 2, 3].map((i) => (
+                        <div key={i} className="flex gap-1">
+                          <select name={`category${i}`} className="input w-36 py-1 text-xs" defaultValue="" aria-label={`Category of part ${i + 1}`}>
+                            <option value="">Choose a Category</option>
+                            {(l.amountCents < 0 ? cats : ["Bookings", "Invoices", "Other income"]).map((c) => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                          <input name={`amount${i}`} inputMode="decimal" placeholder="0.00" aria-label={`Amount of part ${i + 1}`} className="input w-24 py-1 text-xs" />
+                        </div>
+                      ))}
+                      <button className="font-bold text-navy">Split Into Entries</button>
+                    </form>
+                  </details>
+                </div>
+              )}
             </div>,
           ])}
         />
