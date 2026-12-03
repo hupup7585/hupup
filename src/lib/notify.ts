@@ -53,6 +53,14 @@ export async function sendEmail(to: string, subject: string, text: string, attac
     text = t.body;
     opts = { ...opts, bodyHtml: h ? h.body : opts.bodyHtml, button: opts.button && b ? { ...opts.button, url: b.body } : opts.button };
   }
+  // O47: with "emailSkipBadAddresses" on, an address that bounced or marked us as spam is skipped (not sign-in codes)
+  const bad = await (await import("@/lib/email-events")).skipBadAddress(to, opts.kind).catch(() => null);
+  if (bad) return { sent: false, error: `Not sent: this address ${bad}. Clear it in System Status to send again.` };
+  // O40 (emergencyPauseSends, off = today): every email stops except sign-in codes
+  if (await (await import("@/lib/emergency-pause")).sendsPaused({ kind: opts.kind }).catch(() => false)) return { sent: false, error: (await import("@/lib/emergency-pause")).PAUSED_NOTE };
+  // O42 (duplicateGuardMinutes, 0 = off): the same email to this address a few minutes ago is not sent again
+  const dup = await (await import("@/lib/duplicate-guard")).duplicateEmail(to, subject, text, opts.kind).catch(() => null);
+  if (dup) return { sent: false, error: (await import("@/lib/duplicate-guard")).DUPLICATE_NOTE };
   // Deep check W-03 (Abraham, Nov 30, 2026, 4:09 PM ET): an order email asked for during Shabbos or Yom Tov is kept
   // whole and goes out right after it ends (Messages and triggers > Hold order emails, On as decided). It counts as
   // handled (sent: true, held: the time it goes), so nothing is retried or reported as failed.
@@ -64,8 +72,9 @@ export async function sendEmail(to: string, subject: string, text: string, attac
       return { sent: true, held: until };
     }
   }
-  if (!config.resendConfigured()) {
-    if (config.isProd()) return { sent: false, error: "Email (Resend) is not configured" };
+  const previewStop = await (await import("@/lib/preview-guard")).previewStopsSends(); // O15
+  if (previewStop || !config.resendConfigured()) {
+    if (config.isProd() && !previewStop) return { sent: false, error: "Email (Resend) is not configured" };
     console.log(`[dev EMAIL to ${to}] ${subject}\n${text}${opts.button ? `\n[button: ${opts.button.label} ${opts.button.url}]` : ""}${attachments.length ? `\n[attachments: ${attachments.map((a) => a.filename).join(", ")}]` : ""}`);
     return { sent: true, dev: true };
   }
@@ -81,18 +90,25 @@ export async function sendEmail(to: string, subject: string, text: string, attac
       const { eq } = await import("drizzle-orm");
       const [gone] = await db.select().from(schema.emailUnsubscribes).where(eq(schema.emailUnsubscribes.email, to.trim().toLowerCase())).limit(1);
       if (gone) return { sent: false, error: "This address unsubscribed from promotional emails." };
+      // OT-14 (deep check, Dec 2, 2026): the law needs a mailing address in every promotional email; while it is empty
+      // (Admin > General settings > emailMailingAddress) no promotional email goes out
+      if (!String(s?.emailMailingAddress ?? "").trim()) return { sent: false, error: "Promotional emails need the business mailing address first (All Settings: emailMailingAddress)." };
       const { unsubscribeLink } = await import("@/lib/signed-link");
       promo = { address: String(s?.emailMailingAddress ?? ""), unsubscribeUrl: unsubscribeLink(to.trim(), config.siteUrl()) };
       opts = { ...opts, headers: { ...(opts.headers ?? {}), "List-Unsubscribe": `<${promo.unsubscribeUrl.replace("/unsubscribe?", "/api/unsubscribe?")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
     }
     const { cleanEmailHtml } = await import("@/lib/email-format");
-    const branded = brandedEmail(text, { baseUrl: config.siteUrl(), signature: s?.emailSignature ?? null, promo, noThanks: opts.noThanks, bodyHtml: opts.bodyHtml ? cleanEmailHtml(opts.bodyHtml) : null, button: opts.button ?? null, card: opts.card ?? null, look: (await import("@/lib/email-look")).emailLookOf(s?.emailLook) });
+    const branded = brandedEmail(text, { baseUrl: config.siteUrl(), signature: s?.emailSignature ?? null, promo, noThanks: opts.noThanks, bodyHtml: opts.bodyHtml ? cleanEmailHtml(opts.bodyHtml) : null, button: opts.button ?? null, card: opts.card ?? null, look: (await import("@/lib/email-look")).emailLookOf(s?.emailLook), tagline: (s as Record<string, unknown> | null | undefined)?.emailTagline });
+    // O41: with a test address in "emailTestOnlyTo", every email goes only there, its subject naming who it was for
+    // (sign-in codes still go to the person, so nobody is locked out)
+    const { emailTestRoute } = await import("@/lib/email-test-route");
+    const route = emailTestRoute(to, subject, opts.kind, (s as Record<string, unknown> | null)?.emailTestOnlyTo);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        ...emailEnvelope(to),
-        subject,
+        ...emailEnvelope(route.to),
+        subject: route.subject,
         text: branded.text,
         html: branded.html,
         ...(attachments.length ? { attachments } : {}),
@@ -104,7 +120,7 @@ export async function sendEmail(to: string, subject: string, text: string, attac
     // The Admin inbox's own replies and new emails save themselves (record: false).
     if (opts.record !== false) {
       const { recordSentEmail } = await import("@/lib/inbox");
-      await recordSentEmail({ to, subject, body: text, attachments, sent: result.sent, error: result.error ?? null, kind: opts.kind }).catch((e) => console.error("could not keep the sent copy", e));
+      await recordSentEmail({ to: route.to, subject: route.subject, body: text, attachments, sent: result.sent, error: result.error ?? null, kind: opts.kind }).catch((e) => console.error("could not keep the sent copy", e));
     }
     return result;
   } catch (e) {

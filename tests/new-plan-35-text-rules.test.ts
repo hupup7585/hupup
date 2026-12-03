@@ -94,7 +94,7 @@ describe("changed in Admin, used at once", () => {
   it("the tab is Owner only, shows the locked rules and saves only its own settings", () => {
     const tab = readFileSync("src/app/admin/(app)/message-triggers/RulesTab.tsx", "utf8");
     expect(tab).toContain("STOP always stops every text");
-    expect(tab).toContain("Needs Claude to connect");
+    expect(tab).toContain("Twilio has no way for the app to change its words"); // O-10: no Twilio API; the app-answers-HELP switch
     const a = readFileSync("src/app/admin/(app)/message-triggers/actions.ts", "utf8");
     expect(a).toContain('if (!RULE_KEYS.includes(key)) throw new ConfigError("Unknown rule.");');
   });

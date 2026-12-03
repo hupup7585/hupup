@@ -26,7 +26,11 @@ export const JOIN_INVITE_MAX = 320;
 /** New plan item 36 (Dec 2, 2026): the Owner's switch on Campaigns (off to start, as today). */
 export async function joinInviteOnNow(): Promise<boolean> {
   const { getSettings } = await import("@/lib/settings");
-  return (await getSettings()).joinInviteOn === true;
+  const s = await getSettings();
+  if (s.joinInviteOn === true) return true;
+  // Deep check addendum: the catalog JOIN choice "…_and_order" also sends the invitation after an order
+  const { catalogInviteMode, withOrderInvite } = await import("@/lib/catalog-join-invite");
+  return withOrderInvite(catalogInviteMode((s as unknown as Record<string, unknown>).catalogJoinInvite));
 }
 
 export async function joinInviteTemplate(): Promise<string> {

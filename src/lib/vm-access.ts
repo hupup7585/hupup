@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import bcrypt from "bcryptjs";
 import { and, desc, eq, gt } from "drizzle-orm";
@@ -50,11 +51,11 @@ export async function vmAccessRules(): Promise<{ code: string; gap: number; trie
 }
 
 export function vmAccessActive(env: Record<string, string | undefined> = process.env) {
-  return VM_ACCESS_LIVE_APPROVED || env.VERCEL_ENV !== "production";
+  return codeSwitch("vm_access", VM_ACCESS_LIVE_APPROVED) || env.VERCEL_ENV !== "production";
 }
 
 export function callOutActive(env: Record<string, string | undefined> = process.env) {
-  return CALL_OUT_LIVE_APPROVED || env.VERCEL_ENV !== "production";
+  return codeSwitch("vm_call_out", CALL_OUT_LIVE_APPROVED) || env.VERCEL_ENV !== "production";
 }
 
 export function validPin(pin: string) {

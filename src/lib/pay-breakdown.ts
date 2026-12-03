@@ -159,12 +159,16 @@ export async function pickupSentenceFor(days: { pickupDate: string }[], s: Calen
   return words || `Please have the rental outside your door on Mutze Shabbes ${time}.`;
 }
 
-/** The same grouping as plain text, for the payment link email and the receipt. */
-export function payBreakdownText(b: PayBreakdown, pickup?: string): string {
+/**
+ * The same grouping as plain text, for the payment link email and the receipt. OT-04 (deep check, Dec 3, 2026):
+ * pickupLine "kept" (default, today) shows "(pickup <date>)" after each day; "removed" leaves it out (setting
+ * payBreakdownPickupLine). Other words wait for Abraham.
+ */
+export function payBreakdownText(b: PayBreakdown, pickup?: string, pickupLine: string = "kept", pickupWords = ""): string {
   const row = (l: Line) => `${l.label}: ${l.cents < 0 ? `-${money(l.cents)}` : money(l.cents)}`;
   const out: string[] = [];
   for (const d of b.days) {
-    out.push(`${messageDate(d.eventDate)} (pickup ${messageDate(d.pickupDate)})`);
+    out.push(pickupLine === "removed" ? messageDate(d.eventDate) : pickupLine === "custom" && pickupWords.includes("{date}") ? `${messageDate(d.eventDate)} ${pickupWords.split("{date}").join(messageDate(d.pickupDate))}` : `${messageDate(d.eventDate)} (pickup ${messageDate(d.pickupDate)})`);
     for (const l of d.lines) out.push(`  ${row(l)}${l.note ? ` (${l.note})` : ""}`);
   }
   if (b.discounts.length) out.push("", BREAKDOWN_LABELS.discount, ...b.discounts.map((l) => `  ${l.label}`));

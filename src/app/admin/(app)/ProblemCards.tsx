@@ -1,0 +1,109 @@
+import Link from "next/link";
+import { inventoryProblems, moneyProblems, type InventoryProblems, type MoneyProblems } from "@/lib/problem-cards";
+import { dualDate } from "@/lib/dual-date";
+import { formatMoney } from "@/lib/money";
+import { orderNumber } from "@/lib/orders";
+import { orderPath } from "@/lib/order-path";
+
+/**
+ * New plan WF-4.1 (Website-First p.5, Dec 3, 2026): two Dashboard cards, Inventory Problems and Money Problems. Each is
+ * off until the Owner ticks it in "Cards shown"; they only read and link, nothing is changed from here. Admin-only words.
+ */
+const MAX = 8;
+
+export async function InventoryProblemsCard({ today }: { today: string }) {
+  let p: InventoryProblems;
+  try {
+    p = await inventoryProblems(today);
+  } catch {
+    return null;
+  }
+  const count = p.overbooked.length + p.soldOut.length + p.units.length;
+  return (
+    <div className={`card mb-5 p-5 ${p.overbooked.length ? "border-2 border-[#C83A2F]" : ""}`} data-inventory-problems>
+      <div className="mb-2 flex items-center justify-between">
+        <Link href="/admin/units" className="text-lg font-bold text-navy hover:underline">Inventory Problems ({count})</Link>
+        <span className="text-xs text-muted">Next 14 days</span>
+      </div>
+      {!count && <p className="text-sm text-muted">No inventory problems.</p>}
+      {p.overbooked.length > 0 && (
+        <div className="mb-2" data-overbooked>
+          <p className="text-sm font-bold text-[#8A1C14]">Booked More Than We Have</p>
+          <ul className="text-sm">
+            {p.overbooked.slice(0, MAX).map((r) => (
+              <li key={`${r.productId}-${r.day}`}>
+                <Link href={`/admin/bookings-by-date?date=${r.day}`} className="hover:underline">{dualDate(r.day, "short")}</Link>: {r.name}, {r.booked} booked, {r.owned} owned
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {p.soldOut.length > 0 && (
+        <div className="mb-2" data-sold-out>
+          <p className="text-sm font-bold">Sold Out This Week</p>
+          <ul className="text-sm">
+            {p.soldOut.slice(0, MAX).map((r) => (
+              <li key={`${r.productId}-${r.day}`}>{dualDate(r.day, "short")}: {r.name} (all {r.owned} booked)</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {p.units.length > 0 && (
+        <div data-units-out>
+          <p className="text-sm font-bold">Units Out of Service</p>
+          <ul className="text-sm">
+            {p.units.slice(0, MAX).map((u) => (
+              <li key={u.id}>
+                <Link href={`/admin/units?unit=${u.id}`} className="hover:underline">{u.code}</Link> · {u.name} · {u.status}{u.notes ? `: ${u.notes}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export async function MoneyProblemsCard({ today }: { today: string }) {
+  let p: MoneyProblems;
+  try {
+    p = await moneyProblems(today);
+  } catch {
+    return null;
+  }
+  const count = p.needsAttention.length + p.balanceDue.length + p.creditOwed.length;
+  const link = (id: number) => <Link href={orderPath(id)} className="font-semibold hover:underline">{orderNumber(id)}</Link>;
+  return (
+    <div className={`card mb-5 p-5 ${p.needsAttention.length ? "border-2 border-[#C83A2F]" : ""}`} data-money-problems>
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-lg font-bold text-navy">Money Problems ({count})</span>
+        <span className="text-xs text-muted">Nothing is charged or refunded from here</span>
+      </div>
+      {!count && <p className="text-sm text-muted">No money problems.</p>}
+      {p.needsAttention.length > 0 && (
+        <div className="mb-2" data-needs-attention>
+          <p className="text-sm font-bold text-[#8A1C14]">Needs Attention</p>
+          <ul className="text-sm">
+            {p.needsAttention.slice(0, MAX).map((o) => <li key={o.id}>{link(o.id)} · {dualDate(o.eventDate, "short")}</li>)}
+          </ul>
+        </div>
+      )}
+      {p.balanceDue.length > 0 && (
+        <div className="mb-2" data-balance-due>
+          <p className="text-sm font-bold">Balance Due, Event Within 7 Days</p>
+          <ul className="text-sm">
+            {p.balanceDue.slice(0, MAX).map((o) => <li key={o.id}>{link(o.id)} · {dualDate(o.eventDate, "short")} · {formatMoney(o.dueCents)} due</li>)}
+          </ul>
+        </div>
+      )}
+      {p.creditOwed.length > 0 && (
+        <div data-credit-owed>
+          <p className="text-sm font-bold">Paid More Than the Total</p>
+          <ul className="text-sm">
+            {p.creditOwed.slice(0, MAX).map((o) => <li key={o.id}>{link(o.id)} · {dualDate(o.eventDate, "short")} · {formatMoney(o.creditCents)} credit</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

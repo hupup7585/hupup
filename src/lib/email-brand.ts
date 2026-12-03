@@ -15,6 +15,17 @@ export const EMAIL_SIGNATURE_DEFAULT = [
   "Kiryas Joel and Orange County, NY.",
 ].join("\n");
 
+/**
+ * Decided item O17 (Abraham, Nov 17, 2026): the tagline in the default signature. "slogan" (today) = "Bringing Something
+ * Special to Every Occasion"; "invoice" = the invoice's "The Rental For All Your Occasions"; "none" = no tagline. Only
+ * when the Owner has not written his own signature (Settings).
+ */
+export const INVOICE_TAGLINE = "The Rental For All Your Occasions";
+export function defaultSignature(tagline: unknown = "slogan"): string {
+  const t = tagline === "invoice" ? INVOICE_TAGLINE : tagline === "none" ? null : EMAIL_TAGLINE;
+  return EMAIL_SIGNATURE_DEFAULT.split("\n").flatMap((l) => (l === EMAIL_TAGLINE ? (t ? [t] : []) : [l])).join("\n");
+}
+
 export const EMAIL_BUSINESS_NAME = "Hup Up Attractions Inc.";
 /** The full-color logo (transparent PNG, 320 px wide), shown 140 px wide: sharp on retina screens. */
 export const EMAIL_LOGO_PATH = "/brand/hupup-logo-320.png";
@@ -49,7 +60,7 @@ function signatureHtml(signature: string, NAVY: string): string {
       const line = raw.trim();
       if (!line) return `<div style="height:12px;line-height:12px;font-size:12px">&nbsp;</div>`;
       if (/^hup up attractions( inc\.?)?$/i.test(line)) return `<div style="font-size:16px;font-weight:700;color:${NAVY};line-height:1.6">${esc(line)}</div>`;
-      if (line.toLowerCase() === EMAIL_TAGLINE.toLowerCase()) return `<div style="font-size:13px;font-style:italic;line-height:1.5;color:#777777;margin-bottom:4px">${esc(line)}</div>`;
+      if (line.toLowerCase() === EMAIL_TAGLINE.toLowerCase() || line.toLowerCase() === INVOICE_TAGLINE.toLowerCase()) return `<div style="font-size:13px;font-style:italic;line-height:1.5;color:#777777;margin-bottom:4px">${esc(line)}</div>`;
       const linked = linkify(line, NAVY);
       // Contact line: a little room around each "|" (Abraham's mock-up)
       if (linked !== esc(line)) return `<div style="font-size:14px;line-height:1.7;color:${NAVY}">${linked.replace(/ \| /g, " &nbsp;|&nbsp; ")}</div>`;
@@ -65,11 +76,11 @@ export function withoutThanks(signature: string): string {
 }
 
 /** The email in both forms: HTML (logo header, message, signature) and plain text (message, then the signature). */
-export function brandedEmail(text: string, opts: { baseUrl: string; signature?: string | null; promo?: { address: string; unsubscribeUrl: string }; noThanks?: boolean; bodyHtml?: string | null; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null; look?: EmailLook | null }): { html: string; text: string } {
+export function brandedEmail(text: string, opts: { baseUrl: string; signature?: string | null; promo?: { address: string; unsubscribeUrl: string }; noThanks?: boolean; bodyHtml?: string | null; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null; look?: EmailLook | null; tagline?: unknown }): { html: string; text: string } {
   const look = opts.look ?? EMAIL_LOOK_DEFAULT;
   const { navy: NAVY, button: SKY, topLine: YELLOW, page: PAGE } = look;
   // No "Thanks!" on any email (Abraham, Nov 18, 2026), also when an older saved signature still starts with it
-  const signature = withoutThanks((opts.signature ?? "").trim() || EMAIL_SIGNATURE_DEFAULT);
+  const signature = withoutThanks((opts.signature ?? "").trim() || defaultSignature(opts.tagline));
   const body = text.trim();
   // Promotional emails only (the law requires them): the mailing address and an Unsubscribe link at the very bottom
   const promoText = opts.promo ? `\n${opts.promo.address.trim() ? `${opts.promo.address.trim()}\n` : ""}Unsubscribe: ${opts.promo.unsubscribeUrl}\n` : "";

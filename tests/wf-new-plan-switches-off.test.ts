@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { SETTING_DEFAULTS } from "@/lib/settings";
+import { configDef } from "@/lib/config-registry";
+import { CONFIG_EXPLANATIONS } from "@/lib/config-explanations";
+
+/* New plan WF-15 T14 / T16 (Website-First p.10, Dec 3, 2026): every new feature is behind its own Admin switch, OFF by
+   default, listed in All Settings with an explanation. This list is also the spec-to-switch map for the Admin part. */
+const NEW_PLAN_SWITCHES: Record<string, string> = {
+  orderEditConflictCheckOn: "WF-4.4-11 Edit Order refuses a save when someone else changed the order",
+  ordersNoDeleteOn: "WF-6 order numbers never reused: orders can never be deleted",
+  taxExemptRulesOn: "WF-6-13 tax exempt needs the tick and a certificate number",
+  overrideReasonRequiredOn: "WF-6-13 every discount needs a reason",
+  priceHistoryOn: "WF-6-1 scheduled price changes",
+  taxConfirmOn: "WF-6-10 sales tax rate confirmation",
+  stockBlocksOn: "WF-5-11 blocked dates take units out of stock",
+  stockBufferOn: "WF-5-4 spare units kept back",
+  inspectOnReturnOn: "WF-5-12 inspection after pickup",
+  stockViewOn: "WF-5-9 Stock by Day grid",
+  packingListOn: "WF-8-4 packing list on Deliveries",
+  supportAccessOn: "WF-13-6 time-limited staff access",
+  mfaRequiredOn: "WF-13-8 two-step sign-in",
+};
+
+describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
+  it.each(Object.entries(NEW_PLAN_SWITCHES))("%s (%s) is Off, in All Settings, with an explanation", (key) => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>)[key], key).toBe(false);
+    expect(configDef(key), key).toBeTruthy();
+    expect((CONFIG_EXPLANATIONS as Record<string, { what?: string }>)[key]?.what, key).toBeTruthy();
+  });
+  it("the opt-in Dashboard cards start with none switched on", () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).dashboardCardsOptIn).toBe("");
+  });
+});

@@ -26,6 +26,14 @@ const int = (v: unknown, max: number) => {
 export function careRules(st: Record<string, unknown>): CareRules {
   return { on: st.careRemindersOn === true, everyRentals: int(st.careInspectEveryRentals, 1000), everyDays: int(st.careInspectEveryDays, 3650), block: st.careRemindersOn === true && st.careBlockOverdue === true };
 }
+/** The settings (with the time-only rules) for the booking block, read before any transaction. */
+export async function loadCareSettings(): Promise<Record<string, unknown> | undefined> {
+  try {
+    return (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
 export async function loadCareRules(): Promise<CareRules> {
   try {
     return careRules((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
@@ -81,11 +89,53 @@ export async function careStates(units: { id: number; createdAt: Date }[], rules
 }
 
 /** Units whose inspection is overdue, for the booking block (empty unless the reminders and the block are both on). */
-export async function overdueUnitIds(rules: CareRules): Promise<Set<number>> {
-  if (!rules.block) return new Set();
-  const units = await db.select({ id: schema.equipmentUnits.id, createdAt: schema.equipmentUnits.createdAt }).from(schema.equipmentUnits);
-  const st = await careStates(units, rules);
-  return new Set([...st.values()].filter((s) => s.due).map((s) => s.unitId));
+export async function overdueUnitIds(rules: CareRules, st?: Record<string, unknown>): Promise<Set<number>> {
+  const units = await db.select({ id: schema.equipmentUnits.id, createdAt: schema.equipmentUnits.createdAt, productId: schema.equipmentUnits.productId }).from(schema.equipmentUnits);
+  // deep check addendum: the Owner's option rules can turn the block on or off for an item or a category
+  const hasRules = Boolean(st && typeof st.optionRules === "string" && st.optionRules.trim() && st.optionRules.trim() !== "[]");
+  if (!hasRules || !st) {
+    if (!rules.block) return new Set();
+    const s = await careStates(units, rules);
+    return new Set([...s.values()].filter((x) => x.due).map((x) => x.unitId));
+  }
+  const so = await import("@/lib/setting-options");
+  const out = new Set<number>();
+  const byProduct = new Map<number, typeof units>();
+  for (const u of units) byProduct.set(u.productId, [...(byProduct.get(u.productId) ?? []), u]);
+  for (const [productId, list] of byProduct) {
+    const r = careRules(so.applyOptionRules(st, { channel: "admin", productIds: [productId], categoryIds: await so.categoriesOf([productId]) }));
+    if (!r.block) continue;
+    for (const x of (await careStates(list, r)).values()) if (x.due) out.add(x.unitId);
+  }
+  return out;
+}
+
+/**
+ * New plan WF-5-12 (Website-First p.6, Dec 3, 2026): with the switch inspectOnReturnOn on, a unit whose rental was picked
+ * up waits for "Inspected" (recorded with name and time) before it is assigned to a new booking. Only pickups after the
+ * switch was turned on count, so turning it on never blocks the whole fleet. Returns each waiting unit and when it came back.
+ */
+export async function awaitingInspection(): Promise<Map<number, Date>> {
+  const out = new Map<number, Date>();
+  const on = (await db.execute(sql`SELECT updated_at FROM app_settings WHERE key = 'inspectOnReturnOn' AND value IN ('true'::jsonb, '"true"'::jsonb) LIMIT 1`)).rows[0] as { updated_at?: Date | string } | undefined;
+  if (!on?.updated_at) return out;
+  const since = new Date(on.updated_at);
+  const rows = (await db.execute(sql`
+    SELECT ub.unit_id AS unit_id, max(coalesce(h.at, o.updated_at)) AS back_at
+    FROM unit_bookings ub
+    JOIN orders o ON o.id = ub.order_id
+    LEFT JOIN LATERAL (SELECT max(at) AS at FROM order_status_history WHERE order_id = o.id AND to_status = 'PICKED_UP') h ON true
+    WHERE o.status = 'PICKED_UP'
+    GROUP BY 1`)).rows as { unit_id: number; back_at: Date | string }[];
+  if (!rows.length) return out;
+  const checked = new Map(((await db.execute(sql`SELECT entity_id, max(created_at) AS at FROM audit_log WHERE entity_type = 'unit' AND action = 'unit.care_inspected' GROUP BY 1`)).rows as { entity_id: string; at: Date | string }[]).map((r) => [Number(r.entity_id), new Date(r.at)]));
+  for (const r of rows) {
+    const back = new Date(r.back_at);
+    if (back < since) continue;
+    const last = checked.get(Number(r.unit_id));
+    if (!last || last < back) out.set(Number(r.unit_id), back);
+  }
+  return out;
 }
 
 /** The Books expenses entered for an item (repairs, parts), newest first. */

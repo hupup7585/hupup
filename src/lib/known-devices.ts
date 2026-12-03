@@ -182,6 +182,30 @@ export async function removeDevice(deviceId: number, byUserId: number | null) {
   return true;
 }
 
+/**
+ * Phase 1 item O5 (Website-First p9 §13 "session revocation"; Complete Rental System p15 "session revocation"; checklist
+ * 611 "admin logout of all sessions"). Sign out every sign-in of one person, or of everyone, at once (Owner only).
+ * The Owner's own current sign-in is kept so the Owner is not thrown out. The same as Sign Out on each line: the
+ * session ends and the sign-in is marked "revoked"; nothing else is touched.
+ */
+export async function signOutEverywhere(who: { userId: number } | "everyone", byUserId: number | null, keepSessionId?: number | null) {
+  const keep = keepSessionId ? (await db.select({ t: schema.adminSessions.tokenHash }).from(schema.adminSessions).where(eq(schema.adminSessions.id, keepSessionId)).limit(1))[0]?.t ?? null : null;
+  const sessions = await db
+    .select({ id: schema.adminSessions.id, tokenHash: schema.adminSessions.tokenHash })
+    .from(schema.adminSessions)
+    .where(who === "everyone" ? undefined : eq(schema.adminSessions.userId, who.userId));
+  const ending = sessions.filter((x) => x.tokenHash !== keep);
+  if (ending.length) {
+    await db.delete(schema.adminSessions).where(inArray(schema.adminSessions.id, ending.map((x) => x.id)));
+    await db
+      .update(schema.signIns)
+      .set({ signedOutAt: new Date(), endReason: "revoked" })
+      .where(and(inArray(schema.signIns.tokenHash, ending.map((x) => x.tokenHash)), isNull(schema.signIns.signedOutAt)));
+  }
+  await db.insert(schema.auditLog).values({ userId: byUserId, action: "auth.signed_out_everywhere", entityType: "admin_user", entityId: who === "everyone" ? "everyone" : String(who.userId), after: { signedOut: ending.length } });
+  return ending.length;
+}
+
 /* ---------- the new-device alert ---------- */
 
 async function alertText(signInId: number) {
@@ -211,19 +235,27 @@ async function sendAlert(signInId: number) {
   const a = await alertText(signInId);
   if (!a) return;
   const { sendEmail, sendSms } = await import("@/lib/notify");
+  const { getSettings } = await import("@/lib/settings");
+  const st = await getSettings();
   const to = config.adminEmail();
-  if (to) await sendEmail(to, a.subject, a.body).catch(() => null);
+  if (st.newDeviceAlertOn && to) await sendEmail(to, a.subject, a.body).catch(() => null);
+  // O6 (checklist 606 "email confirmation on new devices"): with "newDeviceEmailToStaff" on (off by default), the staff
+  // member who signed in gets the same email at their own saved address (the Owner's goes to the Owner, as above)
+  if (st.newDeviceEmailToStaff === true) {
+    const [row] = await db.select({ email: schema.adminUsers.email, role: schema.adminUsers.role }).from(schema.signIns).innerJoin(schema.adminUsers, eq(schema.adminUsers.id, schema.signIns.userId)).where(eq(schema.signIns.id, signInId)).limit(1);
+    if (row?.email && row.role !== "owner" && row.email.toLowerCase() !== (to ?? "").toLowerCase()) await sendEmail(row.email, a.subject, a.body).catch(() => null);
+  }
   const phone = config.adminPhone();
   const { textingActive } = await import("@/lib/voicemail");
   // event owner_alert: a staff alert text, held over Shabbes and Yom Tov like every staff alert
-  if (phone && textingActive()) await sendSms(phone, a.text, { kind: "system", event: "owner_alert" }).catch(() => null);
+  if (st.newDeviceAlertOn && phone && textingActive()) await sendSms(phone, a.text, { kind: "system", event: "owner_alert" }).catch(() => null);
 }
 
 /** The first sign-in from a device: the Owner's alert now, or once Shabbes / Yom Tov ends. */
 export async function newDeviceAlert(signInId: number, now = new Date()) {
   const { getSettings } = await import("@/lib/settings");
   const s = await getSettings();
-  if (!s.newDeviceAlertOn) return "off" as const;
+  if (!s.newDeviceAlertOn && s.newDeviceEmailToStaff !== true) return "off" as const;
   const { bookingLock } = await import("@/lib/jewish-calendar");
   const lock = bookingLock(now, s as never);
   if (lock.locked) {

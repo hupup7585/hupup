@@ -36,6 +36,14 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "locked", label: "API keys or a voicemail box locked", today: "Email to the Owner" },
   { id: "info_email_text", label: "Every info@ email, texted (MORE sends the full email, up to 6 texts)", today: "Text to (845) 777-7585 (the number is set below)", textOnly: true },
   { id: "shared_number", label: "A phone number shared by two customers was used", today: "Email to the Owner" },
+  // O-09 (deep check, Dec 2, 2026): CANCEL is a carrier opt-out word; a customer with a booking may mean the booking
+  { id: "cancel_text", label: "A customer with an upcoming booking texted CANCEL (they are unsubscribed from texts; the booking is not changed)", today: "Off", defaultOff: true },
+  // O-13 (deep check, Dec 2, 2026): no email reached info@ for the days set (inboundQuietDays); also a Dashboard warning
+  { id: "no_inbound_email", label: "No email received at info@ for the days set in All Settings (inboundQuietDays, 3 to start); also a Dashboard warning", today: "Off", defaultOff: true },
+  // O-21 (deep check, Dec 2, 2026): once a day, the new problems in the error log (System status)
+  { id: "problems_summary", label: "Daily problems summary (new entries in the error log, at most once a day)", today: "Off", defaultOff: true },
+  // New plan NP-W32 (Website-First 3.2 F, Dec 3, 2026): only while an inquiry form is switched on
+  { id: "website_inquiry", label: "Website inquiry (a new lead from the contact or organizations form; repeats are not sent again)", today: "Email to the Owner (the forms are off until switched on)" },
 ];
 export type AlertId = (typeof OWNER_ALERT_LIST)[number]["id"];
 

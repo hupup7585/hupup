@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { getSettings } from "@/lib/settings";
+import { websiteSettings as getSettings } from "@/lib/setting-options"; // deep check addendum: Website channel rules
 import { sendCodeAction, signOutAction, updateAddressAction, verifyCodeAction } from "./actions";
 
 export const dynamic = "force-dynamic";

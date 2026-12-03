@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { msgQuery } from "@/lib/url-message";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireOwner } from "@/lib/auth";
 import { UNIT_STATUSES, type UnitStatus } from "@/lib/db/schema";
 import { addUnit, setUnitStatus } from "@/lib/units";
 
@@ -75,4 +75,39 @@ export async function recordCareAction(fd: FormData) {
   }
   revalidatePath("/admin/units");
   redirect(`/admin/units?unit=${Number.isInteger(unitId) ? unitId : ""}&${msgQuery(m)}`);
+}
+
+/** New plan (Website-First p.6): the Owner blocks some of an item's units for a range of days (Owner only). */
+export async function addStockBlockAction(fd: FormData) {
+  const owner = await requireOwner("/admin/units");
+  const { addStockBlock } = await import("@/lib/stock-blocks");
+  const r = await addStockBlock(
+    { productId: Number(fd.get("productId")), qty: Number(fd.get("qty")), fromDate: String(fd.get("fromDate") ?? ""), toDate: String(fd.get("toDate") ?? ""), reason: String(fd.get("reason") ?? "") },
+    owner.userId ?? null,
+  ).catch((e) => ({ ok: false as const, message: plainError(e) }));
+  revalidatePath("/admin/units");
+  redirect(`/admin/units?${msgQuery(r.ok ? "Blocked dates saved." : r.message)}`);
+}
+
+export async function endStockBlockAction(fd: FormData) {
+  const owner = await requireOwner("/admin/units");
+  const { endStockBlock } = await import("@/lib/stock-blocks");
+  const ok = await endStockBlock(Number(fd.get("blockId")), owner.userId ?? null).catch(() => false);
+  revalidatePath("/admin/units");
+  redirect(`/admin/units?${msgQuery(ok ? "Block ended. Those units count as in stock again." : "That block was already ended.")}`);
+}
+
+/** New plan WF-5-4: spare units kept back per item (Owner only). Saved as "item ID: units" lines; 0 or blank = none. */
+export async function saveStockBuffersAction(fd: FormData) {
+  const owner = await requireOwner("/admin/units");
+  const lines: string[] = [];
+  for (const [k, v] of fd.entries()) {
+    const id = /^buffer_(\d+)$/.exec(k)?.[1];
+    const n = Math.floor(Number(String(v).trim() || "0"));
+    if (id && Number.isFinite(n) && n > 0) lines.push(`${id}: ${Math.min(1000, n)}`);
+  }
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("stockBuffers", lines.join("\n"), owner.userId ?? null, "Equipment Units, spare units kept back");
+  revalidatePath("/admin/units");
+  redirect(`/admin/units?${msgQuery("Spare units saved.")}`);
 }

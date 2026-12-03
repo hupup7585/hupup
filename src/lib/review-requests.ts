@@ -60,16 +60,21 @@ export async function runReviewRequests(now = new Date()): Promise<ReviewRun> {
     if (!o.customerId || done.has(o.customerId)) continue;
     checked++;
     done.add(o.customerId);
-    if (await askedWithin(o.customerId, r.months, now)) continue;
+    // deep check addendum: the Owner's option rules for this order (a customer, item or category can be left out or
+    // given other words' timing); the run itself still needs the switch on
+    const so = await import("@/lib/setting-options");
+    const rr = reviewRules(so.applyOptionRules(st as unknown as Record<string, unknown>, await so.orderContext(o.id, "admin")) as unknown as ReviewSettings);
+    if (!rr.on || !rr.words) continue;
+    if (await askedWithin(o.customerId, rr.months, now)) continue;
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1);
     const phone = o.textPhone ?? c?.phone ?? null;
     if (!(await hasOrderTextConsent(phone))) continue;
     let ok = false;
-    if (r.channel !== "email" && phone) ok = Boolean((await notify.sendSms(phone, r.words, { kind: "transactional", event: "review_request", orderId: o.id, customerId: o.customerId })).sent);
-    if (r.channel !== "text" && c?.email) ok = Boolean((await notify.sendEmail(c.email, "Hup Up Attractions", r.words)).sent) || ok;
+    if (rr.channel !== "email" && phone) ok = Boolean((await notify.sendSms(phone, rr.words, { kind: "transactional", event: "review_request", orderId: o.id, customerId: o.customerId })).sent);
+    if (rr.channel !== "text" && c?.email) ok = Boolean((await notify.sendEmail(c.email, "Hup Up Attractions", rr.words)).sent) || ok;
     if (ok) {
       sent++;
-      await db.insert(schema.auditLog).values({ userId: null, action: "review.asked", entityType: "customer", entityId: String(o.customerId), after: { orderId: o.id, channel: r.channel } });
+      await db.insert(schema.auditLog).values({ userId: null, action: "review.asked", entityType: "customer", entityId: String(o.customerId), after: { orderId: o.id, channel: rr.channel } });
     }
   }
   return { sent, checked };

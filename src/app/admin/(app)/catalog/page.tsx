@@ -4,7 +4,8 @@ import { asc } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { Category, Product } from "@/lib/db/schema";
 import { formatMoney } from "@/lib/money";
-import { saveCategoryAction, saveProductAction, trashProductAction } from "./actions";
+import { cancelScheduledPriceAction, saveCategoryAction, saveProductAction, schedulePriceAction, trashProductAction } from "./actions";
+import { dualDate } from "@/lib/dual-date";
 import PhotoUpload from "./PhotoUpload";
 import LaserAddonsBlock from "./LaserAddonsBlock";
 import { categoryKind, parseItemTypes } from "@/lib/item-types";
@@ -105,6 +106,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   // item 52: the laser tag add-ons category (Catalog > Item types, else by its name)
   const st = await getSettings();
   const types = parseItemTypes(st.itemTypes);
+  // New plan WF-6-1: price history, and scheduled prices (applied here too when one is due, while the switch is on)
+  const pp = await import("@/lib/product-prices");
+  const schedOn = (st as { priceHistoryOn?: unknown }).priceHistoryOn === true;
+  if (schedOn) await pp.applyDuePrices().catch(() => 0);
+  const [upcoming, priceLog] = await Promise.all([schedOn ? pp.upcomingPrices().catch(() => []) : [], pp.recentPriceChanges().catch(() => [])]);
   // the phone's balloon menu as the Owner ordered it (Phone Line 9C item 22), not only the recorded keys
   const menu = balloonMenu(st as unknown as Record<string, unknown>);
   // Hotline item 47 (Dec 2, 2026): the phone reads every active balloon from Catalog; each one's real key, as on the phone
@@ -218,6 +224,38 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           </ul>
         </section>
       )}
+
+      {/* New plan WF-6-1 (Website-First p.7, Dec 3, 2026): price history; scheduled prices while the switch is on */}
+      <details className="card mb-6 p-5" data-price-history>
+        <summary className="cursor-pointer text-xl font-black">Price History{schedOn ? " and Scheduled Prices" : ""}</summary>
+        <p className="mt-1 text-sm text-muted">Every price change is kept with the day it started. Booked orders always keep the prices they were booked at.</p>
+        {schedOn && (
+          <div className="mt-3" data-scheduled-prices>
+            <h3 className="font-bold">Scheduled Prices</h3>
+            {upcoming.length === 0 && <p className="text-sm text-muted">None.</p>}
+            <ul className="space-y-1 text-sm">
+              {upcoming.map((u) => (
+                <li key={u.id} className="flex flex-wrap items-center gap-2" data-scheduled-price={u.id}>
+                  <span><b>{u.name}</b>: {formatMoney(u.priceCents)} from {dualDate(u.effectiveFrom, "short")} · {u.reason}</span>
+                  <form action={cancelScheduledPriceAction}><input type="hidden" name="scheduleId" value={u.id} /><button className="btn-ghost text-xs">Cancel</button></form>
+                </li>
+              ))}
+            </ul>
+            <form action={schedulePriceAction} className="mt-3 grid gap-3 sm:grid-cols-4" data-schedule-price-form>
+              <label className="block sm:col-span-2"><span className="label">Item</span><select name="productId" required className="input">{prods.filter((p) => !p.trashedAt).map((p) => <option key={p.id} value={p.id}>{p.name} ({formatMoney(p.priceCents)})</option>)}</select></label>
+              <label className="block"><span className="label">New Price</span><input name="price" inputMode="decimal" required className="input" placeholder="250.00" /></label>
+              <label className="block"><span className="label">Starts On</span><input name="effectiveFrom" type="date" required className="input" /></label>
+              <label className="block sm:col-span-3"><span className="label">Reason</span><input name="reason" required className="input" placeholder="New season prices" /></label>
+              <button className="btn-dark self-end sm:w-fit">Schedule Price</button>
+            </form>
+          </div>
+        )}
+        {priceLog.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm" data-price-log>
+            {priceLog.map((r) => <li key={r.id}>{dualDate(r.effectiveFrom, "short")}: <b>{r.name}</b> {formatMoney(r.priceCents)}{r.reason ? ` · ${r.reason}` : ""}</li>)}
+          </ul>
+        )}
+      </details>
 
       <section className="card p-5">
         <h2 className="mb-3 text-xl font-black">+ Add a New Category</h2>

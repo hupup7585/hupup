@@ -58,6 +58,8 @@ describe("key 8, text, on the live site", () => {
   });
   it("this number: the catalog goes out in its two messages (the words, then the picture), then catalog_texted, the star line and goodbye", async () => {
     const done = await call("tx-which-choice", { Digits: "1" }, "p=cat");
+    // the pictures go out after the call step answered (runLater): wait for them, as Vercel does
+    await vi.waitFor(() => expect(h.sent.filter((m) => m.to === FROM)).toHaveLength(2));
     const out = h.sent.filter((m) => m.to === FROM);
     expect(out).toHaveLength(2);
     expect(out[0].body).toMatch(/^Hup Up Attractions: Here is our catalog!/);
