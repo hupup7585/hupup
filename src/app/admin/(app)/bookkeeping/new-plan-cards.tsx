@@ -246,7 +246,7 @@ export async function QuotesExpiring({ today }: { today: string }) {
   return (
     <Card title="Quotes and When They Expire" note="Every sent quote not yet accepted, soonest first.">
       <div data-quotes-expiring>
-        <Table head={["Quote", "Customer", "Good Until", "Amount"]} empty="No open quotes." minWidth={480} rows={list.map((q) => [q.number ?? `#${q.id}`, q.customer, q.expired ? <b key="e" className="text-[#C83A2F]">{q.goodUntil} (expired)</b> : q.goodUntil, money(q.cents)])} />
+        <Table head={["Quote", "Customer", "Good Until", "Amount"]} empty="No open quotes." minWidth={480} rows={list.map((q) => [q.number ?? `Quote ${q.id}`, q.customer, q.expired ? <b key="e" className="text-[#C83A2F]">{q.goodUntil} (expired)</b> : q.goodUntil, money(q.cents)])} />
       </div>
     </Card>
   );

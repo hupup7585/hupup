@@ -37,6 +37,11 @@ describe("A776, A779, A781", () => {
 
     await set("booksPoExport", "on");
     expect(await X.purchaseOrdersExport("2026-11-01", "2026-11-30")).toEqual([{ number: "PO-7", date: "2026-11-05", vendor: "Party Supply Co", items: "Popcorn kernels", amountCents: 12500, status: "open", bill: "" }]);
+    // the bill that filled it (Bill Lines), and an undated purchase order counted on the day it was entered
+    await db.insert(schema.bookRecords).values({ kind: "bill_lines", title: "Bill 41 lines", details: { billId: "41", lines: "[]", taxCents: "0", poNumber: "po-7" }, amountCents: 12500 } as never);
+    await db.insert(schema.bookRecords).values({ kind: "purchase_order", title: "Rope Co", details: { vendorName: "Rope Co", items: "Stakes", number: "PO-8" }, amountCents: 3000, status: "open", createdAt: new Date("2026-11-20T15:00:00Z") } as never);
+    const pos = (await X.purchaseOrdersExport("2026-11-01", "2026-11-30"))!;
+    expect(pos.map((p) => [p.number, p.date, p.bill])).toEqual([["PO-7", "2026-11-05", "Bill 41"], ["PO-8", "2026-11-20", ""]]);
 
     await set("booksTaxOverrideFlag", "on");
     const t = (await X.taxOverrides("2026-11-01", "2026-11-30"))!;

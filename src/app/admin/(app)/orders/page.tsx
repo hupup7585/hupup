@@ -155,7 +155,7 @@ export default async function OrdersPage({
                 <td className="td font-bold">{formatMoney(o.total_cents ?? o.subtotal_cents)}</td>
                 <td className={`td ${o.paid_cents >= (o.total_cents ?? o.subtotal_cents) && o.subtotal_cents > 0 ? "text-mint font-bold" : "text-muted"}`}>
                   {payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }, cap).state}
-                  {dueLineOn && o.status !== "CANCELLED" && (o.total_cents ?? o.subtotal_cents) - (o.paid_cents - (o.refunded_cents ?? 0)) > 0 && (
+                  {dueLineOn && !["CANCELLED", "HOLD", "HOLD_EXPIRED"].includes(o.status) && (o.total_cents ?? o.subtotal_cents) - (o.paid_cents - (o.refunded_cents ?? 0)) > 0 && (
                     <div data-amount-due className="text-xs font-bold text-navy">Due {formatMoney((o.total_cents ?? o.subtotal_cents) - (o.paid_cents - (o.refunded_cents ?? 0)))}</div>
                   )}
                   {o.refunded_cents > 0 && (

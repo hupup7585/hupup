@@ -59,13 +59,20 @@ export async function incomeByAccount(from: string, to: string) {
   return rows;
 }
 
-/** A779: purchase orders for the accounting download (null while off). */
+/** A779: purchase orders for the accounting download (null while off). An undated purchase order counts on the day it
+ *  was entered; the bill that filled it is found through Bill Lines (the bill's purchase order number). */
 export async function purchaseOrdersExport(from: string, to: string) {
   if ((await opt("booksPoExport")) !== "on") return null;
-  const pos = await db.select().from(schema.bookRecords).where(and(eq(schema.bookRecords.kind, "purchase_order"), gte(schema.bookRecords.startsOn, from), lte(schema.bookRecords.startsOn, to)));
+  const day = (r: { startsOn: string | null; createdAt: Date }) => r.startsOn ?? r.createdAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const pos = (await db.select().from(schema.bookRecords).where(eq(schema.bookRecords.kind, "purchase_order"))).filter((p) => day(p) >= from && day(p) <= to);
+  const bills = new Map<string, string[]>();
+  for (const b of await db.select({ details: schema.bookRecords.details }).from(schema.bookRecords).where(eq(schema.bookRecords.kind, "bill_lines"))) {
+    const n = (b.details.poNumber ?? "").trim().toLowerCase();
+    if (n) bills.set(n, [...(bills.get(n) ?? []), b.details.billId]);
+  }
   return pos
-    .sort((a, b) => (a.startsOn ?? "").localeCompare(b.startsOn ?? "") || a.id - b.id)
-    .map((p) => ({ number: p.details.number ?? "", date: p.startsOn ?? "", vendor: p.details.vendorName ?? p.title, items: p.details.items ?? "", amountCents: p.amountCents, status: p.status, bill: p.details.billId ?? "" }));
+    .sort((a, b) => day(a).localeCompare(day(b)) || a.id - b.id)
+    .map((p) => ({ number: p.details.number ?? "", date: day(p), vendor: p.details.vendorName || p.title, items: p.details.items ?? "", amountCents: p.amountCents, status: p.status, bill: (bills.get((p.details.number ?? "").trim().toLowerCase()) ?? []).map((id) => `Bill ${id}`).join(", ") }));
 }
 
 /** A781: booking payments whose sales tax was set aside (null while off). */
@@ -79,7 +86,7 @@ export async function taxOverrides(from: string, to: string) {
   const out: { entryId: number; date: string; orderId: number | null; amountCents: number; why: string }[] = [];
   for (const e of entries) {
     const o = e.orderId ? byId.get(e.orderId) : undefined;
-    const why = e.taxExempt ? "Entry marked tax exempt" : o?.exempt ? `Tax-exempt booking${o.number ? ` (${o.number})` : ""}` : o && o.subtotal > 0 && o.tax === 0 ? "Taxable booking with no sales tax" : "";
+    const why = o?.exempt ? `Tax-exempt booking${o.number ? ` (${o.number})` : ""}` : e.taxExempt ? "Entry marked tax exempt" : o && o.subtotal > 0 && o.tax === 0 ? "Taxable booking with no sales tax" : "";
     if (why) out.push({ entryId: e.id, date: e.entryDate, orderId: e.orderId ?? null, amountCents: e.amountCents, why });
   }
   return out;
