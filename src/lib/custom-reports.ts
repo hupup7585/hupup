@@ -37,7 +37,9 @@ export function parseCustomReports(raw: unknown): CustomReport[] {
     const id = clean(r?.id, 40);
     const base = clean(r?.base, 40);
     if (!/^r_[a-z0-9_]{1,36}$/.test(id) || !isBase(base) || out.some((x) => x.id === id)) continue;
-    const roles = [...new Set(["owner", ...(Array.isArray(r.roles) ? r.roles.map(String) : [])])].filter((x): x is Role => ROLES.includes(x as Role));
+    // Audit (Dec 3, 2026): Delivery never sees money, so a report is never given to the delivery role (its base reports
+    // all carry amounts); the Owner may still share one with the Secretary
+    const roles = [...new Set(["owner", ...(Array.isArray(r.roles) ? r.roles.map(String) : [])])].filter((x): x is Role => ROLES.includes(x as Role) && x !== "delivery");
     out.push({ id, name: clean(r.name) || REPORTS[base].title, base, columns: Array.isArray(r.columns) ? [...new Set(r.columns.map((c) => clean(c, 80)))].filter((c) => REPORT_COLUMNS[base].includes(c)) : [], status: clean(r.status, 30), roles, on: r.on !== false });
   }
   return out;

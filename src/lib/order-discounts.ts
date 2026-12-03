@@ -23,7 +23,7 @@ import { taxOn } from "@/lib/pricing";
  * percent, which line, before or after delivery) is kept in the activity log row that records who added it and when.
  */
 export type DiscountType = "amount" | "percent";
-export type DiscountSpec = { type: DiscountType; amountCents?: number; percent?: number; lineId?: number | null; afterDelivery: boolean; reason: string | null; coupon?: string };
+export type DiscountSpec = { type: DiscountType; amountCents?: number; percent?: number; lineId?: number | null; /** the line's item (audit Dec 3, 2026: lines get new ids when an order is edited) */ productId?: number; afterDelivery: boolean; reason: string | null; coupon?: string };
 export type DiscountInput = { type: string; value: string; lineId?: string | number | null; afterDelivery?: boolean; reason?: string; coupon?: string };
 
 export const DISCOUNT_NAME = "Discount";
@@ -59,10 +59,16 @@ type Exec = Pick<typeof db, "select" | "execute" | "update" | "insert" | "delete
 type Basis = { subtotalCents: number; deliveryFeeCents: number };
 
 /** What the discount counts on (before any other manual discount): the line, or the order (+ delivery when after it). */
-export async function discountBase(exec: Pick<typeof db, "select">, orderId: number, spec: DiscountSpec, basis: Basis): Promise<number> {
+export async function discountBase(exec: Pick<typeof db, "select">, orderId: number, spec: DiscountSpec, basis: Basis): Promise<number | null> {
   if (spec.lineId) {
     const [l] = await exec.select({ qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, orderId: schema.orderItems.orderId }).from(schema.orderItems).where(eq(schema.orderItems.id, spec.lineId)).limit(1);
-    return l && l.orderId === orderId ? l.qty * l.unit : 0;
+    if (l && l.orderId === orderId) return l.qty * l.unit;
+    // Audit (Dec 3, 2026): Edit Order saves the lines again with new ids; the discount follows its item
+    if (spec.productId) {
+      const ls = await exec.select({ qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents }).from(schema.orderItems).where(and(eq(schema.orderItems.orderId, orderId), eq(schema.orderItems.productId, spec.productId)));
+      return ls.reduce((n, x) => n + x.qty * x.unit, 0);
+    }
+    return null; // an older discount without its item: kept as it is
   }
   const svc = await exec.select({ a: schema.orderServices.amountCents }).from(schema.orderServices).where(eq(schema.orderServices.orderId, orderId));
   const services = svc.filter((s) => s.a > 0).reduce((n, s) => n + s.a, 0);
@@ -113,10 +119,15 @@ export async function refreshDiscounts(exec: Exec, orderId: number, basis?: Basi
       continue;
     }
     const spec = specs.get(d.id);
-    const want = spec ? centsFor(spec, await discountBase(exec, orderId, spec, b)) : -d.amountCents;
+    const base = spec ? await discountBase(exec, orderId, spec, b) : null;
+    const want = spec && base !== null ? centsFor(spec, base) : -d.amountCents;
     const cents = Math.min(want, left);
     left -= cents;
-    if (-cents !== d.amountCents) await exec.update(schema.orderServices).set({ amountCents: -cents, updatedAt: new Date() }).where(eq(schema.orderServices.id, d.id));
+    if (-cents !== d.amountCents) {
+      await exec.update(schema.orderServices).set({ amountCents: -cents, updatedAt: new Date() }).where(eq(schema.orderServices.id, d.id));
+      // audit (Dec 3, 2026): every change of a discount's amount is in the activity log
+      await exec.insert(schema.auditLog).values({ userId: null, action: "order.discount_recalculated", entityType: "order", entityId: String(orderId), before: { id: d.id, cents: -d.amountCents }, after: { id: d.id, cents } });
+    }
   }
 }
 
@@ -163,13 +174,19 @@ export async function addDiscount(orderId: number, input: DiscountInput, userId:
     if (o.status === "CANCELLED") throw new DiscountError("This order is cancelled. A discount cannot be added.");
     const basis = { subtotalCents: Number(o.subtotal_cents), deliveryFeeCents: Number(o.delivery_fee_cents) };
     if (spec.lineId) {
-      const [l] = await tx.select({ orderId: schema.orderItems.orderId }).from(schema.orderItems).where(eq(schema.orderItems.id, spec.lineId)).limit(1);
+      const [l] = await tx.select({ orderId: schema.orderItems.orderId, productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.id, spec.lineId)).limit(1);
       if (!l || l.orderId !== orderId) throw new DiscountError("That line is not on this order.");
+      spec.productId = l.productId;
     }
     const existing = await tx.select({ a: schema.orderServices.amountCents }).from(schema.orderServices).where(and(eq(schema.orderServices.orderId, orderId), sql`${schema.orderServices.amountCents} < 0`));
     const left = Math.max(0, (await discountRoom(tx, orderId, basis)) + existing.reduce((n, x) => n + x.a, 0));
-    const cents = Math.min(centsFor(spec, await discountBase(tx, orderId, spec, basis)), left);
-    if (opts.maxCents && cents > opts.maxCents) throw new DiscountError(`The Secretary can give a discount of up to ${money(opts.maxCents)}. Ask the Owner for a bigger one.`);
+    const cents = Math.min(centsFor(spec, (await discountBase(tx, orderId, spec, basis)) ?? 0), left);
+    if (opts.maxCents) {
+      // Audit (Dec 3, 2026): the Secretary's most is for the order (all discounts staff other than the Owner added), not each one
+      const r2 = await tx.execute(sql`SELECT COALESCE(SUM(-s.amount_cents), 0)::int AS n FROM order_services s JOIN admin_users u ON u.id = s.created_by WHERE s.order_id = ${orderId} AND s.amount_cents < 0 AND u.role <> 'owner'`);
+      const given = Number((r2.rows[0] as { n?: number } | undefined)?.n ?? 0);
+      if (given + cents > opts.maxCents) throw new DiscountError(`The Secretary can give a discount of up to ${money(opts.maxCents)}${given ? ` on an order (${money(given)} is already given)` : ""}. Ask the Owner for a bigger one.`);
+    }
     if (cents <= 0) throw new DiscountError(left <= 0 ? "The order is already at $0.00, so no more discount can be added." : "This discount comes to $0.00. Check the amount or percent.");
     const [row] = await tx
       .insert(schema.orderServices)
@@ -215,7 +232,9 @@ export async function listDiscounts(orderId: number) {
 
 /** Credit owed to the customer: paid more than the total now (after a discount on a paid order). Never refunded by itself. */
 export function creditOwedCents(o: { totalCents: number | null; subtotalCents: number; paidCents: number; refundedCents?: number | null; refundDueAgainCents?: number | null }): number {
-  const total = (o.totalCents ?? o.subtotalCents) + (o.refundDueAgainCents ?? 0);
+  // Audit (Dec 3, 2026): money kept (paid less refunded) above the total. A refund "added back to the balance due" is
+  // already out of the money kept, so it is not counted again on top of the total.
+  const total = o.totalCents ?? o.subtotalCents;
   return Math.max(0, o.paidCents - (o.refundedCents ?? 0) - total);
 }
 

@@ -57,4 +57,7 @@ describe("nearest options on New Booking (WF-4.4-5)", () => {
     expect(form).toContain("{props.alternatives && !free && date && (");
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("alternatives={(settings as unknown as Record<string, unknown>).posAlternativesOn === true}");
   });
+  it("audit: options found for a date no longer chosen are dropped", () => {
+    expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("if (dateNow.current === asked) setAlts(");
+  });
 });

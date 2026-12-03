@@ -73,4 +73,7 @@ describe("read the order back before booking (WF-4.4-9)", () => {
     expect(form).toContain("disabled={pending || !readBackTick} onClick={() => submit(true)}");
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("readBack={(settings as unknown as Record<string, unknown>).posReadBackOn === true}");
   });
+  it("audit: a change after the read-back clears Confirmed", () => {
+    expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("useEffect(() => setReadBackTick(false), [date, qty, thuSun, setupOn, form.name, form.phone, form.email, form.address, form.deliveryTime]);");
+  });
 });

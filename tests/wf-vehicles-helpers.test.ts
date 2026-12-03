@@ -74,6 +74,12 @@ describe("WF-8-2/8-6 vehicle and helper on a stop", () => {
     // a cancelled order is not counted
     await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, a));
     expect(await vehicleLoad(truck.id, DAY)).toEqual({ items: 5, stops: 1 });
+    // audit: an expired payment hold is not counted; a hold still running is
+    const held = await order(3, { status: "PENDING_PAYMENT", holdExpiresAt: new Date(Date.now() - 60_000), deliveryVehicleId: truck.id } as never);
+    expect(await vehicleLoad(truck.id, DAY)).toEqual({ items: 5, stops: 1 });
+    await db.update(schema.orders).set({ holdExpiresAt: new Date(Date.now() + 3_600_000) }).where(eq(schema.orders.id, held));
+    expect(await vehicleLoad(truck.id, DAY)).toEqual({ items: 8, stops: 2 });
+    await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, held));
     await updateVehicle(truck.id, "Truck Vh", "10", false, null);
     const c = await order(1);
     await expect(assignCrew(c, "delivery", truck.id, null, null)).rejects.toThrow(/on the list and in use/);
