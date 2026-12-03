@@ -688,6 +688,8 @@ const EXACT: Record<string, Spec> = {
   authAppOn: { mode: "edit", label: "Sign-In: Authenticator App for the Owner and the Secretary", group: "System", type: "bool" }, // decided item A35
   reauthOn: { mode: "edit", label: "Sign-In: Ask for the Password Again Before Refunds, Role Changes and Downloads", group: "System", type: "bool" }, // new plan EA-3
   reauthMinutes: { mode: "edit", label: "Sign-In: Ask Again After This Many Minutes", group: "System", type: "int", min: 1, max: 120 }, // new plan EA-3
+  jobGuardOn: { mode: "edit", label: "Timed Jobs: One Run at a Time, Stopped After Repeated Failures", group: "System", type: "bool" }, // new plan CR-3.2-4
+  jobStopAfterFails: { mode: "edit", label: "Timed Jobs: Failed Runs in a Row Before a Job Is Stopped", group: "System", type: "int", min: 2, max: 20 }, // new plan CR-3.2-4
   staffSendNowOn: { mode: "edit", label: "Held Texts and info@ Emails: Owner Can Send Now (Logged)", group: "Texts and emails", type: "bool" }, // decided item A44
   deliveryFreeTextOn: { mode: "edit", label: "Deliveries: Drivers Can Write Their Own Message (Sent After Your OK)", group: "Delivery", type: "bool" }, // decided item A42
   driverActionIdsOn: { mode: "edit", label: "Deliveries: a Button Press Sent Twice Is Done Once", group: "Delivery", type: "bool" }, // new plan EA-13

@@ -144,6 +144,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "reauthMinutes": [
   "lib/reauth.ts"
  ],
+ "jobGuardOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/job-guard.ts",
+  "lib/job-rerun.ts",
+  "lib/jobs.ts"
+ ],
+ "jobStopAfterFails": [
+  "lib/job-guard.ts"
+ ],
  "authAppSecrets": [
   "app/admin/(app)/account/actions.ts",
   "lib/auth-app.ts"
