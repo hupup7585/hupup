@@ -388,7 +388,7 @@ export function spellingHint(address: string, list: string): string | null {
   return best && best.d <= Math.max(2, Math.floor(typed.length / 5)) ? best.n : null;
 }
 
-export type DeliveryQuote = { ok: true; zone: string; feeCents: number; kind?: "local" | "area" | "outside"; source?: string; unconfirmed?: boolean } | { ok: false; reason: "no_address" | "not_found" | "outside" | "no_price"; area?: string };
+export type DeliveryQuote = { ok: true; zone: string; feeCents: number; kind?: "local" | "area" | "outside"; source?: string; unconfirmed?: boolean; /** WF-30: the price of an Owner's ZIP or town rule, the booking's whole delivery charge exactly as set */ fixed?: boolean } | { ok: false; reason: "no_address" | "not_found" | "outside" | "no_price"; area?: string };
 
 /**
  * The delivery fee for an address: the price of the map area it is in. Before the map is loaded, the older town-name
@@ -397,6 +397,20 @@ export type DeliveryQuote = { ok: true; zone: string; feeCents: number; kind?: "
  */
 export async function deliveryQuote(address: string | null | undefined, s: ZonePrices & { deliveryAreas: string; zoneKjPlaces: string; zoneAreaPlaces: string; deliveryFeeKjCents: string; deliveryFeeAreaCents: string; localStreets?: string }, fetcher: typeof fetch = fetch, now: Date | string = new Date()): Promise<DeliveryQuote> {
   if (!address?.trim()) return { ok: false, reason: "no_address" };
+  // New plan WF-30 (deliveryRulesOn, Off = today): the Owner's ZIP and town rules first; no rule fits = today's steps
+  // below, or no price at all with deliveryRulesOnly (as an address outside every zone today)
+  {
+    const R = await import("@/lib/delivery-rules");
+    const sx = s as unknown as Record<string, unknown>;
+    if (R.deliveryRulesOn(sx)) {
+      const r = R.ruleFor(address, R.parseDeliveryRules(sx.deliveryRules));
+      if (r) {
+        const { deliveryZone } = await import("@/lib/pricing");
+        return { ok: true, zone: r.label, feeCents: r.cents, kind: deliveryZone(address, s) === "kj" ? "local" : "area", source: "rule", fixed: true };
+      }
+      if (R.deliveryRulesOnly(sx)) return { ok: false, reason: "outside" };
+    }
+  }
   const extra = s as { deliveryZoneList?: unknown; zoneLineMeters?: unknown; deliveryCounties?: unknown };
   const areas = applyZoneList(savedAreas(s.deliveryAreas), extra.deliveryZoneList);
   if (!areas.length) {

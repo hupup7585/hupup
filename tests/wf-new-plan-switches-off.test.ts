@@ -45,6 +45,10 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   supportAccessOn: "WF-13-6 time-limited staff access",
   mfaRequiredOn: "WF-13-8 two-step sign-in",
   blockPickupDay: "WF-19 the pickup day counts against stock",
+  taxCategoriesOn: "WF-34 tax categories on catalog items",
+  deliveryRulesOn: "WF-30 ZIP and town delivery rules",
+  deliveryRulesOnly: "WF-30 no automatic price outside every delivery rule",
+  deliveryDistanceBandsOn: "WF-30 distance bands (paid map service, locked off)",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {

@@ -10,6 +10,7 @@ import PhotoUpload from "./PhotoUpload";
 import LaserAddonsBlock from "./LaserAddonsBlock";
 import { categoryKind, parseItemTypes } from "@/lib/item-types";
 import { getSettings } from "@/lib/settings";
+import { itemTaxCategory, parseTaxCategories, taxCategoriesOn } from "@/lib/tax-categories";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { Trash2 } from "lucide-react";
 import { balloonEntry, balloonMenu, balloonSlots, type BalloonMenuEntry } from "@/lib/ivr/balloon-menu";
@@ -40,7 +41,7 @@ function CategoryForm({ c }: { c?: Category }) {
   );
 }
 
-function ProductForm({ p, categories, categoryId, menu, draftsOn, detailFields }: { p?: Product; categories: Category[]; categoryId?: number; menu?: readonly BalloonMenuEntry[]; draftsOn?: boolean; detailFields?: string[] }) {
+function ProductForm({ p, categories, categoryId, menu, draftsOn, detailFields, taxCategories }: { p?: Product; categories: Category[]; categoryId?: number; menu?: readonly BalloonMenuEntry[]; draftsOn?: boolean; detailFields?: string[]; taxCategories?: { name: string; taxed: boolean }[] }) {
   const entry = p ? balloonEntry(p.name, menu) : null;
   return (
     <form action={saveProductAction} className="grid gap-3 sm:grid-cols-6">
@@ -84,6 +85,17 @@ function ProductForm({ p, categories, categoryId, menu, draftsOn, detailFields }
             <label key={f} className="block text-sm"><span className="label">{f}</span><input name={`detail:${f}`} defaultValue={((p.details ?? {}) as Record<string, string>)[f] ?? ""} maxLength={120} className="input" /></label>
           ))}
         </fieldset>
+      )}
+      {/* New plan WF-34: the item's tax category (staff only; only while taxCategoriesOn is on) */}
+      {p && taxCategories && taxCategories.length > 0 && (
+        <div className="sm:col-span-3" data-tax-category>
+          <input type="hidden" name="taxBox" value="1" />
+          <label className="label" htmlFor={`taxcat-${p.id}`}>Tax Category</label>
+          <select id={`taxcat-${p.id}`} name="taxCategory" defaultValue={itemTaxCategory(p.details) ?? ""} className="input">
+            <option value="">No Category (Taxed)</option>
+            {taxCategories.map((c) => <option key={c.name} value={c.name}>{c.name} ({c.taxed ? "Taxed" : "Not Taxed"})</option>)}
+          </select>
+        </div>
       )}
       <div className="sm:col-span-4 text-sm text-muted">{p ? "Photo: use Upload photo above this form." : "Add the item first, then upload its photo."}</div>
       <div className="flex items-end gap-4 pb-2 sm:col-span-2">
@@ -140,6 +152,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   // New plan WF-5-13..16: equipment detail names for each category (only while equipmentDetailsOn is on)
   const idm = await import("@/lib/equipment-details");
   const detailsOn = idm.equipmentDetailsOn(st as unknown as Record<string, unknown>);
+  // New plan WF-34: the Owner's tax categories (none while taxCategoriesOn is off)
+  const taxCats = taxCategoriesOn(st as unknown as Record<string, unknown>) ? parseTaxCategories((st as unknown as Record<string, unknown>).taxCategoryList) : [];
   const detailFieldsOf = (catId: number) => (detailsOn ? idm.fieldsFor(catName(catId), (st as unknown as Record<string, unknown>).equipmentDetailFields) : []);
   const menu = balloonMenu(st as unknown as Record<string, unknown>);
   // Hotline item 47 (Dec 2, 2026): the phone reads every active balloon from Catalog; each one's real key, as on the phone
@@ -215,7 +229,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                   </summary>
                   <div className="mt-3 grid gap-3 rounded-xl bg-bg p-4">
                     <PhotoUpload kind="product" id={p.id} current={p.imageUrl} />
-                    <ProductForm p={p} categories={cats} menu={menu} draftsOn={draftsOn} detailFields={detailFieldsOf(p.categoryId)} />
+                    <ProductForm p={p} categories={cats} menu={menu} draftsOn={draftsOn} detailFields={detailFieldsOf(p.categoryId)} taxCategories={taxCats} />
                   </div>
                   {((d) =>
                     d && (

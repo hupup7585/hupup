@@ -171,6 +171,22 @@ export async function saveProductAction(fd: FormData) {
       }
     }
   }
+  // New plan WF-34: the item's tax category (only while taxCategoriesOn is on and the form had the box), kept in its
+  // staff-only details; the change is recorded with the old and new category
+  if (id && fd.get("taxBox") === "1") {
+    const { getSettings } = await import("@/lib/settings");
+    const st = (await getSettings()) as unknown as Record<string, unknown>;
+    const tc = await import("@/lib/tax-categories");
+    if (tc.taxCategoriesOn(st)) {
+      const [cur] = await db.select({ details: schema.products.details }).from(schema.products).where(eq(schema.products.id, id)).limit(1);
+      const old = (cur?.details ?? {}) as Record<string, string>;
+      const next = tc.withTaxCategory(old, String(fd.get("taxCategory") ?? ""), st);
+      if (tc.itemTaxCategory(old) !== tc.itemTaxCategory(next)) {
+        await db.update(schema.products).set({ details: next }).where(eq(schema.products.id, id));
+        await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.tax_category_changed", entityType: "product", entityId: String(id), before: { taxCategory: tc.itemTaxCategory(old) }, after: { taxCategory: tc.itemTaxCategory(next) } });
+      }
+    }
+  }
   // New plan WF-6-1: the price history keeps every price change (audit only)
   if (was && was.priceCents !== values.priceCents) await (await import("@/lib/product-prices")).recordPriceChange(id, values.priceCents, me.userId ?? null).catch((e) => console.error("[price history]", e));
   // Extra check HQ2 (Nov 27, 2026): an item with equipment units takes its stock from its Available units, never from

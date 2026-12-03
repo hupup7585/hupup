@@ -32,7 +32,9 @@ export async function totalsFor(subtotalCents: number, offerNote: string | null,
  * map zone price instead, a customer's own price, the free 4th Sunday's free delivery or times, free delivery from an
  * amount. With every option at its start value the result is the flat charge exactly.
  */
-export async function bookingDeliveryCents(lines: { productId: number; qty: number; day?: string | number }[], q: { kind?: "local" | "area" | "outside"; feeCents: number }, s: Awaited<ReturnType<typeof getSettings>>, eventDate: string, o: { offerNote: string | null; phone: string | null; rentalsCents: number }): Promise<number> {
+export async function bookingDeliveryCents(lines: { productId: number; qty: number; day?: string | number }[], q: { kind?: "local" | "area" | "outside"; feeCents: number; fixed?: boolean }, s: Awaited<ReturnType<typeof getSettings>>, eventDate: string, o: { offerNote: string | null; phone: string | null; rentalsCents: number }): Promise<number> {
+  // New plan WF-30 (deliveryRulesOn, Off = never): an Owner's ZIP or town rule is the whole charge, exactly as set
+  if (q.fixed) return q.feeCents;
   const { yChoice, adjustDelivery } = await import("@/lib/y-options");
   const sx = s as unknown as Record<string, unknown>;
   const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
@@ -180,6 +182,8 @@ export async function roundGroupTaxOnce(groupId: number): Promise<boolean> {
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
   if (days.length < 2) return false;
   if (days.some((d) => d.totalCents === null || d.paidCents > 0 || d.servicesCents !== 0 || d.taxPercent == null || d.taxPercent !== days[0].taxPercent)) return false;
+  // Books B4 / WF-34: with untaxed items in use each day keeps its own tax (as roundGroupTax)
+  if ((await import("@/lib/tax-categories")).untaxedActive((await getSettings()) as unknown as Record<string, unknown>)) return false;
   const { taxOn } = await import("@/lib/pricing");
   const rate = days[0].taxPercent!;
   const own = days.map((d) => taxOn(d.subtotalCents + d.deliveryFeeCents, rate));
@@ -216,7 +220,7 @@ async function roundGroupTax(orderIds: number[]) {
   const s = (await getSettings()) as Record<string, unknown>;
   const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
   if (taxRoundingOf(s) !== "perBooking") return;
-  if (String(s.untaxedItems ?? "").trim()) return; // Books B4: with untaxed items listed, the tax stays per day
+  if ((await import("@/lib/tax-categories")).untaxedActive(s)) return; // Books B4 / WF-34: with untaxed items, the tax stays per day
   const rows = (await db.select().from(schema.orders).where(inArray(schema.orders.id, orderIds)))
     .filter((o) => o.status === "PENDING_PAYMENT" && o.paidCents === 0 && o.totalCents !== null && o.taxPercent && !o.taxExempt)
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
@@ -285,7 +289,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   const ids = items.map((i) => i.productId);
   const prods = ids.length
     ? await db
-        .select({ id: schema.products.id, name: schema.products.name, priceCents: schema.products.priceCents, categoryId: schema.products.categoryId, cat: sql<string>`COALESCE(${schema.categories.name}, '')` })
+        .select({ id: schema.products.id, name: schema.products.name, priceCents: schema.products.priceCents, categoryId: schema.products.categoryId, cat: sql<string>`COALESCE(${schema.categories.name}, '')`, details: schema.products.details })
         .from(schema.products)
         .leftJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
         .where(inArray(schema.products.id, ids))
@@ -335,7 +339,8 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
     : { discountCents: 0, note: null, applied: [], leftOut: [] };
   const subtotalCents = itemsCents - offer.discountCents;
   const { untaxedCents } = await import("@/lib/y-options");
-  const untaxed = untaxedCents(lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, qty: l.qty, unitPriceCents: l.unitPriceCents })), s as unknown as Record<string, unknown>, subtotalCents); // Books B4
+  const { itemTaxCategory } = await import("@/lib/tax-categories");
+  const untaxed = untaxedCents(lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, qty: l.qty, unitPriceCents: l.unitPriceCents, taxCategory: itemTaxCategory(byId.get(l.productId)!.details) })), s as unknown as Record<string, unknown>, subtotalCents); // Books B4, WF-34
   const t = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known, { phone: input.phone, untaxedCents: untaxed }) : null;
   return {
     lines: lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, category: l.category, qty: l.qty, unitPriceCents: l.unitPriceCents })),

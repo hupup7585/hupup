@@ -436,6 +436,10 @@ export const SETTING_DEFAULTS = {
   deliveryTwoZoneSiteWords: "", // WF-31: the website delivery charges words while the two-zone fee is on (empty = the box is not shown; no unapproved words)
   deliveryTwoZoneOceanFree: false, // WF-31 open question for Abraham: with the two-zone fee on, an ocean balls only booking stays free (Off = it pays the zone fee)
   deliveryTwoZoneOnly: false, // WF-31 (Main's plan, Dec 3, 2026): one two-zone delivery fee per booking (Off = today's per-item rules)
+  deliveryRulesOn: false, // new plan WF-30 (Main, Dec 3, 2026): the Owner's ZIP and town delivery rules are checked first (Off = today's map and item rules)
+  deliveryRulesOnly: false, // WF-30: with the rules on, an address that fits no rule gets no automatic price (Off = today's map steps price it)
+  deliveryRules: "", // WF-30: one rule per line, "ZIP 10950: $12" or "Town Harriman: $18.50" (blank = none)
+  deliveryDistanceBandsOn: false, // WF-30: distance bands need a paid map service: locked off (placeholder)
   deliveryPromoWaivesExtraItem: false, // PA-21: the promo does not waive the extra item amount
   setupCountRule: "all", // PA-22: Setup counts every item by quantity
   setupDaysRule: "firstUnpaidDay", // PA-22: one Setup line on the first day still waiting for payment
@@ -475,6 +479,8 @@ export const SETTING_DEFAULTS = {
   salesTaxNewFrom: "", // Y20: from this date
   deliveryTaxFree: false, // Y20: delivery is taxed
   untaxedItems: "", // Books B4: catalog items with no sales tax (blank = every item taxed)
+  taxCategoriesOn: false, // new plan WF-34 (Main, Dec 3, 2026): tax categories on catalog items (Off = every item taxed as today, apart from untaxedItems)
+  taxCategoryList: "", // WF-34: the tax categories, one per line "Name: taxed" or "Name: not taxed" (blank = Taxable: taxed, Non-Taxable: not taxed)
   cardApprovedKeepMinutes: "60",
   solaAutoMatchOn: true, // Abraham, Dec 3, 2026, 10:46 AM ET (decided): a Card Approved order is matched to its Sola sale right away, by Sola's reference
   websiteLinkHoldMinutes: "", // Y23: website payment link hold (blank = as today, the phone hold)
