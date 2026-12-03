@@ -205,7 +205,7 @@ Each phase is pushed as soon as its tests pass, and goes live with main's next m
 | P3-13 | D16 | Spreadsheet import with preview, mapping, validation, duplicates, errors, rollback. | Partly | Preview exists; add rollback. |
 | P3-14 | D16 | Full export (ledger, accounts, customers, vendors, invoices, payments, bills, tax, assets, reconciliations, files). | Partly | Add the missing tables. |
 | P3-15 | D16 | CSV, Excel and PDF exports without QuickBooks. | Exists | Regression test. |
-| P3-16 | D12 | Scheduled report emails only after the Owner sets them. | Partly | Daily summary exists; add any report, Off. |
+| P3-16 | D12 | Scheduled report emails only after the Owner sets them. | Done | Books Options "Scheduled Report Emails" (empty = none): each report weekly or monthly as Excel to the Owner, once per period, never on Shabbos or Yom Tov; one line in the daily job. `tests/books-spec-p3-16-report-emails.test.ts`. |
 | P3-17 | D6 | ACH comparison before any new provider. | Not code | Costs table; payment setup unchanged. |
 | P3-18 | D8 | Paid OCR. | Not code | Costs table only. |
 
@@ -541,4 +541,4 @@ Each built item has its own Books Options switch, set to today's behavior to sta
 | Not applicable | P2-41 (no vendor bank or payment details are stored) |
 | Parked for Abraham | P1-15, P2-49, P2-52 (recipient copies are made by the accountant with the W-9s, Q13) and the P1-14 EIN (Q13: tax IDs and W-9 forms stored here or kept with the accountant; the Books Records refuse tax ID numbers meanwhile); P2-42 (Q15: how a supplier credit posts, ask the accountant); P5-22 deleting old files (Q14); P3-1, P3-3, P3-5 to P3-10 (Plaid costs money: Q5); P3-11, P3-12 (QuickBooks Online: D1); P2-54 (time clock: no time tracking was asked for); a one-time code by text (texts cost money) |
 | Other sections | P2-25 tax by place, date and item (X3, Pricing); P2-13 receipt transaction number and balance left (the customer receipt is Payments' and its words are customer-facing; sent to main as FOR Payments); P5-16 time-limited accountant sign-in, P5-18, P5-20 (Admin sign-in and devices); P5-25, P5-26 (all screens) |
-| Remaining, in this order | P3-16, P4-12, P5-1 to P5-3, P5-29 |
+| Remaining, in this order | P4-12, P5-1 to P5-3, P5-29 |

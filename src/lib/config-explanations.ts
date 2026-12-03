@@ -1141,6 +1141,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; nothing is saved until a person presses Save Entry.",
     askAccountant: true,
   },
+  booksReportEmails: {
+    what: "Empty (today): no report emails. Each line names a report and weekly or monthly; the daily job emails it to the Owner as an Excel file once for each week or month, never on Shabbos or Yom Tov.",
+    where: "The Owner's Admin email. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect on the next daily run; emptying it stops the emails. Nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

@@ -56,5 +56,7 @@ export async function GET(req: Request) {
   const dailyMoney = await runJob("Daily money summary", async () => (await import("@/lib/books-daily-summary")).sendDailySummaries());
   // Books deep check BK-09: the weekly list of orders missing from the books (Off until chosen in Books Options)
   const missingOrders = await runJob("Orders missing from the books", async () => (await import("@/lib/books-missing-orders")).weeklyMissingOrdersEmail());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders });
+  // Books Spec P3-16 (Dec 3, 2026): the reports the Owner chose in Books Options, weekly or monthly (none until set)
+  const reportEmails = await runJob("Scheduled Books report emails", async () => (await import("@/lib/books-report-emails")).sendScheduledReports());
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, reportEmails });
 }
