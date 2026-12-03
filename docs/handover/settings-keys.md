@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1419 keys.
+1420 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -605,6 +605,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ownTriggersSendOn | Messages and triggers: your own triggers send | Texts and emails | All Settings |
 | packageContents | What Each Package Contains (Package Item Number: Item Numbers and How Many) | Bookings | All Settings |
 | packagesOn | Packages Count the Items in Them (a Package Needs Every Item in It Free) | Bookings | All Settings |
+| packingListAccessoriesOn | Deliveries: Required Accessories on the Packing List | Delivery | All Settings |
 | packingListOn | Deliveries: the day's packing list (going out and coming back) | Delivery | All Settings |
 | paddleBoatLaterFrom | Paddle boats: the lower price starts from boat number | Offers and discounts | All Settings |
 | paddleBoatLaterPriceCents | Paddle boats: price of each boat from the lower-price boat on (cents) | Offers and discounts | All Settings |

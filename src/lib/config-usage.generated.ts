@@ -2217,6 +2217,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/accessory-stock.ts",
   "lib/availability.ts",
   "lib/orders.ts",
+  "lib/packing-list.ts",
   "lib/stock-lock.ts",
   "lib/surface-accessories.ts"
  ],
@@ -2822,6 +2823,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/db/schema.ts",
   "lib/record-profiles.ts"
+ ],
+ "packingListAccessoriesOn": [
+  "app/admin/deliveries/page.tsx",
+  "lib/packing-list.ts"
  ],
  "lineTaxSnapshotOn": [
   "lib/db/schema.ts",
