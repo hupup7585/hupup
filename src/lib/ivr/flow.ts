@@ -83,7 +83,7 @@ async function connectedTries(callSid: string, orderId: number): Promise<number>
 const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", "phonepay_retry_last", "phonepay_failed", "phonepay_unclear"] as const;
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
 import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
-import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
+import { lastPhoneDate, setPhoneWindow, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
@@ -8382,6 +8382,12 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
   PRONOUNCE_NOW = pronunciationList(allSettings as Record<string, unknown>);
+  // deep check A-25: the phone booking window from Admin, only while its switch is on (Off = three months, as today)
+  {
+    const on = allSettings.phoneWindowFromAdmin === true || allSettings.phoneWindowFromAdmin === "true";
+    const r = on ? (await import("@/lib/phone-booking-window")).phoneWindowRule(allSettings) : null;
+    setPhoneWindow(r ? { months: r.months, days: r.days } : null);
+  }
   const prompts = await loadPromptOverrides();
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);

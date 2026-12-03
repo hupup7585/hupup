@@ -254,7 +254,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneBookAheadMonths": [
   "app/admin/(app)/catalog/types/actions.ts",
   "app/admin/(app)/catalog/types/page.tsx",
-  "lib/feature-switches.ts",
   "lib/phone-booking-window.ts"
  ],
  "phoneBookAheadDays": [
@@ -735,6 +734,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "ownTriggersSendOn": [
   "lib/own-triggers.ts"
+ ],
+ "phoneWindowFromAdmin": [
+  "lib/feature-switches.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/parse.ts",
+  "lib/phone-booking-window.ts"
  ],
  "orderStopGapDays": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
