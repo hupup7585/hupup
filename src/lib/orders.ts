@@ -411,20 +411,37 @@ export async function addOnChargeCents(orderId: number, productId: number): Prom
   return out;
 }
 
+/**
+ * New plan WF-35 (Website-First p7 §6, p10 test 9; switch lockLinePricesWhenConfirmed, Off = today): once an order is
+ * confirmed or has money on it, a later change of a catalog price, a laser or paddle boat rule or an offer never
+ * rewrites its lines or its offer. Lines added later (Edit Order) are priced as usual and summed with the kept ones.
+ */
+async function pricesFrozen(tx: Tx | typeof db, orderId: number): Promise<boolean> {
+  const sw = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'lockLinePricesWhenConfirmed'`)).rows[0] as { value: unknown } | undefined;
+  const v = sw?.value && typeof sw.value === "object" && "value" in (sw.value as object) ? (sw.value as { value: unknown }).value : sw?.value;
+  if (!(v === true || v === "true")) return false;
+  const o = (await tx.execute(sql`SELECT status, paid_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { status: string; paid_cents: number } | undefined;
+  return Boolean(o && (Number(o.paid_cents) > 0 || ["CONFIRMED", "DELIVERED", "PICKED_UP"].includes(o.status)));
+}
+
 export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
-  await repriceLaserAddOns(tx, orderId);
+  const frozen = await pricesFrozen(tx, orderId);
+  if (!frozen) await repriceLaserAddOns(tx, orderId);
   // Price on an order by hand (new plan item 58, Dec 2, 2026): the Owner's rentals amount, no offer on top; the sales
   // tax below is worked out on it as usual. Null = the usual price.
   const handRow = (await tx.execute(sql`SELECT hand_price_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { hand_price_cents: number | null } | undefined;
   const hand = handRow?.hand_price_cents === null || handRow?.hand_price_cents === undefined ? null : Number(handRow.hand_price_cents);
   // Offers (Abraham, Nov 17, 2026; Owner switches, all off by default): the rentals total after the one offer
   const { bestOfferChoice, offerSwitches } = await import("@/lib/offers");
-  const offer = hand !== null ? { discountCents: 0, note: null, applied: [], leftOut: [] } : await bestOfferChoice(tx, orderId, await offerSwitches(tx));
+  const kept = frozen ? ((await tx.execute(sql`SELECT offer_discount_cents, offer_note FROM orders WHERE id = ${orderId}`)).rows[0] as { offer_discount_cents: number | null; offer_note: string | null } | undefined) : undefined;
+  const offer = hand !== null ? { discountCents: 0, note: null, applied: [], leftOut: [] } : kept ? { discountCents: Number(kept.offer_discount_cents ?? 0), note: kept.offer_note, applied: [], leftOut: [] } : await bestOfferChoice(tx, orderId, await offerSwitches(tx));
   // One discount per order (Abraham, Dec 2, 2026, 12:04 AM): what was applied when another discount was left out, for
   // the "Only one discount can be used per order" line on the pay page, the receipt and the phone's read-back
   const { oneDiscountKind } = await import("@/lib/discount-combine");
   const kind = oneDiscountKind(offer.applied, offer.leftOut);
-  if (kind) await tx.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`one_discount:order:${orderId}`}, ${JSON.stringify({ kind, applied: offer.applied, leftOut: offer.leftOut })}::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`);
+  if (frozen) {
+    // the one-discount note stays as it was when the order was priced
+  } else if (kind) await tx.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`one_discount:order:${orderId}`}, ${JSON.stringify({ kind, applied: offer.applied, leftOut: offer.leftOut })}::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`);
   else await tx.execute(sql`DELETE FROM app_settings WHERE key = ${`one_discount:order:${orderId}`}`);
   const was = (await tx.execute(sql`SELECT offer_note FROM orders WHERE id = ${orderId}`)).rows[0] as { offer_note: string | null } | undefined;
   await tx.execute(sql`

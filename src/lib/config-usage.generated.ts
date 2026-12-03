@@ -1007,6 +1007,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
+ "lockLinePricesWhenConfirmed": [
+  "lib/orders.ts"
+ ],
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/ivr/flow.ts"
@@ -2593,19 +2596,23 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/seasonal-confirm.ts"
  ],
  "seasonalJoinConfirmScope": [
+  "lib/choice-info.ts",
   "lib/seasonal-confirm.ts"
  ],
  "startReplyMode": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "lib/choice-info.ts",
   "lib/start-reply.ts"
  ],
  "unprovenSignupMode": [
+  "lib/choice-info.ts",
   "lib/unproven-signups.ts"
  ],
  "unprovenAskText": [
   "lib/unproven-signups.ts"
  ],
  "firstTextEndingMode": [
+  "lib/choice-info.ts",
   "lib/sms.ts"
  ],
  "payClosedNotice": [
@@ -2805,6 +2812,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteAreaCardStyle": [
+  "lib/choice-info.ts",
   "lib/site-logo-look.ts",
   "lib/website-preview.ts"
  ],
@@ -2815,6 +2823,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/export-buttons.ts"
  ],
  "signupCodeMode": [
+  "lib/choice-info.ts",
   "lib/signup-code-mode.ts",
   "lib/website-preview.ts"
  ],
@@ -2823,6 +2832,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteLogoSource": [
+  "lib/choice-info.ts",
   "lib/logo-upload.ts",
   "lib/website-preview.ts"
  ],
@@ -2838,6 +2848,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteCatalogTextMode": [
   "lib/catalog-text-mode.ts",
+  "lib/choice-info.ts",
   "lib/website-preview.ts"
  ],
  "siteCatalogReplyAskText": [
@@ -2865,9 +2876,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/admin/(app)/phone/settings/page.tsx",
+  "lib/choice-info.ts",
   "lib/switch-guard.ts"
  ],
  "siteFormDownLine": [
+  "lib/choice-info.ts",
   "lib/form-down-line.ts",
   "lib/website-preview.ts"
  ],
@@ -2876,11 +2889,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteGoogleFriday": [
+  "lib/choice-info.ts",
   "lib/google-friday.ts",
   "lib/website-preview.ts"
  ],
  "siteAreaLineMode": [
   "lib/area-line.ts",
+  "lib/choice-info.ts",
   "lib/website-preview.ts"
  ],
  "siteAreaLineOwn": [
@@ -2888,9 +2903,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "receiptLastLine": [
+  "lib/choice-info.ts",
   "lib/phone-receipt.ts"
  ],
  "siteInvoiceTitleStyle": [
+  "lib/choice-info.ts",
   "lib/page-meta.ts"
  ],
  "siteUnsubscribeDescription": [
@@ -2976,12 +2993,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteBookPathTarget": [
   "app/book/page.tsx",
+  "lib/choice-info.ts",
   "lib/website-preview.ts"
  ],
  "siteOnlineBooking": [
+  "lib/choice-info.ts",
   "lib/online-booking.ts"
  ],
  "websiteHoldMode": [
+  "lib/choice-info.ts",
   "lib/website-hold.ts"
  ],
  "websiteHoldMinutes": [
@@ -3039,6 +3059,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "termsSwitchScope": [
+  "lib/choice-info.ts",
   "lib/terms-scope.ts"
  ],
  "termsLivePayOn": [
@@ -3051,10 +3072,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/terms-scope.ts"
  ],
  "payReviewPageMode": [
-  "app/pay/[orderId]/page.tsx"
+  "app/pay/[orderId]/page.tsx",
+  "lib/choice-info.ts"
  ],
  "smsTermsLock": [
   "app/admin/(app)/config/page.tsx",
+  "lib/choice-info.ts",
   "lib/sms-terms-lock.ts"
  ],
  "disconnectSilenceMinutes": [
