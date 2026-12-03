@@ -72,6 +72,8 @@ export const customers = pgTable(
     email: text("email"),
     address: text("address"),
     notes: text("notes"),
+    /** New plan WF-4.2-4 (migration 0151): the customer's type, from the Owner's list (customerTypes); null = not set */
+    customerType: text("customer_type"),
     /** Replied STOP: Twilio blocks every message from our number until START. */
     smsOptOut: boolean("sms_opt_out").notNull().default(false),
     /** A test entry (Abraham marks these instead of deleting them); left out of campaigns */
@@ -138,6 +140,11 @@ export const orders = pgTable(
     linkRemoved: jsonb("link_removed").$type<{ productId: number; qty: number; eventDate: string; name: string }[]>().notNull().default([]),
     deliveryDriverId: integer("delivery_driver_id"),
     pickupDriverId: integer("pickup_driver_id"),
+    /** New plan WF-8-2 / WF-8-6 (migration 0150): the vehicle and the helper for each stop (vehiclesOn) */
+    deliveryVehicleId: integer("delivery_vehicle_id"),
+    pickupVehicleId: integer("pickup_vehicle_id"),
+    deliveryHelperId: integer("delivery_helper_id"),
+    pickupHelperId: integer("pickup_helper_id"),
     deliveryTime: text("delivery_time"),
     /** "Delivery info" (decision 13, Nov 30, 2026, 10:44 PM ET): extra details for the delivery team, edited by staff */
     deliveryInfo: text("delivery_info"),
@@ -2308,4 +2315,54 @@ export const bookChargebacks = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("book_chargebacks_stripe_idx").on(t.stripeDisputeId)],
+);
+
+/** New plan WF-8-2 / WF-8-6 (migration 0150): the Owner's vehicles. Turned off, never deleted. */
+export const vehicles = pgTable("vehicles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  /** how many items it can carry in a day; null = not checked */
+  capacity: integer("capacity"),
+  active: boolean("active").notNull().default(true),
+  notes: text("notes"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("vehicles_name_lower_idx").on(sql`lower(${t.name})`)]);
+
+/** New plan WF-4.2-3 (migration 0151): a customer's other phones, emails, addresses and people who may act for them. Removed, never deleted. */
+export const customerContacts = pgTable(
+  "customer_contacts",
+  {
+    id: serial("id").primaryKey(),
+    customerId: integer("customer_id").notNull(),
+    /** phone | email | address | person */
+    kind: text("kind").notNull(),
+    value: text("value").notNull(),
+    label: text("label"),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: integer("removed_by"),
+  },
+  (t) => [index("customer_contacts_customer_idx").on(t.customerId)],
+);
+
+/** New plan WF-4.4-7 / WF-4.4-8 (migration 0152): each save of a New Booking quote, with the Books quote made from it. */
+export const posQuoteVersions = pgTable(
+  "pos_quote_versions",
+  {
+    id: serial("id").primaryKey(),
+    /** The first version's id (the same for every version of one quote) */
+    quoteId: integer("quote_id"),
+    version: integer("version").notNull(),
+    bookInvoiceId: integer("book_invoice_id"),
+    eventDate: date("event_date", { mode: "string" }).notNull(),
+    customerName: text("customer_name").notNull(),
+    customerPhone: text("customer_phone"),
+    form: jsonb("form").$type<Record<string, unknown>>().notNull(),
+    totalCents: integer("total_cents"),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("pos_quote_versions_quote_version_idx").on(t.quoteId, t.version)],
 );

@@ -38,7 +38,7 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
           <span />
         )}
         <div className="flex gap-2">
-          <select className="input" value={tpl} onChange={(e) => setTpl(e.target.value)} aria-label="Message to send">
+          <select aria-label="Message to send" className="input" value={tpl} onChange={(e) => setTpl(e.target.value)}>
             {list.map((c) => (
               <option key={c.key} value={c.key}>
                 {c.label}
@@ -100,7 +100,7 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
         </button>
       ) : (
         <div className="space-y-2">
-          <textarea className="input" rows={2} value={problem} onChange={(e) => setProblem(e.target.value)} placeholder={labels?.problemHint ?? "What happened? For example: no one home, wrong address, item damaged"} aria-label="What is the problem" />
+          <textarea aria-label="What is the problem" className="input" rows={2} value={problem} onChange={(e) => setProblem(e.target.value)} placeholder={labels?.problemHint ?? "What happened? For example: no one home, wrong address, item damaged"} />
           <button type="button" className="btn-dark w-full" disabled={pending} onClick={() => (!problem.trim() ? setMsg({ ok: false, message: "Type what went wrong first." }) : start(async () => { const r = await stageAction(orderId, stop, "problem", problem); setMsg(r); if (r.ok) setProblem(null); }))}>
             {labels?.sendToOffice ?? "Send to the office"}
           </button>

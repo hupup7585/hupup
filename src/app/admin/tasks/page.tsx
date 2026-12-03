@@ -229,7 +229,7 @@ async function ProjectsView({ staff, projects }: { staff: Awaited<ReturnType<typ
                         <input type="hidden" name="name" value={p.name} />
                         <input type="hidden" name="notes" value={p.notes ?? ""} />
                         <input name="orderIds" defaultValue={p.orderIds.map((o) => orderNumber(linkedOrderId(o))).join(", ")} className="input w-28 py-1 text-xs" aria-label="Booking numbers" />
-                        <select name="status" defaultValue={p.status} className="input w-24 py-1 text-xs"><option value="open">Open</option><option value="closed">Closed</option></select>
+                        <select aria-label="Status" name="status" defaultValue={p.status} className="input w-24 py-1 text-xs"><option value="open">Open</option><option value="closed">Closed</option></select>
                         <button className="text-xs font-bold text-navy">Save</button>
                       </form>
                     </td>

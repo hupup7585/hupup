@@ -1357,22 +1357,34 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts"
  ],
  "accessoryStockCheck": [
+  "app/admin/(app)/calendar/page.tsx",
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
+  "app/admin/(app)/pos/actions.ts",
   "lib/accessory-stock.ts",
   "lib/availability.ts",
   "lib/orders.ts",
   "lib/stock-lock.ts"
  ],
  "accessoryNeeds": [
+  "app/admin/(app)/catalog/stock-rules/actions.ts",
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/accessory-needs.ts",
-  "lib/accessory-stock.ts"
+  "lib/accessory-stock.ts",
+  "lib/stock-rules-edit.ts"
  ],
  "rentalBuffersOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
+  "app/admin/(app)/pos/actions.ts",
   "lib/availability.ts",
   "lib/rental-buffers.ts"
  ],
  "rentalBufferDays": [
+  "app/admin/(app)/catalog/stock-rules/actions.ts",
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/rental-buffer-days.ts",
-  "lib/rental-buffers.ts"
+  "lib/rental-buffers.ts",
+  "lib/stock-rules-edit.ts"
  ],
  "packagesOn": [
   "lib/availability.ts",
@@ -1499,6 +1511,29 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/dashboard-cards-actions.ts",
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
+ ],
+ "posQuotesOn": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "app/admin/(app)/pos/quote-actions.ts",
+  "lib/pos-quotes.ts"
+ ],
+ "customerContactsOn": [
+  "lib/customer-contacts.ts"
+ ],
+ "customerTypes": [
+  "app/admin/(app)/customers/[id]/contact-actions.ts",
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/customer-contacts.ts",
+  "lib/db/schema.ts"
+ ],
+ "vehiclesOn": [
+  "app/admin/(app)/delivery-settings/page.tsx",
+  "app/admin/(app)/orders/[id]/driver-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/db/schema.ts",
+  "lib/vehicles.ts"
  ],
  "amendmentPdfOn": [
   "app/admin/(app)/orders/[id]/page.tsx",

@@ -41,7 +41,7 @@ export default async function SettingOptionsPage({ searchParams }: { searchParam
         <h1 className="text-2xl font-black sm:text-3xl">Setting Options</h1>
         <p className="mb-4 mt-1 text-muted">Choose a setting to see all its choices, set where and when another value applies, and who may change it. Each setting on All Settings also has an Options link.</p>
         <form className="flex flex-wrap gap-2">
-          <select name="key" className="input w-auto max-w-full">{list.map((d) => <option key={d.key} value={d.key}>{d.group}: {d.label}</option>)}</select>
+          <select aria-label="Setting" name="key" className="input w-auto max-w-full">{list.map((d) => <option key={d.key} value={d.key}>{d.group}: {d.label}</option>)}</select>
           <button className="btn-dark">Open</button>
         </form>
       </div>
@@ -74,9 +74,9 @@ export default async function SettingOptionsPage({ searchParams }: { searchParam
     def.type === "bool" ? (
       <Segmented name={name} defaultOn={current === true} ariaLabel={`${def.key} value`} />
     ) : def.type === "choice" ? (
-      <select name={name} defaultValue={String(current ?? "")} className="input w-auto">{lines.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
+      <select aria-label="Value" name={name} defaultValue={String(current ?? "")} className="input w-auto">{lines.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
     ) : def.type === "list" || def.type === "text" ? (
-      <textarea name={name} rows={2} defaultValue={String(current ?? "")} className="input min-w-[16rem] flex-1" />
+      <textarea aria-label="Value" name={name} rows={2} defaultValue={String(current ?? "")} className="input min-w-[16rem] flex-1" />
     ) : (
       <input name={name} defaultValue={String(current ?? "")} className="input w-auto min-w-[8rem]" inputMode={def.type === "int" || def.type === "number" ? "decimal" : undefined} />
     );

@@ -115,6 +115,9 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
     const hold = status === "CONFIRMED" || status === "DELIVERED" ? { holdExpiresAt: null } : holdMinutes ? { holdExpiresAt: minutesFromNow(holdMinutes) } : {};
     try {
       await db.transaction(async (tx) => {
+        // Main's audit (Dec 3, 2026): the order row first, then the stock, the same order Edit Order locks them in, so the
+        // two at the same moment on one order wait for each other instead of deadlocking
+        await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
         await lockStock(tx, ids); // K2 (deep check 06:00 M48): items, groups and laser pools, one id-ordered step
         // Deep check 11-28 R4: back to Hold or Payment pending gets a live hold (the Admin link hold, 25 minutes by
         // default), so the order counts while it is checked and afterwards; the old expired hold counted for nothing

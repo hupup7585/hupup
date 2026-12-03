@@ -58,7 +58,7 @@ function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categor
       </div>
       <div className="sm:col-span-3">
         <label className="label">Category *</label>
-        <select name="categoryId" defaultValue={p?.categoryId ?? categoryId} className="input">
+        <select aria-label="Category" name="categoryId" defaultValue={p?.categoryId ?? categoryId} className="input">
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
@@ -74,7 +74,7 @@ function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categor
       </div>
       <div className="sm:col-span-4"><label className="label">Description</label><input name="description" defaultValue={p?.description} className="input" /></div>
       <div className="sm:col-span-2" data-dimensions><label className="label">Dimensions</label><input name="dimensions" defaultValue={p?.dimensions} className="input" placeholder="e.g. 15 by 15 feet" maxLength={120} /></div>
-      <div className="sm:col-span-6"><label className="label">What the Phone Voice Says for “Hear Description”</label><textarea name="spokenDescription" defaultValue={p?.spokenDescription} rows={2} className="input" /></div>
+      <div className="sm:col-span-6"><label className="label">What the Phone Voice Says for “Hear Description”</label><textarea aria-label="What the Phone Voice Says for Hear Description" name="spokenDescription" defaultValue={p?.spokenDescription} rows={2} className="input" /></div>
       <div className="sm:col-span-4 text-sm text-muted">{p ? "Photo: use Upload photo above this form." : "Add the item first, then upload its photo."}</div>
       <div className="flex items-end gap-4 pb-2 sm:col-span-2">
         <div className="flex items-center gap-2 font-semibold"><Segmented name="active" defaultOn={p?.active ?? true} ariaLabel="Active" /> Active</div>
@@ -126,6 +126,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-black sm:text-3xl">Catalog</h1>
         <Link href="/admin/catalog/types" className="text-sm font-bold text-navy" data-item-types-link>Item Types</Link>
+        <Link href="/admin/catalog/stock-rules" className="text-sm font-bold text-navy" data-stock-rules-link>Stock Rules</Link>
       </div>
       <p className="mb-5 mt-1 text-muted">
         Categories with a phone key appear in the hotline menu automatically (“For Bounce Houses, press 1”). Items are read in phone-menu order (10 or more: item 10 is press 10). What callers get by email and text is on Catalog email & text.

@@ -31,7 +31,10 @@ export async function addStockBlock(b: StockBlockInput, userId: number | null): 
     const { lockStock } = await import("@/lib/stock-lock");
     const { checkBookable } = await import("@/lib/availability");
     await lockStock(tx as never, [b.productId]);
-    const free = await checkBookable(b.productId, p.quantity, b.fromDate, tx as never, b.toDate);
+    // Main's audit (Dec 3, 2026): every day from the first through the last is checked (the day after the last day is
+    // passed as the "pickup", which is never checked itself); no cleaning days or accessories for a block
+    const { addDays } = await import("@/lib/dates");
+    const free = await checkBookable(b.productId, p.quantity, b.fromDate, tx as never, addDays(b.toDate, 1), { block: true });
     if (free < b.qty) return { ok: false as const, message: free > 0 ? `Only ${free} can be blocked on those days; the rest are already booked or blocked.` : "None can be blocked on those days; they are already booked or blocked." };
     const [row] = await tx.insert(schema.stockBlocks).values({ productId: b.productId, qty: b.qty, fromDate: b.fromDate, toDate: b.toDate, reason: b.reason.trim().slice(0, 300), createdBy: userId }).returning();
     await tx.insert(schema.auditLog).values({ userId, action: "stock.block_added", entityType: "product", entityId: String(b.productId), after: { blockId: row.id, qty: b.qty, fromDate: b.fromDate, toDate: b.toDate, reason: row.reason } });
