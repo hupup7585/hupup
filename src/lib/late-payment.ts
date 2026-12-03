@@ -445,12 +445,14 @@ export async function chooseLinkOption(primaryId: number, index: number, product
   // Deep check Nov 30 03:00 Z26: the new day's hold never runs past the hour after Shabbes / Yom Tov ({end}) either
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd([primaryId], now);
   const ok = await db.transaction(async (tx) => {
+    // Deep check Nov 28 S6: the order row is locked and the taken item must still be the one the customer tapped, so a
+    // double tap (or a second tab) never adds the item twice or takes another taken item off the list.
+    // Main's CR-11 audit (Dec 3, 2026): the order is locked BEFORE the stock, the same order as Edit Order
+    // (editOrderItemsInTx), so a link tap and a staff edit of the same order never stop each other with a deadlock
+    const [primary] = await tx.select().from(schema.orders).where(eq(schema.orders.id, primaryId)).limit(1).for("update");
     // the whole unit group (maze, laser pools) is locked, as for a phone booking
     await lockStock(tx, [productId]); // K2: with the laser pools too
     const [p] = await tx.select().from(schema.products).where(eq(schema.products.id, productId)).limit(1);
-    // Deep check Nov 28 S6: the order row is locked and the taken item must still be the one the customer tapped, so a
-    // double tap (or a second tab) never adds the item twice or takes another taken item off the list
-    const [primary] = await tx.select().from(schema.orders).where(eq(schema.orders.id, primaryId)).limit(1).for("update");
     if (!p?.active || !primary) return false;
     const still = (primary.linkRemoved ?? [])[index];
     if (!still || still.name !== entry.name || still.qty !== entry.qty || still.eventDate !== entry.eventDate) return false;
