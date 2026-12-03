@@ -16,6 +16,10 @@ import { BooksError, bookAudit } from "@/lib/books";
  *    the accountant: tax IDs are not stored here, question Q13), and whether the vendor gets a 1099.
  *  - P2-43 purchase orders: vendor, items, number, amount; open until received; the bill is entered in Bills by a
  *    person after checking what came (nothing becomes a bill by itself).
+ *  - P2-23 disputed charges (a customer disputes a charge with us, not with the card company): the booking, items,
+ *    the customer's reason, the proof we have, where the agreement, delivery record and photos are, and the decision.
+ *    Closing it records the decision only: no refund, credit, settlement or write-off is made by it (those go through
+ *    the Owner's approval as always).
  */
 export const RECORD_KINDS = {
   collection: { label: "Collection Note", fields: ["how", "said", "promised"] },
@@ -25,6 +29,7 @@ export const RECORD_KINDS = {
   permit: { label: "Permit, Inspection, Certificate or Registration", fields: ["type", "number", "issuer"] },
   vendor: { label: "Vendor", fields: ["terms", "account", "w9", "is1099"] },
   purchase_order: { label: "Purchase Order", fields: ["vendorName", "items", "number"] },
+  dispute: { label: "Disputed Charge", fields: ["disputedItems", "reason", "proof", "agreement", "deliveryRecord", "photos", "decision"] },
 } as const;
 export type RecordKind = keyof typeof RECORD_KINDS;
 export const FIELD_LABEL: Record<string, string> = {
@@ -50,6 +55,13 @@ export const FIELD_LABEL: Record<string, string> = {
   is1099: "Gets a 1099 (Yes or No)",
   vendorName: "Vendor",
   items: "Items Ordered",
+  disputedItems: "Items Disputed",
+  reason: "Customer's Reason",
+  proof: "Proof We Have",
+  agreement: "Rental Agreement (Where Kept)",
+  deliveryRecord: "Delivery Record (Where Kept)",
+  photos: "Photos (Where Kept)",
+  decision: "Decision",
 };
 
 export async function recordsOn(): Promise<boolean> {
@@ -92,6 +104,7 @@ export async function decideRecord(id: number, decision: "approved" | "declined"
   } else {
     if (decision !== "closed") throw new BooksError("This record is closed, not approved.");
     if (r.status === "closed") throw new BooksError("That record is already closed.");
+    if (r.kind === "dispute" && !note.trim() && !r.details.decision) throw new BooksError("Write the decision before closing a disputed charge.");
   }
   const details = note.trim() ? { ...r.details, decisionNote: note.trim().slice(0, 300) } : r.details;
   const done = await db.update(schema.bookRecords).set({ status: decision, decidedBy: staff.userId, decidedAt: new Date(), details }).where(and(eq(schema.bookRecords.id, id), eq(schema.bookRecords.status, r.status))).returning();
