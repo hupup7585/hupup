@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1461 keys.
+1464 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1416,6 +1416,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | timerVoicemailOptions | Voicemail: seconds to wait after the send, listen, record-again choice | Phone: timing | All Settings |
 | timerVoicemailSilence | Voicemail: seconds of silence that end the message | Phone: timing | All Settings |
 | transferLineSilentLines | Lines That Ring with No Connecting Line | Phone: ringing | All Settings |
+| translationLanguage | Translations: the language (for example Yiddish) | Customer words | All Settings |
+| translationsApproved | Translations: approved (only then can they be used) | Customer words | All Settings |
+| translationsOn | Translations of the customer words: page on | Customer words | All Settings |
 | ttsAlertOn | Email me when the Google voice tally passes the alert percent | Phone: voice | All Settings |
 | ttsAlertPercent | Google voice alert at this percent of 999,000 | Phone: voice | All Settings |
 | ttsCharsUsed | Google voice characters used (the tally; the limit is 999,000) | Phone: voice | All Settings |

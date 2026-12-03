@@ -14,7 +14,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] Feature switches (below)
 - [ ] Launch date
 
-## Customer Words Waiting for a Yes (9)
+## Customer Words Waiting for a Yes (10)
 
 - [ ] contractEmailWordsApproved: WF-166: the Owner approved the subject and words above.
 - [ ] damageWaiverWordsApproved: A848: the Owner approved the waiver words.
@@ -23,10 +23,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] reviewWordsApproved: Abraham approved the review request words above.
 - [ ] signatureWordsApproved: Abraham approved the signature words above.
 - [ ] surveyWordsApproved: A533: the Owner approved the words above.
+- [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] upsellWordsApproved: A530: the Owner approved the words above.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (295; money or costs: 8)
+## Switches That Start Off (296; money or costs: 8)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -309,6 +310,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] termsLivePayOn: Only with separate Terms switches: the Terms box on the payment page (the customer ticks it before paying). Off (now): no Terms box. Turn the website switch on too, so the Terms link opens.
 - [ ] termsLivePhoneOn: Only with separate Terms switches: the phone line's Terms step before checkout (press pound to accept). Off (now): no Terms step.
 - [ ] thuSunRepriceOn: When on, the Offers page shows the unpaid Thursday to Sunday bookings that still carry the one and a half times price after that offer was turned off, with what each would cost without it, and a button to reprice them. O
+- [ ] translationsOn: A838: a Translations page under Settings > Wording, where the Owner writes each customer word in one more language. The same checks as the English words apply. The English words never change.
 - [ ] ttsAlertOn: Sends the Owner one email when the Google voice tally passes the alert percent of 999,000 characters. Off (the starting value, today): no email; the tally is still kept and checked by hand.
 - [ ] ttsDraftWording: Off (as Abraham asked, Dec 2, 2026): a line whose wording he has not approved yet stays silent, as today, and approved lines with no recording play in the live voice (Puck). On: draft wording also plays in the live voice
 - [ ] ttsHealthCheck: Off (today): no check. On: each time the background jobs run (about every 3 hours, 9 AM to 11 PM), Google's voice makes one short word, and System status shows whether it worked.

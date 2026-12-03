@@ -329,6 +329,9 @@ const EXACT: Record<string, Spec> = {
   contractEmailSubjectDraft: { mode: "edit", label: "Rental agreement email: subject (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 150 && !/[<>]/.test(v) ? null : "Up to 150 characters, without < or >.") }, // WF-166
   contractEmailWordsDraft: { mode: "edit", label: "Rental agreement email: the words (draft, must include {link})", group: "Customer words", type: "text", rule: (v) => (!v.trim() || (v.length <= 2000 && !/[<>]/.test(v) && v.includes("{link}")) ? null : "Up to 2000 characters, without < or >, with {link} where the agreement link goes.") }, // WF-166
   contractEmailWordsApproved: { mode: "edit", label: "Rental agreement email: words approved (only then can it be sent)", group: "Customer words", type: "bool" }, // WF-166
+  translationsOn: { mode: "edit", label: "Translations of the customer words: page on", group: "Customer words", type: "bool" }, // A838
+  translationLanguage: { mode: "edit", label: "Translations: the language (for example Yiddish)", group: "Customer words", type: "text", rule: (v) => (v.length <= 40 && !/[<>{}]/.test(v) ? null : "Up to 40 characters, without < > { or }.") }, // A838
+  translationsApproved: { mode: "edit", label: "Translations: approved (only then can they be used)", group: "Customer words", type: "bool" }, // A838
   surveyDaysAfter: { mode: "edit", label: "Survey after the event: days after the pickup", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 60, "a number of days") }, // A533
   surveyChannel: { mode: "edit", label: "Survey after the event: email, text or both", group: "Texts and emails", type: "text", rule: rules.oneOf(["email", "text", "both"]) }, // A533
   upsellOn: { mode: "edit", label: "Add-on suggestion after a sale: on", group: "Texts and emails", type: "bool" }, // A530

@@ -3172,6 +3172,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "contractEmailWordsApproved": [
   "lib/contract-email.ts"
  ],
+ "translationsOn": [
+  "app/admin/(app)/owner-settings/words/translations/actions.ts",
+  "lib/word-translations.ts"
+ ],
+ "translationLanguage": [
+  "lib/word-translations.ts"
+ ],
+ "translationsApproved": [
+  "lib/word-translations.ts"
+ ],
  "damageWaiverCoverDollars": [
   "lib/damage-waiver.ts"
  ],

@@ -978,6 +978,9 @@ export const SETTING_DEFAULTS = {
   contractEmailSubjectDraft: "", // WF-166: its subject (draft until approved)
   contractEmailWordsDraft: "", // WF-166: its words, with {link} (draft until approved)
   contractEmailWordsApproved: false, // WF-166: only then can it be sent
+  translationsOn: false, // A838: translations of the customer words (Settings > Wording > Translations)
+  translationLanguage: "", // A838: the language's name (blank = none chosen)
+  translationsApproved: false, // A838: the Owner approved the translations (only then can they be used)
   damageWaiverCoverDollars: "", // A848: damage covered up to this amount (blank = not set)
   damageWaiverWordsDraft: "", // A848: the words customers would see (draft)
   damageWaiverWordsApproved: false, // A848
