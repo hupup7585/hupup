@@ -1914,7 +1914,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Applies to the next payment. Every change is in the history and Undo puts back the setting before.",
   },
   paidReceiptPdfOn: {
-    what: "After paying, a link on the thank-you page and a file with the confirmation email: a PDF of the receipt (order number, items, delivery and pickup, paid and balance). Off (now): none. The link's words are a draft: turn on once you approve them.",
+    what: "After paying, a link on the thank-you page and a file with the confirmation email: a printable file of the receipt (order number, items, delivery and pickup, paid and balance). Off (now): none. The link's words are a draft: turn on once you approve them.",
     where: "Customers who paid by the payment link, and their confirmation email.",
     ifChanged: "Applies to the next payment. Every change is in the history and Undo puts back the setting before.",
   },
@@ -1924,8 +1924,8 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
   },
   paidReceiptPdfLabel: {
-    what: "The words of the receipt PDF link on the thank-you page. Draft until you approve it.",
-    where: "The thank-you page after paying, while the receipt PDF is on.",
+    what: "The words of the receipt file link on the thank-you page. Draft until you approve it.",
+    where: "The thank-you page after paying, while the receipt file is on.",
     ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
   },
   siteReviewsOn: {
@@ -2089,7 +2089,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect for links opened after the change. Every change is in the history and Undo puts back the choice before.",
   },
   smsTermsLock: {
-    what: "A lock on the texting terms page, which our texting approval lists. editable (now): edited with versions like the other legal pages. locked: its text and date cannot be changed (no draft, publish, Undo or Reset) until you set this back to editable; a change needs re-submission to the carriers. confirm: only you can change it, and publishing needs the typed words Change the SMS Terms; Undo and Reset are off for it.",
+    what: "A lock on the texting terms page, which our texting approval lists. editable (now): edited with versions like the other legal pages. locked: its text and date cannot be changed (no draft, publish, Undo or Reset) until you set this back to editable; a change needs re-submission to the carriers. confirm: only you can change it, and publishing needs the typed words Change the texting terms; Undo and Reset are off for it.",
     where: "Admin, All settings: the texting terms page's text and date. Customers see no change.",
     ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
   },

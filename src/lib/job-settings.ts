@@ -16,6 +16,7 @@ export const JOB_LIST = [
   { name: "Erase deleted voicemails after 30 days", locked: "" },
   { name: "Held promotional texts", locked: "" },
   { name: "Held texts", locked: "" },
+  { name: "Order emails held for Shabbos", locked: "" }, // deep check W-03 (only while order emails are held)
   { name: "New-device alerts held for Shabbos", locked: "" },
   { name: "Scheduled emails", locked: "" },
   { name: "Address re-checks", locked: "" },

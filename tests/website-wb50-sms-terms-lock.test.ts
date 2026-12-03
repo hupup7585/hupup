@@ -34,7 +34,7 @@ describe("WB-50: texting terms page lock", () => {
     await saveSetting("smsTermsLock" as never, "confirm" as never);
     await saveDraft(K, TEXT("two"), null, "test change");
     const id = (await draftId())!;
-    await expect(publishDraft(K, id, null, { approveWords: true, confirmPhrase: "yes" })).rejects.toThrow(/Type "Change the SMS Terms"/);
+    await expect(publishDraft(K, id, null, { approveWords: true, confirmPhrase: "yes" })).rejects.toThrow(/Type "Change the texting terms"/);
     expect(await live()).toBe(TEXT("one"));
     await publishDraft(K, id, null, { approveWords: true, confirmPhrase: SMS_TERMS_CONFIRM.toLowerCase() });
     expect(await live()).toBe(TEXT("two"));

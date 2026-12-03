@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { seoMetadata } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { customerServiceHours, websiteHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
-import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Store, Truck } from "lucide-react";
+import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Star, Store, Truck } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import { config } from "@/lib/config";
 import { BUSINESS_NAME_NB, CATALOG_LINE, keepName, whyLabel, whyRows, keepTimesTogether, noLonelyWord, serviceAreaPlaces, SERVICE_AREA_MAP_URL } from "@/lib/site-copy";
@@ -84,9 +84,7 @@ export default async function Home() {
     openingHoursSpecification: await (async () => {
       const base = websiteOpeningHoursSpec(settings);
       const st = settings as unknown as Record<string, unknown>;
-      const { fridaySpec } = await import("@/lib/google-friday");
-      const { chatzosOn } = await import("@/lib/jewish-calendar");
-      const fri = fridaySpec(String(st.siteGoogleFriday ?? "out"), st, (iso) => chatzosOn(iso, st as never));
+      const fri = await (await import("@/lib/google-friday")).googleFridaySpec(st);
       return fri ? [...base, fri] : base;
     })(),
     // Long list item 6 (Abraham, Dec 2, 2026, 8:20 PM ET): what the business rents, as shown in Our Rentals (the same
@@ -305,7 +303,7 @@ export default async function Home() {
           <ul className="mt-10 grid gap-6 md:grid-cols-3">
             {reviews.map((r, i) => (
               <li key={i} className="rounded-3xl border border-hu-deep/10 bg-hu-tint p-6">
-                <p className="text-xl text-hu-deep" role="img" aria-label={`${r.stars} out of 5 stars`}>{"★".repeat(r.stars)}<span className="text-hu-deep/20">{"★".repeat(5 - r.stars)}</span></p>
+                <p className="flex gap-1 text-hu-deep" role="img" aria-label={`${r.stars} out of 5 stars`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} aria-hidden className={`h-5 w-5 ${n <= r.stars ? "fill-current" : "opacity-20"}`} />)}</p>
                 <blockquote className="mt-3 text-lg">{r.text}</blockquote>
                 <p className="mt-4 font-bold">{r.name}</p>
                 <p className="text-sm opacity-70">{r.source}</p>

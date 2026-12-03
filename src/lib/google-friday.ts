@@ -35,3 +35,11 @@ export function fridaySpec(mode: string, s: Record<string, unknown>, chatzosOn: 
   }
   return close > open ? { "@type": "OpeningHoursSpecification", dayOfWeek: "Friday", opens: open, closes: close } : null;
 }
+
+/** The Friday line for the website's business details (Admin choice siteGoogleFriday; out = none, as today). */
+export async function googleFridaySpec(s: Record<string, unknown>, now = new Date()): Promise<OpeningHoursSpec | null> {
+  const mode = String(s.siteGoogleFriday ?? "out");
+  if (mode !== "earliest" && mode !== "weekly") return null;
+  const { chatzosOn } = await import("@/lib/jewish-calendar");
+  return fridaySpec(mode, s, (iso) => chatzosOn(iso, s as never), now);
+}

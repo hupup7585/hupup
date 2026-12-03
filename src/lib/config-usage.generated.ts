@@ -2302,7 +2302,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteGoogleFriday": [
-  "app/page.tsx",
+  "lib/google-friday.ts",
   "lib/website-preview.ts"
  ],
  "siteAreaLineMode": [

@@ -35,7 +35,7 @@ describe("home page Service Area: no delivery prices", () => {
 
   it("the line under the towns is back exactly as before the prices (6eaf41fa^)", () => {
     expect(html).toContain(`All in ${SERVICE_AREA.region}. Delivery fee applies, call for pricing.`);
-    const before = '<p className="mt-5 border-t-2 border-hu-deep/10 pt-4 text-base lg:mt-auto font-medium leading-7">{noLonelyWord(`All in ${c.serviceArea.region}. ${DELIVERY_FEE_SHORT}`)}</p>';
+    const before = '<p className="mt-5 border-t-2 border-hu-deep/10 pt-4 text-base lg:mt-auto font-medium leading-7">{noLonelyWord(c.areaLine ?? `All in ${c.serviceArea.region}. ${DELIVERY_FEE_SHORT}`)}</p>'; // WB-39: Admin may change it; default = this line
     expect(readFileSync("src/components/site/ServiceAreaC.tsx", "utf8")).toContain(before);
   });
 

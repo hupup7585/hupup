@@ -2,13 +2,13 @@
  * WB-50 (deep check website, Dec 2, 2026): the SMS Terms page can be locked, since our texting approval lists it.
  *  - editable (today): edited with versions like the other legal pages.
  *  - locked: no draft, publish, Undo or Reset of its text or date; the message says a change needs re-submission.
- *  - confirm: only the Owner, and publishing needs the typed words "Change the SMS Terms" (any case); Undo and Reset
+ *  - confirm: only the Owner, and publishing needs the typed words "Change the texting terms" (any case); Undo and Reset
  *    are refused (publish the old text as a draft instead), so every change passes the typed check.
  */
 export const SMS_TERMS_KEYS = ["legalSmsTermsText", "legalSmsTermsDate"] as const;
 export const SMS_TERMS_LOCKS = ["editable", "locked", "confirm"] as const;
 export type SmsTermsLock = (typeof SMS_TERMS_LOCKS)[number];
-export const SMS_TERMS_CONFIRM = "Change the SMS Terms";
+export const SMS_TERMS_CONFIRM = "Change the texting terms";
 
 export function smsTermsLock(s: Record<string, unknown>): SmsTermsLock {
   const v = String(s.smsTermsLock ?? "editable");
