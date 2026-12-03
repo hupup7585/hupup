@@ -780,7 +780,7 @@ export async function releaseExpired(): Promise<number> {
 export const RESUME_AFTER_MS = 20_000;
 
 /** Mark an order paid (from Sola webhook or manual entry). Idempotent. */
-export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null } } = {}) {
+export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null }; /** B-20: this day's deposit (total paid that confirms it) when paid with a group */ depositCents?: number } = {}) {
   // Hark's backend list 1 (Nov 26, 2026): two payment callbacks at the same moment could both read the old amount (one
   // payment lost) or both count the same reference (counted twice). The amount is now added in one locked step: the
   // order row is locked, a reference already recorded on this order is ignored, and paid = paid + this payment.
@@ -848,9 +848,22 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   // Hark, Nov 29, 2026, 7:21 PM (order 1096): a partial amount staff chose on purpose with Charge card now is recorded
   // and the order keeps waiting for the rest (Awaiting payment, balance due): never Needs attention, no underpaid email
   const staffPartial = short && waiting && !staffCancelled && !(late && !stillFree) && method === "sola" && (await staffPartialCharge(orderId, cents));
-  const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
+  // Books request B-20 (Dec 3, 2026): with deposits active (depositOn "yes" and approved customer words), a payment that
+  // reaches the order's deposit confirms it, like staffPartial never Needs attention and no underpaid email; the rest
+  // stays due by the balance day. depositOn "no" (the default): nothing here runs, as today.
+  let deposit: { cents: number; dueDate: string } | null = null;
+  if (short && waiting && !staffCancelled && !(late && !stillFree)) {
+    const dr = await import("@/lib/deposit-rules");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (dr.depositActive(st)) {
+      const need = opts.depositCents ?? dr.depositFor(owed, st);
+      if (need !== null && need > 0 && paid >= need) deposit = { cents: need, dueDate: dr.balanceDueDate(o.eventDate, st) };
+    }
+  }
+  const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (deposit ? "CONFIRMED" : staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
   const dueLeft = staffPartial ? `; $${((owed - paid) / 100).toFixed(2)} still due (a partial card payment staff chose)` : "";
-  const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
+  const depositNote = deposit ? `Deposit $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} due by ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : "";
+  const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : deposit ? depositNote : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
   const [updated] = await db
     .update(orders)
     .set({
@@ -860,7 +873,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       updatedAt: new Date(),
       notes:
         late || shortNote
-          ? sql`COALESCE(${orders.notes}, '') || ${(late ? (stillFree && !short ? "Payment arrived after the hold ended; the items were still free, confirmed. " : stillFree ? "Payment arrived after the hold ended. " : "Payment arrived after the hold ended; the items were taken, needs staff attention. ") : "") + shortNote}`
+          ? sql`COALESCE(${orders.notes}, '') || ${(late ? (stillFree && (!short || deposit) ? "Payment arrived after the hold ended; the items were still free, confirmed. " : stillFree ? "Payment arrived after the hold ended. " : "Payment arrived after the hold ended; the items were taken, needs staff attention. ") : "") + shortNote}`
           : sql`${orders.notes}`,
     })
     // Deep check Nov 27 (A3): only while no later payment was added on top of this one; a later payment works the
@@ -902,7 +915,9 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   }
   if (staffCancelled) await cancelledPaidAlert(orderId, cents, method, ref ?? null).catch((e) => console.error("[cancelled paid alert]", e));
   // Less than the total (Audit C1): the Owner is emailed; the payment record is kept
-  else if (shortNote && !staffPartial) await underpaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[underpaid alert]", e));
+  else if (shortNote && !staffPartial && !deposit) await underpaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[underpaid alert]", e));
+  // B-20: the deposit is kept for the balance reminder (staff and the Owner; nothing is sent to the customer)
+  if (deposit) await db.insert(schema.auditLog).values({ action: "order.deposit_confirmed", entityType: "order", entityId: String(orderId), after: { depositCents: deposit.cents, paidCents: paid, balanceCents: owed - paid, dueDate: deposit.dueDate, method, ref: ref ?? null } });
   if (updated?.status === "CONFIRMED") await (await import("@/lib/units")).assignUnits(orderId);
   // Bookkeeping (Abraham T): every paid booking is recorded as income automatically (rental, delivery, tax, tip).
   const { recordBookingPayment } = await import("@/lib/books");
@@ -1186,6 +1201,31 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
   const { holdEnded } = await import("@/lib/late-payment");
   for (const x of all) if (x.order.status === "CANCELLED" && holdEnded(x.order) && dueOf(x.order) > 0 && !(await cancelledByStaff(x.order.id))) released.push(x);
   const ordered = all.some(open) || released.length ? [...all.filter(open), ...released] : [group.primary];
+  // Books request B-20 (Dec 3, 2026): deposits active and a payment that covers the deposit of the days it pays but not
+  // their full balance (the pay link asked the deposit): each day first gets the part that brings it to its own deposit,
+  // then the rest goes on day by day as a full payment does; each day is then confirmed at its deposit (markPaid). Less
+  // than the deposit, or depositOn "no" (the default): the allocation below, exactly as today.
+  {
+    const dr = await import("@/lib/deposit-rules");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const plan = dr.depositActive(st) && ordered.length > 1 ? dr.depositPlan(ordered.map((x) => dr.planDay(x.order)), st) : null;
+    if (plan && cents >= plan.needCents) {
+      const pays = [...plan.needs];
+      let rest = cents - plan.needCents;
+      for (let i = 0; i < ordered.length && rest > 0; i++) {
+        const more = i === ordered.length - 1 ? rest : Math.min(rest, dueOf(ordered[i].order) - pays[i]);
+        pays[i] += more;
+        rest -= more;
+      }
+      const out = [];
+      for (let i = 0; i < ordered.length; i++) {
+        if (pays[i] <= 0) continue;
+        const u = await markPaid(ordered[i].order.id, pays[i], method, ref, { ...book, depositCents: plan.thresholds[i] });
+        if (u) out.push(u);
+      }
+      return out;
+    }
+  }
   let remaining = cents;
   const out = [];
   const short: number[] = [];

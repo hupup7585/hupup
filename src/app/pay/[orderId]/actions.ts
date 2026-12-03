@@ -65,8 +65,11 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
     return { error: LINK_TEXT.expiredTitle + "." };
   }
   if (!group.orders.some((d) => d.order.status === "PENDING_PAYMENT")) return { error: "This order is not waiting for payment. Please call us." };
-  const due = group.due;
-  if (due <= 0) return { error: "Nothing left to pay." };
+  const fullDue = group.due;
+  if (fullDue <= 0) return { error: "Nothing left to pay." };
+  // Books request B-20 (Dec 3, 2026): with deposits active (depositOn "yes" and approved words) the link charges the
+  // deposit still missing; otherwise the amount due, as today. Worked out here on the server, never taken from the page.
+  const due = (await import("@/lib/deposit-rules")).linkChargeCents(group.orders, fullDue, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   const h = await headers();
   // One record per rental day paid together (Abraham: every reservation), each with date, time, IP and version
   const pendingDays = group.orders.filter((x) => x.order.status === "PENDING_PAYMENT");

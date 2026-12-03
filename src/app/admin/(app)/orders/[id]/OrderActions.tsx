@@ -32,6 +32,8 @@ export default function OrderActions(props: {
   unitNotVerified?: boolean;
   /** Charge card now: Owner and Secretary only (never Delivery) */
   canChargeCard?: boolean;
+  /** Books request B-20: the deposit Charge Card Now offers (deposits active and not reached yet); null = the balance due */
+  cardOffer?: { cents: number; dueDate: string } | null;
   /** Y42 "Owner only" (Off = today): Charge card now itself; missing = canChargeCard */
   canChargeCardNow?: boolean;
   /** Y42 "any amount" (Off = today): the Owner may charge over the balance due after typing the amount again */
@@ -46,7 +48,8 @@ export default function OrderActions(props: {
   recordMethods?: { value: string; label: string }[];
 }) {
   const [refundAsk, setRefundAsk] = useState<RefundOffer | null>(null);
-  const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
+  // Books request B-20: the deposit is offered while deposits are active (cardOffer); else the balance due, as today
+  const [cardAmount, setCardAmount] = useState(props.cardOffer ? (props.cardOffer.cents / 100).toFixed(2) : props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [card, setCard] = useState<CardResult | null>(null);
   const [cardConfirm, setCardConfirm] = useState("");
   const overDue = Boolean(props.chargeAnyAmount) && Math.round(Number(cardAmount.replace(/[$,\s]/g, "")) * 100) > props.due;
@@ -124,6 +127,7 @@ export default function OrderActions(props: {
                 Charge Card Now
               </button>
             </div>
+            {props.cardOffer && <p className="mt-2 text-xs text-muted" data-card-deposit>The deposit is ${(props.cardOffer.cents / 100).toFixed(2)}. The rest, ${((props.due - props.cardOffer.cents) / 100).toFixed(2)}, is due by {props.cardOffer.dueDate}.</p>}
             {overDue && (
               <label className="mt-2 block" data-charge-any-amount>
                 <span className="text-xs font-semibold text-coral-dark">More than the balance due (Owner only): type the amount again to confirm.</span>

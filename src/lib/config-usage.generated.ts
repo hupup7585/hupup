@@ -150,7 +150,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts"
  ],
  "depositWords": [
+  "app/admin/(app)/owner-settings/deposit/actions.ts",
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/config-versions.ts",
+  "lib/deposit-rules.ts",
   "lib/draft-words.ts",
   "lib/feature-switches.ts"
  ],
@@ -274,8 +277,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "app/pay/[orderId]/actions.ts",
+  "lib/config-versions.ts",
+  "lib/deposit-balance.ts",
   "lib/deposit-rules.ts",
-  "lib/feature-switches.ts"
+  "lib/feature-switches.ts",
+  "lib/orders.ts"
  ],
  "depositKind": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",

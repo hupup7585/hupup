@@ -133,6 +133,12 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const days = payingDays(group.orders, full);
   const o = (days.find((d) => d.order.status === "PENDING_PAYMENT") ?? full).order;
   const due = group.due; // every rental day booked together, one charge
+  // Books request B-20 (Dec 3, 2026): what the pay button charges (the deposit while deposits are active, else the amount
+  // due as today) and, only then, the Owner's approved deposit words (never a draft, never new words)
+  const depositSt = (await getSettings()) as unknown as Record<string, unknown>;
+  const DR = await import("@/lib/deposit-rules");
+  const charge = DR.linkChargeCents(group.orders, due, depositSt);
+  const depositLine = charge < due ? DR.depositWordsText(depositSt, { depositCents: charge, balanceCents: due - charge, dueDate: DR.balanceDueDate([...group.orders].filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.eventDate).sort()[0] ?? full.order.eventDate, depositSt) }) : null;
   // paid in full and confirmed (no day still waiting): the link is closed
   const paidInFull = (await import("@/lib/pay-link-state")).linkPaidInFull(group);
   // Items someone else booked (taken out when the customer checked availability again), with their nearest options
@@ -142,9 +148,10 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // with a delivery address shows this page with the billing box ("Billing address is the same as the delivery address",
   // unchecked) and no Terms box; with no delivery address there is no box to show, so straight to the secure page as before
   const payDelivery = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
+  // B-20: a deposit link always shows this page first (depositLine), so the customer reads the approved deposit words before paying
   if (!termsActive() && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {
-    if (rules) await holdForCardPage(group.orders.map((d) => d.order.id)); // straight to the card page: 10 minutes there
-    const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), prefillSkip: (await getSettings()).payLinkPrefillSkip /* Y32: blank = everything, as today */ });
+    if (!depositLine && rules) await holdForCardPage(group.orders.map((d) => d.order.id)); // straight to the card page: 10 minutes there
+    const link = depositLine ? null : paymentLink({ orderId: full.order.id, amountCents: charge, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), prefillSkip: (await getSettings()).payLinkPrefillSkip /* Y32: blank = everything, as today */ });
     if (link) redirect(link);
   }
   // Same-day orders (Abraham, Nov 27, 2026, 12:47 AM): the same notice as the phone, by customer service hours
@@ -242,6 +249,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         <ul className="mt-3 text-sm">
           <li className="flex justify-between border-t pt-2 text-base font-bold"><span>{titleCase(BREAKDOWN_LABELS.totalDue)}</span><span>{money(due)}</span></li>
         </ul>
+        {depositLine && <p data-deposit-words className="mt-3 whitespace-pre-line rounded-lg bg-hu-tint px-3 py-2 text-sm font-semibold">{depositLine}</p>}
         <p data-rental-window className="mt-3 rounded-lg bg-hu-tint px-3 py-2 text-sm">
           {DELIVERY_SENTENCE} {pickupLine}
         </p>

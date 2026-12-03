@@ -338,11 +338,17 @@ export async function createBookingAction(input: {
       const { paymentLink } = await import("@/lib/sola");
       const full = await getOrderWithItems(r.orderId);
       const { prefillFor } = await import("@/lib/pay-prefill");
-      const link = paymentLink({ orderId: r.orderId, amountCents: full!.order.totalCents ?? full!.order.subtotalCents, prefill: prefillFor(full!, [full!], `#${orderNumber(r.orderId)}`), billing: bill?.fields ?? null });
+      // Books request B-20 (Dec 3, 2026): with deposits active the card page asks the deposit (worked out here), else the total
+      const total = full!.order.totalCents ?? full!.order.subtotalCents;
+      const DR = await import("@/lib/deposit-rules");
+      const depSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+      const charge = DR.cardOfferCents(full!.order, total, depSt);
+      const link = paymentLink({ orderId: r.orderId, amountCents: charge, prefill: prefillFor(full!, [full!], `#${orderNumber(r.orderId)}`), billing: bill?.fields ?? null });
       if (link) {
         cardUrl = link;
-        await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.card_billing", entityType: "order", entityId: String(r.orderId), after: { billingChoice: bill?.choice ?? null, billing: bill?.fields ?? null, at: "new booking" } });
-        cardCents = full!.order.totalCents ?? full!.order.subtotalCents;
+        await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.card_billing", entityType: "order", entityId: String(r.orderId), after: { billingChoice: bill?.choice ?? null, billing: bill?.fields ?? null, at: "new booking", ...(charge < total ? { depositCents: charge } : {}) } });
+        cardCents = charge;
+        if (charge < total) message += ` The card page asks the deposit, $${(charge / 100).toFixed(2)}; the rest, $${((total - charge) / 100).toFixed(2)}, is due by ${DR.writtenDay(DR.balanceDueDate(full!.order.eventDate, depSt))}.`;
         message += ` Open the secure card page and enter the card. The order shows Paid as soon as Sola approves it (held for ${holdMin} minutes).`;
       } else message += " Card page not available: SOLA_PAYMENTSITE_NAME is missing in Vercel.";
     }

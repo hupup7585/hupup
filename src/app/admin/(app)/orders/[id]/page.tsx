@@ -615,6 +615,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           orderId={o.id}
           status={o.status}
           due={due}
+          cardOffer={await (async () => {
+            // Books request B-20 (Dec 3, 2026): Charge Card Now offers the deposit while deposits are active (else the balance, as today)
+            const DR = await import("@/lib/deposit-rules");
+            const st = (await getSettings()) as unknown as Record<string, unknown>;
+            const cents = DR.cardOfferCents(o, due, st);
+            return cents < due ? { cents, dueDate: DR.writtenDay(DR.balanceDueDate(o.eventDate, st)) } : null;
+          })()}
           hasPhone={Boolean(customer?.phone)}
           deliveryAddress={o.deliveryAddress ?? ""}
           unitNotVerified={o.unitNotVerified}
