@@ -177,6 +177,23 @@ describe("3. a card payment already processing finishes first", () => {
     expect(said(xml)).not.toContain(P1);
   });
 
+  it("deep check Dec 2 item 2: paid a moment after the closing line read the cart: stays Confirmed, the paid line, no closing line", async () => {
+    const from = newFrom();
+    const id = await cartCall("CApay2", from);
+    at(new Date(sunset.getTime() - 15 * 60_000));
+    // the payment comes in between the closing line's read of the cart and its update (the link webhook)
+    const real = db.selectDistinct.bind(db);
+    const spy = vi.spyOn(db, "selectDistinct").mockImplementationOnce(((...a: unknown[]) => {
+      void db.update(schema.orders).set({ status: "CONFIRMED", paidCents: 12000, totalCents: 12000 }).where(eq(schema.orders.id, id)).then(() => undefined);
+      return (real as (...x: unknown[]) => unknown)(...a);
+    }) as never);
+    const xml = await call("CApay2", from, "cart");
+    spy.mockRestore();
+    const o = await order(id);
+    expect([o.status, o.paidCents]).toEqual(["CONFIRMED", 12000]);
+    expect(said(xml)).not.toContain(P1);
+  });
+
   it("declined: the closing line (no retry line, no extra minutes)", async () => {
     const from = newFrom();
     const id = await cartCall("CApay2", from);

@@ -1320,8 +1320,20 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     const { reopenWindowMinutes } = await import("@/lib/payments-closed");
     const reason = cut.reason === "Yom Tov" ? "Yom Tov" : "Shabbes";
     const { end: until } = closingEnd(cut.opensAt ?? now, st as never, reopenWindowMinutes(st as never));
-    const ids = saved.map((o) => o.id);
-    await db.update(orders).set({ status: "HOLD", holdExpiresAt: until, updatedAt: now }).where(inArray(orders.id, ids));
+    // Deep check Dec 2 item 2 (H): only days still unpaid and still in the cart or waiting payment at this moment (a
+    // payment that came in a moment ago is never turned back into a cart)
+    const ids = (
+      await db
+        .update(orders)
+        .set({ status: "HOLD", holdExpiresAt: until, updatedAt: now })
+        .where(and(inArray(orders.id, saved.map((o) => o.id)), inArray(orders.status, ["HOLD", "PENDING_PAYMENT"]), eq(orders.paidCents, 0)))
+        .returning({ id: orders.id })
+    ).map((r) => r.id);
+    if (!ids.length) {
+      // every day was paid meanwhile: the paid line (box 148), never the closing line
+      const group = await getPaymentGroup(saved[0].id).catch(() => null);
+      return group?.paid ? back(vr, "pay-approved", { o: saved[0].id }) : null;
+    }
     await db.insert(schema.auditLog).values(ids.map((id) => ({ action: CLOSING_HOLD, entityType: "order", entityId: String(id), after: { until: until.toISOString(), reason, callSid: ctx.callSid } })));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString(), closingLine: { reason, until: until.toISOString(), ids } } }, ctx.session);
     await track(ctx.callSid, "step", `${reason} closing at ${where}: ${ids.length} rental day(s) reserved until ${until.toLocaleString("en-US", { timeZone: "America/New_York" })}; the closing line`).catch(() => undefined);
