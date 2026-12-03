@@ -410,3 +410,84 @@ customer words stay draft. Building pauses on Shabbos (15 minutes before candle 
 | N64 | A633 | Staff costs per item. | New | Report from approved hours (switch, Off). |
 | N65 | A829 | Location reports separate or combined. | Partly | P5-29. |
 | N66 | AP (3, 4) | Future apps: the same server-side money rules; drivers never see revenue, balances, payment methods or owner reports; no refunds or charges from an app. | Exists | Server-side libraries; driver role test. Apps not built now. |
+
+# Books Phase Plan for Abraham's Approval (Dec 3, 2026)
+
+Written after the full detailed instructions (Part 0, Abraham's own words, Dec 2, 2026, 11:55 PM). **Nothing new from the
+four documents is built until Abraham approves this phase plan.** The only piece started from them (N3/N4, the money
+exceptions list and daily reconciliation view) was taken out of the branch before commit and kept aside as a patch, to
+finish only after approval. Tonight's Books Spec work (approved earlier) continues as queued. No customer logins,
+customer access to internal records, or online self-service booking are in this plan in any form.
+
+Page numbers: W = Website-First Master Developer Specification; C = Complete Rental System Developer Specification;
+CA = Future Customer App; EA = Future Employee and Driver App.
+
+## Which section owns what
+
+- Payments owns refund safeguards and reconciliation (N1 to N4). Books only shows their results in Bookkeeping, read only.
+- Admin owns staff roles (N8). Books gives Admin the list of Books screens a Bookkeeper may use, and tests it.
+- Main owns item and unit data (N13). Books asks Main for the cost and replacement value fields and builds the reports.
+- Other owns the audit log engine (N9). Books writes a log row for each Books export and download.
+
+## Phase 1 (Website-First; Books builds or connects)
+
+| # | Item (plan ID) | Source | Status | Checklist | Time | Acceptance test (plain English) |
+|---|---|---|---|---|---|---|
+| B1 | Audit every Books export and download (N9) | W p9 | Partly | Log who, what, dates and file type for each CSV, XLSX, PDF, QuickBooks file and year-end package | 1.5 h | Download any Books file; the audit log shows a new row with your name, the report and the dates. |
+| B2 | No automatic deletion of financial records (N26) | W p9, C p15 | Partly | Test that no scheduled job deletes or changes book entries, payments, refunds or reconciliations; retention setting text only | 1 h | A test runs every scheduled job and checks that no financial row was deleted. |
+| B3 | Daily reconciliation and money exceptions, shown read only (N3, N4) | W p7, C p10 | Partly | Data from Payments; Books shows it on Overview behind a switch, Off; code ready (kept aside) | 1 h | Switch On: failed or unanswered refunds, waiting refund requests, open chargebacks, unmatched payouts, deposits unmatched over 7 days and orders not in the books each show with a link. Switch Off: nothing new shows. Nothing on the screen can refund or charge. |
+| B4 | Money dashboard (N5) | W p5 | Partly | Overview card: paid, partly paid, balances due, deposits held, refunds waiting for the Owner, offline payments waiting for review, payout exceptions; switch, Off | 2 h | Switch On: each number matches the matching report for the same dates. |
+| B5 | Paid services and costs list (N6, N7) | W p9, p11, p12 | Partly | Add rows for Vercel, Neon, Twilio, Resend, Sola, Cloudflare, Google Maps and the domain: price, free limit, overage price, account owner, approval date; prices entered by the Owner | 2 h | Each service shows; a changed price clears its approval; nothing is signed up for or changed at the vendor. |
+| B6 | Bookkeeper role (N8, with Admin) | W p9 | Partly | List of Books screens and actions for the role; no refunds, charges, settings or staff screens | 2 h | Signed in as a Bookkeeper: invoices, payments, expenses, reconciliation and reports open; refund, charge, settings and staff pages are refused. |
+| B7 | Expense category names (N12) | W p8, C p14 | Partly | Add the missing names behind a switch, Off; today's list stays | 1 h | Switch On: equipment, repair, cleaning, fuel, vehicle, labor, supplies, software, telecom, advertising, insurance and rent can be chosen; old entries keep their category. |
+| B8 | Item cost, replacement value and repair history (N13, with Main) | W p8, W p4 | Partly | Fields on the unit (Admin only); repair history read from unit status history; never on the public website | 3 h | A unit shows its cost, replacement value and repairs in Admin; a test checks that no public page or API shows them. |
+| B9 | Reports: repeat customers, quote conversion, item utilization, profitability (N14, N18, N36, N37) | W p8 to p9, C p14 | Partly | Repeat customers and quote conversion are new; utilization and profit per item finish P4-3 to P4-5; each behind a switch, Off | 6 h | With test orders, each report's totals equal a count done by hand; lost quotes never count as sales. |
+| B10 | Exports CSV, XLSX and PDF with permissions (N15) | W p8 | Partly | PDF by print view where missing; only roles with report access can download | 2 h | Each report downloads in all three types; a Driver gets refused. |
+
+Already done (no work, regression test only): N1 refunds need staff action and reason, N2 no automatic money movement
+(W p1, p7), N10 tax setup reviewed by the accountant (the accountant tick, W p12), N11 income kinds kept apart (W p8),
+N16 accounting integration only after approval (W p9), N22 year-end package for the accountant.
+
+Phase 1 Books total: about 21.5 hours of work, in the order B1 to B10 (money safety first), with Shabbos pauses.
+
+## Later phase (Complete Rental System only; checked so nothing is missed, not built now)
+
+N17 vendors and purchase orders; N23 accounting-ready export columns; N24, N38 KPI over time; N25 report filters; N29
+status report; N31 year against year charts; N32, N33, N35 items rented, best and least rented; N39 customer report; N40
+top towns (Admin only); N41 coupon report; N42 sales by staff; N43 delivery fees and tips; N46 payments forecast; N47
+quarter booked ahead; N48 client activity; N50 overpaid orders; N52 insurance report; N54 job costing per event; N56
+income account per item; N57 discount lines in QuickBooks files; N61 phone and text costs; N62 cost per route; N64 staff
+cost per item; N65 location reports. Each gets its own checklist, time and tests when that phase is planned.
+
+## Future apps (documents 3 and 4; not built)
+
+N66: the apps use the same server money rules; drivers never see revenue, balances, payment methods or owner reports (EA
+p2, p7); no refund or charge from an app (EA p4; CA p3). Books keeps its server functions free of screen code so the apps
+can read reports later without a rebuild.
+
+## Needs Abraham's decision
+
+Conflicts with decided items (today's setting stays; nothing changed):
+- Y1: W p7 and C p10 say a high-value refund "can require" Owner approval. Decided rule 4: you approve every refund. Keep rule 4? (a) Yes, every refund (today). (b) Only above an amount you set.
+- Y3: C p44 (A621 to A623) payroll report, commissions, contractor pay split. Decided: time tracking never becomes payroll. (a) No such reports (today). (b) Reports only, Owner only, never paying anyone.
+
+Differences between the documents (not built until you choose):
+- D1 Accounting software: W p9 says an integration is optional and only after your approval, naming none; C p14 and p49 name QuickBooks Online as preferred and list QuickBooks Desktop, Xero and TaxCloud. (a) Downloaded files only (today). (b) QuickBooks Online sync. (c) Xero sync.
+- D2 Expense names: W p8 says "labor"; C p14 says "payroll/contractor". (a) One "Labor" category. (b) Two: "Payroll" and "Contractors".
+- D3 Depreciation: C p14 adds depreciation fields if the accountant needs them; W p8 has cost and replacement value only. (a) No depreciation fields. (b) Add them for the accountant.
+- D4 Report list: W p8 to p9 lists nine reports; C p44 to p49 lists many more (see Later phase). (a) Only W's nine in Phase 1 (this plan). (b) Move some later reports into Phase 1 (name them).
+- D5 Daily reconciliation: W p7 compares card company, system payments and bank payouts; C p10 (8.1) also includes invoices. (a) W's three. (b) Add invoices.
+
+Other questions:
+- Q10: Who enters replacement value per item? (a) You. (b) The office staff. (c) Imported from a list you give.
+- Q11: Phone and text costs: (a) typed in from the Twilio bill (free). (b) read from Twilio's usage report (free, read only).
+
+## Costs
+
+- Phase 1 Books build: $0. No new service, plan or paid API.
+- Only if you choose an accounting sync (D1), each is a monthly subscription, never signed up for without your yes
+  (third-party listed prices, Dec 2026; check the vendor page first):
+  - QuickBooks Online: Simple Start $38 a month (1 user); Essentials $85 a month (3 users).
+  - Xero (United States, from Oct 1, 2026): Early $27, Growing $59, Established $97 a month.
+  - TaxCloud: Starter about $19 a month (usage based); Premium about $79; filing about $45 per return outside SST states.
+- Current vendor accounts (Vercel, Neon, Twilio, Resend, Sola, Cloudflare, Google Maps, the domain): prices come from each billing page, entered by you in Paid Services (B5). Sola fees come from the merchant agreement (W p11).
