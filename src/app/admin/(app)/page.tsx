@@ -1,6 +1,7 @@
 import InboxCard from "./InboxCard";
 import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
+import PaymentExceptionsCard from "./PaymentExceptionsCard";
 import JobHealthCard from "./JobHealthCard";
 import InboundQuietWarning from "./InboundQuietWarning";
 import SearchBar from "@/components/SearchBar";
@@ -173,6 +174,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("tasks") && <MyTasksCard staff={staff} />}
       {on("inbox") && <InboxCard />}
       {on("failedTexts") && <FailedTextsCard />}
+      <PaymentExceptionsCard />{/* Website-First p5: only with Payment Exceptions List On (Off = nothing shows or runs) */}
       {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
       {onOpt("moneyProblems") && <MoneyProblemsCard today={today} />}
       {(await (await import("@/lib/setting-scope")).settingHere("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}

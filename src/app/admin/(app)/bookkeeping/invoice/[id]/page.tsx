@@ -1,7 +1,7 @@
 import { isDbId } from "@/lib/db-id";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { notFound } from "next/navigation";
-import { requireBooks } from "@/lib/books";
+import { canUseBooks, invoiceSender, requireBooks } from "@/lib/books";
 import { docDetail } from "@/lib/invoices";
 import { formatMoney } from "@/lib/money";
 import PrintButton from "../../print/PrintButton";
@@ -18,11 +18,13 @@ const m = (c: number) => (c < 0 ? `-${formatMoney(-c)}` : formatMoney(c));
 
 /** A branded invoice, quote or credit note (Bookkeeping spec 3.1). Print, or save as PDF from the browser. */
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
-  await requireBooks();
+  const staff = (await invoiceSender()) ?? (await requireBooks()); // Books, or a Secretary while Y48's switch is on (Off = Books only, today)
+  const books = await canUseBooks(staff); // the Books-only buttons (Set Status, Void) stay for Books
   const docId = Number((await params).id);
   const d = isDbId(docId) ? await docDetail(docId) : null; // S36
   await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording)
   if (!d) notFound();
+  Object.assign(d, { view: await (await import("@/lib/money-alternatives")).invoiceViewOptions() }); // Y49, Y50 (today unless changed)
   const sp = await searchParams;
   const { doc } = d;
   return (
@@ -53,7 +55,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         )}
         {doc.status === "draft" && <form action={I.issueDocAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Issue</button></form>}
         {doc.kind === "quote" && doc.status === "open" && !doc.relatedInvoiceId && <form action={I.quoteToInvoiceAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Turn Into an Invoice</button></form>}
-        {doc.kind === "invoice" && doc.status === "open" && (
+        {books && doc.kind === "invoice" && doc.status === "open" && (
           <form action={I.manualStatusAction} className="flex flex-wrap items-center gap-1">
             <input type="hidden" name="id" value={doc.id} />
             <select aria-label="Status" name="status" defaultValue={doc.manualStatus ?? ""} className="input w-36 py-1 text-sm"><option value="">Normal</option><option value="disputed">Disputed</option><option value="written_off">Written Off</option><option value="refunded">Refunded</option></select>
@@ -61,7 +63,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             <button className="text-sm font-bold text-navy">Set Status</button>
           </form>
         )}
-        {doc.status !== "void" && (
+        {books && doc.status !== "void" && (
           <form action={A.voidInvoiceAction} className="flex items-center gap-1"><input type="hidden" name="id" value={doc.id} /><input name="reason" placeholder="Reason to void" aria-label="Reason to void" className="input w-40 py-1 text-sm" /><ConfirmSubmit message="Void this invoice? It stays on record as voided." className="text-sm font-bold text-[#C83A2F]">Void</ConfirmSubmit></form>
         )}
       </div>

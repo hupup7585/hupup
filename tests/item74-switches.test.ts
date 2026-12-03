@@ -6,7 +6,9 @@ import { featureSwitches } from "@/lib/feature-switches";
 describe("Item 74: the switches list", () => {
   it("lists the new not-connected parts, all off", () => {
     const list = featureSwitches();
-    for (const id of ["item_type_extras", "phone_booking_window", "rental_rules", "order_prefix", "deposit", "required_addons_web_phone", "draft_words"]) {
+    // Books request B-20 (Dec 3, 2026): the deposit is connected; it stays Off until the Owner turns it on with approved words
+    expect(list.find((x) => x.id === "deposit")!.state).toBe("Off");
+    for (const id of ["item_type_extras", "phone_booking_window", "rental_rules", "order_prefix", "required_addons_web_phone", "draft_words"]) {
       const s = list.find((x) => x.id === id)!;
       expect(s).toBeTruthy();
       expect(s.state).not.toBe("On");

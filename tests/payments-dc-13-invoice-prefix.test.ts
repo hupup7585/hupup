@@ -16,6 +16,14 @@ describe("Payments deep check item 13: one offset, old and prefixed invoices", (
     expect(orderIdFromInvoice("TOOLONGP-1438")).toBeNull();
     expect(orderIdFromInvoice("HU-999")).toBeNull();
     expect(orderIdFromInvoice(null)).toBeNull();
+    // review fix (Dec 3, 2026): another business's invoice on the same Sola account is never ours
+    expect(orderIdFromInvoice("INV-1052")).toBeNull();
+    expect(orderIdFromInvoice("PO-1200")).toBeNull();
+    expect(orderIdFromInvoice("CK-1100")).toBeNull();
+    // a number past the highest order number (a phone number typed as an invoice) is not an order, so the hourly
+    // check never asks the database for an id out of range
+    expect(orderIdFromInvoice("HU-8457777585")).toBeNull();
+    expect(orderIdFromInvoice("HU-99999999")).toBe(99_999_999 - 1000);
   });
   it("invoiceFor stays HU- while the prefix is not connected (no customer-visible change)", () => {
     expect(ORDER_PREFIX_CONNECTED).toBe(false);

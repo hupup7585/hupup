@@ -89,7 +89,8 @@ const date = (f: FormData, k: string, label = "date") => isoDate(s(f, k)) ?? (()
 /** Item 59 follow-up: the method chosen, as booked (General settings > Payment Methods; nothing set = as before). */
 async function chosenMethod(f: FormData, fallback: string, booking = false) {
   const { parseMethods } = await import("@/lib/payment-methods");
-  const m = bookMethod(s(f, "method") || fallback, parseMethods((await getSettings()).paymentMethodList), booking);
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const m = bookMethod(s(f, "method") || fallback, parseMethods(st.paymentMethodList as never), booking, { bank: (await import("@/lib/offline-payments")).bankTransferOn(st) });
   if (!m) throw new BooksError("Choose how it was paid from the list.");
   return m;
 }
@@ -208,6 +209,12 @@ async function claimOnce<T>(key: string, what: { cents: string; method: string }
   }
 }
 
+/** Website-First p7 (Admin switch offlineReferenceRequired, "never" = today): the check number box is the reference. */
+async function offlineReferenceCheck(f: FormData, method: string) {
+  const off = await import("@/lib/offline-payments");
+  if (!off.cleanReference(s(f, "checkNo")) && off.referenceNeeded((await getSettings()) as unknown as Record<string, unknown>, method)) throw new BooksError(off.REFERENCE_MISSING);
+}
+
 export async function payInvoiceAction(f: FormData) {
   return run("invoices", async (userId) => {
     const [inv] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, Number(s(f, "invoiceId"))));
@@ -223,6 +230,7 @@ export async function payInvoiceAction(f: FormData) {
       if (o) {
         const cents = money(f, "amount");
         const how = await chosenMethod(f, "check", true);
+        await offlineReferenceCheck(f, how.method);
         const ref = `invoice-${inv.id}-${Date.now().toString(36)}`; // never a long run of digits (the card-number guard)
         // Deep check Nov 30 03:00 Z2: "Record payment" pressed twice recorded the booking's payment twice (each click its
         // own ref). The same locked 15-second claim as Record payment on the order page (M54), shared with it.
@@ -251,7 +259,14 @@ export async function payInvoiceAction(f: FormData) {
         }
         await db.insert(schema.auditLog).values({ userId, action: "order.payment_claim", entityType: "order", entityId: String(o.id), after: { cents: String(cents), method: payMethod, invoiceId: inv.id } });
         const [e] = await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.orderId, o.id), eq(schema.bookEntries.ref, ref)));
-        await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method: payMethod, invoiceId: inv.id, ...(how.name ? { methodName: how.name } : {}) } });
+        // Website-First p5 (Admin switch offlineAwaitingReview, Off = today): recorded by anyone but the Owner, it waits
+        // for the Owner's review (a mark only, as on the order page)
+        const off = await import("@/lib/offline-payments");
+        const offSt = (await getSettings()) as unknown as Record<string, unknown>;
+        const who = off.needsReview(offSt, "staff", payMethod) ? await (await import("@/lib/auth")).currentStaff() : null; // only read with the switch On
+        const review = Boolean(who) && off.needsReview(offSt, who?.role, payMethod);
+        const offRef = off.cleanReference(s(f, "checkNo"));
+        await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method: payMethod, invoiceId: inv.id, ...(how.name ? { methodName: how.name } : {}), ...(offRef ? { reference: offRef } : {}), ...(review ? { awaitingReview: true, by: who?.name ?? null } : {}) } });
         return `Payment${e ? ` number ${e.id}` : ""} recorded on invoice number ${inv.id} and on its booking.`;
       }
     }
@@ -267,6 +282,7 @@ export async function payInvoiceAction(f: FormData) {
     }
     // Deep check Nov 30 06:00 A4: Save pressed twice recorded the payment twice (Z2 covered invoices from a booking only)
     const how = await chosenMethod(f, "check");
+    await offlineReferenceCheck(f, how.method);
     const row = await claimOnce(`invoice-pay:${inv.id}`, { cents: String(paid), method: s(f, "method") || "check" }, userId, () => addEntry(
       {
         entryDate: date(f, "date"),
@@ -613,6 +629,42 @@ export async function saveCancelledInvoiceAction(f: FormData) {
     await bookAudit(userId, "cancelled_invoice_saved", "settings", null, { before, after: v });
     const { CANCELLED_INVOICE_APPROVED } = await import("@/lib/invoices");
     return CANCELLED_INVOICE_APPROVED ? "Saved." : "Saved as a draft. Nothing changes until Abraham approves it.";
+  });
+}
+
+/**
+ * Books deep audit (Dec 3, 2026; new plan rule R6): "Undo the last change" on the Books settings cards that had none.
+ * Owner only; each undo is a new change in the settings history and Activity. The opening cash and its date are left
+ * alone while the accountant's approval locks them (they are undone only when they could be changed by hand). The two
+ * money switches (live refunds, invoice emails) have no undo: turning money on stays a deliberate choice.
+ */
+const UNDO_GROUPS: Record<string, { tab: string; source: string; keys: string[] }> = {
+  settings: { tab: "settings", source: "Bookkeeping: Sola Rate and Reminders", keys: ["solaFeePercent", "solaFeeCents", "bookReminderDays", "invoiceTermsDays", "bookOpeningCashCents", "bookOpeningDate"] },
+  cancelled: { tab: "settings", source: "Bookkeeping: A Cancelled Booking's Invoice", keys: ["invoiceCancelledBooking"] },
+  towns: { tab: "tax", source: "Bookkeeping: Sales with a Town We Could Not Place", keys: ["booksCountyTowns"] },
+};
+const OPENING_KEYS = ["bookOpeningCashCents", "bookOpeningDate"];
+
+export async function undoBooksSettingsAction(f: FormData) {
+  const page = s(f, "page");
+  const group = Object.prototype.hasOwnProperty.call(UNDO_GROUPS, page) ? UNDO_GROUPS[page] : null;
+  return run(group?.tab ?? "settings", async (userId) => {
+    if (!group) throw new BooksError("Choose what to undo.");
+    const staff = await (await import("@/lib/auth")).currentStaff();
+    if (staff?.role !== "owner") throw new BooksError("Only the Owner can undo a settings change.");
+    let keys = group.keys;
+    if (page === "settings") {
+      try {
+        await (await import("@/lib/books-chart-lock")).assertChartEditable({ role: staff.role, unlockTyped: s(f, "unlock") });
+      } catch {
+        keys = keys.filter((k) => !OPENING_KEYS.includes(k)); // locked by the accountant's approval: left as it is
+      }
+    }
+    const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+    const r = await undoLastSettingsChange(keys as never, userId, group.source);
+    if (!r.restored.length && !r.skipped.length) return "Nothing to undo.";
+    if (!r.restored.length) throw new BooksError("Not undone: it was changed again since. Change it by hand.");
+    return r.skipped.length ? "The last change was undone, except what was changed again since." : "The last change was undone.";
   });
 }
 
@@ -1030,7 +1082,7 @@ export async function syncStripeAction() {
  * nothing: the difference is then $0.
  */
 export async function recordMissingInBooksAction(f: FormData) {
-  return run("overview", async () => {
+  return run("overview", async (userId) => {
     const id = Number(s(f, "orderId"));
     if (!Number.isInteger(id) || id <= 0) throw new BooksError("Booking not found.");
     const { reconcileOrders } = await import("@/lib/order-reconcile");
@@ -1039,7 +1091,9 @@ export async function recordMissingInBooksAction(f: FormData) {
     if (diff <= 0) throw new BooksError("Nothing to record: the books already have this booking's payments.");
     const [o] = await db.select({ method: schema.orders.paymentMethod }).from(schema.orders).where(eq(schema.orders.id, id));
     const { recordBookingPayment } = await import("@/lib/books");
-    await recordBookingPayment(id, diff, o?.method ?? "other", null, undefined, { notes: "Recorded from the Order Totals Check (the books had missed it)." });
+    // Books audit (Dec 3, 2026): the person who pressed it is who recorded it, and it is in the Activity log
+    await recordBookingPayment(id, diff, o?.method ?? "other", null, undefined, { notes: "Recorded from the Order Totals Check (the books had missed it).", userId });
+    await bookAudit(userId, "missing_payment_recorded", "order", id, { before: { inBooksCents: m!.actualCents }, after: { inBooksCents: m!.expectedCents }, recordedCents: diff });
     return `Recorded ${formatMoney(diff)} in the books for this booking.`;
   });
 }

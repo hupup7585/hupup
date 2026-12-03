@@ -1057,7 +1057,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/item-types.ts",
   "lib/ivr/flow.ts",
   "lib/offers.ts",
-  "lib/recording-flags.ts"
+  "lib/recording-flags.ts",
+  "lib/y-options.ts"
  ],
  "ocean_offer": [
   "lib/ivr/flow.ts"
@@ -1117,6 +1118,11 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts",
   "lib/stripe-pay-voice.ts"
+ ],
+ "pay_deposit_line": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "lib/ivr/flow.ts",
+  "lib/phone-deposit.ts"
  ],
  "pay_expiration": [
   "app/admin/(app)/pos/PosForm.tsx",

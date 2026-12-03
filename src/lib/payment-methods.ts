@@ -97,12 +97,20 @@ export function parseMethods(raw: unknown): PayMethod[] {
 }
 
 /** The options for the order page's "Record a payment": the methods that are on and show in Bookkeeping. */
-export function recordOptions(list: PayMethod[]): { value: string; label: string }[] {
-  return list.filter((m) => m.on && m.shows.includes("bookkeeping") && connected(m, "bookkeeping")).map((m) => ({ value: m.key, label: m.name }));
+// Website-First p7 (Dec 3, 2026): `bank` (the Admin switch offlineBankTransferOn, Off = today) adds Bank Transfer, booked
+// as "bank" (the books' own method). Without it the list and what is recorded are exactly as before.
+export function recordOptions(list: PayMethod[], opts: { bank?: boolean } = {}): { value: string; label: string }[] {
+  const out = list.filter((m) => m.on && m.shows.includes("bookkeeping") && connected(m, "bookkeeping")).map((m) => ({ value: m.key, label: m.name }));
+  if (opts.bank) {
+    const at = out.findIndex((o) => o.value === "other");
+    out.splice(at < 0 ? out.length : at, 0, { value: "bank", label: "Bank Transfer" });
+  }
+  return out;
 }
 
 /** What "Record a payment" stores for a method key: built-ins as they are, the Owner's own as "other" (with its name). */
-export function recordAs(key: string, list: PayMethod[]): { method: string; name: string } | null {
+export function recordAs(key: string, list: PayMethod[], opts: { bank?: boolean } = {}): { method: string; name: string } | null {
+  if (key === "bank" && opts.bank) return { method: "bank", name: "Bank Transfer" };
   const m = list.find((x) => x.key === key && x.on && x.shows.includes("bookkeeping"));
   if (!m) return null;
   if (m.builtIn) return RECORD_KEYS.includes(m.key) ? { method: m.key, name: m.name } : null;

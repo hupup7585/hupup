@@ -1,4 +1,5 @@
 import type { Prefill } from "@/lib/pay-prefill";
+import { trimPrefill } from "@/lib/pay-alternatives";
 import crypto from "node:crypto";
 import { config } from "@/lib/config";
 import { orderNumber } from "@/lib/orders";
@@ -18,7 +19,8 @@ import { payToken } from "@/lib/rental-terms";
  * We verify the `ck-signature` header with SOLA_WEBHOOK_PIN.
  */
 
-import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
+import { MAX_ORDER_NUMBER, ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
+import { previewBlocksMoneyNow } from "@/lib/preview-money";
 
 export function invoiceFor(orderId: number) {
   return `HU-${orderNumber(orderId)}`;
@@ -27,9 +29,13 @@ export function invoiceFor(orderId: number) {
 export function orderIdFromInvoice(invoice: string | null | undefined): number | null {
   // Payments deep check Dec 2 item 13: old HU- invoices always match, and so does a prefixed one (HUP-1438), so turning
   // the order prefix on later never loses a payment. The offset is the one in order-number-settings.ts.
-  const m = /^[A-Z0-9]{1,6}-(\d+)$/i.exec((invoice || "").trim());
+  // Review fix (Dec 3, 2026): only our own invoices: HU- or a prefix starting with HU (HUP-), never another sale's
+  // invoice (INV-1052, PO-1200) and never a number above the highest order number (it would break the hourly check).
+  const m = /^HU[A-Z0-9]{0,4}-(\d{1,9})$/i.exec((invoice || "").trim());
   if (!m) return null;
-  const id = Number(m[1]) - ORDER_NUMBER_OFFSET;
+  const n = Number(m[1]);
+  if (n > MAX_ORDER_NUMBER) return null;
+  const id = n - ORDER_NUMBER_OFFSET;
   return id > 0 ? id : null;
 }
 
@@ -43,7 +49,8 @@ export const PAYMENT_UNAVAILABLE = "Online payment is not available right now. P
 export const devPaymentFallbackAllowed = (env: Record<string, string | undefined> = process.env) => !env.VERCEL && env.NODE_ENV !== "production";
 
 /** Online card payment can be offered: the Sola page name is set (or a developer's own computer). */
-export const onlinePaymentReady = (env: Record<string, string | undefined> = process.env) => Boolean(env.SOLA_PAYMENTSITE_NAME) || devPaymentFallbackAllowed(env);
+// (Website-First rule 4: never on a preview site with the Preview Site Never Moves Money switch On)
+export const onlinePaymentReady = (env: Record<string, string | undefined> = process.env) => !previewBlocksMoneyNow(env) && (Boolean(env.SOLA_PAYMENTSITE_NAME) || devPaymentFallbackAllowed(env));
 
 /** The Sola settings that are missing, for the red warning in Admin. */
 export function solaMissing(env: Record<string, string | undefined> = process.env): string[] {
@@ -61,13 +68,15 @@ export function paymentLink(o: {
   prefill?: Prefill;
   /** The card's billing address chosen or typed (Abraham, Nov 29, 2026, 8:43 PM): Sola's billing fields come from it */
   billing?: { street?: string; city?: string; state?: string; zip?: string } | null;
+  /** Y32 (Dec 3, 2026): the payment link's fields left blank (the Owner's list; blank = everything, as today). */
+  prefillSkip?: unknown;
 }): string | null {
   const site = process.env.SOLA_PAYMENTSITE_NAME;
   const params = new URLSearchParams({
     xAmount: (o.amountCents / 100).toFixed(2),
     xInvoice: invoiceFor(o.orderId),
   });
-  const f = o.prefill ?? {};
+  const f = o.prefillSkip ? trimPrefill(o.prefill ?? {}, { payLinkPrefillSkip: o.prefillSkip }) : (o.prefill ?? {});
   const name = f.name ?? o.name;
   const email = f.email ?? o.email;
   const phone = f.phone ?? o.phone;

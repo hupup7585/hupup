@@ -67,6 +67,9 @@ describe("site questions before the total", () => {
     expect(redirect(await call("CAsite4", "site-surface-choice", { Digits: "3" }))).toBe("site-power");
     expect(redirect(await call("CAsite4", "site-done"))).toBe("finalize");
     expect(await notes(id)).toBe("Site (phone): surface indoors; power nearby no answer.");
+    // audit: the same step again (a retried webhook) keeps one site line, never two
+    await call("CAsite4", "site-done");
+    expect(await notes(id)).toBe("Site (phone): surface indoors; power nearby no answer.");
   });
 });
 

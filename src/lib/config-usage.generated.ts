@@ -181,9 +181,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts"
  ],
  "depositWords": [
+  "app/admin/(app)/owner-settings/deposit/actions.ts",
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/config-versions.ts",
+  "lib/deposit-rules.ts",
   "lib/draft-words.ts",
   "lib/feature-switches.ts"
+ ],
+ "depositBalanceWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "depositBalanceWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/deposit-balance-link.ts",
+  "lib/draft-words.ts"
+ ],
+ "receiptRefWordsDraft": [
+  "app/admin/(app)/owner-settings/receipt-line/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "receiptRefWords": [
+  "app/admin/(app)/owner-settings/receipt-line/page.tsx",
+  "lib/draft-words.ts",
+  "lib/phone-receipt.ts"
  ],
  "orderPrefixWordsDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
@@ -876,10 +897,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "app/pay/[orderId]/actions.ts",
   "lib/books.ts",
   "lib/choice-notes.ts",
+  "lib/config-versions.ts",
+  "lib/deposit-balance-link.ts",
+  "lib/deposit-balance.ts",
   "lib/deposit-rules.ts",
-  "lib/feature-switches.ts"
+  "lib/feature-switches.ts",
+  "lib/orders.ts",
+  "lib/phone-deposit.ts"
  ],
  "depositKind": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
@@ -1106,7 +1133,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
-  "lib/offers.ts"
+  "lib/offers.ts",
+  "lib/thu-sun-reprice.ts"
  ],
  "offersIntro": [
   "app/admin/(app)/offers/actions.ts",
@@ -1334,11 +1362,267 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "mutzeDeliveryLabelDraft": [
   "lib/pa-options.ts"
  ],
+ "deliveryPriceBase": [
+  "lib/choice-info.ts",
+  "lib/order-pricing.ts",
+  "lib/y-options.ts"
+ ],
+ "deliveryChargeDays": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/order-pricing.ts",
+  "lib/y-options.ts"
+ ],
+ "deliveryFreeOverCents": [
+  "lib/y-options.ts"
+ ],
+ "deliveryCustomerCents": [
+  "lib/y-options.ts"
+ ],
+ "deliveryOwnerOverrideOn": [
+  "lib/delivery-override.ts"
+ ],
+ "zoneLinePrice": [
+  "lib/choice-info.ts",
+  "lib/delivery-areas.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayDeliveryTimes": [
+  "lib/y-options.ts"
+ ],
+ "fourthSundayFreeDelivery": [
+  "lib/y-options.ts"
+ ],
+ "fourthSundayReward": [
+  "lib/choice-info.ts",
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayPercent": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayFrom": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayTo": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "officeDiscountMaxPercent": [
+  "app/admin/(app)/customers/give-discount/actions.ts",
+  "app/admin/(app)/customers/give-discount/page.tsx",
+  "lib/y-options.ts"
+ ],
+ "promoCodesOn": [
+  "lib/y-options.ts"
+ ],
+ "dollarDiscountDays": [
+  "lib/choice-info.ts",
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "laserPackCount": [
+  "lib/choice-info.ts",
+  "lib/orders.ts",
+  "lib/y-options.ts"
+ ],
+ "laserPackHolidayOff": [
+  "lib/orders.ts"
+ ],
+ "paddleTierTable": [
+  "lib/orders.ts"
+ ],
+ "oceanSecondDay": [
+  "lib/choice-info.ts",
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "twoDayAddons": [
+  "lib/choice-info.ts",
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "shabbosTimesByCategory": [
+  "lib/offers.ts"
+ ],
+ "friMutzeDates": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "closedDayTimesByType": [
+  "lib/offers.ts"
+ ],
+ "thuSunRepriceOn": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/thu-sun-reprice.ts"
+ ],
+ "setupPriceByCategory": [
+  "lib/setup-addon.ts",
+  "lib/y-options.ts"
+ ],
+ "salesTaxNewPercent": [
+  "lib/y-options.ts"
+ ],
+ "salesTaxNewFrom": [
+  "lib/y-options.ts"
+ ],
+ "deliveryTaxFree": [
+  "lib/orders.ts",
+  "lib/y-options.ts"
+ ],
+ "untaxedItems": [
+  "lib/ivr/flow.ts",
+  "lib/order-pricing.ts",
+  "lib/orders.ts",
+  "lib/y-options.ts"
+ ],
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "websiteLinkHoldMinutes": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payReopenHolidayOverrides": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payRefusedShabbesOrder": [
+  "lib/choice-info.ts",
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkNumberAfterPayment": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkNoNumberTextDraft": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkNoNumberSubjectDraft": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkStarMainMenu": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkPrefillSkip": [
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/pay-alternatives.ts",
+  "lib/sola.ts"
+ ],
+ "payLinkBillingBox": [
+  "lib/choice-info.ts",
+  "lib/pay-alternatives.ts"
+ ],
+ "paidPendingPage": [
+  "lib/pay-alternatives.ts"
+ ],
+ "paidPendingWordsDraft": [
+  "lib/pay-alternatives.ts"
+ ],
+ "hangupAutoVoid": [
+  "lib/hangup-checks.ts",
+  "lib/pay-alternatives.ts"
+ ],
+ "cardApprovedCountsPaid": [
+  "lib/pay-label.ts"
+ ],
  "solaPhonePayOwnerNumberOnly": [
   "lib/sola-phonepay.ts"
+ ],
+ "solaSweepLookbackDays": [
+  "lib/sola-sweep.ts"
+ ],
+ "previewNoMoney": [
+  "lib/preview-money.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "paymentExceptionsOn": [
+  "app/admin/(app)/PaymentExceptionsCard.tsx",
+  "app/admin/(app)/payments/exceptions/page.tsx",
+  "lib/payment-exceptions.ts"
+ ],
+ "paymentExceptionsDays": [
+  "lib/payment-exceptions.ts"
+ ],
+ "paymentExceptionsStuckMinutes": [
+  "lib/payment-exceptions.ts"
+ ],
+ "depositBalanceByLink": [
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/deposit-balance-link.ts",
+  "lib/orders.ts"
+ ],
+ "depositSplitRule": [
+  "lib/choice-info.ts",
+  "lib/deposit-rules.ts"
+ ],
+ "receiptRefLineOn": [
+  "app/admin/(app)/owner-settings/receipt-line/page.tsx",
+  "lib/phone-receipt.ts"
+ ],
+ "phoneDepositOn": [
+  "lib/phone-deposit.ts"
+ ],
+ "paymentPlanOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/payment-plan.ts",
+  "lib/payment-reminders.ts"
+ ],
+ "paymentRemindersOn": [
+  "lib/payment-reminder-rules.ts"
+ ],
+ "paymentReminderDays": [
+  "lib/payment-reminder-rules.ts"
+ ],
+ "paymentReminderMax": [
+  "lib/payment-reminder-rules.ts",
+  "lib/payment-reminders.ts"
+ ],
+ "paymentReminderSubjectDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "paymentReminderSubject": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/owner-settings/payment-reminders/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payment-reminder-rules.ts"
+ ],
+ "paymentReminderWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "paymentReminderWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/payment-reminder-rules.ts"
+ ],
+ "offlineBankTransferOn": [
+  "app/admin/(app)/orders/actions.ts",
+  "lib/books.ts",
+  "lib/money-alternatives.ts",
+  "lib/offline-payments.ts",
+  "lib/payment-methods.ts"
+ ],
+ "offlineReferenceRequired": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/orders/[id]/OrderActions.tsx",
+  "app/admin/(app)/orders/actions.ts",
+  "lib/choice-info.ts",
+  "lib/offline-payments.ts"
+ ],
+ "offlineAwaitingReview": [
+  "app/admin/(app)/PaymentExceptionsCard.tsx",
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/actions.ts",
+  "lib/offline-payments.ts",
+  "lib/payment-exceptions.ts"
+ ],
+ "refundReasonRequired": [
+  "app/admin/(app)/orders/[id]/stripe-actions.ts"
  ],
  "payWindowEndRule": [
   "lib/choice-info.ts",
@@ -1347,6 +1631,43 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "liveRefundsWho": [
   "lib/choice-info.ts",
   "lib/refunds.ts"
+ ],
+ "chargeCardAnyAmountOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "chargeCardOwnerOnly": [
+  "lib/money-alternatives.ts"
+ ],
+ "payMethodChangeOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "payMethodChangeOwnerOnly": [
+  "lib/money-alternatives.ts"
+ ],
+ "correctPaymentAskOwner": [
+  "lib/money-alternatives.ts"
+ ],
+ "setupAdminOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "setupWebsiteOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "setupPhoneOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "officeSendsInvoices": [
+  "lib/money-alternatives.ts"
+ ],
+ "invoiceAfterChangeStyle": [
+  "lib/choice-info.ts",
+  "lib/money-alternatives.ts"
+ ],
+ "invoiceCreditNoteWords": [
+  "lib/money-alternatives.ts"
+ ],
+ "invoiceBadgeOn": [
+  "lib/money-alternatives.ts"
  ],
  "oldSolaSalesMode": [
   "lib/choice-info.ts",
@@ -1394,7 +1715,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "solaHealthCheck": [
   "app/admin/(app)/status/page.tsx",
-  "lib/payments-daily.ts"
+  "lib/payments-daily.ts",
+  "lib/sola-phonepay.ts"
  ],
  "solaDownAutoLinkOnly": [
   "lib/payments-daily.ts",
@@ -1645,6 +1967,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts",
+  "lib/pay-alternatives.ts",
   "lib/pay-link-reopen-guard.ts",
   "lib/payments-closed.ts"
  ],
@@ -2524,7 +2847,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/tax-confirm-actions.ts",
   "lib/fees-tax.ts",
   "lib/order-pricing.ts",
-  "lib/pricing.ts"
+  "lib/pricing.ts",
+  "lib/y-options.ts"
  ],
  "zoneKjPlaces": [
   "app/admin/(app)/delivery-settings/page.tsx",

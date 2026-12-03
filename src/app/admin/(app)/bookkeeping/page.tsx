@@ -9,7 +9,7 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { isDbId } from "@/lib/db-id";
 import { getSettings } from "@/lib/settings";
-import { BOOKS_READ_ONLY, KIND_LABEL, canWriteBooks, maskAccountNumbers, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
+import { BOOKS_READ_ONLY, KIND_LABEL, canUseBooks, canWriteBooks, invoiceSender, maskAccountNumbers, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
 import {
   BOOK_REPORTS,
   BOOK_REPORT_LABEL,
@@ -66,11 +66,13 @@ const agingName = (b: string) => (b === "current" ? "Not due yet" : `${b} days l
 
 /** Bookkeeping (Abraham T): Owner only. */
 export default async function BookkeepingPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const staff = await requireBooks();
+  // Payments decision Y48 (Off to start = Books only, today): a Secretary sending invoices sees the Invoices page only
+  const staff = (await invoiceSender()) ?? (await requireBooks());
+  const books = await canUseBooks(staff);
   await (await import("@/lib/customer-words")).loadWords(); // the tab names in the Owner's words (Settings > Wording)
   await loadPhoneCardWord(); // BK-04 and BK-08: the Owner's names for card payments by phone and overpayments
   const sp = await searchParams;
-  const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
+  const tab = !books ? "invoices" : TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
   // Decided item B1 alternative: the simple view shows only the money in and out tabs (the others still open by link)
   const simple = (await (await import("@/lib/books-options")).booksOptionNow("booksSimpleMode")) === "simple";
   const { SIMPLE_BOOK_TABS } = await import("@/lib/bookkeeping-tabs");
@@ -89,14 +91,14 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       <h1 className="mb-1 text-2xl font-black sm:text-3xl" data-book-title>{(await import("@/lib/bookkeeping-tab-names")).bookTabNames()[tab] ?? bookTabLabel(tab)}</h1>
       <p className="mb-4 text-muted">Owner only. Nothing here is ever deleted: a mistake is fixed with a correction entry (the Fix a mistake column), and closed months can be locked. Every amount is in dollars; type it like 125.50, without the $ sign.</p>
       {/* On big screens the side menu lists every Bookkeeping page; this row shows only on phones */}
-      <nav className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections">
+      {books && <nav className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections">
         {TABS.filter(([k]) => !simple || SIMPLE_BOOK_TABS.includes(k) || k === tab).map(([k, label]) => (
           <Link key={k} href={`/admin/bookkeeping?tab=${k}`} className={`pill rounded-full text-sm font-bold ${k === tab ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-line hover:bg-bg"}`}>
             {label}
           </Link>
         ))}
-      </nav>
-      {!(await canWriteBooks(staff)) && <p className="mb-4 rounded-xl bg-bg px-4 py-3 text-sm font-semibold text-navy" data-books-read-only>Read only: you can see the books. {BOOKS_READ_ONLY}</p>}
+      </nav>}
+      {books && !(await canWriteBooks(staff)) && <p className="mb-4 rounded-xl bg-bg px-4 py-3 text-sm font-semibold text-navy" data-books-read-only>Read only: you can see the books. {BOOKS_READ_ONLY}</p>}
       {sp.msg && <p className="mb-4 rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
@@ -327,6 +329,8 @@ async function Invoices({ today }: { today: string }) {
   // an invoice made from a booking takes what "Record a payment" on the order page takes: a record method the Owner
   // turned off there is not offered (nothing set = all offered, as before)
   const recordOff = await recordMethodsOff();
+  // Website-First p7 (Admin switch offlineReferenceRequired, "never" = today): the check number box takes any reference
+  const refAsked = (await import("@/lib/offline-payments")).referenceRule(settings as unknown as Record<string, unknown>) !== "never";
   const docs = await listDocs();
   const quoteExpiry = await (await import("@/lib/invoices")).quoteExpiryOn(); // Books Spec P2-11
   const todayQ = todayISO();
@@ -426,7 +430,7 @@ async function Invoices({ today }: { today: string }) {
                 <input type="date" name="date" defaultValue={today} className="input w-36 py-1 text-xs" />
                 <input name="amount" placeholder="Amount $" aria-label="Amount paid" className="input w-24 py-1 text-xs" />
                 <select name="method" aria-label="How paid" className="input w-24 py-1 text-xs" defaultValue={d.orderId && recordOff.includes("check") ? undefined : "check"}>{([["check", "Check"], ["zelle", "Zelle"], ["cash", "Cash"], ["bank", "Bank"], ["other", "Other"]] as const).filter(([v]) => !(d.orderId && recordOff.includes(v))).map(([v, l]) => <option key={v} value={v}>{l}</option>)}{own.map((m) => <option key={m.value} value={m.value} data-own-method>{m.label}</option>)}</select>
-                <input name="checkNo" placeholder="Check number" aria-label="Check number" className="input w-28 py-1 text-xs" />
+                <input name="checkNo" placeholder={refAsked ? "Check or reference number" : "Check number"} aria-label={refAsked ? "Check or reference number" : "Check number"} className="input w-28 py-1 text-xs" />
                 <button className="text-xs font-bold text-navy">Save</button>
               </form>
             ) : "",
@@ -895,6 +899,10 @@ async function UnplacedTowns({ year }: { year: number }) {
           ])}
         />
       </div>
+      {(await (await import("@/lib/auth")).currentStaff())?.role === "owner" && <form action={A.undoBooksSettingsAction} className="mt-2" data-undo-books="towns">
+          <input type="hidden" name="page" value="towns" />
+          <button className="text-sm font-bold underline">Undo the Last Change</button>
+        </form>}
     </Card>
   );
 }
@@ -2764,6 +2772,10 @@ async function CancelledInvoice() {
         {!CANCELLED_INVOICE_APPROVED && <p className="text-xs text-muted" data-cancelled-invoice-draft>Draft: the badge word is new wording for customers, so this changes nothing until Abraham approves it.</p>}
         <Save />
       </form>
+      <form action={A.undoBooksSettingsAction} className="mt-2" data-undo-books="cancelled">
+          <input type="hidden" name="page" value="cancelled" />
+          <button className="text-sm font-bold underline">Undo the Last Change</button>
+        </form>
     </Card>
   );
 }
@@ -2771,6 +2783,7 @@ async function CancelledInvoice() {
 async function SettingsTab({ categories, pct, fixed, days, openingCash, openingDate, termsDays }: { categories: (typeof schema.bookCategories.$inferSelect)[]; pct: string; fixed: string; days: string; openingCash: string; openingDate: string; termsDays: string }) {
   const confirmTyped = await (await import("@/lib/books-confirm")).confirmAgainOn();
   const locks = await db.select().from(schema.bookLocks).orderBy(desc(schema.bookLocks.month));
+  const me = await (await import("@/lib/auth")).currentStaff(); // Undo the Last Change: Owner only
   return (
     <>
       <Steps steps={["Set the Sola card rate once, from the Sola agreement.", "Set the opening cash balance: the bank balance on the day you started using these books.", "Add or rename expense categories as needed. Turning one off hides it from new entries.", "After the accountant closes a month, lock it so nothing changes in it."]} />
@@ -2789,6 +2802,10 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
           </Grid>
           <Save />
         </form>
+        {me?.role === "owner" && <form action={A.undoBooksSettingsAction} className="mt-2" data-undo-books="settings">
+          <input type="hidden" name="page" value="settings" />
+          <button className="text-sm font-bold underline">Undo the Last Change</button>
+        </form>}
       </Card>
       {/* item 72 (Dec 2, 2026): the aging buckets, the bank match days and the 1099 amount */}
       <BooksNumbersCard />
