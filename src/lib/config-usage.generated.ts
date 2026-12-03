@@ -655,6 +655,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffHoldMaxDays": [
   "lib/staff-hold.ts"
  ],
+ "directorySuggestMax": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/directory-address-query.ts"
+ ],
  "posItemPhotosOn": [
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx"

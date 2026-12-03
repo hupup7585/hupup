@@ -237,6 +237,8 @@ export const SETTING_DEFAULTS = {
   posPayChoicesOff: "",
   /** Settings plan step 4: the longest hold staff can set on New booking or an order (days; was a fixed 90). */
   staffHoldMaxDays: "90",
+  /** Amsterdam fix (Abraham, Dec 2, 2026): how many directory suggestions New Booking shows (5 to 50; 12 as before). */
+  directorySuggestMax: "12",
   /** Settings plan step 4: item photos in New booking's item picker (on: as today). */
   posItemPhotosOn: true,
   /** Settings plan "Not editable yet" (Dec 1, 2026): the size of New booking's "N available" number (large: as today). */
