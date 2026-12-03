@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -162,6 +162,16 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "", label: "Off: always today (today)" },
       { value: "choose", label: "On: today or the original date" },
     ],
+  },
+  {
+    key: "booksTaxBasis",
+    label: "Count Sales Tax By",
+    help: "Date paid: a payment counts in the sales tax period it was paid in (today). Rental date: a booking's money counts in the period of its delivery day, whenever it was paid. Only with your accountant's OK.",
+    choices: [
+      { value: "", label: "Date paid (today)" },
+      { value: "rental", label: "Rental date" },
+    ],
+    accountant: true,
   },
 ];
 

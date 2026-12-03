@@ -249,9 +249,32 @@ export async function payablesAging(today = todayISO(), asOf?: string) {
 }
 
 /** Sales tax for a period: taxable and tax-exempt sales, tax collected by county. */
-export async function salesTaxSummary(from: string, to: string) {
+/**
+ * Books deep check B-23 (Dec 3, 2026): which money counts in a sales tax period. "Date paid" (today): the payments made
+ * in it. "Rental date" (the accountant's OK, Books Options): a booking's money counts in the period of its delivery day,
+ * whenever it was paid; money with no booking stays by the date paid. Over a whole year of bookings the totals match.
+ */
+export const TAX_BASIS_LABEL = { paid: "Counted by the date paid", rental: "Counted by the rental date" } as const;
+export async function taxBasis(): Promise<keyof typeof TAX_BASIS_LABEL> {
+  return (await (await import("@/lib/books-options")).booksOptionNow("booksTaxBasis")) === "rental" ? "rental" : "paid";
+}
+export async function salesEntries(from: string, to: string, basis?: keyof typeof TAX_BASIS_LABEL) {
+  const b = basis ?? (await taxBasis());
   // Deep check A13: a second charge on a paid order (refund due) is not a sale
-  const entries = (await entriesBetween(from, to)).filter((e) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)");
+  const isSale = (e: Entry) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)";
+  if (b === "paid") return (await entriesBetween(from, to)).filter(isSale);
+  const inRange = new Set((await db.select({ id: schema.orders.id }).from(schema.orders).where(and(gte(schema.orders.eventDate, from), lte(schema.orders.eventDate, to)))).map((o) => o.id));
+  const wideFrom = new Date(Date.parse(`${from}T12:00:00Z`) - 3 * 366 * 86_400_000).toISOString().slice(0, 10);
+  const wideTo = new Date(Date.parse(`${to}T12:00:00Z`) + 3 * 366 * 86_400_000).toISOString().slice(0, 10);
+  const all = (await entriesBetween(wideFrom, wideTo)).filter(isSale);
+  const withOrder = all.filter((e) => e.orderId);
+  const ordersKnown = new Set(withOrder.length ? (await db.select({ id: schema.orders.id }).from(schema.orders).where(inArray(schema.orders.id, [...new Set(withOrder.map((e) => e.orderId!))]))).map((o) => o.id) : []);
+  return all.filter((e) => (e.orderId && ordersKnown.has(e.orderId) ? inRange.has(e.orderId) : e.entryDate >= from && e.entryDate <= to));
+}
+
+export async function salesTaxSummary(from: string, to: string, basis?: keyof typeof TAX_BASIS_LABEL) {
+  const used = basis ?? (await taxBasis());
+  const entries = await salesEntries(from, to, used);
   const ids = [...new Set(entries.filter((e) => e.orderId && !e.county).map((e) => e.orderId!))];
   const addr = ids.length ? new Map((await db.select({ id: schema.orders.id, a: schema.orders.deliveryAddress }).from(schema.orders).where(inArray(schema.orders.id, ids))).map((o) => [o.id, o.a])) : new Map();
   // Books audit Dec 2, 2026: the towns the Owner added (Bookkeeping, Settings); a payment booked as "Orange (check)"
@@ -277,6 +300,7 @@ export async function salesTaxSummary(from: string, to: string) {
   }
   const rows = [...by.values()].sort((a, b) => a.county.localeCompare(b.county));
   return {
+    basis: used,
     rows,
     taxableCents: rows.reduce((s, r) => s + r.taxableCents, 0),
     exemptCents: rows.reduce((s, r) => s + r.exemptCents, 0),
@@ -446,7 +470,7 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
  * sales tax summary for booking payments (hand-entered exempt lines are listed too, with no booking).
  */
 export async function taxExemptSales(from: string, to: string) {
-  const entries = (await entriesBetween(from, to)).filter((e) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)" && e.taxExempt);
+  const entries = (await salesEntries(from, to)).filter((e) => e.taxExempt);
   const ids = [...new Set(entries.map((e) => e.orderId).filter((x): x is number => x != null))];
   const orders = ids.length
     ? ((await db.execute(sql`SELECT o.id, o.exempt_number, o.exempt_file_id, o.exempt_form_sent_at, o.delivery_address, c.name FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`)).rows as { id: number; exempt_number: string | null; exempt_file_id: number | null; exempt_form_sent_at: string | Date | null; delivery_address: string | null; name: string | null }[])
@@ -611,7 +635,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
         {
           name: "Sales tax",
           header: ["County", "Taxable sales", "Tax-exempt sales", "Sales tax collected"],
-          rows: [...s.rows.map((r) => [r.county, $(r.taxableCents), $(r.exemptCents), $(r.taxCents)]), ["Total", $(s.taxableCents), $(s.exemptCents), $(s.taxCents)]],
+          rows: [...s.rows.map((r) => [r.county, $(r.taxableCents), $(r.exemptCents), $(r.taxCents)]), ["Total", $(s.taxableCents), $(s.exemptCents), $(s.taxCents)], ...(s.basis === "rental" ? [[TAX_BASIS_LABEL.rental, null, null, null]] : [])],
         },
       ];
     }

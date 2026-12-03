@@ -616,6 +616,12 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Only corrections made after the change.",
     askAccountant: true,
   },
+  booksTaxBasis: {
+    what: "Date paid (today): a payment counts in the sales tax period it was paid in. Rental date: a booking's money counts in the period of its delivery day. Needs the accountant's OK.",
+    where: "Staff only: Bookkeeping, Tax tab, the sales tax summary, its export and the tax-exempt list. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every period is counted again the new way at once; no entry is changed.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

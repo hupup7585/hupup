@@ -738,7 +738,7 @@ async function Tax({ year }: { year: number }) {
       <UnplacedTowns year={year} />
       <TaxExemptList year={year} />
       {periods.map((p, i) => (
-        <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`${p.kind === "annual" ? "Annual" : p.kind === "monthly" ? "Part-quarterly (monthly)" : "Quarterly"} return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.`}>
+        <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`${p.kind === "annual" ? "Annual" : p.kind === "monthly" ? "Part-quarterly (monthly)" : "Quarterly"} return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.${sums[i].basis === "rental" ? " Counted by the rental date (the delivery day of each booking)." : ""}`}>
           <div className="mb-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Stat label="Taxable Sales" value={money(sums[i].taxableCents)} />
             <Stat label="Tax-Exempt Sales" value={money(sums[i].exemptCents)} />
