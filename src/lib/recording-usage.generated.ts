@@ -522,6 +522,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "consent_stopped": [
   "lib/ivr/flow.ts"
  ],
+ "consent_stopped_number": [
+  "lib/ivr/flow.ts"
+ ],
  "consent_transactional": [
   "lib/ivr/flow.ts"
  ],
@@ -548,7 +551,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "day_choice": [],
  "delivery_charges": [
   "app/admin/deliveries/actions.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/recording-flags.ts"
  ],
  "delivery_someone_home": [
   "app/admin/deliveries/actions.ts",
@@ -1375,6 +1379,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "vm_deleted_count": [
   "lib/ivr/vmail.ts"
  ],
+ "vm_deleted_count_days": [
+  "lib/ivr/vmail.ts"
+ ],
  "vm_during": [
   "lib/ivr/vmail.ts"
  ],
@@ -1697,6 +1704,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/combined-ready.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/menu-editor.ts",
+  "lib/recording-flags.ts",
   "lib/recording-library.ts"
  ],
  "whole_instr_menu": [

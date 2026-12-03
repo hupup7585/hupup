@@ -211,6 +211,21 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",
     ifChanged: "With voicemail, callers leave a message instead of browsing the menus.",
   },
+  pricesFromCatalogInLines: {
+    what: "Whether a change to a delivery charge in Admin is caught in the phone lines that say the delivery prices (the delivery charges line and the whole key 7 recording). Off (today): those lines keep their words.",
+    where: "The Recordings page (the warning) and the phone line, key 7.",
+    ifChanged: "After a delivery price changes, the Recordings page lists those lines to record again, and until then they say the new price.",
+  },
+  hoursLineFromSchedule: {
+    what: "Whether a change on the Hours page is also caught in the whole key 7 recording (the hours and delivery charges in one recording). The customer service hours line is always caught. Off (today): the whole recording keeps its words.",
+    where: "The Recordings page (the warning) and the phone line, key 7.",
+    ifChanged: "After the hours change, the Recordings page lists the whole key 7 recording to record again, and until then it says the new hours.",
+  },
+  textingNumber: {
+    what: "The number customers text START to, which the phone line reads out digit by digit when a caller's number had opted out of texts. Today: (845) 415-7585.",
+    where: "The phone line, when a caller who replied STOP before is asked about texts.",
+    ifChanged: "The line with the new number plays once Abraham approves its words on the Recordings page; until then the approved line with (845) 415-7585 plays.",
+  },
   allowLetsInPrompts: {
     what: "Whether the words \"Let's\" may be saved in a phone line. On (today): allowed, because an approved line uses it. Off: refused like every other shortened word (\"let us\" must be written in full).",
     where: "Every Admin page that saves words the phone line speaks.",

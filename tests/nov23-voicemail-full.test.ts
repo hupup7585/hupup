@@ -161,6 +161,11 @@ describe("main menu and messages", () => {
   it("erase goes to deleted messages; 9 restores to saved; 7 then 7 erases forever (pieces deleted)", async () => {
     expect(said(await call("vm-act", { Digits: "7" }, `b=${ownerBox}&m=new&v=${m2}`))[0]).toBe("Message erased.");
     expect(said(await call("vm-list", {}, `b=${ownerBox}&m=deleted`))).toEqual(["You have 1 deleted messages. They are kept for 30 days."]);
+    // deep check Dec 2 item 20: Admin keeps them 45 days, but the draft with the days waits for Abraham: today's line
+    const { saveSetting } = await import("@/lib/settings");
+    await saveSetting("voicemailKeepDays", "45");
+    expect(said(await call("vm-list", {}, `b=${ownerBox}&m=deleted`))).toEqual(["You have 1 deleted messages. They are kept for 30 days."]);
+    await saveSetting("voicemailKeepDays", "30");
     expect(said(await call("vm-after", {}, `b=${ownerBox}&m=deleted&v=${m2}`))[0]).toBe("To restore this message to saved messages, press 9. To erase it forever, press 7. For the next message, press pound.");
     expect(said(await call("vm-act", { Digits: "9" }, `b=${ownerBox}&m=deleted&v=${m2}`))[0]).toBe("Message restored.");
     const { listMessages } = await import("@/lib/vm-boxes");

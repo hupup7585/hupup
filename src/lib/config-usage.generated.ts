@@ -68,6 +68,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",
   "app/api/cron/frequent/route.ts",
+  "lib/ivr/vmail.ts",
   "lib/job-settings.ts"
  ],
  "jobFailureEmails": [
@@ -288,32 +289,38 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryBounceKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/recording-flags.ts"
  ],
  "deliveryBounceOutCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/recording-flags.ts"
  ],
  "deliveryLaserKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/recording-flags.ts"
  ],
  "deliveryLaserOutCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/recording-flags.ts"
  ],
  "deliveryPaddleKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/recording-flags.ts"
  ],
  "deliveryPaddleOutCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/recording-flags.ts"
  ],
  "deliveryExtraBoatOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -323,7 +330,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryExtraBoatCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/recording-flags.ts"
  ],
  "deliveryExtraItemOn": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -1822,6 +1830,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
+ ],
+ "pricesFromCatalogInLines": [
+  "lib/recording-flags.ts"
+ ],
+ "hoursLineFromSchedule": [
+  "lib/recording-flags.ts"
+ ],
+ "textingNumber": [
+  "lib/ivr/prompts.ts",
+  "lib/sms-number.ts"
  ],
  "allowLetsInPrompts": [
   "lib/no-contractions.ts"

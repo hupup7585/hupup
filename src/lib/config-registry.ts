@@ -316,6 +316,9 @@ const EXACT: Record<string, Spec> = {
   closedGreetingSaysDate: { mode: "edit", label: "Closed greeting says the date too (draft words)", group: "Phone: errors", type: "bool" }, // deep check Dec 2 item 10
   reopenNameAfterYomTov: { mode: "edit", label: "Closed greeting: the evening a weekday Yom Tov ends is called", group: "Phone: errors", type: "choice", choices: ["weekday", "mutzeYomTov"] },
   closedGreetingFallback: { mode: "edit", label: "Shabbos or Yom Tov while the closed greeting waits for approval", group: "Phone: errors", type: "choice", choices: ["menu", "voicemail"] }, // deep check Dec 2 item 9
+  pricesFromCatalogInLines: { mode: "edit", label: "Delivery Prices Follow Admin in Recorded Lines", group: "Phone: voice", type: "bool" }, // deep check Dec 2 item 17
+  hoursLineFromSchedule: { mode: "edit", label: "Hours Follow the Hours Page in the Whole Key 7 Recording", group: "Phone: voice", type: "bool" }, // deep check Dec 2 item 18
+  textingNumber: { mode: "edit", label: "Texting Number Said in the Opted-Out Line", group: "Phone: voice", type: "text" }, // deep check Dec 2 item 20
   allowLetsInPrompts: { mode: "edit", label: "Allow \"Let's\" in Phone Lines", group: "Phone: voice", type: "bool" }, // deep check Dec 2 item 22
   addOfferSaysPrice: { mode: "edit", label: "Add Offers Say the Price", group: "Phone: booking", type: "bool" }, // deep check Dec 2 item 15
   phoneCacheSeconds: { mode: "edit", label: "Phone Recordings: Seconds to Keep the Loaded List (0 = Off)", group: "Phone: timing", type: "int", min: 0, max: 300 }, // deep check Dec 2 item 6

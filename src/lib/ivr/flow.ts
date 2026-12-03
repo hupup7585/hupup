@@ -2224,6 +2224,18 @@ async function oceanSetsFree(ctx: Ctx, date: string) {
 }
 /** Deep check Dec 2 item 16: the Terms line that says "pound" (draft) plays once Abraham approves it; until then "#". */
 const termsKey = (ctx: { prompts: PromptOverrides }): PromptKey => (promptWaiting(ctx.prompts, "terms_notice_pound") ? "terms_notice" : "terms_notice_pound");
+/**
+ * Deep check Dec 2 item 20: the opted-out line says the texting number digit by digit. When Admin's texting number is
+ * not the one the approved line says, its draft with the new number plays once Abraham approves it.
+ */
+async function spConsentStopped(vr: VR, ctx: Ctx) {
+  const { textingNumberE164, TEXTING_NUMBER_E164 } = await import("@/lib/sms-number");
+  const n = await textingNumberE164();
+  if (n !== TEXTING_NUMBER_E164 && !promptWaiting(ctx.prompts, "consent_stopped_number")) return sp(vr, ctx, "consent_stopped_number", { number: spokenDigits(n.replace(/^\+1/, "")) });
+  sp(vr, ctx, "consent_stopped");
+}
+/** For tests: the opted-out line as a call hears it. */
+export const _consentStoppedForTests = (vr: VR, prompts: PromptOverrides) => spConsentStopped(vr, { prompts } as Ctx);
 const oceanOnOffer = async (ctx: Ctx, date: string) => (await oceanSetsFree(ctx, date)).some(Boolean);
 /**
  * Deep check Dec 2 item 15 (rule: the price in every add offer): Admin "addOfferSaysPrice" (default off, today) plays
@@ -2442,7 +2454,7 @@ async function promoSend(ctx: Ctx, vr: VR, to: string, chosen: "caller" | "enter
     return requestPromoConfirmation(tx, c ?? null, to, how);
   });
   if (r.reason === "opted_out") {
-    sp(vr, ctx, "consent_stopped");
+    await spConsentStopped(vr, ctx);
     return back(vr, "goodbye");
   }
   if (!r.sendConfirmation) return back(vr, "goodbye"); // already signed up, or a confirmation is already waiting
@@ -2907,7 +2919,7 @@ async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
   // Hotline A item 17: a number that replied STOP hears the approved opt-out line (as the other text steps), then the
   // email steps; nothing is tried, so no "cannot send it by text just yet" and no false "catalog failed" alert
   if (await numberStopped(to)) {
-    sp(vr, ctx, "consent_stopped");
+    await spConsentStopped(vr, ctx);
     return back(vr, "catalog-email", { p: "cat" });
   }
   // Hotline A item 58: the same catalog is never texted twice on one call (a repeated step or the caller coming back to
@@ -3113,7 +3125,7 @@ async function promoJoin(ctx: Ctx, vr: VR, to: string) {
     });
   } catch (e) {
     if (!(e instanceof ConsentBlockedError)) throw e;
-    sp(vr, ctx, "consent_stopped");
+    await spConsentStopped(vr, ctx);
     return back(vr, "goodbye");
   }
   await track(ctx.callSid, "step", `Seasonal offers: joined after a paid order (${to === caller ? "number calling" : "entered number"})`, { phone: to });
@@ -3145,7 +3157,7 @@ async function txSend(ctx: Ctx, vr: VR, p: "cat" | "pay" | "conf" | "promo", to:
       const blocked = await numberStopped(to); // HU3: a STOP on any record with this number
       const both = Boolean(ctx.session?.data.confBoth);
       if (blocked || !(await recordPhoneOptIn(ctx, to, joined ? "phonepay_approved_join" : "phonepay_approved_text"))) {
-        sp(vr, ctx, "consent_stopped");
+        await spConsentStopped(vr, ctx);
         return both ? back(vr, "catalog-email", { p: "rcpt", o }) : back(vr, "promo-consent");
       }
       await setOrderTextPhone(o, to);
@@ -3176,7 +3188,7 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
   if (!agreedNow && !saidYes) {
     if (await numberStopped(to)) {
       // HU3: a STOP on any record with this number
-      sp(vr, ctx, "consent_stopped");
+      await spConsentStopped(vr, ctx);
       return back(vr, "catalog-email", { p: "pay", o });
     }
     const state = await consentState(to);
@@ -6583,7 +6595,7 @@ const handlers: Record<string, Handler> = {
     if (!ctx.query.get("n")) {
       if (await numberStopped(phone)) {
         // HU3: a STOP on any record with this number
-        sp(vr, ctx, "consent_stopped"); // Nov 25, 2026: the opt-out line, as in the other two places
+        await spConsentStopped(vr, ctx); // Nov 25, 2026: the opt-out line, as in the other two places
         await updateSession(ctx.callSid, { data: { smsConsent: "stopped" } }, ctx.session);
         return afterSms(vr, ctx);
       }
@@ -6604,7 +6616,7 @@ const handlers: Record<string, Handler> = {
     if (d === "*") return (await smsFirst()) ? back(vr, "addr-readback") : back(vr, "directions"); // star: one step back (Box 34, or the address when Box 49 comes first)
     if (d === "1") {
       if (!(await recordPhoneOptIn(ctx, phone))) {
-        sp(vr, ctx, "consent_stopped");
+        await spConsentStopped(vr, ctx);
         await updateSession(ctx.callSid, { data: { smsConsent: "stopped" } }, ctx.session);
         return afterSms(vr, ctx);
       }
@@ -6838,7 +6850,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "pay-consent", { o, n: n + 1 });
     }
     if (answer === "yes" && !(await recordPhoneOptIn(ctx, to))) {
-      sp(vr, ctx, "consent_stopped"); // HU3: STOP on another record with this number: the email steps, as for no texts
+      await spConsentStopped(vr, ctx); // HU3: STOP on another record with this number: the email steps, as for no texts
       await updateSession(ctx.callSid, { data: { smsConsent: "stopped" } }, ctx.session);
       return back(vr, "catalog-email", { p: "pay", o });
     }

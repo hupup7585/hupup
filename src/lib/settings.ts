@@ -583,6 +583,9 @@ export const SETTING_DEFAULTS = {
   closedGreetingSaysDate: false, // deep check Dec 2 item 10 (draft words)
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
+  pricesFromCatalogInLines: false, // deep check Dec 2 item 17: delivery prices linked to the lines that say them (off, today)
+  hoursLineFromSchedule: false, // deep check Dec 2 item 18: the hours linked to the whole key 7 recording too (off, today)
+  textingNumber: "+18454157585", // deep check Dec 2 item 20: the texting number spoken in the opted-out line (today's)
   allowLetsInPrompts: true, // deep check Dec 2 item 22: "Let's" may be saved (today); off refuses it like any contraction
   addOfferSaysPrice: false, // deep check Dec 2 item 15: off (today); plays the priced drafts once approved
   phoneCacheSeconds: "0", // deep check Dec 2 item 6: 0 = off (today); 30 recommended

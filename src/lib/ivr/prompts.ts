@@ -797,6 +797,9 @@ export const PROMPTS = {
   promo_final: { group: "Promo texts by phone (keys only)", label: "Final line", text: "Thanks! We just sent a text. Reply YES within 24 hours to finish signing up." },
   promo_disclosure: { group: "Promo texts by phone (keys only)", label: "Disclosure line (right after the Final line)", text: "Message and data rates may apply, and you are signed up only after you reply YES to our confirmation text." },
   consent_unclear: { group: "Text message consent", label: "Didn't understand the answer", text: "Sorry, I did not get that. Please press 1 for yes, or 2 for no." },
+  // Deep check Dec 2 item 20: the texting number from Admin (textingNumber), digit by digit; draft for Abraham, played
+  // only when Admin's texting number is not the one the approved line says
+  consent_stopped_number: { group: "Text message consent", label: "Number replied STOP before, with the texting number from Admin (draft for Abraham; plays only when the texting number changes)", text: "This number has opted out of our messages. To get messages again, text the word START to {number}.", vars: ["number"], pending: true },
   consent_stopped: { group: "Text message consent", label: "Number replied STOP before", text: "This number has opted out of our messages. To get messages again, text the word START to 8 4 5 4 1 5 7 5 8 5." }, // approved Nov 24, 2026, 8:38 PM (one recording)
   // Lookup screen 1, key 4 (Abraham, Nov 25, 2026: approved and recorded); NOT on the menu yet, what it does is pending
   lookup_hall: { group: "Checkout", label: "Lookup screen 1: key 4 hall line (not on the menu yet)", text: "To find an address for a hall, press 4." },
@@ -1003,6 +1006,7 @@ export const PROMPTS = {
   vm_msg_sent: { group: "Voicemail", label: "Full voicemail: sent", text: "Message sent." },
   vm_canceled: { group: "Voicemail", label: "Full voicemail: canceled", text: "Message canceled." },
   vm_deleted_count: { group: "Voicemail", label: "Full voicemail: deleted messages", text: "You have {count} deleted messages. They are kept for 30 days.", vars: ["count"] },
+  vm_deleted_count_days: { group: "Voicemail", label: "Full voicemail: deleted messages, with the days set in Admin (draft for Abraham; plays only when the days are not 30)", text: "You have {count} deleted messages. They are kept for {days} days.", vars: ["count", "days"], pending: true }, // deep check Dec 2 item 20
   vm_deleted_after: { group: "Voicemail", label: "Full voicemail: after a deleted message", text: "To restore this message to saved messages, press 9. To erase it forever, press 7. For the next message, press pound." },
   vm_erase_confirm: { group: "Voicemail", label: "Full voicemail: erase forever, confirm", text: "To erase this message forever, press 7 again." },
   vm_restored: { group: "Voicemail", label: "Full voicemail: restored", text: "Message restored." },

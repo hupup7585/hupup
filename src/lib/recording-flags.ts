@@ -43,15 +43,22 @@ export type RecordingFlag = {
 const tenMinuteLines = () => (Object.entries(PROMPTS) as [PromptKey, { text: string }][]).filter(([, d]) => /\bten minutes\b/i.test(d.text)).map(([k]) => k);
 
 /** Abraham's starting list (Nov 27, 2026); the Owner can change it on the Recordings page. */
-export function defaultLinks(): RecordingLink[] {
+export function defaultLinks(s: Record<string, unknown> = {}): RecordingLink[] {
+  // Deep check Dec 2 items 17 and 18 (Admin "pricesFromCatalogInLines" and "hoursLineFromSchedule", both off = today):
+  // the delivery prices and the hours are also linked to the whole key 7 recording and the delivery charges line, so a
+  // change in Admin warns on the Recordings page and those lines say the new price or hours until recorded again
+  const deliveryKeys = ["deliveryBounceKjCents", "deliveryBounceOutCents", "deliveryLaserKjCents", "deliveryLaserOutCents", "deliveryPaddleKjCents", "deliveryPaddleOutCents", "deliveryExtraBoatCents"];
+  const prices: RecordingLink[] = s.pricesFromCatalogInLines === true ? deliveryKeys.map((k) => ({ source: `setting:${k}`, label: `Delivery charge (${k.replace(/^delivery|Cents$/g, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()})`, slots: ["delivery_charges", "whole_hours"] })) : [];
+  const hoursSlots = s.hoursLineFromSchedule === true ? ["key7_cs_hours", "book_r3c", "whole_hours"] : ["key7_cs_hours", "book_r3c"];
   return [
     { source: "product:Ocean balls:1", label: "Price of 200 ocean balls", slots: ["ocean_200", "ocean_balls", "whole_ocean_200"] },
     { source: "product:Ocean balls:2", label: "Price of 500 ocean balls", slots: ["ocean_500", "ocean_balls"] },
     { source: "product:Ocean balls:3", label: "Price of 700 ocean balls", slots: ["ocean_700", "ocean_balls"] },
     { source: "setting:phoneLinkHoldMinutes", label: "Payment link hold on the phone (minutes)", slots: tenMinuteLines() },
-    { source: "setting:hoursSchedules", label: "Customer service hours (Hours page)", slots: ["key7_cs_hours", "book_r3c"] }, // HP5: book_r3c speaks them too
+    { source: "setting:hoursSchedules", label: "Customer service hours (Hours page)", slots: hoursSlots }, // HP5: book_r3c speaks them too
     { source: "setting:sameDayHoursClose", label: "Same-day delivery time close by (hours)", slots: ["same_day_notice_open", "same_day_notice_after"] },
     { source: "setting:sameDayHoursFar", label: "Same-day delivery time in the surrounding areas (hours)", slots: ["same_day_notice_open", "same_day_notice_after"] },
+    ...prices,
   ];
 }
 
@@ -63,7 +70,7 @@ export function recordingLinks(s: { recordingLinks?: string | null }): Recording
   } catch {
     // not set yet: the starting list
   }
-  return defaultLinks();
+  return defaultLinks(s as Record<string, unknown>);
 }
 
 export function recordingFlags(s: { recordingFlags?: string | null }): RecordingFlag[] {
