@@ -208,6 +208,8 @@ export const SETTING_DEFAULTS = {
   mutzeDeliveryLabelDraft: "Mutze Shabbos delivery: from {time}", // PA-29: draft words (not used until chosen)
   cardApprovedKeepMinutes: "60",
   solaPhonePayOwnerNumberOnly: false,
+  latePayClaimHoldMinutes: "4",
+  solaSweepLookbackDays: "45",
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",
   oldSolaSalesMode: "list",

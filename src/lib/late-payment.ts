@@ -537,17 +537,25 @@ export const LATE_EMAIL = {
  * laser pools) can never both pass when only one is free. When it fits, the order counts again right away (a short hold)
  * so nobody can take the units before the payment confirms it; when it does not, nothing changes.
  */
+/** Admin > All Settings: latePayClaimHoldMinutes (1 to 30; IDLE_MINUTES, 4, when blank or out of range). */
+export async function claimHoldMinutes(): Promise<number> {
+  const v = Math.floor(Number(((await getSettings()) as Record<string, unknown>).latePayClaimHoldMinutes));
+  return Number.isFinite(v) && v >= 1 && v <= 30 ? v : IDLE_MINUTES;
+}
+
 export async function claimIfStillFree(orderId: number, now = new Date()): Promise<boolean> {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return false;
   const { assertOrderFits, withFitCheck } = await import("@/lib/recheck-lines");
+  // Long list C (Dec 3, 2026): the short hold while the late payment is checked, from Admin (4 minutes, as before)
+  const holdMin = await claimHoldMinutes();
   return withFitCheck(db, async (tx) => {
     const lines = await tx.select({ productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
     const pids = [...new Set(lines.map((l) => l.productId))].sort((a, b) => a - b);
     await lockStock(tx, pids); // K2 (deep check 06:00 M48): items, groups and laser pools, one id-ordered step
     if (!lines.length) return true;
     // the order counts while its lines are checked one after another
-    await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: inMinutes(IDLE_MINUTES, now) }).where(eq(schema.orders.id, orderId));
+    await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: inMinutes(holdMin, now) }).where(eq(schema.orders.id, orderId));
     await assertOrderFits(tx, o);
     return true;
   });

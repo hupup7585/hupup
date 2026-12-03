@@ -621,6 +621,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "solaPhonePayOwnerNumberOnly": [
   "lib/sola-phonepay.ts"
  ],
+ "latePayClaimHoldMinutes": [
+  "lib/late-payment.ts"
+ ],
+ "solaSweepLookbackDays": [
+  "lib/sola-sweep.ts"
+ ],
  "payWindowEndRule": [
   "lib/late-payment.ts"
  ],
