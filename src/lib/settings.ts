@@ -69,6 +69,10 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksLegalName: "",
+  booksDba: "",
+  booksBusinessAddress: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksEntryStatus: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksConfirmAgain: "",

@@ -917,6 +917,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Ledger. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing in the books changes.",
   },
+  booksLegalName: {
+    what: "Empty (today): reports show Hup Up Attractions only. Set: the accountant's reports (print view, Excel About sheet) show the legal name.",
+    where: "Bookkeeping, Reports (print and Excel). Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once on the next report.",
+  },
+  booksDba: {
+    what: "Empty (today): nothing added. Set: shown with the legal name on the accountant's reports.",
+    where: "Bookkeeping, Reports (print and Excel). Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once on the next report.",
+  },
+  booksBusinessAddress: {
+    what: "Empty (today): no address on reports. Set: shown on the accountant's reports only, never on the website.",
+    where: "Bookkeeping, Reports (print and Excel). Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once on the next report.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

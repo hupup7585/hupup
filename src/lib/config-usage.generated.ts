@@ -198,6 +198,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksLegalName": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-basis.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDba": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-basis.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBusinessAddress": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-basis.ts",
+  "lib/books-options.ts"
+ ],
  "booksEntryStatus": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-entry-status.ts",

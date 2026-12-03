@@ -57,6 +57,6 @@ export async function GET(req: Request) {
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"`, "Cache-Control": "no-store" } });
   }
   // Books Spec P1-8: the Excel file says its method on a last "About" sheet (CSV files stay exactly as before)
-  const about = { name: "About", header: ["About this report"], rows: [[await (await import("@/lib/books-basis")).basisLine()], [`Hup Up Attractions, ${from} to ${to}, made ${today}`]] };
+  const about = { name: "About", header: ["About this report"], rows: [[await (await import("@/lib/books-basis")).basisLine()], [`${await (await import("@/lib/books-basis")).profileLine()}, ${from} to ${to}, made ${today}`]] };
   return new Response(new Uint8Array(buildXlsx([...sheets, about])), { headers: { "Content-Type": XLSX_MIME, "Content-Disposition": `attachment; filename="${name}.xlsx"`, "Cache-Control": "no-store" } });
 }
