@@ -869,16 +869,24 @@ export async function autoMatch(feePercent: string, feeCents: string, matchDays 
   const entries = all.filter((e) => e.correctsId == null && !corrected.has(e.id));
   const used = new Set<number>();
   for (const l of await db.select().from(schema.bookBankLines).where(inArray(schema.bookBankLines.status, ["matched"]))) for (const id of l.matchedEntryIds) used.add(id);
+  // Books deep check B-33 (Dec 3, 2026): with cash and checks tracked until deposited, a bank deposit line matches the
+  // deposit the Owner recorded (its total, near its date), with every cash and check entry in it
+  const D = await import("@/lib/books-deposits");
+  const deposits = (await D.trackDepositsFrom()) ? await D.depositsWithEntries(since) : [];
   let n = 0;
   for (const l of lines) {
     const near = (d: string, before: number, after: number) => {
       const diff = (Date.parse(l.lineDate) - Date.parse(d)) / 86_400_000;
       return diff >= -after && diff <= before;
     };
-    const one = entries.find((e) => !used.has(e.id) && signed(e.kind, e.amountCents) === l.amountCents && near(e.entryDate, matchDays, matchDays));
+    const dep = l.amountCents > 0 ? deposits.find((d) => d.totalCents === l.amountCents && d.entryIds.length > 0 && d.entryIds.every((i) => !used.has(i)) && near(d.depositDate, matchDays, matchDays)) : undefined;
+    const one = dep ? undefined : entries.find((e) => !used.has(e.id) && signed(e.kind, e.amountCents) === l.amountCents && near(e.entryDate, matchDays, matchDays));
     let ids: number[] = [];
     let note = "";
-    if (one) {
+    if (dep) {
+      ids = dep.entryIds;
+      note = `Bank deposit of ${dep.depositDate} (${dep.entryIds.length} cash and check payment${dep.entryIds.length === 1 ? "" : "s"})`;
+    } else if (one) {
       ids = [one.id];
       note = `${KIND_LABEL[one.kind as EntryKind] ?? one.kind} #${one.id}`;
     } else if (l.amountCents > 0) {

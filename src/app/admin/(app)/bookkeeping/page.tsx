@@ -93,6 +93,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
       {tab === "overview" && <OrderTotalsCheck />}
+      {tab === "overview" && <NotDeposited />}
       {tab === "income" && <Income cats={activeCats} />}
       {tab === "payments" && <PaymentsTab from={from} to={to} group={(["day", "week", "month", "year"].includes(sp.group ?? "") ? sp.group : "day") as "day"} />}
       {tab === "invoices" && <Invoices today={today} />}
@@ -998,6 +999,7 @@ async function PaymentsTab({ from, to, group }: { from: string; to: string; grou
           </Field>
         }
       />
+      <BankDeposits />
       <Card title="Payments by Method" note="Money received by how it was paid, refunds as minus. Net is what came in after refunds.">
         <div data-payments-tab>
           <Table
@@ -1014,6 +1016,57 @@ async function PaymentsTab({ from, to, group }: { from: string; to: string; grou
           Download: <a className="text-navy underline" href={dl("xlsx")}>Excel</a> · <a className="text-navy underline" href={dl("csv")}>CSV</a> · <a className="text-navy underline" href={`/api/admin/books/export?report=payments-received&from=${from}&to=${to}&format=xlsx`}>Each Payment (Excel)</a>
         </p>
       </Card>
+    </>
+  );
+}
+
+/** B-33: Overview, the cash and checks not deposited yet (only when tracked). */
+async function NotDeposited() {
+  const D = await import("@/lib/books-deposits");
+  const from = await D.trackDepositsFrom();
+  if (!from) return null;
+  const open = await D.undeposited(from);
+  return (
+    <Card title="Cash and Checks Not Yet Deposited" note="Record each bank deposit under Money In, Payments.">
+      <p className="text-lg font-bold" data-not-deposited>
+        {money(open.reduce((t, e) => t + e.amountCents, 0))} ({open.length} item{open.length === 1 ? "" : "s"}) <Link className="ml-2 text-sm text-navy underline" href="/admin/bookkeeping?tab=payments">Make a Bank Deposit</Link>
+      </p>
+    </Card>
+  );
+}
+
+/** Books deep check B-33 (Dec 3, 2026): cash and checks not deposited yet, and Make a Bank Deposit (only when tracked). */
+async function BankDeposits() {
+  const D = await import("@/lib/books-deposits");
+  const from = await D.trackDepositsFrom();
+  if (!from) return null;
+  const open = await D.undeposited(from);
+  const { methodLabel } = await import("@/lib/books-reports");
+  const recent = (await D.depositsWithEntries()).slice(0, 10);
+  return (
+    <>
+      <Card title="Make a Bank Deposit" note={`Cash and checks received since ${from} that are not deposited yet. Tick the ones that went in one deposit and enter its date; the bank matcher then matches the deposit's total.`}>
+        <form action={A.makeDepositAction} data-bank-deposit>
+          <Table
+            head={["", "Date", "Method", "Check Number", "From", "Amount"]}
+            empty="Nothing waiting: every cash and check payment is deposited."
+            minWidth={520}
+            rows={open.map((e) => [<input key="c" type="checkbox" name="entryId" value={e.id} aria-label={`Deposit entry ${e.id}`} />, e.entryDate, methodLabel(e), e.checkNo ?? "", e.party ?? (e.orderId ? `Booking Number ${orderNumber(e.orderId)}` : ""), money(e.amountCents)])}
+          />
+          {open.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <Field label="Deposit Date"><input type="date" name="depositDate" defaultValue={todayISO()} className="input" required /></Field>
+              <Field label="Notes"><input name="notes" className="input w-48" /></Field>
+              <button className="btn-dark">Record the Deposit</button>
+            </div>
+          )}
+        </form>
+      </Card>
+      {recent.length > 0 && (
+        <Card title="Recent Deposits">
+          <Table head={["Deposit Date", "Items", "Total"]} empty="" minWidth={360} rows={recent.map((d) => [d.depositDate, d.entryIds.length, money(d.totalCents)])} />
+        </Card>
+      )}
     </>
   );
 }

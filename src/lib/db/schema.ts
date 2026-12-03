@@ -2011,3 +2011,23 @@ export const bookTaxFilings = pgTable(
   },
   (t) => [uniqueIndex("book_tax_filings_period_idx").on(t.periodLabel)],
 );
+
+/** Books deep check B-33 (Dec 3, 2026): cash and checks taken to the bank together (one bank deposit). */
+export const bookDeposits = pgTable("book_deposits", {
+  id: serial("id").primaryKey(),
+  depositDate: date("deposit_date", { mode: "string" }).notNull(),
+  totalCents: integer("total_cents").notNull(),
+  notes: text("notes"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const bookDepositItems = pgTable(
+  "book_deposit_items",
+  {
+    id: serial("id").primaryKey(),
+    depositId: integer("deposit_id").notNull(),
+    entryId: integer("entry_id").notNull(),
+  },
+  (t) => [uniqueIndex("book_deposit_items_entry_idx").on(t.entryId)],
+);

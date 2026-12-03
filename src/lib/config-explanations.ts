@@ -658,6 +658,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the books and the sales tax report. Set in Bookkeeping, Settings, Books Options (accountant tick).",
     ifChanged: "Payments booked after the change; earlier entries stay.",
   },
+  booksTrackDeposits: {
+    what: "Empty (today): off. A start date: cash and checks received from that day show as not deposited until the bank deposit is recorded (Money in, Payments); the bank matcher matches the deposit's total.",
+    where: "Staff only: Bookkeeping, Overview and Payments, and the bank matcher. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

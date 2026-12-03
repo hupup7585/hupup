@@ -528,6 +528,16 @@ export async function saveRefundSwitchesAction(f: FormData) {
   });
 }
 
+/** Books deep check B-33 (Dec 3, 2026): the cash and checks ticked went to the bank in one deposit (a record). */
+export async function makeDepositAction(f: FormData) {
+  return run("payments", async (userId) => {
+    const { makeDeposit } = await import("@/lib/books-deposits");
+    const ids = f.getAll("entryId").map((v) => Number(v));
+    const dep = await makeDeposit(ids, s(f, "depositDate"), userId, s(f, "notes"));
+    return `Deposit of ${formatMoney(dep.totalCents)} on ${dep.depositDate} recorded (${ids.length} item${ids.length === 1 ? "" : "s"}).`;
+  });
+}
+
 /** Books deep check B-31 (Dec 3, 2026): a sales tax return marked filed and paid (a record; no money moves). */
 export async function markTaxFiledAction(f: FormData) {
   return run("tax", async (userId) => {
