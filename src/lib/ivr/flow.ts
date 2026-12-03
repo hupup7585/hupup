@@ -6678,7 +6678,7 @@ const handlers: Record<string, Handler> = {
         return afterSms(vr, ctx);
       }
     }
-    const g = keypad(vr, url("sms-consent-answer", { n: ctx.query.get("n") ?? undefined }), { timeout: TC(vr, "timerSmsConsentWait") });
+    const g = keypad(vr, url("sms-consent-answer", { n: ctx.query.get("n") ?? undefined, w: ctx.query.get("w") ?? undefined, nc: ctx.query.get("nc") ?? undefined }), { timeout: TC(vr, "timerSmsConsentWait") });
     sp(g, ctx, "consent_transactional");
     return back(vr, "sms-consent-answer", { none: 1 }); // no key: no texts, on with checkout
   },
@@ -6701,8 +6701,25 @@ const handlers: Record<string, Handler> = {
     // Another key (wrong key): the shared line, then Box 49 again (Nov 27, 2026); no key = no texts
     const n = Number(ctx.query.get("n") || 0);
     if (d) {
+      // PH-03: Admin "smsConsentWrongKeys" (0 = no limit, today) and "smsConsentWrongThen". A wrong key never counts
+      // as yes to texts (locked: texting law)
+      const st = (await getSettings()) as Record<string, unknown>;
+      const limit = Number(st.smsConsentWrongKeys ?? 0);
+      const w = Number(ctx.query.get("w") || 0) + 1; // wrong keys so far, this one included
+      if (Number.isInteger(limit) && limit >= 1 && limit <= 10 && w >= limit) {
+        const then = String(st.smsConsentWrongThen ?? "no_texts");
+        await track(ctx.callSid, "step", `Order texts question: ${w} wrong keys`, { then }, "sms-consent-answer");
+        if (then === "operator") return back(vr, "ring", { k: "4" }); // customer service; the cart stays held
+        if (then === "no_choice_once" && !ctx.query.get("nc")) {
+          sp(vr, ctx, "no_choice");
+          return back(vr, "sms-consent", { n: n + 1, w: w - 1, nc: 1 }); // one more chance, then no texts
+        }
+        await recordPhoneConsent(ctx, "transactional", "declined", phone);
+        await updateSession(ctx.callSid, { data: { smsConsent: "no" } }, ctx.session);
+        return afterSms(vr, ctx);
+      }
       sp(vr, ctx, "not_valid");
-      return back(vr, "sms-consent", { n: n + 1 });
+      return back(vr, "sms-consent", { n: n + 1, w, nc: ctx.query.get("nc") ?? undefined });
     }
     // New plan 9A item 6: no key can ask once more (Admin); it never counts as yes (consent must be a key press)
     if (NO_KEY.get(ctx.prompts)?.smsConsentNoKey === "repeat" && n < 1) {

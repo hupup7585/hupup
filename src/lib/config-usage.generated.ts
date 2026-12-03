@@ -1855,6 +1855,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cartClearConfirmSeconds": [
   "lib/ivr/flow.ts"
  ],
+ "smsConsentWrongKeys": [
+  "lib/ivr/flow.ts"
+ ],
+ "smsConsentWrongThen": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

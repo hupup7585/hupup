@@ -590,6 +590,8 @@ export const SETTING_DEFAULTS = {
   mainKey8Action: "catalog", // PH-01: "catalog" (today), "schools", "submenu" (both once their line is approved) or "operator"
   cartKey4Mode: "now", // PH-02: "now" (today), "confirm", "confirm_timed" or "remove_list" (each once its line is approved)
   cartClearConfirmSeconds: "5", // PH-02 (c): seconds with no key before the cart is kept
+  smsConsentWrongKeys: "0", // PH-03: wrong keys allowed on the order texts question (0 = no limit, today)
+  smsConsentWrongThen: "no_texts", // PH-03: then "no_texts", "operator" or "no_choice_once"
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

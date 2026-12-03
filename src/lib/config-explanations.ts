@@ -231,6 +231,16 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The cart menu on the hotline.",
     ifChanged: "A shorter or longer wait before the caller is sent back to the cart.",
   },
+  smsConsentWrongKeys: {
+    what: "How many wrong keys a caller may press on the order texts question before the call moves on. 0 (today): no limit; the not valid line and the question repeat each time.",
+    where: "The order texts question in phone checkout.",
+    ifChanged: "After that many wrong keys the choice below happens. A wrong key never counts as yes to texts.",
+  },
+  smsConsentWrongThen: {
+    what: "What happens after too many wrong keys on the order texts question. \"no_texts\": no texts, and checkout goes on (as with no key). \"operator\": customer service is rung, and the cart stays held. \"no_choice_once\": the no choice line and the question play once more, then no texts.",
+    where: "The order texts question in phone checkout, only when the number above is not 0.",
+    ifChanged: "Callers stuck on the question move on instead of hearing it again and again.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",
