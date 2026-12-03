@@ -146,7 +146,7 @@ const EXACT: Record<string, Spec> = {
   phoneCardStopMinutes: { mode: "edit", label: "Phone card payments: minutes before the Shabbos cut-off with no new card payment", group: "Payments", type: "int", min: 0, max: 60 },
   phoneClosingMinutes: { mode: "edit", label: "Shabbos closing line: minutes before shkiah the phone closes orders and payments", group: "Phone: timing", type: "int", min: 0, max: 120 },
   payYomTovIntoShabbosNotice: { mode: "edit", label: "Payment Link: Notice When Yom Tov Ends on Shabbos (yomtov or shabbos)", group: "Payments", type: "choice", choices: ["yomtov", "shabbos"] },
-  closingLinkZman: { mode: "edit", label: "Shabbos closing line: the zman the payment link opens after (rabbeinu_tam or tzeis)", group: "Phone: timing", type: "choice", choices: ["rabbeinu_tam", "tzeis"] },
+  closingLinkZman: { mode: "edit", label: "Shabbos Closing Line: the Zman the Payment Link Opens After", group: "Phone: timing", type: "choice", choices: ["rabbeinu_tam", "tzeis", "phone_reopen"] },
   phoneMenuNoKeyEnd: { mode: "edit", label: "Main menu, no key: what happens at the end", group: "Phone: timing", type: "choice", choices: [...MENU_END_ACTIONS] },
   phoneMenuNoKeyEndLine: { mode: "edit", label: "Main menu, no key: the line played first at the end (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },
   phoneNoKeyLine: { mode: "edit", label: "Every other screen, no key: the line before the screen plays again (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },

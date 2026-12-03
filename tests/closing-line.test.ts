@@ -358,7 +358,7 @@ describe("Admin: every slot, time and number", () => {
   it("the minutes, the zman and the 2-second wait are Admin settings", async () => {
     const { configDef } = await import("@/lib/config-registry");
     expect(configDef("phoneClosingMinutes")).toMatchObject({ mode: "edit", type: "int" });
-    expect(configDef("closingLinkZman")).toMatchObject({ mode: "edit", type: "choice", choices: ["rabbeinu_tam", "tzeis"] });
+    expect(configDef("closingLinkZman")).toMatchObject({ mode: "edit", type: "choice", choices: ["rabbeinu_tam", "tzeis", "phone_reopen"] });
     expect(configDef("closingLinkOpenAfterMinutes")).toMatchObject({ mode: "edit", type: "int" });
     const st = (await getSettings()) as Record<string, unknown>;
     expect([st.phoneClosingMinutes, st.closingLinkZman, st.closingLinkOpenAfterMinutes]).toEqual(["16", "rabbeinu_tam", "1"]);
