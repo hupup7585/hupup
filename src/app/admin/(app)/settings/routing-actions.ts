@@ -28,6 +28,10 @@ export async function saveRoutingAction(_prev: { ok?: boolean; message?: string 
   const all = await getSettings();
   const clash = RING_KEYS.find((o) => o !== k && number && extensionNumber(all as never, o) === number);
   if (clash) return { ok: false, message: `Extension ${number} is already ${extensionName(all as never, clash)}. Choose another number.` };
+  // Phone Line audit (Dec 3, 2026): the added extensions are checked too (that save already checks these lines), so a
+  // line and an added extension never share a number and neither is left unreachable
+  const extra = number ? parseExtraLines((all as Record<string, unknown>).ringExtraLines).lines.find((l) => l.number === number) : undefined;
+  if (extra) return { ok: false, message: `Extension ${number} is already the added extension ${extra.name}. Choose another number.` };
   const lineOn = form.get("lineOn") === "on";
   const fallback = form.get("fallback") === "voicemail" ? "voicemail" : "operator";
   const showHotline = form.get("showHotline") === "on";
