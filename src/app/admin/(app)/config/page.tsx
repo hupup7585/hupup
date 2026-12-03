@@ -110,7 +110,12 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         <input type="hidden" name="key" value={d.key} />
                         <input type="hidden" name="type" value={d.type} />
                         {d.type === "bool" ? (
-                          <div className="flex items-center gap-2 text-sm"><Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel={d.key} /></div>
+                          <div className="flex flex-wrap items-center gap-2 text-sm" data-config-bool={d.key}>
+                            <Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel={d.key} />
+                            {/* Addendum 2: both choices shown, the one on now and the default marked */}
+                            <span className="rounded-full bg-mint/20 px-2 text-xs font-bold text-[#13895C]" data-choice-now>On Now: {live[d.key] === true || live[d.key] === "true" ? "On" : "Off"}</span>
+                            <span className="rounded-full bg-[#E8F0FB] px-2 text-xs font-bold text-navy" data-choice-default>Default: {d.default === true || d.default === "true" ? "On" : "Off"}</span>
+                          </div>
                         ) : d.type === "choice" ? (
                           // Addendum 2 (Abraham, Dec 2, 2026): every choice shown with its label and note; on now and default marked
                           <fieldset className="grid w-full gap-1" data-config-choices={d.key}>

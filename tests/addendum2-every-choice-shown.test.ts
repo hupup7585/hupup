@@ -44,7 +44,7 @@ describe("addendum 2: every choice shows with a label and a note", () => {
 
   it("the All Settings page lists every choice with On Now and Default marks", () => {
     const page = readFileSync("src/app/admin/(app)/config/page.tsx", "utf8");
-    for (const s of ["data-config-choices", "data-config-choice", "data-choice-now", "data-choice-default", "choiceInfo(d.key, c)", 'type="radio"']) expect(page).toContain(s);
+    for (const s of ["data-config-bool", "data-config-choices", "data-config-choice", "data-choice-now", "data-choice-default", "choiceInfo(d.key, c)", 'type="radio"']) expect(page).toContain(s);
     expect(page).not.toMatch(/<select name="value"/);
     expect(choiceInfo("key7HoursSource", "recording").label).toBe("Customer Service Hours Recording");
   });
