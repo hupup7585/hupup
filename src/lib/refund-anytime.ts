@@ -82,7 +82,7 @@ export class RefundAnytimeError extends Error {}
  * or check: recorded only (a refund row, the books as money out by cash / check). Then the order's Status History gets
  * a line with who and when. Returns the refund row.
  */
-export async function refundPayment(input: { orderId: number; key: string; cents: number; reason: string; userId: number | null; fetcher?: typeof fetch; mode?: string }) {
+export async function refundPayment(input: { orderId: number; key: string; cents: number; reason: string; userId: number | null; fetcher?: typeof fetch; mode?: string; /** Books' approved refund request (the Money Guard checks it is this exact one) */ approvalId?: number | null }) {
   const reason = (input.reason ?? "").trim();
   if (!reason) throw new RefundAnytimeError("Write the reason for the refund.");
   if (!Number.isInteger(input.cents) || input.cents < 1) throw new RefundAnytimeError("Enter the amount to refund (at least $0.01).");
@@ -99,7 +99,7 @@ export async function refundPayment(input: { orderId: number; key: string; cents
   if (p.kind === "card") {
     const { refundOrder, RefundError } = await import("@/lib/refunds");
     try {
-      row = await refundOrder(input.orderId, input.cents, input.userId, input.fetcher, { ref: p.ref!, mode });
+      row = await refundOrder(input.orderId, input.cents, input.userId, input.fetcher, { ref: p.ref!, mode, approvalId: input.approvalId ?? null });
     } catch (e) {
       throw new RefundAnytimeError(e instanceof RefundError ? e.message : "Something went wrong. Nothing was refunded.");
     }

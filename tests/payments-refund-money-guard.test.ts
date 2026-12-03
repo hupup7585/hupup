@@ -62,6 +62,25 @@ describe("Payments: refundOrder calls Books' Money Guard", () => {
     await saveSetting("booksMoneyGuard", "");
   });
 
+  it("On: an approval number must be the exact approved request (order and amount); the right one refunds", async () => {
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: "2026-12-22", pickupDate: "2026-12-23", subtotalCents: 8000, totalCents: 8000, paidCents: 8000, paymentMethod: "sola", solaRefNum: "5550002" }).returning();
+    const owner = await user("owner");
+    await saveSetting("booksMoneyGuard", "on");
+    const { f, sent } = sola({ xResult: "A", xStatus: "Approved", xRefNum: "900010" });
+    await expect(refundOrder(o.id, 2000, owner, f, { approvalId: 987654 })).rejects.toThrow("missing or already used");
+    const [req] = await db.insert(schema.refundRequests).values({ orderId: o.id, paymentKey: "card:5550002", amountCents: 2000, reason: "x", status: "approving" }).returning();
+    await expect(refundOrder(o.id, 1500, owner, f, { approvalId: req.id })).rejects.toThrow("different order or amount");
+    expect(sent.length).toBe(0);
+    await refundOrder(o.id, 2000, owner, f, { approvalId: req.id });
+    expect(sent.length).toBe(1);
+    await saveSetting("booksMoneyGuard", "");
+  });
+
+  it("Books' approve flow passes its request number down to the guard", () => {
+    expect(readFileSync("src/lib/refund-requests.ts", "utf8")).toMatch(/refundPayment\(\{[^}]*approvalId: claimed\.id/);
+    expect(readFileSync("src/lib/refund-anytime.ts", "utf8")).toMatch(/refundOrder\([^)]*approvalId: input\.approvalId/);
+  });
+
   it("the call sits after the reservation and before any card company request", () => {
     const src = readFileSync("src/lib/refunds.ts", "utf8");
     const body = src.slice(src.indexOf("export async function refundOrder"));
