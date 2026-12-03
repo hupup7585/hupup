@@ -1120,6 +1120,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports, Download. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; each download is logged.",
   },
+  booksAlertsOver: {
+    what: "Empty (today): no alerts. An amount: Overview shows the Owner large expenses, bills and refunds of the last 7 days, failed refunds, a cash forecast below zero and vendor details entered again.",
+    where: "Bookkeeping, Overview (the Owner). Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; alerts are shown, not sent.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

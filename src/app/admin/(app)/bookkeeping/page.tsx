@@ -103,6 +103,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <MoneyExceptions today={today} />}
       {tab === "overview" && staff.role === "owner" && <ReopenedNotice />}
       {tab === "overview" && <BooksCheck today={today} />}
+      {tab === "overview" && <BooksAlerts today={today} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
       {tab === "overview" && <ToCollect />}
@@ -1851,6 +1852,20 @@ async function BooksSetup({ today }: { today: string }) {
 }
 
 /** Books Spec P5-12, P5-27: what looks wrong in the books (only with "Books Check" on); read only. */
+/** Books Spec P5-14: the Owner's alerts (only with an Alert Amount set). */
+async function BooksAlerts({ today }: { today: string }) {
+  if ((await (await import("@/lib/auth")).currentStaff())?.role !== "owner") return null;
+  const list = await (await import("@/lib/books-alerts")).booksAlerts(today);
+  if (!list) return null;
+  return (
+    <Card title={`Alerts (${list.length})`} note="The last 7 days: large expenses, bills and refunds, refunds that failed, the cash forecast below zero, and vendor details entered again. Shown here only; nothing is sent or changed.">
+      <div data-books-alerts>
+        <Table head={["Date", "What", "Amount", "Open"]} empty="No alerts." minWidth={560} rows={list.map((x, i) => [x.date, x.label, x.cents == null ? "" : money(x.cents), <Link key={i} className="text-navy underline" href={x.href}>Open</Link>])} />
+      </div>
+    </Card>
+  );
+}
+
 async function BooksCheck({ today }: { today: string }) {
   const H = await import("@/lib/books-health");
   if (!(await H.healthOn())) return null;
