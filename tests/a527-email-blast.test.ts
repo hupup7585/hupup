@@ -12,7 +12,7 @@ vi.mock("@/lib/notify", () => ({ sendEmail: async (to: string, _s: string, _t: s
 
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS, clearSettingsCache, saveSetting } from "@/lib/settings";
-import { blastAudience, sendBlast } from "@/lib/email-blast";
+import { BLAST_ERRORS, blastAudience, sendBlast } from "@/lib/email-blast";
 
 const set = async (k: string, v: unknown) => (await saveSetting(k as never, v as never), clearSettingsCache());
 beforeAll(async () => {
@@ -27,26 +27,34 @@ beforeEach(() => {
   h.emails = [];
 });
 
+const WED = new Date("2026-12-02T16:00:00Z"); // a weekday afternoon (not Shabbos or Yom Tov)
+
 describe("email newsletter", () => {
   it("Off by default; promo consent only to start; 90 a day", async () => {
     expect(SETTING_DEFAULTS.emailBlastOn).toBe(false);
     expect(SETTING_DEFAULTS.emailBlastAudience).toBe("promo_consent");
     expect(SETTING_DEFAULTS.emailBlastPerDay).toBe("90");
-    expect(await sendBlast({ subject: "Hi", body: "x" }, { userId: 1 })).toEqual({ ok: false, error: "off" });
+    expect(await sendBlast({ subject: "Hi", body: "x" }, { userId: 1 }, WED)).toEqual({ ok: false, error: "off" });
     expect((await blastAudience("promo_consent")).sort()).toEqual(["a@example.com", "b@example.com"]);
     expect((await blastAudience("all_with_email")).length).toBe(3);
   });
   it("sends promotional emails up to the day's limit; the rest later; never twice", async () => {
     await set("emailBlastOn", true);
     await set("emailBlastPerDay", "1");
-    const r = await sendBlast({ subject: "Purim", body: "Book early" }, { userId: 1 });
+    const r = await sendBlast({ subject: "Purim", body: "Book early" }, { userId: 1 }, WED);
     expect(r).toMatchObject({ ok: true, sent: 1, left: 1 });
     expect(h.emails).toEqual([expect.objectContaining({ promo: true })]);
-    const again = await sendBlast({ id: (r as { id: string }).id }, { userId: 1 });
+    const again = await sendBlast({ id: (r as { id: string }).id }, { userId: 1 }, WED);
     expect(again).toMatchObject({ ok: true, sent: 0, left: 1 }); // the day's limit is used
     await set("emailBlastPerDay", "10");
-    expect(await sendBlast({ id: (r as { id: string }).id }, { userId: 1 })).toMatchObject({ ok: true, sent: 1, left: 0 });
+    expect(await sendBlast({ id: (r as { id: string }).id }, { userId: 1 }, WED)).toMatchObject({ ok: true, sent: 1, left: 0 });
     expect(new Set(h.emails.map((e) => e.to)).size).toBe(2);
+  });
+  it("never on Shabbos or Yom Tov (audit Dec 3): nothing is sent and the screen says why", async () => {
+    const before = h.emails.length;
+    expect(await sendBlast({ subject: "Chanukah", body: "Book early" }, { userId: 1 }, new Date("2026-12-05T17:00:00Z"))).toEqual({ ok: false, error: "rest" });
+    expect(h.emails.length).toBe(before);
+    expect(BLAST_ERRORS.rest).toMatch(/Shabbos or Yom Tov/);
   });
   it("Owner only", () => {
     expect(readFileSync("src/app/admin/(app)/campaigns/email/actions.ts", "utf8")).toContain('s.role !== "owner"');

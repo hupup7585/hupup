@@ -15,7 +15,7 @@ import { getSettings } from "@/lib/settings";
 
 export type Blast = { id: string; subject: string; body: string; createdAt: string; sent: string[] };
 const KEY = (id: string) => `email_blast:${id}`;
-export const BLAST_ERRORS = { off: "Email newsletters are Off (Settings).", subject: "Write a subject (up to 150 characters).", words: "Write the email (up to 5,000 characters).", none: "Nobody to send to.", missing: "That newsletter was not found." } as const;
+export const BLAST_ERRORS = { off: "Email newsletters are Off (Settings).", subject: "Write a subject (up to 150 characters).", words: "Write the email (up to 5,000 characters).", none: "Nobody to send to.", missing: "That newsletter was not found.", rest: "Newsletters are not sent on Shabbos or Yom Tov. Send it after." } as const;
 
 export function perDayOf(v: unknown) {
   const n = Math.floor(Number(v));
@@ -47,6 +47,8 @@ async function saveBlast(b: Blast) {
 export async function sendBlast(input: { id?: string; subject?: string; body?: string }, by: { userId: number | null }, now = new Date()): Promise<{ ok: false; error: keyof typeof BLAST_ERRORS } | { ok: true; id: string; sent: number; left: number }> {
   const st = (await getSettings()) as unknown as Record<string, unknown>;
   if (st.emailBlastOn !== true) return { ok: false, error: "off" };
+  // audit (Dec 3, 2026): like the after-sale messages, never on Shabbos or Yom Tov
+  if ((await import("@/lib/jewish-calendar")).bookingLock(now, st as never).locked) return { ok: false, error: "rest" };
   let b: Blast | null;
   if (input.id) {
     b = await getBlast(input.id);
