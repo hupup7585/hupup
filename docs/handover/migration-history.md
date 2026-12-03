@@ -127,6 +127,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 120 | 0120_hand_price |
 | 124 | 0124_lookup_indexes |
 | 125 | 0125_error_log |
-| 126 | 0126_email_events |
-| 127 | 0127_staff_last_active |
-| 128 | 0128_second_step |
+| 141 | 0141_email_bounces |
+| 142 | 0142_staff_devices |
+| 143 | 0143_two_step_sign_in |

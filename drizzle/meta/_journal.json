@@ -864,24 +864,24 @@
       "breakpoints": true
     },
     {
-      "idx": 126,
+      "idx": 141,
       "version": "7",
-      "when": 1796110000000,
-      "tag": "0126_email_events",
+      "when": 1796271431460,
+      "tag": "0141_email_bounces",
       "breakpoints": true
     },
     {
-      "idx": 127,
+      "idx": 142,
       "version": "7",
-      "when": 1796120000000,
-      "tag": "0127_staff_last_active",
+      "when": 1796271432460,
+      "tag": "0142_staff_devices",
       "breakpoints": true
     },
     {
-      "idx": 128,
+      "idx": 143,
       "version": "7",
-      "when": 1796130000000,
-      "tag": "0128_second_step",
+      "when": 1796271433460,
+      "tag": "0143_two_step_sign_in",
       "breakpoints": true
     }
   ]

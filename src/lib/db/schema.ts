@@ -2009,7 +2009,7 @@ export const errorLog = pgTable(
   (t) => [index("error_log_at_idx").on(t.at)],
 );
 
-/** O47: Resend's delivery notices for each email (see drizzle/0126_email_events.sql). */
+/** O47: Resend's delivery notices for each email (see drizzle/0141_email_bounces.sql). */
 export const emailEvents = pgTable(
   "email_events",
   {
