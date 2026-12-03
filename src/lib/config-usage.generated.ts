@@ -2819,6 +2819,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/media-library.ts",
   "lib/website-preview.ts"
  ],
+ "siteCategoryPagesOn": [
+  "lib/category-pages.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCategorySeo": [
+  "lib/category-pages.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",

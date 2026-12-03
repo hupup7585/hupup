@@ -5,6 +5,7 @@ import { checkYesAsk } from "@/lib/signup-yes";
 import { checkA11yStatement } from "@/lib/a11y-statement";
 import { checkZips } from "@/lib/decided-alternatives";
 import { checkPageSchedule } from "@/lib/page-schedule";
+import { checkCategorySeo } from "@/lib/category-pages";
 import { checkMediaDetails } from "@/lib/media-library";
 import { checkPageMoves, checkPageSeo } from "@/lib/page-seo";
 import { checkItemDetailLabels, checkItemDetails } from "@/lib/item-details";
@@ -619,6 +620,8 @@ EXACT.sitePageSeo = { mode: "edit", label: "Page search settings: page name | in
 EXACT.sitePageMoves = { mode: "edit", label: "Page moves: old page name | new page name, one per line (a permanent move)", group: "Website: pages", type: "text", rule: (v) => checkPageMoves(String(v)) };
 EXACT.siteMediaLibraryOn = { mode: "edit", label: "Media library at Admin > Website (title, type, size, width and height, upload date, where used)", group: "Website: look", type: "bool" };
 EXACT.siteMediaDetails = { mode: "edit", label: "Media library details (filled in by Upload Photo)", group: "Website: look", type: "text", rule: (v) => checkMediaDetails(String(v)) };
+EXACT.siteCategoryPagesOn = { mode: "edit", label: "Category pages: a page for each active catalog category (/categories/name)", group: "Website: pages", type: "bool" };
+EXACT.siteCategorySeo = { mode: "edit", label: "Category pages: category name | search title | search description, one per line", group: "Website: pages", type: "text", wording: true, rule: (v) => checkCategorySeo(String(v)) };
 EXACT.siteFaqOn = { mode: "edit", label: "Questions and answers page (/faq), with search when there are more than 10", group: "Website: pages", type: "bool" };
 EXACT.siteFaq = { mode: "edit", label: "Questions and answers: Q: question, then A: answer on the next line, a blank line between them", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaq(String(v)) };
 EXACT.siteFaqWords = { mode: "edit", label: "Questions and answers page: your words (heading, intro, search, none, call), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaqWords(String(v)) };

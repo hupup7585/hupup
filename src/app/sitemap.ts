@@ -26,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const { getSettings } = await import("@/lib/settings");
     landing = await (await import("@/lib/seo-landing")).landingPaths((await getSettings()) as Record<string, unknown>);
+    landing.push(...(await (await import("@/lib/category-pages")).categoryPaths((await getSettings()) as Record<string, unknown>))); // new plan P1-7
   } catch {
     landing = [];
   }

@@ -2480,6 +2480,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Admin > Website, the media library.",
     ifChanged: "The library shows the new details. Every change is in the history and Undo puts back the list before.",
   },
+  siteCategoryPagesOn: {
+    what: "A page for each active catalog category, at /categories/name: the category's name, icon, picture and description from the catalog, and its items with their pictures and the price as your price setting shows it (with links to the item pages while those are on). A hidden category has no page and is not given to Google. Off (now): no category pages.",
+    where: "The website and the list for Google.",
+    ifChanged: "The pages open or close at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteCategorySeo: {
+    what: "Your own search title and description for a category page, one line per category: the category's name, the title and the description, with a bar between them. For example Jumping Balloons | Bounce House Rentals | Bounce houses for parties in Monroe and Kiryas Joel. Up to 60 letters for the title and 160 for the description. A category with no line uses its name and its own description. Empty (now): none.",
+    where: "The category pages' titles and descriptions for Google.",
+    ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",

@@ -856,6 +856,8 @@ export const SETTING_DEFAULTS = {
   sitePageMoves: "",
   siteMediaLibraryOn: false, // new plan P1-16: Admin > Website shows the photos as today
   siteMediaDetails: "", // filled in by Upload Photo
+  siteCategoryPagesOn: false, // new plan P1-7: no category pages (today)
+  siteCategorySeo: "",
   siteFaqOn: false, // new plan P1-11: no FAQ page (today)
   siteFaq: "", // new plan P1-11: no questions yet
   siteFaqWords: "", // new plan P1-11: draft page words, preview only
