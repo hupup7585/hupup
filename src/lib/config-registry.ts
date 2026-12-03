@@ -378,6 +378,7 @@ const EXACT: Record<string, Spec> = {
   wentWrongMode: { mode: "edit", label: "Something Went Wrong: Words and Where the Call Goes", group: "Phone: errors", type: "choice", choices: ["today", "menu", "plain"] }, // PH-21
   vmAfterHoursLine: { mode: "edit", label: "Voicemail After Hours: Which Greeting", group: "Phone: voicemail", type: "choice", choices: ["today", "after_hours", "closed"] }, // PH-21
   zeroDeliveryWords: { mode: "edit", label: "Address Saved With No Delivery Charge: Words", group: "Phone: checkout", type: "choice", choices: ["today", "free", "skip"] }, // PH-22
+  oceanTakenThen: { mode: "edit", label: "Ocean Balls Taken a Moment Ago: Then", group: "Phone: offers", type: "choice", choices: ["next", "offer"] }, // PH-24
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

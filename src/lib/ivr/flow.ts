@@ -5740,7 +5740,12 @@ const handlers: Record<string, Handler> = {
       const lastAdded = { name: pick.name, qty: 1, date };
       await updateSession(ctx.callSid, { data: { dayOrderIds: ids, lastAdded } }, ctx.session);
       sp(vr, ctx, "box25_added", addedVars(lastAdded)); // Batch 3 item 4: the added line for the add-on
-    } else sp(vr, ctx, r.reason === "unavailable" ? "just_booked" : "went_wrong_try", { item: pick.name }); // item 40: the approved just-booked line, never "main menu"
+    } else {
+      sp(vr, ctx, r.reason === "unavailable" ? "just_booked" : "went_wrong_try", { item: pick.name }); // item 40: the approved just-booked line, never "main menu"
+      // PH-24 (Admin "oceanTakenThen"): "next" (default, today) goes on; "offer" plays the ocean balls menu again with
+      // the sizes still free that day (the existing menu, no new words), when one is left
+      if (r.reason === "unavailable" && String(((await getSettings()) as Record<string, unknown>).oceanTakenThen ?? "next") === "offer" && (await oceanSetsFree(ctx, date)).length) return back(vr, "ocean", { d: date, n, o: oq, ...L });
+    }
     return next(); // row 11 follows (Nov 19, 2026)
   },
 

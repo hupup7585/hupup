@@ -164,6 +164,10 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     free: { label: "Free", note: "The line says the delivery is free, once its words are approved." },
     skip: { label: "Leave Out the Price", note: "Only the approved address saved line plays." },
   },
+  oceanTakenThen: {
+    next: { label: "Go On", note: "After the just booked line, the call goes on to the next step, as today." },
+    offer: { label: "Offer the Other Sizes", note: "The ocean balls menu plays again with the sizes still free that day." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },
