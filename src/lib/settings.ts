@@ -458,6 +458,7 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  signedCopyPdfOn: false, // new plan WF-10-3: a PDF copy of each terms acceptance on the order page; Off = not shown
   paidNeedsApprovalOn: false, // new plan WF-12-7: a paid feature needs its approval date before it is turned on; Off = as today
   featureApprovals: "", // new plan WF-12-5: the Owner's approval dates, one "switch = date" a line
   couponsOn: false, // new plan WF-6-8: coupon codes on Add Discount; Off = no coupon field

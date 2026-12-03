@@ -369,6 +369,27 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             cardLast4={o.cardLast4}
             paidCents={o.paidCents}
           />
+          {/* New plan WF-10-3: a PDF copy of each terms acceptance (the Owner's switch, Off = not shown) */}
+          {(await getSettings()).signedCopyPdfOn === true && (await (async () => {
+            const { acceptancesFor, METHOD_WORDS } = await import("@/lib/signed-copy");
+            const list = await acceptancesFor(o.id);
+            const { nyStamp } = await import("@/lib/reports");
+            return (
+              <div className="card p-5" data-signed-copies>
+                <h2 className="font-bold">Signed Terms</h2>
+                {!list.length ? <p className="text-sm text-muted">No terms accepted on this order yet.</p> : (
+                  <ul className="mt-1 grid gap-1 text-sm">
+                    {list.map((a) => (
+                      <li key={a.id}>
+                        <a className="text-navy underline" href={`/api/admin/terms-copy/${a.id}`} target="_blank" rel="noopener noreferrer" data-signed-copy={a.id}>Download PDF</a>{" "}
+                        · {nyStamp(a.acceptedAt)} · {METHOD_WORDS[a.method] ?? a.method} · Version {a.termsVersion}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })())}
           {/* Order discounts (Abraham, Dec 2, 2026, URGENT): Owner; Secretary only when the Owner allows it; never Delivery */}
           {await (async () => {
             const props = await (await import("@/lib/order-discounts")).discountBoxProps(o.id, staff);
