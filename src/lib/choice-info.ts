@@ -14,6 +14,58 @@ const END = {
 };
 
 export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
+  // Payments decided items Y1-Y49 and Website-First offline payments (Payments session, Dec 3, 2026)
+  deliveryPriceBase: {
+    flat: { label: "Flat by Item Kind", note: "One delivery charge by the kind of item (today)." },
+    map: { label: "Map Zone Price", note: "The zone price from the delivery map." },
+  },
+  deliveryChargeDays: {
+    perOrder: { label: "Once per Booking", note: "One delivery charge for the whole booking (today)." },
+    perDay: { label: "Every Day", note: "A delivery charge on each day of the booking." },
+  },
+  zoneLinePrice: {
+    lower: { label: "Lower Price", note: "A house on the line between two zones pays the lower price (today)." },
+    higher: { label: "Higher Price", note: "A house on the line between two zones pays the higher price." },
+  },
+  fourthSundayReward: {
+    free: { label: "Free Rental", note: "The 4th Sunday's rental is free (today)." },
+    percent: { label: "Percent Off", note: "The 4th Sunday gets the percent off set in Offers." },
+  },
+  dollarDiscountDays: {
+    perDay: { label: "Every Day", note: "A dollar customer discount comes off each day of the booking (today)." },
+    perBooking: { label: "Once per Booking", note: "A dollar customer discount comes off once, on the first day." },
+  },
+  laserPackCount: {
+    perGroup: { label: "Each Kind on Its Own", note: "Gun sets and full sets are each counted on their own (today)." },
+    wholeOrder: { label: "All Together", note: "All laser packs on the order are counted together." },
+  },
+  oceanSecondDay: {
+    halfOff: { label: "Half Off", note: "Ocean balls on the second day are half off (today)." },
+    fullPrice: { label: "Full Price", note: "Ocean balls on the second day are full price." },
+    oneDay: { label: "One Day Only", note: "Ocean balls are charged for one day only." },
+  },
+  twoDayAddons: {
+    fullDays: { label: "Two Full Days", note: "Every item is charged for two days (today)." },
+    addonsHalf: { label: "Add-Ons at One and a Half", note: "Add-ons are charged one and a half days." },
+  },
+  payRefusedShabbesOrder: {
+    payAfter: { label: "Pay After Shabbos", note: "The order waits and can be paid after Shabbos (today)." },
+    cancel: { label: "Cancel", note: "The order is cancelled and the items are freed." },
+  },
+  payLinkBillingBox: {
+    unchecked: { label: "Shown, Not Ticked", note: "The billing address box shows, not ticked (today)." },
+    prechecked: { label: "Shown, Ticked", note: "The box shows already ticked; the customer can untick it." },
+    hidden: { label: "Hidden", note: "No box; Sola asks for the billing address." },
+  },
+  invoiceAfterChangeStyle: {
+    today: { label: "One Invoice", note: "One invoice with the paid lines, then the total due (today)." },
+    creditNote: { label: "Credit Note Line", note: "Adds a credit note line, once its draft words are approved." },
+  },
+  offlineReferenceRequired: {
+    never: { label: "Never", note: "No reference number is asked for (today)." },
+    checkAndBank: { label: "Check and Bank Transfer", note: "A check or bank transfer needs its reference number." },
+    allOffline: { label: "Every Offline Payment", note: "Cash, check, Zelle, bank transfer and other all need a reference." },
+  },
   emailAutoReplyWho: {
     real: { label: "Real Senders", note: "Anyone whose email is really from them (today)." },
     signed: { label: "Signed Senders Only", note: "Only senders whose email server signs their emails." },
