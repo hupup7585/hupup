@@ -76,7 +76,22 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
     const saturday = new Date(win.opensAt.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay() === 6;
     cut = { ...cut, cut: true, reason: win.reason ?? "Shabbes", opensAt: new Date(win.opensAt.getTime() + (saturday ? reopenExtraMinutes(st as never) * 60_000 : 0)) };
   }
-  if (!cut.cut) return null;
+  if (!cut.cut) {
+    // "next_working_day" (open question built both ways, Dec 2, 2026): after the closed days end, the link stays
+    // closed until business hours start on the first open day; "q21" (today) is open again here
+    if (st.payLinkReopenRule !== "next_working_day") return null;
+    const run = closedRun(at);
+    if (!run.days.length) return null;
+    const first = firstOpening(run.nextDay, st as never);
+    if (!first || at.getTime() >= first.getTime()) return null;
+    const window = reopenWindowMinutes(st);
+    const words = String(st.payClosedReopenNotice ?? "").trim();
+    const lines = words
+      ? words.replace(/\\n/g, "\n").replace(/\{day\}/g, reopenDayWords(first)).replace(/\{time\}/g, etTime(first)).split(/\n+/).map((l) => l.trim()).filter(Boolean)
+      : [String(st.payClosedNotice ?? "").trim() || PAYMENTS_CLOSED_PLACEHOLDER];
+    const reason = run.days.some((x) => kinds(x).kinds.has("yomtov")) ? "Yom Tov" : "Shabbes";
+    return { reason, lines: lines.map(writtenShabbos), reopens: first, until: new Date(first.getTime() + window * 60_000) };
+  }
   // Q21 (Abraham, Tue Dec 1, 2026, 11:01 PM ET, widened; replaces question 41's next business morning): after every closed
   // run (Shabbos, every closed Yom Tov, Yom Kippur on Shabbos; back to back: only after the last day ends) the link opens
   // again right when it ends (Rabbeinu Tam, Monroe NY 10950: the phone's reopen time without its 2 minutes, never
@@ -96,10 +111,17 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
       const afterMs = endAt.getTime() - window * 60_000 - closingEnd(cut.opensAt, st as never, 0).zman.getTime();
       reopens = new Date(Math.max(reopens.getTime(), win.opensAt.getTime() + afterMs));
     }
+    // Open question built both ways (Abraham's standing rule, Dec 2, 2026): "q21" (the starting value, today) or
+    // "next_working_day" = the older rule, the start of business hours on the first open day after the closed run
+    const nextWorkingDay = st.payLinkReopenRule === "next_working_day";
+    if (nextWorkingDay) {
+      const first = firstOpening(closedRun(at).nextDay, st as never);
+      if (first) reopens = first;
+    }
     const until = new Date(reopens.getTime() + window * 60_000);
     if (at.getTime() >= reopens.getTime()) return null; // the link is open again
     const etWeekday = (d: Date) => new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay();
-    if (etWeekday(reopens) === 6 && cut.reason !== "Yom Tov") {
+    if (!nextWorkingDay && etWeekday(reopens) === 6 && cut.reason !== "Yom Tov") {
       // Erev Shabbos and Shabbos, ending on Saturday night: Abraham's Shabbos notice (Nov 29, 2026), {start} and {end}
       // filled in (a Yom Tov day before it keeps the Yom Tov notice; its words are not approved yet)
       // Abraham, Dec 1, 2026, 11:05 PM ET: "stay open for two hours" (it said one hour); a notice saved before keeps its

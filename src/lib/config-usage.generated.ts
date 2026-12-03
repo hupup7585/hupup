@@ -623,6 +623,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/ivr/flow.ts"
  ],
+ "payLinkReopenRule": [
+  "lib/payments-closed.ts"
+ ],
  "phoneScreensEditorScope": [
   "lib/ivr/flow.ts"
  ],
