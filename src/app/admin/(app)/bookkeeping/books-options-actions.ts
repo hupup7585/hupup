@@ -99,6 +99,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksAlertsEmail: true,
   booksUnitValuesWho: true,
   booksSupplierCredits: true,
+  booksTelecomTwilio: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

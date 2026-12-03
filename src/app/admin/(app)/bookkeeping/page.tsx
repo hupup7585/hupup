@@ -2125,10 +2125,17 @@ async function MoreReports({ from, to, today }: { from: string; to: string; toda
   }
   if (await R.moreReport3On("booksRptTelecom")) {
     const rows = await R.telecomCosts(from, to);
+    const tw = (await R.twilioUsageOn()) ? await R.twilioUsage(from, to) : undefined; // Q11: read only
     out.push(
       <Card key="tel" title="Phone and Text Costs" note="Bills entered as expenses in a category with phone or telecom in its name, by month, with the taxes and fees on them.">
         <PlanDownloads report="telecom" from={from} to={to} />
         <div data-rpt-telecom><Table head={["Month", "Bills", "Cost", "Taxes and Fees"]} empty="No phone or text bills entered in these dates." minWidth={400} rows={rows.map((r) => [r.month, String(r.bills), money(r.costCents), money(r.taxCents)])} /></div>
+        {tw !== undefined && (
+          <div className="mt-3" data-rpt-telecom-twilio>
+            <p className="mb-1 text-sm font-bold">From Twilio&rsquo;s Usage Report</p>
+            {tw === null ? <p className="text-sm text-muted">Twilio did not answer, or is not set up. The bills above still count.</p> : <Table head={["Month", "Calls", "Texts", "Phone Numbers", "Total"]} empty="No Twilio usage in these dates." minWidth={480} rows={tw.map((r) => [r.month, money(r.callsCents), money(r.textsCents), money(r.numbersCents), money(r.totalCents)])} />}
+          </div>
+        )}
       </Card>,
     );
   }

@@ -280,8 +280,8 @@ export async function kpiByMonth(from: string, to: string) {
 
 /**
  * Phone and text costs per month: the expenses entered in a phone or telecom category (its name has "phone" or
- * "telecom"), with the tax on them (telecom taxes and fees typed in from the bill). Open question Q11: reading Twilio's
- * own usage report instead is not built (parked for Abraham).
+ * "telecom"), with the tax on them (telecom taxes and fees typed in from the bill). Q11 (built, Abraham's choice): Books
+ * Options "Phone and Text Costs from Twilio" also reads Twilio's own usage report (twilioUsage below).
  */
 export async function telecomCosts(from: string, to: string) {
   const { entriesBetween } = await import("@/lib/books-reports");
@@ -294,6 +294,47 @@ export async function telecomCosts(from: string, to: string) {
     r.taxCents += e.taxCents;
     r.bills++;
     m.set(k, r);
+  }
+  return [...m.values()].sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/**
+ * Q11 (built, Abraham's choice): Books Options "Phone and Text Costs from Twilio". Empty (today): only the bills typed in
+ * as expenses. "also": the Phone and Text Costs card also reads Twilio's monthly usage report (calls, texts, phone
+ * numbers and the total), read only: a free look at the account's usage records, nothing is bought, changed or paid.
+ * null when Twilio is not set up or does not answer (the typed-in bills still show).
+ */
+export async function twilioUsageOn(): Promise<boolean> {
+  return (await (await import("@/lib/books-options")).booksOptionNow("booksTelecomTwilio")) === "also";
+}
+
+const TWILIO_CATS: Record<string, "callsCents" | "textsCents" | "numbersCents" | "totalCents"> = { calls: "callsCents", sms: "textsCents", mms: "textsCents", phonenumbers: "numbersCents", totalprice: "totalCents" };
+
+export async function twilioUsage(from: string, to: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env) {
+  const sid = env.TWILIO_ACCOUNT_SID;
+  const tok = env.TWILIO_AUTH_TOKEN;
+  if (!sid || !tok) return null;
+  const m = new Map<string, { month: string; callsCents: number; textsCents: number; numbersCents: number; totalCents: number }>();
+  try {
+    for (const cat of Object.keys(TWILIO_CATS)) {
+      const res = await fetcher(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Usage/Records/Monthly.json?Category=${cat}&StartDate=${from}&EndDate=${to}&PageSize=100`, {
+        headers: { authorization: `Basic ${Buffer.from(`${sid}:${tok}`).toString("base64")}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return null;
+      const j = (await res.json().catch(() => ({}))) as { usage_records?: { category?: string; start_date?: string; price?: string | number | null }[] };
+      for (const r of j.usage_records ?? []) {
+        const month = String(r.start_date ?? "").slice(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(month)) continue;
+        const cents = Math.round(Math.abs(Number(r.price ?? 0)) * 100);
+        if (!Number.isFinite(cents)) continue;
+        const row = m.get(month) ?? { month, callsCents: 0, textsCents: 0, numbersCents: 0, totalCents: 0 };
+        row[TWILIO_CATS[cat]] += cents;
+        m.set(month, row);
+      }
+    }
+  } catch {
+    return null;
   }
   return [...m.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
