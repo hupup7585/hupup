@@ -1805,6 +1805,11 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
           <Field label="New Category"><input name="name" className="input" required /></Field>
           <Save label="Add" />
         </form>
+        {(await (await import("@/lib/books-doc-categories")).docCategoriesChoice()) && (
+          <form action={A.addDocCategoriesAction} className="mb-4" data-doc-categories-add>
+            <button className="btn-ghost text-sm">Add the Documents' Categories ({(await import("@/lib/books-doc-categories")).DOC_CATEGORIES[(await (await import("@/lib/books-doc-categories")).docCategoriesChoice()) as "website"].join(", ")})</button>
+          </form>
+        )}
         <Table
           head={["Category", "In Use", "Rename or Turn on and Off"]}
           empty="—"

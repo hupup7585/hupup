@@ -443,6 +443,15 @@ export async function addCategoryAction(f: FormData) {
   });
 }
 
+/** Books plan B7 (Website-First p8, Complete Rental System p14): add the documents' missing expense categories. */
+export async function addDocCategoriesAction() {
+  return run("settings", async (userId) => {
+    const added = await (await import("@/lib/books-doc-categories")).addDocCategories(userId);
+    if (!added.length) throw new BooksError("Choose which names in Books Options first.");
+    return `Added or turned back on: ${added.join(", ")}.`;
+  });
+}
+
 export async function toggleCategoryAction(f: FormData) {
   return run("settings", async (userId) => {
     const id = Number(s(f, "id"));

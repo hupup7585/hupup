@@ -16,6 +16,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksMoneyExceptions: true,
   booksMoneyDashboard: true,
   booksBookkeeperRole: true,
+  booksDocCategories: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
