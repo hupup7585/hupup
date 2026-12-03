@@ -83,6 +83,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   },
   sitePhase1Lock: onOff("Online booking and its pickup option are forced off: information and inquiries only.", "Each switch works as it is set (today)."),
   siteInquiryFormOn: onOff("The contact inquiry form shows (preview site with the draft words; live site only with your approved words). Each form is a lead only.", "No contact inquiry form (today)."),
+  siteOrgCalloutOn: onOff("A line and button for organizations shows on the home page (only while their form shows).", "No organizations line on the home page (today)."),
   siteInquiryOrgFormOn: onOff("The schools, corporate and organizations form shows (as the contact form). Each form is a lead only.", "No organizations form (today)."),
   // Notes for the settings other sections added on live (Dec 3, 2026), from each setting's own explanation
   payLinkAmountCheck: onOff("The Owner's paid-less email also says the amount was probably changed on the card page.", "The email as before (today)."),

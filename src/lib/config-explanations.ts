@@ -2440,8 +2440,13 @@ const OTHER: Record<string, Explanation> = {
     where: "The website (/contact/organizations) and Admin, Website Inquiries.",
     ifChanged: "The form shows or goes away at once; leads already sent stay. Every change is in the history and Undo puts back the setting before.",
   },
+  siteOrgCalloutOn: {
+    what: "A short line on the home page for schools, camps, shuls and companies, with a button to the organizations form. It shows only while the organizations form shows (its switch on, and on the live site your approved words). Off (now): no line.",
+    where: "Near the top of the home page.",
+    ifChanged: "Shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteInquiryWords: {
-    what: "Your own words for the two inquiry forms, one per line, written as name: words (for example, send: Send My Question). Names: contactHeading, contactIntro, orgHeading, orgIntro, name, phone, email, eventDate, town, address, interest, message, callbackTime, orgName, contactPerson, location, attendance, poRequired, orderTexts, promoTexts, consentNote, send, done, doneLine, limit. A name you leave out keeps the draft. Empty (now): the draft words, used on the preview site only. Saving words here, with your approval, lets the live site show a form that is switched on.",
+    what: "Your own words for the two inquiry forms, one per line, written as name: words (for example, send: Send My Question). Names: contactHeading, contactIntro, orgHeading, orgIntro, name, phone, email, eventDate, town, address, interest, message, callbackTime, orgName, contactPerson, location, attendance, poRequired, orderTexts, promoTexts, consentNote, send, done, doneLine, limit, orgCallout, orgButton. A name you leave out keeps the draft. Empty (now): the draft words, used on the preview site only. Saving words here, with your approval, lets the live site show a form that is switched on.",
     where: "The inquiry forms on the website.",
     ifChanged: "The forms use the new words at once. Every change is in the history and Undo puts back the words before.",
   },

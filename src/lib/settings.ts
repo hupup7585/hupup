@@ -848,6 +848,7 @@ export const SETTING_DEFAULTS = {
   sitePhase1Lock: false, // new plan NP-W09: each switch works as today
   siteInquiryFormOn: false, // new plan NP-W28: no contact inquiry form (today)
   siteInquiryOrgFormOn: false, // new plan NP-W33: no organizations inquiry form (today)
+  siteOrgCalloutOn: false, // new plan P1-6: no organizations line on the home page (today)
   siteInquiryWords: "", // new plan NP-W28: empty = the draft words, preview site only
   siteInquiryPerIpHour: "10", // new plan NP-W31: 10 forms an hour from one internet address
   sitePhotosOn: false, // decided item W2: no photos (Abraham, Nov 3, 2026)

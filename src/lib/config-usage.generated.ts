@@ -2790,6 +2790,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/inquiries.ts",
   "lib/website-preview.ts"
  ],
+ "siteOrgCalloutOn": [
+  "app/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
  "siteInquiryWords": [
   "lib/inquiries.ts",
   "lib/website-preview.ts"

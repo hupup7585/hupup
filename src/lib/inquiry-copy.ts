@@ -30,11 +30,13 @@ export type InquiryWords = {
   done: string;
   doneLine: string;
   limit: string;
+  orgCallout: string;
+  orgButton: string;
 };
 
 export const INQUIRY_WORD_NAMES = [
   "contactHeading", "contactIntro", "orgHeading", "orgIntro", "name", "phone", "email", "eventDate", "town", "address", "interest", "message", "callbackTime",
-  "orgName", "contactPerson", "location", "attendance", "poRequired", "orderTexts", "promoTexts", "consentNote", "send", "done", "doneLine", "limit",
+  "orgName", "contactPerson", "location", "attendance", "poRequired", "orderTexts", "promoTexts", "consentNote", "send", "done", "doneLine", "limit", "orgCallout", "orgButton",
 ] as const satisfies readonly (keyof InquiryWords)[];
 
 export const DRAFT_INQUIRY_WORDS: InquiryWords = {
@@ -63,6 +65,8 @@ export const DRAFT_INQUIRY_WORDS: InquiryWords = {
   done: "Thank You, We Got It",
   doneLine: "Our team will call you back soon. Nothing is booked until we speak with you and confirm.",
   limit: "Too many forms were sent from here. Please call us instead.",
+  orgCallout: "Planning for a school, camp, shul or company? We work with organizations of every size.",
+  orgButton: "Tell Us About Your Event",
 };
 
 /** The Owner's own words: one per line, "name: words" (names as listed above); anything left out keeps the draft. */

@@ -1,4 +1,5 @@
 import { announcementNow } from "@/lib/announcements";
+import { inquiryFormOn, inquiryWordsFor } from "@/lib/inquiries";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { Fragment } from "react";
 import { seoMetadata } from "@/lib/site-seo";
@@ -469,6 +470,18 @@ export default async function Home() {
         {(() => {
           const note = announcementNow(settings as Record<string, unknown>);
           return note ? <p role="note" data-announcement className="bg-hu-yellow px-4 py-3 text-center text-lg font-bold text-hu-deep">{note}</p> : null;
+        })()}
+        {(() => {
+          // New plan P1-6 (Website-First p3 A): the schools, corporate and organizations line (off by default)
+          const st = settings as Record<string, unknown>;
+          if (st.siteOrgCalloutOn !== true || !inquiryFormOn("organization", st)) return null;
+          const w = inquiryWordsFor(st);
+          return (
+            <section aria-label={titleCase(w.orgHeading)} data-org-callout className="bg-hu-tint px-4 py-8 text-center">
+              <p className="mx-auto max-w-2xl text-lg font-semibold">{w.orgCallout}</p>
+              <a href="/contact/organizations" className="mt-4 inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90">{titleCase(w.orgButton)}</a>
+            </section>
+          );
         })()}
         {sectionList.filter((x) => x.on && x.key !== "stay").map((x, i, shown) => (
           <Fragment key={x.key}>
