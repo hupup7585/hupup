@@ -47,7 +47,7 @@ export const metadata = { title: "Phone settings · Hup Up Attractions", robots:
 
 /** Phone System → Phone settings: ring lists (extensions, call routing, ring times), recording, caller blocking, Twilio setup. Owner only. */
 export default async function PhoneSettingsPage({ searchParams }: { searchParams?: Promise<{ ap?: string; m?: string; ms?: string; bm?: string; bms?: string; sm?: string; sms?: string; am?: string; ams?: string; wm?: string; wms?: string; cm?: string; cms?: string; vm?: string; vms?: string; em?: string; ems?: string; km?: string; kms?: string; xm?: string; xms?: string; qm?: string; qms?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/settings");
   const ap = (await searchParams)?.ap;
   const extraMsg = trustedMsg((await searchParams)?.m, (await searchParams)?.ms);
   const voiceMsg = trustedMsg((await searchParams)?.vm, (await searchParams)?.vms);

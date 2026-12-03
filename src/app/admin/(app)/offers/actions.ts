@@ -10,7 +10,7 @@ import { pageSaveTag } from "@/lib/page-undo";
 
 /** Offers on/off switches (Owner only, audited). Its own page in the side menu (Abraham, Nov 17, 2026). */
 export async function saveOffersAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/offers");
   const s = await getSettings();
   const after = {
     laserThirdSetHalfOn: fd.get("laserThirdSetHalfOn") === "on",
@@ -27,7 +27,7 @@ export async function saveOffersAction(fd: FormData) {
 
 /** Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026): switches and numbers, Owner only, audited. */
 export async function saveHolidayRentalsAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/offers");
   const s = await getSettings();
   // Extra check F8 (Nov 27, 2026): a blank box keeps the saved value (it used to save 0); a number out of range is
   // refused with a message and nothing is saved (it used to be swapped for the default while saying "saved")
@@ -81,7 +81,7 @@ export async function saveHolidayRentalsAction(fd: FormData) {
  * audited; one wrong value saves nothing.
  */
 export async function saveMutzePriceAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/offers");
   const s = await getSettings();
   const { MUTZE_PERIODS, MUTZE_PRICE_KEY, MUTZE_PERIOD_LABEL, PHONE_MUTZE_REGULAR_WORDING_APPROVED, ruleFromForm, ruleToSetting } = await import("@/lib/mutze-price");
   const bad: string[] = [];
@@ -106,7 +106,7 @@ export async function saveMutzePriceAction(fd: FormData) {
 
 /** The Offers page intro line (Abraham, Nov 26, 2026): Owner only, audited; empty = the approved line. */
 export async function saveOffersIntroAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/offers");
   const s = await getSettings();
   const text = String(fd.get("offersIntro") ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
   await saveSetting("offersIntro", text || "Turn each offer on or off here. Customers only get the offers that are on.", owner.userId, pageSaveTag("Offers page"));
@@ -120,7 +120,7 @@ export async function saveOffersIntroAction(fd: FormData) {
  * value; one number out of range saves nothing. Owner only, logged in Activity.
  */
 export async function saveOfferNumbersAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/offers");
   const cur = (await getSettings()) as Record<string, unknown>;
   const bad: string[] = [];
   const spec: [string, number, number, boolean, string][] = [
@@ -150,28 +150,28 @@ const OFFERS_LIST = async () => ({ key: "customOffers" as const, path: "/admin/o
 
 /** Add a new offer or save an edited one (item 49). Owner only, logged in Activity. */
 export async function saveOwnOfferAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/offers");
   const { saveListEntry } = await import("@/lib/offer-list-admin");
   await saveListEntry(await OFFERS_LIST(), fd, owner.userId);
 }
 
 /** On/Off, combine Yes/No, move up or down (priority), or remove one offer (item 49). Owner only, logged. */
 export async function ownOfferCommandAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/offers");
   const { listCommand } = await import("@/lib/offer-list-admin");
   await listCommand(await OFFERS_LIST(), fd, owner.userId);
 }
 
 /** Undo the last change on the Offers page (rule R6). Owner only, logged in Activity. */
 export async function undoOffersAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/offers");
   const { undoList } = await import("@/lib/offer-list-admin");
   await undoList(await OFFERS_LIST(), owner.userId);
 }
 
 /** Question 49 parked for Abraham: save the draft words (not used until he approves; then Claude connects them). */
 export async function saveOfferWordsDraftAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/offers");
   const { OFFER_NOTES } = await import("@/lib/offers");
   const { parseOfferWordsDraft } = await import("@/lib/custom-offers");
   const today = { thuSunNote: OFFER_NOTES.thuSun, fourthSundayName: OFFER_NOTES.fourthSunday };

@@ -20,7 +20,7 @@ import { NEW_EVENTS, TRIGGERS_KEY, applyTriggerOp, loadTriggers, type Channel, t
 const ANCHOR = "\u0023";
 
 async function run(tab: string, key: string, change: (userId: number | null) => Promise<void>, ok: string) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/message-triggers");
   let msg = ok;
   let good = true;
   try {

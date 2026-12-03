@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  * of guessing from words in the names. Every choice starts at what the name gives today.
  */
 export default async function ItemTypesPage() {
-  await requireOwner();
+  await requireOwner("/admin/catalog/types");
   const [cats, prods, s] = await Promise.all([
     db.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id)),
     db.select().from(schema.products).orderBy(asc(schema.products.sortOrder), asc(schema.products.id)),

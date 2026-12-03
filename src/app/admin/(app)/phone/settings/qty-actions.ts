@@ -13,7 +13,7 @@ import { QTY_MAX, parseQtyAsk } from "@/lib/qty-ask";
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "qm")}#quantity`);
 
 export async function saveQtyAskAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const out: Record<string, number> = {};
   for (const [k, v] of form.entries()) {
     const id = /^qty_(\d+)$/.exec(k)?.[1];
@@ -32,7 +32,7 @@ export async function saveQtyAskAction(form: FormData) {
 }
 
 export async function undoQtyAskAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(["phoneQtyAsk"], owner.userId, "Phone settings: quantity question");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
@@ -40,7 +40,7 @@ export async function undoQtyAskAction() {
 
 /* 9C item 22: key 9 on the categories menu for the categories without a key 1 to 7 (phoneCatsMore, off by default). */
 export async function saveCatsMoreAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const on = form.get("phoneCatsMore") === "on";
   if ((await getSettings()).phoneCatsMore === on) back("Nothing changed.");
   await saveSetting("phoneCatsMore", on, owner.userId, "Phone settings: more categories");
@@ -49,7 +49,7 @@ export async function saveCatsMoreAction(form: FormData) {
 }
 
 export async function undoCatsMoreAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(["phoneCatsMore"], owner.userId, "Phone settings: more categories");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

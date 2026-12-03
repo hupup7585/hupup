@@ -86,7 +86,7 @@ describe("Admin", () => {
     // shown to the Owner and a Secretary the Owner allowed (canRefund), never Delivery
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain('{o.paidCents > 0 && (await (await import("@/lib/refund-anytime")).canRefund(staff)) && (await (async () => {');
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("cardRefundTarget(o)");
-    expect(readFileSync("src/app/admin/(app)/orders/[id]/stripe-actions.ts", "utf8")).toMatch(/export async function refundAction[\s\S]*?await requireOwner\(\)/);
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/stripe-actions.ts", "utf8")).toMatch(/export async function refundAction[\s\S]*?await requireOwner\("[^"]+"\)/);
     expect(readFileSync("src/app/admin/(app)/orders/[id]/RefundPanel.tsx", "utf8")).toContain("? This cannot be undone.");
   });
   it("plain words for common reasons", () => {

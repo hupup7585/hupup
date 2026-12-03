@@ -146,7 +146,7 @@ describe("item 10 and 4:50 PM: the website's customer service line", () => {
   it("the Admin Hours page: Owner only, Saved, live now., every line listed, groups", async () => {
     const { readFileSync } = await import("node:fs");
     const page = readFileSync("src/app/admin/(app)/hours/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner()");
+    expect(page).toContain("await requireOwner(");
     expect(page).toContain("Saved, live now.");
     expect(page).toContain("Make a Group");
     // Nov 28, 2026, 11:49 PM: inside the Owner-only "Settings" entry (src/lib/settings-tiles.ts, tests/owner-settings.test.ts)

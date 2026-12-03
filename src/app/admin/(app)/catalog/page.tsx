@@ -88,7 +88,7 @@ function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categor
 }
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  await requireOwner(); // Owner only (finances, catalog, hotline prompts)
+  await requireOwner("/admin/catalog"); // Owner only (finances, catalog, hotline prompts)
   const sp = await searchParams;
   const [cats, prods] = await Promise.all([
     db.select().from(schema.categories).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.id)),

@@ -20,7 +20,7 @@ async function log(userId: number | null, action: string, before: unknown, after
 
 /** The delivery promo price per zone (dollars typed; blank "anywhere else" = no promo there). */
 export async function savePromoPricesAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const cur = (await getSettings()) as Record<string, unknown>;
   const bad: string[] = [];
   const after: Record<string, string> = {};
@@ -43,7 +43,7 @@ export async function savePromoPricesAction(fd: FormData) {
 
 /** Sales tax per delivery zone: each row a zone and a percent; a blank percent removes the zone's own rate. */
 export async function saveZoneTaxAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { parseTaxRates } = await import("@/lib/fees-tax");
   const s = await getSettings();
   const zones = fd.getAll("zone").map((x) => String(x).trim());
@@ -66,7 +66,7 @@ export async function saveZoneTaxAction(fd: FormData) {
 
 /** Add or edit one added fee. */
 export async function saveFeeAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { feeFromForm, parseFees } = await import("@/lib/fees-tax");
   const list = parseFees((await getSettings()).addedFees);
   const editId = String(fd.get("id") ?? "").trim();
@@ -85,7 +85,7 @@ export async function saveFeeAction(fd: FormData) {
 
 /** On/Off, Move Up/Down or Remove one added fee. */
 export async function feeCommandAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { parseFees } = await import("@/lib/fees-tax");
   const list = parseFees((await getSettings()).addedFees);
   const i = list.findIndex((f) => f.id === String(fd.get("id") ?? ""));
@@ -114,7 +114,7 @@ export async function feeCommandAction(fd: FormData) {
 
 /** Undo the last change in Fees and Tax (rule R6). */
 export async function undoFeesAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { FEES_PAGE_KEYS } = await import("@/lib/fees-tax");
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   let keys: string[] = [];

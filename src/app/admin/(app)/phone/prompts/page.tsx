@@ -36,7 +36,7 @@ const AREA_ORDER = [
  * straight from the prompt list, so any new line appears here automatically.
  */
 export default async function PromptsPage({ searchParams }: { searchParams: Promise<{ area?: string; q?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/prompts");
   const { area, q } = await searchParams;
   const [rows, overrides, recs, versions, users] = await Promise.all([
     db.select().from(schema.voicePrompts),

@@ -28,7 +28,7 @@ const ROLE_TABLE: [string, string, string, string][] = [
 import { loadWords, word } from "@/lib/customer-words";
 
 export default async function StaffPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   await loadWords(); // the role names in the Owner's words (Settings > Wording, Staff role names)
   const n = { owner: word("roles.owner"), secretary: word("roles.secretary"), delivery: word("roles.delivery") };
   const [users, settings] = await Promise.all([db.select().from(schema.adminUsers).orderBy(asc(schema.adminUsers.name)), getSettings()]);

@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
  * follows today, the recording groups it uses with how many clips are missing, and every line that uses it.
  */
 export default async function ChangingPartsPage() {
-  await requireOwner();
+  await requireOwner("/admin/phone/screens/changing-parts");
   const slots = allSlots(await catalogItems(), {}, await customSlots());
   const recorded = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
   const groups = [...new Set(slots.map((s) => s.group))];

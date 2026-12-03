@@ -121,7 +121,7 @@ describe("catalog photos and Garbage", () => {
     const side = readFileSync("src/components/Sidebar.tsx", "utf8");
     expect(side).toContain('"/admin/catalog-send", FileText, "Catalog email & text", O]');
     const send = readFileSync("src/app/admin/(app)/catalog-send/page.tsx", "utf8");
-    expect(send).toContain("await requireOwner()");
+    expect(send).toContain("await requireOwner(");
     expect(send).toContain("<CatalogPdf");
     expect(send).toContain("data-catalog-text-pictures");
     const cat = readFileSync("src/app/admin/(app)/catalog/page.tsx", "utf8");
@@ -132,7 +132,7 @@ describe("catalog photos and Garbage", () => {
     const side = readFileSync("src/components/Sidebar.tsx", "utf8");
     expect(side.indexOf('"/admin/offers", Percent, "Offers", O]')).toBeGreaterThan(side.indexOf('"/admin/catalog", Package, "Catalog", O]'));
     const page = readFileSync("src/app/admin/(app)/offers/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner()");
+    expect(page).toContain("await requireOwner(");
     expect(page).toContain("data-offers");
     expect(readFileSync("src/app/admin/(app)/catalog/page.tsx", "utf8")).not.toContain("data-offers");
     expect(readFileSync("src/app/admin/(app)/offers/actions.ts", "utf8")).toContain("settings.offers_updated");

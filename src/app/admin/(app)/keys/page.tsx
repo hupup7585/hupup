@@ -21,7 +21,7 @@ const ACTION_LABEL: Record<string, string> = {
 
 /** Owner-only API Keys page (Abraham, Nov 14, 2026). Its own password plus an emailed code; locks after 10 minutes. */
 export default async function KeysPage({ searchParams }: { searchParams: Promise<{ m?: string; step?: string }> }) {
-  const staff = await requireOwner();
+  const staff = await requireOwner("/admin/keys");
   const { m, step } = await searchParams;
   const token = (await cookies()).get(KEYS_COOKIE)?.value;
   const [hasPw, open, locked] = await Promise.all([pagePasswordSet(), isUnlocked(token, staff.userId), lockedUntil()]);

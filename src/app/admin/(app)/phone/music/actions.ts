@@ -24,7 +24,7 @@ async function storageFull(adding = 0) {
 }
 
 export async function startTrackAction(name: string): Promise<{ id: number }> {
-  await requireOwner();
+  await requireOwner("/admin/phone/music");
   if (await storageFull()) throw new Error("The free file storage is nearly full, so no new song can be uploaded. Remove old files or ask Hark.");
   const clean = name.replace(/\.[a-z0-9]+$/i, "").trim().slice(0, 120) || "Song";
   const [t] = await db.insert(schema.musicTracks).values({ name: clean, pieceSeconds: PIECE_SECONDS }).returning({ id: schema.musicTracks.id });
@@ -32,7 +32,7 @@ export async function startTrackAction(name: string): Promise<{ id: number }> {
 }
 
 export async function savePieceAction(fd: FormData): Promise<{ ok: boolean }> {
-  await requireOwner();
+  await requireOwner("/admin/phone/music");
   const id = Number(fd.get("id"));
   const n = Number(fd.get("n"));
   const file = fd.get("piece");
@@ -47,7 +47,7 @@ export async function savePieceAction(fd: FormData): Promise<{ ok: boolean }> {
 
 /** One 3 MB piece of the Owner's original file (kept for Download and full playback). */
 export async function saveOriginalPieceAction(fd: FormData): Promise<{ ok: boolean }> {
-  await requireOwner();
+  await requireOwner("/admin/phone/music");
   const id = Number(fd.get("id"));
   const n = Number(fd.get("n"));
   const file = fd.get("piece");
@@ -63,7 +63,7 @@ export async function saveOriginalPieceAction(fd: FormData): Promise<{ ok: boole
 /** The original file is all in: its name, type, size and number of pieces. */
 export async function finishOriginalAction(id: number, info: { name: string; type: string; bytes: number; pieces: number }): Promise<{ ok: boolean }> {
   if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  await requireOwner();
+  await requireOwner("/admin/phone/music");
   if (!(info.bytes > 0 && info.bytes <= ORIGINAL_MAX_BYTES) || info.pieces !== Math.ceil(info.bytes / ORIGINAL_PIECE_BYTES)) return { ok: false };
   await db
     .update(schema.musicTracks)
@@ -75,14 +75,14 @@ export async function finishOriginalAction(id: number, info: { name: string; typ
 
 export async function finishTrackAction(id: number, pieces: number, durationSec: number): Promise<{ ok: boolean }> {
   if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  await requireOwner();
+  await requireOwner("/admin/phone/music");
   await db.update(schema.musicTracks).set({ pieces, durationSec: Math.round(durationSec), complete: pieces > 0 }).where(eq(schema.musicTracks.id, id));
   revalidatePath("/admin/phone/music");
   return { ok: true };
 }
 
 export async function trashTrackAction(fd: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/phone/music");
   const id = Number(fd.get("id"));
   if (isDbId(id)) await db.update(schema.musicTracks).set({ trashedAt: new Date() }).where(eq(schema.musicTracks.id, id)); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   revalidatePath("/admin/phone/music");
@@ -90,7 +90,7 @@ export async function trashTrackAction(fd: FormData) {
 
 /** Which songs play where, in order. */
 export async function savePlacesAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/music");
   // Item 14: every volume is checked before anything is saved
   for (const [k, raw] of fd.entries()) if (/-vol-\d+$/.test(k) && String(raw).trim() !== "" && !okVolume(Number(raw))) redirect(`/admin/phone/music?${msgQuery(`Volume: a whole number from ${VOLUME_MIN} to ${VOLUME_MAX} percent.`)}#places`);
   // Item 15: the numbers and recording slots are checked before anything is saved
@@ -169,7 +169,7 @@ export async function savePlacesAction(fd: FormData) {
  * history and Undo there.
  */
 export async function saveStaffWaitAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/music");
   const mode = String(fd.get("mode") ?? "");
   const secs = Number(fd.get("seconds"));
   if (!["ringing", "music", "ring-then-music"].includes(mode)) redirect(`/admin/phone/music?${msgQuery("Choose ringing, music, or ringing then music.")}#staff-wait`);
@@ -188,7 +188,7 @@ const saveRules = async (rules: Record<string, PlaceRule>, userId: number | null
   saveSetting("musicPlaceRules", Object.keys(rules).length ? JSON.stringify(rules) : "", userId);
 
 export async function savePlaceListAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/music");
   const st = (await getSettings()) as Record<string, unknown>;
   const rules = parsePlaceRules(st.musicPlaceRules);
   for (const p of allPlaces(st)) {
@@ -206,7 +206,7 @@ export async function savePlaceListAction(fd: FormData) {
 }
 
 export async function addPlaceAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/music");
   const name = String(fd.get("name") ?? "").trim();
   if (!name || name.length > PLACE_NAME_MAX) back(`Give the new place a name of 1 to ${PLACE_NAME_MAX} letters.`);
   const rules = parsePlaceRules((await getSettings()).musicPlaceRules);
@@ -220,7 +220,7 @@ export async function addPlaceAction(fd: FormData) {
 }
 
 export async function removePlaceAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/music");
   const id = String(fd.get("id") ?? "");
   const rules = parsePlaceRules((await getSettings()).musicPlaceRules);
   if (id in MUSIC_PLACES) back("Built-in places are used by the phone and cannot be removed. Turn them off instead.");
@@ -234,7 +234,7 @@ export async function removePlaceAction(fd: FormData) {
 /** Rule R6 (Abraham, Dec 2, 2026): undo the last save on the Music page (songs per place, place rules, staff wait). */
 const MUSIC_PAGE_SETTINGS = ["musicStaffWait", "musicPayConnect", "musicPlaceRules", "staffHoldMusicOn", "timerStaffRingBeforeMusic"] as const;
 export async function undoMusicAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/music");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(MUSIC_PAGE_SETTINGS as never, owner.userId, "Music page");
   revalidatePath("/admin/phone/music");

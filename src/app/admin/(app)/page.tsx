@@ -50,7 +50,7 @@ import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; cardsSaved?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names and Dashboard words in the Owner's words (Settings > Wording)
-  const staff = await requireOwner(); // Owner only (finances, catalog, hotline prompts)
+  const staff = await requireOwner("/admin"); // Owner only (finances, catalog, hotline prompts)
   await (await import("@/lib/sola-sweep")).sweepSoon("Dashboard opened"); // Abraham, Nov 29, 2026, 7:12 PM
   const sp = await searchParams;
   const range: Range = (sp.range as Range) in RANGES ? (sp.range as Range) : "month";

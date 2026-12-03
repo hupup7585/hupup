@@ -15,7 +15,7 @@ import Segmented from "@/components/Segmented";
 
 /** Offers (Owner only): its own page in the side menu, under Catalog (Abraham, Nov 17, 2026). */
 export default async function OffersPage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/offers");
   const sp = await searchParams;
   const settings = await getSettings();
   const own = parseOffers(settings.customOffers);

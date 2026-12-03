@@ -21,7 +21,7 @@ export const metadata = { title: "Recording text list · Hup Up Attractions", ro
  * changing parts, numbers, dates, times, letters A to Z and rental names. Owner only.
  */
 export default async function SlotsPage({ searchParams }: { searchParams: Promise<{ s?: string; g?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/prompts/slots");
   const sp = await searchParams;
   const slots = await slotsWithStatus();
   const settings = await getSettings();

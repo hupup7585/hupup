@@ -10,7 +10,7 @@ const back = (q: Record<string, string>) => redirect(`/admin/keys?${new URLSearc
 
 /** Owner only, checked on the server for every action. */
 async function who() {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/keys");
   const h = await headers();
   return { userId: s.userId, ip: (h.get("x-forwarded-for") || "").split(",")[0].trim() || null, userAgent: h.get("user-agent") };
 }

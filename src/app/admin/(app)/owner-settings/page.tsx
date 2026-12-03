@@ -12,7 +12,7 @@ export const metadata = { title: "Settings | Hup Up Attractions" };
 import { NOT_EDITABLE_YET } from "@/lib/settings-not-editable";
 
 export default async function OwnerSettingsPage() {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings");
   return (
     <div className="w-full">
       <h1 className="text-2xl font-black sm:text-3xl">Settings</h1>

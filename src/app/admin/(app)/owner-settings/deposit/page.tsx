@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /** Item 46 (new plan, Abraham, Dec 2, 2026): a deposit confirms the order; the rest is due by a chosen day. Owner only. */
 export default async function DepositPage() {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/deposit");
   const r = depositRule((await getSettings()) as unknown as Record<string, unknown>);
   return (
     <div className="w-full max-w-3xl">

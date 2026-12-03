@@ -15,14 +15,14 @@ type R = { ok: boolean; message: string; id?: number };
 
 export async function setReadAction(id: number, read: boolean): Promise<R> {
   if (!isDbId(id)) return { ok: false, message: "Email not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   await setRead(id, read);
   revalidatePath("/admin", "layout");
   return { ok: true, message: read ? "Marked read" : "Marked unread" };
 }
 
 export async function startReplyFileAction(name: string, type: string, size: number): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/inbox");
   try {
     const f = await startReplyFile(name, type, size, s.userId);
     return { ok: true, message: "", id: f.id };
@@ -32,7 +32,7 @@ export async function startReplyFileAction(name: string, type: string, size: num
 }
 
 export async function replyFileChunkAction(form: FormData): Promise<R> {
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   try {
     const blob = form.get("data") as Blob | null;
     if (!blob) return { ok: false, message: "That piece of the file didn't arrive." };
@@ -44,7 +44,7 @@ export async function replyFileChunkAction(form: FormData): Promise<R> {
 }
 
 export async function sendReplyAction(emailId: number, body: string, fileIds: number[], draftId?: number | null, bodyHtml?: string | null): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/inbox");
   // deep audit (Dec 1, 2026): crafted ids never reach the database (Z24)
   if (!isDbId(emailId) || !Array.isArray(fileIds) || !fileIds.every(isDbId) || (draftId != null && !isDbId(draftId))) return { ok: false, message: "Email not found." };
   if (!repliesActive()) return { ok: false, message: "Not active yet: replies go out from info@ once the sender is set up." };
@@ -88,7 +88,7 @@ async function holdForPause(x: { draftId: number | null; replyToEmailId: number 
 
 /** Owner: a new email from info@ (not a reply), with attachments. */
 export async function sendNewEmailAction(to: string, subject: string, body: string, fileIds: number[], draftId?: number | null, forwardOf?: number | null, attachCatalog?: boolean, bodyHtml?: string | null): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/inbox");
   if (!repliesActive()) return { ok: false, message: "Not active yet: email goes out from info@ once the sender is set up." };
   try {
     const held = await holdForPause({ draftId: draftId ?? null, replyToEmailId: null, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), to, subject, body, fileIds, bodyHtml: bodyHtml ?? null, userId: s.userId });
@@ -107,7 +107,7 @@ export async function sendNewEmailAction(to: string, subject: string, body: stri
 
 /** The check boxes and the toolbar: one action on every chosen email. Comes back to the same folder. */
 export async function bulkAction(form: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   const action = String(form.get("action") ?? "") as BulkAction;
   const ids = form.getAll("id").map(Number);
   const back = String(form.get("back") || "/admin/inbox");
@@ -134,7 +134,7 @@ export async function bulkAction(form: FormData) {
 }
 
 export async function createLabelAction(form: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   try {
     await createLabel(String(form.get("name") ?? ""), String(form.get("color") ?? ""));
   } catch {
@@ -145,21 +145,21 @@ export async function createLabelAction(form: FormData) {
 }
 
 export async function removeLabelAction(form: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   await removeLabel(String(form.get("name") ?? ""));
   revalidatePath("/admin/inbox");
   redirect("/admin/inbox");
 }
 
 export async function saveDraftAction(input: { id?: number | null; to: string; subject: string; body: string; replyTo?: number | null; forwardOf?: number | null }): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/inbox");
   const id = await saveDraft({ ...input, userId: s.userId });
   return { ok: true, message: "Draft saved", id };
 }
 
 export async function discardDraftAction(id: number): Promise<R> {
   if (!isDbId(id)) return { ok: false, message: "Draft not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   await discardDraft(id);
   revalidatePath("/admin/inbox");
   return { ok: true, message: "Draft discarded" };
@@ -168,7 +168,7 @@ export async function discardDraftAction(id: number): Promise<R> {
 /** The star on one email (list or reading view). */
 export async function toggleStarAction(id: number, on: boolean): Promise<R> {
   if (!isDbId(id)) return { ok: false, message: "Email not found." }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   await bulkEmails([id], on ? "star" : "unstar");
   revalidatePath("/admin/inbox");
   return { ok: true, message: on ? "Starred" : "Star removed" };
@@ -177,7 +177,7 @@ export async function toggleStarAction(id: number, on: boolean): Promise<R> {
 /** One click on a row (Abraham, Nov 16, 2026): Trash, or Restore from Trash. Trash only hides the email. */
 export async function trashOneAction(id: number, restore = false) {
   if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   await bulkEmails([id], restore ? "restore" : "trash");
   revalidatePath("/admin", "layout");
 }
@@ -185,7 +185,7 @@ export async function trashOneAction(id: number, restore = false) {
 /** Discard a draft from the Drafts list (it stops showing; nothing was sent). */
 export async function discardDraftRowAction(id: number) {
   if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   const { discardDraft } = await import("@/lib/inbox-folders");
   await discardDraft(id);
   revalidatePath("/admin", "layout");
@@ -193,7 +193,7 @@ export async function discardDraftRowAction(id: number) {
 
 /** Manage labels: rename or change the color (every email keeps the label under its new name). */
 export async function editLabelAction(form: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   try {
     await editLabel(String(form.get("old") ?? ""), String(form.get("name") ?? ""), String(form.get("color") ?? ""));
   } catch {
@@ -209,7 +209,7 @@ export async function editLabelAction(form: FormData) {
  * date and time typed in Eastern time.
  */
 export async function scheduleSendAction(input: { draftId?: number | null; to: string; subject: string; body: string; fileIds: number[]; attachCatalog: boolean; forwardOf?: number | null; when: string; bodyHtml?: string | null }): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/inbox");
   if (!repliesActive()) return { ok: false, message: "Not active yet: email goes out from info@ once the sender is set up." };
   const to = input.to.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, message: "Enter one email address to send to." };
@@ -236,7 +236,7 @@ function schedulePreset(key: string): Date | null {
 
 /** Cancel a scheduled send: back to Drafts. */
 export async function unscheduleAction(form: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/inbox");
   if (isDbId(Number(form.get("id")))) await unscheduleDraft(Number(form.get("id"))); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   revalidatePath("/admin", "layout");
   redirect("/admin/inbox?f=drafts");

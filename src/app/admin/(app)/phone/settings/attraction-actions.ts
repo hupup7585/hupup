@@ -17,7 +17,7 @@ const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m,
 const known = (v: string) => v in PROMPTS;
 
 export async function saveAttractionLinesAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const out: AttractionLines = {};
   // 9C item 23: the added attractions on the list have their own lines (blank: instructions ring customer service, key 6 says its items)
   const added = parseAttractionTypes((await getSettings()).phoneAttractionTypes).filter((k) => k.startsWith("c")).map((key) => ({ key, label: key, instr: [] as string[], learn: "" }));
@@ -37,7 +37,7 @@ export async function saveAttractionLinesAction(form: FormData) {
 }
 
 export async function undoAttractionLinesAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(["phoneAttractionLines"], owner.userId, "Phone settings: key 2 and key 6 recordings");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");
@@ -45,7 +45,7 @@ export async function undoAttractionLinesAction() {
 
 /* 9C item 23: the attractions themselves (phoneAttractionTypes): 1, 2, 3 and added categories, in key order. */
 export async function saveAttractionTypesAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const list = [...new Set(String(form.get("phoneAttractionTypes") ?? "").split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
   if (!list.length) back("Not saved: keep at least one attraction.");
   if (list.length > ATTRACTION_MAX) back(`Not saved: at most ${ATTRACTION_MAX} attractions.`);
@@ -63,7 +63,7 @@ export async function saveAttractionTypesAction(form: FormData) {
 }
 
 export async function undoAttractionTypesAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(["phoneAttractionTypes"], owner.userId, "Phone settings: attractions on keys 2 and 6");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

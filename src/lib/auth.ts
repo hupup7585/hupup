@@ -514,11 +514,11 @@ const isRedirect = (e: unknown) => String((e as { digest?: unknown })?.digest ??
  * The section gate (roles and permissions): for anyone but the Owner, true = the Owner ticked this screen for them,
  * false = not (they are sent to their own first screen), null = not a ticked screen (the older role rules decide).
  */
-async function sectionGate(s: StaffUser, ownerPage: boolean): Promise<boolean | null> {
+async function sectionGate(s: StaffUser, ownerPage: boolean, at?: string): Promise<boolean | null> {
   if (s.role === "owner") return null;
   try {
     const { pathAllowed, homeOf } = await import("@/lib/staff-perms");
-    const ok = await pathAllowed(s, await adminPath(), ownerPage);
+    const ok = await pathAllowed(s, at ?? (await adminPath()), ownerPage);
     if (ok === false) redirect(await homeOf(s));
     return ok;
   } catch (e) {
@@ -543,12 +543,15 @@ export async function requireAdmin() {
 /**
  * Owner only (settings, staff, catalog, hotline prompts, finances). Someone else gets in only on a screen that was the
  * Owner's alone and that the Owner ticked for them (Admin > Staff > Roles).
+ * `at` is the Admin address the page or button belongs to (deep check A-02, Dec 3, 2026): it is judged by that
+ * address, never by the page a post came from, so a tick for one Owner screen opens only that screen's buttons.
+ * An address that is no ticked section (OWNER_ONLY) stays the Owner's alone.
  */
-export async function requireOwner() {
+export async function requireOwner(at: string) {
   const s = await currentStaff();
   if (!s) redirect("/admin/login");
   if (s.role === "owner") return s;
-  if (s.role !== "delivery" && (await sectionGate(s, true)) === true) return s;
+  if (s.role !== "delivery" && (await sectionGate(s, true, at)) === true) return s;
   redirect(homeFor(s.role));
 }
 

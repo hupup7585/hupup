@@ -27,7 +27,7 @@ describe("branded email", () => {
   it("every email goes through it, and the Owner edits the signature in Admin", () => {
     expect(readFileSync("src/lib/notify.ts", "utf8")).toContain("html: branded.html");
     expect(readFileSync("src/app/admin/(app)/settings/page.tsx", "utf8")).toContain("<EmailSignatureForm");
-    expect(readFileSync("src/app/admin/(app)/settings/email-actions.ts", "utf8")).toContain("await requireOwner()");
+    expect(readFileSync("src/app/admin/(app)/settings/email-actions.ts", "utf8")).toContain("await requireOwner(");
   });
 });
 

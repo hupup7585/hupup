@@ -9,7 +9,7 @@ type R = { ok: boolean; message: string; id?: number };
 
 /** Abraham (Phone Menu v3, section 9): upload or replace the catalog PDF, in 3 MB pieces. The old file is kept. */
 export async function startCatalogPdfAction(fileName: string, size: number): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/catalog");
   try {
     const f = await startCatalogUpload(fileName, size, s.userId);
     return { ok: true, message: "", id: f.id };
@@ -19,7 +19,7 @@ export async function startCatalogPdfAction(fileName: string, size: number): Pro
 }
 
 export async function catalogPdfChunkAction(form: FormData): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/catalog");
   try {
     const id = Number(form.get("id"));
     const blob = form.get("data") as Blob | null;

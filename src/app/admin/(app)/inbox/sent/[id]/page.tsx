@@ -13,7 +13,7 @@ export const metadata = { title: "Sent email · Inbox · Hup Up Attractions" };
 
 /** A sent email opens like Gmail (Abraham, Nov 19, 2026): who it went to, when, the files, then Reply or Forward. */
 export default async function SentEmailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/inbox/sent/x");
   const id = Number((await params).id);
   const [r] = isDbId(id) ? await db.select().from(schema.inboxReplies).where(eq(schema.inboxReplies.id, id)).limit(1) : [];
   if (!r) notFound();

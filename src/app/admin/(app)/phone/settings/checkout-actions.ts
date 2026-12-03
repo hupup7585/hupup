@@ -13,7 +13,7 @@ const KEYS = ["phoneCheckoutDirectionsOn", "phoneCheckoutBreakdownOn", "phoneAdd
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "cm")}#checkout-steps`);
 
 export async function saveCheckoutStepsAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const now = (await getSettings()) as Record<string, unknown>;
   const changed = KEYS.filter((k) => (now[k] !== false && now[k] !== "false") !== (form.get(k) === "on"));
   for (const k of changed) await saveSetting(k as keyof Settings, (form.get(k) === "on") as never, owner.userId, "Phone settings: checkout steps");
@@ -22,7 +22,7 @@ export async function saveCheckoutStepsAction(form: FormData) {
 }
 
 export async function undoCheckoutStepsAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(KEYS, owner.userId, "Phone settings: checkout steps");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

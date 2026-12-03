@@ -12,7 +12,7 @@ const known = (id: string): id is DraftWordsId => Object.hasOwn(DRAFT_WORDS, id)
 
 /** Save the draft (customers never see it). Owner only, logged. */
 export async function saveDraftWordsAction(id: string, text: string): Promise<DraftWordsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings");
   if (!known(id)) return { ok: false, message: "Unknown words." };
   const d = DRAFT_WORDS[id];
   const next = cleanWords(text);
@@ -26,7 +26,7 @@ export async function saveDraftWordsAction(id: string, text: string): Promise<Dr
 
 /** Abraham's OK: the draft becomes the approved words (still used only once the part is connected). Owner only, logged. */
 export async function approveDraftWordsAction(id: string): Promise<DraftWordsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings");
   if (!known(id)) return { ok: false, message: "Unknown words." };
   const d = DRAFT_WORDS[id];
   const st = (await getSettings()) as unknown as Record<string, unknown>;
@@ -40,7 +40,7 @@ export async function approveDraftWordsAction(id: string): Promise<DraftWordsRes
 }
 
 export async function undoDraftWordsAction(id: string): Promise<DraftWordsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings");
   if (!known(id)) return { ok: false, message: "Unknown words." };
   const d = DRAFT_WORDS[id];
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");

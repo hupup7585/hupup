@@ -301,7 +301,7 @@ describe("Services on an existing order and the Services list (Abraham, Nov 30, 
   });
 
   it("the Services page is Owner only, in the menu, and Edit Order shows Add Service", () => {
-    expect(readFileSync("src/app/admin/(app)/services/page.tsx", "utf8")).toContain("await requireOwner();");
+    expect(readFileSync("src/app/admin/(app)/services/page.tsx", "utf8")).toContain("await requireOwner(");
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/services", Wrench, "Services", O]');
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("data-edit-services");
     expect(readFileSync("src/app/admin/(app)/orders/[id]/ServicesPanel.tsx", "utf8")).toContain('aria-label="Add Service"');

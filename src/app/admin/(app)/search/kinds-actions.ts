@@ -8,7 +8,7 @@ import { SEARCH_KINDS } from "@/lib/search-kinds";
 
 /** Search page, "Kinds of results" box (Owner only): a ticked kind shows in the results; an unticked one does not. */
 export async function saveSearchKindsAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/search");
   const on = new Set(form.getAll("kind").map(String));
   await saveSetting("searchKindsOff", SEARCH_KINDS.filter((k) => !on.has(k)).join("\n"), owner.userId ?? null, "Search page, kinds of results");
   revalidatePath("/admin/search");

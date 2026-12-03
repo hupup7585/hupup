@@ -10,7 +10,7 @@ export type ReportsResult = { ok: boolean; message: string };
 
 /** Item 71 (new plan, Abraham, Dec 2, 2026): save the Owner's reports. Owner only, checked, logged; undo below. */
 export async function saveCustomReportsAction(list: CustomReport[]): Promise<ReportsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/reports");
   const r = cleanCustomReports(list);
   if (r.error) return { ok: false, message: r.error };
   const before = customReports((await getSettings()) as unknown as Record<string, unknown>);
@@ -22,7 +22,7 @@ export async function saveCustomReportsAction(list: CustomReport[]): Promise<Rep
 }
 
 export async function undoCustomReportsAction(): Promise<ReportsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/reports");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(["customReports"] as never, me.userId ?? null, "Reports");
   revalidatePath("/admin/reports");

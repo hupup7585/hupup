@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 const PER_PAGE = 50; // new plan 3F item 8
 
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ q?: string; kind?: string; status?: string; page?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/library");
   const retired = await (await import("@/lib/custom-slots")).retiredCustomSlots(); // new plan 3F item 9
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().toLowerCase();

@@ -36,7 +36,7 @@ describe("list buttons on the Website page", () => {
   });
   it("the Website page shows both, Owner only", () => {
     const page = readFileSync("src/app/admin/(app)/website/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner()");
+    expect(page).toContain("await requireOwner(");
     expect(page).toContain("<SectionsControl");
     expect(page).toContain("<MenuLinksControl");
   });

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner: holidays and special days for the phone system (never shown on the public website). */
 export default async function HolidaysPage({ searchParams }: { searchParams: Promise<{ months?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/holidays");
   const months = (await searchParams).months;
   const s = await getSettings();
   const today = localISO(new Date());

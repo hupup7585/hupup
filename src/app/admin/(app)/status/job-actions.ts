@@ -11,7 +11,7 @@ export type JobsResult = { ok: boolean; message: string };
 
 /** Item 70 (new plan, Abraham, Dec 2, 2026): System status > Jobs. Owner only, checked, logged; undo below. */
 export async function saveJobSettingsAction(v: { off: string[]; backupWeekday: string; voicemailKeepDays: string; emails: string }): Promise<JobsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/status");
   const allowed = new Set<string>(JOB_LIST.filter((j) => !j.locked).map((j) => j.name));
   const off = [...new Set((v.off ?? []).map(String))];
   if (off.some((n) => !allowed.has(n))) return { ok: false, message: "That job protects money or bookings and always runs." };
@@ -34,7 +34,7 @@ export async function saveJobSettingsAction(v: { off: string[]; backupWeekday: s
 }
 
 export async function undoJobSettingsAction(): Promise<JobsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/status");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "System status: Jobs");
   revalidatePath("/admin/status");

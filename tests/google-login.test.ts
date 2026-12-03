@@ -78,7 +78,7 @@ describe("Google sign-in", () => {
     expect(cleanGoogleEmail("")).toEqual({ value: null });
     expect(cleanGoogleEmail("sara").error).toBeTruthy();
     const actions = readFileSync("src/app/admin/(app)/staff/actions.ts", "utf8");
-    expect(actions).toMatch(/export async function setGoogleEmailAction[\s\S]*?await requireOwner\(\)/);
+    expect(actions).toMatch(/export async function setGoogleEmailAction[\s\S]*?await requireOwner\("[^"]+"\)/);
     expect(readFileSync("src/app/admin/(app)/staff/StaffForms.tsx", "utf8")).toContain("data-google-email-row");
   });
   it("the callback checks the one-time state and sends a stranger back with the message", () => {

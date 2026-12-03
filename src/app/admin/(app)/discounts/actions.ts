@@ -14,7 +14,7 @@ const back = (m: string) => redirect(`/admin/discounts?${msgQuery(m)}`);
 
 /** Owner: a discount for a customer's phone number (Abraham, Nov 17-18, 2026). Logged. */
 export async function addDiscountAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/discounts");
   const d = parseDiscountForm({
     phone: String(form.get("phone") ?? ""),
     kind: String(form.get("kind") ?? "amount"),
@@ -43,7 +43,7 @@ export async function addDiscountAction(form: FormData) {
 
 /** Owner: turn a discount off (kept in the list as history). */
 export async function turnOffDiscountAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/discounts");
   const id = Number(form.get("id"));
   if (!isDbId(id)) return back("Not found."); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await db.update(schema.customerDiscounts).set({ active: false, turnedOffAt: new Date() }).where(and(eq(schema.customerDiscounts.id, id), eq(schema.customerDiscounts.active, true)));
@@ -56,28 +56,28 @@ const RULES = async () => ({ key: "discountRules" as const, path: "/admin/discou
 
 /** Item 50 (Abraham, Dec 2, 2026): add or edit a discount rule (everyone, first booking, a school or organization, a coupon). Owner only, logged. */
 export async function saveDiscountRuleAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/discounts");
   const { saveListEntry } = await import("@/lib/offer-list-admin");
   await saveListEntry(await RULES(), fd, owner.userId);
 }
 
 /** Item 50: On/Off, combine, move up or down, remove. Owner only, logged. */
 export async function discountRuleCommandAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/discounts");
   const { listCommand } = await import("@/lib/offer-list-admin");
   await listCommand(await RULES(), fd, owner.userId);
 }
 
 /** Item 50: undo the last change to the discount rules (rule R6). Owner only, logged. */
 export async function undoDiscountRulesAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/discounts");
   const { undoList } = await import("@/lib/offer-list-admin");
   await undoList(await RULES(), owner.userId);
 }
 
 /** Item 50 (R1, turn off and keep): turn a per-phone discount back on. Owner only, logged. */
 export async function turnOnDiscountAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/discounts");
   const id = Number(form.get("id"));
   if (!isDbId(id)) return back("Not found.");
   await db.update(schema.customerDiscounts).set({ active: true, turnedOffAt: null }).where(and(eq(schema.customerDiscounts.id, id), eq(schema.customerDiscounts.active, false)));
@@ -91,7 +91,7 @@ export async function turnOnDiscountAction(form: FormData) {
  * today, unless changed. Owner only; logged in Activity; Undo steps back.
  */
 export async function savePhoneSaysDiscountAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/discounts");
   const { getSettings, saveSetting } = await import("@/lib/settings");
   const { pageSaveTag } = await import("@/lib/page-undo");
   const on = form.get("phoneSaysDiscount") === "on";
@@ -103,7 +103,7 @@ export async function savePhoneSaysDiscountAction(form: FormData) {
 }
 
 export async function undoPhoneSaysDiscountAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/discounts");
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   let keys: string[] = [];
   try {

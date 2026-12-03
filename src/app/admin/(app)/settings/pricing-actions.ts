@@ -23,7 +23,7 @@ const places = (v: FormDataEntryValue | null) =>
 
 /** Owner only: delivery fees and the towns in each delivery zone. Audited. */
 export async function saveDeliveryPricingAction(_prev: State, form: FormData): Promise<State> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const kj = toCents(form.get("deliveryFeeKj"));
   const area = toCents(form.get("deliveryFeeArea"));
   if (kj === null || area === null) return { ok: false, message: "Enter each fee as dollars, like 10 or 15.00." };
@@ -41,7 +41,7 @@ export async function saveDeliveryPricingAction(_prev: State, form: FormData): P
 
 /** Owner only: the sales tax rate (business-wide). Audited. */
 export async function saveSalesTaxAction(_prev: State, form: FormData): Promise<State> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const v = String(form.get("salesTaxPercent") ?? "").replace(/[%\s]/g, "");
   if (!/^\d{1,2}(\.\d{1,4})?$/.test(v) || Number(v) > 25) return { ok: false, message: "Enter the rate as a percent, like 8.125." };
   // Phone audit 30 (Nov 24, 2026): a failed save says so instead of failing quietly

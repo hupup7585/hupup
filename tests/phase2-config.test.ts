@@ -142,11 +142,11 @@ describe("draft, publish, discard, undo", () => {
 describe("Admin page, permissions and switches", () => {
   it("Owner only; every action checks the Owner; publish and discard send the version; success messages are codes", () => {
     const page = readFileSync("src/app/admin/(app)/config/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner()");
+    expect(page).toContain("await requireOwner(");
     expect(page).toContain('name="version" value={draft.id}');
     expect(page).toContain("OK_MESSAGES[");
     const actions = readFileSync("src/app/admin/(app)/config/actions.ts", "utf8");
-    expect(actions).toMatch(/async function run[\s\S]*await requireOwner\(\)/);
+    expect(actions).toMatch(/async function run[\s\S]*await requireOwner\("[^"]+"\)/);
     expect(actions).toContain('revalidatePath("/", "layout")');
     // Nov 28, 2026, 11:49 PM: inside the Owner-only "Settings" entry (src/lib/settings-tiles.ts, tests/owner-settings.test.ts)
     expect(readFileSync("src/lib/settings-tiles.ts", "utf8")).toContain('["/admin/config", "All settings"]');

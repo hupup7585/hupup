@@ -27,7 +27,7 @@ function done(msg: string, isError = false): never {
 }
 
 export async function saveCategoryAction(fd: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/catalog");
   const id = Number(fd.get("id") || 0);
   const name = s(fd, "name");
   if (!name) done("Category name is required", true);
@@ -68,7 +68,7 @@ export async function saveCategoryAction(fd: FormData) {
 }
 
 export async function saveProductAction(fd: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/catalog");
   const id = Number(fd.get("id") || 0);
   const name = s(fd, "name");
   const priceCents = parseMoneyToCents(s(fd, "price"));
@@ -116,7 +116,7 @@ export async function saveProductAction(fd: FormData) {
   // the "Units owned" box (a page opened before a unit was marked Damaged would make it bookable again)
   if (id) await (await import("@/lib/units")).syncQuantity(id);
   if (was && "stockGroup" in values && (was.stockGroup ?? null) !== (values.stockGroup ?? null))
-    await db.insert(schema.auditLog).values({ userId: (await requireOwner()).userId ?? null, action: "catalog.stock_group_changed", entityType: "product", entityId: String(id), before: { stockGroup: was.stockGroup }, after: { stockGroup: values.stockGroup ?? null } });
+    await db.insert(schema.auditLog).values({ userId: (await requireOwner("/admin/catalog")).userId ?? null, action: "catalog.stock_group_changed", entityType: "product", entityId: String(id), before: { stockGroup: was.stockGroup }, after: { stockGroup: values.stockGroup ?? null } });
   // A price spoken inside recordings (ocean balls, Nov 27, 2026): changed = those recordings are flagged
   if (was && was.priceCents !== values.priceCents) {
     const [cat] = await db.select({ name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.id, values.categoryId));
@@ -130,7 +130,7 @@ export async function saveProductAction(fd: FormData) {
  * shrinks big phone photos first), kept in Cloudflare R2 and shown on the website through /api/catalog-photo/.
  */
 export async function uploadCatalogPhotoAction(fd: FormData): Promise<{ ok: boolean; message: string }> {
-  await requireOwner();
+  await requireOwner("/admin/catalog");
   const k = String(fd.get("kind"));
   const kind = k === "category" ? "categories" : k === "text" ? "text" : "products";
   const id = Number(fd.get("id"));
@@ -172,7 +172,7 @@ export async function uploadCatalogPhotoAction(fd: FormData): Promise<{ ok: bool
 
 /** Owner only: put an item in Garbage (off the catalog list, website and phone menu) or restore it. Audited. */
 export async function trashProductAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/catalog");
   const id = Number(fd.get("id"));
   const restore = fd.get("restore") === "1";
   if (!isDbId(id)) done("Item not found", true); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
@@ -188,7 +188,7 @@ export async function trashProductAction(fd: FormData) {
  * a maze and without one (dollars; blank = as before). Owner only; one wrong price saves nothing; logged in Activity.
  */
 export async function saveLaserAddonsAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/catalog");
   const { getSettings, saveSetting } = await import("@/lib/settings");
   const { pageSaveTag } = await import("@/lib/page-undo");
   const { parseAddonRules } = await import("@/lib/laser-addon-rules");
@@ -221,7 +221,7 @@ export async function saveLaserAddonsAction(fd: FormData) {
 
 /** Item 52: undo the last change to the laser tag add-on settings (rule R6). */
 export async function undoLaserAddonsAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/catalog");
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   let keys: string[] = [];
   try {

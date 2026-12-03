@@ -34,7 +34,7 @@ function Side({ live, draft }: { live: string; draft: string }) {
  * published. It only reads; nothing is saved, published or shown to visitors.
  */
 export default async function WebsitePreviewPage() {
-  await requireOwner();
+  await requireOwner("/admin/website");
   const p: WebsitePreview = await websitePreview();
   return (
     <div className="w-full" data-website-preview>

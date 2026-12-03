@@ -13,7 +13,7 @@ export const metadata = { title: "System status | Hup Up Attractions" };
 
 /** Owner only (Abraham EE): what runs for real, what's waiting on an outside step, and any test data in this database. */
 export default async function StatusPage({ searchParams }: { searchParams?: Promise<{ sola?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/status");
   const sp = (await searchParams) ?? {};
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola sales not on their order, last 14 days (read only, on request)
   let solaList: Awaited<ReturnType<typeof import("@/lib/sola-sweep").unrecordedSolaSales>> | null = null;

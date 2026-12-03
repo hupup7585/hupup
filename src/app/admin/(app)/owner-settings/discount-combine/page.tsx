@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * One discount per order, and which discounts may combine (Abraham, Dec 2, 2026, 12:04, 12:10 and 12:11 AM). Owner only.
  */
 export default async function DiscountCombinePage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string; err?: string; errs?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/discount-combine");
   const sp = await searchParams;
   const { getSettings } = await import("@/lib/settings");
   const s = (await getSettings()) as unknown as { discountCombine?: unknown; offersStacking?: unknown };

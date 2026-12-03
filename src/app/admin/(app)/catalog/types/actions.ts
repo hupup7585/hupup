@@ -12,7 +12,7 @@ export type TypesResult = { ok: boolean; message: string };
  * name already gives are kept, so "worked out from the name" stays the default. Audited with before and after.
  */
 export async function saveItemTypesAction(form: FormData): Promise<TypesResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/catalog/types");
   const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories);
   const prods = await db.select({ id: schema.products.id, name: schema.products.name, categoryId: schema.products.categoryId }).from(schema.products);
   const pick = (prefix: string) => Object.fromEntries([...form.entries()].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), String(v)]));
@@ -33,7 +33,7 @@ export async function saveItemTypesAction(form: FormData): Promise<TypesResult> 
  * picks; a category whose type is turned off keeps it (and still works) until the Owner picks another.
  */
 export async function saveTypeListAction(list: Partial<TypeDef>[], addName = ""): Promise<TypesResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/catalog/types");
   if (!Array.isArray(list) || list.length > 100) return { ok: false, message: "The list could not be read. Reload the page." };
   const before = parseItemTypes((await getSettings() as { itemTypes?: unknown }).itemTypes);
   const rows = [...list];
@@ -55,7 +55,7 @@ export async function saveTypeListAction(list: Partial<TypeDef>[], addName = "")
 
 /** Undo the last change on this page (rule R6): the list and the category picks go back to before the last save. */
 export async function undoItemTypesAction(): Promise<TypesResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/catalog/types");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(["itemTypes"], me.userId ?? null, "Catalog > Item types");
   const { revalidatePath } = await import("next/cache");
@@ -71,7 +71,7 @@ const WINDOW_KEYS = ["phoneBookAheadMonths", "phoneBookAheadDays", "phoneBookEar
  * change is logged; blank per-category numbers use the general ones. The phone reads it once the Phone Line connects it.
  */
 export async function saveBookingWindowAction(values: { months: string; days: string; earliest: string; byCategory: Record<string, { months?: string; days?: string; earliest?: string }> }): Promise<TypesResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/catalog/types");
   const { cleanRule, parseWindowByCategory } = await import("@/lib/phone-booking-window");
   const t = (v: unknown) => String(v ?? "").trim();
   const months = t(values.months);
@@ -114,7 +114,7 @@ export async function saveBookingWindowAction(values: { months: string; days: st
 
 /** Undo the last change to the phone booking window (rule R6). */
 export async function undoBookingWindowAction(): Promise<TypesResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/catalog/types");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(WINDOW_KEYS as never, me.userId ?? null, "Catalog > Item types: phone booking window");
   const { revalidatePath } = await import("next/cache");

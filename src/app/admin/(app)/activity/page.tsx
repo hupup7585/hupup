@@ -13,7 +13,7 @@ type Row = { id: number; created_at: string; action: string; entity_type: string
 
 /** Owner: every audited action (sign-ins, bookings, consent, settings, staff, voicemail...), newest first. */
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<{ who?: string; what?: string; from?: string; to?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/activity");
   const sp = await searchParams;
   const conds = [sql`TRUE`];
   // Admin bug 1 (Dec 1, 2026): % and _ are searched as typed

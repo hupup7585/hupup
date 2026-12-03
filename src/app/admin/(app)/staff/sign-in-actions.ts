@@ -24,7 +24,7 @@ const TODAY: Record<keyof typeof LIMITS, string> = { lockMinutes: "15", codeMinu
 
 /** Item 64 (new plan, Abraham, Dec 2, 2026): the sign-in numbers and ways for each role. Owner only, checked, logged. */
 export async function saveSignInRulesAction(v: SignInForm): Promise<SignInResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   const next: Record<string, string> = {};
   for (const [field, [key, lo, hi, label]] of Object.entries(LIMITS)) {
     const t = String(v[field as keyof typeof LIMITS] ?? "").trim() || TODAY[field as keyof typeof LIMITS]; // blank = today's number
@@ -53,7 +53,7 @@ export async function saveSignInRulesAction(v: SignInForm): Promise<SignInResult
 }
 
 export async function undoSignInRulesAction(): Promise<SignInResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "Staff: Sign-in rules");
   revalidatePath("/admin/staff");

@@ -29,7 +29,7 @@ const NOTE: Record<string, string> = {
 
 /** Owner only (Abraham, Nov 14, 2026): callers pay by card through Sola's free PhonePay line. No card data, ever. */
 export default async function PhonePayPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string; safe?: string; safes?: string; safeErr?: string; safeErrs?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/phonepay");
   const sp = await searchParams;
   const { m: rawM, ms } = sp;
   const m = trustedMsg(rawM, ms);

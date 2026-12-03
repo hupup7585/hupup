@@ -17,7 +17,7 @@ export type StaffResult = { ok: boolean; message: string };
  * Someone else can never make or change an Owner account. null = not allowed.
  */
 async function mayDo(key: string) {
-  const s = await requireOwner(); // the Staff screen itself must be ticked for them
+  const s = await requireOwner("/admin/staff"); // the Staff screen itself must be ticked for them
   if (s.role === "owner") return s;
   return (await (await import("@/lib/staff-perms")).can(s, key)) ? s : null;
 }
@@ -234,7 +234,7 @@ export async function setGoogleEmailAction(userId: number, googleEmail: string):
 
 /** Owner only: the Owner's own sign-in username (the Owner has no staff row; kept in settings). */
 export async function setOwnerUsernameAction(username: string): Promise<StaffResult> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/staff");
   if (owner.role !== "owner") return { ok: false, message: "Only the Owner can do this." };
   const un = cleanUsername(username);
   if (un.error) return { ok: false, message: un.error };
@@ -317,7 +317,7 @@ export async function saveStaffAction(userId: number, form: { name: string; phon
 
 /** Sign out one sign-in from the report (that browser has to sign in again). */
 export async function signOutSignInAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   if (me.role !== "owner") return;
   const id = Number(form.get("id"));
   const { isDbId } = await import("@/lib/db-id");
@@ -327,7 +327,7 @@ export async function signOutSignInAction(form: FormData) {
 
 /** Remove a remembered device: forgotten (no more lockout bypass) and signed out everywhere it is signed in. */
 export async function removeDeviceAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   if (me.role !== "owner") return;
   const id = Number(form.get("id"));
   const { isDbId } = await import("@/lib/db-id");
@@ -337,7 +337,7 @@ export async function removeDeviceAction(form: FormData) {
 
 /** "Keep this device signed in" per role, and the new-device alert. */
 export async function saveLoginSettingsAction(form: FormData) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   if (me.role !== "owner") return;
   const { saveSetting, getSettings } = await import("@/lib/settings");
   const before = await getSettings();

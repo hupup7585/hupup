@@ -29,7 +29,7 @@ describe("new plan 3C item 8: which combined recordings can be made now (read-on
 
   it("the page is Owner only, read-only, linked from Phone screens and allowed in permissions", () => {
     const page = readFileSync("src/app/admin/(app)/phone/screens/combined/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner()");
+    expect(page).toContain("await requireOwner(");
     expect(page).not.toMatch(/"use server"|action=\{/);
     expect(readFileSync("src/app/admin/(app)/phone/screens/page.tsx", "utf8")).toContain("data-combined-link");
     expect(readFileSync("src/lib/permissions.ts", "utf8")).toContain('"/admin/phone/screens/combined"');

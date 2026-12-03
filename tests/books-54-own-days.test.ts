@@ -99,7 +99,7 @@ describe("54 / R6: undo the last change", () => {
     const actions = readFileSync("src/app/admin/(app)/holidays/actions.ts", "utf8");
     for (const x of ["data-day-name", "data-day-lines", "data-undo-holidays"]) expect(table).toContain(x);
     expect(page).toContain("data-holidays-ahead");
-    expect(actions).toMatch(/undoHolidaysAction[\s\S]*requireOwner\(\)/);
+    expect(actions).toMatch(/undoHolidaysAction[\s\S]*requireOwner\("[^"]+"\)/);
     expect(actions).toContain('saveSetting("calendarDayExtras"');
   });
 });

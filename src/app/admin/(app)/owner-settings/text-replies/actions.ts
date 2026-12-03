@@ -13,7 +13,7 @@ const int = (v: FormDataEntryValue | null) => (String(v ?? "").trim() === "" ? n
 
 /** Add or save one text auto-reply (Owner only; logged who and when). */
 export async function saveAutoReplyAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/text-replies");
   const id = Number(fd.get("id")) || null;
   if (id !== null && !isDbId(id)) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const { saveAutoReply } = await import("@/lib/sms-auto-replies");
@@ -51,7 +51,7 @@ export async function saveAutoReplyAction(fd: FormData) {
 
 /** Delete one auto-reply: only by the Owner's own click (an "Are you sure?" first). */
 export async function deleteAutoReplyAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/text-replies");
   const { deleteAutoReply } = await import("@/lib/sms-auto-replies");
   if (!isDbId(Number(fd.get("id")))) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await deleteAutoReply(Number(fd.get("id")), owner.userId ?? null, (owner as { name?: string | null }).name ?? null);

@@ -119,8 +119,8 @@ describe("saved through the settings history, with Undo (R6)", () => {
     expect(src).toContain("custom ? custom.text : await deliveryTextBody");
   });
   it("the page is Owner only and in the side menu", () => {
-    expect(readFileSync("src/app/admin/(app)/message-triggers/page.tsx", "utf8")).toContain("await requireOwner()");
-    expect(readFileSync("src/app/admin/(app)/message-triggers/actions.ts", "utf8")).toContain("await requireOwner()");
+    expect(readFileSync("src/app/admin/(app)/message-triggers/page.tsx", "utf8")).toContain("await requireOwner(");
+    expect(readFileSync("src/app/admin/(app)/message-triggers/actions.ts", "utf8")).toContain("await requireOwner(");
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('"/admin/message-triggers"');
   });
 });

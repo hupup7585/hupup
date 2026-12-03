@@ -33,7 +33,7 @@ async function shabbesPreview(now = new Date()) {
  * the words the payment link page shows on Shabbes and on Yom Tov, with a preview of this week's times. Owner only.
  */
 export default async function PaymentLinkSettingsPage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string; err?: string; errs?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/payment-link");
   const sp = await searchParams;
   const live = (await getSettings()) as Record<string, unknown>;
   const hist = await db.select().from(schema.configVersions).where(and(inArray(schema.configVersions.key, [...KEYS]), inArray(schema.configVersions.status, ["live", "replaced"]))).orderBy(desc(schema.configVersions.id)).limit(40);

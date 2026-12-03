@@ -33,7 +33,7 @@ type Info = { name: string; text: string };
 
 /** One screen (Abraham, Nov 26, 2026): its lines in play order, its combined recording, and its keys. */
 export default async function ScreenPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/screens/x");
   const { id: raw } = await params;
   const id = decodeURIComponent(raw);
   // New plan 9C item 19: the Owner's own screens ("own:<id>") open here too, with their lines and keys

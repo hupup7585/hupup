@@ -9,7 +9,7 @@ export const metadata = { title: "Pronunciation · Hup Up Attractions", robots: 
 
 /** Item 73 (new plan, Abraham, Dec 2, 2026): Hotline prompts > Pronunciation. Owner only. */
 export default async function PronunciationPage() {
-  await requireOwner();
+  await requireOwner("/admin/phone/pronunciation");
   const list = pronunciationList((await getSettings()) as unknown as Record<string, unknown>);
   return (
     <div className="w-full space-y-6">

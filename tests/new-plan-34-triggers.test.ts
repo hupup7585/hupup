@@ -72,7 +72,7 @@ describe("the Owner's own triggers: the five controls", () => {
     clearSettingsCache();
     expect(await loadTriggers()).toEqual([]);
     const actions = readFileSync("src/app/admin/(app)/message-triggers/actions.ts", "utf8");
-    expect(actions).toContain("await requireOwner()");
+    expect(actions).toContain("await requireOwner(");
     expect(actions).toContain("addTriggerAction");
   });
 });

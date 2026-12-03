@@ -55,12 +55,12 @@ describe("grouped admin menu", () => {
     expect(general).toContain("General Settings");
     for (const moved of ["<RoutingForm", "<BlockingForm", "<RecordingForm", "<StockAddressForm", "<CalendarSettingsForm"]) expect(general).not.toContain(moved);
     const phone = readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
-    for (const f of ["<RoutingForm", "<BlockingForm", "<RecordingForm", "Twilio Phone Number Setup", "await requireOwner()"]) expect(phone).toContain(f);
+    for (const f of ["<RoutingForm", "<BlockingForm", "<RecordingForm", "Twilio Phone Number Setup", "await requireOwner("]) expect(phone).toContain(f);
     const del = readFileSync("src/app/admin/(app)/delivery-settings/page.tsx", "utf8");
-    for (const f of ["<DeliveryPricingForm", "<StockAddressForm", "DELIVERY_TEMPLATES", "await requireOwner()"]) expect(del).toContain(f);
+    for (const f of ["<DeliveryPricingForm", "<StockAddressForm", "DELIVERY_TEMPLATES", "await requireOwner("]) expect(del).toContain(f);
     expect(readFileSync("src/app/admin/(app)/holidays/page.tsx", "utf8")).toContain("<CalendarSettingsForm");
     const act = readFileSync("src/app/admin/(app)/settings/pricing-actions.ts", "utf8");
-    expect(act.match(/await requireOwner\(\)/g)).toHaveLength(2);
+    expect(act.match(/await requireOwner\("[^"]+"\)/g)).toHaveLength(2);
     expect(act).toContain("auditLog");
   });
 });

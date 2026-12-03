@@ -10,7 +10,7 @@ import { approvePrompt, getRecording, makeGoogleRecording, saveRecordingChunk, s
 
 /** Edit (Abraham, Nov 13, 2026): saves a new draft "Waiting for approval"; the live wording keeps playing. */
 export async function savePromptAction(key: string, text: string): Promise<{ ok: boolean; message: string }> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   // Spoken lines: no contractions, straight or curly apostrophes (Hark's review item 12); texts and emails are not spoken
   const { PROMPTS } = await import("@/lib/ivr/prompts");
   const def = (PROMPTS as Record<string, { message?: boolean }>)[key];
@@ -26,7 +26,7 @@ export async function savePromptAction(key: string, text: string): Promise<{ ok:
 }
 
 export async function approveDraftAction(versionId: number): Promise<{ ok: boolean; message: string }> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   try {
     const r = await approveDraft(versionId, s.userId);
     revalidatePath("/admin/phone/prompts");
@@ -39,7 +39,7 @@ export async function approveDraftAction(versionId: number): Promise<{ ok: boole
 }
 
 export async function discardDraftAction(versionId: number): Promise<{ ok: boolean; message: string }> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   try {
     await discardDraft(versionId, s.userId);
   } catch (e) {
@@ -50,7 +50,7 @@ export async function discardDraftAction(versionId: number): Promise<{ ok: boole
 }
 
 export async function restoreVersionAction(versionId: number): Promise<{ ok: boolean; message: string }> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   try {
     await restoreVersion(versionId, s.userId);
   } catch (e) {
@@ -68,7 +68,7 @@ async function log(userId: number | null, action: string, key: string, after: Re
 
 /** Upload recording (Abraham, Phone Recordings): open an upload, then send the file in pieces. */
 export async function startRecordingAction(key: string, fileName: string, size: number): Promise<R & { id?: number }> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   try {
     const r = await startRecordingUpload(key, fileName, size, s.userId);
     return { ok: true, message: "", id: r.id };
@@ -78,7 +78,7 @@ export async function startRecordingAction(key: string, fileName: string, size: 
 }
 
 export async function recordingChunkAction(form: FormData): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   try {
     const id = Number(form.get("id"));
     const idx = Number(form.get("idx"));
@@ -100,7 +100,7 @@ export async function recordingChunkAction(form: FormData): Promise<R> {
 }
 
 export async function selectRecordingAction(key: string, id: number): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   try {
     await chooseRecording(key, id, s.userId);
   } catch (e) {
@@ -117,7 +117,7 @@ export async function selectRecordingAction(key: string, id: number): Promise<R>
 }
 
 export async function googleVoiceAction(key: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   await chooseGoogleVoice(key, s.userId);
   await log(s.userId, "voice_prompt.google_voice", key, {});
   revalidatePath("/admin/phone/prompts");
@@ -125,7 +125,7 @@ export async function googleVoiceAction(key: string): Promise<R> {
 }
 
 export async function makeGoogleRecordingAction(key: string, wording: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   try {
     const r = await makeGoogleRecording(key, wording, s.userId);
     if (!r) return { ok: false, message: "Not active yet: Google Text-to-Speech needs a Google Cloud billing account and key." };
@@ -138,7 +138,7 @@ export async function makeGoogleRecordingAction(key: string, wording: string): P
 }
 
 export async function approvePromptAction(key: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   if (!(key in PROMPTS)) return { ok: false, message: "Unknown prompt" };
   await approvePrompt(key, s.userId);
   await log(s.userId, "voice_prompt.approved", key, { wording: PROMPTS[key as PromptKey].text });
@@ -148,7 +148,7 @@ export async function approvePromptAction(key: string): Promise<R> {
 
 /** Voice samples (listening only; never changes IVR_VOICE or a live line). */
 export async function makeVoiceSamplesAction(): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   const { makeVoiceSamples } = await import("@/lib/voice-samples");
   try {
     const made = await makeVoiceSamples(s.userId);
@@ -166,7 +166,7 @@ export async function makeVoiceSamplesAction(): Promise<R> {
  * wrong, until its new recording is uploaded. A = new computer voice (default), B = split recordings. Owner only; logged.
  */
 export async function recordingAlertChoiceAction(slot: string, choice: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   if (choice !== "A" && choice !== "B") return { ok: false, message: "Pick one of the two options." };
   const { setFlagChoice } = await import("@/lib/recording-flags");
   if (!(await setFlagChoice(slot, choice, s.userId))) return { ok: false, message: "This recording no longer needs a change." };
@@ -179,7 +179,7 @@ export async function recordingAlertChoiceAction(slot: string, choice: string): 
  * (.mp3 or .wav) is kept; nothing else changes and nothing is deleted. Owner only, logged.
  */
 export async function renameRecordingAction(id: number, name: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts");
   const rec = await getRecording(id);
   if (!rec) return { ok: false, message: "That recording was not found." };
   const ext = (rec.fileName.match(/\.(mp3|wav)$/i)?.[0] ?? "").toLowerCase();

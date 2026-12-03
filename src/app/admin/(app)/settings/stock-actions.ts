@@ -7,7 +7,7 @@ import { getSettings, saveSetting } from "@/lib/settings";
 
 /** Owner only: the stock / warehouse address the delivery run starts from and returns to. Audited. */
 export async function saveStockAddressAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const value = String(form.get("stockAddress") || "").replace(/\s+/g, " ").trim();
   if (value.length > 200) return { ok: false, message: "That address is too long (200 characters at most)." };
   if (value && !/[a-z]/i.test(value)) return { ok: false, message: "Please enter a street address, like 51 Forest Road, Monroe, NY 10950." };

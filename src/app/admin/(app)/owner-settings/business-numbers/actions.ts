@@ -13,7 +13,7 @@ export type NumbersResult = { ok: boolean; message: string };
 
 /** Item 65 (new plan, Abraham, Dec 2, 2026): the business numbers. Owner only, checked, logged; undo below. */
 export async function saveBusinessNumbersAction(v: { hotline: string; infoAlertPhone?: string; callbackCallerId: string; shared: { label: string; number: string }[] }): Promise<NumbersResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings/business-numbers");
   const one = (label: string, raw: string): string | NumbersResult => {
     const t = String(raw ?? "").trim();
     if (!t) return "";
@@ -39,7 +39,7 @@ export async function saveBusinessNumbersAction(v: { hotline: string; infoAlertP
 }
 
 export async function undoBusinessNumbersAction(): Promise<NumbersResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/owner-settings/business-numbers");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "Settings: Business numbers");
   revalidatePath("/admin/owner-settings/business-numbers");

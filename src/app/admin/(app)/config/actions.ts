@@ -12,7 +12,7 @@ const ANCHOR = "\u0023";
 
 /** All settings (Admin handoff Phase 2): Owner only; every action logged. Saved or Not saved, with the reason. */
 async function run(key: string, fn: (userId: number | null) => Promise<unknown>, done: OkCode, typed?: { value: string; reason: string }) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/config");
   let msg = "";
   let ok = true;
   try {

@@ -122,6 +122,6 @@ describe("9C item 28: welcome back", () => {
     const src = readFileSync("src/app/admin/(app)/phone/settings/welcome-actions.ts", "utf8");
     const fns = src.split("export async function ").slice(1);
     expect(fns).toHaveLength(2);
-    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner()");
+    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner(");
   });
 });
