@@ -1323,8 +1323,19 @@ async function People({ year }: { year: number }) {
 
 async function Mileage({ from, to }: { from: string; to: string }) {
   const m = await mileageSummary(from, to);
+  const vc = await (await import("@/lib/books-vehicle-cost")).vehicleCostPerMile(from, to); // Books Spec P4-11
   return (
     <>
+      {vc && (
+        <Card title="Vehicle Cost per Mile" note={`From ${from} to ${to}: the vehicle expenses (each once, corrections included) over the miles in the log. For taxes the accountant uses either the actual costs or the mileage rate, never both.`}>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" data-vehicle-cost>
+            <Stat label="Vehicle Expenses" value={money(vc.costCents)} />
+            <Stat label="Miles Logged" value={vc.miles.toFixed(1)} />
+            <Stat label="Cost per Mile" value={vc.perMileCents === null ? "—" : money(vc.perMileCents)} />
+          </div>
+          {vc.byCategory.length > 0 && <p className="mt-2 text-sm text-muted">{vc.byCategory.map((c) => `${c.category} ${money(c.cents)}`).join(", ")}</p>}
+        </Card>
+      )}
       <Steps steps={["After each delivery or business drive, fill in Log a trip and press Save entry.", "Miles can have a decimal, for example 12.5.", "Pick dates below to see the total miles per vehicle.", "Wrong trip? Type the reason and press Fix."]} />
       <Card title="Log a Trip">
         <form action={A.addMileageAction} className="space-y-3">

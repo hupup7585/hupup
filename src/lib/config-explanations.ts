@@ -1110,6 +1110,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; it is a report and changes nothing.",
   },
+  booksVehicleCategories: {
+    what: "Empty (today): not shown. Categories: Mileage shows those expenses over the miles logged, the cost per mile.",
+    where: "Bookkeeping, Mileage. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it is a report and changes nothing.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
