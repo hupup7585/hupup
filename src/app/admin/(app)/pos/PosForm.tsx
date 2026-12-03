@@ -23,6 +23,7 @@ import { EXEMPT_DETAILS as TAX_EXEMPT_DETAILS, EXEMPT_EXPLAIN as TAX_EXEMPT_EXPL
 import type { EditPrefill } from "@/lib/edit-order";
 import { availabilityForEdit, editOrderAction, type EditResult } from "./edit-actions";
 import EditMoneyPanel from "./EditMoneyPanel";
+import Segmented from "@/components/Segmented";
 
 type P = { id: number; categoryId: number; name: string; priceCents: number; quantity: number };
 
@@ -433,10 +434,10 @@ export default function PosForm(props: {
       <div className="card space-y-3 p-5">
         <h2 className="font-bold">{w("customerHeading", "Customer")}</h2>
         {edit?.addOnly && <p className="rounded-lg bg-bg p-2 text-sm font-semibold text-navy" data-edit-add-only>This order was already delivered: items can be added, but its date, items on it and customer stay as they are.</p>}
-        <label className="flex items-center gap-2 text-sm font-bold">
-          <input type="checkbox" checked={useDirectory} onChange={(e) => (setUseDirectory(e.target.checked), setLookFor(null), setHits([]))} data-dir-switch />
+        <span className="flex items-center gap-2 text-sm font-bold" data-dir-switch>
           {w("dirSwitch", "Use the Directory")}
-        </label>
+          <Segmented on={useDirectory} onChange={(on) => (setUseDirectory(on), setLookFor(null), setHits([]))} ariaLabel={w("dirSwitch", "Use the Directory")} />
+        </span>
         <div>
           <div className="flex gap-2">
             <input className="input" placeholder={w("name", "Full name *")} value={form.name} onChange={typing("name")} readOnly={edit?.addOnly} onBlur={() => window.setTimeout(() => setLookFor(null), 150)} autoComplete="off" data-pos-name />
