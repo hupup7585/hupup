@@ -3776,6 +3776,16 @@ const OTHER: Record<string, Explanation> = {
     where: "The item pages, while the box is on.",
     ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
   },
+  siteItemVideosOn: {
+    what: "Shows a video on an item's page when one is listed for it below (from YouTube or Vimeo, so nothing is stored or paid). YouTube plays from its privacy-enhanced address. Off (now): item pages show photos only, as today.",
+    where: "The item pages (only while item pages are on).",
+    ifChanged: "The videos show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemVideos: {
+    what: "The videos, one per line as item name | link, for example: Castle Bounce House | https://youtu.be/abc123XYZ. The item name is as it is in the catalog (capitals do not matter). Empty (now): no videos.",
+    where: "The item pages, while item videos are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

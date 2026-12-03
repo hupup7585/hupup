@@ -8,6 +8,7 @@ import { itemDescription, itemPagesOn, itemTitle, landingItems } from "@/lib/seo
 import { titleCase } from "@/lib/title-case";
 import { priceLine } from "@/lib/price-display";
 import { itemDetailRows } from "@/lib/item-details";
+import { itemVideo } from "@/lib/site-videos";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 
@@ -36,6 +37,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const price = priceLine(s as Record<string, unknown>, item.priceCents); // new plan P1-9 (today: as the prices switch)
   const size = s.siteItemPageSizeOn === true;
   const details = itemDetailRows(s as Record<string, unknown>, item.name);
+  const video = itemVideo(s as Record<string, unknown>, item.name); // coverage A218 (switch siteItemVideosOn, Off)
   // New plan difference 3 (switch siteAvailabilityInfoOn, Off): "likely free / likely booked" for a date, never a number
   const av = await import("@/lib/availability-info");
   const avail = av.availabilityInfo(s as Record<string, unknown>);
@@ -49,6 +51,11 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
         <h1 className="text-4xl font-extrabold">{titleCase(itemTitle(s, item.name))}</h1>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {item.imageUrl && <img src={item.imageUrl} alt={item.name} className="mt-8 aspect-[4/3] w-full rounded-2xl object-cover" />}
+        {video && (
+          <div className="mt-6 aspect-video w-full overflow-hidden rounded-2xl" data-item-video>
+            <iframe src={video} title={item.name} loading="lazy" className="h-full w-full" allow="encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
+          </div>
+        )}
         <div className="mt-6 space-y-4 text-lg leading-relaxed">
           <p>{item.description.trim() || itemDescription(s, item.name)}</p>
           {size && item.dimensions.trim() && <p data-item-size>{item.dimensions}</p>}

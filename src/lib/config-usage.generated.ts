@@ -5559,6 +5559,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/availability-info.ts",
   "lib/website-preview.ts"
  ],
+ "siteItemVideosOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-videos.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemVideos": [
+  "lib/site-videos.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

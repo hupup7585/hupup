@@ -1605,6 +1605,8 @@ export const SETTING_DEFAULTS = {
   siteSloganCapsOn: false, // new plan CF-1: Title Case (today, capitals style guide)
   siteAvailabilityInfoOn: false, // new plan difference 3: availability never shown (today)
   siteAvailabilityWords: "", // empty = the draft words (preview site only)
+  siteItemVideosOn: false, // coverage A218: item pages show photos only (today)
+  siteItemVideos: "", // item name | link lines
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)
