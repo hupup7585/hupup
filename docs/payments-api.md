@@ -18,6 +18,9 @@ payment logic. `tests/wf-payments-api-doc.test.ts` checks that every route below
   again later.
 - **No automatic movement of money.** Refunds, saved-card charges and live-refund keys are Off and Owner-only by
   default. The automatic voids that exist today are listed under "Voids" below.
+- **The Money Guard (Books Options, Off to start).** When on, every refund (`refundOrder`) and saved-card charge
+  (`chargeSavedCard`) calls `requireMoneyApproval` right before the card company is asked: only an active Owner passes,
+  and an approved refund request must match its order and amount. A stopped refund's reserved row is marked failed.
 - **The 10-minute payment hold.** A payment link holds the items while the customer is on the card page. An expired
   hold releases the stock, and a late payment never double-books: it confirms only if the items are still free,
   otherwise it goes to Needs Attention and the Owner is emailed.
@@ -60,7 +63,17 @@ Hiding a button is never the only protection.
 | Route | What it does with payments |
 |---|---|
 | `/api/cron/frequent` | The Sola sweep (finds sales whose notice never arrived, looking back `solaSweepLookbackDays`), phone payment checks, held payment texts. |
-| `/api/cron/release-holds` | Releases expired holds. The daily "Balance due after a deposit" job emails the Owner only, and does nothing while deposits are off. |
+| `/api/cron/release-holds` | Releases expired holds. The daily "Balance due after a deposit" job emails the Owner only, and does nothing while deposits are off. The daily "Payment reminders" job emails customers only while its switch is on and its words are approved; messages only, never a charge. |
+
+## Deposits (Books request B-20, all Off to start)
+
+- Deposits are active only with the Owner's switch and Abraham's approved deposit words. The payment link and Admin
+  then ask for the deposit still missing; markPaid confirms each day at its own deposit.
+- A set-dollar deposit over several days is split by each day's total; the leftover cent goes on the first day
+  (`depositSplitRule`, Books' recommendation; the closest-day split is the other choice).
+- `depositBalanceByLink` (Off): after a deposit, the balance can be paid on the same payment link (no hold).
+- `phoneDepositOn` (Off): the phone card payment takes the deposit, only once the spoken deposit line is approved.
+- `paymentPlanOn` (Off, Owner only): an order's total split into dated parts; payments pay them in date order.
 
 ## Voids made by the system today (earlier decisions, kept as they are)
 
