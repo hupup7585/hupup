@@ -451,6 +451,8 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// WB-48 (Dec 2, 2026): the receipt email's last line (due = today's Total due)
+EXACT.receiptLastLine = { mode: "edit", label: "Receipt email: the last line (due = Total due, paid = Total paid when paid in full, both)", group: "Texts and emails", type: "choice", choices: ["due", "paid", "both"] };
 // WB-43 / WB-44 (Dec 2, 2026): never-indexed pages: the invoice title style and Google descriptions (defaults = today)
 EXACT.siteInvoiceTitleStyle = { mode: "edit", label: "Invoice page: the title (dot = today, bar, number)", group: "Website: search listing", type: "choice", choices: ["dot", "bar", "number"] };
 EXACT.siteUnsubscribeDescription = { mode: "edit", label: "Unsubscribe page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };

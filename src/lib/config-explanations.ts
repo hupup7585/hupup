@@ -1853,6 +1853,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  receiptLastLine: {
+    what: "The last line of the payment receipt email. due (now): Total due, as today. paid: when the order is paid in full, Total paid instead (with a balance left it still says Total due). both: paid in full, Total due and then a Total paid line. Total paid is new wording: pick paid or both once you approve it.",
+    where: "Customers' payment receipt emails.",
+    ifChanged: "Applies to the next receipt. Every change is in the history and Undo puts back the setting before.",
+  },
   siteInvoiceTitleStyle: {
     what: "The title in the browser tab of a customer's invoice page. dot (now): Your Invoice · Hup Up Attractions. bar: Your Invoice | Hup Up Attractions, like every other page. number: Invoice and its number, like Invoice INV-1001 | Hup Up Attractions (only on a link that opens the invoice).",
     where: "Customers who open their invoice link. The page is never on Google.",

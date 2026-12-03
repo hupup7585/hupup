@@ -2265,6 +2265,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "receiptLastLine": [
+  "lib/phone-receipt.ts"
+ ],
  "siteInvoiceTitleStyle": [
   "lib/page-meta.ts"
  ],

@@ -733,6 +733,7 @@ export const SETTING_DEFAULTS = {
   webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
   webConsentMarketingWebOn: false,
   siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  receiptLastLine: "due", // WB-48: Total due (today)
   siteInvoiceTitleStyle: "dot", // WB-43: today's title
   siteUnsubscribeDescription: "", // WB-44: none (today)
   sitePayDescription: "", // WB-44: none (today)
