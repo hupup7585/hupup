@@ -2125,6 +2125,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Texted once to each unproven number, when you press the button on Campaigns.",
     ifChanged: "Used the next time you press the button. New customer words: publish only once you approve them.",
   },
+  startReplyMode: {
+    what: "Twilio's own automatic reply to START and JOIN is set in the Twilio console, not here, and still says reply YES. This records what it should say and shows the exact words on Messages and triggers > Text rules, for Hark or you to paste in the console. console (now): leave it as it is. approved: your approved sign-up confirmation. short: a shorter reply for START and JOIN (a draft, waiting for your OK). app: turn the console reply off, so only our own confirmation goes (once per number, the first time it ever signs up).",
+    where: "People who text START or JOIN to our texting number.",
+    ifChanged: "Nothing changes for customers until the console is changed by hand. Every change is in the history and Undo puts back the choice before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",

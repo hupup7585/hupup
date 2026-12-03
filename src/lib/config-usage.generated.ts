@@ -2093,6 +2093,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "seasonalJoinConfirmScope": [
   "lib/seasonal-confirm.ts"
  ],
+ "startReplyMode": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "lib/start-reply.ts"
+ ],
  "unprovenSignupMode": [
   "lib/unproven-signups.ts"
  ],
