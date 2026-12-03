@@ -28,6 +28,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksRptOverdue: true,
   booksRptFeesTips: true,
   booksRptYearCompare: true,
+  booksRptJobCost: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

@@ -1425,6 +1425,15 @@ async function MoreReports({ from, to, today }: { from: string; to: string; toda
       </Card>,
     );
   }
+  if (await R.jobCostOn()) {
+    const j = await R.jobCostReport(from, to);
+    out.push(
+      <Card key="jc" title="Profit per Event" note={`Events from ${from} to ${to}. Money in ${money(j.incomeCents)}; costs entered with a booking number ${money(j.costCents)}; left ${money(j.profitCents)}. Enter a cost with its booking number to count it here.`}>
+        <PlanDownloads report="job-cost" from={from} to={to} />
+        <div data-rpt-job-cost><Table head={["Booking", "Event Date", "Customer", "Money In", "Expenses", "Contractors", "Card Fees", "Left"]} empty="No events." minWidth={720} rows={j.rows.map((r) => [<Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.eventDate, r.customer, money(r.incomeCents), money(r.expenseCents), money(r.contractorCents), money(r.feeCents), money(r.profitCents)])} /></div>
+      </Card>,
+    );
+  }
   return out.length ? <>{out}</> : null;
 }
 

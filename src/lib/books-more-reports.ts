@@ -205,3 +205,42 @@ export async function yearCompare(year: number) {
     lastYearCents: before.reduce((a, b) => a + b, 0),
   };
 }
+
+/* ---- job costing per event (A773; Books plan N54; Dec 3, 2026) ---- */
+export async function jobCostOn(): Promise<boolean> {
+  return (await (await import("@/lib/books-options")).booksOptionNow("booksRptJobCost")) === "on";
+}
+
+/**
+ * Profit per event: for each booking with its event in the dates (not cancelled or expired), the money in the books
+ * for it (income less refunds, before sales tax and tips), the expenses, contractor pay and card fees entered with its
+ * booking number, and what is left. Only costs entered with the booking number count; nothing is guessed or spread.
+ */
+export async function jobCostReport(from: string, to: string) {
+  const os = await db
+    .select({ id: schema.orders.id, eventDate: schema.orders.eventDate, customerId: schema.orders.customerId })
+    .from(schema.orders)
+    .where(and(gte(schema.orders.eventDate, from), lte(schema.orders.eventDate, to), NOT_DEAD));
+  if (!os.length) return { rows: [], incomeCents: 0, costCents: 0, profitCents: 0 };
+  const ids = os.map((o) => o.id);
+  const entries = await db.select().from(schema.bookEntries).where(inArray(schema.bookEntries.orderId, ids));
+  const names = new Map((await db.select({ id: schema.customers.id, name: schema.customers.name }).from(schema.customers).where(inArray(schema.customers.id, os.map((o) => o.customerId).filter((x): x is number => x != null).concat([-1])))).map((c) => [c.id, c.name]));
+  const rows = os
+    .map((o) => {
+      let incomeCents = 0, expenseCents = 0, contractorCents = 0, feeCents = 0;
+      for (const e of entries.filter((x) => x.orderId === o.id)) {
+        const before = e.amountCents - e.taxCents - (e.tipCents ?? 0);
+        if (IN_KINDS.includes(e.kind)) incomeCents += before;
+        else if (e.kind === "refund") incomeCents -= before;
+        else if (e.kind === "expense") expenseCents += e.amountCents;
+        else if (e.kind === "contractor") contractorCents += e.amountCents;
+        else if (e.kind === "processor_fee") feeCents += e.amountCents;
+      }
+      const costCents = expenseCents + contractorCents + feeCents;
+      return { orderId: o.id, eventDate: o.eventDate, customer: o.customerId ? (names.get(o.customerId) ?? "") : "", incomeCents, expenseCents, contractorCents, feeCents, profitCents: incomeCents - costCents };
+    })
+    .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.orderId - b.orderId);
+  const incomeCents = rows.reduce((t, r) => t + r.incomeCents, 0);
+  const costCents = rows.reduce((t, r) => t + r.expenseCents + r.contractorCents + r.feeCents, 0);
+  return { rows, incomeCents, costCents, profitCents: incomeCents - costCents };
+}

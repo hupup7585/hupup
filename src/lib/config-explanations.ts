@@ -866,6 +866,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "At once; nothing changes.",
     askAccountant: true,
   },
+  booksRptJobCost: {
+    what: "Empty (today): not shown. On: Reports shows, per event in the dates, the money in the books for it, the expenses, contractor pay and card fees entered with its booking number, and what is left. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

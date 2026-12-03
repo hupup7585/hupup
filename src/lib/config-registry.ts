@@ -275,6 +275,7 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksRptJobCost: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: profit per event report" }),
   booksRptOverdue: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: overdue balances report" }),
   booksRptFeesTips: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: delivery fees and tips report" }),
   booksRptYearCompare: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: year against year report" }),
