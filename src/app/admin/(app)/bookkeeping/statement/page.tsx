@@ -9,15 +9,48 @@ export const dynamic = "force-dynamic";
 const m = (c: number) => (c < 0 ? `-${formatMoney(-c)}` : formatMoney(c));
 
 /** Customer statement (Bookkeeping spec 3.1): every invoice, credit and payment with a running balance. */
-export default async function StatementPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
+export default async function StatementPage({ searchParams }: { searchParams: Promise<{ c?: string; style?: string; from?: string }> }) {
   const s = await requireBooks();
-  const name = ((await searchParams).c ?? "").slice(0, 200);
+  const sp = await searchParams;
+  const name = (sp.c ?? "").slice(0, 200);
   if (name) await (await import("@/lib/export-audit")).logExport(s.userId, "books:statement", { customer: name }); // Website-First p9 (Books plan B1)
-  const rows = name ? await statement(name) : [];
+  const all = name ? await statement(name) : [];
+  // Books Spec P2-17: balance forward and open item, only while Statement Styles is on (today: every transaction)
+  const st = await import("@/lib/books-statement-styles");
+  const styles = name ? await st.stylesOn() : false;
+  const style = styles ? st.parseStyle(sp.style) : "transaction";
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? "") ? sp.from! : `${todayISO().slice(0, 7)}-01`;
+  const rows = style === "forward" ? st.balanceForward(all, from) : style === "open" ? await st.customerOpenItems(name) : all;
   const balance = rows.at(-1)?.balanceCents ?? 0;
+  const href = (v: string) => `/admin/bookkeeping/statement?c=${encodeURIComponent(name)}&style=${v}${v === "forward" ? `&from=${from}` : ""}`;
   return (
     <div className="w-full">
       <div className="no-print mb-4 flex gap-2"><a href="/admin/bookkeeping?tab=invoices" className="btn-ghost">← Invoices</a><PrintButton /></div>
+      {styles && (
+        <div className="no-print mb-4 flex flex-wrap items-center gap-2 text-sm" data-statement-styles>
+          {(
+            [
+              ["transaction", "Every Transaction"],
+              ["forward", "Balance Forward"],
+              ["open", "Open Items"],
+            ] as const
+          ).map(([v, label]) => (
+            <a key={v} href={href(v)} className={style === v ? "btn-primary" : "btn-ghost"}>
+              {label}
+            </a>
+          ))}
+          {style === "forward" && (
+            <form className="flex items-center gap-2" action="/admin/bookkeeping/statement">
+              <input type="hidden" name="c" value={name} />
+              <input type="hidden" name="style" value="forward" />
+              <label htmlFor="stmt-from">From</label>
+              <input id="stmt-from" name="from" type="date" defaultValue={from} className="input w-auto" />
+              <button className="btn-ghost">Show</button>
+            </form>
+          )}
+          <span className="text-muted">The words on the new lines are drafts until Abraham approves them.</span>
+        </div>
+      )}
       <article className="card bg-white p-8 print:p-0" data-statement>
         <header className="mb-6 flex justify-between gap-4 border-b border-line pb-4">
           <div className="text-sm leading-6"><div className="text-lg font-black">Hup Up Attractions</div><div>(845) 777-7585</div><div>{publicEmail()}</div></div>

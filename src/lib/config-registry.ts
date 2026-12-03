@@ -410,6 +410,7 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksStatementStyles: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: statement styles" }),
   booksExemptReview: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: exempt certificate check" }),
   booksInvoiceTracking: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: invoice tracking" }),
   booksQuoteExpiry: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: quotes expire" }),

@@ -1057,6 +1057,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; ask the accountant how long a certificate counts.",
     askAccountant: true,
   },
+  booksStatementStyles: {
+    what: "Empty (today): the statement lists every invoice, credit note and payment. All: the statement page also offers balance forward and open item.",
+    where: "Bookkeeping, Invoices, a customer's statement. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; the balance due is the same in every style.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

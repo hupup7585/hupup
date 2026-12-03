@@ -64,6 +64,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksQuoteExpiry: true,
   booksInvoiceTracking: true,
   booksExemptReview: true,
+  booksStatementStyles: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
