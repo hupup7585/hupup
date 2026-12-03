@@ -2303,6 +2303,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/config/page.tsx",
   "lib/feature-details.ts"
  ],
+ "requestRefOn": [
+  "lib/error-log.ts",
+  "lib/request-ref.ts"
+ ],
  "jobRerunButtons": [
   "app/admin/(app)/status/page.tsx",
   "app/admin/(app)/status/rerun-actions.ts",
