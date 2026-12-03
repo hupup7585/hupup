@@ -221,6 +221,16 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The main menu on the hotline (and key 0 with \"operator\").",
     ifChanged: "Callers pressing 8 reach the new choice. With \"schools\", remove the catalog sentence from the main menu words when approving the new line.",
   },
+  cartKey4Mode: {
+    what: "What cart key 4 does. \"now\" (today): the warning plays and the cart is cleared at once. \"confirm\": after the warning the caller presses 1 to clear; star, any other key or no key keeps the cart. \"confirm_timed\": the same, with the seconds below before the cart is kept. \"remove_list\": key 4 opens the remove-an-item list, with remove everything as the last choice. Each choice starts only once its line is approved on Hotline prompts.",
+    where: "The cart menu on the hotline.",
+    ifChanged: "Callers who press 4 by mistake keep their cart.",
+  },
+  cartClearConfirmSeconds: {
+    what: "With cart key 4 on \"confirm_timed\": how many seconds with no key before the cart is kept. Today: 5.",
+    where: "The cart menu on the hotline.",
+    ifChanged: "A shorter or longer wait before the caller is sent back to the cart.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

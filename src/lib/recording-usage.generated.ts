@@ -466,6 +466,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "clear_cart_confirm": [
   "lib/ivr/flow.ts"
  ],
+ "clear_cart_press1": [
+  "lib/ivr/flow.ts"
+ ],
  "closed_book_it": [
   "lib/ivr/flow.ts"
  ],
@@ -1169,6 +1172,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "recording_notice": [
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
+ ],
+ "remove_all_option": [
+  "lib/ivr/flow.ts"
  ],
  "remove_count": [
   "lib/ivr/flow.ts"

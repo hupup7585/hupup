@@ -625,6 +625,9 @@ export const PROMPTS = {
   delivery_charges: { group: "Welcome & main menu", label: "Delivery charges (key 7, after the hours)", text: "Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price." },
   voicemail_off: { group: "Voicemail", label: "Voicemail switched off, and the main voicemail too (then the call ends)", text: "Sorry, we are not able to take a message right now. Please call us back during our business hours. Thank you for calling Hup Up Attractions." }, // Abraham y, Nov 27, 2026, 10:34 AM ET
   clear_cart_confirm: { group: "Cart", label: "Cart key 4: the warning before the cart is cleared", text: "This will remove every item from your cart." }, // Abraham y, Nov 27, 2026, 10:31 AM ET
+  // PH-02 (Dec 2, 2026): cart key 4 options (Admin "cartKey4Mode"); drafts, waiting for Abraham's exact words
+  clear_cart_press1: { group: "Cart", pending: true, label: "Cart key 4: press 1 to clear (draft, waiting for Abraham)", text: "To clear your cart, press 1. To keep your cart, press star." },
+  remove_all_option: { group: "Cart", pending: true, label: "Cart key 4 as the remove list: the last choice, remove everything (draft, waiting for Abraham)", text: "To remove every item, press {key}.", vars: ["key"] },
   cart_cleared: { group: "Cart", label: "Cart emptied (cart key 4: the cart was just cleared)", text: "Your cart has been cleared. It is now empty. Let us start shopping." } /* Nov 30, 10:19 PM ET: no short forms */, // Abraham, Nov 26, 2026, 11:32 PM; words Nov 27, 12:01 AM
   cart_expired: { group: "Cart", label: "Cart timed out", text: "Sorry, your cart timed out. Let us start again." },
 

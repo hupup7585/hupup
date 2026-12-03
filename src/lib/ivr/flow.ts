@@ -2025,7 +2025,23 @@ async function cartLines(ctx: Ctx): Promise<CartLine[]> {
  * filter (f) ride along through the cart's own steps (remove an item, ocean balls), so the cart still goes back to
  * that same filtered list afterwards (they were dropped there: the list came back unfiltered, or not at all).
  */
-const listOf = (ctx: Ctx) => ({ c: ctx.query.get("c") ?? undefined, f: ctx.query.get("f") ?? undefined });
+const listOf = (ctx: Ctx) => ({ c: ctx.query.get("c") ?? undefined, f: ctx.query.get("f") ?? undefined, ra: ctx.query.get("ra") ?? undefined }); // ra: PH-02 (d)
+
+/** PH-02: what cart key 4 does (Admin "cartKey4Mode"); a choice whose line still waits for approval = today ("now"). */
+function cartKey4Mode(ctx: Ctx, st: Record<string, unknown>): "now" | "confirm" | "confirm_timed" | "remove_list" {
+  const m = String(st.cartKey4Mode ?? "now");
+  if ((m === "confirm" || m === "confirm_timed") && !promptWaiting(ctx.prompts, "clear_cart_press1")) return m;
+  if (m === "remove_list" && !promptWaiting(ctx.prompts, "remove_all_option")) return m;
+  return "now";
+}
+
+/** Cart key 4: every hold on the call is released and the cart starts over (box 29). */
+async function clearCartNow(ctx: Ctx, vr: VR) {
+  for (const o of await callOrders(ctx)) await cancelHold(o.order.id);
+  await updateSession(ctx.callSid, { orderId: null, outcome: "browsing", data: { dayOrderIds: [], day: undefined } }, ctx.session);
+  sp(vr, ctx, "cart_cleared"); // Abraham, Nov 26, 2026, 11:32 PM: the cart cleared line (not cart_empty), then the bookings menu as before
+  return back(vr, "book");
+}
 
 async function removeFromCart(ctx: Ctx, vr: VR, l: CartLine, n: number) {
   if (n >= l.qty) await db.delete(schema.orderItems).where(eq(schema.orderItems.id, l.itemId));
@@ -5524,18 +5540,37 @@ const handlers: Record<string, Handler> = {
       if (bal && (await oceanOnOffer(ctx, bal.date))) return back(vr, "ocean", { d: bal.date, n: "cart", o: String(bal.orderId), c, f }); // the amounts, then back to the cart (D8: on the balloon's own booking)
     }
     if (d === "4") {
-      // refresh the cart and start over (box 29)
+      // refresh the cart and start over (box 29); PH-02: Admin "cartKey4Mode" (default "now", today)
+      const mode = cartKey4Mode(ctx, (await getSettings()) as Record<string, unknown>);
+      if (mode === "confirm" || mode === "confirm_timed") return back(vr, "cart-clear", { c, f });
+      if (mode === "remove_list") return back(vr, "remove", { c, f, ra: 1 });
       sp(vr, ctx, "clear_cart_confirm"); // Abraham y, Nov 27, 2026, 10:31 AM ET: the warning, before the cart is cleared
-      for (const o of await callOrders(ctx)) await cancelHold(o.order.id);
-      await updateSession(ctx.callSid, { orderId: null, outcome: "browsing", data: { dayOrderIds: [], day: undefined } }, ctx.session);
-      sp(vr, ctx, "cart_cleared"); // Abraham, Nov 26, 2026, 11:32 PM: the cart cleared line (not cart_empty), then the bookings menu as before
-      return back(vr, "book");
+      return clearCartNow(ctx, vr);
     }
     if (d) {
       sp(vr, ctx, "not_valid"); // # or any other key
       return back(vr, "cart", { c, f }); // A20: the "free that date" filter is kept (P21)
     }
     return c ? back(vr, "category", { c, f }) : noInput(vr, ctx, "cart");
+  },
+
+  /** PH-02 (b)/(c): the warning, then 1 clears the cart; star, no key or any other key keeps it (back to the cart). */
+  async "cart-clear"(ctx, vr) {
+    const st = (await getSettings()) as Record<string, unknown>;
+    const n = Number(st.cartClearConfirmSeconds ?? 5);
+    const wait = cartKey4Mode(ctx, st) === "confirm_timed" && Number.isFinite(n) && n >= 1 && n <= 15 ? Math.round(n) : T(vr, "timerMenuWait");
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: wait, action: url("cart-clear-choice", listOf(ctx)), method: "POST", actionOnEmptyResult: true });
+    sp(g, ctx, "clear_cart_confirm");
+    sp(g, ctx, "clear_cart_press1");
+    return vr;
+  },
+
+  async "cart-clear-choice"(ctx, vr) {
+    const d = ctx.body.Digits ?? "";
+    await track(ctx.callSid, "step", d === "1" ? "Cart cleared" : "Cart kept", { key: d }, "cart-clear-choice");
+    if (d === "1") return clearCartNow(ctx, vr);
+    const { c, f } = listOf(ctx);
+    return back(vr, "cart", { c, f });
   },
 
   /**
@@ -5554,6 +5589,7 @@ const handlers: Record<string, Handler> = {
     // Abraham, Nov 22, 2026: the date only when the same item is in the cart for two different days
     const twoDays = (l: CartLine) => new Set(lines.filter((x) => x.name === l.name).map((x) => x.date)).size > 1;
     lines.forEach((l, i) => (twoDays(l) ? sp(g, ctx, "remove_item_date", { item: l.name, date: spokenDate(l.date), key: i + 1 }) : sp(g, ctx, "remove_item", { item: l.name, key: i + 1 })));
+    if (ctx.query.get("ra") === "1") sp(g, ctx, "remove_all_option", { key: lines.length + 1 }); // PH-02 (d): from cart key 4
     backLine(g, ctx);
     return noInput(vr, ctx, "remove", listOf(ctx));
   },
@@ -5565,7 +5601,9 @@ const handlers: Record<string, Handler> = {
     const L = listOf(ctx); // HU8
     if (d.startsWith("*")) return back(vr, "cart", L);
     const lines = await cartLines(ctx);
-    if (!k && lines.length > 9 && waitSecondDigit(vr, d, lines.length, (x) => url("remove-choice", { k: x, ...L }))) return vr;
+    const all = L.ra === "1" ? lines.length + 1 : 0; // PH-02 (d): the last key removes every item
+    if (!k && Math.max(lines.length, all) > 9 && waitSecondDigit(vr, d, Math.max(lines.length, all), (x) => url("remove-choice", { k: x, ...L }))) return vr;
+    if (all && d === String(all)) return clearCartNow(ctx, vr);
     const l = /^\d{1,2}$/.test(d) ? lines[Number(d) - 1] : undefined;
     if (!l) {
       if (!d) return noInput(vr, ctx, "remove", L);

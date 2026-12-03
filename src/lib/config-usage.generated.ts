@@ -1848,6 +1848,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/prompts.ts",
   "lib/ivr/routing.ts"
  ],
+ "cartKey4Mode": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "cartClearConfirmSeconds": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

@@ -126,6 +126,10 @@ exports[`baseline: every phone step as it plays today > cart 1`] = `"<?xml versi
 
 exports[`baseline: every phone step as it plays today > cart-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=cart</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > cart-clear 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" finishOnKey="" timeout="3" action="https://hupup.example/api/voice/cart-clear-choice" method="POST" actionOnEmptyResult="true"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">This will remove every item from your cart.</Say></Gather></Response>"`;
+
+exports[`baseline: every phone step as it plays today > cart-clear-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/cart</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > cart-hold-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > cart-hold-release 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">The items in your cart will now be released. You can call us back at any time.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Thank you for calling Hup Up Attractions</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Bye for now!</Say><Hangup/></Response>"`;
@@ -243,6 +247,10 @@ exports[`baseline: every phone step as it plays today > idle-key 1`] = `"<?xml v
 exports[`baseline: every phone step as it plays today > incoming 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu?first=1</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > instructions 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/attraction-choice?m=i" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">For jumping balloon instructions, press 1. For laser tag, press 2. For paddle boats, press 3.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=instructions&amp;q=again%3D1</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > key8-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/key8-menu</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > key8-menu 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" finishOnKey="" timeout="3" action="https://hupup.example/api/voice/key8-choice" method="POST"/><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > learn 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/attraction-choice?m=l" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">We would love to tell you about our rentals.</Say><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">For jumping balloons, press 1. For laser tag, press 2. For paddle boats, press 3.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=learn&amp;q=again%3D1</Redirect></Response>"`;
 
@@ -487,6 +495,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "callback-choice",
   "cart",
   "cart-choice",
+  "cart-clear",
+  "cart-clear-choice",
   "cart-hold-key",
   "cart-hold-release",
   "catalog",
@@ -546,6 +556,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "idle-key",
   "incoming",
   "instructions",
+  "key8-choice",
+  "key8-menu",
   "learn",
   "menu",
   "menu-choice",
