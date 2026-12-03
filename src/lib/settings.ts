@@ -735,6 +735,8 @@ export const SETTING_DEFAULTS = {
   stopUndoOn: false,
   /** Main proof CR-B102 / CR-B140 (Complete Rental p13 §12, p16 §19): drivers can save Deliveries to the phone's home screen as an app (src/lib/driver-app.ts, /staff-app.webmanifest). Off = today. */
   driverAppInstallOn: false,
+  /** Main proof CR-B51 (Complete Rental p8 §6.1, checklist A295): staff repeat an order every week or month, each repeat its own staff hold, checked like a booking (src/lib/recurring-orders.ts). Off = today. */
+  recurringOrdersOn: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */

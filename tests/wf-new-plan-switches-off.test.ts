@@ -77,6 +77,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   eventFeedOn: "Main proof CR-B138 / ED-26 event list for staff apps",
   stopUndoOn: "Main proof ED-14 take back a stop step with a reason",
   driverAppInstallOn: "Main proof CR-B102 / CR-B140 Deliveries on the home screen",
+  recurringOrdersOn: "Main proof CR-B51 repeat an order every week or month",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1412 keys.
+1429 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -24,6 +24,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | alertNamesFirstFirst | Names in Alerts First Name First | Texts and emails | All Settings |
 | allowLetsInPrompts | Allow "Let's" in Phone Lines | Phone: voice | All Settings |
 | amendmentPdfOn | Order page: Changes After Booking with a PDF of every Edit Order change | Payments | All Settings |
+| apiOfflineSyncOn | Staff App: a Resent Change Counts Once and Never Overwrites a Later Office Change | System | All Settings |
 | apiV1On | Staff App Connection (Staff Keys Only; Read Only Plus Delivery Stop Steps) | System | All Settings |
 | askBeforeMoveCustomer | Edit Order: ask before moving a booking to another customer | Bookings | All Settings |
 | askBeforeRevive | Ask Before Reviving a Cancelled Order Paid in Cash | Payments | All Settings |
@@ -258,6 +259,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | consentEvidenceExport | Texting consent: the Owner can download one number's consent records as a file | Texts and emails | All Settings |
 | correctPaymentAskOwner | Secretary May Correct a Payment with the Owner's Approval | Payments | All Settings |
 | couponCodes | Coupon codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31) | Payments | All Settings |
+| couponRulesOn | Coupon Conditions (Start Date, Minimum, Uses, Items, Customers, per Unit) | Payments | All Settings |
 | couponsOn | Coupon codes on Add Discount | Payments | All Settings |
 | customBookReports | Bookkeeping reports made by the Owner: columns and their order | Bookkeeping | its own page |
 | customerContactsOn | Customers: more phones, emails, addresses and people, and a customer type | Customers | All Settings |
@@ -308,6 +310,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | deliveryLaserPackExtra | Laser Tag and the Extra Item Delivery Amount | Delivery | All Settings |
 | deliveryMapUrl | Delivery map link (Google My Maps; empty = today's map) | Delivery | All Settings |
 | deliveryMarkDaysAhead | Deliveries: a stop can be marked done this many days before it (0 = that day only, 999 = any time) | Bookings | All Settings |
+| deliveryMethodRules | Delivery Methods, One a Line (pickup: $0, staffed: $75 Items 12, 13) | Delivery | All Settings |
+| deliveryMethodsOn | Delivery Methods: Customer Pickup and Staffed Service with Their Own Fees | Delivery | All Settings |
 | deliveryOtherKjCents | Other Catalog Items: Own Delivery Price in Kiryas Joel (Cents) | Delivery | All Settings |
 | deliveryOtherOutCents | Other Catalog Items: Own Delivery Price Outside Kiryas Joel (Cents) | Delivery | All Settings |
 | deliveryOtherPrice | Delivery Price of Other Catalog Items | Delivery | All Settings |
@@ -355,6 +359,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | discountEndRule | Customer Discount After Its End Date | Offers | All Settings |
 | discountRules | Discounts for groups and everyone (list) | Offers and discounts | its own page |
 | dollarDiscountDays | Dollar Customer Discount on a Booking of Several Days | Offers | All Settings |
+| driverAppInstallOn | Drivers Can Save Deliveries to the Home Screen as an App | Delivery | All Settings |
 | duplicateGuardMinutes | Texts and emails: do not send the same message to the same person again within (minutes; 0 = today) | Texts and emails | All Settings |
 | duplicatesSuggestOnly | Duplicate Customers: Suggest Only (No Merge Buttons) | Customers | All Settings |
 | durationPriceRules | Day and Season Prices, One a Line (Sunday = 110%, Chol Hamoed = 120%, 2026-12-20 to 2027-01-05 = 90%) | Payments | All Settings |
@@ -386,6 +391,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | errorAfterPaid | Technical Error After a Payment Went Through | Phone: errors | All Settings |
 | eventDayDriverRoute | Event Day: The Driver Rings First | Phone: ringing | All Settings |
 | eventDetailsOn | Orders: event details box (venue, on-site contact and phone, event type, surface, power, guests) | Orders | All Settings |
+| eventFeedOn | Staff App: Event List of Order, Delivery, Lead and Consent Changes (Read Only) | System | All Settings |
 | explicitSave | Save Button Instead of Saving at Once | System | All Settings |
 | extMainKey | Added Extensions: Main Menu Key | Phone: ringing | All Settings |
 | extraBalloonsMode | Extra Balloons on the Phone (Past the 12 Recorded) | Phone: booking | All Settings |
@@ -473,6 +479,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | invoiceLinkExpiredOn | Invoice links: show the expired-link words (instead of the not-found page) | Payments | All Settings |
 | invoiceLinkExpiredText | Invoice links: the expired-link words | Payments | All Settings |
 | invoiceTermsDays | Payment terms new invoices start with (days) | Bookkeeping | its own page |
+| itemSearchOn | Staff Item Search with Free, Price, Accessories, Alternatives and Conflicts | Bookings | All Settings |
 | itemTypes | Item types (what each category and laser item is) | Catalog | its own page |
 | itemTypesLocked | Catalog > Item types: locked (no changes until the phone line and prices read them) | Bookings | All Settings |
 | ivrErrorLog | Keep Phone Steps That Ended in an Error | System | All Settings |
@@ -576,11 +583,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | operatorAcceptText | Old staff accept words (not in use) | Phone: ringing | not changeable |
 | operatorMode | Operator Mode | Phone: ringing | its own page |
 | operatorTargets | Operator Targets | Phone: ringing | its own page |
+| optionalQuoteLinesOn | Optional Lines on Saved Quotes (Not in the Total) | Bookings | All Settings |
 | optionLayers | Extra options for the deep check settings (rules by channel, item, customer, order, dates, times, Shabbos and Yom Tov; who may change each). Edited on the Options page. | Owner: extra options | All Settings |
 | optionRules | Option rules: where and when another value applies (each setting's Options screen) | Bookings | its own page |
 | orderArchiveOn | Owner Can Archive Finished Orders (Hidden from Lists, Everything Kept) | Orders | All Settings |
+| orderBuffersOn | Days Before the Event and One Order's Own Buffer Days Hold the Unit | Bookings | All Settings |
 | orderEditConflictCheckOn | Edit Order: refuse a save when someone else changed the order meanwhile | Bookings | All Settings |
 | orderFieldHistoryOn | Keep a Change History for Every Order Field | Bookings | All Settings |
+| orderLostReopenOn | Staff Can Mark an Order Lost or Declined, and Reopen It, with a Reason | Orders | All Settings |
 | orderNumberPrefix | Order number prefix | Bookings | its own page |
 | orderPrefixShow | Order number prefix: where it shows | Bookings | All Settings |
 | orderPrefixWords | How customers see the order number (approved) | Bookings | its own page |
@@ -794,6 +804,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneWrongKeyLimit | Wrong key: how many in a row before the ending (0 = no limit) | Phone: timing | All Settings |
 | phoneWrongKeyLine | Wrong key: the line (a slot name, or none) | Phone: timing | All Settings |
 | phoneZipMenu | Zip menu towns on the phone | Phone: address | its own page |
+| photoTypesOn | Delivery Photos Keep Their Type, and a Resent Upload Is Saved Once | Delivery | All Settings |
 | posAlternativesOn | New Booking: show the nearest other sizes and days when an item has none free | Bookings | All Settings |
 | posAvailableSize | New booking: size of the "available" number | Bookings | All Settings |
 | posItemPhotosOn | New booking: show item photos | Bookings | All Settings |
@@ -817,6 +828,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | promosPerYear | Promo texts per customer per year (most) | Offers and discounts | All Settings |
 | promoStartHour | Promo texts: earliest hour (8 = 8 AM; never earlier) | Texts and emails | All Settings |
 | pronunciations | Pronunciation: how the live voice says a word | Phone | its own page |
+| pullSheetItemsOn | Free Extras on the Packing List (Never Charged) | Delivery | All Settings |
+| quoteHoldMode | Quote Holds: Who May Put a Quote's Items on Hold | Bookings | All Settings |
 | quoteSendOn | Calculator Quote: Send Quotes to Customers by Email | Bookings | All Settings |
 | quoteSubjectDraft | Quote email subject (draft words) | Customer words | All Settings |
 | quoteWordsApproved | Quote email: subject and words approved (only then can it be sent) | Customer words | All Settings |
@@ -832,11 +845,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | recordingFlags | Recordings that need a new recording (automatic) | Phone: voice | not changeable |
 | recordingLinks | Settings spoken inside recordings | Phone: voice | its own page |
 | recordingValues | The value each recording was made with (automatic) | Phone: voice | not changeable |
+| recurringOrdersOn | Repeat an Order Every Week or Month (Each Repeat Held, Not Charged) | Orders | All Settings |
 | refundOwnerAboveDollars | Refunds Above This Amount: Owner Only | Payments | All Settings |
 | refundReasonRequired | Refund Needs a Reason | Payments | All Settings |
+| rentalBufferBeforeDays | Days Before the Event (All, an Item Number, or c: and a Category Number, Then the Days) | Bookings | All Settings |
 | rentalBufferDays | Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days) | Bookings | All Settings |
 | rentalBuffersOn | Cleaning Days After Pickup Hold the Unit | Bookings | All Settings |
 | rentalDeliveryWindow | Rental days: delivery window | Bookings | its own page |
+| rentalLifecycleOn | Show Each Order's Step on the Rental Lifecycle | Orders | All Settings |
 | rentalPickupBy | Rental days: pickup time | Bookings | its own page |
 | rentalPickupRules | Rental days: pickup rule for each weekday | Bookings | its own page |
 | rentalSameDayReuse | Rental days: same-day reuse | Bookings | its own page |
@@ -1264,6 +1280,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stopFooterEvery | STOP and HELP line: on the first text to a number (first_text = today) or on every catalog, order and payment link text (every_text) | Texts and emails | All Settings |
 | stopInSentence | STOP Inside a Sentence | Texts and promotions | All Settings |
 | stopOrderOn | Deliveries: set the stop order by hand (Up and Down) | Delivery | All Settings |
+| stopUndoOn | Take Back a Delivered or Picked Up Marked by Mistake, with a Reason | Delivery | All Settings |
 | storageOldPhotoDays | Storage list: catalog photos replaced more than this many days ago | System | All Settings |
 | storagePlaces | Deliveries: storage places, one per line as Name: address (two or more = Start From on Deliveries) | Delivery | All Settings |
 | storageRawCopyDays | Storage list: raw info@ copies older than this many days | System | All Settings |

@@ -171,8 +171,8 @@ Status words:
 | A145 | Admin | Minimum order for delivery (BQ) | Behind switch | `minOrderOn`; `minOrderDollars` | `tests/wf-order-thresholds.test.ts` | a minimum order on New Booking (not delivery-only) |
 | A146 | Admin | Maximum delivery distance (BQ, IO) | Needs section check |  |  | Owner: Main |
 | A147 | Admin | Delivery restrictions by zip, distance, state or order total (IO) | Behind switch | `deliveryRulesOnly` | `tests/wf30-delivery-rules.test.ts` | no automatic price outside every rule |
-| A148 | Admin | Delivery methods with own fees (drop-off, staffed, customer pickup) (IO) | Deferred (future phase) |  |  | Main CR-25 (future): delivery methods and customer pickup |
-| A149 | Admin | Customer pickup at warehouse option (IO, GS, BQ) | Deferred (future phase) |  |  | Main CR-25 (future): delivery methods and customer pickup |
+| A148 | Admin | Delivery methods with own fees (drop-off, staffed, customer pickup) (IO) | Behind switch | `deliveryMethodsOn`; `deliveryMethodRules`; `src/lib/delivery-methods.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` | Main proof CR-B59: customer pickup and staffed service, each with its own fee and allowed items |
+| A149 | Admin | Customer pickup at warehouse option (IO, GS, BQ) | Behind switch | `deliveryMethodsOn`; `deliveryMethodRules`; `src/lib/delivery-methods.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` | Main proof CR-B59: customer pickup with its own fee |
 | A150 | Admin | Setup surface fee (grass, dirt, concrete, indoor) (ERS, IO) | Needs section check |  |  | Owner: Main |
 | A151 | Admin | Setup surface fee per item (ERS) | Needs section check |  |  | Owner: Main |
 | A152 | Admin | Sandbag fee (IO) | Needs section check |  |  | Owner: Main |
@@ -194,10 +194,10 @@ Status words:
 | A168 | Admin | Coupon code flat amount (ERS, IO, BQ) | Behind switch | `couponsOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/wf-coupons.test.ts` | coupon codes on Add Discount |
 | A169 | Admin | Coupon code percent off (ERS, IO, BQ) | Behind switch | `couponsOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/wf-coupons.test.ts` | coupon codes on Add Discount |
 | A170 | Admin | Coupon start and expiry dates (ERS, BQ) | Behind switch | `couponsOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/wf-coupons.test.ts` | coupon codes on Add Discount |
-| A171 | Admin | Coupon usage limits (BQ) | Needs section check |  |  | Owner: Main |
-| A172 | Admin | Coupon minimum spend (BQ) | Needs section check |  |  | Owner: Main |
-| A173 | Admin | Coupon eligible items only (BQ) | Needs section check |  |  | Owner: Main |
-| A174 | Admin | Coupon availability rules (e.g. only weekdays) (ERS) | Needs section check |  |  | Owner: Main |
+| A171 | Admin | Coupon usage limits (BQ) | Behind switch | `couponRulesOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` | Main proof CR-B60: uses N |
+| A172 | Admin | Coupon minimum spend (BQ) | Behind switch | `couponRulesOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` | Main proof CR-B60: min $N |
+| A173 | Admin | Coupon eligible items only (BQ) | Behind switch | `couponRulesOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` | Main proof CR-B60: items and per unit |
+| A174 | Admin | Coupon availability rules (e.g. only weekdays) (ERS) | Behind switch | `couponRulesOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` | Main proof CR-B60: from and until dates; weekday rules not built (question) |
 | A175 | Admin | Coupon by phone keypad (IO, ERS) | Behind switch | `couponsOn`; `couponCodes`; `src/lib/coupons.ts` | `tests/wf-coupons.test.ts` | coupon codes on Add Discount |
 | A176 | Admin | Default tax rate (ERS, BQ, GS, IO) | Included | `salesTaxPercent` |  |  |
 | A177 | Admin | Tax rates by city /zip/county (ERS, GS, BQ) | Included | `salesTaxByCounty`; `salesTaxCountyRates`; `taxRatesByZone` |  | county and zone rates (Main WF-34 evidence) |
@@ -279,12 +279,12 @@ Status words:
 | A253 | Admin | Conflict warnings for close events (IO, GS) | Needs section check |  |  | Owner: Main |
 | A254 | Admin | Conflict list for all upcoming conflicts (GS) | Needs section check |  |  | Owner: Main |
 | A255 | Admin | See which orders cause a conflict (GS) | Needs section check |  |  | Owner: Main |
-| A256 | Admin | Buffer time before/after rentals (cleaning, transport) (BQ, GS, ERS) | Behind switch | `rentalBuffersOn`; `rentalBufferDays`; `src/lib/rental-buffers.ts` | `tests/cr7-rental-buffers.test.ts` | Main CR-7 |
-| A257 | Admin | Travel/cleaning buffer on one order (GS) | Needs section check |  |  | Owner: Main |
-| A258 | Admin | Buffer window on all orders (GS) | Behind switch | `rentalBuffersOn`; `rentalBufferDays`; `src/lib/rental-buffers.ts` | `tests/cr7-rental-buffers.test.ts` | Main CR-7 |
+| A256 | Admin | Buffer time before/after rentals (cleaning, transport) (BQ, GS, ERS) | Behind switch | `rentalBuffersOn`; `rentalBufferDays`; `orderBuffersOn`; `rentalBufferBeforeDays`; `src/lib/rental-buffers.ts` | `tests/cr7-rental-buffers.test.ts` | Main CR-7 (after pickup) and proof CR-B41 (before the event) |
+| A257 | Admin | Travel/cleaning buffer on one order (GS) | Behind switch | `orderBuffersOn`; `src/lib/order-buffer-set.ts` | `tests/proof2-cr-b41-order-buffers.test.ts` | Main proof CR-B41: one order's own buffer days, with a reason |
+| A258 | Admin | Buffer window on all orders (GS) | Behind switch | `rentalBuffersOn`; `rentalBufferDays`; `orderBuffersOn`; `rentalBufferBeforeDays`; `src/lib/rental-buffers.ts` | `tests/proof2-cr-b41-order-buffers.test.ts` | Main CR-7 and proof CR-B41: all for every item |
 | A259 | Admin | Shortage threshold / allow overbooking (BQ) | Owner decision |  |  | Main CR-29 / Q-3 / D-3: booking beyond stock |
 | A260 | Admin | Low stock shown when adding to order (BQ) | Included | `posAvailableSize` |  | New Booking shows the available number |
-| A261 | Admin | Alternates when an item is booked (GS) | Included | `src/lib/alternatives.ts` | `tests/extra-check-hp-nov27.test.ts` | Main CR-8 (exists) |
+| A261 | Admin | Alternates when an item is booked (GS) | Included | `src/lib/alternatives.ts` | `tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts` | Main CR-8 (exists): offered, never swapped in by itself |
 | A262 | Admin | Two-way alternates (GS) | Needs section check |  |  | Owner: Main |
 | A263 | Admin | Pools (similar units shown as one item) (GS) | Included | `src/lib/availability.ts` (stock groups, laser pools) |  | Main §9 |
 | A264 | Admin | Sub-rentals / temporary stock (GS, BQ) | Deferred (future phase) |  |  | Main CR-23 (future): sub-rentals, vendor stock, several locations |
@@ -318,15 +318,15 @@ Status words:
 | A292 | Admin | Quick-add items (IO) | Needs section check |  |  | Owner: Admin |
 | A293 | Admin | Duplicate an order (choose what to copy) (BQ, GS) | Needs section check |  |  | Owner: Admin |
 | A294 | Admin | Order templates (GS) | Needs section check |  |  | Owner: Admin |
-| A295 | Admin | Recurring orders (weekly /monthly repeat) (IO, ERS) | Deferred (future phase) |  |  | Main CR-24 (future): recurring orders |
+| A295 | Admin | Recurring orders (weekly /monthly repeat) (IO, ERS) | Behind switch | `recurringOrdersOn`; `src/lib/recurring-orders.ts` | `tests/proof2-cr-b46-b47-b51-b53-orders.test.ts` | Main proof CR-B51: each repeat its own staff hold, never charged |
 | A296 | Admin | Multi-day events (IO, GS) | Included | `src/lib/orders.ts` | `tests/edit-order.test.ts` | several days in one order (payment groups) |
 | A297 | Admin | Multiple dates/line groups in one order (GS) | Included | `src/lib/orders.ts` | `tests/edit-order.test.ts` | several days in one order (payment groups) |
 | A298 | Admin | Line item group subtotals (GS) | Needs section check |  |  | Owner: Admin |
 | A299 | Admin | Hide group title or group dates (GS) | Needs section check |  |  | Owner: Admin |
 | A300 | Admin | Custom one-off line items (BQ, GS) | Needs section check |  |  | Owner: Admin |
 | A301 | Admin | Convert custom line to inventory item (GS) | Needs section check |  |  | Owner: Admin |
-| A302 | Admin | Optional items on quote (client may accept) (GS) | Needs section check |  |  | Owner: Admin |
-| A303 | Admin | Items listed on pull sheet but not charged (GS) | Needs section check |  |  | Owner: Admin |
+| A302 | Admin | Optional items on quote (client may accept) (GS) | Behind switch | `optionalQuoteLinesOn`; `src/lib/quote-optional-lines.ts` | `tests/proof2-cr-b46-b47-b51-b53-orders.test.ts` | Main proof CR-B51: outside the total; accepted lines move in as a new version |
+| A303 | Admin | Items listed on pull sheet but not charged (GS) | Behind switch | `pullSheetItemsOn`; `src/lib/pull-sheet-extras.ts` | `tests/proof2-cr-b46-b47-b51-b53-orders.test.ts` | Main proof CR-B51: on the packing list, never charged |
 | A304 | Admin | Remove item from invoice but keep on order (GS) | Needs section check |  |  | Owner: Admin |
 | A305 | Admin | Custom event times (IO) | Needs section check |  |  | Owner: Admin |
 | A306 | Admin | Default start time at sunset (IO) | Needs section check |  |  | Owner: Admin |
@@ -345,7 +345,7 @@ Status words:
 | A319 | Admin | Email or text attachments into the order (IO) | Needs section check |  |  | Owner: Admin |
 | A320 | Admin | Customer file upload from website (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#320) |
 | A321 | Admin | Order statuses (custom list) (IO, BQ, GS) | Included | `statusLists` |  | order statuses and stages; transitions behind orderStatusRulesOn |
-| A322 | Admin | Move status backwards (GS) | Needs section check |  |  | Owner: Main |
+| A322 | Admin | Move status backwards (GS) | Behind switch | `orderStatusRulesOn`; `stopUndoOn`; `src/lib/order-status-rules.ts`; `src/lib/delivery-stop-steps.ts` | `tests/proof2-staff-app-backend.test.ts` | Main proof ED-14: one step back with a reason (Delivered to Confirmed, Picked Up to Delivered) |
 | A323 | Admin | Lead flags (IO) | Needs section check |  |  | Owner: Admin |
 | A324 | Admin | Order checklists (color-coded to-dos per order) (ERS) | Needs section check |  |  | Owner: Admin |
 | A325 | Admin | Lead lock (stop others editing) (IO) | Owner decision |  |  | Main D-6: lock or warn |
@@ -354,7 +354,7 @@ Status words:
 | A328 | Admin | Force recalculation of totals (IO) | Needs section check |  |  | Owner: Main |
 | A329 | Admin | Delete and recover deleted orders (IO) | Needs section check |  |  | Owner: Main |
 | A330 | Admin | Cancel order (no deletion) (ERS) | Included | `src/lib/orders.ts` |  | a cancelled order keeps its record |
-| A331 | Admin | Mark order lost (GS) | Needs section check |  |  | Owner: Admin |
+| A331 | Admin | Mark order lost (GS) | Behind switch | `orderLostReopenOn`; `src/lib/rental-lifecycle.ts` | `tests/proof2-cr-b46-b47-b51-b53-orders.test.ts` | Main proof CR-B53: lost or declined with a reason; reopen as a staff hold |
 | A332 | Admin | Archive and unarchive finished orders (GS) | Behind switch | `orderArchiveOn`; `src/lib/order-archive.ts` |  | Main CR-4 |
 | A333 | Admin | Record past orders from before the system (GS) | Behind switch | `outageImportOn`; `src/lib/outage-import.ts` |  | Main CR-17: paper order import |
 | A334 | Admin | Register pickups/deliveries and returns (BQ) | Included | `src/lib/delivery-stops.ts` |  | delivered and picked-up stages with photos and notes |
@@ -376,7 +376,7 @@ Status words:
 | A350 | Admin | Bulk delete / bulk edit lines (GS) | Needs section check |  |  | Owner: Admin |
 | A351 | Admin | Filter by document signature status (IO) | Needs section check |  |  | Owner: Admin |
 | A352 | Admin | Incomplete order alerts (abandoned checkout) (ERS, IO) | Needs section check |  |  | Owner: Admin |
-| A353 | Admin | Expiring quotes (GS, IO) | Behind switch | `posQuotesOn`; `src/lib/pos-quotes.ts` | `tests/wf-pos-quotes.test.ts` | Main WF-11: a quote never holds stock; the optional quote hold waits for D-1 |
+| A353 | Admin | Expiring quotes (GS, IO) | Behind switch | `posQuotesOn`; `quoteHoldMode`; `src/lib/pos-quotes.ts`; `src/lib/quote-hold.ts` | `tests/proof2-cr-b46-b47-b51-b53-orders.test.ts` | Main WF-11 and proof CR-B47: the optional quote hold built both ways (D-1), never by default |
 | A354 | Admin | Operating hours (BQ) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
 | A355 | Admin | Blackout dates / closures (BQ, ERS, IO) | Included | `calendarOverrides`; `calendarEnabled`; `src/lib/jewish-calendar.ts` |  | Shabbos, Yom Tov and dates closed by hand (Other) |
 | A356 | Admin | Minimum notice before an order (BQ, ERS) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
@@ -607,7 +607,7 @@ Status words:
 | A581 | Admin | Customer pickup paperwork (IO) | Needs section check |  |  | Owner: Admin |
 | A582 | Admin | Card view of the planner (IO) | Needs section check |  |  | Owner: Admin |
 | A583 | Admin | Real-time driver tracking (ERS) | Needs section check |  |  | Owner: Admin |
-| A584 | Admin | Delivery confirmation capture (ERS, BQ) | Included | `src/lib/delivery-photos.ts`; `deliveryPhotoRequired` |  | delivered stage with time and photo (photo required behind its switch) |
+| A584 | Admin | Delivery confirmation capture (ERS, BQ) | Included | `src/lib/delivery-photos.ts`; `deliveryPhotoRequired`; `photoTypesOn` | `tests/proof2-staff-app-backend.test.ts` | delivered stage with time and photo; photo type and a resent upload saved once behind photoTypesOn |
 | A585 | Admin | Delivery preferences (IO) | Needs section check |  |  | Owner: Admin |
 | A586 | Admin | Route view from order list (GS) | Needs section check |  |  | Owner: Admin |
 | A587 | Admin | How commute time between stops is calculated (GS) | Needs section check |  |  | Owner: Admin |
@@ -879,12 +879,12 @@ Status words:
 | Status | Items |
 |---|---|
 | Included | 122 |
-| Behind switch | 150 |
+| Behind switch | 162 |
 | NA | 1 |
-| Deferred (future phase) | 84 |
+| Deferred (future phase) | 81 |
 | Owner decision | 34 |
 | Rejected | 50 |
-| Needs section check | 408 |
+| Needs section check | 399 |
 | **Total** | **849** |
 
 ## Counts per Section
@@ -893,7 +893,7 @@ Status words:
 |---|---|---|---|---|---|---|---|---|
 | Phone Line | 13 | 17 | 0 | 1 | 0 | 0 | 23 | 54 |
 | Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
-| Admin | 77 | 86 | 0 | 38 | 7 | 1 | 317 | 526 |
+| Admin | 77 | 98 | 0 | 35 | 7 | 1 | 308 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
 | Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |

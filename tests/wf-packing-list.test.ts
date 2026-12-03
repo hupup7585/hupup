@@ -23,7 +23,7 @@ describe("Deliveries packing list (switch packingListOn, Off by default)", () =>
   it("is off by default and uses only the stops shown (a driver sees only their own)", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).packingListOn).toBe(false);
     const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
-    expect(page).toContain("packingTotals(stops, items)");
+    expect(page).toMatch(/packingTotals\(stops, (items|\[\.\.\.items, \.\.\.pullExtras\])\)/); // Main proof CR-B51: plus the free extras (pullSheetItemsOn)
     expect(page).toMatch(/packingOn && packing\.out\.length/);
   });
 });

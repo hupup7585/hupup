@@ -36,3 +36,4 @@ export { lifecycleOf, orderStep, markOrderLost, reopenOrder } from "@/lib/rental
 export { holdForQuote, activeQuoteHold } from "@/lib/quote-hold";
 export { setOrderBuffers } from "@/lib/order-buffer-set";
 export { eventFeed, eventFeedOn } from "@/lib/event-feed";
+export { repeatOrder, repeatDates } from "@/lib/recurring-orders";

@@ -236,3 +236,32 @@ describe("CR-B51: free pull sheet extras (pullSheetItemsOn) and optional quote l
     await set("posQuotesOn", false);
   });
 });
+
+describe("CR-B51: recurring bookings (recurringOrdersOn, Off = today)", () => {
+  it("the dates: every week, every month (a month without the day is skipped, never moved)", async () => {
+    const { repeatDates } = await import("@/lib/services/orders");
+    expect(repeatDates("2027-01-05", "week", 3)).toEqual(["2027-01-12", "2027-01-19", "2027-01-26"]);
+    expect(repeatDates("2027-01-31", "month", 3)).toEqual(["2027-03-31"]);
+    expect(repeatDates("2027-01-05", "week", 99)).toHaveLength(26);
+  });
+  it("Off: refused; On: each repeat is its own staff hold, checked like a booking; a taken date is listed and skipped", async () => {
+    const { repeatOrder } = await import("@/lib/services/orders");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).recurringOrdersOn).toBe(false);
+    const src = await createOrderWithItems({ items: [{ productId: item, qty: 1 }], eventDate: "2027-12-06", channel: "POS", status: "CONFIRMED", customer: { name: "Weekly Camp", phone: "+18455550944", address: "3 Camp Road, Monroe" } });
+    if (!src.ok) throw new Error("not booked");
+    expect((await repeatOrder(src.orderId, ["2027-12-13"], hours(48), null)).ok).toBe(false);
+    await set("recurringOrdersOn", true);
+    const taken = await createOrderWithItems({ items: [{ productId: item, qty: 1 }], eventDate: "2027-12-20", channel: "PHONE", status: "CONFIRMED" });
+    expect(taken.ok).toBe(true);
+    const r = await repeatOrder(src.orderId, ["2027-12-13", "2027-12-20", "2027-12-27"], hours(48), null);
+    expect(r.ok).toBe(true);
+    expect(r.made.map((m) => m.date)).toEqual(["2027-12-13", "2027-12-27"]);
+    expect(r.taken).toEqual(["2027-12-20"]);
+    for (const m of r.made) {
+      const o = await order(m.orderId);
+      expect([o.status, o.paidCents, o.deliveryAddress]).toEqual(["ON_HOLD", 0, (await order(src.orderId)).deliveryAddress]);
+    }
+    expect(await checkBookable(item, 1, "2027-12-13", db, next("2027-12-13"))).toBe(0);
+    await set("recurringOrdersOn", false);
+  });
+});

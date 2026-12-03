@@ -410,6 +410,7 @@ const EXACT: Record<string, Spec> = {
   eventFeedOn: { mode: "edit", label: "Staff App: Event List of Order, Delivery, Lead and Consent Changes (Read Only)", group: "System", type: "bool" }, // Main proof CR-B138 / ED-26
   stopUndoOn: { mode: "edit", label: "Take Back a Delivered or Picked Up Marked by Mistake, with a Reason", group: "Delivery", type: "bool" }, // Main proof ED-14
   driverAppInstallOn: { mode: "edit", label: "Drivers Can Save Deliveries to the Home Screen as an App", group: "Delivery", type: "bool" }, // Main proof CR-B102 / CR-B140
+  recurringOrdersOn: { mode: "edit", label: "Repeat an Order Every Week or Month (Each Repeat Held, Not Charged)", group: "Orders", type: "bool" }, // Main proof CR-B51
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
