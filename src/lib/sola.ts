@@ -1,4 +1,5 @@
 import type { Prefill } from "@/lib/pay-prefill";
+import { trimPrefill } from "@/lib/pay-alternatives";
 import crypto from "node:crypto";
 import { config } from "@/lib/config";
 import { orderNumber } from "@/lib/orders";
@@ -65,13 +66,15 @@ export function paymentLink(o: {
   prefill?: Prefill;
   /** The card's billing address chosen or typed (Abraham, Nov 29, 2026, 8:43 PM): Sola's billing fields come from it */
   billing?: { street?: string; city?: string; state?: string; zip?: string } | null;
+  /** Y32 (Dec 3, 2026): the payment link's fields left blank (the Owner's list; blank = everything, as today). */
+  prefillSkip?: unknown;
 }): string | null {
   const site = process.env.SOLA_PAYMENTSITE_NAME;
   const params = new URLSearchParams({
     xAmount: (o.amountCents / 100).toFixed(2),
     xInvoice: invoiceFor(o.orderId),
   });
-  const f = o.prefill ?? {};
+  const f = o.prefillSkip ? trimPrefill(o.prefill ?? {}, { payLinkPrefillSkip: o.prefillSkip }) : (o.prefill ?? {});
   const name = f.name ?? o.name;
   const email = f.email ?? o.email;
   const phone = f.phone ?? o.phone;

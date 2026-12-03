@@ -73,7 +73,7 @@ describe("decision 53: the billing box on /pay while the Terms are a draft (live
     const form = readFileSync("src/app/pay/[orderId]/PayForm.tsx", "utf8");
     expect(form).toContain("{askTerms && (");
     expect(form).toContain("disabled={(askTerms && !agreed) || pending}");
-    expect(form).toContain("const [billingSame, setBillingSame] = useState(false);"); // starts unchecked
+    expect(form).toContain('const [billingSame, setBillingSame] = useState(billingBox === "prechecked");'); // starts unchecked (Y33: unless the Owner picks prechecked)
     expect(form).toContain("{BILLING_SAME_AS_DELIVERY}");
   });
 

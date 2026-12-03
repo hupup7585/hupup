@@ -62,7 +62,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const closed = before.due > 0 || (linkRulesActive() && (await linkExpired(before.orders))) ? await payLinkClosed() : null;
   if (closed) {
     // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for exactly one hour (its items held)
-    if (closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until);
+    if (closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until, new Date(), "payPage");
     await (await import("@/lib/payments-closed")).holdSentLinksOverShabbes(); // Q18: every link sent before the cut-off
   return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
@@ -144,7 +144,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const payDelivery = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
   if (!termsActive() && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {
     if (rules) await holdForCardPage(group.orders.map((d) => d.order.id)); // straight to the card page: 10 minutes there
-    const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`) });
+    const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), prefillSkip: (await getSettings()).payLinkPrefillSkip /* Y32: blank = everything, as today */ });
     if (link) redirect(link);
   }
   // Same-day orders (Abraham, Nov 27, 2026, 12:47 AM): the same notice as the phone, by customer service hours
@@ -288,7 +288,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         <div className="mt-6">
           {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: a link paid in full is closed and shows the paid confirmation (Abraham's
               approved /paid line, Settings > Wording), never the pay form or "not waiting for payment" */}
-          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={termsActive()} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
+          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={termsActive()} billingBox={(await import("@/lib/pay-alternatives")).billingBoxMode((await getSettings()) as Record<string, unknown>)} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
         </div>
       </div>
     </main>

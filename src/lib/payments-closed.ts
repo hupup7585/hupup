@@ -4,6 +4,7 @@ import { effectiveLine, loadHours, scheduleOpenNow } from "@/lib/hours-schedule"
 import { getSettings } from "@/lib/settings";
 import { calendarNow } from "@/lib/clock";
 import { writtenShabbos } from "@/lib/written-shabbos";
+import { longestWindowMinutes, refusedShabbesMode, reopenRuleFor } from "@/lib/pay-alternatives";
 export { writtenShabbos };
 
 /**
@@ -57,12 +58,47 @@ export function reopenWindowMinutes(st: Record<string, unknown>): number {
   return Number.isFinite(v) && v >= 15 && v <= 240 ? v : 120;
 }
 
+/** Y26: the calendar names of the closed days that end at this moment (Shabbes, the Yom Tov names). */
+function closedNames(endsAt: Date): string[] {
+  return closedRun(new Date(endsAt.getTime() - 3600_000)).days.flatMap((d) => {
+    const k = kinds(d);
+    return [...k.names, ...k.namesEn];
+  });
+}
+
+/**
+ * The window that a link refused or held for Shabbos may be in, in milliseconds: the Admin window (today). Y26: with a
+ * per-holiday line of more minutes, the longest one, and with nextMorning the time from the closure's end to the morning
+ * is covered too, since the window then starts later.
+ */
+function windowLookbackMs(st: Record<string, unknown>): number {
+  const base = longestWindowMinutes(st, reopenWindowMinutes(st));
+  const morning = String(st.payReopenMode ?? "window") === "nextMorning" || /next\s*morning/i.test(String(st.payReopenHolidayOverrides ?? ""));
+  return (morning ? base + 24 * 60 : base) * 60_000;
+}
+
 /**
  * Payments closed now? From the phone's cut-off until Shabbes ends (Rabbeinu Tam; the phone itself opens 2 minutes later)
  * or Yom Tov ends (today's rule, its own notice). For Shabbes: the window the link opens again (Shabbes end to one hour
  * later), in which a link refused for Shabbes still holds its items, then expires unless paid.
  */
-export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason: "Shabbes" | "Yom Tov"; lines: string[]; reopens: Date | null; until: Date | null } | null> {
+type Closed = { reason: "Shabbes" | "Yom Tov"; lines: string[]; reopens: Date | null; until: Date | null };
+
+export async function paymentsClosed(at: Date = calendarNow()): Promise<Closed | null> {
+  const now = await closedAt(at);
+  if (now) return now;
+  // Y26 (Dec 3, 2026): with the next business morning chosen (Off by default), a closure that already ended keeps the link
+  // closed until that morning: the closure a few hours back is looked at, and counts only while its reopen is still ahead
+  const st = (await getSettings()) as Record<string, unknown>;
+  if (String(st.payReopenMode ?? "window") !== "nextMorning" && !/next\s*morning/i.test(String(st.payReopenHolidayOverrides ?? ""))) return null;
+  for (const h of [3, 6, 12, 18]) {
+    const back = await closedAt(new Date(at.getTime() - h * 3600_000));
+    if (back?.reopens && back.reopens.getTime() > at.getTime()) return back;
+  }
+  return null;
+}
+
+async function closedAt(at: Date): Promise<Closed | null> {
   const st = await getSettings();
   // Closing line (Abraham, Dec 1, 2026, 11:35-11:46 PM ET): the phone's own cut-off moment (src/lib/closing-line.ts)
   const { cutoffMinutesBeforeCandles, closingEnd } = await import("@/lib/closing-line");
@@ -85,7 +121,9 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
     // Closing line point 6 (Abraham, Dec 1, 2026): the link opens the Admin minutes (1) after the chosen zman
     // (closingLinkZman: Rabbeinu Tam until Abraham decides, or tzeis) and stays open the window (two hours), so it ends
     // at exactly the end time the phone says (the zman + 2 hours 1 minute), the same moment the held order's hold ends
-    const window = reopenWindowMinutes(st);
+    // Y26 (Dec 3, 2026): the Owner's reopen rule (payReopenMode, per-holiday lines); by default the Admin window, as today
+    const rule = reopenRuleFor(st as Record<string, unknown>, closedNames(cut.opensAt));
+    const window = rule.minutes ?? reopenWindowMinutes(st);
     const { end: endAt } = closingEnd(cut.opensAt, st as never, window);
     let reopens = new Date(endAt.getTime() - window * 60_000);
     // D21 (Abraham, Nov 28, 2026, 11:05 PM: "only from the shkiah till the rabbanu tam"): unless the Owner chose tzeis
@@ -96,13 +134,22 @@ export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason
       const afterMs = endAt.getTime() - window * 60_000 - closingEnd(cut.opensAt, st as never, 0).zman.getTime();
       reopens = new Date(Math.max(reopens.getTime(), win.opensAt.getTime() + afterMs));
     }
+    // Y26 nextMorning: the first opening of customer service hours after the closed days (never earlier than above)
+    let morning = false;
+    if (rule.nextMorning) {
+      const first = firstOpening(closedRun(new Date(cut.opensAt.getTime() - 3600_000)).nextDay, st as never);
+      if (first && first.getTime() > reopens.getTime()) {
+        reopens = first;
+        morning = true;
+      }
+    }
     const until = new Date(reopens.getTime() + window * 60_000);
     if (at.getTime() >= reopens.getTime()) return null; // the link is open again
     const etWeekday = (d: Date) => new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay();
     // U24 / V36 (open question for Abraham): a Yom Tov whose last day is Shabbos (or Yom Kippur on Shabbos) shows the Yom
     // Tov notice (today's rule, "yomtov") unless the Owner picks Abraham's Shabbos notice with its times ("shabbos")
     const yomTovIntoShabbos = String(st.payYomTovIntoShabbosNotice ?? "yomtov") === "shabbos";
-    if (etWeekday(reopens) === 6 && (cut.reason !== "Yom Tov" || yomTovIntoShabbos)) {
+    if (!morning && etWeekday(reopens) === 6 && (cut.reason !== "Yom Tov" || yomTovIntoShabbos)) {
       // Erev Shabbos and Shabbos, ending on Saturday night: Abraham's Shabbos notice (Nov 29, 2026), {start} and {end}
       // filled in (a Yom Tov day before it keeps the Yom Tov notice; its words are not approved yet)
       // Abraham, Dec 1, 2026, 11:05 PM ET: "stay open for two hours" (it said one hour); a notice saved before keeps its
@@ -174,8 +221,11 @@ function reopenDayWords(d: Date): string {
  * link works again from Shabbes end for exactly one hour; then the hold ends and the link expires unless paid. Only
  * a hold still running is kept (items already released are never taken back without a check).
  */
-export async function holdRefusedLinkForShabbes(orderIds: number[], until: Date, now = new Date()) {
+export async function holdRefusedLinkForShabbes(orderIds: number[], until: Date, now = new Date(), from: "payPage" | "other" = "other") {
   if (!orderIds.length) return;
+  // Y28 (Dec 3, 2026): with "cancel" a link refused on the pay page holds nothing and is not brought back after Shabbos
+  // (its hold ends as usual and the order is released); "payAfter" (the default) is today's rule
+  if (from === "payPage" && refusedShabbesMode((await getSettings()) as Record<string, unknown>) === "cancel") return;
   const { db, schema } = await import("@/lib/db");
   const { and, eq, gt, inArray, lt, sql } = await import("drizzle-orm");
   await db
@@ -209,7 +259,7 @@ export async function refusedWindowEnd(orderIds: number[], now = new Date()): Pr
     .from(schema.auditLog)
     .where(and(eq(schema.auditLog.action, SHABBES_REFUSED), inArray(schema.auditLog.entityId, orderIds.map(String))));
   let end: Date | null = null;
-  const win = reopenWindowMinutes((await getSettings()) as Record<string, unknown>) * 60_000; // Q18: the Admin window
+  const win = windowLookbackMs((await getSettings()) as Record<string, unknown>); // Q18: the Admin window (Y26: the longest)
   for (const r of rows) {
     const u = new Date(String((r.after as { until?: string } | null)?.until ?? ""));
     if (Number.isNaN(u.getTime()) || now >= u || now.getTime() < u.getTime() - win) continue;
@@ -234,7 +284,7 @@ export async function reopenRefusedShabbesLink(orderIds: number[], now = new Dat
     .from(schema.auditLog)
     .where(and(eq(schema.auditLog.action, SHABBES_REFUSED), inArray(schema.auditLog.entityId, orderIds.map(String))));
   const untilOf = new Map<number, Date>();
-  const win = reopenWindowMinutes((await getSettings()) as Record<string, unknown>) * 60_000; // Q18: the Admin window
+  const win = windowLookbackMs((await getSettings()) as Record<string, unknown>); // Q18: the Admin window (Y26: the longest)
   for (const r of refused) {
     const u = new Date(String((r.after as { until?: string } | null)?.until ?? ""));
     // only inside that hour: from Shabbes end (until minus the window) to its end
@@ -286,7 +336,7 @@ export async function holdSentLinksOverShabbes(at: Date = calendarNow()): Promis
     const closed = (await paymentsClosed(at)) ?? null;
     const st = (await getSettings()) as CalendarSettings & Record<string, unknown>;
     // in the window after Shabbos ends the payments are open again: the window is the one that just ended
-    const win = reopenWindowMinutes(st) * 60_000;
+    const win = windowLookbackMs(st);
     const before = closed ?? (await paymentsClosed(new Date(at.getTime() - win)));
     const until = before?.until ?? null;
     if (!until || at.getTime() >= until.getTime()) return [];

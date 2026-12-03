@@ -5,6 +5,7 @@ import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
+import { holidayOverridesRule, prefillSkipRule } from "@/lib/pay-alternatives";
 import { SITE_WORD_KEYS, checkSiteWords, type SiteWordKey } from "@/lib/site-words";
 import { checkHomeSections } from "@/lib/home-sections";
 import { checkSitePages } from "@/lib/site-pages";
@@ -143,6 +144,20 @@ const EXACT: Record<string, Spec> = {
   latePayClaimHoldMinutes: { mode: "edit", label: "Late Payment: Minutes the Items Are Held While It Is Checked", group: "Payments", type: "int", min: 1, max: 30 },
   solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },
   payWindowEndRule: { mode: "edit", label: "Payment Link After Shabbos: Extra Minutes Past the End Time", group: "Payments", type: "choice", choices: ["end", "startOnce", "addPast"] },
+  websiteLinkHoldMinutes: { mode: "edit", label: "Website Payment Link: Minutes the Items Stay Held (Blank = as Today)", group: "Payments", type: "text", rule: (v) => (!v.trim() || (/^\d+$/.test(v.trim()) && Number(v) >= 2 && Number(v) <= 240) ? null : "Leave it blank (as today) or enter whole minutes from 2 to 240.") },
+  payReopenMode: { mode: "edit", label: "Payment Link After Shabbos and Yom Tov: When It Opens Again", group: "Payments", type: "choice", choices: ["window", "nextMorning"] },
+  payReopenHolidayOverrides: { mode: "edit", label: "Payment Link After Shabbos and Yom Tov: Per Holiday (Name = Minutes or Next Morning)", group: "Payments", type: "text", rule: (v) => holidayOverridesRule(v) },
+  payRefusedShabbesOrder: { mode: "edit", label: "Friday Order Refused for Shabbos: Pay After Shabbos or Cancel", group: "Payments", type: "choice", choices: ["payAfter", "cancel"] },
+  payLinkNumberAfterPayment: { mode: "edit", label: "Order Number Only After Payment (Phone Payment Link Text and Email)", group: "Payments", type: "bool" },
+  payLinkNoNumberTextDraft: { mode: "edit", label: "Payment Link Text Without the Order Number: Draft Words", group: "Payments", type: "text", wording: true, rule: (v) => (/\{number\}/.test(v) ? "These words are without the order number: take out {number}." : v.length > 600 ? "Keep it to 600 characters or fewer." : v.trim() && !v.includes("{link}") ? "Keep {link} in the words (the payment link goes there)." : null) },
+  payLinkNoNumberSubjectDraft: { mode: "edit", label: "Payment Link Email Subject Without the Order Number: Draft Words", group: "Payments", type: "text", wording: true, rule: (v) => (/\{number\}/.test(v) ? "These words are without the order number: take out {number}." : v.length > 120 ? "Keep it to 120 characters or fewer." : /[<>\n]/.test(v) ? "One line of plain words." : null) },
+  payLinkStarMainMenu: { mode: "edit", label: "Payment Link Menu: Star Goes to the Main Menu", group: "Payments", type: "bool" },
+  payLinkPrefillSkip: { mode: "edit", label: "Payment Link Card Page: Fields Left Blank (Blank = Fill In Everything)", group: "Payments", type: "text", rule: (v) => prefillSkipRule(v) },
+  payLinkBillingBox: { mode: "edit", label: "Payment Link: the Billing Address Box", group: "Payments", type: "choice", choices: ["unchecked", "prechecked", "hidden"] },
+  paidPendingPage: { mode: "edit", label: "After Paying: Show a Waiting Page Until Sola's Approval Is Recorded", group: "Payments", type: "bool" },
+  paidPendingWordsDraft: { mode: "edit", label: "After Paying: Waiting Page Draft Words ({order} = the Order)", group: "Payments", type: "text", wording: true, rule: (v) => (v.length > 300 ? "Keep it to 300 characters or fewer." : /[<>]|https?:/i.test(v) ? "Plain words only (no links or < > signs)." : null) },
+  hangupAutoVoid: { mode: "edit", label: "Hang-Up Check: Void a Charge Found on a Released Order (Money, Owner Only)", group: "Payments", type: "bool" },
+  cardApprovedCountsPaid: { mode: "edit", label: "Card Approved Counts as Paid in the Balance (Owner's Screens)", group: "Payments", type: "bool" },
   solaPhonePayOwnerNumberOnly: { mode: "edit", label: "Sola PhonePay: the Owner's Number Only", group: "Payments", type: "bool" },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   phoneDiscountSay: { mode: "edit", label: "Phone Says the Customer Discount (Box 156): When", group: "Offers", type: "choice", choices: [...PA_CHOICES.phoneDiscountSay] },

@@ -618,6 +618,54 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "websiteLinkHoldMinutes": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payReopenMode": [
+  "lib/pay-alternatives.ts",
+  "lib/payments-closed.ts"
+ ],
+ "payReopenHolidayOverrides": [
+  "lib/pay-alternatives.ts",
+  "lib/payments-closed.ts"
+ ],
+ "payRefusedShabbesOrder": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkNumberAfterPayment": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkNoNumberTextDraft": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkNoNumberSubjectDraft": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkStarMainMenu": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkPrefillSkip": [
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/pay-alternatives.ts",
+  "lib/sola.ts"
+ ],
+ "payLinkBillingBox": [
+  "lib/pay-alternatives.ts"
+ ],
+ "paidPendingPage": [
+  "lib/pay-alternatives.ts"
+ ],
+ "paidPendingWordsDraft": [
+  "lib/pay-alternatives.ts"
+ ],
+ "hangupAutoVoid": [
+  "lib/hangup-checks.ts",
+  "lib/pay-alternatives.ts"
+ ],
+ "cardApprovedCountsPaid": [
+  "lib/pay-label.ts"
+ ],
  "solaPhonePayOwnerNumberOnly": [
   "lib/sola-phonepay.ts"
  ],

@@ -2905,7 +2905,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
   // New plan item 39 (Dec 2, 2026): English, or English and Hebrew, as set on Messages and triggers > Dates
   const dateOf = await (await import("@/lib/message-dates")).dateFor("phone_pay_link");
   const dayText = (o: (typeof days)[number]) => `${[...o.items.map((i) => `${i.qty} x ${i.name}`), ...(o.services ?? []).map(customerServiceText)].join(", ")} for ${dateOf(o.order.eventDate)} (pickup ${dateOf(o.order.pickupDate)})`;
-  const details = promptText(ctx.prompts, "msg_payment_link", {
+  const linkVars = {
     number: num,
     items: days.map(dayText).join("; "),
     rentals: money(totals.subtotalCents),
@@ -2914,7 +2914,12 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     total: money(totals.totalCents),
     minutes: await linkHoldMinutes("phone"),
     link,
-  });
+  };
+  // Y29 (Dec 3, 2026): the order number only after payment: the Owner's draft words without it, only when the switch is
+  // On and the words are filled in (Off, the default: today's text and subject)
+  const { noNumberDrafts, fillParts } = await import("@/lib/pay-alternatives");
+  const noNumber = noNumberDrafts((await getSettings()) as Record<string, unknown>);
+  const details = noNumber.text ? fillParts(noNumber.text, { ...linkVars, number: "" }) : promptText(ctx.prompts, "msg_payment_link", linkVars);
   const customerId = group?.primary.customer?.id ?? null;
   let sent = false;
   if (via.phone) {
@@ -2929,7 +2934,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
     // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
     const { writtenShabbos } = await import("@/lib/written-shabbos");
-    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\n\n${grouped}`))).sent;
+    sent = (await sendEmail(via.email, (noNumber.subject ?? promptText(ctx.prompts, "msg_payment_link_subject", { number: num })), writtenShabbos(`${details}\n\n${grouped}`))).sent;
     if (sent && customerId) await db.update(schema.customers).set({ email: via.email }).where(eq(schema.customers.id, customerId));
   }
   if (sent) {
@@ -6737,6 +6742,11 @@ const handlers: Record<string, Handler> = {
     // by credit or debit card, please stay on the line. To receive a payment link instead, press 0."); the order stays
     // Deep check 06:00 M6: only when a card payment on the phone is offered to this caller (the same rule as checkout);
     // with phone cards off, Stripe chosen or Owner-test only, star never dials Sola
+    // Y30 (Dec 3, 2026): the Owner's option, Off by default: star goes to the main menu instead (no new words)
+    if (d === "*" && (await import("@/lib/pay-alternatives")).starToMainMenu((await getSettings()) as Record<string, unknown>)) {
+      await track(ctx.callSid, "step", `Payment link menu: star, to the main menu (order #${orderNumber(o)} stays held until its hold ends)`).catch(() => undefined);
+      return back(vr, "menu");
+    }
     const route = d === "*" ? await cardPayRoute(ctx, ctx.session?.fromNumber ?? ctx.from) : null;
     if (route === "pay-keypad") return back(vr, "pay-keypad", { o });
     if (route === "phonepay-go") {

@@ -24,7 +24,7 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
       // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for one hour (its items held)
       if (closed.until && verifyPayToken(orderId, token)) {
         const g = await getPaymentGroup(orderId);
-        if (g) await holdRefusedLinkForShabbes(g.orders.map((d) => d.order.id), closed.until);
+        if (g) await holdRefusedLinkForShabbes(g.orders.map((d) => d.order.id), closed.until, new Date(), "payPage");
       }
       return { error: closed.lines.join(" ") };
     }
@@ -109,7 +109,7 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   const days = payingDays(group.orders, full);
   const deliveryAddress = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
   const billing = billingSame === undefined ? undefined : billingSame && deliveryAddress ? splitBillingAddress(deliveryAddress) : {};
-  const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), ...(billing ? { billing } : {}) });
+  const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), prefillSkip: (await (await import("@/lib/settings")).getSettings()).payLinkPrefillSkip /* Y32: blank = everything, as today */, ...(billing ? { billing } : {}) });
   if (!link) return { error: PAYMENT_UNAVAILABLE };
   // Q22 (Abraham, Dec 1, 2026, 11:38 PM ET): Stripe backup when Sola fails (down, no answer in time, server error)
   const backup = await stripeBackupLink(full.order.id, due, token, full.customer?.email ?? null);

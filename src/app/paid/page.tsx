@@ -86,6 +86,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   // Website plan item 66 (Dec 2, 2026): this page's words from Admin (starting as today's)
   const pw = (await import("@/lib/site-words")).siteWordsFrom((await getSettings()) as never).pay;
+  const pendingWords = signed ? (await import("@/lib/pay-alternatives")).paidPendingWords((await getSettings()) as Record<string, unknown>, orderId ? `Order ${invoice!.trim().replace(/^HU-/i, "#")}` : "Your order") : null;
   return (
     <main className="grid min-h-screen place-items-center bg-[#8CCBFF] px-4 py-10" data-paid-page>
       <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white text-center shadow-2xl ring-1 ring-black/5">
@@ -112,7 +113,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
               ) : (
                 <>
                   <h1 className="text-2xl font-black">{titleCase(pw.paidThanks)}</h1>
-                  <p className="mt-2">{pw.paidBeingConfirmed.replace("{order}", orderId ? `Order ${invoice!.trim().replace(/^HU-/i, "#")}` : "Your order")}</p>
+                  {/* Y34 (Dec 3, 2026): the Owner's waiting words, only with the switch On and the draft filled in; else as today */}
+                  {pendingWords ? <p className="mt-2" data-paid-pending>{pendingWords}</p> : <p className="mt-2">{pw.paidBeingConfirmed.replace("{order}", orderId ? `Order ${invoice!.trim().replace(/^HU-/i, "#")}` : "Your order")}</p>}
                   {signed && <PaidRecheck tries={tries} />}
                 </>
               )}

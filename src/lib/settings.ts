@@ -207,6 +207,20 @@ export const SETTING_DEFAULTS = {
   mutzeDeliveryLabel: "today", // PA-29: "Mutze Shabbos, delivery from 8:10 PM" as today
   mutzeDeliveryLabelDraft: "Mutze Shabbos delivery: from {time}", // PA-29: draft words (not used until chosen)
   cardApprovedKeepMinutes: "60",
+  websiteLinkHoldMinutes: "", // Y23: website payment link hold (blank = as today, the phone hold)
+  payReopenMode: "window", // Y26: window (today) or nextMorning
+  payReopenHolidayOverrides: "", // Y26: per closure "name = minutes" or "name = nextMorning" (blank = as today)
+  payRefusedShabbesOrder: "payAfter", // Y28: payAfter (today) or cancel
+  payLinkNumberAfterPayment: false, // Y29: Off = the order number in the link text and email (today)
+  payLinkNoNumberTextDraft: "", // Y29: draft words, used only with the switch On
+  payLinkNoNumberSubjectDraft: "", // Y29: draft email subject, used only with the switch On
+  payLinkStarMainMenu: false, // Y30: Off = star goes back to the card payment offer (today)
+  payLinkPrefillSkip: "", // Y32: fields left blank on the card page (blank = everything prefilled, today)
+  payLinkBillingBox: "unchecked", // Y33: unchecked (today), prechecked or hidden
+  paidPendingPage: false, // Y34: Off = today's page before the approval is recorded
+  paidPendingWordsDraft: "", // Y34: draft words for the pending page (empty = today's page even when On)
+  hangupAutoVoid: false, // Y37: MONEY, Owner only, Off: never voids
+  cardApprovedCountsPaid: false, // Y38: Off = Card Approved is not counted in the balance (today)
   solaPhonePayOwnerNumberOnly: false,
   latePayClaimHoldMinutes: "4",
   solaSweepLookbackDays: "45",

@@ -111,7 +111,8 @@ describe("pay page labels", () => {
     const fs = await import("node:fs");
     const flow = fs.readFileSync("src/lib/ivr/flow.ts", "utf8");
     // deep check Nov 30 11:58 B10: the same grouping, in written spelling (Shabbos)
-    expect(flow).toContain('sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\\n\\n${grouped}`))');
+    // Y29 (Dec 3, 2026): the subject is the Owner's draft without the number only when that switch is On (Off: as before)
+    expect(flow).toContain('sendEmail(via.email, (noNumber.subject ?? promptText(ctx.prompts, "msg_payment_link_subject", { number: num })), writtenShabbos(`${details}\\n\\n${grouped}`))');
     expect(fs.readFileSync("src/lib/phone-receipt.ts", "utf8")).toContain("receiptGrouping(input.orderId, input.amountCents)");
   });
 });
