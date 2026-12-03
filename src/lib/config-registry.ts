@@ -763,6 +763,7 @@ const EXACT: Record<string, Spec> = {
   quoteExpiryFrom: { mode: "edit", label: "Quote Tools: Count the Days From", group: "Bookings", type: "choice", choices: ["first", "latest"] }, // new plan A421
   quoteReminderDays: { mode: "edit", label: "Quote Tools: Remind Days Before the End", group: "Bookings", type: "int", min: 0, max: 1000, }, // new plan A422
   quoteExpiryLineDraft: { mode: "edit", label: "Quote Tools: End Date Line (Draft)", group: "Bookings", type: "text", }, // new plan A424
+  quoteAcceptOnlineOn: { mode: "edit", label: "Quotes: Customer Can Accept Online", group: "Bookings", type: "bool", }, // new plan A413
   scanOn: { mode: "edit", label: "Scanning and Labels", group: "Deliveries", type: "bool", }, // new plan A278-A289
   routePlannerOn: { mode: "edit", label: "Route Planner", group: "Deliveries", type: "bool", }, // new plan WF-146
   routeAvgMph: { mode: "edit", label: "Route Planner: Average Speed (Miles an Hour)", group: "Deliveries", type: "int", min: 0, max: 1000, }, // new plan A587

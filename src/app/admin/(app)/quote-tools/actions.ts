@@ -63,3 +63,16 @@ export async function quotePlannerAction(fd: FormData) {
   // record: setPlanner writes staff_entries "quote_planner" and auditLog "quote.planner"
   await run("Planner saved.", () => lib.setPlanner(id, String(fd.get("name") ?? ""), String(fd.get("contact") ?? ""), who));
 }
+export async function quoteOnlineAcceptAction(fd: FormData) {
+  const { who, id, run } = await start(fd);
+  const A = await import("@/lib/quote-accept");
+  // record: setNoOnlineAccept writes staff_entries "quote_no_online" and auditLog "quote.online_accept"
+  await run("Saved.", async () => {
+    try {
+      await A.setNoOnlineAccept(id, fd.get("off") === "1", who);
+    } catch (e) {
+      if (e instanceof A.QuoteAcceptError) throw new (await import("@/lib/quote-tools")).QuoteToolError(e.message);
+      throw e;
+    }
+  });
+}

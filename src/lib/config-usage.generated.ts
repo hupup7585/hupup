@@ -426,6 +426,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "quoteExpiryLineDraft": [
   "lib/quote-tools.ts"
  ],
+ "quoteAcceptOnlineOn": [
+  "app/admin/(app)/quote-tools/page.tsx",
+  "app/invoice/[id]/page.tsx",
+  "lib/quote-accept.ts"
+ ],
  "scanOn": [
   "app/admin/(app)/scan/actions.ts",
   "app/admin/(app)/scan/labels/page.tsx",

@@ -8,7 +8,7 @@ import { dualDate, dualDateTime } from "@/lib/dual-date";
 import { formatMoney } from "@/lib/money";
 import { db, schema } from "@/lib/db";
 import { isDbId } from "@/lib/db-id";
-import { quoteChooseAction, quoteEventAction, quoteGroupAction, quoteMoveAction, quoteOptionalAction, quotePlannerAction } from "./actions";
+import { quoteChooseAction, quoteEventAction, quoteGroupAction, quoteMoveAction, quoteOptionalAction, quotePlannerAction, quoteOnlineAcceptAction } from "./actions";
 
 export const metadata = { title: "Quote Tools · Admin" };
 export const dynamic = "force-dynamic";
@@ -47,6 +47,9 @@ export default async function QuoteToolsPage({ searchParams }: { searchParams: P
   const tot = Q.totalsWithOptional(lines, optional);
   const groups = await Q.groupsFor(q.id);
   const planner = await Q.plannerOf(q.id);
+  const A = await import("@/lib/quote-accept");
+  const onlineOn = A.quoteAcceptOnlineOn(st);
+  const noOnline = onlineOn ? await A.noOnlineAccept(q.id) : false;
   const draftLine = exp ? Q.expiryLineDraft(st, dualDate(exp)) : null;
   const hid = <input type="hidden" name="quoteId" value={q.id} />;
   return (
@@ -128,6 +131,17 @@ export default async function QuoteToolsPage({ searchParams }: { searchParams: P
           <button className="btn-ghost" type="submit">Save Planner</button>
         </form>
       </section>
+      {onlineOn && (
+        <section className="card p-4 text-sm" data-quote-online-accept>
+          <h2 className="mb-2 text-lg font-extrabold">Accepting Online</h2>
+          <p className="mb-2 text-muted">{noOnline ? "The customer cannot accept this quote from their link." : "The customer can accept this quote from their link. It shows on the timeline above."}</p>
+          <form action={quoteOnlineAcceptAction}>
+            {hid}
+            <input type="hidden" name="off" value={noOnline ? "0" : "1"} />
+            <button className="btn-ghost" type="submit">{noOnline ? "Allow Accepting Online" : "Turn off Accepting Online for This Quote"}</button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }

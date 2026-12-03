@@ -25,7 +25,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 /** The customer's own invoice (Abraham, Nov 15, 2026): opened from the signed link we send; view and print only. */
 export default async function CustomerInvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const id = Number((await params).id);
-  const { t, v, e } = firstParams(await searchParams); // T23: a value given twice
+  const { t, v, e, a } = firstParams(await searchParams); // T23: a value given twice
   // Deep check W-04: an older link (after "Make a New Customer Link") or a wrong one: not found, as before
   if (!verifyInvoiceLink(id, t, v, e)) notFound();
   const { expiredInvoiceWords, invoiceLinkVersion } = await import("@/lib/invoice-link");
@@ -54,7 +54,36 @@ export default async function CustomerInvoicePage({ params, searchParams }: { pa
           <PrintButton />
         </div>
         <InvoiceDocument d={d} h1 />
+        {d.doc.kind === "quote" && (await quoteAcceptBox(id, { t, v, e }, a))}
       </div>
     </main>
+  );
+}
+
+/** A413 (quoteAcceptOnlineOn, Off): the Accept box under a quote. Off, accepted elsewhere, or turned off for this quote: nothing. */
+async function quoteAcceptBox(id: number, q: { t?: string; v?: string; e?: string }, a?: string) {
+  const L = await import("@/lib/quote-accept");
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const can = await L.canAcceptOnline(id, st);
+  if (can === "no") return null;
+  const W = L.QUOTE_ACCEPT_DRAFT;
+  const { acceptQuoteOnlineAction } = await import("./actions");
+  return (
+    <section className="mt-4 rounded-2xl bg-white p-6 print:hidden" data-quote-accept>
+      <h2 className="text-lg font-bold">{W.heading}</h2>
+      {can === "accepted" || a === "1" ? (
+        <p role="status">{W.done}</p>
+      ) : (
+        <form action={acceptQuoteOnlineAction} className="mt-2 flex flex-wrap items-end gap-2">
+          <p className="w-full text-sm">{W.body}</p>
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="t" value={q.t ?? ""} />
+          <input type="hidden" name="v" value={q.v ?? "0"} />
+          <input type="hidden" name="e" value={q.e ?? "0"} />
+          <label className="block grow"><span className="label">Full Name</span><input name="name" maxLength={120} required className="input" autoComplete="name" /></label>
+          <button className="btn" type="submit">{W.button}</button>
+        </form>
+      )}
+    </section>
   );
 }

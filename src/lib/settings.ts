@@ -114,6 +114,7 @@ export const SETTING_DEFAULTS = {
   quoteExpiryFrom: "first", // new plan A421 count from first or latest send
   quoteReminderDays: "0", // new plan A422 days before the end to remind
   quoteExpiryLineDraft: "", // new plan A424 draft expiry line for the quote email
+  quoteAcceptOnlineOn: false, // new plan A413 A415 A426 accept a quote online (conflict with Part 0: Off)
   scanOn: false, // new plan A278-A289 CR-B104 ED-15 A849 scanning and labels
   routePlannerOn: false, // new plan WF-146 CR-B98 CR-B100 CR-B101 CR-B127 A543-A588 route planner
   routeAvgMph: "30", // new plan A587 average speed for drive estimates
