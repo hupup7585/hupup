@@ -960,7 +960,6 @@ export const SETTING_DEFAULTS = {
   emailTestOnlyTo: "",
   /** O40: emergency pause: stop every text and email at once, sign-in codes excepted (off = today). */
   emergencyPauseSends: false,
-  featureDetailsOn: false,
   requestRefOn: false,
   privacyRequestLogOn: false,
   privacyRequestDueDays: "45",

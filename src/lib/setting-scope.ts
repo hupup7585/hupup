@@ -120,3 +120,15 @@ export function mayChange(s: Record<string, unknown>, key: string, role: Role): 
   if (role === "owner") return true;
   return Boolean(parseScopes(s.settingScopes)[key]?.roles?.includes(role));
 }
+
+/**
+ * A switch's value here and now (Dec 3, 2026): Admin's option rules (All Settings > Option Rules, setting-options.ts)
+ * are the one rules layer. Any older "where, when and who" saved in settingScopes is still honoured first, so nothing
+ * changes on the day of the move; once settingScopes is empty on live, only the option rules apply.
+ */
+export async function settingHere(key: string, ctx: { now?: Date; channel?: Channel; role?: string | null } = {}): Promise<unknown> {
+  const base = await scopedValue(key, ctx);
+  if (typeof base !== "boolean" && typeof base !== "string" && typeof base !== "number") return base;
+  const { effectiveValue } = await import("@/lib/setting-options");
+  return effectiveValue(key, base, { channel: ctx.channel, role: ctx.role ?? null, at: ctx.now });
+}

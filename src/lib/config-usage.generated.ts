@@ -2372,8 +2372,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx"
  ],
  "settingScopes": [
-  "app/admin/(app)/config/scope-actions.ts",
-  "lib/setting-scope-save.ts",
   "lib/setting-scope.ts"
  ],
  "promoSecondNumber": [
@@ -3021,9 +3019,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/emergency-pause.ts",
   "lib/notify.ts",
   "lib/sms.ts"
- ],
- "featureDetailsOn": [
-  "lib/feature-details.ts"
  ],
  "requestRefOn": [
   "lib/error-log.ts",

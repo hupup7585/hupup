@@ -131,7 +131,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("failedTexts") && <FailedTextsCard />}
       {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
       {onOpt("moneyProblems") && <MoneyProblemsCard today={today} />}
-      {(await (await import("@/lib/setting-scope")).scopedValue("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}
+      {(await (await import("@/lib/setting-scope")).settingHere("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}
       <InboundQuietWarning />
       {onOpt("officeQueue") && <OfficeQueueCard staff={staff} today={today} />}
       <NotActive k="sms" />
