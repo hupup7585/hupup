@@ -16,6 +16,9 @@ import { BooksError, bookAudit } from "@/lib/books";
  *    the accountant: tax IDs are not stored here, question Q13), and whether the vendor gets a 1099.
  *  - P2-43 purchase orders: vendor, items, number, amount; open until received; the bill is entered in Bills by a
  *    person after checking what came (nothing becomes a bill by itself).
+ *  - P4-7 damage and incident records (item, booking, what happened, cost, who pays, photos, claim number) and P4-8
+ *    rain or weather cancellations (forecast, decision, a note on the deposit). No charge, deduction or refund is made
+ *    from a record: the Owner decides and it goes through the usual approval.
  *  - P2-53 1099 filings: tax year, who filed (the accountant files; nothing is filed from here), confirmation number,
  *    accepted date, corrections, and the day the copies went to the people paid.
  *  - P2-23 disputed charges (a customer disputes a charge with us, not with the card company): the booking, items,
@@ -31,6 +34,8 @@ export const RECORD_KINDS = {
   permit: { label: "Permit, Inspection, Certificate or Registration", fields: ["type", "number", "issuer"] },
   vendor: { label: "Vendor", fields: ["terms", "account", "w9", "is1099", "classification"] },
   purchase_order: { label: "Purchase Order", fields: ["vendorName", "items", "number"] },
+  incident: { label: "Damage or Incident", fields: ["item", "incident", "damageCost", "whoPays", "photos", "claimNumber"] },
+  weather: { label: "Rain or Weather Cancellation", fields: ["forecast", "weatherDecision", "moneyNote"] },
   filing1099: { label: "1099 Filing", fields: ["taxYear", "filedBy", "confirmation", "accepted", "corrected", "copiesSent"] },
   dispute: { label: "Disputed Charge", fields: ["disputedItems", "reason", "proof", "agreement", "deliveryRecord", "photos", "decision"] },
 } as const;
@@ -66,6 +71,13 @@ export const FIELD_LABEL: Record<string, string> = {
   deliveryRecord: "Delivery Record (Where Kept)",
   photos: "Photos (Where Kept)",
   decision: "Decision",
+  item: "Item",
+  damageCost: "Repair or Replacement Cost",
+  whoPays: "Who Pays (the Owner Decides)",
+  claimNumber: "Insurance Claim Number",
+  forecast: "Forecast or Weather",
+  weatherDecision: "Decision (Moved, Cancelled, Went Ahead)",
+  moneyNote: "Deposit or Refund Note (the Owner Approves Any Refund)",
   taxYear: "Tax Year",
   filedBy: "Filed By (the Accountant or the Owner)",
   confirmation: "Confirmation Number",
