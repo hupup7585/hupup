@@ -1490,8 +1490,8 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; nothing at Twilio changes.",
   },
   booksTaxIds: {
-    what: "Empty (today): tax ID numbers (EIN, W-9) are kept with the accountant. Stored: the Owner can keep them here, encrypted, last 4 digits shown, each full view logged.",
-    where: "Owner only: Bookkeeping, Settings, Tax ID Numbers. Set in Bookkeeping, Settings, Books Options.",
+    what: "Empty (today): tax numbers (the business employer number and the numbers on contractors' W-9 forms) are kept with the accountant. Stored: the Owner can keep them here, encrypted, last 4 digits shown, each full view logged.",
+    where: "Owner only: Bookkeeping, Settings, the tax numbers card. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; numbers kept stay encrypted if it is turned off.",
     askAccountant: true,
   },
