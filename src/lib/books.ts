@@ -81,7 +81,10 @@ export async function canUseBooks(s: { role: string; userId: number | null }) {
     .select()
     .from(schema.userPermissionOverrides)
     .where(and(eq(schema.userPermissionOverrides.userId, s.userId), eq(schema.userPermissionOverrides.permission, "bookkeeping")));
-  return !!o?.allowed;
+  if (o) return o.allowed;
+  // deep check A-03 (Dec 3, 2026): Books ticked for the person's role (Staff > Roles) counts too
+  const { can } = await import("@/lib/staff-perms");
+  return can({ userId: s.userId, role: s.role as "secretary" }, "/admin/bookkeeping");
 }
 
 export async function bookAudit(userId: number | null, action: string, entityType: string, entityId: string | number | null, after: Record<string, unknown>, exec: Pick<typeof db, "insert"> = db) {

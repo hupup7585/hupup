@@ -38,6 +38,16 @@ export async function can(s: StaffLike, key: string): Promise<boolean> {
   return Boolean((await permsFor(s))?.has(key));
 }
 
+/**
+ * Downloads and files under /api/admin (deep check A-03, Dec 3, 2026): the screen(s) a download belongs to; a person who
+ * is not the Owner gets it only when the Owner ticked one of them. The older role rules stay on top.
+ */
+export async function canAny(s: StaffLike, sections: string[]): Promise<boolean> {
+  if (s.role === "owner") return true;
+  for (const k of sections) if (await can(s, k)) return true;
+  return false;
+}
+
 /** The side menu for this person: null = the Owner (everything), else the sections they can open. */
 export async function allowedSections(s: StaffLike): Promise<string[] | null> {
   const p = await permsFor(s);

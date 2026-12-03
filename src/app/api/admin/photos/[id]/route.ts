@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { currentStaff } from "@/lib/auth";
+import { canAny } from "@/lib/staff-perms";
 import { db, schema } from "@/lib/db";
 import { getOrderWithItems } from "@/lib/orders";
 import { hasAnyStop } from "@/lib/drivers";
@@ -12,6 +13,8 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const staff = await currentStaff();
   if (!staff) return new Response("Unauthorized", { status: 401 });
+  // deep check A-03 (Dec 3, 2026): also the tick for the screen this belongs to (Staff > Roles)
+  if (staff.role !== "delivery" && !(await canAny(staff, ["/admin/orders", "/admin/deliveries"]))) return new Response("Forbidden", { status: 403 });
   const id = Number((await params).id);
   if (!isDbId(id)) return new Response("Not found", { status: 404 }); // deep check 0600 M56
   const [p] = await db.select().from(schema.deliveryPhotos).where(eq(schema.deliveryPhotos.id, id)).limit(1);

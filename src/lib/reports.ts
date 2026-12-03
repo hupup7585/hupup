@@ -167,6 +167,16 @@ export const REPORTS: Record<string, Report> = {
   },
 };
 
+/** The Admin screen each report belongs to (deep check A-03): its download needs that screen's tick. */
+export const REPORT_SECTION: Record<string, string> = {
+  bookings: "/admin/orders",
+  payments: "/admin/bookkeeping",
+  customers: "/admin/customers",
+  deliveries: "/admin/deliveries",
+  calls: "/admin/calls",
+  dashboard: "/admin",
+};
+
 export function reportFor(key: string, role: Role): { report: Report } | { error: string; status: number } {
   // Extra check HD8 (Nov 27, 2026): only our own report names ("constructor" and the like used to crash)
   const report = Object.hasOwn(REPORTS, key) ? REPORTS[key] : undefined;
