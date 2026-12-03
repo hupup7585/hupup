@@ -12,6 +12,7 @@ export async function sendPaymentReminderAction(orderId: number) {
   if (!isDbId(orderId)) return;
   const s = await requireStaff(["owner", "secretary"]);
   const { sendPaymentReminderNow } = await import("@/lib/payment-reminders");
+  // recorded: sendPaymentReminderNow writes the auditLog row (order.payment_reminder) with who, when and to whom
   const r = await sendPaymentReminderNow(orderId, s.userId ?? null);
   revalidatePath(orderPath(orderId));
   redirect(`${orderPath(orderId)}?${msgQuery(r.message, "reminder")}`);
@@ -22,6 +23,7 @@ export async function setPaymentRemindersOffAction(orderId: number, off: boolean
   if (!isDbId(orderId)) return;
   const s = await requireStaff(["owner", "secretary"]);
   const { setOrderRemindersOff } = await import("@/lib/payment-reminders");
+  // recorded: setOrderRemindersOff writes the auditLog row (order.payment_reminders_off) with before and after
   await setOrderRemindersOff(orderId, off, s.userId ?? null);
   revalidatePath(orderPath(orderId));
   redirect(`${orderPath(orderId)}?${msgQuery(off ? "Payment reminders are off for this order." : "Payment reminders are on again for this order.", "reminder")}`);

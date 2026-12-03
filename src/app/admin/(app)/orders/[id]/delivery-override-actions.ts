@@ -12,6 +12,7 @@ export async function setDeliveryOverrideAction(orderId: number, amount: string,
   const s = await requireOwner("/admin/orders/x");
   if (s.role !== "owner") return { ok: false, message: "Only the Owner can set a delivery price by hand." };
   if (!Number.isInteger(orderId) || orderId < 1) return { ok: false, message: "Order not found." };
+  // recorded: setDeliveryOverride writes the auditLog row (order.delivery_override_set) with who, the amount and the reason
   const cents = parseHandAmount(String(amount ?? ""));
   if (cents === null) return { ok: false, message: "Write the delivery price in dollars and cents (for example: 10.00)." };
   return run(() => setDeliveryOverride(orderId, cents, String(reason ?? ""), { userId: s.userId, name: s.name, role: s.role }), orderId, "Saved. The delivery price is set by hand; sales tax follows. Nothing was charged.");
@@ -22,6 +23,7 @@ export async function clearDeliveryOverrideAction(orderId: number): Promise<Deli
   const s = await requireOwner("/admin/orders/x");
   if (s.role !== "owner") return { ok: false, message: "Only the Owner can change a delivery price set by hand." };
   if (!Number.isInteger(orderId) || orderId < 1) return { ok: false, message: "Order not found." };
+  // recorded: setDeliveryOverride writes the auditLog row (order.delivery_override_removed) with who and when
   return run(() => setDeliveryOverride(orderId, null, "", { userId: s.userId, name: s.name, role: s.role }), orderId, "Back to the usual delivery price.");
 }
 
