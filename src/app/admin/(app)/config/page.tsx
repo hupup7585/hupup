@@ -1,4 +1,5 @@
 import { trustedMsg } from "@/lib/url-message";
+import { choiceInfo } from "@/lib/choice-info";
 import Link from "next/link";
 import { desc, inArray, lte, sql } from "drizzle-orm";
 import { requireOwner } from "@/lib/auth";
@@ -111,7 +112,22 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         {d.type === "bool" ? (
                           <div className="flex items-center gap-2 text-sm"><Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel={d.key} /></div>
                         ) : d.type === "choice" ? (
-                          <select name="value" defaultValue={current} className="input w-auto">{d.choices?.map((c) => <option key={c}>{c}</option>)}</select>
+                          // Addendum 2 (Abraham, Dec 2, 2026): every choice shown with its label and note; on now and default marked
+                          <fieldset className="grid w-full gap-1" data-config-choices={d.key}>
+                            <legend className="sr-only">{d.label}</legend>
+                            {d.choices?.map((c) => {
+                              const info = choiceInfo(d.key, c);
+                              return (
+                                <label key={c} className="flex flex-wrap items-baseline gap-2 rounded-lg border border-line px-2 py-1 text-sm" data-config-choice={c}>
+                                  <input type="radio" name="value" value={c} defaultChecked={current === c} />
+                                  <span className="font-semibold">{info.label}</span>
+                                  {String(live[d.key] ?? "") === c && <span className="rounded-full bg-mint/20 px-2 text-xs font-bold text-[#13895C]" data-choice-now>On Now</span>}
+                                  {String(d.default ?? "") === c && <span className="rounded-full bg-[#E8F0FB] px-2 text-xs font-bold text-navy" data-choice-default>Default</span>}
+                                  {info.note && <span className="w-full pl-6 text-muted">{info.note}</span>}
+                                </label>
+                              );
+                            })}
+                          </fieldset>
                         ) : d.type === "list" || d.type === "text" ? (
                           <textarea name="value" rows={3} defaultValue={current} className="input min-w-[18rem] flex-1" />
                         ) : (
