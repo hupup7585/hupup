@@ -20,7 +20,7 @@ async function shrink(file: File): Promise<Blob> {
 /** `choices`: the driver's list from Messages and triggers > Templates (order, on/off, the Owner's own); today's list if not given. */
 /** `stagesOff` (item 44): stages the Owner turned off in Settings > Statuses hide their buttons. */
 /** `extraStages` (new plan WF-8-7): the extra driver steps for this stop while More Driver Steps is on; none = today. */
-export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[] }) {
+export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[] }) {
   const [problem, setProblem] = useState<string | null>(null);
   const list = choices ?? Object.entries(DELIVERY_TEMPLATES).map(([key, t]) => ({ key, label: t.label }));
   const first = stop === "delivery" ? "on_the_way" : "pickup_reminder";
@@ -83,7 +83,7 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
       {extraStages && extraStages.length > 0 && (
         <div className="flex flex-wrap gap-2" data-extra-stages>
           {extraStages
-            .filter((s) => ((s === "returned" || s === "inspected") === done) && s !== stage)
+            .filter((s) => ((s === "returned" || s === "inspected") === done) && s !== stage && !stepsDone?.includes(s))
             .map((s) => (
               <button key={s} type="button" className="btn-ghost flex-1 text-sm" disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, s as never)))} data-extra-stage={s}>
                 {labels?.[s] ?? s}
