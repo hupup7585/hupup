@@ -31,6 +31,8 @@ export default async function TextAlerts() {
         <div className="mt-8">
           <SignUpForm
             codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()}
+            greyLine={(await import("@/lib/decided-alternatives")).greyLineFor("textAlerts", (await (await import("@/lib/settings")).getSettings()) as never, (await import("@/lib/sms-grey-line")).SMS_GREY_LINE)}
+            samplePhone={(await import("@/lib/decided-alternatives")).samplePhoneOn((await (await import("@/lib/settings")).getSettings()) as never)}
             transactionalText={copy.transactional}
             marketingText={promoWords}
             phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null}

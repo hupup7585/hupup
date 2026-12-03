@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { PHONE_PROMO_MODE } from "@/lib/phone-promo";
 import { JOIN_INVITE_ON } from "@/lib/join-invite";
 import { stripePhonePayMode } from "@/lib/phone-pay";
@@ -25,7 +26,7 @@ import { PAID_SWITCHES, parseApprovals } from "@/lib/feature-approvals";
  * what it waits for. Ones set in code say "Needs Claude to connect"; ones that are Admin settings link to them. None is
  * switched on by being listed.
  */
-export type FeatureSwitch = { id: string; label: string; state: string; waitsFor: string; settingKey?: string };
+export type FeatureSwitch = { id: string; label: string; state: string; waitsFor: string; settingKey?: string; /** O-20: switched in the "Switches that were in the code" box */ codeSwitchId?: string };
 /** New plan WF-12-5: the extra columns (stage, depends on, cost, approval date). */
 export type FeatureRow = FeatureSwitch & { stage: "Off" | "Beta" | "On"; dependsOn: string[]; cost: string; approvedOn: string };
 const DEPENDS: Record<string, string[]> = { sola_listen: ["sola_phonepay"], draft_words: ["deposit", "order_prefix"], required_addons_web_phone: ["item_type_extras"] };
@@ -56,23 +57,23 @@ export function featureSwitches(settings: Record<string, unknown> = SETTING_DEFA
   const on = (v: unknown) => onOff(v !== false && v !== "false"); // a setting that is on unless turned off
   return [
     { id: "join_invite", label: "JOIN by text invitation", state: onOff(JOIN_INVITE_ON || settings.joinInviteOn === true), waitsFor: "The Owner's switch on Campaigns", settingKey: "joinInviteOn" },
-    { id: "phone_promo_old", label: "Old three-step promo sign-up on the phone", state: mode(PHONE_PROMO_MODE), waitsFor: "Replaced by the paid-order question" },
+    { id: "phone_promo_old", label: "Old three-step promo sign-up on the phone", state: mode(codeSwitch("phone_promo", PHONE_PROMO_MODE)), waitsFor: "Replaced by the paid-order question", codeSwitchId: "phone_promo" },
     { id: "stripe_phone_pay", label: "Stripe card payment on the phone", state: mode(stripePhonePayMode(process.env, { phoneCardProvider: String(settings.phoneCardProvider ?? "sola") })), waitsFor: "Provider setup, a real test call and Abraham's OK for live" },
     { id: "live_refunds", label: "Live refunds", state: yes("liveRefundsOn"), waitsFor: "Provider setup, test results and Abraham's OK", settingKey: "liveRefundsOn" },
-    { id: "vm_call_out", label: "Calling a customer back from the voicemail menu", state: onOff(CALL_OUT_LIVE_APPROVED), waitsFor: "Abraham's OK on the price" },
-    { id: "vm_access", label: "Staff voicemail by phone", state: onOff(VM_ACCESS_LIVE_APPROVED), waitsFor: "Approved" },
+    { id: "vm_call_out", label: "Calling a customer back from the voicemail menu", state: onOff(codeSwitch("vm_call_out", CALL_OUT_LIVE_APPROVED)), waitsFor: "Abraham's OK on the price", codeSwitchId: "vm_call_out" },
+    { id: "vm_access", label: "Staff voicemail by phone", state: onOff(codeSwitch("vm_access", VM_ACCESS_LIVE_APPROVED)), waitsFor: "Approved", codeSwitchId: "vm_access" },
     { id: "hebrew_dates", label: "Hebrew dates in messages", state: onOff(MESSAGE_DUAL_DATES || anyHebrew(settings.messageDates)), waitsFor: "The Owner's choice per message on Messages and triggers > Dates", settingKey: "messageDates" },
     { id: "staff_promo", label: "Staff promo sign-up box", state: mode(String(settings.staffPromoMode ?? "owner_preview")), waitsFor: "Abraham's OK", settingKey: "staffPromoMode" },
     { id: "seasonal_join_confirm", label: "Seasonal offers: sign-up confirmation text", state: on(settings.seasonalJoinConfirmOn), waitsFor: "Approved Nov 27, 2026", settingKey: "seasonalJoinConfirmOn" },
-    { id: "pay_dates", label: "After payment: the delivery and pickup dates line", state: onOff(PAY_DATES_LIVE), waitsFor: "Approved Nov 26, 2026" },
+    { id: "pay_dates", label: "After payment: the delivery and pickup dates line", state: onOff(codeSwitch("pay_dates", PAY_DATES_LIVE)), waitsFor: "Approved Nov 26, 2026", codeSwitchId: "pay_dates" },
     { id: "directory_lookup", label: "Caller lookup in the directory", state: "Preview only", waitsFor: "Abraham's OK on its lines" },
-    { id: "speech_to_text", label: "Speech to text for spoken answers", state: onOff(STT_LIVE_APPROVED), waitsFor: "Approved Nov 17, 2026" },
-    { id: "phone_receipt", label: "Receipt email after a phone payment", state: onOff(RECEIPT_APPROVED), waitsFor: "Approved Nov 13, 2026" },
+    { id: "speech_to_text", label: "Speech to text for spoken answers", state: onOff(codeSwitch("speech_to_text", STT_LIVE_APPROVED)), waitsFor: "Approved Nov 17, 2026", codeSwitchId: "speech_to_text" },
+    { id: "phone_receipt", label: "Receipt email after a phone payment", state: onOff(codeSwitch("phone_receipt", RECEIPT_APPROVED)), waitsFor: "Approved Nov 13, 2026", codeSwitchId: "phone_receipt" },
     { id: "invoice_email", label: "Invoice by email", state: yes("invoiceEmailOn"), waitsFor: "Approved", settingKey: "invoiceEmailOn" },
-    { id: "link_wording", label: "Payment link page wording", state: onOff(LINK_WORDING_APPROVED), waitsFor: "Approved Nov 13, 2026" },
-    { id: "options_wording", label: "Payment link: nearest options list", state: onOff(OPTIONS_WORDING_APPROVED), waitsFor: "Approved" },
-    { id: "late_email", label: "Late payment email", state: onOff(LATE_EMAIL_APPROVED), waitsFor: "Approved Nov 13, 2026" },
-    { id: "sms_catalog_reply", label: "Catalog reply to a CATALOG text", state: onOff(SMS_CATALOG_REPLY_ON), waitsFor: "On since Nov 16, 2026" },
+    { id: "link_wording", label: "Payment link page wording", state: onOff(codeSwitch("link_wording", LINK_WORDING_APPROVED)), waitsFor: "Approved Nov 13, 2026", codeSwitchId: "link_wording" },
+    { id: "options_wording", label: "Payment link: nearest options list", state: onOff(codeSwitch("options_wording", OPTIONS_WORDING_APPROVED)), waitsFor: "Approved", codeSwitchId: "options_wording" },
+    { id: "late_email", label: "Late payment email", state: onOff(codeSwitch("late_email", LATE_EMAIL_APPROVED)), waitsFor: "Approved Nov 13, 2026", codeSwitchId: "late_email" },
+    { id: "sms_catalog_reply", label: "Catalog reply to a CATALOG text", state: onOff(codeSwitch("sms_catalog_reply", SMS_CATALOG_REPLY_ON)), waitsFor: "On since Nov 16, 2026", codeSwitchId: "sms_catalog_reply" },
     { id: "website_catalog_form", label: "Website catalog request card", state: onOff(WEBSITE_CATALOG_FORM_LIVE_APPROVED && settings.siteCatalogCardOn !== false), waitsFor: "Approved Nov 19, 2026", settingKey: "siteCatalogCardOn" },
     { id: "new_email", label: "Public email is info@hupupattractions.com", state: onOff(NEW_EMAIL_LIVE), waitsFor: "Approved Nov 10, 2026" },
     // Admin settings (links to their page through All settings)

@@ -214,7 +214,10 @@ export const orders = pgTable(
   (t) => [
     index("orders_event_date_idx").on(t.eventDate),
     index("orders_status_idx").on(t.status),
-    index("orders_call_sid_idx").on(t.callSid),
+    index("orders_call_sid_idx").on(t.callSid), index("orders_payment_group_idx").on(t.paymentGroupId),
+    // O-18 (Dec 2, 2026): migration 0121
+    index("orders_customer_idx").on(t.customerId),
+    index("orders_pickup_date_idx").on(t.pickupDate),
   ],
 );
 
@@ -521,6 +524,8 @@ export const adminUsers = pgTable("admin_users", {
   username: text("username"),
   /** Admin sign-in with Google (Abraham, Nov 16, 2026): only this Google account can sign in as this person. */
   googleEmail: text("google_email"),
+  /** O3: when this staff member last used Admin (only while staffLastActiveOn is on; at most one write per 5 minutes). */
+  lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
   role: text("role").$type<Role>().notNull(),
   active: boolean("active").notNull().default(true),
   passwordHash: text("password_hash"),
@@ -539,7 +544,7 @@ export const adminUsers = pgTable("admin_users", {
   totpSecret: text("totp_secret"),
   totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
   totpRecoveryHashes: jsonb("totp_recovery_hashes").$type<string[]>(),
-});
+}, (t) => [uniqueIndex("admin_users_username_idx").on(sql`lower(${t.username})`), uniqueIndex("admin_users_google_email_idx").on(sql`lower(${t.googleEmail})`)]);
 
 /** Staff roles (Abraham, Dec 1, 2026): any name; perms = the sections and actions ticked. preset = secretary/delivery. */
 export const staffRoles = pgTable("staff_roles", {
@@ -701,7 +706,7 @@ export const smsConsents = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   // Append-only (permanent compliance record): a DB trigger in migration 0004 rejects UPDATE and DELETE.
-  (t) => [index("sms_consents_phone_idx").on(t.phone), index("sms_consents_phone_scope_idx").on(t.phone, t.scope, t.createdAt)],
+  (t) => [index("sms_consents_phone_idx").on(t.phone), index("sms_consents_phone_scope_idx").on(t.phone, t.scope, t.createdAt), index("sms_consents_corrects_idx").on(t.correctsConsentId)],
 );
 
 /* ------------------------------------------------------------- settings & prompts */
@@ -830,7 +835,7 @@ export const smsReenrollRequests = pgTable(
     resolution: text("resolution"),
     confirmConsentId: integer("confirm_consent_id"),
   },
-  (t) => [index("sms_reenroll_phone_idx").on(t.phone, t.status)],
+  (t) => [index("sms_reenroll_phone_idx").on(t.phone, t.status), uniqueIndex("sms_reenroll_one_pending").on(t.phone).where(sql`${t.status} = 'pending'`)],
 );
 
 /** A stored copy of every Terms and Conditions version customers can accept (append-only; migration 0011). */
@@ -920,7 +925,7 @@ export const voicemails = pgTable(
     orderId: integer("order_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("voicemails_box_idx").on(t.boxId, t.createdAt)],
+  (t) => [index("voicemails_box_idx").on(t.boxId, t.createdAt), index("voicemails_order_idx").on(t.orderId)],
 );
 
 /* ---------------- Bookkeeping (Abraham T): Owner only. Nothing is ever deleted; corrections are new entries. ---------------- */
@@ -973,7 +978,11 @@ export const bookEntries = pgTable(
     createdBy: integer("created_by"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("book_entries_date_idx").on(t.entryDate), index("book_entries_order_idx").on(t.orderId), index("book_entries_kind_idx").on(t.kind, t.entryDate)],
+  (t) => [index("book_entries_date_idx").on(t.entryDate), index("book_entries_order_idx").on(t.orderId), index("book_entries_kind_idx").on(t.kind, t.entryDate),
+    // O-18 (Dec 2, 2026): migration 0121; the unique one is made only when no payment is booked twice already
+    index("book_entries_ref_idx").on(t.ref),
+    uniqueIndex("book_entries_auto_payment_once").on(t.orderId, t.ref).where(sql`${t.source} = 'auto' AND ${t.kind} = 'income' AND ${t.ref} IS NOT NULL`),
+  ],
 );
 
 export const bookCategories = pgTable("book_categories", {
@@ -1356,7 +1365,7 @@ export const smsCampaignSends = pgTable("sms_campaign_sends", {
   status: text("status").notNull(),
   reason: text("reason"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex("sms_campaign_sends_once").on(t.campaignId, t.customerId)]);
 
 /** Abraham's catalog PDF (Phone Menu v3, section 9): one current file, replaced in Admin; old files kept. */
 export const catalogFiles = pgTable("catalog_files", {
@@ -1403,7 +1412,7 @@ export const promptRecordings = pgTable("prompt_recordings", {
   complete: boolean("complete").notNull().default(false),
   createdBy: integer("created_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("prompt_recordings_key_idx").on(t.promptKey)]);
 
 export const promptRecordingChunks = pgTable(
   "prompt_recording_chunks",
@@ -1456,14 +1465,14 @@ export const inboxEmails = pgTable("inbox_emails", {
   important: boolean("important").notNull().default(false),
   spamAt: timestamp("spam_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("inbox_emails_received_idx").on(t.receivedAt)]);
 
 export const inboxLabels = pgTable("inbox_labels", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
   color: text("color").notNull().default("#2585D8"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex("inbox_labels_name_idx").on(t.name)]);
 
 /** Drafts save by themselves while writing; sending or discarding keeps the row (nothing is deleted). */
 export const inboxDrafts = pgTable("inbox_drafts", {
@@ -1526,7 +1535,7 @@ export const inboxReplies = pgTable("inbox_replies", {
   /** sent (written by a person) | code (sign-in code) | catalog (a catalog we sent) | auto (automatic email) */
   kind: text("kind").notNull().default("sent"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("inbox_replies_kind_idx").on(t.kind, t.createdAt)]);
 
 /** Every staff sign-in, kept with its sign-out time (Abraham, Nov 20, 2026). No codes or passwords here. */
 export const signIns = pgTable("sign_ins", {
@@ -1551,7 +1560,7 @@ export const signIns = pgTable("sign_ins", {
   newDevice: boolean("new_device").notNull().default(false),
   /** The new-device alert waits for Shabbes / Yom Tov to end */
   alertPending: boolean("alert_pending").notNull().default(false),
-});
+}, (t) => [index("sign_ins_time_idx").on(t.signedInAt)]);
 
 /**
  * Remembered devices (Abraham, Nov 29, 2026, 12:14 AM): a computer or phone where someone signed in successfully, known
@@ -1694,7 +1703,7 @@ export const promptVersions = pgTable("prompt_versions", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   approvedBy: integer("approved_by"),
   approvedAt: timestamp("approved_at", { withTimezone: true }),
-});
+}, (t) => [index("prompt_versions_key_idx").on(t.promptKey, t.createdAt)]);
 
 /** Spoken answers recorded and typed up (speech to text), kept on the order and contact (Abraham, Nov 13, 2026). */
 export const spokenAnswers = pgTable("spoken_answers", {
@@ -1712,7 +1721,7 @@ export const spokenAnswers = pgTable("spoken_answers", {
   orderId: integer("order_id"),
   customerId: integer("customer_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("spoken_answers_call_idx").on(t.callSid)]);
 
 /** Staff voicemail access by phone (Abraham, Nov 13, 2026): every PIN sign-in and lockout. result: ok | wrong_pin | locked | refused_locked | no_pin */
 export const vmAccessLog = pgTable(
@@ -2017,7 +2026,7 @@ export const addressChecks = pgTable("address_checks", {
   nextAt: timestamp("next_at", { withTimezone: true }).notNull().defaultNow(),
   alerts: jsonb("alerts").$type<{ key: string; text: string; sentAt: string | null; claimAt?: string }[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("address_checks_next_idx").on(t.status, t.nextAt)]);
 
 export const geocodeCache = pgTable("geocode_cache", {
   address: text("address").primaryKey(),
@@ -2117,7 +2126,35 @@ export const configVersions = pgTable(
     publishedBy: integer("published_by"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
   },
-  (t) => [index("config_versions_key_idx").on(t.key, t.createdAt)],
+  (t) => [index("config_versions_key_idx").on(t.key, t.createdAt), uniqueIndex("config_versions_one_draft").on(t.key).where(sql`${t.status} = 'draft'`)],
+);
+
+/** O-21 (deep check, Dec 2, 2026): problems the code hit, kept 60 days, shown in System status (migration 0122). */
+export const errorLog = pgTable(
+  "error_log",
+  {
+    id: serial("id").primaryKey(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    where: text("where_").notNull(),
+    message: text("message").notNull(),
+    orderId: integer("order_id"),
+  },
+  (t) => [index("error_log_at_idx").on(t.at)],
+);
+
+/** O47: Resend's delivery notices for each email (see drizzle/0141_email_bounces.sql). */
+export const emailEvents = pgTable(
+  "email_events",
+  {
+    id: serial("id").primaryKey(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    noticeId: text("notice_id").notNull(),
+    type: text("type").notNull(),
+    email: text("email").notNull(),
+    subject: text("subject"),
+    detail: text("detail"),
+  },
+  (t) => [uniqueIndex("email_events_notice_idx").on(t.noticeId), index("email_events_email_idx").on(t.email, t.at)],
 );
 
 /** Deep check W-03 (Dec 2, 2026): order emails kept over Shabbos / Yom Tov, sent right after it ends (drizzle/0121). */
@@ -2146,6 +2183,50 @@ export const siteVisitDays = pgTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ name: "site_visit_days_pk", columns: [t.day, t.kind] })],
+);
+
+/** New plan NP-W28..W33 (Website-First 3.2 F and G, Dec 3, 2026): a website inquiry is a lead only, never an order or a hold. */
+export const websiteInquiries = pgTable(
+  "website_inquiries",
+  {
+    id: serial("id").primaryKey(),
+    /** contact | organization */
+    kind: text("kind").notNull(),
+    /** new | assigned | contacted | awaiting_customer | quote_requested | converted | not_proceeding | spam */
+    status: text("status").notNull().default("new"),
+    name: text("name").notNull(),
+    phone: text("phone").notNull(),
+    email: text("email"),
+    eventDate: date("event_date", { mode: "string" }),
+    town: text("town"),
+    address: text("address"),
+    interest: text("interest"),
+    message: text("message"),
+    callbackTime: text("callback_time"),
+    orgName: text("org_name"),
+    attendance: integer("attendance"),
+    poRequired: boolean("po_required").notNull().default(false),
+    location: text("location"),
+    /** The two boxes as the customer left them (never ticked in advance). Not a texting sign-up by themselves. */
+    orderTextsAsked: boolean("order_texts_asked").notNull().default(false),
+    promoTextsAsked: boolean("promo_texts_asked").notNull().default(false),
+    /** The exact box words the customer saw */
+    consentWords: text("consent_words"),
+    sourcePage: text("source_page"),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    /** Same phone or email as an open inquiry from the last 30 days: kept, linked to the first, no second alert */
+    duplicateOf: integer("duplicate_of"),
+    /** Linked to a customer record by staff only (never automatically) */
+    customerId: integer("customer_id"),
+    assignedTo: integer("assigned_to"),
+    staffNotes: text("staff_notes").notNull().default(""),
+    /** [{ at, by, what }] every change */
+    history: jsonb("history").notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("website_inquiries_phone_idx").on(t.phone), index("website_inquiries_status_idx").on(t.status, t.createdAt)],
 );
 
 /** Books deep check B-31 (Dec 3, 2026): a sales tax return marked filed and paid (one per period). */

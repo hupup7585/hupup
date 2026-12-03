@@ -12,7 +12,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "simulate-call": "tsx scripts/simulate-call.ts",
-    "vercel-build": "tsx scripts/migrate.ts && tsx scripts/seed.ts && (tsx scripts/data-fixes.ts || true) && (tsx scripts/deploy-setup.ts || true) && next build"
+    "vercel-build": "node scripts/check-migrations.mjs && tsx scripts/migrate.ts && tsx scripts/seed.ts && (tsx scripts/data-fixes.ts || true) && (tsx scripts/deploy-setup.ts || true) && next build"
   },
   "dependencies": {
     "aws4fetch": "1.0.20",

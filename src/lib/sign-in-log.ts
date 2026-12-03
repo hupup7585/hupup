@@ -49,7 +49,7 @@ export async function signInLog(limit = 100, now = new Date()) {
     device: deviceWords(r.userAgent),
     // signed out, or signed out by the Owner (deactivated / password reset), or the session ran out, or still in
     out: r.signedOutAt
-      ? { at: r.signedOutAt, words: r.endReason === "revoked" ? "Signed out by the Owner" : "Signed out" }
+      ? { at: r.signedOutAt, words: r.endReason === "revoked" ? "Signed out by the Owner" : r.endReason === "idle" ? "Signed out (not used for the days set)" : "Signed out" }
       : r.expiresAt <= now
         ? { at: r.expiresAt, words: "Timed out" }
         : { at: null, words: "Still signed in" },

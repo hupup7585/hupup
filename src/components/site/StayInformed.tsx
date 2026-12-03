@@ -18,7 +18,7 @@ import { titleCase } from "@/lib/title-case";
  * approved lines as /text-alerts: Abraham's done title and line (Nov 30, 12:29 AM), or his D18 line when the number is
  * already on the promotions list (no text is sent then).
  */
-type Props = { codeWords?: CodeWords; phoneExample?: string | null; joinedLine?: string; words?: { kicker: string; title: string; intro: string }; marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } };
+type Props = { greyLine?: string; samplePhone?: boolean; codeWords?: CodeWords; phoneExample?: string | null; joinedLine?: string; words?: { kicker: string; title: string; intro: string }; marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } };
 
 /** "Start Over" on the code step brings back an empty form (a new round). */
 export default function StayInformed(props: Props) {
@@ -26,7 +26,7 @@ export default function StayInformed(props: Props) {
   return <StayInformedRound key={round} {...props} onStartOver={() => setRound((r) => r + 1)} />;
 }
 
-function StayInformedRound({ codeWords, phoneExample = null, marketingText, smsNumber, notActive, disabledReason, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro }, joinedLine = PROMO_JOINED_LINE, done = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine }, onStartOver }: Props & { onStartOver: () => void }) {
+function StayInformedRound({ greyLine = SMS_GREY_LINE, samplePhone = true, codeWords, phoneExample = null, marketingText, smsNumber, notActive, disabledReason, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro }, joinedLine = PROMO_JOINED_LINE, done = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine }, onStartOver }: Props & { onStartOver: () => void }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   const stoppedLine = (
     <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">
@@ -63,6 +63,8 @@ function StayInformedRound({ codeWords, phoneExample = null, marketingText, smsN
         <p className="mt-1 text-sm font-semibold opacity-80">Up to {PROMOS_PER_YEAR} promo texts a year, never more.</p>
         {state.ok ? (
           doneView(state)
+        ) : state.yesAsked ? (
+          <p role="status" data-signup-yes className="rounded-xl bg-white/70 p-4 text-lg font-semibold">{state.message}</p>
         ) : state.codeSent ? (
           <div className="mt-6">
             <SignUpCodeStep words={codeWords} phone={state.phone ?? ""} idPrefix="stay" onStartOver={onStartOver} done={doneView} />
@@ -79,7 +81,7 @@ function StayInformedRound({ codeWords, phoneExample = null, marketingText, smsN
             <label className="block" htmlFor="stay-phone">
               <span className="font-bold">Mobile Number</span>
               {phoneExample && <span id="stay-phone-example" className="sr-only">{phoneExample}</span>}
-              <input id="stay-phone" aria-describedby={phoneExample ? "stay-phone-example" : undefined} name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={SAMPLE_PHONE_PLACEHOLDER} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
+              <input id="stay-phone" aria-describedby={phoneExample ? "stay-phone-example" : undefined} name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={samplePhone ? SAMPLE_PHONE_PLACEHOLDER : undefined} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
             </label>
             <input type="hidden" name="source" value="/" />
             {/* A28: display none (as the catalog form), so browser address autofill never fills it and drops a real sign-up */}
@@ -92,7 +94,7 @@ function StayInformedRound({ codeWords, phoneExample = null, marketingText, smsN
             </label>
             {/* Abraham, Nov 27, 2026 (item 5): the grey line is only this sentence; STOP and HELP come in the first text */}
             <p className="text-sm text-hu-deep/75" data-sms-grey-line>
-              {SMS_GREY_LINE}
+              {greyLine}
             </p>
             {notActive ? (
               <p data-not-active="stay-informed" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">

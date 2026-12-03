@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ key: string[] }> }) {
   const key = (await params).key.join("/");
-  if (!/^catalog\/(products|categories|text|logo)\/[a-z0-9-]+\.(jpg|png|webp)$/.test(key)) return new Response("Not found", { status: 404 }); // WB-51: logo too
+  if (!/^catalog\/(products|categories|text|logo|photos)\/[a-z0-9-]+\.(jpg|png|webp)$/.test(key)) return new Response("Not found", { status: 404 }); // WB-51: logo too
   // Deep check B7: storage not reachable is "not found" for a website visitor, never a server error
   const r = await r2Get(key).catch((e: unknown) => (console.error("catalog photo: storage not reachable", e), null));
   if (!r || !r.ok || !r.body) return new Response("Not found", { status: 404 });

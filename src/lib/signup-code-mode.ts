@@ -11,7 +11,7 @@
 import { CODE_WORD_NAMES, DRAFT_CODE_WORDS, type CodeWords } from "@/lib/signup-code-copy";
 export { CODE_WORD_NAMES, DRAFT_CODE_WORDS, fillPhone, type CodeWords } from "@/lib/signup-code-copy";
 
-export const SIGNUP_CODE_MODES = ["today", "draft", "own", "off"] as const;
+export const SIGNUP_CODE_MODES = ["today", "draft", "own", "off", "yes"] as const; // yes: decided item W18 (signup-yes.ts)
 export type SignupCodeMode = (typeof SIGNUP_CODE_MODES)[number];
 
 export function signupCodeMode(s: Record<string, unknown>): SignupCodeMode {

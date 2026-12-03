@@ -11,7 +11,7 @@ import SiteFooterView from "./SiteFooterView";
  * button back to the homepage. Built only from fixed content (no database), so it shows even when the database is
  * down. No error codes or technical words.
  */
-export default function ErrorScreen({ contact }: { contact?: { phoneDisplay: string; phoneE164: string; email: string } } = {}) {
+export default function ErrorScreen({ contact, words }: { contact?: { phoneDisplay: string; phoneE164: string; email: string }; words?: { heading: string | null; text: string | null } } = {}) {
   // Website plan item 68: page not found passes the website's phone and email (Admin); a crash (error.tsx, in the
   // browser, maybe with the database down) keeps the hotline number and public email
   const c = {
@@ -27,14 +27,21 @@ export default function ErrorScreen({ contact }: { contact?: { phoneDisplay: str
       <SiteHeader logoUrl={null} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} />
       <main id="main-content" className="flex flex-1 items-center justify-center bg-hu-tint px-4 py-16 sm:px-6 sm:py-24">
         <section className="w-full max-w-xl rounded-3xl border border-hu-deep/10 bg-white px-6 py-10 text-center shadow-[0_12px_40px_rgba(18,61,115,0.10)] sm:px-12 sm:py-14" data-error-card>
-          <h1 className="text-2xl font-extrabold leading-snug sm:text-3xl">{ERROR_PAGE_HEADING}</h1>
-          <p className="mx-auto mt-5 max-w-md font-sans text-lg leading-relaxed text-hu-deep/85 sm:text-xl" data-error-text>
+          <h1 className="text-2xl font-extrabold leading-snug sm:text-3xl">{words?.heading ?? ERROR_PAGE_HEADING}</h1>
+          {words?.text ? (
+            <p className="mx-auto mt-5 max-w-md font-sans text-lg leading-relaxed text-hu-deep/85 sm:text-xl" data-error-text data-error-own>
+              {words.text}{" "}
+              <a href={`tel:${contact ? c.phoneE164 : ERROR_PAGE_PHONE_TEL}`} className="whitespace-nowrap font-bold text-hu-deep underline decoration-hu-yellow decoration-[3px] underline-offset-4 hover:decoration-hu-deep" data-error-phone>
+                {contact ? c.phoneDisplay : ERROR_PAGE_PHONE}
+              </a>
+            </p>
+          ) : <p className="mx-auto mt-5 max-w-md font-sans text-lg leading-relaxed text-hu-deep/85 sm:text-xl" data-error-text>
             {ERROR_PAGE_LINE_BEFORE_PHONE}{" "}
             <a href={`tel:${contact ? c.phoneE164 : ERROR_PAGE_PHONE_TEL}`} className="whitespace-nowrap font-bold text-hu-deep underline decoration-hu-yellow decoration-[3px] underline-offset-4 hover:decoration-hu-deep" data-error-phone>
               {contact ? c.phoneDisplay : ERROR_PAGE_PHONE}
             </a>
             . {ERROR_PAGE_LINE_AFTER_PHONE}
-          </p>
+          </p>}
           <a href="/" className="hu-btn mt-9 inline-flex" data-error-home>
             {ERROR_PAGE_BUTTON}
           </a>

@@ -14,6 +14,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!isDbId(fileId)) return new Response("Not found", { status: 404 }); // S36: letters or 11+ digits never reach the database
   const [f] = await db.select().from(schema.bookFiles).where(eq(schema.bookFiles.id, fileId));
   if (!f) return new Response("Not found", { status: 404 });
+  await (await import("@/lib/export-audit")).logExport(s.userId, `books:file:${f.id}`, { name: f.name }); // Website-First p9 (Books plan B1): every Books download is logged
   return new Response(new Uint8Array(f.data), {
     headers: {
       "Content-Type": f.contentType,
