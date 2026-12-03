@@ -887,7 +887,11 @@ export async function importStatementAction(f: FormData) {
     const ofx = O.looksLikeOfx(file.name, text);
     if (ofx && (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileTypes")) !== "csvOfx") throw new BooksError("OFX and QFX files are off. Turn them on in Books Options (Bank File Types), or download a CSV from the bank.");
     const details = (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileDetails")) === "on";
-    const read = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text, details);
+    // Q5 (built as far as it is free): a Plaid transactions file, when Books Options "Bank Feed" allows it
+    const PL = await import("@/lib/bank-plaid");
+    const plaid = !ofx && PL.looksLikePlaid(file.name, text);
+    if (plaid && (await (await import("@/lib/books-options")).booksOptionNow("booksBankFeed")) !== "plaidFile") throw new BooksError("Plaid files are off. Books Options, Bank Feed, can allow them; or download a CSV from the bank.");
+    const read = ofx ? O.parseStatementOfx(text) : plaid ? PL.parsePlaidJson(text) : parseStatementCsv(text, details);
     const pending = "pendingSkipped" in read ? (read.pendingSkipped ?? 0) : 0;
     // Books Spec P3-4: account numbers in the lines are kept as their last four digits
     const { maskAccountNumbers } = await import("@/lib/books");

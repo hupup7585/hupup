@@ -1511,6 +1511,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; nothing is sent anywhere.",
     askAccountant: true,
   },
+  booksBankFeed: {
+    what: "Empty (today): bank and card statements are uploaded as files. Plaid files: Upload a Statement also reads a Plaid transactions file. A live Plaid connection costs money and waits for Abraham's yes.",
+    where: "Staff only: Bookkeeping, Bank, Upload a Statement. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; lines already uploaded stay.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

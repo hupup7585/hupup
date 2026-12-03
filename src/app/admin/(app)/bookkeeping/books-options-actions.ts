@@ -104,6 +104,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksRetentionRemove: true,
   booksRptPay: true,
   booksAccountingSync: true,
+  booksBankFeed: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
