@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { BooksError, bookAudit } from "@/lib/books";
+import { BooksError, assertNoCardNumber, bookAudit } from "@/lib/books";
 
 /**
  * Books Spec (Abraham, Dec 3, 2026) P4-15: the end-of-day cash count. Books Options, "End-of-Day Cash Count": ""
@@ -30,6 +30,7 @@ export async function expectedCash(day: string) {
 export async function recordCashCount(day: string, countedCents: number, userId: number | null, note = "") {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new BooksError("Enter the day counted.");
   if (!Number.isInteger(countedCents) || countedCents < 0) throw new BooksError("Enter the cash counted.");
+  assertNoCardNumber(note); // Books audit (Dec 3, 2026): never a card number in the note
   const exp = await expectedCash(day);
   const diff = countedCents - exp.cents;
   const [r] = await db

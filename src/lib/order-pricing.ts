@@ -160,6 +160,8 @@ export async function ensurePriced(orderId: number, opts: { keepDeliveryCents?: 
     const { booksOption } = await import("@/lib/books-options");
     if (booksOption(s0 as unknown as Record<string, unknown>, "taxRoundPerBooking") === "on") await roundGroupTaxOnce(o.paymentGroupId);
   }
+  // New plan WF-37: a sales tax set by hand (taxOverrideOn) stays after the order is priced again
+  await (await import("@/lib/tax-override")).reapplyTaxOverride(db, orderId);
   // Address check with two backups (Abraham, Nov 27, 2026): which service placed the house, or the "not confirmed" mark
   const { noteAddressCheck } = await import("@/lib/address-checks");
   await noteAddressCheck(orderId);
@@ -191,6 +193,9 @@ export async function roundGroupTaxOnce(groupId: number): Promise<boolean> {
     await db.update(schema.orders).set({ taxCents: want[i], totalCents: d.subtotalCents + d.deliveryFeeCents + want[i], updatedAt: new Date() }).where(eq(schema.orders.id, d.id));
     changed = true;
   }
+  // New plan WF-37: a day with its sales tax set by hand keeps it
+  const { reapplyTaxOverride } = await import("@/lib/tax-override");
+  for (const d of days) await reapplyTaxOverride(db, d.id);
   return changed;
 }
 
@@ -227,6 +232,9 @@ async function roundGroupTax(orderIds: number[]) {
     if (!diff) continue;
     await db.update(schema.orders).set({ taxCents: sql`${schema.orders.taxCents} + ${diff}`, totalCents: sql`${schema.orders.totalCents} + ${diff}`, updatedAt: new Date() }).where(and(eq(schema.orders.id, done[i].id), eq(schema.orders.paidCents, 0)));
   }
+  // New plan WF-37: a day with its sales tax set by hand keeps it
+  const { reapplyTaxOverride } = await import("@/lib/tax-override");
+  for (const d of rows) await reapplyTaxOverride(db, d.id);
 }
 
 

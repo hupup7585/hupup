@@ -3,13 +3,18 @@ import { orderIdFromParam } from "@/lib/order-path";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { BOOKS_READ_ONLY, BooksError, canWriteBooks, invoiceSender, parseMoney, requireBooks } from "@/lib/books";
+import { BOOKS_READ_ONLY, BooksError, assertNoCardNumber, canWriteBooks, invoiceSender, parseMoney, requireBooks } from "@/lib/books";
 import { createDoc, docFromBooking, issueDoc, makeOnce, quoteToInvoice, setManualStatus, MANUAL_STATUSES, type DocKind, type LineInput } from "@/lib/invoices";
 import { todayISO } from "@/lib/dates";
 
 /** Customer billing actions (Bookkeeping spec 3). Every change is in the audit log. */
 
-const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+// Books audit (Dec 3, 2026): every text a Books form sends is checked once here, so no field can store a full card number
+const s = (f: FormData, k: string) => {
+  const v = String(f.get(k) ?? "").trim();
+  assertNoCardNumber(v);
+  return v;
+};
 const go = (msg: string, err = false, to = "/admin/bookkeeping?tab=invoices"): never => redirect(`${to}${to.includes("?") ? "&" : "?"}${err ? "err" : "msg"}=${encodeURIComponent(msg)}`);
 
 /** `invoices`: also open to a Secretary while "Secretary May Send Books Invoices" is on (Y48; Off = Books only, today). */

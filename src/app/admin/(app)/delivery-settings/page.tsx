@@ -69,6 +69,12 @@ export default async function DeliverySettingsPage({ searchParams }: { searchPar
         return (
           <section className="card mb-6 p-5" id="flat" data-flat-delivery>
             <h2 className="mb-1 text-lg font-extrabold">Delivery Prices (One Charge per Order)</h2>
+            {/* WF-31: staff see that these prices are not used while the two-zone fee is on */}
+            {((settings as Record<string, unknown>).deliveryTwoZoneOnly === true || (settings as Record<string, unknown>).deliveryTwoZoneOnly === "true") && (
+              <p className="mb-2 rounded-lg border border-line bg-[#fff6e0] p-2 text-sm" data-two-zone-note>
+                One Two-Zone Delivery Fee for Every Booking is on (All Settings, Delivery): every booking now pays the Kiryas Joel or Nearby Towns price from Delivery Prices by Map Area below, and the prices in this box are not used until it is turned off.
+              </p>
+            )}
             <p className="mb-3 text-sm text-muted">
               Each order pays ONE delivery charge, however many days and items it has, and the same price every day of the week (the 4th Sunday is not doubled).
               Inside the Kiryas Joel line on the map is &ldquo;in Kiryas Joel&rdquo;; every other colored area is &ldquo;outside&rdquo;. An order with laser tag pays the laser tag price;

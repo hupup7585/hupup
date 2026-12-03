@@ -8,6 +8,7 @@ import { CONFIG_EXPLANATIONS } from "@/lib/config-explanations";
 const NEW_PLAN_SWITCHES: Record<string, string> = {
   orderEditConflictCheckOn: "WF-4.4-11 Edit Order refuses a save when someone else changed the order",
   ordersNoDeleteOn: "WF-6 order numbers never reused: orders can never be deleted",
+  taxOverrideOn: "WF-37 sales tax set by hand with a reason",
   taxExemptRulesOn: "WF-6-13 tax exempt needs the tick and a certificate number",
   overrideReasonRequiredOn: "WF-6-13 every discount needs a reason",
   priceHistoryOn: "WF-6-1 scheduled price changes",

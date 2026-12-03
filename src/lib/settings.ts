@@ -116,6 +116,8 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksFreeToSpendDays: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksYearCloseExtra: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksRenewRemindDays: "",
@@ -460,6 +462,8 @@ export const SETTING_DEFAULTS = {
   deliveryOtherKjCents: "1000", // PA-20: their own price in Kiryas Joel (only with "own")
   deliveryOtherOutCents: "1500", // PA-20: their own price outside Kiryas Joel (only with "own")
   deliveryLaserPackExtra: "each", // PA-21: every laser set and pack counts for the extra item amount
+  deliveryTwoZoneSiteWords: "", // WF-31: the website delivery charges words while the two-zone fee is on (empty = the box is not shown; no unapproved words)
+  deliveryTwoZoneOceanFree: false, // WF-31 open question for Abraham: with the two-zone fee on, an ocean balls only booking stays free (Off = it pays the zone fee)
   deliveryTwoZoneOnly: false, // WF-31 (Main's plan, Dec 3, 2026): one two-zone delivery fee per booking (Off = today's per-item rules)
   deliveryPromoWaivesExtraItem: false, // PA-21: the promo does not waive the extra item amount
   setupCountRule: "all", // PA-22: Setup counts every item by quantity
@@ -798,6 +802,7 @@ export const SETTING_DEFAULTS = {
   customServicePricesTick: false,
   /** Deep check A-22 (Dec 2, 2026): fees marked Every Order or Between Two Dates are added to new bookings (Off = never) */
   autoFeesOn: false,
+  taxOverrideOn: false, // new plan WF-37 (Dec 3, 2026): On = the Owner (or the tick "Change an Order's Sales Tax by Hand") can set an order's sales tax by hand, with a reason; Off = as today
   taxExemptRulesOn: false, // new plan WF-6 (Dec 3, 2026): On = marking an order tax-exempt needs the tick "Mark Orders Tax-Exempt" (not the Owner) and a certificate number; Off = as today
   ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
   orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened

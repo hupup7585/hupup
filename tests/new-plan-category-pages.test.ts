@@ -40,4 +40,17 @@ describe("category pages", () => {
     expect(readFileSync("src/lib/category-pages.ts", "utf8")).toContain("publicCategoryColumns");
     expect(readFileSync("src/app/sitemap.ts", "utf8")).toContain("categoryPaths(");
   });
+  it("two categories with the same name never show each other's items (long list A)", async () => {
+    const [a] = await db.insert(schema.categories).values({ name: "Games", ivrDigit: 4, sortOrder: 4, active: true }).returning();
+    const [b] = await db.insert(schema.categories).values({ name: "Games", ivrDigit: 5, sortOrder: 5, active: true }).returning();
+    await db.insert(schema.products).values([
+      { categoryId: a.id, name: "Ring Toss", priceCents: 5000, quantity: 1, active: true, sortOrder: 1 },
+      { categoryId: b.id, name: "Giant Chess", priceCents: 9000, quantity: 1, active: true, sortOrder: 1 },
+    ]);
+    const { landingItems } = await import("@/lib/seo-landing");
+    const items = await landingItems();
+    expect(items.filter((i) => i.categoryId === a.id).map((i) => i.name)).toEqual(["Ring Toss"]);
+    expect(items.filter((i) => i.categoryId === b.id).map((i) => i.name)).toEqual(["Giant Chess"]);
+    expect(readFileSync("src/app/categories/[category]/page.tsx", "utf8")).toContain("(i.categoryId ?? null) === cat.id");
+  });
 });

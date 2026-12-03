@@ -35,8 +35,10 @@ export default async function InquiryPage({ kind }: { kind: InquiryKind }) {
 /** Title and description; noindex while the words are the draft (the preview site is noindex anyway). */
 export async function inquiryMetadata(kind: InquiryKind) {
   const { getSettings } = await import("@/lib/settings");
-  const { inquiryWordsFor, inquiryWordsApproved } = await import("@/lib/inquiries");
+  const { inquiryWordsFor, inquiryWordsApproved, inquiryFormOn } = await import("@/lib/inquiries");
   const s = (await getSettings()) as Record<string, unknown>;
+  // the form is off: the page is "unavailable", so no form words (maybe still draft) in the tab title (audit Dec 3)
+  if (!inquiryFormOn(kind, s)) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
   const w = inquiryWordsFor(s);
   const heading = titleCase(kind === "organization" ? w.orgHeading : w.contactHeading);
   return {

@@ -73,4 +73,24 @@ describe("O42 duplicate guard", () => {
     await set("0");
     delete process.env.RESEND_API_KEY;
   });
+  it("audit Dec 3, 2026: two pictures with the same words are different texts; the same picture again is stopped", async () => {
+    await set("10");
+    const to = "+18455550983";
+    const a = await sendSms(to, "Bounce house", { kind: "system", event: "owner_alert", mediaUrls: ["https://x.example/a.jpg"] } as never);
+    const b = await sendSms(to, "Bounce house", { kind: "system", event: "owner_alert", mediaUrls: ["https://x.example/b.jpg"] } as never);
+    const c = await sendSms(to, "Bounce house", { kind: "system", event: "owner_alert", mediaUrls: ["https://x.example/b.jpg"] } as never);
+    expect(a.error).not.toBe(DUPLICATE_NOTE);
+    expect(b.error).not.toBe(DUPLICATE_NOTE);
+    expect(c.error).toBe(DUPLICATE_NOTE);
+    await set("0");
+  });
+  it("audit Dec 3, 2026: an email with its own file (an updated invoice) is never stopped", async () => {
+    process.env.RESEND_API_KEY = "re_test";
+    await set("10");
+    const pdf = [{ filename: "invoice.pdf", content: "JVBERi0=" }];
+    expect((await sendEmail("inv@example.com", "Invoice 1031", "Attached", pdf, { kind: "auto" })).sent).toBe(true);
+    expect((await sendEmail("inv@example.com", "Invoice 1031", "Attached", pdf, { kind: "auto" })).sent).toBe(true);
+    await set("0");
+    delete process.env.RESEND_API_KEY;
+  });
 });

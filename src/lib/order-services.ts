@@ -116,6 +116,8 @@ export async function syncServiceTotals(exec: Exec, orderId: number): Promise<vo
     }
   }
   await exec.execute(sql`UPDATE orders SET services_cents = ${sums.cents}, services_tax_cents = ${servicesTax}, tax_cents = ${baseTax + servicesTax}, total_cents = ${baseTotal + sums.cents + servicesTax}, updated_at = now() WHERE id = ${orderId}`);
+  // New plan WF-37: a sales tax set by hand (taxOverrideOn) stays
+  await (await import("@/lib/tax-override")).reapplyTaxOverride(exec as never, orderId);
 }
 
 /** A payment was taken: every service on the order now is part of what was paid for (it cannot change any more). */

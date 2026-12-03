@@ -154,6 +154,7 @@ export async function editOrderAction(
   const reprice = !(sameQty(qtyOf(beforeLines), qtyOf(items)) && input.date === o.eventDate && pickupDate === o.pickupDate && (o.deliveryAddress ?? "") === input.address.trim());
   const r = reprice ? await editOrderItems(orderId, { items, eventDate: input.date, pickupDate }) : ({ ok: true, orderId } as const);
   if (!r.ok) {
+    if ("previewGuard" in r) return { ok: false, message: (await import("@/lib/preview-write-guard")).PREVIEW_WRITE_MESSAGE }; // WF-4
     if (r.reason === "unavailable" && r.message) return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)}: ${r.message}. The order was not changed.` };
     if (r.reason === "unavailable") return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)} (only ${r.free} left of one item). The order was not changed.` };
     if (r.reason === "needs_maze") return { ok: false, message: "Not saved. The additional laser gun packs go only with an inflatable maze on the same booking." };
