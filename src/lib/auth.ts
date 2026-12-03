@@ -480,7 +480,11 @@ export async function getSession() {
     .from(adminSessions)
     .where(and(eq(adminSessions.tokenHash, hmac(token)), gt(adminSessions.expiresAt, new Date())))
     .limit(1);
-  return s ?? null;
+  if (!s) return null;
+  // O-06: a kept device unused for the days set in All Settings (keptDeviceIdleDays; blank = never) is signed out
+  const { keptIdleCheck } = await import("@/lib/kept-idle");
+  if ((await keptIdleCheck(s)) === "ended") return null;
+  return s;
 }
 
 /** The signed-in staff member (role checked against the current account, so deactivation takes effect at once). */

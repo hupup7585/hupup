@@ -264,6 +264,8 @@ export const SETTING_DEFAULTS = {
   fullJobsEveryHours: "3",
   // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address
   ownerCodeEmail: "",
+  // O-06 (Dec 2, 2026): a kept-signed-in device is signed out after this many unused days; blank = never (today)
+  keptDeviceIdleDays: "",
   /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
    *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
   messageTemplates: "",

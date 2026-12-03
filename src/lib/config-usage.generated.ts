@@ -711,6 +711,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ownerCodeEmail": [
   "lib/auth.ts"
  ],
+ "keptDeviceIdleDays": [
+  "lib/auth.ts",
+  "lib/kept-idle.ts"
+ ],
  "messageTemplates": [
   "lib/message-templates.ts"
  ],
