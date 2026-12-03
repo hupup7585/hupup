@@ -59,14 +59,18 @@ export async function handleEmailAutoReply(input: { from: string; subject: strin
   const win = await repeatWindowMs(r);
   const key = `${r.id}:${sender}`;
   // one claim per sender and reply, under a lock (two emails at once send one reply)
+  // Books deep check B-19 (Dec 3, 2026): the claim is in action_claims while the reply is sent (the activity log is
+  // never deleted from); the "sent" line goes in the activity log once it is sent, and is what later emails check
+  const { claimKey, releaseClaim } = await import("@/lib/action-claims");
   const claim = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`email-auto-reply:${key}`}))`);
     if (win > 0) {
       const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'email_auto_reply.sent' AND entity_id = ${key} AND created_at > ${new Date(now.getTime() - win)} LIMIT 1`);
       if (recent.rows.length) return null;
     }
-    const [row] = await tx.insert(schema.auditLog).values({ action: "email_auto_reply.sent", entityType: "email_auto_reply", entityId: key, after: { subject: (input.subject ?? "").slice(0, 200) }, createdAt: now }).returning({ id: schema.auditLog.id });
-    return row;
+    if (win <= 0) return { id: 0 }; // no repeat window: every email is answered, as before
+    const id = await claimKey(tx, `email-auto-reply:${key}`, Math.ceil(win / 1000), now);
+    return id ? { id } : null;
   });
   if (!claim) {
     console.log(`[email auto-reply] ${r.id}: not sent, repeat within ${windowWords(win)}`);
@@ -90,12 +94,13 @@ export async function handleEmailAutoReply(input: { from: string; subject: strin
   const subject = r.emailSubject.trim() || `Re: ${(input.subject ?? "").trim() || "your email"}`;
   const res = await sendEmail(sender, subject, r.reply, attachments, { kind: "auto", headers: { "Auto-Submitted": "auto-replied" } });
   if (!res.sent) {
-    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claim.id)); // a failed send does not count as sent
+    if (claim.id) await releaseClaim(claim.id); // a failed send does not count as sent
     console.error(`[email auto-reply] ${r.id}: the send failed`);
     const owner = process.env.ADMIN_EMAIL;
     if (owner) await sendEmail(owner, "Automatic email reply failed to send", `The automatic reply "${keywordsOf(r)[0] ?? "Any email"}" could not be sent to ${sender}.${res.error ? ` ${res.error}` : ""}`).catch(() => null);
     return { replied: false, reason: "send_failed", replyId: r.id };
   }
+  await db.insert(schema.auditLog).values({ action: "email_auto_reply.sent", entityType: "email_auto_reply", entityId: key, after: { subject: (input.subject ?? "").slice(0, 200) }, createdAt: now });
   console.log(`[email auto-reply] ${r.id}: answered`);
   return { replied: true, reason: "sent", replyId: r.id };
 }

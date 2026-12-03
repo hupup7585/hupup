@@ -546,6 +546,18 @@ export const userPermissionOverrides = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.permission] })],
 );
 
+/** Books deep check B-19 (Dec 3, 2026): "only once" claims (double presses, one auto-reply per sender); may be cleaned. */
+export const actionClaims = pgTable(
+  "action_claims",
+  {
+    id: serial("id").primaryKey(),
+    key: text("key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("action_claims_key_idx").on(t.key, t.expiresAt)],
+);
+
 export const auditLog = pgTable(
   "audit_log",
   {

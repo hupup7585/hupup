@@ -359,18 +359,17 @@ export async function setManualStatus(id: number, status: (typeof MANUAL_STATUSE
  * the claim is let go, so a retry works.
  */
 export async function makeOnce<T>(key: string, seconds: number, userId: number | null, make: () => Promise<T>): Promise<T> {
+  // Books deep check B-19 (Dec 3, 2026): the claim is in action_claims (the activity log is never deleted from)
+  const { claimKey, releaseClaim } = await import("@/lib/action-claims");
   const claim = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
-    const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'books.make_claim' AND entity_id = ${key} AND created_at > now() - make_interval(secs => ${seconds}) LIMIT 1`);
-    if (recent.rows.length) return null;
-    const [row] = await tx.insert(schema.auditLog).values({ userId, action: "books.make_claim", entityType: "book", entityId: key, after: {} }).returning({ id: schema.auditLog.id });
-    return row;
+    return claimKey(tx, `books.make:${key}`, seconds);
   });
   if (!claim) throw new BooksError("This was just done (the button was pressed twice). Refresh the page to see it.");
   try {
     return await make();
   } catch (e) {
-    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claim.id));
+    await releaseClaim(claim);
     throw e;
   }
 }

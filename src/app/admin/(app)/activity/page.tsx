@@ -37,7 +37,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Activity</h1>
-      <p className="mb-5 text-muted">Who did what and when: sign-ins, bookings, consent, settings, staff and voicemail changes.</p>
+      <p className="mb-5 text-muted">Who did what and when: sign-ins, bookings, consent, settings, staff and voicemail changes. Nothing in the activity log can be deleted, and its Books lines can't be changed.</p>
       <form className="card mb-5 grid gap-3 p-4 sm:grid-cols-[1fr_1fr_auto_auto_auto]">
         <input name="who" defaultValue={sp.who} placeholder="Staff name" className="input" />
         <input name="what" defaultValue={sp.what} placeholder="Action (login, voicemail, settings...)" className="input" />

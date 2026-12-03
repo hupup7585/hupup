@@ -180,18 +180,19 @@ export async function addInvoiceAction(f: FormData) {
  * Bookkeeping Save buttons do not grey out). The same rule and words as Record payment on the order page (M54, Z2).
  */
 async function claimOnce<T>(key: string, what: { cents: string; method: string }, userId: number | null, save: () => Promise<T>): Promise<T> {
+  // Books deep check B-19 (Dec 3, 2026): the claim is in action_claims (the activity log is never deleted from)
+  const { claimKey, releaseClaim } = await import("@/lib/action-claims");
   const claimed = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
-    const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'books.payment_claim' AND entity_id = ${key} AND after->>'cents' = ${what.cents} AND after->>'method' = ${what.method} AND created_at > now() - interval '15 seconds' LIMIT 1`);
-    if (recent.rows.length) return false;
-    const [row] = await tx.insert(schema.auditLog).values({ userId, action: "books.payment_claim", entityType: "book", entityId: key, after: what }).returning({ id: schema.auditLog.id });
-    return row;
+    return claimKey(tx, `books.payment:${key}:${what.cents}:${what.method}`, 15);
   });
   if (!claimed) throw new BooksError("This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again.");
   try {
-    return await save();
+    const out = await save();
+    await db.insert(schema.auditLog).values({ userId, action: "books.payment_claim", entityType: "book", entityId: key, after: what });
+    return out;
   } catch (e) {
-    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claimed.id)); // refused (e.g. a wrong tax amount): a corrected retry is not a double press
+    await releaseClaim(claimed); // refused (e.g. a wrong tax amount): a corrected retry is not a double press
     throw e;
   }
 }
@@ -220,21 +221,24 @@ export async function payInvoiceAction(f: FormData) {
         // Deep check Nov 30 11:58 B13: the form is checked before the claim, and a refused save lets the claim go, so a
         // corrected retry is never told "pressed twice" (as claimOnce does for the other invoices)
         const bookDate = date(f, "date");
+        // Books deep check B-19: the claim is in action_claims; the order page's own claims (in the activity log) are
+        // still seen, and a recorded payment writes its claim line there so the order page sees it too
+        const { claimKey, releaseClaim } = await import("@/lib/action-claims");
         const claimed = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE`);
           const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.payment_claim' AND entity_type = 'order' AND entity_id = ${String(o.id)} AND after->>'cents' = ${String(cents)} AND after->>'method' = ${payMethod} AND created_at > now() - interval '15 seconds' LIMIT 1`);
-          if (recent.rows.length) return false;
-          const [row] = await tx.insert(schema.auditLog).values({ userId, action: "order.payment_claim", entityType: "order", entityId: String(o.id), after: { cents: String(cents), method: payMethod, invoiceId: inv.id } }).returning({ id: schema.auditLog.id });
-          return row.id;
+          if (recent.rows.length) return null;
+          return claimKey(tx, `order.payment:${o.id}:${cents}:${payMethod}`, 15);
         });
         if (!claimed) throw new BooksError("This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again.");
         const { markPaid } = await import("@/lib/orders");
         try {
           await markPaid(o.id, cents, payMethod, ref, { bookDate, book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: paidByNote(s(f, "notes") || null, how.name) } });
         } catch (e) {
-          await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claimed)).catch(() => undefined);
+          await releaseClaim(claimed).catch(() => undefined);
           throw e;
         }
+        await db.insert(schema.auditLog).values({ userId, action: "order.payment_claim", entityType: "order", entityId: String(o.id), after: { cents: String(cents), method: payMethod, invoiceId: inv.id } });
         const [e] = await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.orderId, o.id), eq(schema.bookEntries.ref, ref)));
         await db.insert(schema.auditLog).values({ userId, action: "order.payment_recorded", entityType: "order", entityId: String(o.id), after: { cents, method: payMethod, invoiceId: inv.id, ...(how.name ? { methodName: how.name } : {}) } });
         return `Payment${e ? ` number ${e.id}` : ""} recorded on invoice number ${inv.id} and on its booking.`;
