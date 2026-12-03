@@ -5,7 +5,7 @@ import type { Sheet } from "@/lib/xlsx";
  * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
  * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
  */
-export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization"] as const;
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid"] as const;
 export type PlanReport = (typeof PLAN_REPORTS)[number];
 export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
 
@@ -24,6 +24,23 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     if (!(await U.unitValuesOn())) return null;
     const v = await U.unitValues();
     return [{ name: "Equipment Value", header: ["Item", "Unit", "Bought", "Cost", "Replacement Value", "Condition", "Status", "Repairs"], rows: v.rows.map((r) => [r.item, r.code, r.purchaseDate, $(r.costCents), $(r.replacementCents), r.condition, r.status, r.repairs.map((x) => `${x.day} ${x.status}${x.reason ? `: ${x.reason}` : ""}`).join("; ")]) }];
+  }
+  const M = await import("@/lib/books-more-reports");
+  const more: Partial<Record<PlanReport, keyof typeof M.MORE_REPORTS>> = { customers: "booksRptCustomers", towns: "booksRptTowns", staff: "booksRptStaff", "items-rented": "booksRptItems", expected: "booksRptExpected", overpaid: "booksRptOverpaid" };
+  if (more[report]) {
+    if (!(await M.moreReportOn(more[report]!))) return null;
+    if (report === "customers") return [{ name: "Customers", header: ["Customer", "Bookings", "Paid", "Average Order", "Last Event"], rows: (await M.customersReport(from, to)).map((r) => [r.customer, r.bookings, $(r.paidCents), $(r.averageCents), r.lastEvent]) }];
+    if (report === "towns") return [{ name: "Top Towns", header: ["Town", "Bookings", "Paid"], rows: (await M.townsReport(from, to)).map((r) => [r.town, r.bookings, $(r.paidCents)]) }];
+    if (report === "staff") return [{ name: "Sales by Staff", header: ["Placed By", "Bookings", "Total", "Paid"], rows: (await M.staffReport(from, to)).map((r) => [r.placedBy, r.bookings, $(r.totalCents), $(r.paidCents)]) }];
+    if (report === "items-rented") return [{ name: "Items Rented", header: ["Item", "Bookings", "Quantity", "List Price Total"], rows: (await M.itemsRentedReport(from, to)).map((r) => [r.name, r.bookings, r.qty, $(r.listCents)]) }];
+    if (report === "expected") {
+      const e = await M.moneyExpected(today);
+      return [
+        { name: "By Month", header: ["Month", "Bookings", "Booked", "Paid", "Still Due"], rows: e.byMonth.map((m) => [m.month, m.bookings, $(m.bookedCents), $(m.paidCents), $(m.dueCents)]) },
+        { name: "By Event Day", header: ["Event Day", "Bookings with a Balance", "Still Due"], rows: e.byDay.map((d) => [d.day, d.bookings, $(d.dueCents)]) },
+      ];
+    }
+    return [{ name: "Overpaid", header: ["Booking", "Event Date", "Status", "Total", "Kept", "Over"], rows: (await M.overpaidReport()).map((r) => [r.orderId, r.eventDate, r.status, $(r.totalCents), $(r.keptCents), $(r.overCents)]) }];
   }
   const R = await import("@/lib/books-business-reports");
   if (!(await R.businessReportsOn())) return null;

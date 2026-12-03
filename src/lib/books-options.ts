@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -444,6 +444,60 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     choices: [
       { value: "", label: "Not shown (today)" },
       { value: "on", label: "Shown on Reports" },
+    ],
+  },
+  {
+    key: "booksRptCustomers",
+    label: "Customers Report",
+    help: "Bookings, money paid and average order per customer, for the dates chosen. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A754." },
+    ],
+  },
+  {
+    key: "booksRptTowns",
+    label: "Top Towns Report",
+    help: "Bookings and money paid per town, for the dates chosen. Admin only. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A755." },
+    ],
+  },
+  {
+    key: "booksRptStaff",
+    label: "Sales by Staff Report",
+    help: "Bookings and totals by who placed them: the phone line, the website, or the staff member. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A757." },
+    ],
+  },
+  {
+    key: "booksRptItems",
+    label: "Items Rented Report",
+    help: "How many bookings and how many of each item were rented, most to least, including items not rented at all. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A746, A747, A749." },
+    ],
+  },
+  {
+    key: "booksRptExpected",
+    label: "Money Expected Report",
+    help: "Balances still due by event day for the next three months, and each month's bookings ahead: booked, paid and still due. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A761, A762." },
+    ],
+  },
+  {
+    key: "booksRptOverpaid",
+    label: "Overpaid Bookings Report",
+    help: "Bookings where the money kept is more than the total, so you can refund or keep it as you decide. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A766." },
     ],
   },
   {

@@ -820,6 +820,36 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing changes.",
   },
+  booksRptCustomers: {
+    what: "Empty (today): not shown. On: Bookings, money paid and average order per customer, for the dates chosen. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptTowns: {
+    what: "Empty (today): not shown. On: Bookings and money paid per town, for the dates chosen. Admin only. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptStaff: {
+    what: "Empty (today): not shown. On: Bookings and totals by who placed them: the phone line, the website, or the staff member. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptItems: {
+    what: "Empty (today): not shown. On: How many bookings and how many of each item were rented, most to least, including items not rented at all. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptExpected: {
+    what: "Empty (today): not shown. On: Balances still due by event day for the next three months, and each month's bookings ahead: booked, paid and still due. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptOverpaid: {
+    what: "Empty (today): not shown. On: Bookings where the money kept is more than the total, so you can refund or keep it as you decide. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

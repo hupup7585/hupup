@@ -126,6 +126,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <DepositsHeld from={from} to={to} />}
       {tab === "reports" && <UnitValues />}
       {tab === "reports" && <BusinessReports from={from} to={to} />}
+      {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
@@ -1331,6 +1332,71 @@ async function MoneyExceptions({ today }: { today: string }) {
       </Card>
     </>
   );
+}
+
+/** Complete Rental System Appendix A (Books plan, later phase; Dec 3, 2026): more reports, each behind its own switch. */
+async function MoreReports({ from, to, today }: { from: string; to: string; today: string }) {
+  const R = await import("@/lib/books-more-reports");
+  const on = async (k: keyof typeof R.MORE_REPORTS) => R.moreReportOn(k);
+  const out = [];
+  if (await on("booksRptCustomers")) {
+    const rows = await R.customersReport(from, to);
+    out.push(
+      <Card key="c" title="Customers" note={`Events from ${from} to ${to}. Paid is after refunds; average is the booking total.`}>
+        <PlanDownloads report="customers" from={from} to={to} />
+        <div data-rpt-customers><Table head={["Customer", "Bookings", "Paid", "Average Order", "Last Event"]} empty="No bookings." minWidth={560} rows={rows.map((r) => [r.customer, String(r.bookings), money(r.paidCents), money(r.averageCents), r.lastEvent])} /></div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptTowns")) {
+    const rows = await R.townsReport(from, to);
+    out.push(
+      <Card key="t" title="Top Towns" note={`Events from ${from} to ${to}, by the delivery town.`}>
+        <PlanDownloads report="towns" from={from} to={to} />
+        <div data-rpt-towns><Table head={["Town", "Bookings", "Paid"]} empty="No bookings." minWidth={360} rows={rows.map((r) => [r.town, String(r.bookings), money(r.paidCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptStaff")) {
+    const rows = await R.staffReport(from, to);
+    out.push(
+      <Card key="s" title="Sales by Staff" note={`Events from ${from} to ${to}, by who placed the booking.`}>
+        <PlanDownloads report="staff" from={from} to={to} />
+        <div data-rpt-staff><Table head={["Placed By", "Bookings", "Total", "Paid"]} empty="No bookings." minWidth={420} rows={rows.map((r) => [r.placedBy, String(r.bookings), money(r.totalCents), money(r.paidCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptItems")) {
+    const rows = await R.itemsRentedReport(from, to);
+    out.push(
+      <Card key="i" title="Items Rented" note={`Events from ${from} to ${to}, most rented first; items not rented at all are at the end.`}>
+        <PlanDownloads report="items-rented" from={from} to={to} />
+        <div data-rpt-items><Table head={["Item", "Bookings", "Quantity", "List Price Total"]} empty="No items." minWidth={460} rows={rows.map((r) => [r.name, String(r.bookings), String(r.qty), money(r.listCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptExpected")) {
+    const e = await R.moneyExpected(today);
+    out.push(
+      <Card key="e" title="Money Expected" note="Bookings in the next three months that are not cancelled: balances still due by event day, and each month booked ahead.">
+        <PlanDownloads report="expected" from="" to="" />
+        <div data-rpt-expected>
+          <Table head={["Month", "Bookings", "Booked", "Paid", "Still Due"]} empty="Nothing booked ahead." minWidth={480} rows={e.byMonth.map((m) => [m.month, String(m.bookings), money(m.bookedCents), money(m.paidCents), money(m.dueCents)])} />
+          <Table head={["Event Day", "Bookings with a Balance", "Still Due"]} empty="No balances due." minWidth={380} rows={e.byDay.map((d) => [d.day, String(d.bookings), money(d.dueCents)])} />
+        </div>
+      </Card>,
+    );
+  }
+  if (await on("booksRptOverpaid")) {
+    const rows = await R.overpaidReport();
+    out.push(
+      <Card key="o" title="Overpaid Bookings" note="Money kept (paid less refunds) is more than the total. You decide: refund it (with your approval) or keep it.">
+        <PlanDownloads report="overpaid" from="" to="" />
+        <div data-rpt-overpaid><Table head={["Booking", "Event Date", "Status", "Total", "Kept", "Over"]} empty="No overpaid bookings." minWidth={520} rows={rows.map((r) => [<Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.eventDate, r.status, money(r.totalCents), money(r.keptCents), money(r.overCents)])} /></div>
+      </Card>,
+    );
+  }
+  return out.length ? <>{out}</> : null;
 }
 
 /** Books plan B10 (Website-First p8): Excel and CSV downloads for the plan reports (printing gives a PDF). */
