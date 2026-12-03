@@ -357,6 +357,8 @@ export default async function Home() {
                 <span>{titleCase(w.hoursNote)}</span>
               </a>
             </div>
+            {/* audit Dec 3: no rows at all (every customer service day closed, no closure notes) = no empty white box */}
+            {(hoursShownLines(websiteCsHoursLines(settings), settings as never).length > 0 || Boolean(mutzeLineFor(settings as never)) || closuresNow(settings as Record<string, unknown>).length > 0) && (
             <ul data-hours-list className="divide-y-2 divide-hu-deep/10 rounded-2xl border-2 border-hu-deep/10 bg-white px-5 text-lg">
               {/* Abraham, Dec 3, 2026: "Make the hour should only shows the customer service open hours": the card lists only the
                   customer service hours (Hours page, Customer service), one row per day group; no separate Customer Service row */}
@@ -365,13 +367,22 @@ export default async function Home() {
                 return (
                   <li key={line} className="py-3">
                     <span className="block text-sm font-bold tracking-wider opacity-70">{titleCase(line.slice(0, i))}</span>
-                    <span className="block whitespace-pre-line font-semibold">{keepTimesTogether(line.slice(i + 2))}</span>
+                    <span className="block whitespace-pre-line font-semibold">
+                      {/* audit Dec 3: each time range stays on one line (a phone could break after the dash); same words */}
+                      {keepTimesTogether(line.slice(i + 2)).split(" and ").map((r, k) => (
+                        <Fragment key={k}>
+                          {k > 0 && " and "}
+                          <span className="whitespace-nowrap" data-hours-range>{r}</span>
+                        </Fragment>
+                      ))}
+                    </span>
                   </li>
                 );
               })}
               {/* New plan P1-12 (off by default; Abraham's decision today: no holidays on the website) */}
               {closuresNow(settings as Record<string, unknown>).map((t) => <li key={`closure-${t}`} className="py-3 font-bold" data-hours-closure>{t}</li>)}
             </ul>
+            )}
             {afterHoursLine(settings as Record<string, unknown>) && <p data-hours-after className="text-lg font-semibold md:col-start-2">{afterHoursLine(settings as Record<string, unknown>)}</p>}
           </div>
         </section>

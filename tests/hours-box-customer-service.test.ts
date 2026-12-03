@@ -48,3 +48,25 @@ describe("the exact rows Abraham asked for", () => {
     expect(customerServiceLines(sch)).toEqual(["Sunday - Thursday: 11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM", "Friday: 10:30 AM - the season's closing time"]);
   });
 });
+
+describe("hours box: each time range stays on one line (audit Dec 3)", () => {
+  it("the home page wraps each range in a no-wrap span and keeps the same words", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync("src/app/page.tsx", "utf8");
+    expect(page).toMatch(/split\(" and "\)[\s\S]*whitespace-nowrap" data-hours-range/);
+    const { keepTimesTogether } = await import("@/lib/site-copy");
+    const shown = keepTimesTogether("11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM").split(" and ").join(" and ");
+    expect(shown.replace(/ /g, " ")).toBe("11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM");
+  });
+});
+
+describe("hours box: every customer service day closed (audit Dec 3)", () => {
+  it("no rows means no list (no empty white box)", async () => {
+    const { customerServiceLines } = await import("@/lib/hours-schedule");
+    const day = { closed: true, windows: [] };
+    const days = Object.fromEntries(["0", "1", "2", "3", "4", "5", "6"].map((d) => [d, day]));
+    expect(customerServiceLines({ days } as never)).toEqual([]);
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/page.tsx", "utf8")).toMatch(/\.length > 0 \|\| Boolean\(mutzeLineFor[\s\S]{0,200}<ul data-hours-list/);
+  });
+});
