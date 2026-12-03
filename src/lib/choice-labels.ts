@@ -159,6 +159,11 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     after_hours: { label: "The After-Hours Greeting", note: "Always the after-hours greeting of November 13." },
     closed: { label: "The Closed Greeting", note: "The shorter office-closed greeting plays instead." },
   },
+  zeroDeliveryWords: {
+    today: { label: "Zero Dollars", note: "The line says the delivery is 0 dollars, as today." },
+    free: { label: "Free", note: "The line says the delivery is free, once its words are approved." },
+    skip: { label: "Leave Out the Price", note: "Only the approved address saved line plays." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

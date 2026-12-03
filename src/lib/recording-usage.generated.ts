@@ -26,7 +26,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "addr_rb_intro": [
   "lib/ivr/flow.ts"
  ],
- "addr_saved": [],
+ "addr_saved": [
+  "lib/ivr/flow.ts"
+ ],
+ "addr_saved_free": [
+  "lib/ivr/flow.ts"
+ ],
  "addr_saved_price": [
   "lib/ivr/flow.ts"
  ],

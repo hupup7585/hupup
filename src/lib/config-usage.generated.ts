@@ -1963,6 +1963,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
+ "zeroDeliveryWords": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

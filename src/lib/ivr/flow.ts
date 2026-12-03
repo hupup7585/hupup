@@ -6716,7 +6716,12 @@ const handlers: Record<string, Handler> = {
       const lines = (await callOrders(ctx)).flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id })));
       const fee = await bookingFlatDelivery(lines, quote.kind ?? "outside", settings, first?.eventDate ?? todayISO());
       const key = fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
-      sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? fee.cents : fee.baseCents), extra: spokenMoney(fee.extraCents) });
+      // PH-22 (Admin "zeroDeliveryWords"): no delivery charge (ocean balls only): "today" says "0 dollars"; "free" the
+      // draft "... is free." (today's until approved); "skip" the approved "Thank you. Your delivery address has been saved."
+      const zero = key === "addr_saved_price" && fee.cents <= 0 ? String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today") : "today";
+      if (zero === "skip") sp(vr, ctx, "addr_saved");
+      else if (zero === "free" && !promptWaiting(ctx.prompts, "addr_saved_free")) sp(vr, ctx, "addr_saved_free", { town: townPhrase(d.town) });
+      else sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? fee.cents : fee.baseCents), extra: spokenMoney(fee.extraCents) });
       // Same-day delivery notice (Abraham, Nov 27, 2026, 12:47 AM): right after the address is saved, when a day in the
       // cart is today: one notice with both ranges; the after-hours version when customer service is closed
       if ((await callOrders(ctx)).some((o) => o.order.eventDate === localISO(calendarNow()))) {
