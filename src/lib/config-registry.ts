@@ -241,6 +241,7 @@ const EXACT: Record<string, Spec> = {
   stockBufferOn: { mode: "edit", label: "Keep spare units back (Equipment Units, Spare Units Kept Back)", group: "Bookings", type: "bool" }, // new plan WF-5-4
   orderEditConflictCheckOn: { mode: "edit", label: "Edit Order: refuse a save when someone else changed the order meanwhile", group: "Bookings", type: "bool" }, // new plan WF-4.4
   askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
+  editAddKeepDeliveryOn: { mode: "edit", label: "Edit Order: Items Added to a Paid Order Keep Its Delivery Charge", group: "Payments", type: "bool" }, // open question Q3 (Dec 3, 2026)
   autoFeesOn: { mode: "edit", label: "Automatic added fees: add Every Order and Between Two Dates fees to new bookings", group: "Payments", type: "bool" }, // deep check A-22
   customServicePricesTick: { mode: "edit", label: "Custom service amounts on an order need the Change Prices tick", group: "Bookings", type: "bool" }, // deep check A-04
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
