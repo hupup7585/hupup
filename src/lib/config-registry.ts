@@ -624,7 +624,7 @@ const EXACT: Record<string, Spec> = {
   phoneCouponOn: { mode: "edit", label: "Coupon by Phone Keypad", group: "Phone: booking", type: "bool" }, // A175
   phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
   callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
-  bookingAlertPhones: { mode: "edit", label: "New Booking Texts: More Staff Phones (Costs Money per Text)", group: "Phone: call log", type: "text" }, // A51
+  bookingAlertPhones: { mode: "edit", label: "New Booking Texts: More Staff Phones (Costs Money per Text)", group: "Phone: call log", type: "text", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => /^\+?1?[\s().-]*\d{3}[\s().-]*\d{3}[\s.-]*\d{4}$/.test(x)) ? null : "Type staff phone numbers only, one per line or separated by commas, like (845) 555-0101.") }, // A51
   shortNoticeAlertHours: { mode: "edit", label: "Short-Notice Booking Text: Hours Ahead (0 = Off)", group: "Phone: call log", type: "int", min: 0, max: 168 }, // A50
   adminCallTransferOn: { mode: "edit", label: "Move a Call to Another Line (Calls on the Line)", group: "Phone: call log", type: "bool" }, // A12
   softphoneOn: { mode: "edit", label: "Phone Bar in Admin (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A30
