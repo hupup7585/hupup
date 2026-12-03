@@ -773,6 +773,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "signatureWordsApproved": [
   "lib/delivery-signature.ts"
  ],
+ "reviewAskOn": [
+  "lib/review-requests.ts"
+ ],
+ "reviewLink": [
+  "lib/review-requests.ts"
+ ],
+ "reviewWordsDraft": [
+  "lib/review-requests.ts"
+ ],
+ "reviewWordsApproved": [
+  "lib/review-requests.ts"
+ ],
+ "reviewDaysAfter": [
+  "lib/review-requests.ts"
+ ],
+ "reviewEveryMonths": [
+  "lib/review-requests.ts"
+ ],
+ "reviewChannel": [
+  "lib/review-requests.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],

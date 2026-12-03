@@ -79,6 +79,8 @@ export async function GET(req: Request) {
   const heldPromotions = await runJob("Held promotional texts (every 3 hours)", () => processHeldPromotions());
   // deep check A-23: the Owner's own triggers (only while "Your own triggers send" is on; Off = nothing)
   await runJob("Your own triggers (every 3 hours)", async () => (await import("@/lib/own-triggers")).runOwnTriggers());
+  // deep check A-20: review requests after pickup (only while "Ask for a review after pickup" is on; Off = nothing)
+  await runJob("Review requests (every 3 hours)", async () => (await import("@/lib/review-requests")).runReviewRequests());
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)
   const scheduledEmails = await runJob("Scheduled emails (every 3 hours)", () => sendScheduledEmails());

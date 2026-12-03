@@ -91,6 +91,13 @@ const EXACT: Record<string, Spec> = {
   signatureAtDelivery: { mode: "edit", label: "Deliveries: customer signature on the driver's phone (off, optional, required before Delivered)", group: "Delivery", type: "choice", choices: ["off", "optional", "required"] }, // A-19
   signatureWordsDraft: { mode: "edit", label: "Deliveries: the words the customer signs under (draft)", group: "Customer words", type: "text" }, // A-19
   signatureWordsApproved: { mode: "edit", label: "Deliveries: signature words approved (only then is the signature box shown)", group: "Customer words", type: "bool" }, // A-19
+  reviewAskOn: { mode: "edit", label: "Messages and Triggers: ask for a review after pickup", group: "Texts and emails", type: "bool" }, // A-20
+  reviewLink: { mode: "edit", label: "Review request: the Google review link (put {link} in the words)", group: "Texts and emails", type: "text" }, // A-20
+  reviewWordsDraft: { mode: "edit", label: "Review request: the words (draft)", group: "Customer words", type: "text" }, // A-20
+  reviewWordsApproved: { mode: "edit", label: "Review request: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A-20
+  reviewDaysAfter: { mode: "edit", label: "Review request: days after pickup", group: "Texts and emails", type: "int", min: 0, max: 30 }, // A-20
+  reviewEveryMonths: { mode: "edit", label: "Review request: at most once per customer in this many months", group: "Texts and emails", type: "int", min: 1, max: 60 }, // A-20
+  reviewChannel: { mode: "edit", label: "Review request: by text, email or both", group: "Texts and emails", type: "choice", choices: ["text", "email", "both"] }, // A-20
   closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
   websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
   websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12

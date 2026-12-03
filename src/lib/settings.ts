@@ -279,6 +279,13 @@ export const SETTING_DEFAULTS = {
   signatureAtDelivery: "off", // A-19: off (today), optional, or required before Delivered
   signatureWordsDraft: "", // A-19: the words the customer signs under (draft until approved)
   signatureWordsApproved: false, // A-19: the Owner approved those words
+  reviewAskOn: false, // A-20: ask for a review after pickup (off = never)
+  reviewLink: "", // A-20: the Google review link, put where the words say {link}
+  reviewWordsDraft: "", // A-20: the request's words (draft until approved)
+  reviewWordsApproved: false, // A-20: the Owner approved those words
+  reviewDaysAfter: "1", // A-20: days after pickup
+  reviewEveryMonths: "6", // A-20: at most once per customer in this many months
+  reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
