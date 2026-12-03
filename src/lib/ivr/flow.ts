@@ -1770,6 +1770,29 @@ async function addRemainingResume(ctx: Ctx) {
   for (let i = 0; i < lines.length; i++) if (lines[i].state === "free" && lines[i].holdId) await addResumeLine(ctx, lines, i);
 }
 
+/**
+ * PH-04 (Dec 2, 2026), Admin "resumeTakenMeanwhile": the caller leaves the welcome back screens with a key while other
+ * old items were no longer free. "skip" (default, today): they are skipped silently and the key goes where it leads.
+ * "name": the approved just_booked line names each, then the key goes on. "one_line": one line names them all (draft,
+ * resume_taken_all; today's until approved). "offer": the item taken menu for the first (sizes or nearest days), as
+ * when only taken items are left. Each taken item is then done, so nothing is said twice.
+ */
+async function resumeTakenMeanwhile(ctx: Ctx, vr: VR): Promise<VR | null> {
+  const mode = String(((await getSettings()) as Record<string, unknown>).resumeTakenMeanwhile ?? "skip");
+  if (mode === "skip") return null;
+  const lines = [...((await getSession(ctx.callSid))?.data.resumeLines ?? ctx.session?.data.resumeLines ?? [])];
+  const taken = lines.map((x, j) => ({ x, j })).filter(({ x }) => x.state === "taken");
+  if (!taken.length) return null;
+  if (mode === "one_line" && promptWaiting(ctx.prompts, "resume_taken_all")) return null;
+  for (const { j } of taken) lines[j] = { ...lines[j], state: "done" };
+  await updateSession(ctx.callSid, { data: { resumeLines: lines } }, ctx.session);
+  await track(ctx.callSid, "unavailable", `Welcome back: ${taken.length === 1 ? "an old item was" : `${taken.length} old items were`} no longer free`, { mode, items: taken.map(({ x }) => x.name) });
+  if (mode === "name" || (mode === "one_line" && taken.length === 1)) for (const { x } of taken) sp(vr, ctx, "just_booked", { item: x.name });
+  else if (mode === "one_line") sp(vr, ctx, "resume_taken_all", { items: taken.map(({ x }) => `the ${x.name}`).join(taken.length > 2 ? ", " : " and ").replace(/, (the [^,]+)$/, ", and $1") });
+  else if (mode === "offer") return back(vr, "booked", { p: taken[0].x.p, d: taken[0].x.d });
+  return null;
+}
+
 /** Unfinished-cart offer: once Abraham approves its two lines; on preview it runs for his test. */
 function resumeActive(ctx: Ctx, env: Record<string, string | undefined> = process.env) {
   return env.VERCEL_ENV !== "production" || RESUME_PROMPTS.every((k) => !promptWaiting(ctx.prompts, k));
@@ -4439,7 +4462,11 @@ const handlers: Record<string, Handler> = {
 
   async "resume-added-choice"(ctx, vr) {
     const k = ctx.body.Digits;
-    if (k && ["*", "0", "1", "2"].includes(k)) await addRemainingResume(ctx); // Hark's bug 4: no old item is dropped
+    if (k && ["*", "0", "1", "2"].includes(k)) {
+      await addRemainingResume(ctx); // Hark's bug 4: no old item is dropped
+      const to = await resumeTakenMeanwhile(ctx, vr); // PH-04: an old item no longer free (Admin; default skipped silently)
+      if (to) return to;
+    }
     if (k === "*") return back(vr, "book"); // star: one step back, the bookings menu
     if (k === "0") return back(vr, "cart");
     if (k === "1") return back(vr, "cats"); // keep shopping, the same day: the categories menu (box 12a)

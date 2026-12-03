@@ -1201,6 +1201,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "resume_offer": [
   "lib/ivr/flow.ts"
  ],
+ "resume_taken_all": [
+  "lib/ivr/flow.ts"
+ ],
  "retry_spoken": [],
  "same_day_closed": [
   "lib/ivr/flow.ts"

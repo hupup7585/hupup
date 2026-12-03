@@ -241,6 +241,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The order texts question in phone checkout, only when the number above is not 0.",
     ifChanged: "Callers stuck on the question move on instead of hearing it again and again.",
   },
+  resumeTakenMeanwhile: {
+    what: "On a welcome back call, when the caller presses a key while other items from the last call are no longer free. \"skip\" (today): they are left out silently. \"name\": the approved line \"Oh no, someone just grabbed the last ... for that date.\" names each one, then the key goes on. \"one_line\": one line names them all (it starts once its words are approved on Hotline prompts). \"offer\": the item taken menu (other sizes or nearest days) for the first one.",
+    where: "The welcome back screens on the hotline.",
+    ifChanged: "Callers hear which old items could not be kept.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

@@ -532,6 +532,8 @@ export const PROMPTS = {
   sold_out_options_cart: { group: "Date & quantity", label: "Booked-up options (has cart)", text: "To look at other rentals, press 1. To hear your cart, press 9." }, // star line approved Nov 18, 2026
   sold_out_options: { group: "Date & quantity", label: "Booked-up options (no cart)", text: "To try a different date, press 1. To look at other rentals, press 2." }, // star line approved Nov 18, 2026
   only_some_left: { group: "Date & quantity", label: "Fewer left than asked", text: "Oh, only {count} are left for that date.", vars: ["count"] },
+  // PH-04 (Dec 2, 2026): welcome back, other old items taken meanwhile, named in one line (draft, waiting for Abraham)
+  resume_taken_all: { group: "Date & quantity", pending: true, label: "Welcome back: the old items no longer free, in one line (draft, waiting for Abraham)", text: "Sorry, {items} are not available on your date.", vars: ["items"] },
   just_booked: { group: "Date & quantity", label: "Someone just booked it", text: "Oh no, someone just grabbed the last {item} for that date.", vars: ["item"] },
 
   // Cart

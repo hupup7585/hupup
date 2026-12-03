@@ -1861,6 +1861,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "smsConsentWrongThen": [
   "lib/ivr/flow.ts"
  ],
+ "resumeTakenMeanwhile": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],
