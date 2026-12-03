@@ -879,6 +879,8 @@ export const SETTING_DEFAULTS = {
   scheduledTextsOn: false,
   inboxHideOn: false,
   campaignLinksOn: false,
+  shiftRemindersOn: false,
+  shiftReminderHour: "18",
   /** New plan A846 (Dec 3, 2026): Admin > Report a Problem for every staff member (Off = as today). */
   bugReportOn: false,
   /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */

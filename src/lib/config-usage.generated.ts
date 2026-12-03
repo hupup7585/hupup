@@ -2795,6 +2795,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/campaigns/page.tsx",
   "lib/campaign-links.ts"
  ],
+ "shiftRemindersOn": [
+  "app/api/cron/frequent/route.ts",
+  "lib/job-settings.ts",
+  "lib/shift-reminders.ts"
+ ],
+ "shiftReminderHour": [
+  "lib/shift-reminders.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

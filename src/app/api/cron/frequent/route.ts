@@ -112,6 +112,8 @@ export async function GET(req: Request) {
   await runJob("Wind alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWindAlerts());
   // plan O60: budget emails at 50/75/90% (switch budgetAlertsOn, off = today)
   await runJob("Budget alerts (every 3 hours)", async () => (await import("@/lib/budget-alerts")).runBudgetAlerts());
+  // A47: the evening reminder text to drivers and helpers for tomorrow (switch shiftRemindersOn, off = nothing)
+  await runJob("Staff shift reminders (every 3 hours)", async () => (await import("@/lib/shift-reminders")).runShiftReminders());
   // O-13: no info@ email for the days set: the Owner's alert (off by default; once a day at most)
   await runJob("No email received at info@ (every 3 hours)", async () => (await import("@/lib/inbound-quiet")).inboundQuietAlert());
   // O-02: the next full run is written only now, after the batch finished (a run cut off midway is tried again)

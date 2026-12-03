@@ -292,6 +292,8 @@ const EXACT: Record<string, Spec> = {
   scheduledTextsOn: { mode: "edit", label: "Messages: the Owner can choose when a typed text goes out (Send At)", group: "Texts and emails", type: "bool" },
   inboxHideOn: { mode: "edit", label: "Inbox: the Owner can hide one email from other staff", group: "Texts and emails", type: "bool" },
   campaignLinksOn: { mode: "edit", label: "Campaigns: link builder with UTM tags, QR codes and short links", group: "Texts and emails", type: "bool" },
+  shiftRemindersOn: { mode: "edit", label: "Staff: reminder text the evening before a work day (costs texts)", group: "Texts and emails", type: "bool" },
+  shiftReminderHour: { mode: "edit", label: "Staff reminder text: hour it goes (0 to 23, New York time)", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 23, "an hour") },
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },
