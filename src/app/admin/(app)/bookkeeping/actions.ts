@@ -616,6 +616,42 @@ export async function saveCancelledInvoiceAction(f: FormData) {
   });
 }
 
+/**
+ * Books deep audit (Dec 3, 2026; new plan rule R6): "Undo the last change" on the Books settings cards that had none.
+ * Owner only; each undo is a new change in the settings history and Activity. The opening cash and its date are left
+ * alone while the accountant's approval locks them (they are undone only when they could be changed by hand). The two
+ * money switches (live refunds, invoice emails) have no undo: turning money on stays a deliberate choice.
+ */
+const UNDO_GROUPS: Record<string, { tab: string; source: string; keys: string[] }> = {
+  settings: { tab: "settings", source: "Bookkeeping: Sola Rate and Reminders", keys: ["solaFeePercent", "solaFeeCents", "bookReminderDays", "invoiceTermsDays", "bookOpeningCashCents", "bookOpeningDate"] },
+  cancelled: { tab: "settings", source: "Bookkeeping: A Cancelled Booking's Invoice", keys: ["invoiceCancelledBooking"] },
+  towns: { tab: "tax", source: "Bookkeeping: Sales with a Town We Could Not Place", keys: ["booksCountyTowns"] },
+};
+const OPENING_KEYS = ["bookOpeningCashCents", "bookOpeningDate"];
+
+export async function undoBooksSettingsAction(f: FormData) {
+  const page = s(f, "page");
+  const group = Object.prototype.hasOwnProperty.call(UNDO_GROUPS, page) ? UNDO_GROUPS[page] : null;
+  return run(group?.tab ?? "settings", async (userId) => {
+    if (!group) throw new BooksError("Choose what to undo.");
+    const staff = await (await import("@/lib/auth")).currentStaff();
+    if (staff?.role !== "owner") throw new BooksError("Only the Owner can undo a settings change.");
+    let keys = group.keys;
+    if (page === "settings") {
+      try {
+        await (await import("@/lib/books-chart-lock")).assertChartEditable({ role: staff.role, unlockTyped: s(f, "unlock") });
+      } catch {
+        keys = keys.filter((k) => !OPENING_KEYS.includes(k)); // locked by the accountant's approval: left as it is
+      }
+    }
+    const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+    const r = await undoLastSettingsChange(keys as never, userId, group.source);
+    if (!r.restored.length && !r.skipped.length) return "Nothing to undo.";
+    if (!r.restored.length) throw new BooksError("Not undone: it was changed again since. Change it by hand.");
+    return r.skipped.length ? "The last change was undone, except what was changed again since." : "The last change was undone.";
+  });
+}
+
 export async function saveRefundSwitchesAction(f: FormData) {
   return run("settings", async (userId) => {
     const { currentStaff } = await import("@/lib/auth");
