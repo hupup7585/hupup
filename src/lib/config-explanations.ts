@@ -1437,6 +1437,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Reports, Budget and Cash Forecast. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing in the books changes.",
   },
+  booksDuplicateDays: {
+    what: "Empty (today): 7 days. A number from 1 to 60: bills with the same vendor and amount, or invoices with the same customer and amount, that many days apart or less are listed as possible duplicates.",
+    where: "Staff only: Bookkeeping, the Duplicate Bill Check and the Books Check on Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
+  booksDuplicatePayDays: {
+    what: "Empty (today): 2 days. A number from 0 to 30: payments of the same type, amount and payer or booking that many days apart or less are listed as possible duplicates.",
+    where: "Staff only: Bookkeeping, the Books Check on Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
+  booksUnusualExpense: {
+    what: "Empty (today): over 3 times its category's average of the last 12 months and at least 100.00. Written like 3 times, 100.00.",
+    where: "Staff only: Bookkeeping, the Books Check on Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
