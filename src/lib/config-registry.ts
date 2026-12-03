@@ -516,6 +516,10 @@ for (const [k, label] of [["Privacy", "Privacy Policy"], ["Terms", "Terms and Co
   EXACT[`legal${k}Date`] = { mode: "edit", label: `Legal pages: the ${label} page's effective date (empty = today's)`, group: "Website: legal pages", type: "text", wording: true, rule: (v) => checkLegalDate(v) };
 }
 EXACT.termsLiveOn = { mode: "edit", label: "Legal pages: Terms and Conditions on the live website", group: "Website: legal pages", type: "bool" };
+EXACT.termsSwitchScope = { mode: "edit", label: "Legal pages: what the Terms switch controls (website only, all four places, or separate switches)", group: "Website: legal pages", type: "choice", choices: ["website", "all", "separate"] };
+EXACT.termsLivePayOn = { mode: "edit", label: "Legal pages: Terms box on the payment page (separate switches only)", group: "Website: legal pages", type: "bool" };
+EXACT.termsLiveBookingOn = { mode: "edit", label: "Legal pages: Terms question on New booking (separate switches only)", group: "Website: legal pages", type: "bool" };
+EXACT.termsLivePhoneOn = { mode: "edit", label: "Legal pages: Terms step on the phone line (separate switches only)", group: "Website: legal pages", type: "bool" };
 
 /** Website plan item 68 (Abraham, Dec 2, 2026): the logo and the brand colors (Owner; previewed first; not words) */
 EXACT.siteLogoUrl = { mode: "edit", label: "Business details: the logo (a secure link to a picture; empty = today's logo)", group: "Website: business details", type: "text", rule: (v) => checkLogoUrl(v) };

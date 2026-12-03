@@ -2063,6 +2063,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Customer texts: the first catalog, order or payment text to a number, and the first order text after a texting consent.",
     ifChanged: "Takes effect for texts sent after the change. Every change is in the history and Undo puts back the choice before.",
   },
+  termsSwitchScope: {
+    what: "What the Terms and Conditions switch controls. The Terms stay a draft until you fill the blanks, so every switch is off now. website (now): the switch covers the website only (the Terms page and its links); the payment page's Terms box, New booking's Terms question and the phone line's Terms step keep today's rule. all: the one switch covers all four. separate: one switch each (the website switch plus the three below), with a Turn All On button at Admin > Website. When a place is on through a switch, the acceptance records the Terms text you published, word for word.",
+    where: "Customers on the website, the payment page and the phone line, and staff on New booking.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
+  },
+  termsLivePayOn: {
+    what: "Only with separate Terms switches: the Terms box on the payment page (the customer ticks it before paying). Off (now): no Terms box. Turn the website switch on too, so the Terms link opens.",
+    where: "Customers on the payment page.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the switch before.",
+  },
+  termsLiveBookingOn: {
+    what: "Only with separate Terms switches: New booking asks how the customer accepted the Terms. Off (now): no Terms question.",
+    where: "Staff on Admin New booking.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the switch before.",
+  },
+  termsLivePhoneOn: {
+    what: "Only with separate Terms switches: the phone line's Terms step before checkout (press pound to accept). Off (now): no Terms step.",
+    where: "Callers booking on the phone line.",
+    ifChanged: "Takes effect for calls after the change. Every change is in the history and Undo puts back the switch before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",

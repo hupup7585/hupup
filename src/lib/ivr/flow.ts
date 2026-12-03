@@ -27,7 +27,6 @@ import {
   upsertCustomer,
 } from "@/lib/orders";
 import { payPageLink } from "@/lib/rental-terms";
-import { TERMS_TEXT } from "@/lib/terms-content";
 import { sendEmail, sendSms } from "@/lib/notify";
 import { getSettings, unwrapValue } from "@/lib/settings";
 import { totalsWithFee } from "@/lib/pricing";
@@ -39,7 +38,7 @@ export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930
 import { placeTracks } from "@/lib/music";
 import { placeRule } from "@/lib/music-places";
 import { GREETING_FIELDS, boxGreeting, boxRule, parseVmBoxRules, type VmBoxRules } from "@/lib/vm-box-rules";
-import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
+import { recordTermsAcceptance } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
 import { alertMissedCall } from "@/lib/owner-alerts";
@@ -6339,14 +6338,15 @@ const handlers: Record<string, Handler> = {
     if (ctx.body.Digits === "#") {
       const notice = promptText(ctx.prompts, "terms_notice");
       // One record per rental day on this call, each with the caller ID and the call id (Abraham: every reservation)
+      const shown = await (await import("@/lib/terms-scope")).termsToRecord(); // WB-49: the text in force
       for (const day of await callOrders(ctx)) {
         await recordTermsAcceptance({
           orderId: day.order.id,
           phone: ctx.session?.data.phone ?? toE164(ctx.from),
           callerPhone: toE164(ctx.from) ?? (ctx.from || null),
           callSid: ctx.callSid,
-          termsVersion: CURRENT_TERMS_VERSION,
-          termsText: TERMS_TEXT,
+          termsVersion: shown.version,
+          termsText: shown.text,
           method: "phone_hash",
           acceptanceStatement: `Pressed "#" for reservation #${orderNumber(order.order.id)}${day.order.id !== order.order.id ? ` (rental day #${orderNumber(day.order.id)})` : ""} after hearing: "${notice}"`,
           amountCents: day.order.subtotalCents,
@@ -6496,7 +6496,7 @@ const handlers: Record<string, Handler> = {
     const data = ctx.session?.data ?? {};
     if (!days.length) return cartGone(vr, ctx);
     if (!data.name || !data.address) return back(vr, "ask", { f: !data.name ? "name" : "address" });
-    if (termsActive() && !data.termsAccepted) return back(vr, "terms"); // off on live until the final Terms are in
+    if ((await (await import("@/lib/terms-scope")).termsOnFor("phone")) && !data.termsAccepted) return back(vr, "terms"); // WB-49: today off on live until the final Terms are in, or the Owner's switch
     // Audit C2 (Nov 24, 2026): a hold may have run out while the caller answered; every line is checked again, locked.
     // A line someone else booked in the meantime is taken out of the cart and the caller hears the item-taken screen.
     {

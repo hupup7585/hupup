@@ -2447,7 +2447,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "termsLiveOn": [
   "lib/legal-pages.ts",
+  "lib/terms-scope.ts",
   "lib/website-preview.ts"
+ ],
+ "termsSwitchScope": [
+  "lib/terms-scope.ts"
+ ],
+ "termsLivePayOn": [
+  "lib/terms-scope.ts"
+ ],
+ "termsLiveBookingOn": [
+  "lib/terms-scope.ts"
+ ],
+ "termsLivePhoneOn": [
+  "lib/terms-scope.ts"
  ],
  "disconnectSilenceMinutes": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",

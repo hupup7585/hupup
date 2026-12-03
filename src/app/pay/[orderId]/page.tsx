@@ -8,7 +8,7 @@ import { notFound, redirect } from "next/navigation";
 import { PAYMENT_UNAVAILABLE, onlinePaymentReady, paymentLink } from "@/lib/sola";
 import { getPaymentGroup, orderNumber, payingDays } from "@/lib/orders";
 import { ensureGroupPriced } from "@/lib/order-pricing";
-import { termsActive, verifyPayToken } from "@/lib/rental-terms";
+import { verifyPayToken } from "@/lib/rental-terms";
 import PayForm from "./PayForm";
 import SetupChoice from "./SetupChoice";
 import AddTimeButton from "./AddTimeButton";
@@ -159,7 +159,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // with a delivery address shows this page with the billing box ("Billing address is the same as the delivery address",
   // unchecked) and no Terms box; with no delivery address there is no box to show, so straight to the secure page as before
   const payDelivery = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
-  if (!termsActive() && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {
+  if (!(await (await import("@/lib/terms-scope")).termsOnFor("pay")) && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {
     if (rules && !defer) await holdForCardPage(group.orders.map((d) => d.order.id)); // straight to the card page: 10 minutes there
     const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`) });
     // W-02 On: the card-page minutes only once the page is really on screen, then straight on (no words added)
@@ -315,7 +315,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         <div className="mt-6">
           {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: a link paid in full is closed and shows the paid confirmation (Abraham's
               approved /paid line, Settings > Wording), never the pay form or "not waiting for payment" */}
-          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={termsActive()} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
+          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={await (await import("@/lib/terms-scope")).termsOnFor("pay")} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
         </div>
       </div>
     </main>

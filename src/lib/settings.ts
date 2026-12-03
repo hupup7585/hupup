@@ -782,6 +782,10 @@ export const SETTING_DEFAULTS = {
   legalSmsTermsText: "",
   legalSmsTermsDate: "",
   termsLiveOn: false,
+  termsSwitchScope: "website", // WB-49: the Terms switch covers the website only (today)
+  termsLivePayOn: false, // WB-49: separate switches only
+  termsLiveBookingOn: false,
+  termsLivePhoneOn: false,
   /** Search listing (website Phase W3, Nov 27, 2026): each public page's title and description, starting as today's. */
   ...(SEO_DEFAULTS as Record<"seoHomeTitle" | "seoHomeDescription" | "seoPrivacyTitle" | "seoPrivacyDescription" | "seoTermsTitle" | "seoTermsDescription" | "seoSmsTermsTitle" | "seoSmsTermsDescription" | "seoTextAlertsTitle" | "seoTextAlertsDescription", string>),
   disconnectSilenceMinutes: "3",
