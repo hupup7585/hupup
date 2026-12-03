@@ -18,6 +18,8 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   inspectOnReturnOn: "WF-5-12 inspection after pickup",
   stockViewOn: "WF-5-9 Stock by Day grid",
   priceTraceOn: "WF-36 Why This Price on the order page",
+  pricingOrderSpec71: "CR-12 one pricing pipeline in the document's order",
+  priceRuleVersionsOn: "WF-27 each order line keeps its price rule and version",
   uniformTenMinutePaymentHold: "WF-21 every payment-step hold lasts exactly 10 minutes",
   packingListOn: "WF-8-4 packing list on Deliveries",
   posQuotesOn: "WF-4.4-7/8 Save as Quote on New Booking",

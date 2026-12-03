@@ -63,7 +63,10 @@ export async function priceTrace(orderId: number): Promise<PriceStep[] | null> {
         : frozen
           ? `frozen price: kept on the line since the order was confirmed or paid (catalog price now ${m(cat)})`
           : `set price: a laser set, paddle boat or price rule (catalog price ${m(cat)})`;
-    add(`Line: ${itemDisplayName(i.categoryName, i.name)}`, `${i.qty} × ${m(i.unitPriceCents)} = ${m(lineCents)}, ${why}`, lineCents);
+    // WF-27 (priceRuleVersionsOn): the rule and version that priced the line, when it was recorded
+    const { ruleLabel } = await import("@/lib/price-rules");
+    const by = ruleLabel((i as { priceRule?: { name: string; version: number } | null }).priceRule);
+    add(`Line: ${itemDisplayName(i.categoryName, i.name)}`, `${i.qty} × ${m(i.unitPriceCents)} = ${m(lineCents)}, ${why}${by ? `; priced by rule ${by}` : ""}`, lineCents);
   }
   const linesCents = running;
 

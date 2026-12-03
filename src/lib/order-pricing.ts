@@ -155,6 +155,8 @@ export async function ensurePriced(orderId: number, opts: { keepDeliveryCents?: 
     .update(schema.orders)
     .set({ deliveryZone: w.zone, deliveryFeeCents: w.deliveryFeeCents, taxPercent: w.taxPercent, taxCents: w.taxCents, totalCents: w.totalCents, servicesCents: w.servicesCents, servicesTaxCents: w.servicesTaxCents, updatedAt: new Date() })
     .where(eq(schema.orders.id, orderId));
+  // New plan CR-12 (switch pricingOrderSpec71, Off = nothing): the document's pricing order
+  await (await import("@/lib/price-pipeline")).applyPricingOrderSpec71(db, orderId);
   // Books deep check B-25 (Dec 3, 2026): "Round Sales Tax Once per Booking" (Off to start)
   if (o.paymentGroupId) {
     const { booksOption } = await import("@/lib/books-options");
@@ -336,7 +338,16 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   const subtotalCents = itemsCents - offer.discountCents;
   const { untaxedCents } = await import("@/lib/y-options");
   const untaxed = untaxedCents(lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, qty: l.qty, unitPriceCents: l.unitPriceCents })), s as unknown as Record<string, unknown>, subtotalCents); // Books B4
-  const t = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known, { phone: input.phone, untaxedCents: untaxed }) : null;
+  const t0 = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known, { phone: input.phone, untaxedCents: untaxed }) : null;
+  // New plan CR-12 (switch pricingOrderSpec71, Off = today's totals as they are): the document's pricing order. A quote
+  // has no services or staff discounts yet, so its tax and total come out the same; the steps are the document's.
+  const pipe = await import("@/lib/price-pipeline");
+  let t = t0;
+  if (t0 && (await pipe.pricingOrderSpec71On(db))) {
+    const { taxedDelivery } = await import("@/lib/y-options");
+    const r = pipe.priceSpec71({ lines: lines.map((l) => ({ label: byId.get(l.productId)!.name, qty: l.qty, unitCents: l.unitPriceCents })), offerCents: offer.discountCents, offerNote: offer.note, handPriceCents: null, services: [], deliveryCents: t0.deliveryFeeCents, deliveryTaxed: taxedDelivery(1, s as unknown as Record<string, unknown>) === 1, discounts: [], untaxedCents: untaxed, taxPercent: t0.taxPercent });
+    t = { ...t0, taxCents: r.taxCents, totalCents: r.totalCents };
+  }
   return {
     lines: lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, category: l.category, qty: l.qty, unitPriceCents: l.unitPriceCents })),
     itemsCents,

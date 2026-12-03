@@ -542,6 +542,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
       updated_at = now()
     WHERE id = ${orderId}
   `);
+  // New plan WF-27 (switch priceRuleVersionsOn, Off = nothing written): each line keeps the rule and version that priced it
+  await (await import("@/lib/price-rules")).stampLineRules(tx, orderId);
   // Audit H2 (Nov 24, 2026): an order already priced keeps its total in step with its rentals: the same delivery fee,
   // sales tax on the new amount. A changed offer can change the delivery fee (the 4th Sunday), so it is priced again.
   const r = await tx.execute(sql`SELECT subtotal_cents, delivery_fee_cents, tax_percent, total_cents FROM orders WHERE id = ${orderId}`);
@@ -564,6 +566,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
   // Custom-amount services (Nov 26, 2026) stay in the total and the sales tax
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: String(o.tax_percent), taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId, tx as typeof db));
   await tx.execute(sql`UPDATE orders SET tax_cents = ${w.taxCents}, total_cents = ${w.totalCents}, services_cents = ${w.servicesCents}, services_tax_cents = ${w.servicesTaxCents} WHERE id = ${orderId}`);
+  // New plan CR-12 (switch pricingOrderSpec71, Off = nothing): the document's pricing order
+  await (await import("@/lib/price-pipeline")).applyPricingOrderSpec71(tx, orderId);
   // New plan WF-37: a sales tax set by hand (taxOverrideOn) stays after the tax is worked out again, like the hand price
   await (await import("@/lib/tax-override")).reapplyTaxOverride(tx, orderId);
 }
@@ -827,6 +831,8 @@ export async function getOrderWithItems(orderId: number) {
       productId: orderItems.productId,
       qty: orderItems.qty,
       unitPriceCents: orderItems.unitPriceCents,
+      // WF-27: the rule and version that priced the line (null = not recorded)
+      priceRule: orderItems.priceRule,
       name: products.name,
       // Nov 28, 2026 (Abraham, 8:03 PM): "<Category> - <Item>" and the item's photo where staff and receipts show
       // them; `name` stays the item alone for the texts and phone lines that use it

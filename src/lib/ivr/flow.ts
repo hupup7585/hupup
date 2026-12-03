@@ -7671,6 +7671,11 @@ const handlers: Record<string, Handler> = {
         })
         .where(and(eq(orders.id, o.order.id), eq(orders.status, "HOLD")));
     }
+    // New plan CR-12 (switch pricingOrderSpec71, Off = nothing): the document's pricing order; never stops a checkout
+    {
+      const { applyPricingOrderSpec71 } = await import("@/lib/price-pipeline");
+      for (const { o } of perDay) await applyPricingOrderSpec71(db, o.order.id).catch((e) => console.error("pricingOrderSpec71", e));
+    }
     await updateSession(ctx.callSid, { outcome: "checked_out" }, ctx.session);
     // Address check with two backups (Abraham, Nov 27, 2026): a house no map service could place is priced by its town
     // and marked "Address not confirmed yet"; it is checked again automatically

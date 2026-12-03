@@ -610,6 +610,23 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             const steps = await pt.priceTrace(o.id).catch(() => null);
             if (!steps) return null;
             const mismatch = steps.some((s) => s.kind === "difference");
+            // CR-13 (Dec 3, 2026): the totals broken down, adding up to the cent (read only)
+            const tb = await (await import("@/lib/total-breakdown")).totalBreakdown(db as never, o.id).catch(() => null);
+            const tbRows: [string, number][] = tb
+              ? [
+                  ["Subtotal", tb.subtotalCents],
+                  ...tb.fees.map((f, k): [string, number] => [k === 0 && f.label === "Delivery" ? "Delivery" : `Service: ${f.label}`, f.cents]),
+                  ...tb.discounts.map((d): [string, number] => [d.label === "Discount" ? "Discount" : `Discount: ${d.label}`, -d.cents]),
+                  ["Taxable Subtotal", tb.taxableSubtotalCents],
+                  [`Sales Tax${tb.taxPercent ? ` (${tb.taxPercent}%)` : ""}`, tb.taxCents],
+                  ["Total", tb.totalCents],
+                  ...(tb.depositCents !== null ? [["Deposit", tb.depositCents] as [string, number]] : []),
+                  ["Paid", tb.paidCents],
+                  ...(tb.refundAddedBackCents ? [["Refund Added Back", tb.refundAddedBackCents] as [string, number]] : []),
+                  ["Balance", tb.balanceCents],
+                  ...(tb.creditCents ? [["Credit Owed", tb.creditCents] as [string, number]] : []),
+                ]
+              : [];
             return (
               <details className="card p-5" data-price-trace>
                 <summary className="cursor-pointer font-bold">Why This Price{mismatch ? " (Difference Found)" : ""}</summary>
@@ -626,6 +643,19 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     ))}
                   </tbody>
                 </table>
+                {tbRows.length ? (
+                  <table className="mt-4 w-full text-sm" data-total-breakdown>
+                    <thead><tr><th className="th">Total Breakdown</th><th className="th text-right">Amount</th></tr></thead>
+                    <tbody>
+                      {tbRows.map(([label, cents], i) => (
+                        <tr key={i} className={label === "Total" || label === "Balance" ? "font-semibold" : ""}>
+                          <td className="td">{label}</td>
+                          <td className="td text-right">{formatMoney(cents, { cents: true })}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
               </details>
             );
           })()}
