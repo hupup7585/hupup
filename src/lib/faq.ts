@@ -75,13 +75,19 @@ export function faqMatches(items: FaqItem[], search: string): FaqItem[] {
 }
 
 /** Whether the page shows, and with which words (null = no page). */
-export function faqPage(s: Record<string, unknown>, env: Record<string, string | undefined> = process.env): { items: FaqItem[]; words: FaqWords } | null {
+/** Long list C (Dec 3, 2026): the search box shows from this many questions (Admin number; 11 = today). */
+export function faqSearchFrom(s: Record<string, unknown>): number {
+  const n = Math.round(Number(s.siteFaqSearchFrom ?? FAQ_SEARCH_FROM));
+  return Number.isFinite(n) && n >= 1 && n <= 200 ? n : FAQ_SEARCH_FROM;
+}
+
+export function faqPage(s: Record<string, unknown>, env: Record<string, string | undefined> = process.env): { items: FaqItem[]; words: FaqWords; searchFrom: number } | null {
   if (!(s.siteFaqOn === true || s.siteFaqOn === "on" || s.siteFaqOn === "true")) return null;
   const items = parseFaq(String(s.siteFaq ?? ""));
   if (!items.length) return null;
   const own = String(s.siteFaqWords ?? "").trim();
   if (env.VERCEL_ENV === "production" && !own) return null;
-  return { items, words: { ...DRAFT_FAQ_WORDS, ...parseFaqWords(own) } };
+  return { items, words: { ...DRAFT_FAQ_WORDS, ...parseFaqWords(own) }, searchFrom: faqSearchFrom(s) };
 }
 
 export function faqJsonLdFor(items: FaqItem[]) {

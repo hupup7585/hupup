@@ -2831,6 +2831,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/category-pages.ts",
   "lib/website-preview.ts"
  ],
+ "siteFaqSearchFrom": [
+  "lib/faq.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",

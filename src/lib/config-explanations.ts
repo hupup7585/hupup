@@ -2495,6 +2495,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The category pages' titles and descriptions for Google.",
     ifChanged: "Takes effect at once. Every change is in the history and Undo puts back the list before.",
   },
+  siteFaqSearchFrom: {
+    what: "The questions and answers page shows a search box once it has at least this many questions. 11 (now), so a page with 10 or fewer has no box. From 1 to 200.",
+    where: "The website's questions and answers page (/faq).",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the number before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",

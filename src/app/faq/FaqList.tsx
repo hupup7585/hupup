@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { FAQ_SEARCH_FROM, faqMatches, type FaqItem, type FaqWords } from "@/lib/faq";
+import { faqMatches, type FaqItem, type FaqWords } from "@/lib/faq";
 
-/** New plan P1-11: the questions, with a search box once there are more than 10. */
-export default function FaqList({ items, words }: { items: FaqItem[]; words: Pick<FaqWords, "search" | "none"> }) {
+/** New plan P1-11: the questions, with a search box from the Owner's number of questions (11 = today). */
+export default function FaqList({ items, words, searchFrom }: { items: FaqItem[]; words: Pick<FaqWords, "search" | "none">; searchFrom: number }) {
   const [q, setQ] = useState("");
   const shown = faqMatches(items, q);
   return (
     <div className="space-y-6">
-      {items.length >= FAQ_SEARCH_FROM && (
+      {items.length >= searchFrom && (
         <label className="block text-lg font-semibold">
           {words.search}
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} data-faq-search className="mt-1 w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none" />

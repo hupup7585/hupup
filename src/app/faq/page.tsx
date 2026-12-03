@@ -39,7 +39,7 @@ export default async function Faq() {
         <h1 className="text-4xl font-extrabold">{titleCase(page.words.heading)}</h1>
         <p className="mt-3 text-lg leading-relaxed">{page.words.intro}</p>
         <div className="mt-8">
-          <FaqList items={page.items} words={page.words} />
+          <FaqList items={page.items} words={page.words} searchFrom={page.searchFrom} />
         </div>
         <p className="mt-10">
           <a href={`tel:${c.phoneE164}`} className="inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90" data-faq-call>

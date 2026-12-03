@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { DRAFT_FAQ_WORDS, FAQ_SEARCH_FROM, checkFaq, checkFaqWords, faqJsonLdFor, faqMatches, faqPage, parseFaq } from "@/lib/faq";
+import { DRAFT_FAQ_WORDS, FAQ_SEARCH_FROM, checkFaq, checkFaqWords, faqJsonLdFor, faqMatches, faqPage, faqSearchFrom, parseFaq } from "@/lib/faq";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 
 /* New plan P1-11 (Website-First p4 H; Dec 3, 2026): the questions and answers page with search. */
@@ -35,6 +35,9 @@ describe("questions and answers page", () => {
     expect(faqMatches(items, "deliver rain")).toHaveLength(0);
     expect(faqMatches(items, "  ")).toHaveLength(2);
     expect(FAQ_SEARCH_FROM).toBe(11);
+    expect(faqSearchFrom({})).toBe(11); // long list C: an Admin number
+    expect(faqSearchFrom({ siteFaqSearchFrom: "5" })).toBe(5);
+    expect(faqSearchFrom({ siteFaqSearchFrom: "0" })).toBe(11);
   });
   it("Google's question data matches the page; one H1; listed in the sitemap only while shown", () => {
     expect(faqJsonLdFor(parseFaq(faq)).mainEntity).toHaveLength(2);

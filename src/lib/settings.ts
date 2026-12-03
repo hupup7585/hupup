@@ -859,6 +859,7 @@ export const SETTING_DEFAULTS = {
   siteMediaDetails: "", // filled in by Upload Photo
   siteCategoryPagesOn: false, // new plan P1-7: no category pages (today)
   siteCategorySeo: "",
+  siteFaqSearchFrom: "11", // long list C: the search box from 11 questions (more than 10, today)
   siteFaqOn: false, // new plan P1-11: no FAQ page (today)
   siteFaq: "", // new plan P1-11: no questions yet
   siteFaqWords: "", // new plan P1-11: draft page words, preview only

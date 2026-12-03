@@ -623,6 +623,7 @@ EXACT.siteMediaLibraryOn = { mode: "edit", label: "Media library at Admin > Webs
 EXACT.siteMediaDetails = { mode: "edit", label: "Media library details (filled in by Upload Photo)", group: "Website: look", type: "text", rule: (v) => checkMediaDetails(String(v)) };
 EXACT.siteCategoryPagesOn = { mode: "edit", label: "Category pages: a page for each active catalog category (/categories/name)", group: "Website: pages", type: "bool" };
 EXACT.siteCategorySeo = { mode: "edit", label: "Category pages: category name | search title | search description, one per line", group: "Website: pages", type: "text", wording: true, rule: (v) => checkCategorySeo(String(v)) };
+EXACT.siteFaqSearchFrom = { mode: "edit", label: "Questions and answers page: show the search box from this many questions", group: "Website: pages", type: "int", min: 1, max: 200 };
 EXACT.siteFaqOn = { mode: "edit", label: "Questions and answers page (/faq), with search when there are more than 10", group: "Website: pages", type: "bool" };
 EXACT.siteFaq = { mode: "edit", label: "Questions and answers: Q: question, then A: answer on the next line, a blank line between them", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaq(String(v)) };
 EXACT.siteFaqWords = { mode: "edit", label: "Questions and answers page: your words (heading, intro, search, none, call), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaqWords(String(v)) };
