@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ne } from "drizzle-orm";
+import { and, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { config } from "@/lib/config";
 import { sendEmail } from "@/lib/notify";
@@ -23,6 +23,14 @@ export async function runJob<T>(name: string, fn: () => Promise<T>, opts: { trie
   const { isJobOff, jobSettings, jobFailureEmails } = await import("@/lib/job-settings");
   const st = await jobSettings();
   if (isJobOff(name, st)) return null;
+  // Decided item O23: a job set to run every N hours waits until N hours after its last run (blank = every run)
+  const every = (await import("@/lib/job-settings")).jobEveryHours(st)[(await import("@/lib/job-settings")).jobBase(name)];
+  if (every) {
+    const k = `jobLast:${(await import("@/lib/job-settings")).jobBase(name)}`;
+    const claimed = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${k}, '"ran"'::jsonb, now())
+      ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - make_interval(hours => ${every}::int) RETURNING key`);
+    if (!claimed.rows.length) return null;
+  }
   const tries = opts.tries ?? JOB_TRIES;
   const wait = opts.waitMs ?? 2000;
   // Neon free plan (Nov 26, 2026): a run that did nothing (first try, no error) writes no row in the job history

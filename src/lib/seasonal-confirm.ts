@@ -88,7 +88,10 @@ export async function sendSeasonalJoinConfirm(phone: string, o: { customerId?: n
     ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '60 seconds' RETURNING key`);
   if (!got.rows.length) return false;
   try {
-    if (await gotSeasonalJoinConfirm(phone)) return false;
+    // Decided item O5: the first time ever only (today); "every_join" (off by default) sends it on each new join
+    const { getSettings } = await import("@/lib/settings");
+    const every = ((await getSettings()) as unknown as Record<string, unknown>).joinConfirmWhen === "every_join";
+    if (!every && (await gotSeasonalJoinConfirm(phone))) return false;
     const { sendMessage } = await import("@/lib/sms");
     const r = await sendMessage({ to: phone, body: await seasonalJoinConfirmText(), kind: "system", event: SEASONAL_JOIN_CONFIRM_EVENT, customerId: o.customerId ?? null, callSid: o.callSid ?? null });
     if (r.sent) await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${sentKey(phone)}, to_jsonb(${new Date().toISOString()}::text), now()) ON CONFLICT (key) DO NOTHING`);

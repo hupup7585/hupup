@@ -22,6 +22,9 @@ export const CODE_SWITCHES: readonly CodeSwitchDef[] = [
   { id: "options_wording", label: "Payment link: nearest options list", today: true },
   { id: "late_email", label: "Late payment email", today: true },
   { id: "sms_catalog_reply", label: "Catalog reply to a CATALOG text", today: true },
+  // Decided items (Dec 2, 2026): alternatives that cost money, Owner only, off
+  { id: "twilio_scheduling", label: "Held texts scheduled at Twilio instead of our free timer (costs money)", today: false, sensitive: true },
+  { id: "promo_second_number", label: "Promotions from a second Twilio number (promoSecondNumber; costs money)", today: false, sensitive: true },
 ] as const;
 /** Already an Admin switch elsewhere, or locked (listed so the page explains where). */
 export const CODE_SWITCHES_ELSEWHERE = [

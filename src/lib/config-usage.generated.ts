@@ -835,6 +835,39 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/setting-scope-save.ts",
   "lib/setting-scope.ts"
  ],
+ "promoSecondNumber": [
+  "lib/code-switches.ts",
+  "lib/sms.ts"
+ ],
+ "startJoinMode": [
+  "lib/choice-notes.ts",
+  "lib/sms-inbound.ts"
+ ],
+ "joinConfirmWhen": [
+  "lib/choice-notes.ts",
+  "lib/seasonal-confirm.ts"
+ ],
+ "restTextHold": [
+  "lib/choice-notes.ts",
+  "lib/sms.ts"
+ ],
+ "stopFooterEvery": [
+  "lib/choice-notes.ts",
+  "lib/sms.ts"
+ ],
+ "emailTagline": [
+  "lib/choice-notes.ts",
+  "lib/notify.ts"
+ ],
+ "geoOrder": [
+  "lib/address-checks.ts",
+  "lib/choice-notes.ts",
+  "lib/delivery-areas.ts"
+ ],
+ "jobEveryHours": [
+  "lib/job-settings.ts",
+  "lib/jobs.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",

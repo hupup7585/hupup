@@ -45,6 +45,42 @@ export function jobsOff(st: St): string[] {
 
 export const isJobOff = (name: string, st: St) => jobsOff(st).includes(jobBase(name));
 
+/**
+ * Decided item O23 alternative (Abraham, Nov 26, 2026: timed jobs every 3 hours): a job of its own may run less often
+ * (jobEveryHours, {"job name": hours}); blank = every run, as today. Jobs that protect stock or money are never slowed.
+ */
+export function jobEveryHours(st: St): Record<string, number> {
+  let v: unknown = st?.jobEveryHours;
+  if (typeof v === "string") {
+    try {
+      v = v.trim() ? JSON.parse(v) : {};
+    } catch {
+      return {};
+    }
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const allowed = new Set<string>(JOB_LIST.filter((j) => !j.locked).map((j) => j.name));
+  const out: Record<string, number> = {};
+  for (const [k, h] of Object.entries(v as Record<string, unknown>)) if (allowed.has(k) && Number.isInteger(Number(h)) && Number(h) >= 1 && Number(h) <= 168) out[k] = Number(h);
+  return out;
+}
+export function checkJobEveryHours(raw: string): string | null {
+  if (!raw.trim()) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return "The job hours could not be read.";
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return "The job hours could not be read.";
+  const names = new Set<string>(JOB_LIST.filter((j) => !j.locked).map((j) => j.name));
+  for (const [k, h] of Object.entries(v as Record<string, unknown>)) {
+    if (!names.has(k)) return `"${k}" is not a job that can be slowed.`;
+    if (!Number.isInteger(Number(h)) || Number(h) < 1 || Number(h) > 168) return `${k}: write whole hours from 1 to 168.`;
+  }
+  return null;
+}
+
 export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 export const backupDay = (st: St) => (WEEKDAY_NAMES as readonly string[]).includes(String(st?.backupWeekday ?? "")) ? String(st?.backupWeekday) : "Sunday";
 

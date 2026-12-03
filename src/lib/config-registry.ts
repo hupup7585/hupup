@@ -27,6 +27,7 @@ import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
 import { checkScopes } from "@/lib/setting-scope";
+import { checkJobEveryHours } from "@/lib/job-settings";
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
 const slotOrNone: Rule = (v) => (v.trim() === "none" || v.trim() in PROMPTS ? null : "Enter a recording slot name from Hotline prompts (for example no_choice), or none.");
@@ -91,7 +92,7 @@ const EXACT: Record<string, Spec> = {
   orderStopGapDays: { mode: "edit", label: "Text rules: \"Reply STOP to opt out.\" again after (days without an order text)", group: "Texts and emails", type: "int", min: 1, max: 90 },
   zoneSameChargeEmail: { mode: "edit", label: "Address re-check: email the Owner about another zone when the delivery charge is the same (send = today, skip)", group: "Delivery", type: "choice", choices: ["send", "skip"] },
   payBreakdownPickupLine: { mode: "edit", label: "Payment link email and receipt: the pickup date after each day (kept = today, removed, custom = your words below)", group: "Texts and emails", type: "choice", choices: ["kept", "removed", "custom"] },
-  catalogTextMode: { mode: "edit", label: "Catalog by text: how it is sent (series = today, one_message, first_two, first_text_only, pictures_only)", group: "Texts and emails", type: "choice", choices: ["series", "one_message", "first_two", "first_text_only", "pictures_only"] },
+  catalogTextMode: { mode: "edit", label: "Catalog by text: how it is sent (series = today, one_message, first_two, first_text_only, pictures_only, link)", group: "Texts and emails", type: "choice", choices: ["series", "one_message", "first_two", "first_text_only", "pictures_only", "link"] },
   catalogJoinInvite: { mode: "edit", label: "Catalog by text: the JOIN invite (none = today, appended, separate, appended_and_order, separate_and_order, after_order)", group: "Texts and emails", type: "choice", choices: ["none", "appended", "separate", "appended_and_order", "separate_and_order", "after_order"] },
   catalogTextMaxPictures: { mode: "edit", label: "Catalog by text: the most pictures sent (blank = all, as today; 1 to 10)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 10) ? null : "Write a whole number from 1 to 10, or leave it blank.") },
   catalogJoinInviteWords: { mode: "edit", label: "Catalog by text: the JOIN invite words (blank = the approved invite)", group: "Texts and emails", type: "text", wording: true, rule: (v) => (!v.trim() ? null : v.length > 320 ? "Keep the invite to 320 characters or fewer." : !/\bJOIN\b/.test(v) ? "The invite must say JOIN." : null) },
@@ -99,6 +100,14 @@ const EXACT: Record<string, Spec> = {
   storageOldPhotoDays: { mode: "edit", label: "Storage list: catalog photos replaced more than this many days ago", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
   storageRawCopyDays: { mode: "edit", label: "Storage list: raw info@ copies older than this many days", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
   settingScopes: page("/admin/config", "System", { label: "Where, when and who for the Other switches (dates, channels, Shabbos, roles)", type: "json", rule: (v) => checkScopes(v) }),
+  promoSecondNumber: { mode: "edit", label: "Promotions: a second Twilio number (used only when its Owner switch is on; costs money)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^\+?1?\D*\d{3}\D*\d{3}\D*\d{4}$/.test(v.trim()) ? null : "Write a US phone number, or leave it blank.") },
+  startJoinMode: { mode: "edit", label: "START and JOIN texts: sign up right away (instant = today) or ask YES first (yes_confirm)", group: "Texts and emails", type: "choice", choices: ["instant", "yes_confirm"] },
+  joinConfirmWhen: { mode: "edit", label: "Sign-up confirmation text: the first time ever only (first_time = today) or on each new join (every_join)", group: "Texts and emails", type: "choice", choices: ["first_time", "every_join"] },
+  restTextHold: { mode: "edit", label: "Shabbos and Yom Tov: hold promotions only (promos_only = today) or every text except codes (all)", group: "Texts and emails", type: "choice", choices: ["promos_only", "all"] },
+  stopFooterEvery: { mode: "edit", label: "STOP and HELP line: on the first text to a number (first_text = today) or on every catalog, order and payment link text (every_text)", group: "Texts and emails", type: "choice", choices: ["first_text", "every_text"] },
+  emailTagline: { mode: "edit", label: "Email signature tagline (when you have not written your own signature): slogan = today, invoice, none", group: "Texts and emails", type: "choice", choices: ["slogan", "invoice", "none"] },
+  geoOrder: { mode: "edit", label: "Address checks: the order the map services are asked (google_census_osm = today)", group: "Delivery", type: "choice", choices: ["google_census_osm", "google_osm_census", "census_osm_google", "osm_census_google"] },
+  jobEveryHours: { mode: "edit", label: "Jobs that run less often: {\"job name\": hours} (blank = every run, as today)", group: "System", type: "json", rule: (v) => checkJobEveryHours(v) },
   autoReplyTestWindow: { mode: "edit", label: "Text auto-replies while texts go to test numbers only: test numbers only (today) or send to everyone who asked", group: "Texts and emails", type: "choice", choices: ["test", "send"] },
   geoGoogleOn: { mode: "edit", label: "Addresses: ask Google Maps first (needs GOOGLE_MAPS_API_KEY; can cost money)", group: "Delivery", type: "bool" },
   codeSwitchOverrides: page("/admin/config", "System", { label: "Switches that were in the code (Features page)", rule: (v) => checkOverrides(v) }),

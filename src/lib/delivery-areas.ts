@@ -160,7 +160,15 @@ const GOOGLE_PRECISE = ["street_address", "premise", "subpremise", "route", "int
 /** OpenStreetMap kinds that are a whole place, not a house or a street. */
 const OSM_ROUGH = /^(city|town|village|hamlet|municipality|county|state|state_district|country|postcode|suburb|neighbourhood|quarter|borough|city_district|region|isolated_dwelling|locality|administrative)$/;
 export type GeoLookup = { found: GeoHit | null; allAnswered: boolean; tried: string[] };
-export type GeoOptions = { census?: boolean; osm?: boolean; fresh?: boolean; /** OT-15: Google Maps first only when the Owner turned it on (costs money past the free credit) */ google?: boolean };
+export type GeoOptions = { census?: boolean; osm?: boolean; fresh?: boolean; /** OT-15: Google Maps first only when the Owner turned it on (costs money past the free credit) */ google?: boolean; /** Decided item O20: the order the services are asked ("google_census_osm" = today) */ order?: string };
+
+/** Decided item O20 (Abraham, Nov 27, 2026): Google (if on), Census, then OpenStreetMap (today); the other orders are choices. */
+export const GEO_ORDERS: Record<string, string[]> = {
+  google_census_osm: ["google", "census", "openstreetmap"],
+  google_osm_census: ["google", "openstreetmap", "census"],
+  census_osm_google: ["census", "openstreetmap", "google"],
+  osm_census_google: ["openstreetmap", "census", "google"],
+};
 
 /** About 4.5 seconds per map service, so all three stay well under Twilio's 15 seconds (Abraham, Nov 27, 2026). */
 export const GEO_TRY_MS = 4500;
@@ -229,6 +237,8 @@ export async function lookupAddress(address: string, fetcher: typeof fetch = fet
   if (process.env.GOOGLE_MAPS_API_KEY && opts.google !== false) steps.push(["google", google]);
   if (opts.census !== false) steps.push(["census", census]);
   if (opts.osm !== false) steps.push(["openstreetmap", osm]);
+  const order = GEO_ORDERS[opts.order ?? ""] ?? GEO_ORDERS.google_census_osm;
+  steps.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
   let rough: GeoHit | null = null;
   for (const [name, run] of steps) {
     tried.push(name);
@@ -387,7 +397,7 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
   }
   // The house decides (Abraham, Nov 15, 2026): its spot on the map. Main service, then the two free backups (Nov 27, 2026)
   const on = (v: unknown) => v !== false && v !== "false";
-  const opts = { census: on((s as { geoBackupCensusOn?: unknown }).geoBackupCensusOn), osm: on((s as { geoBackupOsmOn?: unknown }).geoBackupOsmOn), google: (await (await import("@/lib/setting-scope")).scopedValue("geoGoogleOn")) === true };
+  const opts = { census: on((s as { geoBackupCensusOn?: unknown }).geoBackupCensusOn), osm: on((s as { geoBackupOsmOn?: unknown }).geoBackupOsmOn), google: (await (await import("@/lib/setting-scope")).scopedValue("geoGoogleOn")) === true, order: String((s as { geoOrder?: unknown }).geoOrder ?? "") };
   const first = await geocodeDetail(address, fetcher, opts);
   // Amsterdam fix: a town-only answer never places the house (and never says "outside")
   let at = first.found?.rough ? null : first.found;

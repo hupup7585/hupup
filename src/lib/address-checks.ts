@@ -176,7 +176,7 @@ async function checkOne(row: CheckRow, deps: CheckDeps) {
   }
   const on = (v: unknown) => v !== false && v !== "false";
   const { geocodeDetail, deliveryQuote } = await import("@/lib/delivery-areas");
-  const look = await geocodeDetail(o.deliveryAddress, deps.fetcher ?? fetch, { census: on(s.geoBackupCensusOn), osm: on(s.geoBackupOsmOn), google: (await (await import("@/lib/setting-scope")).scopedValue("geoGoogleOn", { channel: "admin" })) === true, fresh: true });
+  const look = await geocodeDetail(o.deliveryAddress, deps.fetcher ?? fetch, { census: on(s.geoBackupCensusOn), osm: on(s.geoBackupOsmOn), google: (await (await import("@/lib/setting-scope")).scopedValue("geoGoogleOn", { channel: "admin" })) === true, order: String((s as { geoOrder?: unknown }).geoOrder ?? ""), fresh: true });
   const tries = row.tries + 1;
   let patch: Partial<CheckRow> = { tries, lastAt: now, updatedAt: now, nextAt: nextCheckAt(row.firstAt, now, s) };
   const paid = row.paidZone || o.deliveryZone || (row.paidKind ? KIND_NAME[row.paidKind as Kind] : "the zone on the order");

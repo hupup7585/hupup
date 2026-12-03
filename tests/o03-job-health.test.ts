@@ -17,7 +17,7 @@ describe("Scheduled Jobs card", () => {
   it("is off by default and is an All Settings switch", () => {
     expect(SETTING_DEFAULTS.dashboardJobHealth).toBe(false);
     expect(configDef("dashboardJobHealth")?.type).toBe("bool");
-    expect(readFileSync("src/app/admin/(app)/page.tsx", "utf8")).toContain("dashboardJobHealth === true && <JobHealthCard />");
+    expect(readFileSync("src/app/admin/(app)/page.tsx", "utf8")).toContain("scopedValue(\"dashboardJobHealth\", { channel: \"admin\" })) === true && <JobHealthCard />");
   });
   it("lists each job's last run: failed first, then not run for 6 hours, then the rest", async () => {
     const now = new Date("2026-12-03T12:00:00Z");

@@ -78,7 +78,7 @@ export async function sendEmail(to: string, subject: string, text: string, attac
       opts = { ...opts, headers: { ...(opts.headers ?? {}), "List-Unsubscribe": `<${promo.unsubscribeUrl.replace("/unsubscribe?", "/api/unsubscribe?")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
     }
     const { cleanEmailHtml } = await import("@/lib/email-format");
-    const branded = brandedEmail(text, { baseUrl: config.siteUrl(), signature: s?.emailSignature ?? null, promo, noThanks: opts.noThanks, bodyHtml: opts.bodyHtml ? cleanEmailHtml(opts.bodyHtml) : null, button: opts.button ?? null, card: opts.card ?? null, look: (await import("@/lib/email-look")).emailLookOf(s?.emailLook) });
+    const branded = brandedEmail(text, { baseUrl: config.siteUrl(), signature: s?.emailSignature ?? null, promo, noThanks: opts.noThanks, bodyHtml: opts.bodyHtml ? cleanEmailHtml(opts.bodyHtml) : null, button: opts.button ?? null, card: opts.card ?? null, look: (await import("@/lib/email-look")).emailLookOf(s?.emailLook), tagline: (s as Record<string, unknown> | null | undefined)?.emailTagline });
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },

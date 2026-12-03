@@ -269,6 +269,12 @@ export async function catalogTextMessages(words: string, channel?: import("@/lib
   // without the first text.
   const mode = String((await scopedValue("catalogTextMode", { channel })) ?? "series");
   if (mode === "first_text_only") return [first];
+  // Decided item O13 alternative: one text with the link to the catalog PDF, no pictures (no PDF yet: as today)
+  if (mode === "link") {
+    const { currentCatalog, catalogPdfUrl } = await import("@/lib/catalog-pdf");
+    const pdf = await currentCatalog().catch(() => null);
+    if (pdf) return [{ body: `${first.body}\n${catalogPdfUrl(config.baseUrl(), pdf.id)}`, mediaUrls: [] }];
+  }
   if (mode === "pictures_only") return photos.map((p) => ({ body: p.text, mediaUrls: [abs(p.photo)] }));
   if (mode === "one_message") {
     // Twilio takes at most 10 files and 5 MB in one picture text: the pictures that fit go with the first text, the
