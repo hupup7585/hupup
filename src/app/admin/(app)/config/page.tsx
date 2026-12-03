@@ -9,6 +9,7 @@ import { ACCOUNTANT_NOTE } from "@/lib/config-explanations";
 import { db, schema } from "@/lib/db";
 import { featureSwitches } from "@/lib/feature-switches";
 import { unwrap } from "@/lib/config-versions";
+import { featureDetails } from "@/lib/feature-details";
 import { discardAction, publishAction, resetAction, saveDraftAction, undoAction } from "./actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { SETTING_DEFAULTS } from "@/lib/settings";
@@ -33,6 +34,9 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };
   const live = (await getSettings()) as Record<string, unknown>;
+  // O54: extra columns on the Feature Switches list, only while featureDetailsOn is on
+  const features = featureSwitches(live);
+  const details = live.featureDetailsOn === true ? await featureDetails(features) : null;
   const smsTermsConfirm = (await import("@/lib/sms-terms-lock")).smsTermsLock(live) === "confirm"; // WB-50
   // "Shabbes" and "Shabbos" find the same settings (Admin is written "Shabbos", Abraham, Nov 30, 2026, 12:42 AM)
   const spell = (t: string) => t.toLowerCase().replace(/shabbes/g, "shabbos");
@@ -217,14 +221,25 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
         <h2 className="mb-1 text-xl font-black">Feature Switches</h2>
         <p className="mb-3 text-sm text-muted">Features that are on, off or preview only. Those set in code show &ldquo;Needs Claude to connect&rdquo; until they can be switched here.</p>
         <table className="w-full text-sm">
-          <thead><tr><th className="th">Feature</th><th className="th">Now</th><th className="th">Switch Here</th><th className="th">Waits For</th></tr></thead>
+          <thead><tr><th className="th">Feature</th><th className="th">Now</th><th className="th">Switch Here</th><th className="th">Waits For</th>{details && <><th className="th">Beta</th><th className="th">Depends On</th><th className="th">Last Switched</th><th className="th">Roll Back</th></>}</tr></thead>
           <tbody>
-            {featureSwitches(live).map((f) => (
+            {features.map((f) => (
               <tr key={f.id} data-switch={f.id}>
                 <td className="td font-semibold">{f.label}</td>
                 <td className="td">{f.state}</td>
                 <td className="td">{f.settingKey ? <Link className="text-navy underline" href={{ pathname: "/admin/config", query: { q: f.settingKey } }}>Switch It</Link> : <span className="text-muted">Needs Claude to connect</span>}</td>
                 <td className="td text-muted">{f.waitsFor}</td>
+                {details && (() => {
+                  const x = details[f.id];
+                  return (
+                    <>
+                      <td className="td" data-feature-beta>{x?.beta ? "Beta" : ""}</td>
+                      <td className="td text-muted">{x?.dependsOn.join(", ") || "Nothing"}</td>
+                      <td className="td text-muted">{x?.changedAt ? `${x.changedAt.toLocaleDateString("en-US", { timeZone: "America/New_York" })}, ${x.changedBy ?? "System"}` : "Not switched here yet"}</td>
+                      <td className="td">{x?.rollBack && f.settingKey ? <Link className="text-navy underline" href={{ pathname: "/admin/config", query: { q: f.settingKey } }}>Earlier Versions</Link> : ""}</td>
+                    </>
+                  );
+                })()}
               </tr>
             ))}
           </tbody>

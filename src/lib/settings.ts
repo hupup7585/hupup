@@ -784,6 +784,7 @@ export const SETTING_DEFAULTS = {
   emailTestOnlyTo: "",
   /** O40: emergency pause: stop every text and email at once, sign-in codes excepted (off = today). */
   emergencyPauseSends: false,
+  featureDetailsOn: false,
   /** O18: a "Run Again" button on a failed timed job in System Status (off = today). */
   jobRerunButtons: false,
   /** O46: System Status checks the email domain's SPF, DKIM and DMARC records (off = today). */

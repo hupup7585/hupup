@@ -2299,6 +2299,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/notify.ts",
   "lib/sms.ts"
  ],
+ "featureDetailsOn": [
+  "app/admin/(app)/config/page.tsx",
+  "lib/feature-details.ts"
+ ],
  "jobRerunButtons": [
   "app/admin/(app)/status/page.tsx",
   "app/admin/(app)/status/rerun-actions.ts",
