@@ -56,10 +56,20 @@ export async function saveRecordingChunk(id: number, idx: number, data: Buffer, 
   await db.insert(schema.promptRecordingChunks).values({ recordingId: id, idx, data }).onConflictDoNothing();
   if (!last) return { complete: false };
   const bytes = await recordingBytes(id);
-  if (!bytes || bytes.length !== r.sizeBytes) return { complete: false };
+  if (!bytes || bytes.length !== r.sizeBytes) return { complete: false } as { complete: boolean; live?: boolean; warning?: string };
   const kind = audioKind(bytes.subarray(0, 16));
   if (!kind) throw new Error("That file isn't an MP3 or WAV recording.");
   await db.update(schema.promptRecordings).set({ complete: true, contentType: kind }).where(eq(schema.promptRecordings.id, id));
+  // M5 alternative (Dec 3, 2026): with the Owner's switch on, check the file loads and has a sensible length; a file that
+  // fails is kept and its slot shows a warning (off, the starting value: Hark listens to every upload, as today)
+  let warning: string | undefined;
+  const { getSettings } = await import("@/lib/settings");
+  if ((await getSettings()).checkUploadsOn === true) {
+    const { checkAudio, UPLOAD_CHECK_FAILED, UPLOAD_CHECK_PASSED } = await import("@/lib/audio-check");
+    const c = checkAudio(bytes, kind);
+    if (!c.ok) warning = c.message;
+    await db.insert(schema.auditLog).values({ userId, action: c.ok ? UPLOAD_CHECK_PASSED : UPLOAD_CHECK_FAILED, entityType: "recording_slot", entityId: r.promptKey, after: c.ok ? { recordingId: id, seconds: c.seconds } : { recordingId: id, reason: c.message } });
+  }
   // Abraham, Nov 29, 2026, 3:40 PM (point 3): a new recording uploaded for a slot whose words changed goes on the line
   // by itself and clears that slot's alert (a recording made before the change never does)
   const { clearRecordingFlag, flaggedBefore } = await import("@/lib/recording-flags");
@@ -67,9 +77,9 @@ export async function saveRecordingChunk(id: number, idx: number, data: Buffer, 
     await chooseRecording(r.promptKey, id, userId);
     await clearRecordingFlag(r.promptKey, userId, r.createdAt);
     await db.insert(schema.auditLog).values({ userId, action: "recording.alert_upload_used", entityType: "recording_slot", entityId: r.promptKey, after: { recordingId: id, note: "New recording for a changed line: put on the line by itself" } });
-    return { complete: true, live: true };
+    return { complete: true, live: true, warning };
   }
-  return { complete: true };
+  return { complete: true, warning };
 }
 
 export async function recordingBytes(id: number): Promise<Buffer | null> {

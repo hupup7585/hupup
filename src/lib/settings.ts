@@ -295,6 +295,9 @@ export const SETTING_DEFAULTS = {
   /** M4 alternative (Owner options, Dec 3, 2026): the voice per slot for a line with no recording, as JSON (slot -> puck or
    *  achird; achird only while the paid Google voice is already on). Blank = default for every slot = today. src/lib/slot-voices.ts */
   slotVoices: "",
+  /** M5 alternative (Owner options, Dec 3, 2026): check each upload automatically (the file loads and has a sensible
+   *  length); a failed file is kept and its slot shows a warning. Off = today: Hark verifies every upload plays. src/lib/audio-check.ts */
+  checkUploadsOn: false,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

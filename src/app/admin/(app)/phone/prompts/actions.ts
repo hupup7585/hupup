@@ -92,6 +92,8 @@ export async function recordingChunkAction(form: FormData): Promise<R> {
       await log(s.userId, "voice_prompt.recording_uploaded", rec?.promptKey ?? "", { recordingId: id, fileName: rec?.fileName, sizeBytes: rec?.sizeBytes });
       revalidatePath("/admin/phone/prompts");
       revalidatePath("/admin/phone/prompts/slots"); // the Recording text list shows it too, with Use this one (Nov 20, 2026)
+      // M5 alternative: the automatic check (Owner switch, off by default) found a problem; the file is kept
+      if (r.warning) return { ok: true, message: `Uploaded, but the automatic check found a problem: ${r.warning}` };
       return { ok: true, message: "Uploaded. It is waiting for you: listen to it below, then press Use this one to put it on the line." };
     }
     return { ok: true, message: "" };

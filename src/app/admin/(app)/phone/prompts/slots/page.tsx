@@ -47,6 +47,9 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
   const places = screensInCallerOrder().flatMap(([area, ids]) => ids.map((id) => `${area} › ${screenLabel(id)}`));
   const allUploaded = count("uploaded") === slots.length;
   const slotVoices = parseSlotVoices(settings.slotVoices); // M4 alternative: no entry = Default (today)
+  // M5 alternative: the newest upload of a slot that failed the automatic check (Owner switch) shows a warning
+  const { uploadWarnings } = await import("@/lib/upload-warnings");
+  const warnings = await uploadWarnings([...latest.values()]);
   return (
     <div className="w-full">
       <Link href="/admin/phone/prompts" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← Hotline Prompts</Link>
@@ -122,6 +125,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
                 builtName={x.label}
                 makeOn={settings.makeRecordingOn && Boolean(process.env.GOOGLE_TTS_API_KEY)}
                 voice={x.key in PROMPTS ? (slotVoices[x.key] ?? "default") : null}
+                uploadWarning={latest.has(x.key) ? (warnings.get(latest.get(x.key)!) ?? null) : null}
               />
             ))}
           </tbody>

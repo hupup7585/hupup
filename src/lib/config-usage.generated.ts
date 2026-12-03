@@ -805,6 +805,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/slot-voices.ts"
  ],
+ "checkUploadsOn": [
+  "lib/audio-check.ts",
+  "lib/prompt-recordings.ts"
+ ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
   "app/admin/(app)/orders/page.tsx",
