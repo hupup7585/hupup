@@ -2757,6 +2757,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/announcements.ts",
   "lib/website-preview.ts"
  ],
+ "siteAreaUnsupported": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaZips": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaZipLabel": [
+  "lib/decided-alternatives.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",

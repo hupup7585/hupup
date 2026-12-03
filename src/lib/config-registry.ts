@@ -3,6 +3,7 @@ import { checkOwnCodeWords } from "@/lib/signup-code-mode";
 import { checkSitePhotos } from "@/lib/logo-upload";
 import { checkYesAsk } from "@/lib/signup-yes";
 import { checkA11yStatement } from "@/lib/a11y-statement";
+import { checkZips } from "@/lib/decided-alternatives";
 import { checkFaq, checkFaqWords } from "@/lib/faq";
 import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
@@ -600,6 +601,9 @@ EXACT.siteA11yStatement = { mode: "edit", label: "Accessibility statement: your 
 EXACT.siteClosuresOn = { mode: "edit", label: "Hours section: holiday and temporary closure lines with dates, and an after-hours line (today: none, the phone handles holidays)", group: "Website: pages", type: "bool" };
 EXACT.siteClosures = { mode: "edit", label: "Closures: one per line, start date | end date | words (shown in the hours list between those dates)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkAnnouncements(String(v)) };
 EXACT.siteAfterHoursLine = { mode: "edit", label: "After-hours line under the hours (your words; empty = none)", group: "Website: pages", type: "text", wording: true, rule: (v) => (String(v).length > 200 ? "Keep it under 200 letters." : /[<>]|\n/.test(String(v)) ? "One line of plain words." : null) };
+EXACT.siteAreaUnsupported = { mode: "edit", label: "Service area: places not served, never shown or promised on the website (one per line; empty = none)", group: "Website: words", type: "text", rule: (v) => (String(v).length > 2000 ? "Keep the list under 2,000 characters." : /[<>]/.test(String(v)) ? "Plain words only." : null) };
+EXACT.siteAreaZips = { mode: "edit", label: "Service area: ZIP codes served, shown under the towns (empty = none, today)", group: "Website: words", type: "text", rule: (v) => checkZips(String(v)) };
+EXACT.siteAreaZipLabel = { mode: "edit", label: "Service area: your words before the ZIP codes (empty = the draft, preview site only)", group: "Website: words", type: "text", wording: true, rule: (v) => (String(v).length > 60 ? "Keep it under 60 letters." : /[<>]|\n/.test(String(v)) ? "One line of plain words." : null) };
 EXACT.siteFaqOn = { mode: "edit", label: "Questions and answers page (/faq), with search when there are more than 10", group: "Website: pages", type: "bool" };
 EXACT.siteFaq = { mode: "edit", label: "Questions and answers: Q: question, then A: answer on the next line, a blank line between them", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaq(String(v)) };
 EXACT.siteFaqWords = { mode: "edit", label: "Questions and answers page: your words (heading, intro, search, none, call), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkFaqWords(String(v)) };

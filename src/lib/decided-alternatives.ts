@@ -66,7 +66,8 @@ export function decidedCss(l: DecidedLook): string {
 }
 
 /** W7: the towns shown; Middletown only when the Owner turned it on (the standing rule: never shown). */
-export function townsShown(towns: readonly string[], s: Record<string, unknown>): readonly string[] {
+export function townsShown(towns0: readonly string[], s: Record<string, unknown>): readonly string[] {
+  const towns = towns0.filter((t) => !isUnsupported(t, s)); // new plan P1-13: never an area marked not served
   if (!on(s.siteShowMiddletown) || towns.some((t) => /middletown/i.test(t))) return towns;
   return [...towns, "Middletown"];
 }
@@ -138,4 +139,31 @@ export function pickupOptions(s: Record<string, unknown>): { on: boolean; addres
     times: String(s.sitePickupTimes ?? "").trim(),
     offItems: String(s.sitePickupOffItems ?? "").split(/[\s,]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0),
   };
+}
+
+/**
+ * New plan P1-13 (Website-First p4 E; Dec 3, 2026): areas the Owner marks as not served are never shown or promised
+ * (Service Area towns, town pages, the sitemap), and an optional ZIP code list under the towns. Both empty = today.
+ * The ZIP line's label is a DRAFT ("ZIP codes we serve") until the Owner saves his own; the live site shows the ZIP
+ * line only with his label.
+ */
+export const DRAFT_ZIP_LABEL = "ZIP codes we serve";
+const listOf = (v: unknown) => String(v ?? "").split(/[\n,]+/).map((x) => x.trim()).filter(Boolean);
+export const unsupportedAreas = (s: Record<string, unknown>): string[] => listOf(s.siteAreaUnsupported);
+export function isUnsupported(name: string, s: Record<string, unknown>): boolean {
+  const n = name.trim().toLowerCase();
+  return unsupportedAreas(s).some((u) => u.toLowerCase() === n);
+}
+export function zipLine(s: Record<string, unknown>, env: Record<string, string | undefined> = process.env): { label: string; zips: string[] } | null {
+  const zips = listOf(s.siteAreaZips);
+  if (!zips.length) return null;
+  const own = String(s.siteAreaZipLabel ?? "").trim();
+  if (!own && env.VERCEL_ENV === "production") return null;
+  return { label: own || DRAFT_ZIP_LABEL, zips };
+}
+export function checkZips(v: string): string | null {
+  const zips = listOf(v);
+  if (zips.length > 80) return "Up to 80 ZIP codes.";
+  const bad = zips.find((z) => !/^\d{5}$/.test(z));
+  return bad ? `"${bad}" is not a 5-digit ZIP code.` : null;
 }

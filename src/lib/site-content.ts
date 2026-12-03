@@ -21,7 +21,7 @@ export type SiteContent = {
   rentalsOn?: boolean;
   /** Website plan item 68: the style for changed brand colors ("" = today's colors) */
   colorsCss: string;
-  serviceArea: { mainLabel: string; main: string; mainSub: string; officialName: string; alsoTitle: string; also: readonly string[]; region: string };
+  serviceArea: { mainLabel: string; main: string; mainSub: string; officialName: string; alsoTitle: string; also: readonly string[]; region: string; zips?: { label: string; zips: string[] } | null };
   /** WB-39: the line under the towns, when Admin chose other than today's ("All in {region}. Delivery fee applies...") */
   areaLine?: string;
   /** WB-38: the logo on light blue (header, footer, tab) and the Service Area card style */
@@ -108,8 +108,8 @@ export async function getSiteContent(): Promise<SiteContent> {
       try {
         const a = siteWordsFrom(await getSettings()).area;
         const st = (await getSettings()) as Record<string, unknown>;
-        const { townsShown } = await import("@/lib/decided-alternatives"); // W7: Middletown only when turned on
-        return { ...SERVICE_AREA, mainLabel: a.mainLabel, main: a.main, mainSub: a.mainSub, alsoTitle: a.alsoTitle, also: townsShown(a.towns, st), region: a.region };
+        const { townsShown, zipLine } = await import("@/lib/decided-alternatives"); // W7: Middletown only when turned on
+        return { ...SERVICE_AREA, mainLabel: a.mainLabel, main: a.main, mainSub: a.mainSub, alsoTitle: a.alsoTitle, also: townsShown(a.towns, st), region: a.region, zips: zipLine(st as Record<string, unknown>) };
       } catch {
         return SERVICE_AREA;
       }

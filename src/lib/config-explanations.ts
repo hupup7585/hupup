@@ -2410,6 +2410,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The hours section, while closures are on.",
     ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
   },
+  siteAreaUnsupported: {
+    what: "Places you do not serve, one per line. A place on this list never shows in the Service Area towns, never gets a town page and is never in the sitemap, even if it is in the town list. Empty (now): none.",
+    where: "The Service Area section, the town pages and the sitemap.",
+    ifChanged: "The place disappears from the website at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteAreaZips: {
+    what: "The ZIP codes you serve, separated by commas or one per line (5 digits each). When filled, they show under the Service Area towns. Empty (now): no ZIP line, as today.",
+    where: "The Service Area section of the home page.",
+    ifChanged: "Shows at once (on the live site only once your words before them are saved). Every change is in the history and Undo puts back the list before.",
+  },
+  siteAreaZipLabel: {
+    what: "Your words before the ZIP codes. Empty (now): the draft words ZIP codes we serve, on the preview site only.",
+    where: "The Service Area section, under the towns.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",
