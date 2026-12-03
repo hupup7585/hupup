@@ -715,6 +715,7 @@ export const SETTING_DEFAULTS = {
   eventDetailsOn: false, // new plan WF-4.4-3: venue, on-site contact and phone, event type, surface, power, guests; Off = none
   customerTimelineOn: false, // new plan WF-4.2-5: orders, Bookkeeping documents, emails and inquiries in the customer timeline
   customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
+  savedVenuesOn: false, // Main's plan CR-3 (Dec 3, 2026): On = an order can be linked to one of its customer's saved addresses as its venue (src/lib/saved-venues.ts); Off = as today
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
   vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown
   amendmentPdfOn: false, // new plan WF-10-4: the order's changes record as a PDF for staff; Off = not shown

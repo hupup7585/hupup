@@ -2260,13 +2260,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/customer-timeline.ts"
  ],
  "customerContactsOn": [
-  "lib/customer-contacts.ts"
+  "lib/customer-contacts.ts",
+  "lib/saved-venues.ts"
+ ],
+ "savedVenuesOn": [
+  "lib/saved-venues.ts"
  ],
  "customerTypes": [
   "app/admin/(app)/customers/[id]/contact-actions.ts",
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-contacts.ts",
-  "lib/db/schema.ts"
+  "lib/db/schema.ts",
+  "lib/saved-venues.ts"
  ],
  "vehiclesOn": [
   "app/admin/(app)/delivery-settings/page.tsx",
