@@ -566,6 +566,18 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "New payments get the county at once, and the sales tax report reads every booking's county again from its address.",
     askAccountant: true,
   },
+  salesTaxByCounty: {
+    what: "Off (today): the delivery zone's rate, else the business-wide rate. On: an order with no zone rate pays its delivery county's sales tax rate from the Owner's list. Needs the accountant's OK.",
+    where: "Customers: the sales tax on every new price (phone, New Booking, payment link, invoice). Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "New prices only; orders already priced keep their tax.",
+    askAccountant: true,
+  },
+  salesTaxCountyRates: {
+    what: "Each county's sales tax percent (and its New York reporting code), one per line, like Rockland: 8.375. Used only when sales tax by the delivery county is on.",
+    where: "Customers: the sales tax on new prices outside a zone with its own rate. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "New prices only.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

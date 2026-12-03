@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -86,7 +86,32 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     help: "Every town the sales tax report knows, one county per line. Add, remove or move a town. Empty the box (then Save) to go back to the original list.",
     text: { rows: 6, placeholder: "Orange: kiryas joel, monroe, chester", check: townsProblem },
   },
+  {
+    key: "salesTaxByCounty",
+    label: "Charge Sales Tax by the Delivery County",
+    help: "Off: the delivery zone's rate, else the business-wide rate (today). On: an order with no zone rate pays its delivery county's rate from the list below. New prices only; ask your accountant for the rates.",
+    choices: [
+      { value: "", label: "Off: zone rate, else the business-wide rate (today)" },
+      { value: "on", label: "On: the delivery county's rate" },
+    ],
+    accountant: true,
+  },
+  {
+    key: "salesTaxCountyRates",
+    label: "Sales Tax by County",
+    help: "One county per line: the county, its percent, and the New York reporting code if you want it, like Rockland: 8.375: 4331.",
+    text: { rows: 3, placeholder: "Rockland: 8.375", check: (v) => (parseCountyRatesText(v) ? null : "Write each line like Rockland: 8.375 (a percent up to 20).") },
+    showWhen: ["salesTaxByCounty", "on"],
+  },
 ];
+
+function parseCountyRatesText(v: string): boolean {
+  for (const line of v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([A-Za-z][A-Za-z .'-]{1,29})\s*:\s*(\d{1,2}(?:\.\d{1,4})?)\s*(?::\s*([A-Za-z0-9 -]{0,20}))?$/.exec(line);
+    if (!m || Number(m[2]) > 20) return false;
+  }
+  return true;
+}
 
 const ACCOUNTANT_KEY = "booksOptionsAccountantOk";
 

@@ -4,6 +4,8 @@ import { currentStaff } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { addDays, todayISO } from "@/lib/dates";
 import { DEFAULT_AGING_DAYS, bucketFor } from "@/lib/books-settings";
+import { COUNTY_TOWNS, REPLACES_BUILT_IN, countyFor, countyListFor } from "@/lib/county-towns";
+export { COUNTY_TOWNS, REPLACES_BUILT_IN, countyFor };
 import { RECORD_KEYS, recordAs, type PayMethod } from "@/lib/payment-methods";
 
 /**
@@ -411,13 +413,6 @@ export async function firstOpenDate(date: string, exec: Pick<typeof db, "select"
 }
 
 /** Sales tax county from the delivery address (towns we serve). Unknown addresses are listed as "Orange (check)". */
-export const COUNTY_TOWNS: Record<string, string[]> = {
-  Orange: ["kiryas joel", "palm tree", "monroe", "harriman", "chester", "woodbury", "central valley", "highland mills", "goshen", "middletown", "newburgh", "new windsor", "warwick", "washingtonville", "blooming grove", "florida", "port jervis", "walden", "montgomery", "cornwall", "tuxedo", "greenwood lake", "pine bush", "south blooming grove", "salisbury mills", "mountainville", "campbell hall", "otisville", "slate hill"],
-  Rockland: ["monsey", "spring valley", "new city", "suffern", "airmont", "pomona", "nanuet", "haverstraw", "stony point", "pearl river", "new square", "kaser", "wesley hills", "chestnut ridge", "hillburn", "sloatsburg", "nyack", "valley cottage", "congers", "tappan", "orangeburg", "blauvelt", "west nyack", "garnerville", "thiells", "montebello", "new hempstead", "viola"],
-  Sullivan: ["monticello", "woodridge", "south fallsburg", "fallsburg", "liberty", "loch sheldrake", "kiamesha lake", "bloomingburg", "wurtsboro", "rock hill", "mountaindale", "hurleyville", "swan lake"],
-};
-/** Marks a town list that replaces the built-in one (Books deep check B-08): not a county, never listed as one. */
-export const REPLACES_BUILT_IN = Symbol("replaces the built-in towns");
 
 /**
  * The towns the Owner added (Bookkeeping, Settings); none when not set or not readable. Books deep check B-08
@@ -426,31 +421,10 @@ export const REPLACES_BUILT_IN = Symbol("replaces the built-in towns");
  */
 export async function ownerCountyTowns(): Promise<Record<string, string[]>> {
   try {
-    const { countyTowns, fullCountyTowns } = await import("@/lib/books-settings");
-    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
-    const extra = countyTowns(st);
-    const full = fullCountyTowns(st);
-    if (!full) return extra;
-    const out: Record<string, string[]> = { ...full };
-    for (const [c, towns] of Object.entries(extra)) out[c] = [...new Set([...(out[c] ?? []), ...towns])];
-    return Object.assign(out, { [REPLACES_BUILT_IN]: true });
+    return countyListFor((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   } catch {
     return {};
   }
-}
-export function countyFor(address: string | null | undefined, extra: Record<string, string[]> = {}): string {
-  const a = ` ${(address ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ")} `;
-  // Deep check Nov 30 21:00 E4: the town is the LAST town name in the address (it follows the street), so "12 Monroe
-  // Ave, Spring Valley" is Rockland, not Orange from the street's name
-  let best: { county: string; end: number } | null = null;
-  // Books audit Dec 2, 2026: plus the towns the Owner added in Bookkeeping, Settings (booksCountyTowns)
-  const all: [string, string[]][] = [...Object.entries((extra as { [REPLACES_BUILT_IN]?: boolean })[REPLACES_BUILT_IN] ? {} : COUNTY_TOWNS), ...Object.entries(extra)];
-  for (const [county, towns] of all)
-    for (const t of towns) {
-      const i = a.lastIndexOf(` ${t} `);
-      if (i >= 0 && (!best || i + t.length > best.end)) best = { county, end: i + t.length };
-    }
-  return best?.county ?? "Orange (check)";
 }
 
 /** NY quarterly sales tax periods (Mar-May, Jun-Aug, Sep-Nov, Dec-Feb), each due the 20th of the next month. An annual

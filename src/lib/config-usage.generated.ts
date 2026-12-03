@@ -176,7 +176,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts",
-  "lib/books.ts"
+  "lib/county-towns.ts",
+  "lib/fees-tax.ts"
  ],
  "books1099Cents": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
@@ -196,6 +197,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
+ ],
+ "salesTaxByCounty": [
+  "lib/books-options.ts",
+  "lib/fees-tax.ts",
+  "lib/order-pricing.ts"
+ ],
+ "salesTaxCountyRates": [
+  "lib/books-options.ts",
+  "lib/fees-tax.ts"
  ],
  "booksOptionsAccountantOk": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
@@ -221,7 +231,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-options.ts",
-  "lib/books-settings.ts"
+  "lib/books-settings.ts",
+  "lib/fees-tax.ts"
  ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
