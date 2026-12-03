@@ -147,6 +147,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <N.TipSplit from={from} to={to} />}
       {tab === "reports" && <N.StaffPayReports from={from} to={to} />}
       {tab === "reports" && <N.InventoryDownload />}
+      {tab === "reports" && <N.AccountingExtrasDownloads from={from} to={to} />}
       {tab === "ledger" && <Ledger from={from} to={to} expcat={sp.expcat} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <TaxIds show={sp.taxid} />}

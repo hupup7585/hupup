@@ -331,3 +331,28 @@ export async function StaffPayReports({ from, to }: { from: string; to: string }
     </Card>
   );
 }
+
+/** A776, A779, A781: the accountant's downloads for the dates shown (each only while its Books Option is on). */
+export async function AccountingExtrasDownloads({ from, to }: { from: string; to: string }) {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const list = [
+    (await booksOptionNow("booksIncomeByCategory")).trim() && { report: "income-accounts", label: "Income by Account" },
+    (await booksOptionNow("booksPoExport")) === "on" && { report: "purchase-orders", label: "Purchase Orders" },
+    (await booksOptionNow("booksTaxOverrideFlag")) === "on" && { report: "tax-overrides", label: "Tax Overrides" },
+  ].filter(Boolean) as { report: string; label: string }[];
+  if (!list.length) return null;
+  const q = (r: string, f: string) => `/api/admin/books/export?report=${r}&from=${from}&to=${to}&format=${f}`;
+  return (
+    <Card title="Accounting Downloads" note={`For the accountant, ${from} to ${to}. The books and the QuickBooks files stay as they are.`}>
+      <div className="space-y-1 text-sm" data-accounting-extras>
+        {list.map((x) => (
+          <div key={x.report} className="flex gap-3" data-plan-downloads={x.report}>
+            <span className="w-44">{x.label}</span>
+            <a className="font-bold text-navy underline" href={q(x.report, "xlsx")}>Excel</a>
+            <a className="font-bold text-navy underline" href={q(x.report, "csv")}>CSV</a>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}

@@ -5,7 +5,7 @@ import type { Sheet } from "@/lib/xlsx";
  * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
  * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
  */
-export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by", "pay", "inventory"] as const;
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by", "pay", "inventory", "income-accounts", "purchase-orders", "tax-overrides"] as const;
 export type PlanReport = (typeof PLAN_REPORTS)[number];
 export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
 
@@ -51,6 +51,20 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     if (report === "fees-tips") return [{ name: "Delivery Fees and Tips", header: ["Month", "Delivery Fees", "Tips"], rows: (await M.feesTipsReport(from, to)).map((r) => [r.month, $(r.deliveryCents), $(r.tipCents)]) }];
     const y = await M.yearCompare(Number(to.slice(0, 4)));
     return [{ name: "Year Against Year", header: ["Month", String(y.year), String(y.year - 1), "Change"], rows: y.rows.map((r) => [r.month, $(r.thisYearCents), $(r.lastYearCents), $(r.changeCents)]) }];
+  }
+  if (report === "income-accounts" || report === "purchase-orders" || report === "tax-overrides") {
+    // Register proof A776, A779, A781 (each a Books Option, Off to start)
+    const X = await import("@/lib/books-accounting-extras");
+    if (report === "income-accounts") {
+      const r = await X.incomeByAccount(from, to);
+      return r && [{ name: "Income by Account", header: ["Entry", "Date", "Booking", "Income Account", "Amount"], rows: r.map((x) => [`B${x.entryId}`, x.date, x.orderId, x.account, $(x.cents)]) }];
+    }
+    if (report === "purchase-orders") {
+      const r = await X.purchaseOrdersExport(from, to);
+      return r && [{ name: "Purchase Orders", header: ["Number", "Date", "Vendor", "Items", "Amount", "Status", "Bill"], rows: r.map((x) => [x.number, x.date, x.vendor, x.items, $(x.amountCents), x.status, x.bill]) }];
+    }
+    const r = await X.taxOverrides(from, to);
+    return r && [{ name: "Tax Overrides", header: ["Entry", "Date", "Booking", "Amount", "Why"], rows: r.map((x) => [`B${x.entryId}`, x.date, x.orderId, $(x.amountCents), x.why]) }];
   }
   if (report === "inventory") {
     // New plan A236 (Books Options "Inventory Download", Off to start): every item with its units, price and image link

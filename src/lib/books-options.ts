@@ -10,7 +10,7 @@ import { parseDays, parseLabelList, parseUnusualExpense } from "@/lib/books-list
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations", "booksDocPriceQty", "booksDocDescriptions", "booksDocEventInfo", "booksDocSender", "booksDocCustomFields", "booksDocLanguage", "booksDocWordsApproved", "booksUsageAlerts", "booksUsageAlertLevels", "booksCostPackets", "booksGiftCards", "booksTipSplit", "booksVendorContracts", "booksVendorEmails", "booksPdfAttach", "booksRptInventory", "booksDocItemPhotos", "booksTimeClock", "booksStaffItemCost", "booksCommissions", "booksContractorSplit"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations", "booksDocPriceQty", "booksDocDescriptions", "booksDocEventInfo", "booksDocSender", "booksDocCustomFields", "booksDocLanguage", "booksDocWordsApproved", "booksUsageAlerts", "booksUsageAlertLevels", "booksCostPackets", "booksGiftCards", "booksTipSplit", "booksVendorContracts", "booksVendorEmails", "booksPdfAttach", "booksRptInventory", "booksDocItemPhotos", "booksTimeClock", "booksStaffItemCost", "booksCommissions", "booksContractorSplit", "booksIncomeByCategory", "booksPoExport", "booksTaxOverrideFlag"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -49,6 +49,12 @@ const staffRateProblem = (v: string, parts: 2 | 3) => {
     if (bits.length !== parts || bits.slice(0, -1).some((b) => !b) || !Number.isFinite(pct) || pct < 0 || pct > 100)
       return parts === 2 ? `Write each line like Sarah: 5%. Not understood: ${line.slice(0, 40)}` : `Write each line like Castle: Moshe: 30%. Not understood: ${line.slice(0, 40)}`;
   }
+  return null;
+};
+const categoryAccountsProblem = (v: string) => {
+  const rows = v.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  if (rows.length > 40) return "Up to 40 lines.";
+  for (const line of rows) if (!/^[^:]{1,60}:\s*[^:\t]{1,60}$/.test(line)) return `Write each line like Bounce Houses: Bounce House Income. Not understood: ${line.slice(0, 40)}`;
   return null;
 };
 const holidaysProblem = (v: string) => {
@@ -1151,6 +1157,30 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     label: "Contractor Split by Item",
     help: "New plan A623. Empty (today): no split. Or one line per rule, like Castle: Moshe: 30%. Reports then shows the Owner each rule's share of that item's rentals. A report only: nothing is paid.",
     text: { rows: 3, placeholder: "Castle: Moshe: 30%", check: (v) => (v.trim() ? staffRateProblem(v, 3) : null) },
+  },
+  {
+    key: "booksIncomeByCategory",
+    label: "Income Account by Category",
+    help: "New plan A776. Empty (today): all rentals go to one income account. Or one line per category, like Bounce Houses: Bounce House Income. Reports then has an Income by Account download that splits each booking payment's rentals over those accounts. The books and the QuickBooks files stay as they are.",
+    text: { rows: 3, placeholder: "Bounce Houses: Bounce House Income", check: (v) => (v.trim() ? categoryAccountsProblem(v) : null) },
+  },
+  {
+    key: "booksPoExport",
+    label: "Purchase Orders in Accounting Downloads",
+    help: "New plan A779. Off (today). On: Reports has a Purchase Orders download for the accountant (number, vendor, items, amount, status). A purchase order is not money in the books; the bill is.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "on", label: "On" },
+    ],
+  },
+  {
+    key: "booksTaxOverrideFlag",
+    label: "Flag Tax Overrides",
+    help: "New plan A781. Off (today). On: Reports has a Tax Overrides download listing booking payments with no sales tax (a tax-exempt booking or entry, or a taxable booking with no tax), for the accountant to check.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "on", label: "On" },
+    ],
   },
   {
     key: "booksLocations",

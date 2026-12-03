@@ -1649,6 +1649,23 @@ const OTHER: Record<string, Explanation> = {
     where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The report shows at once; nothing is paid.",
   },
+  booksIncomeByCategory: {
+    what: "Empty (today): all rentals go to one income account. Lines like Bounce Houses: Bounce House Income add a download that splits rentals over those accounts.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; the books and the QuickBooks files stay as they are.",
+  },
+  booksPoExport: {
+    what: "Off (today). On: Reports has a Purchase Orders download for the accountant.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing in the books changes.",
+    askAccountant: true,
+  },
+  booksTaxOverrideFlag: {
+    what: "Off (today). On: Reports has a download listing booking payments with no sales tax, for the accountant to check.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing in the books changes.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

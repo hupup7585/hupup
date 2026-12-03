@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1440 keys.
+1443 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -115,6 +115,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksGovHolidays | Bookkeeping: government holidays for due dates | Bookkeeping | its own page |
 | booksHealthCheck | Bookkeeping: books check | Bookkeeping | its own page |
 | booksImportUndo | Bookkeeping: undo a statement upload | Bookkeeping | its own page |
+| booksIncomeByCategory | Bookkeeping: income account by category | Bookkeeping | its own page |
 | booksInterestOwnerMoney | Bookkeeping: bank interest and owner money in the sales tax report | Bookkeeping | its own page |
 | booksInvoiceFooter | Invoices: footer | Bookkeeping | its own page |
 | booksInvoicePrefixes | Bookkeeping: invoice number prefixes | Bookkeeping | its own page |
@@ -144,6 +145,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksPhoneCardCustom | Bookkeeping: my own name for card payments by phone | Bookkeeping | its own page |
 | booksPhoneCardWord | Bookkeeping: name for card payments by phone | Bookkeeping | its own page |
 | booksPlanning | Bookkeeping: budget and cash forecast | Bookkeeping | its own page |
+| booksPoExport | Bookkeeping: purchase orders in accounting downloads | Bookkeeping | its own page |
 | booksProfitBy | Bookkeeping: profit by customer, channel, staff, offer, season or category | Bookkeeping | its own page |
 | booksProtectAccounts | Bookkeeping: protect accounts in use | Bookkeeping | its own page |
 | booksQbDiscountLines | Bookkeeping: discounts as their own line in the QuickBooks files | Bookkeeping | its own page |
@@ -194,6 +196,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksTaxChecklist | Bookkeeping: sales tax pre-filing checklist | Bookkeeping | its own page |
 | booksTaxFilingDetails | Bookkeeping: sales tax filing details | Bookkeeping | its own page |
 | booksTaxIds | Bookkeeping: keep tax ID numbers here | Bookkeeping | its own page |
+| booksTaxOverrideFlag | Bookkeeping: flag tax overrides | Bookkeeping | its own page |
 | booksTaxPeriodEdit | Bookkeeping: sales tax filing period can be changed | Bookkeeping | its own page |
 | booksTelecomTwilio | Bookkeeping: phone and text costs from Twilio | Bookkeeping | its own page |
 | booksTimeClock | Bookkeeping: time clock | Bookkeeping | its own page |
