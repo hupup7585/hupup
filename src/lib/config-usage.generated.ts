@@ -2618,6 +2618,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/notify.ts",
   "lib/sms.ts"
  ],
+ "featureDetailsOn": [
+  "app/admin/(app)/config/page.tsx",
+  "lib/feature-details.ts"
+ ],
+ "requestRefOn": [
+  "lib/error-log.ts",
+  "lib/request-ref.ts"
+ ],
+ "privacyRequestLogOn": [
+  "app/admin/(app)/privacy-requests/actions.ts",
+  "app/admin/(app)/privacy-requests/page.tsx",
+  "lib/privacy-requests.ts"
+ ],
+ "privacyRequestDueDays": [
+  "app/admin/(app)/privacy-requests/page.tsx",
+  "lib/privacy-requests.ts"
+ ],
+ "retentionReviewYears": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/retention-review.ts"
+ ],
  "jobRerunButtons": [
   "app/admin/(app)/status/page.tsx",
   "app/admin/(app)/status/rerun-actions.ts",
