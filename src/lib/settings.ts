@@ -498,6 +498,7 @@ export const SETTING_DEFAULTS = {
   achirdWholeLine: false,
   /** Google voice for the changing parts (option B): Owner-only, off. Needs GOOGLE_TTS_API_KEY; costs money. */
   googleLiveVoice: false,
+  ttsDraftWording: false, // TTS fallback (Abraham, Dec 2, 2026, 11:54 PM ET): true = draft (unapproved) wording also plays by TTS; off as he asked
   /** Texting test window (Abraham, Nov 16, 2026). Off since Nov 25, 2026 ("You can turn on the text messages."): every
    * customer gets texts (consent rules unchanged). The Owner can switch it in Admin > Phone settings. */
   smsTestOnly: false,

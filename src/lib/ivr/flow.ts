@@ -233,7 +233,8 @@ function addedBeforeKeys(_vr: VR, _ctx: Ctx, _a: Parameters<typeof addedVars>[0]
 function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: PromptKey, vars?: Record<string, string | number>, opts: { draftOk?: boolean } = {}) {
   // Abraham (Phone Recordings): a line waiting for his OK never plays. draftOk: steps only the Owner's own test calls
   // reach (keypad payment in owner_test mode), so he hears the drafts he is reviewing.
-  if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn())) return;
+  // TTS fallback (Abraham, Dec 2, 2026, 11:54 PM ET): draft wording plays by TTS only with the Owner's switch on (off)
+  if (promptWaiting(ctx.prompts, key) && !(opts.draftOk && !keypadPayOn()) && !DRAFT_TTS.has(ctx.prompts)) return;
   if (RETIRED.get(ctx.prompts)?.has(key)) return; // PH-09: retired by the Owner
   // Abraham, Nov 29, 2026, 3:40 PM: a line whose words a changed Admin setting made wrong plays the Owner's choice
   // (new computer voice clip, or split recordings with the value filled in) until its new recording is uploaded
@@ -513,12 +514,12 @@ function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts
 }
 
 /**
- * The customer service hours line (book_r3c, Abraham, Nov 26, 2026): in the bookings menu only, and only from its
- * uploaded recording; off (waiting) or with no recording, it is skipped, never read by the Google voice.
+ * The customer service hours line (book_r3c, Abraham, Nov 26, 2026): in the bookings menu only. TTS fallback (Abraham,
+ * Dec 2, 2026, 11:54 PM ET, replacing "only from its upload"): approved, it plays in the live voice until its recording
+ * is uploaded; still waiting for his OK, it is skipped.
  */
 function bookHoursOn(ctx: { prompts: PromptOverrides }) {
-  const o = ctx.prompts.book_r3c;
-  return !promptWaiting(ctx.prompts, "book_r3c") && Boolean(o?.recordingId || o?.audioUrl); // an upload, not a Google voice file
+  return !promptWaiting(ctx.prompts, "book_r3c") || DRAFT_TTS.has(ctx.prompts);
 }
 /** Box 148's dates line (Nov 25, 2026, 4:43 PM): off until Abraham approves the exact words (5:50 PM). */
 export const PAY_DATES_LIVE = true; // Abraham approved the exact words (Nov 26, 2026, 01:25 ET)
@@ -573,6 +574,10 @@ const GATHER_OF = new WeakMap<object, VR>();
 const NO_KEY = new WeakMap<object, NoKeyRules>();
 /** PH-09: the lines the Owner retired (Admin "retiredSlots"); they never play. */
 const RETIRED = new WeakMap<object, Set<string>>();
+/** "Play Draft Wording by TTS" (ttsDraftWording, off): this request's prompts, when the Owner turned it on. */
+const DRAFT_TTS = new WeakSet<object>();
+/** For tests: as handleVoice sets it from the settings. */
+export const _setDraftTtsForTests = (prompts: PromptOverrides, on: boolean) => void (on ? DRAFT_TTS.add(prompts) : DRAFT_TTS.delete(prompts));
 /** This request played the wrong-key line (counted after the step, item 3). */
 const WRONG_KEY = new WeakSet<object>();
 const knownSlot = (k: string) => k in PROMPTS;
@@ -9354,6 +9359,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
   RETIRED.set(prompts, (await import("@/lib/prompt-status")).retiredSlots(allSettings));
+  if (allSettings.ttsDraftWording === true) DRAFT_TTS.add(prompts); // TTS fallback: off unless the Owner turns it on
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));
   {
     // New plan 9A item 2: a screen's own wait and no-key end (Phone screens > the screen > Timing), on the screen itself

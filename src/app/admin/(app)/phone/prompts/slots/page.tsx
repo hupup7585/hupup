@@ -50,6 +50,34 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
         Every recording on the hotline, with its exact text. Abraham confirms each text word for word, with every comma, period and exclamation mark. Hark records it in Puck only after that, then uploads it here. A line without a recording keeps playing in the live voice (Puck).
       </p>
       {await (async () => {
+        // TTS fallback (Abraham, Dec 2, 2026, 11:54 PM ET): every approved line with no recording plays in the live voice
+        const { ttsFallbackList, ttsCounts } = await import("@/lib/tts-fallback");
+        const { loadPromptOverrides } = await import("@/lib/ivr/prompts");
+        const { retiredSlots } = await import("@/lib/prompt-status");
+        const rows = ttsFallbackList(await loadPromptOverrides(), retiredSlots(settings as never));
+        const c = ttsCounts(rows);
+        const tts = rows.filter((r) => r.state === "tts");
+        return (
+          <details className="card mb-4 p-4" data-tts-list>
+            <summary className="cursor-pointer font-bold">
+              Prompts Playing by TTS (No Recording Yet): <span data-tts-count>{c.tts}</span>
+            </summary>
+            <p className="mt-2 text-sm text-muted" data-tts-counts>
+              {c.tts} approved lines play in the live voice (Puck) until their recording is uploaded. {c.recorded} lines have a recording. {c.draft} lines are held because their wording is still a draft{settings.ttsDraftWording ? " (Play Draft Wording by TTS is on, so they play too)" : ""}. Upload a recording to a slot and it plays instead, with no other change.
+            </p>
+            {tts.length > 0 && (
+              <ul className="mt-2 grid gap-1 text-sm" data-tts-rows>
+                {tts.map((x) => (
+                  <li key={x.key}>
+                    <a className="text-navy underline-offset-2 hover:underline" href={`?g=${encodeURIComponent(x.group)}#slot-${encodeURIComponent(x.key)}`}>{writtenShabbos(x.label)}</a> <span className="text-muted">&ldquo;{x.text}&rdquo;</span> <span className="text-xs font-bold">No recording uploaded</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
+        );
+      })()}
+      {await (async () => {
         // Board item 15 (Abraham's 8:41 PM test call, check 1): what a booking call still says in the computer voice
         const { computerVoiceList } = await import("@/lib/computer-voice-list");
         const list = await computerVoiceList();

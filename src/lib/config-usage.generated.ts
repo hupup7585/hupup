@@ -1454,6 +1454,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/prompts.ts",
   "lib/switch-guard.ts"
  ],
+ "ttsDraftWording": [
+  "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "lib/ivr/flow.ts",
+  "lib/tts-fallback.ts"
+ ],
  "smsTestOnly": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/texting-actions.ts",
@@ -2086,6 +2091,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "retiredSlots": [
   "app/admin/(app)/phone/prompts/page.tsx",
+  "app/admin/(app)/phone/prompts/slots/page.tsx",
   "lib/ivr/flow.ts",
   "lib/prompt-status.ts"
  ],

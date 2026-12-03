@@ -435,6 +435,7 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Rare: calls that reach a step that no longer exists.",
     ifChanged: "Callers go to the chosen place instead of the main menu.",
   },
+  ttsDraftWording: { what: "Off (as Abraham asked, Dec 2, 2026): a line whose wording he has not approved yet stays silent, as today, and approved lines with no recording play in the live voice (Puck). On: draft wording also plays in the live voice.", where: "The phone line, every prompt still waiting for approval.", ifChanged: "On lets callers hear words Abraham has not approved; uploads still replace the live voice slot by slot." },
   hotlineVoiceRate: {
     what: "How fast the computer voice says lines that have no recording: 1 is normal (today), 0.75 is a quarter slower, 1.5 is half again as fast. Recorded lines and household names (their own speed) are not changed.",
     where: "Every call: lines not yet recorded, and the parts said live.",
