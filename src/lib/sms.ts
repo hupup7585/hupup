@@ -510,7 +510,7 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   }
   // O42 (duplicateGuardMinutes, 0 = off): the same words to this number a few minutes ago are not sent again
   if (!input.mmsResend) {
-    const dup = await (await import("@/lib/duplicate-guard")).duplicateText(to, input.body, input.event, input.now).catch(() => null);
+    const dup = await (await import("@/lib/duplicate-guard")).duplicateText(to, input.body, input.event, input.now, input.mediaUrls ?? []).catch(() => null);
     if (dup) {
       await db.insert(schema.auditLog).values({ action: "sms.duplicate_stopped", entityType: "order", entityId: input.orderId ? String(input.orderId) : null, after: { phoneLast4: to.slice(-4), event: input.event ?? null, firstAt: dup.toISOString() } }).catch(() => null);
       return { sent: false, error: (await import("@/lib/duplicate-guard")).DUPLICATE_NOTE };

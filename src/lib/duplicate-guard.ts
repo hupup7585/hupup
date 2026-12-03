@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /**
@@ -19,15 +19,16 @@ async function minutes(): Promise<number> {
 
 const NEVER_STOPPED = new Set(["login_code", "switch_code"]);
 
-/** A text already sent (or waiting) with the same words to this number within the minutes set, or null. */
-export async function duplicateText(to: string, body: string, event: string | null | undefined, now = new Date()): Promise<Date | null> {
+/** A text already sent (or waiting) with the same words and the same pictures to this number within the minutes set, or
+ * null (audit Dec 3, 2026: two catalog pictures with the same caption are different texts). */
+export async function duplicateText(to: string, body: string, event: string | null | undefined, now = new Date(), mediaUrls: string[] = []): Promise<Date | null> {
   if (NEVER_STOPPED.has(String(event))) return null;
   const m = await minutes();
   if (!m) return null;
   const [row] = await db
     .select({ at: schema.messages.createdAt })
     .from(schema.messages)
-    .where(and(eq(schema.messages.direction, "out"), eq(schema.messages.toNumber, to), eq(schema.messages.body, body), inArray(schema.messages.status, ["queued", "submitting", "sending", "sent", "delivered", "held", "scheduled", "dev"]), gt(schema.messages.createdAt, new Date(now.getTime() - m * 60_000))))
+    .where(and(eq(schema.messages.direction, "out"), eq(schema.messages.toNumber, to), eq(schema.messages.body, body), sql`${schema.messages.mediaUrls} = ${JSON.stringify(mediaUrls)}::jsonb`, inArray(schema.messages.status, ["queued", "submitting", "sending", "sent", "delivered", "held", "scheduled", "dev"]), gt(schema.messages.createdAt, new Date(now.getTime() - m * 60_000))))
     .limit(1);
   return row?.at ?? null;
 }
