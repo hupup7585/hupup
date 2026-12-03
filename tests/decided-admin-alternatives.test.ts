@@ -142,3 +142,18 @@ describe("A4: the switch style", () => {
     expect(readFileSync("src/app/admin/(app)/layout.tsx", "utf8")).toContain("<SwitchStyleProvider value={switchStyle}>");
   });
 });
+
+describe("A5: saving", () => {
+  it("each change saves at once by default (the decision); the Save button mode (Off) holds Directory sheet changes until Save Changes", () => {
+    expect(D.explicitSave).toBe(false);
+    const sheet = readFileSync("src/app/admin/(app)/customers/directory/DirectorySheet.tsx", "utf8");
+    expect(sheet).toContain("if (explicitSave) return hold(before, changed), true;");
+    expect(sheet).toContain("if (explicitSave) return hold(row, cells), true;");
+    expect(sheet).toContain("Save Changes ({heldCount})");
+    expect(sheet).toContain("Discard Changes");
+    // a failed save keeps the change waiting; leaving the page with waiting changes asks first
+    expect(sheet).toContain("The marked changes are still waiting.");
+    expect(sheet).toContain('window.addEventListener("beforeunload", warn);');
+    expect(readFileSync("src/app/admin/(app)/customers/directory/page.tsx", "utf8")).toContain(".explicitSave === true} />");
+  });
+});

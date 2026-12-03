@@ -74,7 +74,7 @@ export default async function DirectoryPage() {
         </div>
       </details>
 
-      <DirectorySheet streets={[...STREETS.map((s) => s.name)].sort()} />
+      <DirectorySheet streets={[...STREETS.map((s) => s.name)].sort()} explicitSave={((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).explicitSave === true} />
 
       {halls && (
         <section className="card p-4" data-halls-list>

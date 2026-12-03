@@ -122,6 +122,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderWatchNumbers": [
   "lib/shared-phones.ts"
  ],
+ "explicitSave": [
+  "app/admin/(app)/customers/directory/DirectorySheet.tsx",
+  "app/admin/(app)/customers/directory/page.tsx"
+ ],
  "switchStyle": [
   "app/admin/(app)/layout.tsx",
   "components/Segmented.tsx",

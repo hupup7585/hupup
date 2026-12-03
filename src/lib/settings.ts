@@ -51,6 +51,7 @@ export const SETTING_DEFAULTS = {
   callbackCallerId: "",
   sharedNumbers: "[]",
   orderWatchNumbers: "",
+  explicitSave: false, // decided item A5: changes save at once (the decision); a Save button is the alternative
   switchStyle: "pill", // decided item A4: the two-button pill (the decision); "toggle" is the alternative
   infoTextMode: "each", // decided item A25: a text for each info@ email (the decision); digest / daily are the alternatives // decided item A34: the Owner's watch list of numbers (empty = Off)
   /** Item 64 (Abraham, Dec 2, 2026): sign-in numbers and ways for each role (src/lib/sign-in-rules.ts). Blank = today. */
