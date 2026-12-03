@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 /* Deep check 17 (Nov 27, 2026), Inbox part: a scheduled email is sent once even when two scheduler runs overlap. */
-const h = vi.hoisted(() => ({ emails: [] as string[] }));
+const h = vi.hoisted(() => ({ emails: [] as string[], fail: false }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
@@ -9,7 +9,7 @@ vi.mock("@/lib/db", async () => {
 });
 vi.mock("@/lib/notify", async (orig) => ({
   ...(await orig<typeof import("@/lib/notify")>()),
-  sendEmail: async (to: string) => (await new Promise((r) => setTimeout(r, 20)), h.emails.push(to), { sent: true, id: "x" }),
+  sendEmail: async (to: string) => (await new Promise((r) => setTimeout(r, 20)), h.fail ? { sent: false, error: "mail service down" } : (h.emails.push(to), { sent: true, id: "x" })),
   sendSms: async () => ({ sent: false }),
 }));
 
@@ -27,5 +27,15 @@ describe("scheduled Inbox emails", () => {
     expect(after.sendError).toBeNull();
     await sendScheduledEmails();
     expect(h.emails).toHaveLength(1);
+  });
+  it("a scheduled email that cannot go is back in Drafts with the reason and in the problems log (audit Dec 3)", async () => {
+    h.fail = true;
+    const [x] = await db.insert(schema.inboxDrafts).values({ toAddress: "late@example.com", subject: "Your quote", body: "Hi", sendAt: new Date(Date.now() - 60_000) }).returning();
+    await sendScheduledEmails();
+    const [after] = await db.select().from(schema.inboxDrafts).where(eq(schema.inboxDrafts.id, x.id));
+    expect(after).toMatchObject({ sendAt: null, sentReplyId: null, sendError: "mail service down" });
+    const logged = (await db.select().from(schema.errorLog)).filter((r) => r.message.includes(`draft ${x.id} `));
+    expect(logged).toHaveLength(1);
+    h.fail = false;
   });
 });

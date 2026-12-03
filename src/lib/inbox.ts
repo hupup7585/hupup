@@ -563,12 +563,20 @@ export async function sendScheduledEmails(now = new Date()) {
       if (r.sent) {
         await db.update(d).set({ sentReplyId: r.id, sendError: null, sendAt: x.sendAt }).where(eq(d.id, x.id));
         sent++;
-      } else await db.update(d).set({ sendAt: null, sendError: r.error ?? "not sent" }).where(eq(d.id, x.id));
+      } else await scheduledFailed(x.id, x.subject, r.error ?? "not sent");
     } catch (e) {
-      await db.update(d).set({ sendAt: null, sendError: (e as Error).message }).where(eq(d.id, x.id));
+      await scheduledFailed(x.id, x.subject, (e as Error).message);
     }
   }
   return { due: due.length, sent };
+}
+
+/** A scheduled email that could not go: back to Drafts with the reason, and (audit Dec 3, 2026) a line in the problems
+ * log so it is seen in System Status, not only when someone opens Drafts. */
+async function scheduledFailed(id: number, subject: string | null, error: string) {
+  await db.update(schema.inboxDrafts).set({ sendAt: null, sendError: error }).where(eq(schema.inboxDrafts.id, id));
+  const { logProblem } = await import("@/lib/error-log");
+  await logProblem("Scheduled email not sent (back in Drafts)", `draft ${id} ("${String(subject ?? "").slice(0, 80)}"): ${error}`);
 }
 
 /** Formatted text from Compose, with the download-link lines for large files added under it. */
