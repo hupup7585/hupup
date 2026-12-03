@@ -197,7 +197,8 @@ export async function editOrderAction(
     message += sent.ok ? ` New payment link for the added items sent to the customer: ${sent.message}.` : ` No new payment link sent: ${sent.message}`;
   }
   let savedCardLast4: string | null | undefined;
-  if (money.chargeCents > 0 && session.role === "owner") {
+  // Books deep check B-21 (Dec 3, 2026): the Owner, or someone with Staff > Roles "Money and charges" (was the Owner only)
+  if (money.chargeCents > 0 && (await (await import("@/lib/staff-perms")).can(session, "action:charge"))) {
     const sc = await import("@/lib/saved-card");
     if (await sc.savedCardOn()) savedCardLast4 = (await sc.savedCardFor(orderId))?.last4 ?? undefined;
   }
