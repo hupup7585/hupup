@@ -29,7 +29,7 @@ export default async function PastEvents() {
   const c = await getSiteContent();
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
       <main id="main-content" className="mx-auto max-w-5xl px-4 py-12 sm:px-6" data-portfolio-page>
         <h1 className="text-4xl font-extrabold">{titleCase(page.words.heading)}</h1>
         <p className="mt-4 text-lg leading-relaxed">{page.words.intro}</p>

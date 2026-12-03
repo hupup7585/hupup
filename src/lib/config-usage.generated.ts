@@ -5253,6 +5253,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteCategoryPagesOn": [
   "lib/category-pages.ts",
   "lib/choice-notes.ts",
+  "lib/site-browse.ts",
   "lib/website-preview.ts"
  ],
  "siteCategorySeo": [
@@ -5638,6 +5639,42 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteItemQuantityWords": [
   "lib/item-quantity.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemFiltersOn": [
+  "lib/choice-notes.ts",
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemFilters": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemFilterAllLabel": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSoldOutOn": [
+  "lib/choice-notes.ts",
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSoldOutItems": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSoldOutLabel": [
+  "lib/site-browse.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMegaMenuOn": [
+  "lib/choice-notes.ts",
+  "lib/site-browse.ts",
+  "lib/site-content.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteMegaMenuLabel": [
+  "lib/site-browse.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [

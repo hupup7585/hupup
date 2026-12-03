@@ -16,7 +16,7 @@ export default async function InquiryPage({ kind }: { kind: InquiryKind }) {
   const c = await getSiteContent();
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
       <main id="main-content" className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
         <h1 className="text-4xl font-extrabold">{titleCase(kind === "organization" ? words.orgHeading : words.contactHeading)}</h1>
         <p className="mt-3 text-lg leading-relaxed">{kind === "organization" ? words.orgIntro : words.contactIntro}</p>

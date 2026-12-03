@@ -50,7 +50,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const answer = avail && day ? await av.availabilityFor(item.id, day) : null;
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
       <main id="main-content" className="mx-auto max-w-3xl px-4 py-12 sm:px-6" data-item-page={item.slug}>
         <h1 className="text-4xl font-extrabold">{titleCase(itemTitle(s, item.name))}</h1>
         {/* eslint-disable-next-line @next/next/no-img-element */}

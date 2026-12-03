@@ -3856,6 +3856,46 @@ const OTHER: Record<string, Explanation> = {
     where: "The item pages, while the count is on.",
     ifChanged: "The new label shows at once. Every change is in the history and Undo puts back the setting before.",
   },
+  siteItemFiltersOn: {
+    what: "Shows filter pills at the top of each category page, one for each tag you give your items below, and one to show them all. Off (now): no filters, as today. On the live site the pills show only once the show-all label is your words.",
+    where: "The category pages (only while category pages are on).",
+    ifChanged: "The pills show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemFilters: {
+    what: "Your tags for each rental, one line per item, for example Toddler Castle | Toddlers, Indoor. Each tag becomes a filter pill on that item's category page.",
+    where: "The category pages, while the filters are on.",
+    ifChanged: "The pills change at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemFilterAllLabel: {
+    what: "The label of the pill that shows every item again, for example All. Empty (now): the draft label, shown on the preview site only.",
+    where: "The category pages, while the filters are on.",
+    ifChanged: "The label changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteSoldOutOn: {
+    what: "Puts a badge on the picture of each rental you list below as booked up. It is your own list: the website never reads the bookings, so it never shows what is free. Off (now): no badge, as today. On the live site it shows only once its label is your words.",
+    where: "The category pages.",
+    ifChanged: "The badge shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteSoldOutItems: {
+    what: "The rentals that get the badge, one item name per line, exactly as in the catalog. Empty (now): none.",
+    where: "The category pages, while the badge is on.",
+    ifChanged: "The badges change at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteSoldOutLabel: {
+    what: "The words on the badge, for example Booked Up. Empty (now): the draft words, shown on the preview site only.",
+    where: "The category pages, while the badge is on.",
+    ifChanged: "The badge changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteMegaMenuOn: {
+    what: "Adds one entry to the website menu that opens a list of all your category pages. It shows only while category pages are on. Off (now): today's menu. On the live site it shows only once its label is your words.",
+    where: "The menu at the top of every website page, on computers and phones.",
+    ifChanged: "The menu changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteMegaMenuLabel: {
+    what: "The name of the menu entry that opens the category list, for example Rentals. Empty (now): the draft name, shown on the preview site only.",
+    where: "The menu at the top of every website page, while the categories menu is on.",
+    ifChanged: "The name changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

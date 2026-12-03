@@ -30,6 +30,8 @@ export type SiteContent = {
   contactButton?: { text: string; call: string } | null;
   /** The Our Hours list exactly as the home page shows it (W9: hidden lines left out, the Motzei line when on); audit Dec 3. */
   hoursShown?: string[];
+  /** Coverage A691 (switch siteMegaMenuOn, Off): the header's categories menu; null/undefined = none (today). */
+  megaMenu?: import("@/lib/site-browse").MegaMenu | null;
   /** WB-38: the logo on light blue (header, footer, tab) and the Service Area card style */
   logoLook?: import("@/lib/site-logo-look").LogoLook;
   areaCardStyle?: import("@/lib/site-logo-look").AreaCardStyle;
@@ -153,6 +155,16 @@ export async function getSiteContent(): Promise<SiteContent> {
     contactButton: await (async () => {
       try {
         return (await import("@/lib/site-widgets")).contactButton((await getSettings()) as Record<string, unknown>);
+      } catch {
+        return null;
+      }
+    })(),
+    megaMenu: await (async () => {
+      try {
+        const st = (await getSettings()) as unknown as Record<string, unknown>;
+        if (st.siteMegaMenuOn !== true) return null;
+        const cats = await (await import("@/lib/category-pages")).landingCategories();
+        return (await import("@/lib/site-browse")).megaMenu(st, cats);
       } catch {
         return null;
       }

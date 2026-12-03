@@ -48,10 +48,15 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const sort = tools ? ct.parseSort(sp.sort, pricesShown) : "order";
   const view = tools ? ct.parseView(sp.view) : "grid";
   const badges = tools ? ct.parseBadges((s as Record<string, unknown>).siteItemBadges) : undefined;
-  const items = tools ? ct.applyCatalogTools(all, { q, sort, badges }) : all;
+  const browse = await import("@/lib/site-browse"); // coverage A690 filters and A683 booked up (switches, Off)
+  const filters = browse.itemFilters(s as Record<string, unknown>);
+  const tagList = filters ? browse.tagsFor(all, filters) : [];
+  const picked = browse.applyFilter(all, filters, sp.f);
+  const so = browse.soldOut(s as Record<string, unknown>);
+  const items = tools ? ct.applyCatalogTools(picked.items, { q, sort, badges }) : picked.items;
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
       <main id="main-content" className="mx-auto max-w-4xl px-4 py-12 sm:px-6" data-category-page={cat.slug}>
         <h1 className="text-4xl font-extrabold">
           {cat.emoji && <span aria-hidden="true" className="mr-2">{cat.emoji}</span>}
@@ -75,6 +80,18 @@ export default async function CategoryPage({ params, searchParams }: { params: P
                 <a href={`/categories/${k.slug}`} className="inline-block rounded-full border-2 border-hu-deep px-4 py-2 font-bold hover:bg-hu-tint">{titleCase(k.name)}</a>
               </li>
             ))}
+          </ul>
+        )}
+        {filters && tagList.length > 0 && (
+          <ul className="mt-8 flex flex-wrap gap-2" data-item-filters aria-label={titleCase(cat.name)}>
+            {[[filters.all, ""] as const, ...tagList.map((t) => [t, t] as const)].map(([label, t]) => {
+              const cur = (picked.tag ?? "") === t;
+              return (
+                <li key={t || "*"}>
+                  <a href={t ? `?f=${encodeURIComponent(t)}` : "?"} aria-current={cur ? "true" : undefined} className={cur ? "inline-block rounded-full bg-hu-deep px-4 py-1.5 font-bold text-white" : "inline-block rounded-full border-2 border-hu-deep px-4 py-1.5 font-bold hover:bg-hu-tint"}>{titleCase(label)}</a>
+                </li>
+              );
+            })}
           </ul>
         )}
         {tools && all.length > 0 && (
@@ -107,9 +124,10 @@ export default async function CategoryPage({ params, searchParams }: { params: P
           {items.map((i) => {
             const price = priceLine(s, i.priceCents);
             return (
-              <li key={i.id} className={hover ? "group relative rounded-2xl border border-hu-deep/10 bg-white p-4" : "rounded-2xl border border-hu-deep/10 bg-white p-4"} tabIndex={hover && !links && i.description.trim() ? 0 : undefined}>
+              <li key={i.id} className={hover || so ? "group relative rounded-2xl border border-hu-deep/10 bg-white p-4" : "rounded-2xl border border-hu-deep/10 bg-white p-4"} tabIndex={hover && !links && i.description.trim() ? 0 : undefined}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {i.imageUrl && <img src={i.imageUrl} alt={i.name} className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
+                {browse.isSoldOut(so, i.name) && <p data-sold-out className="absolute left-6 top-6 rounded-full bg-hu-deep px-3 py-1 text-sm font-bold text-white">{titleCase(so!.label)}</p>}
                 <h2 className="text-lg font-bold">{links ? <a href={`/rentals/${i.slug}`} className="underline">{titleCase(i.name)}</a> : titleCase(i.name)}</h2>
                 {(() => {
                   const b = badges?.get(i.name.toLowerCase());

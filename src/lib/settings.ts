@@ -1621,6 +1621,14 @@ export const SETTING_DEFAULTS = {
   siteVisitorCityWords: "", // empty = the draft words (preview site only)
   siteItemQuantityOn: false, // coverage A692 (conflict): counts never shown (today)
   siteItemQuantityWords: "", // empty = the draft label (preview site only)
+  siteItemFiltersOn: false, // coverage A690: no filters (today)
+  siteItemFilters: "", // empty = no tags
+  siteItemFilterAllLabel: "", // empty = the draft (preview only)
+  siteSoldOutOn: false, // coverage A683: no badge (today)
+  siteSoldOutItems: "", // empty = none
+  siteSoldOutLabel: "", // empty = the draft (preview only)
+  siteMegaMenuOn: false, // coverage A691: today's menu
+  siteMegaMenuLabel: "", // empty = the draft (preview only)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

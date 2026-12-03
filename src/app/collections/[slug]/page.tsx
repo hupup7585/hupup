@@ -36,7 +36,7 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
   const links = itemPagesOn(s);
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
       <main id="main-content" className="mx-auto max-w-4xl px-4 py-12 sm:px-6" data-collection-page={col.slug}>
         <h1 className="text-4xl font-extrabold">{titleCase(col.name)}</h1>
         <ul className="mt-8 grid gap-6 sm:grid-cols-2" data-collection-items>
