@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 114 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 115 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -1507,6 +1507,23 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | order_id | integer |  |  |  |
 | customer_id | integer |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
+
+## staff_api_keys
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('staff_api_keys_id_seq') |  |
+| user_id | integer | yes |  |  |
+| label | text | yes |  |  |
+| kind | text | yes | 'delivery' |  |
+| scopes | jsonb | yes | '[]' |  |
+| key_prefix | text | yes |  |  |
+| key_hash | text | yes |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| last_used_at | timestamp with time zone |  |  |  |
+| revoked_at | timestamp with time zone |  |  |  |
+| revoked_by | integer |  |  |  |
 
 ## staff_rates
 

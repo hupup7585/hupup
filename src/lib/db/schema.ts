@@ -2457,3 +2457,27 @@ export const catalogDrafts = pgTable(
   },
   (t) => [uniqueIndex("catalog_drafts_open_idx").on(t.productId).where(sql`${t.publishedAt} IS NULL AND ${t.discardedAt} IS NULL`)],
 );
+
+/**
+ * New plan WF-8 / CA-1 / ED-1 (migration 0173): staff keys for /api/v1/staff (apiV1On, Off). One staff member per key;
+ * kind "office" or "delivery" (a delivery key never gets money fields); scopes = what it may do. Only a hash of the key
+ * is kept. Revoked keys stay on record (revokedAt); nothing is deleted.
+ */
+export const staffApiKeys = pgTable(
+  "staff_api_keys",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull(),
+    label: text("label").notNull(),
+    kind: text("kind").$type<"office" | "delivery">().notNull().default("delivery"),
+    scopes: jsonb("scopes").$type<string[]>().notNull().default([]),
+    keyPrefix: text("key_prefix").notNull(),
+    keyHash: text("key_hash").notNull(),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: integer("revoked_by"),
+  },
+  (t) => [uniqueIndex("staff_api_keys_hash_idx").on(t.keyHash), index("staff_api_keys_user_idx").on(t.userId)],
+);

@@ -790,6 +790,7 @@ export const SETTING_DEFAULTS = {
   taxConfirmed: "", // {"percent","by","day","checkedWith"} of the last confirmation
   mfaRequiredOn: false, // new plan WF-13-8: two-step sign-in (authenticator app) for the Owner and ticked roles; Off = as today
   supportAccessOn: false, // new plan WF-13-6: time-limited staff access (Staff); Off = as today
+  apiV1On: false, // new plan WF-8 / CA-1 / ED-1: the staff contract /api/v1/staff with staff keys; Off = every /api/v1/staff call answers 404, as today
   overrideReasonRequiredOn: false, // new plan WF-6-13: every discount needs a reason; Off = optional, as today
   priceHistoryOn: false, // new plan WF-6-1: scheduled price changes in Catalog (history is always kept); Off = as today
   inspectOnReturnOn: false, // new plan WF-5-12: a picked-up unit waits for Inspected before its next booking; Off = as today

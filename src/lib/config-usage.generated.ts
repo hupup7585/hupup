@@ -2298,7 +2298,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "orderStatusRulesOn": [
   "app/admin/(app)/orders/actions.ts",
-  "app/admin/deliveries/actions.ts",
+  "lib/delivery-stop-steps.ts",
   "lib/order-status-rules.ts",
   "lib/orders.ts"
  ],
@@ -2490,6 +2490,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/driver-actions.ts",
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/deliveries/page.tsx",
+  "app/api/v1/staff/deliveries/route.ts",
   "lib/db/schema.ts",
   "lib/vehicles.ts"
  ],
@@ -2561,9 +2562,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/identity-check.ts"
  ],
  "moreDriverStagesOn": [
-  "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
-  "lib/delivery-stages.ts"
+  "lib/delivery-stages.ts",
+  "lib/delivery-stop-steps.ts"
  ],
  "posAlternativesOn": [
   "app/admin/(app)/pos/PosForm.tsx",
@@ -2605,9 +2606,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "supportAccessOn": [
   "app/admin/(app)/staff/page.tsx",
+  "lib/api-v1.ts",
   "lib/auth.ts",
   "lib/db/schema.ts",
   "lib/staff-access.ts"
+ ],
+ "apiV1On": [
+  "app/admin/(app)/owner-settings/staff-app-keys/page.tsx",
+  "lib/api-v1.ts",
+  "lib/db/schema.ts"
  ],
  "overrideReasonRequiredOn": [
   "lib/order-discounts.ts"
@@ -2705,8 +2712,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/setting-choices.ts"
  ],
  "deliveryPhotoRequired": [
-  "app/admin/deliveries/actions.ts",
-  "lib/choice-notes.ts"
+  "lib/choice-notes.ts",
+  "lib/delivery-stop-steps.ts"
  ],
  "customServicePricesTick": [
   "app/admin/(app)/orders/[id]/services-actions.ts"
@@ -2742,16 +2749,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/actions.ts"
  ],
  "deliveryBalanceDueOk": [
-  "app/admin/deliveries/actions.ts",
   "lib/choice-info.ts",
+  "lib/delivery-stop-steps.ts",
   "lib/setting-choices.ts"
  ],
  "deliveryMarkDaysAhead": [
-  "app/admin/deliveries/actions.ts"
+  "lib/delivery-stop-steps.ts"
  ],
  "deliveryPhotoStops": [
-  "app/admin/deliveries/actions.ts",
   "lib/choice-info.ts",
+  "lib/delivery-stop-steps.ts",
   "lib/setting-choices.ts"
  ],
  "setupTempPrice": [
@@ -2906,7 +2913,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-hold.ts"
  ],
  "deliveryPhotoDrivers": [
-  "app/admin/deliveries/actions.ts"
+  "lib/delivery-stop-steps.ts"
  ],
  "latePaymentClaimMinutes": [
   "lib/late-payment.ts"
@@ -5105,6 +5112,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/page.tsx",
   "app/admin/deliveries/page.tsx",
+  "app/api/v1/staff/deliveries/route.ts",
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
   "lib/custom-offers.ts",
