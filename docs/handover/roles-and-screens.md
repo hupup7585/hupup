@@ -5,7 +5,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | Screen | Owner | Secretary | Delivery |
 | --- | --- | --- | --- |
 | /admin/account | yes | yes |  |
-| /admin/account/settings | yes | yes | yes |
 | /admin/activity | yes |  |  |
 | /admin/bookings-by-date | yes | yes |  |
 | /admin/bookkeeping/invoice/[id] | yes | if given Books |  |

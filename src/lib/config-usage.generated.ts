@@ -1806,15 +1806,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/order-discounts.ts"
  ],
  "optionRules": [
+  "app/admin/(app)/config/options-actions.ts",
   "app/admin/(app)/config/options/actions.ts",
   "app/admin/(app)/config/options/page.tsx",
+  "app/admin/(app)/config/page.tsx",
+  "lib/option-layers-convert.ts",
   "lib/setting-change-roles.ts",
   "lib/setting-options.ts",
   "lib/unit-care.ts"
  ],
  "settingChangeRoles": [
+  "app/admin/(app)/config/options-actions.ts",
   "app/admin/(app)/config/options/actions.ts",
   "app/admin/(app)/config/options/page.tsx",
+  "lib/option-layers-convert.ts",
   "lib/setting-change-roles.ts",
   "lib/setting-options.ts"
  ],
@@ -4345,6 +4350,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/signup-yes.ts",
   "lib/website-preview.ts"
  ],
+ "siteFaqDatesOn": [
+  "lib/choice-notes.ts",
+  "lib/faq.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFooterHoursAreaOn": [
+  "components/site/SiteFooter.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-content.ts",
+  "lib/website-preview.ts"
+ ],
  "siteA11yStatementOn": [
   "lib/a11y-statement.ts",
   "lib/choice-notes.ts",
@@ -4506,6 +4522,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/inquiries.ts",
   "lib/website-preview.ts"
  ],
+ "signupCodesPerPhoneHour": [
+  "lib/signup-code.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupCodesPerIpHour": [
+  "lib/signup-code.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupCodeWrongTries": [
+  "lib/signup-code.ts",
+  "lib/website-preview.ts"
+ ],
  "siteInquiryPerPhoneHour": [
   "lib/inquiries.ts",
   "lib/website-preview.ts"
@@ -4534,9 +4562,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "optionLayers": [
-  "app/admin/(app)/account/settings/page.tsx",
   "app/admin/(app)/config/options-actions.ts",
   "app/admin/(app)/config/page.tsx",
+  "lib/option-layers-convert.ts",
   "lib/option-layers.ts"
  ],
  "signupCodeMode": [

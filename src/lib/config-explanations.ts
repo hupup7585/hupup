@@ -3108,6 +3108,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  siteFaqDatesOn: {
+    what: "Dates for single FAQ questions. Under a question's answer you can write a line like Dates: 2026-12-10 to 2027-01-02 (or to - for no end). Off (now): the dates line is ignored and every question shows. On: a question with dates shows only from its start to its end day (New York days, both included); questions without dates always show. The dates line itself never shows to customers.",
+    where: "The FAQ page (/faq) and its Google questions list.",
+    ifChanged: "The questions shown change at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteFooterHoursAreaOn: {
+    what: "The website footer under Contact. Off (now, your decision): phone and email only. On: the footer also shows the office hours and the service area towns, in the same words as the Hours and Service Area sections (no new words; Middletown stays hidden).",
+    where: "The website footer, on every page.",
+    ifChanged: "The footer changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteA11yStatementOn: {
     what: "An accessibility page at /accessibility saying how to reach us for help with anything on the website that is hard to read or use, with the phone number. Off (now): no page. On: the preview site shows the draft words; the live site shows the page only with your own words below.",
     where: "The website (/accessibility).",
@@ -3282,6 +3292,21 @@ const OTHER: Record<string, Explanation> = {
     what: "Your own words for the two inquiry forms, one per line, written as name: words (for example, send: Send My Question). Names: contactHeading, contactIntro, orgHeading, orgIntro, name, phone, email, eventDate, town, address, interest, message, callbackTime, orgName, contactPerson, location, attendance, poRequired, orderTexts, promoTexts, consentNote, send, done, doneLine, limit, orgCallout, orgButton. A name you leave out keeps the draft. Empty (now): the draft words, used on the preview site only. Saving words here, with your approval, lets the live site show a form that is switched on.",
     where: "The inquiry forms on the website.",
     ifChanged: "The forms use the new words at once. Every change is in the history and Undo puts back the words before.",
+  },
+  signupCodesPerPhoneHour: {
+    what: "The most sign-up codes texted to one phone number in an hour (website texting sign-up, catalog by text). The next request is refused. 3 (now). From 1 to 20.",
+    where: "The website's text sign-up and catalog by text.",
+    ifChanged: "The next request uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
+  signupCodesPerIpHour: {
+    what: "The most sign-up codes asked for from one internet address in an hour, so one computer cannot text many numbers. 10 (now). From 1 to 100.",
+    where: "The website's text sign-up and catalog by text.",
+    ifChanged: "The next request uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
+  signupCodeWrongTries: {
+    what: "How many wrong codes can be typed before the code stops working and a new one is needed. 5 (now). From 1 to 20. The code still expires after 10 minutes, as the approved text says.",
+    where: "The website's text sign-up and catalog by text.",
+    ifChanged: "The next typed code uses the new number. Every change is in the history and Undo puts back the number before.",
   },
   siteInquiryPerPhoneHour: {
     what: "The most inquiry forms one phone number can send in an hour; the next one is refused. 3 (now). From 1 to 20.",

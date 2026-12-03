@@ -16,6 +16,8 @@ const okImage = (u: string) => /^https:\/\/[^\s<>"]+$/.test(u) || /^\/(?!\/)[^\s
 export function checkPageSeo(v: string): string | null {
   const ls = lines(v);
   if (ls.length > 20) return "Up to 20 lines.";
+  // long list A (Dec 3, 2026): Middletown is served but never shown on the website (titles, descriptions, pictures)
+  if (/\bmiddletown\b/i.test(v)) return "Middletown is served but never shown on the website: please leave it out.";
   const seen = new Set<string>();
   for (const l of ls) {
     const p = l.split("|").map((x) => x.trim());

@@ -42,6 +42,8 @@ export type OptionRule = {
   to?: string;
   /** 0 = Sunday ... 6 = Saturday */
   weekdays?: number[];
+  /** a daily time window, New York time, "HH:MM"; an end before the start runs past midnight (Website, Dec 3, 2026) */
+  hours?: { from: string; to: string };
   shabbos?: ShabbosChoice;
   /** staff roles ("owner", "secretary", "delivery" or "role:ID"); only for the screens and actions of these people */
   roles?: string[];
@@ -101,6 +103,7 @@ export function parseOptionRules(raw: unknown): OptionRule[] {
       from: typeof r.from === "string" && WHEN.test(r.from) ? r.from : undefined,
       to: typeof r.to === "string" && WHEN.test(r.to) ? r.to : undefined,
       weekdays: weekdays.length ? weekdays : undefined,
+      hours: dailyHours(r.hours),
       shabbos: (SHABBOS_CHOICES as readonly string[]).includes(String(shabbos)) ? (shabbos as ShabbosChoice) : "any",
       roles: roles.length ? roles : undefined,
       note: typeof r.note === "string" ? r.note.slice(0, 200) : undefined,
@@ -108,6 +111,16 @@ export function parseOptionRules(raw: unknown): OptionRule[] {
   }
   return out;
 }
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** A daily window as saved, or nothing (a bad or empty window is left out, never guessed). */
+export function dailyHours(v: unknown): { from: string; to: string } | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const h = v as Record<string, unknown>;
+  return typeof h.from === "string" && typeof h.to === "string" && HHMM.test(h.from) && HHMM.test(h.to) && h.from !== h.to ? { from: h.from, to: h.to } : undefined;
+}
+/** Is "HH:MM" inside the daily window (start included, end not; an end before the start runs past midnight)? */
+export const inHours = (time: string, h: { from: string; to: string }) => (h.from < h.to ? time >= h.from && time < h.to : time >= h.from || time < h.to);
 
 /** Does the rule depend on who or what it is for (not only on the time)? */
 export const isScoped = (r: OptionRule) => Boolean(r.channels || r.categoryIds || r.productIds || r.customerIds || r.orderIds || r.roles);
@@ -129,6 +142,7 @@ export function ruleApplies(r: OptionRule, ctx: OptionContext, now: Date, restNo
   if (r.from && stamp < startOf(r.from)) return false;
   if (r.to && stamp > endOf(r.to)) return false;
   if (r.weekdays && !r.weekdays.includes(weekday)) return false;
+  if (r.hours && !inHours(stamp.slice(11, 16), r.hours)) return false;
   if (r.channels && (!ctx.channel || !r.channels.includes(ctx.channel))) return false;
   const hit = (want?: number[], have?: (number | null | undefined)[]) => !want || (have ?? []).some((h) => h != null && want.includes(h));
   if (!hit(r.categoryIds, ctx.categoryIds)) return false;

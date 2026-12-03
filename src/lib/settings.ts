@@ -1300,6 +1300,8 @@ export const SETTING_DEFAULTS = {
   siteCatalogLineMode: "mailto", // decided items
   signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
   signupYesPageLine: "", // decided item W18: the page line after it
+  siteFaqDatesOn: false, // new plan P1-15 follow-up: FAQ question dates not used (today: every question shows)
+  siteFooterHoursAreaOn: false, // new plan CF-3: footer is contact only (today, Abraham's decision)
   siteA11yStatementOn: false, // new plan P1-14: no accessibility page (today)
   siteA11yStatement: "", // new plan P1-14: draft words, preview only
   siteClosuresOn: false, // new plan P1-12: no holidays or closures on the website (Abraham: the phone handles them)
@@ -1335,6 +1337,9 @@ export const SETTING_DEFAULTS = {
   siteInquiryOrgFormOn: false, // new plan NP-W33: no organizations inquiry form (today)
   siteOrgCalloutOn: false, // new plan P1-6: no organizations line on the home page (today)
   siteInquiryWords: "", // new plan NP-W28: empty = the draft words, preview site only
+  signupCodesPerPhoneHour: "3", // long list C: 3 codes an hour per phone (today)
+  signupCodesPerIpHour: "10", // long list C: 10 codes an hour per internet address (today)
+  signupCodeWrongTries: "5", // long list C: 5 wrong tries end a code (today)
   siteInquiryPerPhoneHour: "3", // long list C: 3 forms an hour from one phone (today)
   siteInquiryDuplicateDays: "30", // long list C: same person within 30 days is linked (today)
   siteInquiryPerIpHour: "10", // new plan NP-W31: 10 forms an hour from one internet address
@@ -1466,7 +1471,10 @@ export async function getSettings(): Promise<Settings> {
   if (!raw || raw === "{}") return base;
   try {
     const L = await import("@/lib/option-layers");
-    const layers = L.parseLayers(raw);
+    // the move onto Admin's one list (Dec 3, 2026): rules already copied into optionRules are applied there, not twice
+    const { uncopiedLayers } = await import("@/lib/option-layers-convert");
+    const { parseOptionRules } = await import("@/lib/setting-options");
+    const layers = uncopiedLayers(L.parseLayers(raw), new Set(parseOptionRules((base as Record<string, unknown>).optionRules).map((r) => r.id)));
     if (!Object.keys(layers).length) return base;
     const at = new Date();
     let shabbos = false;

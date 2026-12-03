@@ -16,6 +16,17 @@ export const CODE_MINUTES = 10;
 export const MAX_CODES_PER_PHONE_PER_HOUR = 3;
 export const MAX_CODES_PER_IP_PER_HOUR = 10;
 export const MAX_WRONG_TRIES = 5;
+
+/** Long list C (Dec 3, 2026): the three limits are Admin numbers; 3, 10 and 5 = today. The 10 minutes stay fixed (the approved text says them). */
+export async function codeLimits(): Promise<{ perPhone: number; perIp: number; tries: number }> {
+  const { getSettings } = await import("@/lib/settings");
+  const s = (await getSettings()) as Record<string, unknown>;
+  const num = (v: unknown, d: number, lo: number, hi: number) => {
+    const n = Math.round(Number(v ?? d));
+    return Number.isFinite(n) && n >= lo && n <= hi ? n : d;
+  };
+  return { perPhone: num(s.signupCodesPerPhoneHour, MAX_CODES_PER_PHONE_PER_HOUR, 1, 20), perIp: num(s.signupCodesPerIpHour, MAX_CODES_PER_IP_PER_HOUR, 1, 100), tries: num(s.signupCodeWrongTries, MAX_WRONG_TRIES, 1, 20) };
+}
 /** Written on the consent record's response, so the consent log shows the number was proven. */
 export const VERIFIED_BY_CODE = "verified by code";
 
@@ -55,13 +66,14 @@ export async function createSignUpCode(
   now = new Date(),
 ): Promise<{ code: string; id: number } | "limit"> {
   const since = new Date(now.getTime() - 3600 * 1000);
+  const lim = await codeLimits();
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"signup-code-phone:" + x.phone}))`);
     if (x.ip) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"signup-code-ip:" + x.ip}))`);
     const count = async (cond: ReturnType<typeof eq>) =>
       Number((await tx.select({ n: sql<number>`count(*)` }).from(schema.auditLog).where(and(eq(schema.auditLog.action, SIGNUP_CODE_ACTION), gt(schema.auditLog.createdAt, since), cond)))[0]?.n ?? 0);
-    if ((await count(eq(schema.auditLog.entityId, x.phone))) >= MAX_CODES_PER_PHONE_PER_HOUR) return "limit" as const;
-    if (x.ip && (await count(eq(schema.auditLog.ip, x.ip))) >= MAX_CODES_PER_IP_PER_HOUR) return "limit" as const;
+    if ((await count(eq(schema.auditLog.entityId, x.phone))) >= lim.perPhone) return "limit" as const;
+    if (x.ip && (await count(eq(schema.auditLog.ip, x.ip))) >= lim.perIp) return "limit" as const;
     // only the newest code works
     const open = await tx.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, SIGNUP_CODE_ACTION), eq(schema.auditLog.entityId, x.phone), sql`${schema.auditLog.after}->>'status' = 'pending'`));
     for (const r of open) await tx.update(schema.auditLog).set({ after: { ...(r.after as PendingSignUp), status: "ended", codeHash: "" } }).where(eq(schema.auditLog.id, r.id));
@@ -99,6 +111,7 @@ export type CheckResult =
  */
 export async function checkSignUpCode(phone: string, typed: string, now = new Date()): Promise<CheckResult> {
   const code = typed.replace(/\D/g, "");
+  const { tries: maxTries } = await codeLimits();
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"signup-code-phone:" + phone}))`);
     const [r] = await tx
@@ -108,14 +121,14 @@ export async function checkSignUpCode(phone: string, typed: string, now = new Da
       .orderBy(desc(schema.auditLog.id))
       .limit(1);
     const p = r?.after as PendingSignUp | undefined;
-    if (!r || !p || p.status !== "pending") return { ok: false, reason: p?.status === "ended" && p.tries >= MAX_WRONG_TRIES ? "too_many_tries" : "expired" } as const;
+    if (!r || !p || p.status !== "pending") return { ok: false, reason: p?.status === "ended" && p.tries >= maxTries ? "too_many_tries" : "expired" } as const;
     if (new Date(p.expiresAt).getTime() <= now.getTime()) {
       await tx.update(schema.auditLog).set({ after: { ...p, status: "ended", codeHash: "" } }).where(eq(schema.auditLog.id, r.id));
       return { ok: false, reason: "expired" } as const;
     }
     if (code.length !== 6 || !sameHash(hashCode(phone, p.salt, code), p.codeHash)) {
       const tries = p.tries + 1;
-      const ended = tries >= MAX_WRONG_TRIES;
+      const ended = tries >= maxTries;
       await tx.update(schema.auditLog).set({ after: { ...p, tries, ...(ended ? { status: "ended", codeHash: "" } : {}) } }).where(eq(schema.auditLog.id, r.id));
       return { ok: false, reason: ended ? "too_many_tries" : "wrong" } as const;
     }

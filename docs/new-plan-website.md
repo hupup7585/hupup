@@ -67,7 +67,7 @@ Website sessions pause for Shabbos (15 minutes before candle lighting to 10 minu
 | P1-12 | e52d7a21 | siteClosuresOn, siteClosures, siteAfterHoursLine | CONFLICT CF-5 with "No holidays on the website": stays off |
 | P1-13 | 66408da2 | siteAreaUnsupported, siteAreaZips, siteAreaZipLabel | Draft ZIP label |
 | P1-14 | ec967a1e | siteA11yStatementOn, siteA11yStatement | Draft words (preview only) |
-| P1-15 | e89404a4 | sitePageScheduleOn, sitePageSchedule | Owner pages; announcements and closures already have dates. FAQ entries have no dates yet (question: needed?) |
+| P1-15 | e89404a4 | sitePageScheduleOn, sitePageSchedule | Owner pages; announcements and closures already have dates. FAQ questions: optional Dates line, switch siteFaqDatesOn (Off); question for Abraham: are they needed? |
 | P1-16 | 13ec3026 | siteMediaLibraryOn | Pictures were already never deleted; details are kept from the next upload on |
 | P1-17 | a56ec535 | sitePageSeoOn, sitePageSeo, sitePageMoves | Next.js sends 308 for a permanent move (Google treats it like 301); each page keeps its own canonical address |
 | P1-18 | f154f83d | (buttons under Your pages) | Template words are placeholders in a draft, the page is off |
@@ -89,9 +89,9 @@ force them off.
 ## E. Conflicts with live or decided (4): today stays on, the document version is a switch, default OFF
 | # | Document and page | Document says | Live today | Switch |
 |---|---|---|---|---|
-| CF-1 | WF p2, D1 p10 | Slogan in capitals | Capitals style guide (Nov 30): no ALL CAPS | "Slogan in capitals" |
-| CF-2 | WF p2 | Main titles without decorative hyphens, slashes or dots | Page titles "Page \| Hup Up Attractions"; invoice title with a dot (his choice) | "Plain page titles" |
-| CF-3 | WF p3 | Footer has hours and service area | Footer is contact only (Abraham's decision) | "Footer hours and area" |
+| CF-1 | WF p2, D1 p10 | Slogan in capitals | Capitals style guide (Nov 30): no ALL CAPS | Not built: the capitals style guide forbids ALL CAPS even behind a switch (question for Abraham) |
+| CF-2 | WF p2 | Main titles without decorative hyphens, slashes or dots | Page titles "Page \| Hup Up Attractions"; invoice title with a dot (his choice) | Not built yet: question for Abraham, what goes in place of " \| " (nothing, a comma, or the page name alone) |
+| CF-3 | WF p3 | Footer has hours and service area | Footer is contact only (Abraham's decision) | Built: siteFooterHoursAreaOn (Off); same words as the Hours and Service Area sections, never Middletown |
 | CF-4 | WF p8 (texts) | Offers sign-up needs JOIN then YES within 24 hours | Website sign-up with both boxes signs up at once (Decision 17, Nov 29) | Already built tonight: sign-up check "Reply YES" (off) |
 | CF-5 | WF p4 I | Hours: holidays, temporary closures, after-hours guidance | No holidays on the website; the phone system handles them (Abraham's decision, in the home page code) | "Holiday and closure lines" (siteClosuresOn) |
 Abraham, Dec 3, 2026: "It should work even they have questions": the plan is built around the open questions, each piece off or draft by default.

@@ -16,7 +16,8 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { OK_MESSAGES } from "./messages";
 import Segmented from "@/components/Segmented";
-import { ChoiceList, OptionsPanel } from "./SettingOptions";
+import { ChoiceList, OptionsLink } from "./SettingOptions";
+import { copyWebsiteRulesAction } from "./options-actions";
 import { layerAllowed, parseLayers } from "@/lib/option-layers";
 import { SMS_TERMS_CONFIRM, SMS_TERMS_KEYS } from "@/lib/sms-terms-lock";
 import { PAGE_TEMPLATES, withTemplatePage, type PageTemplate } from "@/lib/page-templates";
@@ -37,7 +38,10 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };
   const live = (await getSettings()) as Record<string, unknown>;
-  const layers = parseLayers(live.optionLayers); // DEEP CHECK addenda: extra options per setting
+  // the website's own extra-option rules not yet copied onto the one Options screen (Dec 3, 2026)
+  const { uncopiedLayers } = await import("@/lib/option-layers-convert");
+  const { parseOptionRules } = await import("@/lib/setting-options");
+  const toCopy = Object.values(uncopiedLayers(parseLayers(live.optionLayers), new Set(parseOptionRules(live.optionRules).map((r) => r.id)))).reduce((n, l) => n + (l.rules?.length ?? 0), 0);
   const smsTermsConfirm = (await import("@/lib/sms-terms-lock")).smsTermsLock(live) === "confirm"; // WB-50
   // "Shabbes" and "Shabbos" find the same settings (Admin is written "Shabbos", Abraham, Nov 30, 2026, 12:42 AM)
   const spell = (t: string) => t.toLowerCase().replace(/shabbes/g, "shabbos");
@@ -58,6 +62,12 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
     <div className="w-full" data-config-page>
       <h1 className="text-2xl font-black sm:text-3xl">All Settings</h1>
       <p className="mb-4 mt-1 text-muted">Every setting in one place. A change is saved as a draft first; customers see nothing until you publish it. Every change is kept, with who changed it and when, and can be undone.</p>
+      {toCopy > 0 && (
+        <form action={copyWebsiteRulesAction} className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#FFF6D6] p-3" data-copy-website-rules>
+          <span className="font-semibold">{toCopy} website rule{toCopy === 1 ? "" : "s"} from the old Extra Options box still to move to the Options screen. They keep working until then; nothing is deleted.</span>
+          <button className="btn-dark">Copy to the Options Screen</button>
+        </form>
+      )}
       {sp.ok && sp.ok in OK_MESSAGES && <p className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]" role="status">{OK_MESSAGES[sp.ok as keyof typeof OK_MESSAGES]}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] p-3 font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       <form className="mb-5 flex gap-2" role="search">
@@ -169,7 +179,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         <span className="text-muted">Saved as a draft; the new page is off until you write its words and turn it on.</span>
                       </div>
                     )}
-                    {layerAllowed(d.key, d) && <OptionsPanel d={d} layer={layers[d.key]} />}
+                    {layerAllowed(d.key, d) && <OptionsLink d={d} />}
                     {draft && d.mode !== "edit" && (
                       // Hark's review item 15: a draft saved here before this setting moved to its own page can never be
                       // published from here; only Discard is offered, with the reason
