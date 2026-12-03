@@ -1906,6 +1906,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "extMainKey": [
   "lib/ivr/routing.ts"
  ],
+ "checkoutOrderMode": [
+  "lib/checkout-steps.ts"
+ ],
+ "checkoutStepOrder": [
+  "lib/checkout-steps.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

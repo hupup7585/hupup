@@ -656,13 +656,10 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "directions": {
   "from": [
-   "sms-consent",
    "terms"
   ],
   "next": [
-   "addr-readback",
-   "directions-setup",
-   "sms-consent"
+   "directions-setup"
   ]
  },
  "catalog-final-choice": {
@@ -683,10 +680,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "from": [
    "directions"
   ],
-  "next": [
-   "addr-readback",
-   "sms-consent"
-  ]
+  "next": []
  },
  "addr-lookup": {
   "from": [
@@ -864,10 +858,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "from": [
    "addr-found",
    "addr-unit",
-   "addr-unit-ask",
-   "directions",
-   "directions-setup",
-   "sms-consent"
+   "addr-unit-ask"
   ],
   "next": [
    "addr-house"
@@ -930,16 +921,11 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "sms-consent": {
   "from": [
-   "directions",
-   "directions-setup",
    "phone",
    "phone-heard",
    "terms"
   ],
-  "next": [
-   "addr-readback",
-   "directions"
-  ]
+  "next": []
  },
  "paylink": {
   "from": [

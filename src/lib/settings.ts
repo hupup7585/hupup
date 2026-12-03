@@ -605,6 +605,8 @@ export const SETTING_DEFAULTS = {
   phoneAddAnotherCats: "", // PH-12: category numbers whose items offer "To add another, press 1." (empty = none, today)
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)
+  checkoutOrderMode: "fixed", // PH-16: "fixed" (today), "movable" (Box 34 and Box 49) or "full" (also the Terms)
+  checkoutStepOrder: "directions, sms, terms", // PH-16: the Owner's order (used only with "movable" or "full")
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

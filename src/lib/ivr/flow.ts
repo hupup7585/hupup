@@ -113,7 +113,7 @@ import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
 import { zipMenuHeard, zipMenuKeys } from "@/lib/zip-menu";
 import { QTY_MAX, qtyMax } from "@/lib/qty-ask";
-import { checkoutSteps } from "@/lib/checkout-steps";
+import { checkoutOrder, checkoutSteps, type MovableStep } from "@/lib/checkout-steps";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -1143,19 +1143,56 @@ function toFinalize(vr: VR, ctx: Ctx) {
  * as today. Neither line names the other, so no words change; star, silence and skips follow the order in use.
  */
 async function smsFirst() {
-  return checkoutSteps((await getSettings()) as Record<string, unknown>).smsFirst;
+  const o = checkoutOrder((await getSettings()) as Record<string, unknown>);
+  return o.indexOf("sms") < o.indexOf("directions");
 }
-/** The first of the two questions, right after the address is saved. */
-async function toPairStart(vr: VR) {
-  return (await smsFirst()) ? back(vr, "sms-consent") : back(vr, "directions");
+/* PH-16: the steps after the address, in the order in use (checkoutOrder; "fixed" = today). */
+async function orderInUse(ctx: Ctx, opts: { keepAccepted?: boolean } = {}): Promise<MovableStep[]> {
+  const o = checkoutOrder((await getSettings()) as Record<string, unknown>);
+  // the Terms move only while the Terms flow is on and not yet accepted on this call; otherwise inside the total step
+  return o.filter((x) => x !== "terms" || (termsActive() && (opts.keepAccepted || !ctx.session?.data.termsAccepted)));
+}
+function goStep(vr: VR, ctx: Ctx, step: MovableStep | undefined) {
+  if (step === "directions") return back(vr, "directions");
+  if (step === "sms") return back(vr, "sms-consent");
+  if (step === "terms") return back(vr, "terms");
+  return toFinalize(vr, ctx);
+}
+/** The step after "step" in the order in use (the total next after the last). */
+async function stepAfter(vr: VR, ctx: Ctx, step: MovableStep) {
+  const o = await orderInUse(ctx, { keepAccepted: true });
+  const i = o.indexOf(step);
+  const next = i < 0 ? undefined : o.slice(i + 1).find((x) => x !== "terms" || !ctx.session?.data.termsAccepted);
+  return goStep(vr, ctx, next);
+}
+/** Star: the step before "step" in the order in use (the address read-back before the first). */
+async function stepBefore(vr: VR, ctx: Ctx, step: MovableStep) {
+  const o = await orderInUse(ctx);
+  const i = o.indexOf(step);
+  const prev = i > 0 ? o[i - 1] : undefined;
+  if (!prev) return back(vr, "addr-readback");
+  if (prev === "sms") return back(vr, "sms-consent", { n: 1 });
+  return goStep(vr, ctx, prev);
+}
+/** Star on Box 34: the step before it; Box 49 only when it was answered on this call (as before). */
+async function directionsStar(vr: VR, ctx: Ctx) {
+  const o = await orderInUse(ctx);
+  const prev = o[o.indexOf("directions") - 1];
+  const asked = ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "no";
+  if (prev === "sms" && !asked) return back(vr, "addr-readback");
+  return stepBefore(vr, ctx, "directions");
+}
+/** The first of the steps, right after the address is saved. */
+async function toPairStart(vr: VR, ctx: Ctx) {
+  return goStep(vr, ctx, (await orderInUse(ctx))[0]);
 }
 /** After Box 34 (answered, skipped or switched off). */
 async function afterDirections(vr: VR, ctx: Ctx) {
-  return (await smsFirst()) ? toFinalize(vr, ctx) : back(vr, "sms-consent");
+  return stepAfter(vr, ctx, "directions");
 }
 /** After Box 49 (answered, skipped or no number). */
 async function afterSms(vr: VR, ctx: Ctx) {
-  return (await smsFirst()) ? back(vr, "directions") : toFinalize(vr, ctx);
+  return stepAfter(vr, ctx, "sms");
 }
 
 /* ---- Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM) ---- */
@@ -3678,6 +3715,7 @@ const handlers: Record<string, Handler> = {
   async "key8-menu"(ctx, vr) {
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("key8-choice"), method: "POST" });
     sp(g, ctx, "main_key8_submenu");
+    if (!promptWaiting(ctx.prompts, "main_key8_submenu")) sp(g, ctx, "catalog_back_to_menu"); // the approved shared star line (Nov 30, 2026)
     return back(vr, "menu");
   },
 
@@ -6056,7 +6094,7 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "1") return back(vr, "directions-record"); // the Box 34 recording steps as they are
     if (d === "#" || !d) return afterDirections(vr, ctx);
-    if (d === "*") return (await smsFirst()) && (ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "no") ? back(vr, "sms-consent", { n: 1 }) : back(vr, "addr-readback"); // star: back, the same as the first menu (correction 2), in the order in use
+    if (d === "*") return directionsStar(vr, ctx); // star: back, the same as the first menu (correction 2), in the order in use
     sp(vr, ctx, "not_valid");
     return back(vr, "directions-setup");
   },
@@ -6074,7 +6112,7 @@ const handlers: Record<string, Handler> = {
       if (d === "1") return back(vr, "directions-record");
     } else if (d === "1") return back(vr, "directions-record");
     if (d === "#" || !d) return afterDirections(vr, ctx); // Box 49, then "Almost done!" and box 56 (Nov 27, 2026)
-    if (d === "*") return (await smsFirst()) && (ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "no") ? back(vr, "sms-consent", { n: 1 }) : back(vr, "addr-readback"); // star: the step before, in the order in use
+    if (d === "*") return directionsStar(vr, ctx); // star: the step before, in the order in use
     sp(vr, ctx, "not_valid");
     return back(vr, "directions");
   },
@@ -6633,7 +6671,7 @@ const handlers: Record<string, Handler> = {
         sp(vr, ctx, csOpen ? "same_day_notice_open" : "same_day_notice_after");
       }
     }
-    return toPairStart(vr); // Box 34 then Box 49 (or Box 49 first, Checkout Steps)
+    return toPairStart(vr, ctx); // Box 34 then Box 49 (or Box 49 first, Checkout Steps)
   },
 
   async confirm(ctx, vr) {
@@ -6703,6 +6741,8 @@ const handlers: Record<string, Handler> = {
     // asked on this call, else the directions step (Box 34) before it; it went to the cart, skipping the checkout steps
     if (ctx.body.Digits === "*") {
       const asked = ctx.session?.data.smsConsent === "yes" || ctx.session?.data.smsConsent === "no";
+      // PH-16: with the Terms moved ("full"), the step before them in the order in use
+      if ((await orderInUse(ctx)).includes("terms")) return stepBefore(vr, ctx, "terms");
       // audit (item 25): with Box 49 first, the step before the Terms is Box 34
       if (await smsFirst()) return back(vr, "directions");
       return asked ? back(vr, "sms-consent", { n: 1 }) : back(vr, "directions");
@@ -6738,7 +6778,10 @@ const handlers: Record<string, Handler> = {
           amountCents: day.order.subtotalCents,
         });
       }
+      // PH-16: with the Terms moved ("full"), on to the next step in the order in use (the total after the last)
+      const moved = (await orderInUse(ctx)).includes("terms");
       await updateSession(ctx.callSid, { data: { termsAccepted: true } }, ctx.session);
+      if (moved) return stepAfter(vr, ctx, "terms");
       return back(vr, "finalize");
     }
     const n = Number(ctx.query.get("n") || 0) + 1;
@@ -6848,7 +6891,7 @@ const handlers: Record<string, Handler> = {
     const phone = ctx.session?.data.phone ?? usPhone(ctx.session?.fromNumber ?? ctx.from) ?? undefined;
     if (!phone) return afterSms(vr, ctx);
     const d = ctx.query.get("none") ? "" : ctx.body.Digits ?? "";
-    if (d === "*") return (await smsFirst()) ? back(vr, "addr-readback") : back(vr, "directions"); // star: one step back (Box 34, or the address when Box 49 comes first)
+    if (d === "*") return stepBefore(vr, ctx, "sms"); // star: one step back, in the order in use (Box 34, or the address when Box 49 comes first)
     if (d === "1") {
       if (!(await recordPhoneOptIn(ctx, phone))) {
         await spConsentStopped(vr, ctx);

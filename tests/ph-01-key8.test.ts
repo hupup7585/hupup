@@ -36,7 +36,7 @@ const MISSED = "Sorry, we missed your call, our team is busy helping others righ
 
 
 /* PH-01 (Dec 2, 2026): main menu key 8, Admin "mainKey8Action". Default "catalog" (today). */
-const approve = (...keys: string[]) => ((globalThis as { __ov?: object }).__ov = Object.fromEntries(keys.map((k) => [k, { text: k === "main_key8_schools" ? "For schools, corporate events and organizations, press 8." : "For our catalog, press 1. For schools, corporate events and organizations, press 2. To go back to the main menu, press star.", approvedAt: new Date() }])));
+const approve = (...keys: string[]) => ((globalThis as { __ov?: object }).__ov = Object.fromEntries(keys.map((k) => [k, { text: k === "main_key8_schools" ? "For schools, corporate events and organizations, press 8." : "For our catalog, press 1. For schools, corporate events and organizations, press 2.", approvedAt: new Date() }])));
 
 beforeEach(async () => {
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
@@ -75,6 +75,7 @@ describe("PH-01: main menu key 8", () => {
     expect(redirect(await press("8"))).toBe("key8-menu");
     const m = await call("key8-menu");
     expect(m).toContain("For our catalog, press 1.");
+    expect(m).toContain("To go back to the main menu, press star."); // the approved shared star line after it
     expect(m).toContain('action="https://hupup.example/api/voice/key8-choice"');
     expect(redirect(await call("key8-choice", { Digits: "1" }))).toBe("catalog");
     expect(redirect(await call("key8-choice", { Digits: "2" }))).toBe("ring?k=8");
