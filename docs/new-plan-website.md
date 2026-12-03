@@ -57,7 +57,7 @@ Website sessions pause for Shabbos (15 minutes before candle lighting to 10 minu
 | # | Commit | Admin switch (All settings) | Left open / notes |
 |---|---|---|---|
 | P1-1, P1-2 | 0737744a | sitePhase1Lock | none |
-| P1-3 to P1-5 | e246007a | siteInquiryFormOn, siteInquiryWords, siteInquiryPerIpHour | Form words are drafts (preview only) until Abraham approves; new table, migration 0124_website_inquiries |
+| P1-3 to P1-5 | e246007a | siteInquiryFormOn, siteInquiryWords, siteInquiryPerIpHour | Form words are drafts (preview only) until Abraham approves; new table, migration 0135_website_inquiries |
 | P1-6 | e246007a, 0612a3b7 | siteInquiryOrgFormOn, siteOrgCalloutOn | Draft words |
 | P1-7 | ee8119dd | siteCategoryPagesOn, siteCategorySeo | Uses the catalog's own names and descriptions; search lines are the Owner's words |
 | P1-8 | 93613788 | siteItemDetailsOn, siteItemDetails, siteItemDetailLabels | Details are typed in a setting (no new catalog columns yet); field names are drafts (preview only) |
