@@ -9,7 +9,7 @@ const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
 const PINNED: Record<string, string> = {
   "added-second": 'return back(vr, "added-menu", { n: 1 }); // no key: on to the keep-shopping line',
   "resume-added": 'return back(vr, "resume-items");',
-  directions: 'return back(vr, "sms-consent"); // silence: skip',
+  directions: 'return afterDirections(vr, ctx); // silence: skip', // Box 49 next (or the total when Box 49 comes first, Checkout Steps)
   "cs-closed": "return vmRecord(vr, live.box, live.x);",
   "phonepay-go": 'return back(vr, "phonepay-go", { o, c: 1 }); // no key: straight on to the payment line',
   "pay-choice": 'return back(vr, "pay-choice-answer", { o, none: 1 });',

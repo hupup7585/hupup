@@ -180,8 +180,11 @@ async function checkOne(row: CheckRow, deps: CheckDeps) {
   const tries = row.tries + 1;
   let patch: Partial<CheckRow> = { tries, lastAt: now, updatedAt: now, nextAt: nextCheckAt(row.firstAt, now, s) };
   const paid = row.paidZone || o.deliveryZone || (row.paidKind ? KIND_NAME[row.paidKind as Kind] : "the zone on the order");
-  if (look.found) {
-    const q = await deliveryQuote(o.deliveryAddress, s as never, deps.fetcher ?? fetch, o.eventDate);
+  // Amsterdam fix (Dec 2, 2026): a town-only answer, or a price that came from the street list (the map put a Kiryas
+  // Joel street somewhere else), never confirms the address: it stays "not confirmed" and is checked again
+  const q0 = look.found && !look.found.rough ? await deliveryQuote(o.deliveryAddress, s as never, deps.fetcher ?? fetch, o.eventDate) : null;
+  if (look.found && !look.found.rough && q0 && !(q0.ok && q0.unconfirmed)) {
+    const q = q0;
     await db.update(schema.orders).set({ addressSource: look.found.source }).where(eq(schema.orders.id, o.id));
     if (q.ok && (!row.paidKind || q.kind === row.paidKind)) {
       // confirmed in the zone the customer paid for: the mark clears quietly
@@ -197,7 +200,7 @@ async function checkOne(row: CheckRow, deps: CheckDeps) {
     // (still marked on the order); "send" (today) = the email as before
     const sameCharge = q.ok && q.feeCents === o.deliveryFeeCents && (s as unknown as Record<string, unknown>).zoneSameChargeEmail === "skip";
     patch = { ...patch, status: "problem", problemKind: "zone", problem, source: look.found.source, alerts: sameCharge ? (row.alerts ?? []) : await alertOnce(row, o, key, problem, deps) };
-  } else if (look.allAnswered) {
+  } else if (look.allAnswered && !look.found) {
     const problem = "Address does not exist";
     patch = { ...patch, status: "problem", problemKind: "not_exist", problem, alerts: await alertOnce(row, o, "not_exist", problem, deps) };
   } else {

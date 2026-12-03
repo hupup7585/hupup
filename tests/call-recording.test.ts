@@ -70,6 +70,17 @@ describe("call recording", () => {
     await saveSetting("callRecording", false);
   });
 
+  it("Phone Line audit (Dec 3, 2026): the switch stored as the text false or 0 is Off on the phone (no notice, nothing recorded)", async () => {
+    for (const v of ["false", "0", "off", ""]) {
+      await saveSetting("callRecording", v as never);
+      const xml = await call("incoming");
+      expect(xml).not.toContain("recorded");
+      expect(redirect(xml)).toBe("menu?first=1");
+    }
+    await saveSetting("callRecording", false);
+    expect(h.started).toEqual([]);
+  });
+
   it("Owner switch: cannot be turned on without approving the notice; Secretary cannot change it; logged", async () => {
     const on = new FormData();
     on.set("callRecording", "on");

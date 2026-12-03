@@ -151,7 +151,14 @@ export const withState = (a: string) => (/\b(ny|new york)\b/i.test(a) ? a : `${a
 
 /** Neon free plan (Nov 26, 2026): addresses already looked up are kept in memory too (a page pricing many orders). */
 const GEO_MEMO = new Map<string, GeoHit>();
-export type GeoHit = { lng: number; lat: number; source: string; county?: string | null };
+/** `rough`: the service only placed a whole town, city, county or ZIP (not a house or a street). Amsterdam fix (Abraham,
+ *  Dec 2, 2026, 6:39 PM ET): "6 Amsterdam" was placed in the city of Amsterdam, NY, and said "outside". A rough hit never
+ *  decides the price and is never saved. */
+export type GeoHit = { lng: number; lat: number; source: string; county?: string | null; rough?: boolean };
+/** Google result types that place a house or a street; anything else (locality, postal_code, county...) is rough. */
+const GOOGLE_PRECISE = ["street_address", "premise", "subpremise", "route", "intersection", "establishment", "point_of_interest"];
+/** OpenStreetMap kinds that are a whole place, not a house or a street. */
+const OSM_ROUGH = /^(city|town|village|hamlet|municipality|county|state|state_district|country|postcode|suburb|neighbourhood|quarter|borough|city_district|region|isolated_dwelling|locality|administrative)$/;
 export type GeoLookup = { found: GeoHit | null; allAnswered: boolean; tried: string[] };
 export type GeoOptions = { census?: boolean; osm?: boolean; fresh?: boolean; /** OT-15: Google Maps first only when the Owner turned it on (costs money past the free credit) */ google?: boolean };
 
@@ -175,14 +182,15 @@ export async function lookupAddress(address: string, fetcher: typeof fetch = fet
     try {
       const r = await fetcher(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(withState(address))}&components=country:US&key=${encodeURIComponent(String(key))}`, { signal: AbortSignal.timeout(GEO_TRY_MS) });
       if (!r.ok) return { found: null, answered: false };
-      const j = (await r.json()) as { status?: string; results?: { geometry?: { location?: { lat: number; lng: number } }; address_components?: { long_name: string; types: string[] }[]; partial_match?: boolean }[] };
+      const j = (await r.json()) as { status?: string; results?: { types?: string[]; geometry?: { location?: { lat: number; lng: number } }; address_components?: { long_name: string; types: string[] }[]; partial_match?: boolean }[] };
       if (j.status === "ZERO_RESULTS") return { found: null, answered: true };
       const hit = j.status === "OK" ? j.results?.find((x) => !x.partial_match) ?? null : null;
       const loc = hit?.geometry?.location;
       if (!loc) return { found: null, answered: false };
       const comp = (t: string) => hit?.address_components?.find((c) => c.types.includes(t))?.long_name ?? "";
       const county = comp("administrative_area_level_2") ? countyCodeOf(comp("administrative_area_level_2"), comp("administrative_area_level_1")) : null;
-      return { found: { lng: loc.lng, lat: loc.lat, source: "google", county }, answered: true };
+      const rough = Array.isArray(hit?.types) && !hit!.types.some((t) => GOOGLE_PRECISE.includes(t));
+      return { found: { lng: loc.lng, lat: loc.lat, source: "google", county, ...(rough ? { rough: true } : {}) }, answered: true };
     } catch {
       return { found: null, answered: false };
     }
@@ -206,11 +214,13 @@ export async function lookupAddress(address: string, fetcher: typeof fetch = fet
       lastOsmAt = Date.now();
       const r = await fetcher(`https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&countrycodes=us&q=${encodeURIComponent(withState(address))}`, { headers: { "user-agent": "HupUpAttractions-Bookings/1.0 (Hup Up Attractions delivery address check)" }, signal: AbortSignal.timeout(GEO_TRY_MS) });
       if (!r.ok) return { found: null, answered: false };
-      const j = (await r.json()) as { lat?: string; lon?: string; address?: { county?: string; state?: string } }[];
+      const j = (await r.json()) as { lat?: string; lon?: string; class?: string; type?: string; addresstype?: string; address?: { county?: string; state?: string } }[];
       if (!Array.isArray(j)) return { found: null, answered: false };
       const a = j[0];
       const county = a?.address?.county ? countyCodeOf(a.address.county, a.address.state ?? "") : null;
-      return { found: a?.lat && a?.lon ? { lng: Number(a.lon), lat: Number(a.lat), source: "openstreetmap", county } : null, answered: true };
+      // a house can come back as class "place", type "house": only whole places (city, town, ZIP...) are rough
+      const rough = a?.class === "boundary" || OSM_ROUGH.test(String(a?.addresstype ?? "")) || (a?.class === "place" && OSM_ROUGH.test(String(a?.type ?? "")));
+      return { found: a?.lat && a?.lon ? { lng: Number(a.lon), lat: Number(a.lat), source: "openstreetmap", county, ...(rough ? { rough: true } : {}) } : null, answered: true };
     } catch {
       return { found: null, answered: false };
     }
@@ -219,12 +229,15 @@ export async function lookupAddress(address: string, fetcher: typeof fetch = fet
   if (process.env.GOOGLE_MAPS_API_KEY && opts.google !== false) steps.push(["google", google]);
   if (opts.census !== false) steps.push(["census", census]);
   if (opts.osm !== false) steps.push(["openstreetmap", osm]);
+  let rough: GeoHit | null = null;
   for (const [name, run] of steps) {
     tried.push(name);
     const r = await run();
-    if (r.found) return { found: r.found, allAnswered: false, tried };
+    if (r.found && !r.found.rough) return { found: r.found, allAnswered: false, tried };
+    if (r.found) rough ??= r.found; // a town-only answer: the next service may still place the house
     if (!r.answered) allAnswered = false;
   }
+  if (rough) return { found: rough, allAnswered: false, tried };
   return { found: null, allAnswered: allAnswered && tried.length > 0, tried };
 }
 
@@ -247,7 +260,7 @@ export async function geocodeDetail(address: string, fetcher: typeof fetch = fet
     }
   }
   const r = await lookupAddress(address, fetcher, opts);
-  if (r.found) {
+  if (r.found && !r.found.rough) {
     await db
       .insert(schema.geocodeCache)
       .values({ address: key, lat: r.found.lat, lng: r.found.lng, source: r.found.source })
@@ -376,7 +389,8 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
   const on = (v: unknown) => v !== false && v !== "false";
   const opts = { census: on((s as { geoBackupCensusOn?: unknown }).geoBackupCensusOn), osm: on((s as { geoBackupOsmOn?: unknown }).geoBackupOsmOn), google: (s as { geoGoogleOn?: unknown }).geoGoogleOn === true };
   const first = await geocodeDetail(address, fetcher, opts);
-  let at = first.found;
+  // Amsterdam fix: a town-only answer never places the house (and never says "outside")
+  let at = first.found?.rough ? null : first.found;
   // Order 1102 (Abraham, Nov 30, 2026, 10:47 PM ET): one more try without the unit ("unit 103" can stop a lookup); found =
   // remembered for the address as typed too. Deep audit (Dec 1): only when the services answered "not found" (a quick
   // second look); when they did not answer at all, a second round would run past the phone's 15 seconds (Twilio), so the
@@ -384,6 +398,7 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
   const bare = withoutUnit(address);
   if (!at && bare !== address && first.allAnswered) {
     at = await geocode(bare, fetcher, { ...opts, fresh: true });
+    if (at?.rough) at = null;
     if (at) await rememberHit(address, at).catch(() => undefined);
   }
   if (!at) {
@@ -397,7 +412,15 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
   // on Delivery settings (empty = Orange County, NY only)
   if (!a) {
     const county = at.county ?? (await countyAt(at.lng, at.lat, fetcher));
-    if (county && !countiesOf(extra.deliveryCounties).includes(county)) return { ok: false, reason: "outside" };
+    if (county && !countiesOf(extra.deliveryCounties).includes(county)) {
+      // Amsterdam fix: a street on the Kiryas Joel street list placed outside the delivery counties is a map mix-up
+      // (Amsterdam Way, Kiryas Joel vs the city of Amsterdam, NY): the street list prices it, not confirmed, re-checked
+      if (onLocalStreet(address, s.localStreets)) {
+        const t = fallbackQuote(address, s, now);
+        if (t?.ok) return t;
+      }
+      return { ok: false, reason: "outside" };
+    }
   }
   return { ok: true, zone: a ? a.name : "Anywhere else in Orange County", feeCents: priceFor(a, s, now), kind: zoneKind(a), source: at.source };
 }
@@ -424,8 +447,16 @@ async function rememberHit(address: string, hit: GeoHit) {
 /** The street is on Delivery settings' "Kiryas Joel $10 streets" list (the same spelling rules as the spelling hint). */
 export function onLocalStreet(address: string, list: string | undefined): boolean {
   const typed = streetOf(address);
-  return Boolean(typed) && String(list ?? "").split("\n").map((x) => x.trim()).filter(Boolean).some((n) => streetOf(`0 ${n}`) === typed);
+  if (!typed) return false;
+  return String(list ?? "").split("\n").map((x) => x.trim()).filter(Boolean).some((n) => {
+    const full = streetOf(`0 ${n}`);
+    if (full === typed) return true;
+    // Amsterdam fix: the name typed without its kind ("6 Amsterdam" = Amsterdam Way, "Austra" = Austra Parkway)
+    const w = full.split(" ");
+    return w.length > 1 && STREET_KINDS.has(w[w.length - 1]) && w.slice(0, -1).join(" ") === typed;
+  });
 }
+const STREET_KINDS = new Set(["road", "drive", "street", "court", "boulevard", "lane", "place", "parkway", "avenue", "turnpike", "route", "highway", "circle", "terrace", "way", "trail", "loop", "path", "square", "row", "extension", "plaza"]);
 
 /** The ZIP and town name Kiryas Joel shares with the nearby town of Monroe: on their own they never decide the price. */
 const SHARED_TOWN = /\b(monroe|10950)\b/i;

@@ -75,7 +75,7 @@ const ALL = { phoneCheckoutDirectionsOn: "on", phoneCheckoutBreakdownOn: "on", p
 
 describe("9C item 25: checkout steps", () => {
   it("defaults are today's: all on", async () => {
-    expect(checkoutSteps((await getSettings()) as Record<string, unknown>)).toEqual({ directions: true, breakdown: true, lookup: true, unitRequired: true });
+    expect(checkoutSteps((await getSettings()) as Record<string, unknown>)).toEqual({ directions: true, breakdown: true, lookup: true, unitRequired: true, smsFirst: false });
     await cart(["laser"]);
     expect(said(await call("finalize"))[1]).toMatch(/^That includes 300 dollars for the laser tag set, /);
     expect(await call("directions")).toContain("directions-choice");
@@ -97,13 +97,32 @@ describe("9C item 25: checkout steps", () => {
     expect(now.directions).toBe(true);
     expect(now.breakdown).toBe(false);
     await expect(saveCheckoutStepsAction(form(ALL))).rejects.toThrow(/Saved/);
-    expect(checkoutSteps((await getSettings()) as Record<string, unknown>)).toEqual({ directions: true, breakdown: true, lookup: true, unitRequired: true });
+    expect(checkoutSteps((await getSettings()) as Record<string, unknown>)).toEqual({ directions: true, breakdown: true, lookup: true, unitRequired: true, smsFirst: false });
+  });
+  it("audit (item 25, the order of the steps): Box 49 before Box 34 when switched on; star and silence follow the order", async () => {
+    await expect(saveCheckoutStepsAction(form({ ...ALL, phoneCheckoutSmsFirst: "on" }))).rejects.toThrow(/Saved/);
+    await cart(["laser"]);
+    // Box 49 answered (no key): on to Box 34, not the total
+    expect(redirect(await call("sms-consent-answer", {}, "none=1"))).toBe("directions");
+    // Box 34, no key: "Almost done!" and the total
+    const after = await call("directions-choice", {});
+    expect(redirect(after)).toBe("finalize");
+    // star on Box 49: the address read-back (the step before it now); star on Box 34 after Box 49 was asked: Box 49
+    expect(redirect(await call("sms-consent-answer", { Digits: "*" }))).toBe("addr-readback");
+    expect(redirect(await call("directions-choice", { Digits: "*" }))).toBe("sms-consent?n=1");
+    // star on the Terms: Box 34, the step right before
+    expect(redirect(await call("terms-answer", { Digits: "*" }))).toBe("directions");
+    // back to today's order
+    await expect(saveCheckoutStepsAction(form(ALL))).rejects.toThrow(/Saved/);
+    expect(redirect(await call("sms-consent-answer", {}, "none=1"))).toBe("finalize");
+    expect(redirect(await call("directions-choice", {}))).toBe("sms-consent");
+    expect(redirect(await call("sms-consent-answer", { Digits: "*" }))).toBe("directions");
   });
   it("the lookup switch is read at every place the lookup starts; box 34 always plays with the Setup offer", () => {
     const src = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(src.match(/await lookupOn\(\)/g)?.length).toBe(3);
     expect(src.match(/directoryLookupOn\(\)/g)?.length).toBe(1); // only inside lookupOn
-    expect(src).toContain("if (!setup && !checkoutSteps((await getSettings()) as Record<string, unknown>).directions) return back(vr, \"sms-consent\");");
+    expect(src).toContain("if (!setup && !checkoutSteps((await getSettings()) as Record<string, unknown>).directions) return afterDirections(vr, ctx);");
   });
   it("Owner only", () => {
     const src = readFileSync("src/app/admin/(app)/phone/settings/checkout-actions.ts", "utf8");
