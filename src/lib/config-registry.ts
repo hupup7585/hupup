@@ -372,6 +372,7 @@ const EXACT: Record<string, Spec> = {
   checkoutStepOrder: { mode: "edit", label: "Checkout Steps: Order After the Address", group: "Phone: checkout", type: "text", rule: (v) => checkCheckoutStepOrder(v) }, // PH-16
   phoneOfferTakenPerCategory: { mode: "edit", label: "Item Taken: Order per Category", group: "Phone: offers", type: "json", rule: (v) => checkTakenPerCategory(v) }, // PH-17
   phoneOfferTakenDaysOnlySingle: { mode: "edit", label: "Item Taken: Nearest Days Only for Items With No Other Size", group: "Phone: offers", type: "bool" }, // PH-17
+  phoneThuSunOn: { mode: "edit", label: "Thursday to Sunday on the Phone", group: "Phone: offers", type: "bool" }, // PH-18
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

@@ -1739,6 +1739,11 @@ async function thuSunOffer(p: { id: number; quantity: number; priceCents: number
   if (new Date(`${date}T12:00:00Z`).getUTCDay() !== 4) return null;
   const cal = await getSettings();
   if (!(cal.offerThuSunOn === true || (cal.offerThuSunOn as unknown) === "true")) return null; // as offers.ts on()
+  // PH-18: the phone's own switch (on = follows the Offers switch, today); off = website and staff only
+  if ((cal as Record<string, unknown>).phoneThuSunOn === false || (cal as Record<string, unknown>).phoneThuSunOn === "false") return null;
+  // PH-18: the approved words say "one and a half days", so the phone offers it only while Admin's times is 1.5
+  const { thuSunTimesOf } = await import("@/lib/offers");
+  if (thuSunTimesOf(cal as never) !== 1.5) return null;
   const { thuSunBlocked } = await import("@/lib/holiday-rentals");
   if (thuSunBlocked(date, cal as never, (iso) => dayInfo(iso, cal).closed)) return null; // Chanukah / Chol Hamoed weeks, a closed Monday
   const pickup = addDays(date, 4);

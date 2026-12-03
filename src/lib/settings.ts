@@ -609,6 +609,7 @@ export const SETTING_DEFAULTS = {
   checkoutStepOrder: "directions, sms, terms", // PH-16: the Owner's order (used only with "movable" or "full")
   phoneOfferTakenPerCategory: "", // PH-17: {"category id": "sizes" | "dates" | "days_only"}; blank = the order above (today)
   phoneOfferTakenDaysOnlySingle: false, // PH-17: items with no other size get the nearest-days-only menu (off = today)
+  phoneThuSunOn: true, // PH-18: Thursday to Sunday on the phone follows the Offers switch (today); off = not by phone
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

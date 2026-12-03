@@ -1944,6 +1944,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneOfferTakenDaysOnlySingle": [
   "lib/phone-offers.ts"
  ],
+ "phoneThuSunOn": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],
