@@ -232,6 +232,109 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     draftB: { label: "Draft Words", note: "The words in the box below (draft until approved)." },
     spokenPattern: { label: "Like the Phone", note: "Shows \"Mutze Shabbos, starting at\" the time." },
   },
+  // Website (session report, Dec 3, 2026, 04:28 UTC; the same words as its CHOICE_NOTES)
+  seasonalJoinConfirmScope: {
+    "asBuilt": { label: "As Built", note: "Website sign-ups always get the confirmation; JOIN and START replies and the phone line as built (today)." },
+    "all": { label: "Everywhere", note: "The confirmation switch covers website, JOIN and START replies and the phone line alike." },
+  },
+  startReplyMode: {
+    "console": { label: "Twilio Console Reply", note: "The reply set in Twilio stays as it is (today)." },
+    "approved": { label: "Approved Confirmation", note: "Uses Abraham's approved sign-up confirmation as the reply." },
+    "short": { label: "Shorter Draft", note: "Uses the shorter draft reply (waits for approval before it is used)." },
+    "app": { label: "Our App Replies", note: "Twilio's own reply is turned off and our app sends the reply." },
+  },
+  unprovenSignupMode: {
+    "leave": { label: "Leave", note: "Unproven website sign-ups stay as they are (today)." },
+    "ask": { label: "Ask Once", note: "The Owner can send one keep-offers text; YES keeps them." },
+    "exclude": { label: "Exclude", note: "Unproven sign-ups get no promotions." },
+  },
+  firstTextEndingMode: {
+    "today": { label: "As Today", note: "Short ending for brand-new numbers, long footer after consent." },
+    "long": { label: "Long Always", note: "The long footer on every first text." },
+    "short": { label: "Short Always", note: "The short ending on every first text." },
+  },
+  siteAreaCardStyle: {
+    "today": { label: "As Today (Style C)", note: "Service Area cards in today's hero style." },
+    "A": { label: "Style A", note: "Service Area cards in the lighter style A." },
+    "B": { label: "Style B", note: "Service Area cards in the bordered style B." },
+  },
+  signupCodeMode: {
+    "today": { label: "As Today", note: "Live site: open sign-up with no code until the code box words are approved; the preview checks with a code." },
+    "draft": { label: "Code with Draft Words", note: "Live site checks the phone with a 6-digit code, using the draft words." },
+    "own": { label: "Code with Your Words", note: "Live site checks with a code, using your own words for the box." },
+    "off": { label: "Homepage Box Off", note: "The homepage sign-up box is hidden on the live site until the words are approved." },
+  },
+  siteLogoSource: {
+    "url": { label: "Link", note: "The logo link box; empty = today's logo." },
+    "upload": { label: "Upload", note: "The picture uploaded at Admin > Website; none = today's logo." },
+    "both": { label: "Upload, Then Link", note: "The uploaded picture when there is one, else the link." },
+  },
+  siteCatalogTextMode: {
+    "today": { label: "Ticked Box", note: "The customer ticks the box and the catalog texts go out (today)." },
+    "code": { label: "Code First", note: "A 6-digit code is texted first; the right code sends the catalog." },
+    "email": { label: "Email Only", note: "The catalog card offers email only, no text." },
+    "reply": { label: "Reply to Get It", note: "One text asks the customer to reply with the word catalog; the reply sends it." },
+  },
+  guardPhraseStyle: {
+    "caps": { label: "Capitals", note: "Safety words shown in capital letters (today)." },
+    "title": { label: "Title Case", note: "Safety words in Title Case; any case is accepted when typed." },
+  },
+  siteFormDownLine: {
+    "today": { label: "As Today", note: "When a form fails, the error page shows (today)." },
+    "draft": { label: "Draft Line", note: "A short draft line on the form itself (waits for approval)." },
+    "own": { label: "Your Line", note: "Your own line (below) on the form." },
+    "errorpage": { label: "Error Page", note: "Always the error page." },
+  },
+  siteGoogleFriday: {
+    "out": { label: "Left Out", note: "Friday is not in Google's hours (today)." },
+    "earliest": { label: "Earliest Close", note: "Friday closes at the year's earliest chatzos." },
+    "weekly": { label: "This Week's Close", note: "Friday closes at this week's time, updated weekly." },
+  },
+  siteAreaLineMode: {
+    "kept": { label: "Kept", note: "Today's line under the Service Area towns." },
+    "removed": { label: "Removed", note: "No line under the towns." },
+    "own": { label: "Your Line", note: "Your own line (below) under the towns." },
+  },
+  receiptLastLine: {
+    "due": { label: "Total Due", note: "Receipt email ends with Total due (today)." },
+    "paid": { label: "Paid", note: "Receipt email ends with the amount paid." },
+    "both": { label: "Both", note: "Receipt email shows the amount paid and Total due." },
+  },
+  siteInvoiceTitleStyle: {
+    "dot": { label: "Dot", note: "Invoice page title with a dot between the parts (today)." },
+    "bar": { label: "Bar", note: "Invoice page title with a bar between the parts." },
+    "number": { label: "Number First", note: "Invoice page title starts with the order number." },
+  },
+  siteBookPathTarget: {
+    "unavailable": { label: "Not Available Page", note: "Booking addresses show that online booking is not available (today)." },
+    "home": { label: "Home Page", note: "They go to the home page." },
+    "contact": { label: "Contact", note: "They go to the contact section." },
+    "rentals": { label: "Our Rentals", note: "They go to Our Rentals." },
+  },
+  siteOnlineBooking: {
+    "off": { label: "Off", note: "No online booking anywhere (today)." },
+    "preview": { label: "Owner Preview", note: "Only the Owner can try booking in Admin; nothing is saved and customers see nothing." },
+  },
+  websiteHoldMode: {
+    "phone": { label: "Phone Link (10 Minutes)", note: "Website orders hold items like a phone-line link, 10 minutes (today)." },
+    "admin": { label: "Admin Link (25 Minutes)", note: "Website orders hold items like an Admin link, 25 minutes." },
+    "own": { label: "Your Minutes", note: "Website orders hold items for the minutes you set below." },
+    "continue": { label: "From Continue Only", note: "Items are held only once the customer presses Continue." },
+  },
+  termsSwitchScope: {
+    "website": { label: "Website Only", note: "The Terms switch covers the website only (today)." },
+    "all": { label: "All Four Places", note: "One switch covers website, pay page, booking and phone line." },
+    "separate": { label: "Separate Switches", note: "Each place has its own switch (below)." },
+  },
+  payReviewPageMode: {
+    "direct": { label: "Straight to Card Page", note: "With no Terms box or address to confirm, the link opens the card page (today)." },
+    "review": { label: "Review Page First", note: "The link always opens our review page first." },
+  },
+  smsTermsLock: {
+    "editable": { label: "Editable", note: "The texting terms page is edited with versions (today)." },
+    "locked": { label: "Locked", note: "No draft, publish, Undo or Reset on the texting terms." },
+    "confirm": { label: "Typed Confirmation", note: "Changes need the typed phrase Change the texting terms." },
+  },
   closingLinkZman: {
     rabbeinu_tam: { label: "Rabbeinu Tam", note: "The link opens after the Rabbeinu Tam time, 72 minutes after shkiah (today)." },
     tzeis: { label: "Tzeis", note: "The link opens after nightfall, the regular Mutze Shabbos time." },
