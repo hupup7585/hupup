@@ -1,7 +1,7 @@
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { NO_TEXT_CONSENT, sendMessage, type SendInput } from "@/lib/sms";
 
-export type SendResult = { sent: boolean; dev?: boolean; error?: string; blocked?: string };
+export type SendResult = { sent: boolean; dev?: boolean; error?: string; blocked?: string; held?: Date };
 
 /** Send a text. All texts go through sendMessage (logged, consent and opt-out aware). */
 export async function sendSms(to: string, body: string, opts: Omit<SendInput, "to" | "body"> = {}): Promise<SendResult> {
@@ -18,7 +18,7 @@ export async function sendOrderText(input: { phone: string; email?: string | nul
   if (r.sent) return { texted: true, emailed: false, message: "Texted" };
   if (r.blocked === "no_transactional_consent" || r.blocked === "opted_out") {
     if (input.email) {
-      const e = await sendEmail(input.email, input.subject, input.body);
+      const e = await sendEmail(input.email, input.subject, input.body, [], { hold: "orderText" });
       if (e.sent) return { texted: false, emailed: true, message: "No text consent: emailed instead." };
     }
     return { texted: false, emailed: false, message: NO_TEXT_CONSENT };
@@ -42,7 +42,7 @@ export type EmailAttachment = { filename: string; content: string /* base64 */ }
 /** Where a sent email is kept in the Admin inbox (Abraham, Nov 20, 2026): code, catalog, or auto (the default). */
 export type SentKind = "code" | "catalog" | "auto" | "backup";
 
-export async function sendEmail(to: string, subject: string, text: string, attachments: EmailAttachment[] = [], opts: { headers?: Record<string, string>; record?: boolean; promo?: boolean; noThanks?: boolean; bodyHtml?: string | null; kind?: SentKind; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null } = {}): Promise<SendResult> {
+export async function sendEmail(to: string, subject: string, text: string, attachments: EmailAttachment[] = [], opts: { headers?: Record<string, string>; record?: boolean; promo?: boolean; noThanks?: boolean; bodyHtml?: string | null; kind?: SentKind; button?: { label: string; url: string } | null; card?: { html: string; text: string } | null; hold?: import("@/lib/held-emails").HoldKind } = {}): Promise<SendResult> {
   // Item 7 (Nov 25, 2026): never the dev domain or a test link in a customer email
   {
     const { customerSafe } = await import("@/lib/sms");
@@ -52,6 +52,17 @@ export async function sendEmail(to: string, subject: string, text: string, attac
     if (t.blocked || h?.blocked || b?.blocked) return { sent: false, error: "Email contains a test payment link and was not sent." };
     text = t.body;
     opts = { ...opts, bodyHtml: h ? h.body : opts.bodyHtml, button: opts.button && b ? { ...opts.button, url: b.body } : opts.button };
+  }
+  // Deep check W-03 (Abraham, Nov 30, 2026, 4:09 PM ET): an order email asked for during Shabbos or Yom Tov is kept
+  // whole and goes out right after it ends (Messages and triggers > Hold order emails, On as decided). It counts as
+  // handled (sent: true, held: the time it goes), so nothing is retried or reported as failed.
+  if (opts.hold) {
+    const { holdUntil, keepEmail } = await import("@/lib/held-emails");
+    const until = await holdUntil(opts.hold);
+    if (until) {
+      await keepEmail({ to, subject, text, attachments, opts: opts as Record<string, unknown>, kind: opts.hold, until });
+      return { sent: true, held: until };
+    }
   }
   if (!config.resendConfigured()) {
     if (config.isProd()) return { sent: false, error: "Email (Resend) is not configured" };

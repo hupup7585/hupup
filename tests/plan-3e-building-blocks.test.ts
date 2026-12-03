@@ -21,7 +21,7 @@ describe("Building blocks", () => {
     for (const name of ["Play lines", "Wait for one key", "Take payment", "Read the cart and total", "Hours reading (key 7)"]) expect(BLOCKS.find((b) => b.name === name)!.screens(all).length, name).toBeGreaterThan(0);
   });
   it("the page is Owner only, filed under Phone screens and linked from it", () => {
-    expect(readFileSync("src/app/admin/(app)/phone/screens/building-blocks/page.tsx", "utf8")).toContain("await requireOwner()");
+    expect(readFileSync("src/app/admin/(app)/phone/screens/building-blocks/page.tsx", "utf8")).toContain("await requireOwner(");
     expect(readFileSync("src/lib/permissions.ts", "utf8")).toContain('["/admin/phone/screens/building-blocks", "/admin/phone/screens"]');
     expect(readFileSync("src/app/admin/(app)/phone/screens/page.tsx", "utf8")).toContain('href="/admin/phone/screens/building-blocks"');
   });

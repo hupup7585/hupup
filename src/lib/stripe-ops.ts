@@ -13,7 +13,7 @@ import { orderPath } from "@/lib/order-path";
 
 /* Stripe refunds, fees and payouts, disputes (Abraham, Nov 12, 2026). Nothing is ever deleted. */
 
-const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+const money = (c: number) => `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toFixed(2)}`;
 const nyDate = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 type Ord = typeof schema.orders.$inferSelect;
@@ -108,11 +108,17 @@ export async function handleStripeEvent(event: { type: string; data: { object: R
         await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("dispute",
           owner,
           `Dispute on ${o ? `order #${orderNumber(o.id)}` : "a Stripe payment"}: ${money(d.amount)}`,
-          `A customer disputed a Stripe phone payment.\n\nOrder: ${o ? `#${orderNumber(o.id)} (${config.baseUrl()}${orderPath(o.id)})` : "not matched"}\nAmount: ${money(d.amount)}\nReason: ${d.reason.replace(/_/g, " ")}\n${due ? `Send proof by: ${inboxWhen(due)}\n` : ""}\nOpen the order in Admin and press "Send proof to Stripe".`,
+          `A customer disputed a Stripe phone payment.\n\nOrder: ${o ? `#${orderNumber(o.id)} (${config.baseUrl()}${orderPath(o.id)})` : "not matched"}\nAmount: ${money(d.amount)}\nReason: ${d.reason.replace(/_/g, " ")}\n${due ? `Send proof by: ${inboxWhen(due)}\n` : ""}\nOpen the order in Admin and press "Send proof to Stripe".`, { hold: "ownerMoney" }
         ).catch((e) => console.error("dispute alert failed", e));
       }
     }
     await db.insert(schema.auditLog).values({ action: `stripe.${event.type}`, entityType: "order", entityId: o ? String(o.id) : null, after: { dispute: d.id, status: d.status, amount: d.amount } });
+    // Books deep check B-34 (Dec 3, 2026): the dispute in the books' chargebacks; a lost one is booked once as money out
+    try {
+      await (await import("@/lib/books-chargebacks")).syncStripeDispute({ id: d.id, amount: d.amount, reason: d.reason, status: d.status, created: (d as { created?: number }).created }, o?.id ?? null);
+    } catch (e) {
+      console.error("books: could not record the Stripe dispute", d.id, e);
+    }
     return;
   }
   if (event.type === "charge.refunded") {

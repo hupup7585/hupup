@@ -171,7 +171,7 @@ export async function chargeSavedCard(orderId: number, cents: number, ownerId: n
     if (found?.result === "recorded") return { ok: true, message: `Charged $${(cents / 100).toFixed(2)} to the saved card ending ${v.last4 ?? "(not known)"}; found in Sola's records.` };
     return { ok: true, message: `Card Approved: $${(cents / 100).toFixed(2)} on the saved card ending ${v.last4 ?? "(not known)"} (Sola ref ${j.xRefNum}). It is counted as paid once Sola's records show it, within a few minutes.` };
   }
-  await markGroupPaid(orderId, cents, "sola", j.xRefNum);
+  await markGroupPaid(orderId, cents, "sola", j.xRefNum, { userId: ownerId }); // B-45: who charged it
   const { recordPaymentResult } = await import("@/lib/payment-result");
   await recordPaymentResult(
     g.orders.map((d) => d.order.id),

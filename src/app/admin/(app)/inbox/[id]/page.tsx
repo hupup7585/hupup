@@ -20,7 +20,7 @@ import { snoozeMenu } from "@/lib/inbox-snooze-menu";
 export default async function InboxEmailPage({ params }: { params: Promise<{ id: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the snooze menu in the Owner's words (Settings > Wording)
   const snooze = snoozeMenu();
-  await requireOwner();
+  await requireOwner("/admin/inbox/x");
   const id = Number((await params).id);
   const found = isDbId(id) ? await getInboxEmail(id) : null;
   if (!found) notFound();

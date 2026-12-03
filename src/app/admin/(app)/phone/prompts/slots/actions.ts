@@ -12,7 +12,7 @@ const done = (message: string): R => (revalidatePath("/admin/phone/prompts/slots
 
 /** Abraham confirms the exact text of a slot (every comma, period and exclamation mark). Owner only. Audited. */
 export async function confirmSlotAction(key: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   try {
     await confirmSlot(key, s.userId);
   } catch (e) {
@@ -24,14 +24,14 @@ export async function confirmSlotAction(key: string): Promise<R> {
 
 /** Undo a confirm made by mistake (Abraham, Nov 19, 2026). Owner only. Audited. */
 export async function unconfirmSlotAction(key: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   await unconfirmSlot(key);
   await db.insert(schema.auditLog).values({ userId: s.userId, action: "recording_slot.unconfirmed", entityType: "recording_slot", entityId: key });
   return done("Confirm undone. This text is waiting for Abraham again.");
 }
 
 export async function markRecordedAction(key: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   try {
     await markRecorded(key, s.userId);
   } catch (e) {
@@ -42,7 +42,7 @@ export async function markRecordedAction(key: string): Promise<R> {
 
 /** The final switch: Achird for the whole line. Only when every slot is uploaded. Owner only, default off. */
 export async function achirdSwitchAction(on: boolean): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   if (on) {
     const missing = (await slotsWithStatus()).filter((x) => x.status !== "uploaded").length;
     if (missing) return { ok: false, message: `${missing} recording slots are not uploaded yet. Achird for the whole line can be turned on when every slot is uploaded.` };
@@ -54,7 +54,7 @@ export async function achirdSwitchAction(on: boolean): Promise<R> {
 
 /** Option B: Google speaks the changing parts in Achird. Owner only, default off. It costs money once on. */
 export async function googleLiveSwitchAction(on: boolean, confirm?: { code: string; typed: string }): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   if (on && !process.env.GOOGLE_TTS_API_KEY) return { ok: false, message: "GOOGLE_TTS_API_KEY is not in Vercel, so this can't be turned on yet." };
   // Hark's review item 9: with the safety check on, turning it on needs a fresh code and the typed words
   const { getSettings } = await import("@/lib/settings");
@@ -68,9 +68,49 @@ export async function googleLiveSwitchAction(on: boolean, confirm?: { code: stri
   return done(on ? "Google Achird for the changing parts is on." : "Google Achird for the changing parts is off.");
 }
 
+/**
+ * M3 alternative (Dec 3, 2026): the Make Recording switch. Owner only, off by default. It costs money (Google voice), so
+ * turning it on needs the Google key and, with the safety check on, a fresh code and the typed words. Off is never blocked.
+ */
+export async function makeRecordingSwitchAction(on: boolean, confirm?: { code: string; typed: string }): Promise<R> {
+  const s = await requireOwner("/admin/phone/prompts/slots");
+  if (s.role !== "owner") return { ok: false, message: "Only the Owner can switch Make Recording." };
+  if (on && !process.env.GOOGLE_TTS_API_KEY) return { ok: false, message: "GOOGLE_TTS_API_KEY is not in Vercel, so this can't be turned on yet." };
+  const { getSettings } = await import("@/lib/settings");
+  const { sensitiveRefusal } = await import("@/lib/switch-guard");
+  const was = (await getSettings()).makeRecordingOn;
+  const form = new Map<string, string>([["switchCode", confirm?.code ?? ""], ["switchTyped", confirm?.typed ?? ""]]);
+  const refusal = await sensitiveRefusal(s.userId ?? null, "makeRecordingOn", on && !was, form);
+  if (refusal) return { ok: false, message: `Not turned on. ${refusal}` };
+  await saveSetting("makeRecordingOn", on, s.userId);
+  await db.insert(schema.auditLog).values({ userId: s.userId, action: on ? "voice.make_recording_on" : "voice.make_recording_off", entityType: "settings", entityId: "makeRecordingOn" });
+  return done(on ? "Make Recording is on. Each confirmed slot shows the button." : "Make Recording is off.");
+}
+
+/** M3 alternative: make one slot's recording with the Google voice. It waits on the slot for Use This One. Owner only. */
+export async function makeSlotRecordingAction(key: string): Promise<R> {
+  const s = await requireOwner("/admin/phone/prompts/slots");
+  if (s.role !== "owner") return { ok: false, message: "Only the Owner can make a recording." };
+  const { makeSlotRecording } = await import("@/lib/make-recording");
+  const r = await makeSlotRecording(key, s.userId ?? null);
+  if (!r.ok) return r;
+  return done("Made. Listen to it below; it plays on the phone only after you press Use This One.");
+}
+
+/** M4 alternative (Dec 3, 2026): the voice for one slot (Default = today, Puck, Achird only with the paid Google voice on). */
+export async function setSlotVoiceAction(key: string, choice: string): Promise<R> {
+  const s = await requireOwner("/admin/phone/prompts/slots");
+  if (s.role !== "owner") return { ok: false, message: "Only the Owner can choose a slot's voice." };
+  const { setSlotVoice } = await import("@/lib/slot-voices");
+  const r = await setSlotVoice(key, choice, s.userId ?? null);
+  if (!r.ok) return r;
+  await db.insert(schema.auditLog).values({ userId: s.userId, action: "recording_slot.voice", entityType: "recording_slot", entityId: key, after: { voice: choice } });
+  return done(r.message);
+}
+
 /** Add a new slot (Abraham, Nov 23, 2026). Audited. A duplicate lookup key warns and is not saved. */
 export async function addSlotAction(form: FormData): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   const existing = (await slotsWithStatus()).map((x) => ({ key: x.key, group: x.group }));
   const input = { name: String(form.get("name") || ""), group: String(form.get("group") || ""), text: String(form.get("text") || ""), lookup: String(form.get("lookup") || ""), plays: String(form.get("plays") || "") };
   const r = await addCustomSlot(input, existing, s.userId);
@@ -81,7 +121,7 @@ export async function addSlotAction(form: FormData): Promise<R> {
 
 /** Many slots from a CSV (name, group, exact text, key). Good rows are saved; problem rows are listed. */
 export async function addSlotsCsvAction(form: FormData): Promise<R & { added?: number; problems?: { line: number; message: string }[] }> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) return { ok: false, message: "Choose the CSV file first." };
   const { parseCsv } = await import("@/lib/books");
@@ -97,7 +137,7 @@ export async function addSlotsCsvAction(form: FormData): Promise<R & { added?: n
 }
 
 export async function renameSlotAction(key: string, name: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   // New plan 3F items 3 and 5: a slot added in Admin keeps its own name; every other slot gets an Admin name over its
   // built name (the code name, words and recordings never change). An empty name puts the built name back.
   const { customSlotList } = await import("@/lib/custom-slots");
@@ -116,7 +156,7 @@ export async function renameSlotAction(key: string, name: string): Promise<R> {
 
 /** Owner only, after the Are you sure check in the page. */
 export async function deleteSlotAction(key: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   if (s.role !== "owner") return { ok: false, message: "Only the Owner can retire a slot." };
   // Extra check HP8 (Nov 27, 2026): a slot a phone screen still uses (a line, an added line or a "play" key, live or in
   // the draft) can't be deleted; the next Publish would be refused until it was found
@@ -137,7 +177,7 @@ export async function deleteSlotAction(key: string): Promise<R> {
  * in the phone's key logic stays as it is. A changed text goes back to "Waiting for Abraham". Owner only.
  */
 export async function setNameSlotTextAction(key: string, text: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   if (!/^item:\d+(:plural)?$/.test(key)) return { ok: false, message: "Only a rental name slot's text can be changed here." };
   const t = text.trim().slice(0, 120);
   const { hasContraction, NO_CONTRACTIONS_MESSAGE } = await import("@/lib/no-contractions");
@@ -152,7 +192,7 @@ export async function setNameSlotTextAction(key: string, text: string): Promise<
 
 /** The settings spoken inside recordings (Abraham, Nov 27, 2026): "source | name = slot, slot" per line. Owner only. */
 export async function saveRecordingLinksAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   const lines = String(form.get("links") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const links = lines
     .map((l) => {
@@ -169,7 +209,7 @@ export async function saveRecordingLinksAction(form: FormData) {
 
 /** New plan 3F item 4: change the words of a slot added in Admin (not while a phone screen uses it). Owner only, logged. */
 export async function setCustomSlotTextAction(key: string, text: string): Promise<R> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/phone/prompts/slots");
   const { draftEditor, liveEditor } = await import("@/lib/screen-drafts");
   const usedIn = [["the live phone screens", await liveEditor()], ["the draft phone screens", await draftEditor()]]
     .filter(([, e]) => e && JSON.stringify(e).includes(JSON.stringify(key)))

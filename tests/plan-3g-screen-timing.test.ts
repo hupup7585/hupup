@@ -44,7 +44,7 @@ describe("new plan 3G: per-screen waits edited on the Phone screens page", () =>
   it("the action is Owner only and writes the setting with a history row", () => {
     const src = readFileSync("src/app/admin/(app)/phone/screens/actions.ts", "utf8");
     const fn = src.slice(src.indexOf("export async function setScreenTimingAction"));
-    expect(fn).toContain("await requireOwner()");
+    expect(fn).toContain("await requireOwner(");
     expect(fn).toContain('saveSetting("phoneScreenTiming"');
     expect(readFileSync("src/app/admin/(app)/phone/screens/[id]/page.tsx", "utf8")).toContain("Apply to All Screens of This Kind");
   });

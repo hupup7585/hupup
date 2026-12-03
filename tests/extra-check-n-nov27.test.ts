@@ -59,10 +59,10 @@ describe("N4: calendar hours and same-day delivery times run forward", () => {
 describe("N3, N6, N7, N8", () => {
   it("N3: Activity filters by New York days and ignores a date that isn't real", async () => {
     const { readFileSync } = await import("node:fs");
-    const src = readFileSync("src/app/admin/(app)/activity/page.tsx", "utf8");
-    expect(src).toContain("(a.created_at AT TIME ZONE ${TZ})::date >= ${sp.from}::date");
-    expect(src).toContain("sp.from && isValidISO(sp.from)");
-    expect(src).toContain("sp.to && isValidISO(sp.to)");
+    const src = readFileSync("src/lib/activity-log.ts", "utf8"); // deep check A-32: the Activity query moved here
+    expect(src).toContain("(a.created_at AT TIME ZONE ${TZ})::date >= ${f.from}::date");
+    expect(src).toContain("f.from && isValidISO(f.from)");
+    expect(src).toContain("f.to && isValidISO(f.to)");
   });
   it("N6: a bad customer id is ignored by Mark as test, and the customer page uses the same id check", async () => {
     const { setTestEntryAction } = await import("@/app/admin/(app)/customers/actions");

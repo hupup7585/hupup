@@ -9,7 +9,7 @@ export type DeliveryOverrideResult = { ok: boolean; message: string };
 
 /** Payments decision Y2: the Owner sets this order's delivery price by hand, with a reason. Never charges or refunds. */
 export async function setDeliveryOverrideAction(orderId: number, amount: string, reason: string): Promise<DeliveryOverrideResult> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/orders/x");
   if (s.role !== "owner") return { ok: false, message: "Only the Owner can set a delivery price by hand." };
   if (!Number.isInteger(orderId) || orderId < 1) return { ok: false, message: "Order not found." };
   const cents = parseHandAmount(String(amount ?? ""));
@@ -19,7 +19,7 @@ export async function setDeliveryOverrideAction(orderId: number, amount: string,
 
 /** Back to the usual delivery price. */
 export async function clearDeliveryOverrideAction(orderId: number): Promise<DeliveryOverrideResult> {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/orders/x");
   if (s.role !== "owner") return { ok: false, message: "Only the Owner can change a delivery price set by hand." };
   if (!Number.isInteger(orderId) || orderId < 1) return { ok: false, message: "Order not found." };
   return run(() => setDeliveryOverride(orderId, null, "", { userId: s.userId, name: s.name, role: s.role }), orderId, "Back to the usual delivery price.");

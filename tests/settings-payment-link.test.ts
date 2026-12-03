@@ -50,7 +50,7 @@ describe("Settings > Payment link", () => {
   it("only settings that may be edited; the page is Owner only and shows this week's preview", async () => {
     expect(await act(saveFieldAction, { key: "calendarEnabled", value: "off" })).toMatch(/can't be changed here/);
     const page = readFileSync("src/app/admin/(app)/owner-settings/payment-link/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner();");
+    expect(page).toContain("await requireOwner(");
     expect(page).toContain("data-pay-preview");
     // the preview uses the page's own rule: Saturday noon is inside Shabbes, with the reopening times filled in
     const c = await paymentsClosed(new Date("2027-01-23T17:00:00Z"));

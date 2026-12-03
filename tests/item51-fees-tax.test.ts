@@ -63,9 +63,10 @@ describe("item 51: added fees", () => {
     expect(describeFee(fee)).toBe("$25.50, added by staff on an order, not taxed, said on the phone.");
   });
 
-  it("nothing charges a fee by itself yet (Needs Claude to connect)", () => {
+  it("nothing charges a fee by itself; automatic fees only while the Owner's switch is on (deep check A-22)", () => {
     for (const f of ["src/lib/pricing.ts", "src/lib/order-pricing.ts", "src/lib/orders.ts"]) expect(readFileSync(f, "utf8"), f).not.toContain("addedFees");
-    expect(readFileSync("src/app/admin/(app)/settings/FeesTaxSection.tsx", "utf8")).toContain("FEE_PENDING");
+    expect(readFileSync("src/lib/orders.ts", "utf8")).toContain("autoFeesForBooking(");
+    expect(readFileSync("src/app/admin/(app)/settings/FeesTaxSection.tsx", "utf8")).toContain("feeStatus(f, autoOn ? true : String(s.addedFeesAutomatic))");
   });
 });
 
@@ -95,8 +96,9 @@ describe("item 51: staff-added fees connected to the order page (Admin's 5a9e43a
     const { feeStatus, FEE_PENDING, FEE_MANUAL_CONNECTED } = await import("@/lib/fees-tax");
     expect(feeStatus({ when: "manual", on: true })).toEqual({ connected: true, label: FEE_MANUAL_CONNECTED });
     expect(feeStatus({ when: "manual", on: false })).toEqual({ connected: true, label: `${FEE_MANUAL_CONNECTED} (Off)` });
-    expect(feeStatus({ when: "every_order", on: true })).toEqual({ connected: false, label: FEE_PENDING });
-    expect(feeStatus({ when: "dates", on: true })).toEqual({ connected: false, label: FEE_PENDING });
+    expect(feeStatus({ when: "every_order", on: true })).toEqual({ connected: false, label: "Waiting: Automatic Added Fees Is Off" }); // deep check A-22: added by itself once the switch is on
+    expect(FEE_PENDING).toBeTruthy();
+    expect(feeStatus({ when: "dates", on: true }, true)).toEqual({ connected: true, label: "Added to New Bookings" });
     const page = readFileSync("src/app/admin/(app)/settings/FeesTaxSection.tsx", "utf8");
     expect(page).toContain("data-fee-connected");
     expect(page).toContain("data-fee-pending");

@@ -19,7 +19,7 @@ vi.mock("@/lib/settings", async (orig) => {
 
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { configDef } from "@/lib/config-registry";
-import { IDLE_MINUTES, claimHoldMinutes } from "@/lib/late-payment";
+import { IDLE_MINUTES, lateClaimMinutes } from "@/lib/late-payment";
 import { CATCH_UP_DAYS, sweepLookbackDays } from "@/lib/sola-sweep";
 
 beforeEach(() => {
@@ -28,10 +28,10 @@ beforeEach(() => {
 
 describe("late payment check hold and Sola look-back, from Admin", () => {
   it("defaults are today's values and both are editable in All Settings", async () => {
-    expect((SETTING_DEFAULTS as Record<string, unknown>).latePayClaimHoldMinutes).toBe(String(IDLE_MINUTES));
+    expect((SETTING_DEFAULTS as Record<string, unknown>).latePaymentClaimMinutes).toBe(String(IDLE_MINUTES));
     expect((SETTING_DEFAULTS as Record<string, unknown>).solaSweepLookbackDays).toBe(String(CATCH_UP_DAYS));
-    expect([await claimHoldMinutes(), await sweepLookbackDays()]).toEqual([4, 45]);
-    for (const k of ["latePayClaimHoldMinutes", "solaSweepLookbackDays"]) {
+    expect([await lateClaimMinutes(), await sweepLookbackDays()]).toEqual([4, 45]);
+    for (const k of ["latePaymentClaimMinutes", "solaSweepLookbackDays"]) {
       const d = configDef(k)!;
       expect(d.mode).toBe("edit");
       expect(d.rule!("10")).toBeFalsy(); // a good value saves
@@ -39,17 +39,17 @@ describe("late payment check hold and Sola look-back, from Admin", () => {
     }
   });
   it("the Owner's values are used", async () => {
-    h.s = { latePayClaimHoldMinutes: "7", solaSweepLookbackDays: "60" };
-    expect([await claimHoldMinutes(), await sweepLookbackDays()]).toEqual([7, 60]);
+    h.s = { latePaymentClaimMinutes: "7", solaSweepLookbackDays: "60" };
+    expect([await lateClaimMinutes(), await sweepLookbackDays()]).toEqual([7, 60]);
   });
   it("blank or out of range falls back to today's", async () => {
-    h.s = { latePayClaimHoldMinutes: "", solaSweepLookbackDays: "500" };
-    expect([await claimHoldMinutes(), await sweepLookbackDays()]).toEqual([4, 45]);
+    h.s = { latePaymentClaimMinutes: "", solaSweepLookbackDays: "500" };
+    expect([await lateClaimMinutes(), await sweepLookbackDays()]).toEqual([4, 45]);
   });
   it("the hourly job and the Record on Order button read the setting", () => {
     expect(readFileSync("src/app/api/cron/frequent/route.ts", "utf8")).toContain("sweepLookbackDays()");
     const sweep = readFileSync("src/lib/sola-sweep.ts", "utf8");
     expect(sweep.match(/CATCH_UP_DAYS \* 86_400_000/g)).toBeNull();
-    expect(readFileSync("src/lib/late-payment.ts", "utf8")).toContain("inMinutes(holdMin, now)");
+    expect(readFileSync("src/lib/late-payment.ts", "utf8")).toContain("inMinutes(claimMin, now)");
   });
 });

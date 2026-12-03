@@ -103,47 +103,8 @@ export async function changePaymentMethod(orderId: number, method: string, reaso
   return { ok: true, message: "Payment method changed. No money was charged or refunded." };
 }
 
-/* ---------------------------------------------------------------- Y43 store credit */
-
-export function storeCreditAllowed(s: S, role: string): boolean {
-  return isOn(s.storeCreditOn) && role === "owner";
-}
-
 type Row = { id: number; after: unknown; createdAt: Date };
 const afterOf = (r: Row) => (r.after ?? {}) as Record<string, unknown>;
-
-/** Store credits recorded from one order. */
-export async function orderStoreCredits(orderId: number) {
-  const rows = (await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "order.store_credit"), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId))))) as Row[];
-  return rows.map((r) => ({ id: r.id, cents: Number(afterOf(r).cents) || 0, reason: String(afterOf(r).reason ?? ""), by: String(afterOf(r).by ?? ""), at: r.createdAt }));
-}
-
-/** The customer's store credit: every credit recorded for them (using it on a later order is done by hand). */
-export async function customerStoreCreditCents(customerId: number): Promise<number> {
-  const rows = (await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "customer.store_credit"), eq(schema.auditLog.entityType, "customer"), eq(schema.auditLog.entityId, String(customerId))))) as Row[];
-  return rows.reduce((n, r) => n + (Number(afterOf(r).cents) || 0), 0);
-}
-
-/**
- * Y43: a store credit for the customer instead of a refund. Never touches the card and never changes what was paid on the
- * order: it is kept on the customer (activity log) and shown on the order. At most what was paid on the order, less any
- * credit already given from it.
- */
-export async function giveStoreCredit(orderId: number, cents: number, reason: string, by: { userId: number | null; name: string }): Promise<{ ok: boolean; message: string }> {
-  const why = String(reason ?? "").trim().slice(0, 500);
-  if (!why) return { ok: false, message: "Say why the store credit is given." };
-  if (!Number.isInteger(cents) || cents <= 0) return { ok: false, message: "Enter an amount more than $0.00." };
-  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
-  if (!o) return { ok: false, message: "Order not found" };
-  if (!o.customerId) return { ok: false, message: "This order has no customer to give the credit to." };
-  const given = (await orderStoreCredits(orderId)).reduce((n, c) => n + c.cents, 0);
-  const room = o.paidCents - given;
-  if (cents > room) return { ok: false, message: `The store credit can't be more than what was paid on this order and not credited yet (${usd(Math.max(0, room))}).` };
-  const after = { cents, orderId, reason: why, by: by.name };
-  await db.insert(schema.auditLog).values({ userId: by.userId, action: "customer.store_credit", entityType: "customer", entityId: String(o.customerId), after });
-  await db.insert(schema.auditLog).values({ userId: by.userId, action: "order.store_credit", entityType: "order", entityId: String(orderId), after: { ...after, customerId: o.customerId } });
-  return { ok: true, message: `Store credit of ${usd(cents)} recorded for the customer. No card was charged or refunded.` };
-}
 
 /* ---------------------------------------------------------------- Y46 correction with the Owner's approval */
 

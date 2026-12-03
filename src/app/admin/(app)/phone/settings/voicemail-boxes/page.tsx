@@ -23,7 +23,7 @@ const KEY_NAMES: Record<string, string> = { ...RING_KEY_LABELS, "9": "Main menu 
  * kept on the Voicemail page (private). Every default is today's behavior.
  */
 export default async function VoicemailBoxesPage({ searchParams }: { searchParams?: Promise<{ m?: string; ms?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/settings/voicemail-boxes");
   const sp = (await searchParams) ?? {};
   const msg = trustedMsg(sp.m, sp.ms);
   const s = (await getSettings()) as Record<string, unknown>;

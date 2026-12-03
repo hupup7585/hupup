@@ -52,7 +52,11 @@ export async function GET(req: Request) {
   const backup = await runJob("Weekly backup by email", () => weeklyBackupEmail());
   // Gap review (Nov 26, 2026): texts and emails that failed in the last 24 hours, to the Owner when there are any
   const failedSends = await runJob("Failed texts and emails report", async () => (await import("@/lib/ops-alerts")).failedSendsReport());
+  // Books deep check B-41 (Dec 3, 2026): the daily money summary for the day before (Off until turned on in Owner alerts)
+  const dailyMoney = await runJob("Daily money summary", async () => (await import("@/lib/books-daily-summary")).sendDailySummaries());
+  // Books deep check BK-09: the weekly list of orders missing from the books (Off until chosen in Books Options)
+  const missingOrders = await runJob("Orders missing from the books", async () => (await import("@/lib/books-missing-orders")).weeklyMissingOrdersEmail());
   // Books request B-20 (Dec 3, 2026): balances due after a deposit, to the Owner only (does nothing while deposits are off)
   const depositBalances = await runJob("Balance due after a deposit", async () => (await import("@/lib/deposit-balance")).depositBalanceReminders());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, depositBalances });
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, depositBalances });
 }

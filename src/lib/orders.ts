@@ -327,6 +327,13 @@ export async function paddleTierRule(tx: { execute: typeof db.execute }): Promis
 
 /** A paddle boat (its category is Paddle Boats). */
 export const isPaddleCat = (cat: string) => /paddle/i.test(cat);
+/**
+ * Deep check A-13 (Dec 3, 2026): pricing, the phone and stock find laser tag and paddle boats by the word in the
+ * category's name. Until each section reads a Kind field, the Catalog warns before a new or renamed category changes
+ * which rules it gets (renaming "Laser Tag" to "Laser Games" keeps them; "Pedal Boats" would lose the paddle tiers).
+ */
+export const categoryRuleKind = (name: string): "laser" | "paddle" | "other" => (/laser/i.test(name) ? "laser" : isPaddleCat(name) ? "paddle" : "other");
+export const RULE_KIND_LABEL = { laser: "laser tag rules (every third set half price, set pools)", paddle: "paddle boat rules (tier prices)", other: "no special price rules" } as const;
 
 /**
  * The paddle boats of a booking split into the two prices: in the order added, boats before `from` at the first price,
@@ -476,20 +483,37 @@ export async function orderUntaxedCents(tx: { execute: typeof db.execute }, orde
   return untaxedCents((r.rows as { product_id: number; qty: number; unit_price_cents: number; name: string }[]).map((x) => ({ productId: Number(x.product_id), name: String(x.name ?? ""), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents) })), { untaxedItems: raw }, capCents);
 }
 
+/**
+ * New plan WF-35 (Website-First p7 §6, p10 test 9; switch lockLinePricesWhenConfirmed, Off = today): once an order is
+ * confirmed or has money on it, a later change of a catalog price, a laser or paddle boat rule or an offer never
+ * rewrites its lines or its offer. Lines added later (Edit Order) are priced as usual and summed with the kept ones.
+ */
+async function pricesFrozen(tx: Tx | typeof db, orderId: number): Promise<boolean> {
+  const sw = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'lockLinePricesWhenConfirmed'`)).rows[0] as { value: unknown } | undefined;
+  const v = sw?.value && typeof sw.value === "object" && "value" in (sw.value as object) ? (sw.value as { value: unknown }).value : sw?.value;
+  if (!(v === true || v === "true")) return false;
+  const o = (await tx.execute(sql`SELECT status, paid_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { status: string; paid_cents: number } | undefined;
+  return Boolean(o && (Number(o.paid_cents) > 0 || ["CONFIRMED", "DELIVERED", "PICKED_UP"].includes(o.status)));
+}
+
 export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
-  await repriceLaserAddOns(tx, orderId);
+  const frozen = await pricesFrozen(tx, orderId);
+  if (!frozen) await repriceLaserAddOns(tx, orderId);
   // Price on an order by hand (new plan item 58, Dec 2, 2026): the Owner's rentals amount, no offer on top; the sales
   // tax below is worked out on it as usual. Null = the usual price.
   const handRow = (await tx.execute(sql`SELECT hand_price_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { hand_price_cents: number | null } | undefined;
   const hand = handRow?.hand_price_cents === null || handRow?.hand_price_cents === undefined ? null : Number(handRow.hand_price_cents);
   // Offers (Abraham, Nov 17, 2026; Owner switches, all off by default): the rentals total after the one offer
   const { bestOfferChoice, offerSwitches } = await import("@/lib/offers");
-  const offer = hand !== null ? { discountCents: 0, note: null, applied: [], leftOut: [] } : await bestOfferChoice(tx, orderId, await offerSwitches(tx));
+  const kept = frozen ? ((await tx.execute(sql`SELECT offer_discount_cents, offer_note FROM orders WHERE id = ${orderId}`)).rows[0] as { offer_discount_cents: number | null; offer_note: string | null } | undefined) : undefined;
+  const offer = hand !== null ? { discountCents: 0, note: null, applied: [], leftOut: [] } : kept ? { discountCents: Number(kept.offer_discount_cents ?? 0), note: kept.offer_note, applied: [], leftOut: [] } : await bestOfferChoice(tx, orderId, await offerSwitches(tx));
   // One discount per order (Abraham, Dec 2, 2026, 12:04 AM): what was applied when another discount was left out, for
   // the "Only one discount can be used per order" line on the pay page, the receipt and the phone's read-back
   const { oneDiscountKind } = await import("@/lib/discount-combine");
   const kind = oneDiscountKind(offer.applied, offer.leftOut);
-  if (kind) await tx.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`one_discount:order:${orderId}`}, ${JSON.stringify({ kind, applied: offer.applied, leftOut: offer.leftOut })}::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`);
+  if (frozen) {
+    // the one-discount note stays as it was when the order was priced
+  } else if (kind) await tx.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`one_discount:order:${orderId}`}, ${JSON.stringify({ kind, applied: offer.applied, leftOut: offer.leftOut })}::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`);
   else await tx.execute(sql`DELETE FROM app_settings WHERE key = ${`one_discount:order:${orderId}`}`);
   const was = (await tx.execute(sql`SELECT offer_note FROM orders WHERE id = ${orderId}`)).rows[0] as { offer_note: string | null } | undefined;
   await tx.execute(sql`
@@ -517,6 +541,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
   const free = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'deliveryTaxFree' LIMIT 1`)).rows[0] as { value?: unknown } | undefined;
   const { taxedDelivery } = await import("@/lib/y-options");
   const tax = taxOn(sub - (await orderUntaxedCents(tx, orderId, sub)) + taxedDelivery(fee, { deliveryTaxFree: free?.value }), String(o.tax_percent));
+  // order discounts (Dec 2, 2026): worked out again on the new rentals amount ($0 floor)
+  await (await import("@/lib/order-discounts")).refreshDiscounts(tx as never, orderId, { subtotalCents: sub, deliveryFeeCents: fee });
   // Custom-amount services (Nov 26, 2026) stay in the total and the sales tax
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: String(o.tax_percent), taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId, tx as typeof db));
   await tx.execute(sql`UPDATE orders SET tax_cents = ${w.taxCents}, total_cents = ${w.totalCents}, services_cents = ${w.servicesCents}, services_tax_cents = ${w.servicesTaxCents} WHERE id = ${orderId}`);
@@ -565,6 +591,7 @@ export async function createOrderWithItems(opts: {
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
     if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId))) && (await (await import("@/lib/laser-addon-rules")).addonsNeedMaze(db))) return { ok: false, reason: "needs_maze" };
   }
+  const autoFees = await (await import("@/lib/fees-tax")).autoFeesForBooking((await getSettings()) as unknown as Record<string, unknown>, opts.eventDate);
   try {
     return await db.transaction(async (tx) => {
       // K2 (deep check 06:00 M48): every item of the booking locked up front, in one id-ordered statement, so a later
@@ -604,6 +631,11 @@ export async function createOrderWithItems(opts: {
           paidCents: opts.paidCents ?? 0,
         })
         .where(eq(orders.id, orderId!));
+      // deep check A-22: the Owner's automatic added fees (switch autoFeesOn, default Off = none, as today)
+      if (autoFees.length) {
+        await tx.insert(schema.orderServices).values(autoFees.map((f) => ({ orderId: orderId!, name: f.name, amountCents: f.amountCents, taxable: f.taxed })));
+        await tx.update(orders).set({ servicesCents: autoFees.reduce((n, f) => n + f.amountCents, 0) }).where(eq(orders.id, orderId!));
+      }
       return { ok: true as const, orderId: orderId! };
     });
   } catch (e) {
@@ -723,6 +755,13 @@ export async function setOrderStatus(orderId: number, status: OrderStatus, extra
   if (why) await (await import("@/lib/status-history")).explainStatus(orderId, status, why.reason, why.userId ?? null);
   // Equipment units (Abraham, Nov 15, 2026): a confirmed booking gets its units; a cancelled one gives them back
   if (status === "CONFIRMED") await (await import("@/lib/units")).assignUnits(orderId);
+  // deep check A-08 / A-15 (Dec 3, 2026): Delivered, Needs attention and a partly paid booking still to deliver hold
+  // units too; the ones still missing are booked (the units already given are never moved)
+  else if (status === "DELIVERED" || status === "NEEDS_ATTENTION" || status === "PENDING_PAYMENT") {
+    const u = await import("@/lib/units");
+    const [o] = await db.select({ status: orders.status, paidCents: orders.paidCents, holdExpiresAt: orders.holdExpiresAt }).from(orders).where(eq(orders.id, orderId)).limit(1);
+    if (o && u.holdsUnits(o)) await u.assignUnits(orderId, { quiet: true });
+  }
   if (status === "CANCELLED") await (await import("@/lib/units")).releaseUnits(orderId);
 }
 
@@ -780,7 +819,7 @@ export async function releaseExpired(): Promise<number> {
 export const RESUME_AFTER_MS = 20_000;
 
 /** Mark an order paid (from Sola webhook or manual entry). Idempotent. */
-export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null }; /** B-20: this day's deposit (total paid that confirms it) when paid with a group */ depositCents?: number } = {}) {
+export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null; userId?: number | null }; /** B-20: this day's deposit (total paid that confirms it) when paid with a group */ depositCents?: number } = {}) {
   // Hark's backend list 1 (Nov 26, 2026): two payment callbacks at the same moment could both read the old amount (one
   // payment lost) or both count the same reference (counted twice). The amount is now added in one locked step: the
   // order row is locked, a reference already recorded on this order is ignored, and paid = paid + this payment.
@@ -1130,9 +1169,10 @@ export async function getPaymentGroup(orderId: number): Promise<{ primary: FullO
  * One payment for a group: each order gets its own amount due (primary first), any remainder goes to the last one.
  * Idempotent: a repeated Sola notice (same reference) changes nothing. Returns the orders that were updated.
  */
-export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string } = {}) {
+export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; userId?: number | null } = {}) {
   // Deep check Nov 30 W: a sale found later (Sola sweep, safety net) is booked on the New York day it was charged
-  const book = opts.bookDate ? { bookDate: opts.bookDate } : {};
+  // Books deep check B-45: and who recorded it (the saved card charge)
+  const book = { ...(opts.bookDate ? { bookDate: opts.bookDate } : {}), ...(opts.userId !== undefined ? { book: { userId: opts.userId } } : {}) };
   const group = await getPaymentGroup(orderId);
   if (!group) return [];
   if (group.orders.length === 1) {

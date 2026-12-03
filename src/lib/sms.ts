@@ -276,6 +276,16 @@ export const hasStopAndHelp = (body: string) => /\bSTOP\b/.test(body) && /\bHELP
 export function withFirstTextLine(body: string, ending: string = FIRST_TEXT_STOP_HELP): string {
   return `${body.trimEnd()} ${ending.trim()}`;
 }
+/** WB-47: which ending a number's first text gets (Admin, Texts and promotions); today's by default. */
+async function firstTextEndingMode(): Promise<"today" | "long" | "short"> {
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    const v = String(((await getSettings()) as Record<string, unknown>).firstTextEndingMode ?? "today");
+    return v === "long" || v === "short" ? v : "today";
+  } catch {
+    return "today";
+  }
+}
 /** The ending as the Owner set it (Hotline prompts > Texts and emails, msg_first_text_stop_help), else the approved words. */
 async function firstTextEnding(): Promise<string> {
   try {
@@ -344,6 +354,8 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   consent_confirmation: { afterStop: false }, // confirmation right after a customer opts in
   signup_code: { afterStop: false }, // Nov 30, 2026: the 6-digit code a website text sign-up must type back (src/lib/signup-code.ts); never after STOP
   seasonal_join_confirm: { afterStop: false }, // Nov 27, 2026: the approved seasonal offers sign-up confirmation, once per number (src/lib/seasonal-confirm.ts)
+  catalog_reply_ask: { afterStop: false }, // WB-36 reply way: one text asking to reply CATALOG (off by default)
+  keep_offers_ask: { afterStop: false }, // WB-54 ask: one keep-offers text the Owner sends (off by default)
   opt_out_confirmation: { afterStop: true }, // the single permitted confirmation of an opt-out
   reenroll_request: { afterStop: true }, // the START confirmation asking the customer to reply YES
   promo_confirm_request: { afterStop: false }, // SMS Terms v2: asks for a YES reply (written promotional consent)
@@ -398,10 +410,8 @@ export async function checkEligibility(input: { to: string; kind: MessageKind; e
   if (kind === "transactional") return (await hasTransactionalConsent(to)) ? null : "no_transactional_consent";
   if (!customer?.marketingOptIn) return "no_marketing_consent";
   // Abraham, Nov 30, 2026, 10:14 PM ET: a website promotions sign-up saved without the phone code gets no promotions
-  {
-    const sc = await import("@/lib/signup-code");
-    if (sc.signupCodeActive() && (await sc.unprovenWebPromo(to, input.exec))) return "no_marketing_consent";
-  }
+  // WB-54: also on the live site when the Owner chose exclude (unproven-signups.ts)
+  if (await (await import("@/lib/unproven-signups")).unprovenBlocksPromo(to, input.exec)) return "no_marketing_consent";
   if (!input.heldRecheck && (await promosThisYear(to, input.now, input.exec)) >= (await yearlyLimit(input.exec))) return "yearly_limit";
   if (!inMarketingHours(to, input.now, customer.timeZone)) return "quiet_hours";
   return null;
@@ -435,10 +445,13 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   // lines say only "Message and data rates may apply."). Catalog, order and payment link texts to a number that never
   // got a text from us end with exactly " Reply STOP to stop, or HELP for help."; later texts do not.
   const first = !input.mmsResend && FIRST_TEXT_KINDS(kind, input.event) && !hasStopAndHelp(input.body) && (await neverTexted(to));
-  if (first) input = { ...input, body: withFirstTextLine(input.body, await firstTextEnding()) };
+  // WB-47 (deep check website, Dec 2, 2026): today = the short ending for brand-new numbers and the long footer on the
+  // first order text after consent; long = the long footer both times; short = the short ending both times
+  const endMode = first || (kind === "transactional" && !input.mmsResend) ? await firstTextEndingMode() : "today";
+  if (first) input = { ...input, body: endMode === "long" ? `${input.body.trim()} ${await consentFooter()}` : withFirstTextLine(input.body, await firstTextEnding()) };
   else if (kind === "transactional" && !input.mmsResend) {
     // The first text after a texting consent carries the full disclosure and the terms link (Abraham, Nov 24, 2026)
-    const footer = (await needsConsentFooter(to)) ? await consentFooter() : null;
+    const footer = (await needsConsentFooter(to)) ? (endMode === "short" ? (hasStopAndHelp(input.body) ? "" : (await firstTextEnding()).trim()) : await consentFooter()) : null;
     input = { ...input, body: footer ? `${input.body.trim()} ${footer}` : withOrderStopLine(input.body, await needsOrderStopLine(to, input.now)) };
   }
 

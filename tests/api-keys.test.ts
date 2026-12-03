@@ -91,9 +91,9 @@ describe("API keys page", () => {
     expect(JSON.parse(calls[0].body)).toMatchObject({ key: "X_TEST_KEY", type: "sensitive", target: ["production", "preview"] });
   });
   it("Owner only, on the server, for the page and every action; hidden from other roles' menu", () => {
-    expect(readFileSync("src/app/admin/(app)/keys/page.tsx", "utf8")).toContain("await requireOwner()");
+    expect(readFileSync("src/app/admin/(app)/keys/page.tsx", "utf8")).toContain("await requireOwner(");
     const a = readFileSync("src/app/admin/(app)/keys/actions.ts", "utf8");
-    expect(a).toContain("const s = await requireOwner();");
+    expect(a).toContain("const s = await requireOwner(");
     // Nov 28, 2026, 11:49 PM: inside the Owner-only "Settings" entry (src/lib/settings-tiles.ts, tests/owner-settings.test.ts)
     expect(readFileSync("src/lib/settings-tiles.ts", "utf8")).toContain('["/admin/keys", "API keys"]');
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/owner-settings", Settings, "Settings", O]');

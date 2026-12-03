@@ -76,7 +76,7 @@ describe("9B item 16: music places", () => {
     const src = readFileSync("src/app/admin/(app)/phone/music/actions.ts", "utf8");
     const fns = src.split(/export async function /).slice(1);
     expect(fns.length).toBeGreaterThanOrEqual(10);
-    for (const f of fns) expect(f.slice(0, 400), f.slice(0, 40)).toMatch(/requireOwner\(\)|isDbId\(id\)\) return \{ ok: false \};[\s\S]*requireOwner\(\)/);
+    for (const f of fns) expect(f.slice(0, 400), f.slice(0, 40)).toMatch(/requireOwner\("[^"]+"\)|isDbId\(id\)\) return \{ ok: false \};[\s\S]*requireOwner\("[^"]+"\)/);
   });
   it("default staff wait with no rules still finds the default song when uploaded", async () => {
     await saveSetting("musicPlaceRules", "");

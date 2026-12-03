@@ -6,7 +6,7 @@ import { getSettings, saveSetting } from "@/lib/settings";
 
 /** The signature at the bottom of every email (Abraham, Nov 17, 2026). Empty = the approved default. */
 export async function saveEmailSignatureAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const text = String(form.get("signature") ?? "").replace(/\r\n/g, "\n").trim();
   if (text.length > 800) return { ok: false, message: "Please keep the signature under 800 characters." };
   if (/<[^>]+>/.test(text)) return { ok: false, message: "Plain text only (no tags)." };
@@ -23,7 +23,7 @@ export async function saveEmailSignatureAction(_prev: { ok?: boolean; message?: 
 
 /** Batch 2 item 7 (Nov 25, 2026): the mailing address at the bottom of promotional emails (the law asks for one). */
 export async function saveMailingAddressAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const text = String(form.get("address") ?? "").replace(/\s+/g, " ").trim();
   if (text.length > 200) return { ok: false, message: "Not saved. Please keep the address under 200 characters." };
   try {

@@ -38,6 +38,33 @@ export async function can(s: StaffLike, key: string): Promise<boolean> {
   return Boolean((await permsFor(s))?.has(key));
 }
 
+/**
+ * Downloads and files under /api/admin (deep check A-03, Dec 3, 2026): the screen(s) a download belongs to; a person who
+ * is not the Owner gets it only when the Owner ticked one of them. The older role rules stay on top.
+ */
+export async function canAny(s: StaffLike, sections: string[]): Promise<boolean> {
+  if (s.role === "owner") return true;
+  for (const k of sections) if (await can(s, k)) return true;
+  return false;
+}
+
+/**
+ * Deep check A-01 (Dec 3, 2026): a tick on Staff > Roles checked on the server. null = allowed (the Owner always is);
+ * else the message to show.
+ */
+export async function actionRefusal(s: StaffLike, key: string): Promise<string | null> {
+  if (await can(s, key)) return null;
+  const { ACTIONS } = await import("@/lib/permissions");
+  return `Only the Owner, or someone the Owner allowed (Staff > Roles: ${ACTIONS.find((a) => a.key === key)?.label ?? key}), can do this.`;
+}
+
+/** The same, for buttons that stop with an error: throws the message when the tick is missing. */
+export async function requireTick(s: StaffLike, key: string): Promise<void> {
+  const no = await actionRefusal(s, key);
+  if (no) throw new Error(no);
+}
+export const PRICES = "action:prices";
+
 /** The side menu for this person: null = the Owner (everything), else the sections they can open. */
 export async function allowedSections(s: StaffLike): Promise<string[] | null> {
   const p = await permsFor(s);
@@ -55,6 +82,12 @@ export async function homeOf(s: StaffLike): Promise<string> {
  */
 export async function pathAllowed(s: StaffLike, path: string | null, ownerPage: boolean): Promise<boolean | null> {
   if (s.role === "owner" || !path) return null;
+  // M1 alternative (Dec 3, 2026): the Owner switch lets a Secretary open Hotline prompts for drafts only (the page
+  // itself hides every approve button; those actions stay requireOwner)
+  if (!ownerPage && s.role === "secretary") {
+    const { isPromptDraftPath, secretaryDraftsOn } = await import("@/lib/prompt-drafters");
+    if (isPromptDraftPath(path) && (await secretaryDraftsOn())) return true;
+  }
   const sec = sectionFor(path);
   if (!sec) return null;
   const ok = await can(s, sec);

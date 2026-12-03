@@ -98,7 +98,24 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
   // PA-02: during Shabbos or Yom Tov, Admin's choice (default: send at once, today); the payment is recorded either way
   const hold = textTo ? await (await import("@/lib/sms")).paymentTextHold(((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).paymentReceivedTextOnShabbos) : null;
   if (textTo && hold !== "none") await sendSms(textTo, msg, { kind: "transactional", event: "payment_confirmation", orderId, customerId: before.customer?.id, ...(hold ? { holdUntil: hold } : {}) });
-  if (before.customer?.email && !opts.skipCustomerEmail) await sendEmail(before.customer.email, `Order #${num} confirmed`, msg0, [], { card: { html: paidSummaryHtml(summary), text: paidSummaryText(summary) } });
+  if (before.customer?.email && !opts.skipCustomerEmail) {
+    // Deep check W-15: the calendar file and the receipt PDF attached, each only while its switch is on (Off = today)
+    const files = await (async () => {
+      try {
+        const { getSettings } = await import("@/lib/settings");
+        const st = (await getSettings()) as Record<string, unknown>;
+        const { paidExtras, orderIcs, receiptPdf } = await import("@/lib/paid-extras");
+        const x = paidExtras(st);
+        return [
+          ...(x.calendar ? [{ filename: `hup-up-order-${num}.ics`, content: Buffer.from(orderIcs(summary)).toString("base64") }] : []),
+          ...(x.pdf ? [{ filename: `hup-up-receipt-${num}.pdf`, content: receiptPdf(paidSummaryText(summary).split("\n")).toString("base64") }] : []),
+        ];
+      } catch {
+        return [];
+      }
+    })();
+    await sendEmail(before.customer.email, `Order #${num} confirmed`, msg0, files, { card: { html: paidSummaryHtml(summary), text: paidSummaryText(summary) }, hold: "receipt" });
+  }
   if (process.env.ADMIN_PHONE) {
     const ownerDate = await (await import("@/lib/message-dates")).dateFor("owner_paid");
     await sendSms(process.env.ADMIN_PHONE, `New paid order #${num}: $${(cents / 100).toFixed(2)} for ${ownerDate(days[0].order.eventDate)}${days.length > 1 ? ` and ${days.length - 1} more day${days.length > 2 ? "s" : ""}` : ""}.`, { kind: "system", event: "owner_alert" });
@@ -109,7 +126,7 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
     const ownerEmailHebrew = (await import("@/lib/message-dates")).hebrewOn("owner_email", (await getSettings().catch(() => null))?.messageDates);
     for (const d of days) {
       const mail = businessOrderEmail(d, days.length > 1 ? (d.order.totalCents ?? d.order.subtotalCents) : cents, ownerEmailHebrew);
-      await sendEmail(config.adminEmail(), mail.subject, mail.text);
+      await sendEmail(config.adminEmail(), mail.subject, mail.text, [], { hold: "ownerOrder" });
     }
   }
 }

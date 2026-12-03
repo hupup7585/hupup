@@ -1,6 +1,12 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { PA_CHOICES } from "@/lib/pa-options";
 import { Y_CHOICES, centsMapProblem, datesProblem, isRealDate, paddleTiersProblem, phoneCentsProblem, timesMapProblem, untaxedProblem } from "@/lib/y-options";
+import { checkOwnCodeWords } from "@/lib/signup-code-mode";
+import { checkAreaLine } from "@/lib/area-line";
+import { checkPageDescription } from "@/lib/page-meta";
+import { checkReviews } from "@/lib/site-reviews";
+import { checkLandingTemplate } from "@/lib/seo-landing";
+import { checkHoldKinds } from "@/lib/held-email-kinds";
 import { checkCountiesSetting, checkMapUrlSetting, checkZoneListSetting } from "@/lib/delivery-zone-list";
 import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
@@ -12,6 +18,8 @@ import { checkHomeSections } from "@/lib/home-sections";
 import { checkSitePages } from "@/lib/site-pages";
 import { checkColors, checkLogoUrl } from "@/lib/site-colors";
 import { checkLegalDate, checkLegalText } from "@/lib/legal-pages";
+import { checkWebPromoConsent } from "@/lib/website-promo-consent";
+import { checkPriceRange, checkProfileLinks, checkSchemaDescription, checkSchemaTown } from "@/lib/site-schema";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 import { checkTemplatesSetting } from "@/lib/message-templates";
@@ -23,7 +31,10 @@ import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 import { checkTrustedList } from "@/lib/email-auto-reply-trust";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
+import { checkSlotVoices } from "@/lib/slot-voices";
+import { checkMenuPauses } from "@/lib/ivr/menu-pauses";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
+import { checkSectionBreaks } from "@/lib/section-breaks";
 
 /** Payments decisions Y1-Y20: blank, or a real date (YYYY-MM-DD). */
 const dateOrBlank: Rule = (v) => (v.trim() === "" || isRealDate(v.trim()) ? null : "Blank, or a date like 2027-01-22.");
@@ -68,6 +79,7 @@ type Spec = Partial<Omit<ConfigDef, "key" | "default" | "usedBy" | "explain" | "
 
 const PROTECTED = "Shabbos and Yom Tov closures are protected and cannot be switched off from Admin.";
 const NOT_IN_USE = "Not in use: nothing reads this setting now (Needs Claude to connect before it can be changed).";
+export const CONFIG_LOCK_NOT_IN_USE = NOT_IN_USE;
 const SYSTEM = "Filled in by the system; nothing to change by hand.";
 
 const page = (path: string, group: string, extra: Partial<Spec> = {}): Spec => ({ mode: "page", page: path, group, ...extra });
@@ -76,6 +88,52 @@ const lock = (why: string, group: string, extra: Partial<Spec> = {}): Spec => ({
 /** Exact settings first; families (by pattern) after. Every key in SETTING_DEFAULTS must match one (tested). */
 const EXACT: Record<string, Spec> = {
   // Editable here (fully checked, same limits as the code)
+  latePaymentClaimMinutes: { mode: "edit", label: "Late payment: hold while its items are checked (minutes)", group: "Payments", type: "int", min: 1, max: 30 }, // deep check A-14
+  deliveryBalanceDueOk: { mode: "edit", label: "Deliveries: drivers may mark Delivered while a balance is due", group: "Bookings", type: "choice", choices: ["yes", "no"] }, // deep check A-16
+  deliveryMarkDaysAhead: { mode: "edit", label: "Deliveries: a stop can be marked done this many days before it (0 = that day only, 999 = any time)", group: "Bookings", type: "int", min: 0, max: 999 }, // AD-08
+  setupTempPrice: { mode: "edit", label: "Setup: price for everyone for now, in dollars (empty = the Services price)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // AD-01
+  setupTempUntil: { mode: "edit", label: "Setup: that price until (Eastern, e.g. 2026-12-10 or 2026-12-10T18:00; empty = until changed back)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?$/.test(v.trim()) ? null : "A date like 2026-12-10, or a date and time like 2026-12-10T18:00, or empty.") }, // AD-01
+  setupPriceMode: { mode: "edit", label: "Setup: tiered (first item + each additional) or flat (one price whatever the item count)", group: "Payments", type: "choice", choices: ["tiered", "flat"] }, // AD-01
+  mergeConsentRecords: { mode: "edit", label: "Merging customers: records with consent or Terms (keep = stay where written, show = also a read-only copy on the kept record, refuse = not merged)", group: "Customers", type: "choice", choices: ["keep", "show", "refuse"] }, // AD-06
+  staffPageVersion: { mode: "edit", label: "Staff page: full (today), simple (the simpler page with Lift Sign-In Lock and Can Refund) or per_person", group: "Bookings", type: "choice", choices: ["full", "simple", "per_person"] }, // AD-10
+  staffPageSimpleFor: { mode: "edit", label: "Staff page: who gets the simpler page when per_person (names, staff ids or owner, comma separated)", group: "Bookings", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // AD-10
+  itemTypesLocked: { mode: "edit", label: "Catalog > Item types: locked (no changes until the phone line and prices read them)", group: "Bookings", type: "bool" }, // AD-11
+  careRemindersOn: { mode: "edit", label: "Equipment Units: care reminders (last cleaned, inspected, inspection due)", group: "Delivery", type: "bool" }, // A-17
+  careInspectEveryRentals: { mode: "edit", label: "Equipment Units: inspection due after this many rentals (0 = off)", group: "Delivery", type: "int", min: 0, max: 1000 }, // A-17
+  careInspectEveryDays: { mode: "edit", label: "Equipment Units: inspection due every this many days (0 = off)", group: "Delivery", type: "int", min: 0, max: 3650 }, // A-17
+  careBlockOverdue: { mode: "edit", label: "Equipment Units: block booking a unit when its inspection is overdue", group: "Delivery", type: "bool" }, // A-17
+  weatherToolsOn: { mode: "edit", label: "Calendar: Weather Day tools (move a day's bookings, credit for later, refund link)", group: "Bookings", type: "bool" }, // A-18
+  storeCreditOn: { mode: "edit", label: "Store credit (Owner gives it on a weather day; shown on the customer until marked used)", group: "Bookings", type: "bool" }, // A-18
+  weatherWordsDraft: { mode: "edit", label: "Weather day message to customers (draft words)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-18
+  weatherWordsApproved: { mode: "edit", label: "Weather day message: words approved (only then can it be sent)", group: "Customer words", type: "bool" }, // A-18
+  signatureAtDelivery: { mode: "edit", label: "Deliveries: customer signature on the driver's phone (off, optional, required before Delivered)", group: "Delivery", type: "choice", choices: ["off", "optional", "required"] }, // A-19
+  signatureWordsDraft: { mode: "edit", label: "Deliveries: the words the customer signs under (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-19
+  signatureWordsApproved: { mode: "edit", label: "Deliveries: signature words approved (only then is the signature box shown)", group: "Customer words", type: "bool" }, // A-19
+  reviewAskOn: { mode: "edit", label: "Messages and Triggers: ask for a review after pickup", group: "Texts and emails", type: "bool" }, // A-20
+  reviewLink: { mode: "edit", label: "Review request: the Google review link (put {link} in the words)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^https:\/\/\S{4,300}$/.test(v.trim()) ? null : "A full link starting with https://, or empty.") }, // A-20
+  reviewWordsDraft: { mode: "edit", label: "Review request: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-20
+  reviewWordsApproved: { mode: "edit", label: "Review request: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A-20
+  reviewDaysAfter: { mode: "edit", label: "Review request: days after pickup", group: "Texts and emails", type: "int", min: 0, max: 30 }, // A-20
+  reviewEveryMonths: { mode: "edit", label: "Review request: at most once per customer in this many months", group: "Texts and emails", type: "int", min: 1, max: 60 }, // A-20
+  reviewChannel: { mode: "edit", label: "Review request: by text, email or both", group: "Texts and emails", type: "choice", choices: ["text", "email", "both"] }, // A-20
+  customerAccountOn: { mode: "edit", label: "Website: customer account page (My Bookings, sign in by a texted code)", group: "Website: switches", type: "bool" }, // A-21
+  customerAccountCodeWords: { mode: "edit", label: "Customer account: the sign-in code text, with {code} (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-21
+  customerAccountWordsApproved: { mode: "edit", label: "Customer account: page and code words approved (only then does the page open)", group: "Customer words", type: "bool" }, // A-21
+  privacyEraseOn: { mode: "edit", label: "Customers: Erase Personal Details button (Owner, typed confirmation)", group: "Customers", type: "bool" }, // A-33
+  storagePlaces: { mode: "edit", label: "Deliveries: storage places, one per line as Name: address (two or more = Start From on Deliveries)", group: "Delivery", type: "text", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "One place per line, for example Garage: 1 Main St, Monroe NY.") }, // A-34
+  staffSchedulesOn: { mode: "edit", label: "Staff: schedules (Calendar shows who works; a note when a stop goes to someone off)", group: "Bookings", type: "bool" }, // A-31
+  staffSchedules: { mode: "edit", label: "Staff: schedules, one line per person as Name: Sun, Mon, Tue | off 2026-12-10", group: "Bookings", type: "text", rule: (v) => (v.length <= 4000 && !/[<>]/.test(v) ? null : "One line per person, for example Moshe: Sun, Mon, Tue | off 2026-12-10.") }, // A-31
+  officeDiscountsOn: { mode: "edit", label: "Secretary can add discounts", group: "Payments", type: "bool" }, // order discounts
+  officeDiscountMax: { mode: "edit", label: "Secretary: biggest discount allowed (dollars; empty = no limit)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 50, or empty.") }, // order discounts
+  closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
+  websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
+  websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12
+  deliveryPhotoDrivers: { mode: "edit", label: "Deliveries: only these people need the photo (names as on the Staff page, comma separated; empty = everyone)", group: "Bookings", type: "text", rule: (v) => (v.length <= 500 && !/[<>{}]/.test(v) ? null : "Names separated by commas, for example Moshe, Yossi.") }, // AD-09 (d)
+  deliveryPhotoStops: { mode: "edit", label: "Deliveries: which stops need the photo (when photos are needed)", group: "Bookings", type: "choice", choices: ["both", "delivery"] }, // AD-09
+  confirmUnpaidNeedsReason: { mode: "edit", label: "Reason needed to confirm an unpaid order", group: "Bookings", type: "bool" }, // deep check A-11
+  askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
+  autoFeesOn: { mode: "edit", label: "Automatic added fees: add Every Order and Between Two Dates fees to new bookings", group: "Payments", type: "bool" }, // deep check A-22
+  customServicePricesTick: { mode: "edit", label: "Custom service amounts on an order need the Change Prices tick", group: "Bookings", type: "bool" }, // deep check A-04
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
   posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },
   posAvailableSize: { mode: "edit", label: "New booking: size of the \"available\" number", group: "Bookings", type: "choice", choices: ["large", "medium", "small"] },
@@ -86,6 +144,9 @@ const EXACT: Record<string, Spec> = {
   messageTemplates: { mode: "edit", label: "Messages and triggers: template list (driver texts and your own templates)", group: "Texts and emails", type: "json", wording: true, rule: (v) => checkTemplatesSetting(v) },
   messageDates: { mode: "edit", label: "Messages and triggers: dates in texts and emails (English, or English and Hebrew, per message)", group: "Texts and emails", type: "json", rule: (v) => checkMessageDatesSetting(v) },
   ownerAlertRoutes: { mode: "edit", label: "Messages and triggers: Owner alerts (on or off, email or text, who gets them, the info@ texts number)", group: "Texts and emails", type: "json", rule: (v) => checkAlertsSetting(v) },
+  orderPrefixShow: { mode: "edit", label: "Order number prefix: where it shows", group: "Bookings", type: "choice", choices: ["none", "admin"] }, // deep check AD-02
+  phoneWindowFromAdmin: { mode: "edit", label: "Phone booking window: the phone uses the months or days set in Admin", group: "Phone: booking", type: "bool" }, // deep check A-25
+  ownTriggersSendOn: { mode: "edit", label: "Messages and triggers: your own triggers send", group: "Texts and emails", type: "bool" }, // deep check A-23
   messageTriggers: { mode: "edit", label: "Messages and triggers: your own triggers", group: "Texts and emails", type: "json", rule: (v) => checkTriggersSetting(v) },
   // New plan item 35 (Dec 2, 2026): Messages and triggers > Text rules
   orderStopGapDays: { mode: "edit", label: "Text rules: \"Reply STOP to opt out.\" again after (days without an order text)", group: "Texts and emails", type: "int", min: 1, max: 90 },
@@ -105,6 +166,7 @@ const EXACT: Record<string, Spec> = {
   payLinkReopenRule: { mode: "edit", label: "Payment link after Shabbos or Yom Tov opens again (q21 = right after the closed days end, next_working_day = at business hours on the first open day)", group: "Payments", type: "choice", choices: ["q21", "next_working_day"] },
   phoneScreensEditorScope: { mode: "edit", label: "Phone screens editor switch covers (new = only the new controls, all = every Phone screens change, split = two switches)", group: "Phone: booking", type: "choice", choices: ["new", "all", "split"] },
   phoneScreensOldChangesOn: { mode: "edit", label: "Phone screens: changes made before December 2 play (used only when the editor switch covers is split)", group: "Phone: booking", type: "bool" },
+  lockLinePricesWhenConfirmed: { mode: "edit", label: "Confirmed or Paid Orders Keep Their Prices When Prices Change Later", group: "Payments", type: "bool" },
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
@@ -113,6 +175,15 @@ const EXACT: Record<string, Spec> = {
   takenOldSlots: { mode: "edit", label: "Item taken, key 2: the older nearest-day lines (as_today = they play, retire = never played and the newer lines play, fallback = the newer line when it has a recording)", group: "Phone: voice", type: "choice", choices: ["as_today", "retire", "fallback"] },
   screenSafetyMode: { mode: "edit", label: "Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only)", group: "Phone: menus", type: "choice", choices: ["block", "block_critical", "warn"] },
   voiceSwitchMode: { mode: "edit", label: "Hotline voice for each part (puck_until_all = as today, achird_fixed_puck_live = recordings for fixed lines and Puck for changing parts, achird_everywhere = Achird everywhere, needs the paid Google voice already on)", group: "Phone: voice", type: "choice", choices: ["puck_until_all", "achird_fixed_puck_live", "achird_everywhere"] },
+  officeDraftPrompts: { mode: "edit", label: "Hotline prompts: Secretary may draft prompt wording (not publish)", group: "Phone: voice", type: "bool" },
+  makeRecordingOn: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Make Recording button (paid Google voice; switched only on the Recording text list with the safety check)", type: "bool" }),
+  slotVoices: { mode: "edit", label: "Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list", group: "Phone: voice", type: "json", rule: (v) => checkSlotVoices(v) },
+  checkUploadsOn: { mode: "edit", label: "Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not)", group: "Phone: voice", type: "bool" },
+  missingClipMode: { mode: "edit", label: "A missing number, letter or street clip (computer_word = that word in the computer voice, as today, skip_word = leave the word out, whole_line = the whole line in the computer voice)", group: "Phone: voice", type: "choice", choices: ["computer_word", "skip_word", "whole_line"] },
+  menuPauseMs: { mode: "edit", label: "Pause length per menu, in milliseconds (empty = half a second, as today; a pause after one line is on Phone screens, the half pause for every menu on Phone timing)", group: "Phone: menus", type: "json", rule: (v) => checkMenuPauses(v) },
+  ttsCharsUsed: { mode: "edit", label: "Google voice characters used (the tally; the limit is 999,000)", group: "Phone: voice", type: "int", min: 0, max: 100000000 },
+  ttsAlertOn: { mode: "edit", label: "Email me when the Google voice tally passes the alert percent", group: "Phone: voice", type: "bool" },
+  ttsAlertPercent: { mode: "edit", label: "Google voice alert at this percent of 999,000", group: "Phone: voice", type: "int", min: 1, max: 100 },
   payStartMinutes: { mode: "edit", label: "Payment link: minutes when the customer starts paying", group: "Payments", type: "int", min: 1, max: 60 },
   payStartEachTime: { mode: "edit", label: "Payment link: the start-paying minutes each time (off = once per link)", group: "Payments", type: "bool" },
   payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },
@@ -163,7 +234,6 @@ const EXACT: Record<string, Spec> = {
   declinedLineStyle: { mode: "edit", label: "Card Declined: Payment Line", group: "Payments", type: "choice", choices: ["today", "zero"] },
   chargeCardAnyAmountOn: { mode: "edit", label: "Charge Card Now: Any Amount (Owner Only)", group: "Payments", type: "bool" },
   chargeCardOwnerOnly: { mode: "edit", label: "Charge Card Now: Owner Only", group: "Payments", type: "bool" },
-  storeCreditOn: { mode: "edit", label: "Store Credit Instead of a Refund (Owner Only)", group: "Payments", type: "bool" },
   payMethodChangeOn: { mode: "edit", label: "Change Payment Method After Payment", group: "Payments", type: "bool" },
   payMethodChangeOwnerOnly: { mode: "edit", label: "Change Payment Method: Owner Only", group: "Payments", type: "bool" },
   correctPaymentAskOwner: { mode: "edit", label: "Secretary May Correct a Payment with the Owner's Approval", group: "Payments", type: "bool" },
@@ -176,7 +246,6 @@ const EXACT: Record<string, Spec> = {
   invoiceBadgeOn: { mode: "edit", label: "Paid or Unpaid Badge on Invoices", group: "Payments", type: "bool" },
   oldSolaSalesMode: { mode: "edit", label: "Sola Sales From Before Nov 29 Not on Their Order", group: "Payments", type: "choice", choices: ["list", "auto", "button"] },
   liveRefundsWho: { mode: "edit", label: "Live Refunds: Who May Refund", group: "Payments", type: "choice", choices: ["permitted", "owner"] },
-  latePayClaimHoldMinutes: { mode: "edit", label: "Late Payment: Minutes the Items Are Held While It Is Checked", group: "Payments", type: "int", min: 1, max: 30 },
   solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },
   refundReasonRequired: { mode: "edit", label: "Refund Needs a Reason", group: "Payments", type: "bool" },
   previewNoMoney: { mode: "edit", label: "Preview Site Never Moves Money", group: "Payments", type: "bool" },
@@ -221,8 +290,6 @@ const EXACT: Record<string, Spec> = {
   closedDayTimesByType: { mode: "edit", label: "Closed Day Kept From the Day Before: Times by Item Type", group: "Offers", type: "text", rule: (v) => timesMapProblem(v) },
   thuSunRepriceOn: { mode: "edit", label: "Show Reprice of Unpaid Thursday to Sunday Bookings", group: "Offers", type: "bool" },
   setupPriceByCategory: { mode: "edit", label: "Setup Price per Item by Category (Category = Cents)", group: "Payments", type: "text", rule: (v) => centsMapProblem(v) },
-  setupTempCents: { mode: "edit", label: "Temporary Setup Price for the First Item (Cents, Blank Is Off)", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || /^\d{1,7}$/.test(v.trim()) ? null : "Blank, or the price in cents (for example 15000).") },
-  setupTempUntil: { mode: "edit", label: "Temporary Setup Price: Last Day", group: "Payments", type: "text", rule: dateOrBlank },
   salesTaxNewPercent: { mode: "edit", label: "New Sales Tax Rate (Percent, Blank Is Off)", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || (/^\d{1,2}(\.\d{1,4})?$/.test(v.trim()) && Number(v) <= 20) ? null : "Blank, or a percent from 0 to 20 (for example 8.375).") },
   salesTaxNewFrom: { mode: "edit", label: "New Sales Tax Rate: From Date", group: "Payments", type: "text", rule: dateOrBlank },
   deliveryTaxFree: { mode: "edit", label: "No Sales Tax on Delivery", group: "Payments", type: "bool" },
@@ -286,7 +353,7 @@ const EXACT: Record<string, Spec> = {
   nameSpeakingRate: { mode: "edit", label: "Speaking rate for names", group: "Phone: voice", type: "number", min: 0.5, max: 2 },
   paidPromoSkipOptedIn: { mode: "edit", label: "After payment, Line 8: skip it for callers who already get promotions", group: "Phone: after payment", type: "bool" },
   closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47
-  editDeliveredOrders: { mode: "edit", label: "Edit Order on Delivered and Picked-up orders (add items only)", group: "Bookings", type: "choice", choices: ["yes", "no"] }, // open question for Abraham, Message 82
+  editDeliveredOrders: { mode: "edit", label: "Edit Order on Delivered and Picked-up orders (yes = add items only, full = the Owner may also take items off and change the date and customer)", group: "Bookings", type: "choice", choices: ["yes", "no", "full", "owner"] }, // open question for Abraham, Message 82; "owner" = deep check AD-05 (c)
   closedDayHolidayTimes: { mode: "edit", label: "Closed day on Chanukah and Chol Hamoed: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 }, // item 47
   closedDayPriceTimes: { mode: "edit", label: "Closed day kept from the day before to the day after: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 },
   paddleBoatPriceCents: { mode: "edit", label: "Paddle boats: price of each of the first boats on an order (cents; empty = the item's catalog price)", group: "Offers and discounts", type: "int", min: 0, max: 1000000 },
@@ -381,6 +448,7 @@ const EXACT: Record<string, Spec> = {
   jobFailureEmails: page("/admin/status", "System", { label: "Who is emailed when a job fails" }),
   businessHotline: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: the hotline" }), // item 65
   // item 65 + item 37 (Dec 2, 2026): the info@ texts number moved to Owner Alerts (ownerAlertRoutes); nothing reads this one
+  holidayMutzeDeliveryAfterMin: lock("Retired: the Mutze Shabbos delivery time is set by \"Mutze Shabbos delivery: minutes after Rabbeinu Tam\" (Bookings). This old field is no longer used.", "Bookings", { label: "Old Mutze Shabbos delivery minutes (retired)" }),
   infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
   sharedNumbers: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: shared numbers" }),
@@ -405,6 +473,39 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksDepositRecognition: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: deposits for future events" }),
+  booksMoneyGuard: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: money guard" }),
+  booksMatchSuggestions: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: match suggestions" }),
+  booksReconciliation: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: statement reconciliation" }),
+  booksBankFileTypes: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank file types" }),
+  booksPaidServices: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: paid services register" }),
+  booksRefundApproval: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: who approves refunds" }),
+  booksInvoiceFooter: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Invoices: footer" }),
+  booksInvoiceTermsLine: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Invoices: terms line" }),
+  booksInvoiceStreet: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Invoices: street address line" }),
+  booksSimpleMode: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: view" }),
+  booksDepositCategory: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: deposits in the books" }),
+  booksMissingOrders: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: orders missing from the books" }),
+  booksOverpaymentCustom: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: the accountant's name for overpayments" }),
+  booksOverpaymentName: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: name for money paid above the total" }),
+  booksChartLock: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: chart and opening cash after the accountant approves" }),
+  booksNotSalesCategories: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: categories that are bank interest or owner money" }),
+  booksInterestOwnerMoney: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank interest and owner money in the sales tax report" }),
+  booksExtraKinds: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: the Owner's own entry types" }),
+  booksEntryKinds: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: entry types" }),
+  booksTaxPeriodEdit: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: sales tax filing period can be changed" }),
+  booksPhoneCardCustom: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: my own name for card payments by phone" }),
+  booksPhoneCardWord: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: name for card payments by phone" }),
+  booksReceiptOver: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: ask for a receipt over" }),
+  booksTrackDeposits: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: track cash and checks until deposited" }),
+  booksOverpaidExtra: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: money paid above the total" }),
+  booksBankBalance: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank balance from your statement" }),
+  booksInvoicePrefixes: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: invoice number prefixes" }),
+  booksInvoiceYear: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: year in the invoice number" }),
+  booksLateFee: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: late fee on overdue invoices" }),
+  taxRoundPerBooking: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Round sales tax once per booking (all days together)" }),
+  booksTaxBasis: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: count sales tax by date paid or rental date" }),
+  booksCorrectionDate: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: corrections may use the original date" }),
   booksQuickbooksAccounts: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: QuickBooks account names" }),
   booksSolaMatchTolerance: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: Sola deposit match tolerance" }),
   booksSolaBatchDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days a Sola batch can cover" }),
@@ -430,10 +531,15 @@ const EXACT: Record<string, Spec> = {
   signInLockMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes locked after too many wrong passwords", type: "int" }),
   signInCodeMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes a code works", type: "int" }),
   signInCodeTries: page("/admin/staff", "Sign-in", { label: "Sign-in: wrong tries for one code", type: "int" }),
+  keysUnlockMinutes: { mode: "edit", label: "API Keys page: minutes it stays open with no activity", group: "Sign-in", type: "int", min: 5, max: 30 }, // deep check A-29
+  keysTries: { mode: "edit", label: "API Keys page: wrong passwords or codes before it locks", group: "Sign-in", type: "int", min: 3, max: 10 }, // deep check A-29
+  keysLockMinutes: { mode: "edit", label: "API Keys page: minutes it stays locked", group: "Sign-in", type: "int", min: 15, max: 240 }, // deep check A-29
+  signInMinChars: page("/admin/staff", "Sign-in", { label: "Sign-in: shortest password (characters)", type: "int" }),
   signInSessionHours: page("/admin/staff", "Sign-in", { label: "Sign-in: hours a normal sign-in lasts", type: "int" }),
   signInCodeSends: page("/admin/staff", "Sign-in", { label: "Sign-in: codes one person can ask for in 10 minutes", type: "int" }),
   signInWays: page("/admin/staff", "Sign-in", { label: "Sign-in: the ways each role may sign in" }),
   keepSignedInDriver: page("/admin/staff", "Sign-in", { label: "Delivery drivers may keep a device signed in", type: "bool" }),
+  keepSignedInRoles: page("/admin/staff", "Sign-in", { label: "Keep a device signed in: own choice per role made in Staff > Roles" }),
   newDeviceAlertOn: page("/admin/staff", "Sign-in", { label: "Alert when a new device signs in", type: "bool" }),
   stockAddress: page("/admin/settings", "Delivery", { label: "Warehouse address (delivery routes)" }),
   salesTaxPercent: page("/admin/settings", "Fees and tax", { label: "Sales tax (percent)", type: "number" }),
@@ -607,6 +713,90 @@ EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email
 EXACT.siteCatalogSendsPerAddressPerDay = { mode: "edit", label: "Catalog card: most sends from one internet address in 24 hours", group: "Website: switches", type: "int", min: 1, max: 100 };
 
 /** Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, order and on/off (Owner; not words) */
+// Deep check W-05 (Dec 2, 2026): the business details in Google's structured data
+EXACT.siteSchemaDescription = { mode: "edit", label: "Google business details: the description", group: "Website: Google business details", type: "text", wording: true, rule: (v) => checkSchemaDescription(String(v)) };
+EXACT.siteSchemaTown = { mode: "edit", label: "Google business details: the town", group: "Website: Google business details", type: "text", rule: (v) => checkSchemaTown(String(v)) };
+EXACT.siteSchemaPriceRange = { mode: "edit", label: "Google business details: the price range (empty = left out)", group: "Website: Google business details", type: "text", rule: (v) => checkPriceRange(String(v)) };
+EXACT.siteSchemaProfileLinks = { mode: "edit", label: "Google business details: profile links, one per line (empty = none)", group: "Website: Google business details", type: "list", rule: (v) => checkProfileLinks(String(v)) };
+EXACT.siteSchemaMapPinOn = { mode: "edit", label: "Google business details: include the map pin", group: "Website: Google business details", type: "bool" };
+// Deep check W-01 / WB-33 (Dec 2, 2026): the website promotions box words (no YES reply), Off until approved
+EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: the new words (no YES reply)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkWebPromoConsent(String(v)) };
+EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
+EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
+EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// WB-42 (Dec 2, 2026): how the typed safety words are shown (caps = today); any case is accepted
+EXACT.guardPhraseStyle = { mode: "edit", label: "Safety words for sensitive switches: shown in capitals (today) or Title Case", group: "Sign-in", type: "choice", choices: ["caps", "title"] };
+// WB-46 (Dec 2, 2026): what the sign-up and catalog forms say when something fails (today = the error page)
+EXACT.siteFormDownLine = { mode: "edit", label: "Sign-up and catalog forms: the line when something fails (today, draft, own, errorpage)", group: "Website: switches", type: "choice", choices: ["today", "draft", "own", "errorpage"] };
+EXACT.siteFormDownLineOwn = { mode: "edit", label: "Sign-up and catalog forms: your own line when something fails ({phone} = our number)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 200 ? "Keep it to 200 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };
+// WB-53 (Dec 2, 2026): Friday in Google's business hours (out = left out, today)
+EXACT.siteGoogleFriday = { mode: "edit", label: "Google business hours: Friday (out = today, earliest chatzos of the year, weekly = this week's chatzos)", group: "Website: Google business details", type: "choice", choices: ["out", "earliest", "weekly"] };
+// WB-39 (Dec 2, 2026): the line under the Service Area towns (kept = today)
+EXACT.siteAreaLineMode = { mode: "edit", label: "Service Area: the line under the towns (kept = today, removed, own)", group: "Website: switches", type: "choice", choices: ["kept", "removed", "own"] };
+EXACT.siteAreaLineOwn = { mode: "edit", label: "Service Area: your own line under the towns (used with own)", group: "Website: switches", type: "text", wording: true, rule: (v) => checkAreaLine(String(v)) };
+// WB-48 (Dec 2, 2026): the receipt email's last line (due = today's Total due)
+EXACT.receiptLastLine = { mode: "edit", label: "Receipt email: the last line (due = Total due, paid = Total paid when paid in full, both)", group: "Texts and emails", type: "choice", choices: ["due", "paid", "both"] };
+// WB-43 / WB-44 (Dec 2, 2026): never-indexed pages: the invoice title style and Google descriptions (defaults = today)
+EXACT.siteInvoiceTitleStyle = { mode: "edit", label: "Invoice page: the title (dot = today, bar, number)", group: "Website: search listing", type: "choice", choices: ["dot", "bar", "number"] };
+EXACT.siteUnsubscribeDescription = { mode: "edit", label: "Unsubscribe page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };
+EXACT.sitePayDescription = { mode: "edit", label: "Pay page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };
+EXACT.siteInvoiceDescription = { mode: "edit", label: "Invoice page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };
+// Deep check W-15 (Dec 2, 2026): Add to Calendar and the receipt PDF on /paid and in the receipt email, Off; words are drafts
+EXACT.paidCalendarOn = { mode: "edit", label: "Paid page and receipt email: Add to Calendar file", group: "Payments", type: "bool" };
+EXACT.paidReceiptPdfOn = { mode: "edit", label: "Paid page and receipt email: receipt PDF", group: "Payments", type: "bool" };
+EXACT.paidCalendarLabel = { mode: "edit", label: "Paid page: the Add to Calendar link's words", group: "Payments", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 40 ? "3 to 40 characters" : null) };
+EXACT.paidReceiptPdfLabel = { mode: "edit", label: "Paid page: the receipt PDF link's words", group: "Payments", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 40 ? "3 to 40 characters" : null) };
+// Deep check W-10 (Dec 2, 2026): reviews Abraham pastes in, Off; the title is a draft
+EXACT.siteReviewsOn = { mode: "edit", label: "Reviews: show the What Customers Say section", group: "Website: reviews", type: "bool" };
+EXACT.siteReviews = { mode: "edit", label: "Reviews: one per line (Name | stars | review | date | source | on or off)", group: "Website: reviews", type: "list", wording: true, rule: (v) => checkReviews(String(v)) };
+EXACT.siteReviewsTitle = { mode: "edit", label: "Reviews: the section's title", group: "Website: reviews", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 60 ? "3 to 60 characters" : /[<>]/.test(String(v)) ? "Plain words only" : null) };
+// Deep check W-09 (Dec 2, 2026): website visit numbers (cookie-free daily totals), Off
+EXACT.siteVisitsOn = { mode: "edit", label: "Count website visits (daily totals, no cookies)", group: "Website: switches", type: "bool" };
+// Deep check W-08 (Dec 2, 2026): item pages and town pages, Off; their titles and descriptions are drafts
+EXACT.siteItemPagesOn = { mode: "edit", label: "Item pages: a page for each catalog item (/rentals/name)", group: "Website: pages", type: "bool" };
+EXACT.siteTownPagesOn = { mode: "edit", label: "Town pages: a page for each served town (/areas/name)", group: "Website: pages", type: "bool" };
+EXACT.siteItemPageSizeOn = { mode: "edit", label: "Item pages: show the item's size", group: "Website: pages", type: "bool" };
+EXACT.siteItemPageTitle = { mode: "edit", label: "Item pages: the title ({item} = the item)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{item}", 60) };
+EXACT.siteItemPageDescription = { mode: "edit", label: "Item pages: the description for Google ({item} = the item)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{item}", 170) };
+EXACT.siteTownPageTitle = { mode: "edit", label: "Town pages: the title ({town} = the town)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{town}", 60) };
+EXACT.siteTownPageDescription = { mode: "edit", label: "Town pages: the description for Google ({town} = the town)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{town}", 170) };
+// Deep check W-06 (Dec 2, 2026): the Items block on the Owner's pages shows prices only when this is on (Off = no prices)
+EXACT.sitePageItemPricesOn = { mode: "edit", label: "Your pages: show prices in the Items block", group: "Website: pages", type: "bool" };
+// Deep check W-13 (Dec 2, 2026): the HELP reply's phone and email from Website > Business details (Off = today)
+EXACT.helpReplyUsesSiteContact = { mode: "edit", label: "Text rules: the HELP reply uses the website's phone and email", group: "Texts and emails", type: "bool" };
+// Deep check W-04 (Dec 2, 2026): invoice links can stop working after a number of days (0 = never, today)
+EXACT.invoiceLinkDays = { mode: "edit", label: "Invoice links stop working after (days, 0 = never)", group: "Payments", type: "int", min: 0, max: 3650 };
+EXACT.invoiceLinkExpiredOn = { mode: "edit", label: "Invoice links: show the expired-link words (instead of the not-found page)", group: "Payments", type: "bool" };
+EXACT.invoiceLinkExpiredText = { mode: "edit", label: "Invoice links: the expired-link words", group: "Payments", type: "text", wording: true, rule: (v) => (String(v).trim().length < 5 ? "Write the words" : null) };
+// Deep check W-03 (Dec 2, 2026; Abraham's decision Nov 30, 4:09 PM ET): order emails held over Shabbos and Yom Tov (On)
+EXACT.emailHoldRestOn = { mode: "edit", label: "Hold order emails over Shabbos and Yom Tov", group: "Texts and emails", type: "bool" };
+EXACT.emailHoldRestKinds = { mode: "edit", label: "Hold order emails: which emails (one per line)", group: "Texts and emails", type: "list", rule: (v) => checkHoldKinds(v) };
+// Deep check W-02 (Dec 2, 2026): a texting app's link preview no longer counts as opening the payment link (Off = today)
+EXACT.payLinkRealOpenOnly = { mode: "edit", label: "Payment link: count it as opened only when the customer really opens it", group: "Payments", type: "bool" };
+EXACT.payLinkPreviewBots = { mode: "edit", label: "Payment link: link-preview robots to ignore (one per line)", group: "Payments", type: "list", rule: (v) => (String(v).split(/[\n,]/).some((x) => x.trim().length === 1) ? "Each name needs at least two letters" : null) };
+EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
+EXACT.siteLogoSkyHeader = { mode: "edit", label: "Logo on light blue: in the website header", group: "Website: switches", type: "bool" };
+EXACT.siteLogoSkyFooter = { mode: "edit", label: "Logo on light blue: in the website footer (instead of the written name)", group: "Website: switches", type: "bool" };
+EXACT.siteLogoSkyTab = { mode: "edit", label: "Logo on light blue: as the browser tab icon", group: "Website: switches", type: "bool" };
+EXACT.siteAreaCardStyle = { mode: "edit", label: "Service Area: card style (today = hero style C, A = soft white, B = yellow top accent)", group: "Website: switches", type: "choice", choices: ["today", "A", "B"] };
+EXACT.adminExportExcelOn = { mode: "edit", label: "Admin downloads: Download Excel button on All Orders", group: "Admin", type: "bool" };
+EXACT.adminExportSheetsOn = { mode: "edit", label: "Admin downloads: Google Sheets buttons on Reports", group: "Admin", type: "bool" };
+EXACT.signupCodeMode = { mode: "edit", label: "Text sign-up code box: today (open sign-up on the live site), draft (code check with the draft words), own (code check with your own words), off (homepage sign-up box hidden)", group: "Website: text updates page", type: "choice", choices: ["today", "draft", "own", "off"] };
+EXACT.signupCodeOwnWords = { mode: "edit", label: "Text sign-up code box: your own words, one \"name: words\" per line (used with own; empty = today)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkOwnCodeWords(String(v)) };
+EXACT.siteLogoSource = { mode: "edit", label: "Website logo: by link (today), by upload, or both (upload first)", group: "Website: business details", type: "choice", choices: ["url", "upload", "both"] };
+EXACT.siteLogoUploaded = { mode: "edit", label: "Website logo: the uploaded picture (set by Upload Logo at Admin > Website; empty = none)", group: "Website: business details", type: "text", rule: (v) => (!String(v).trim() || /^\/api\/catalog-photo\/catalog\/logo\/[a-z0-9-]+\.(jpg|png|webp)$/.test(String(v).trim()) ? null : "Use Upload Logo at Admin > Website, or leave it empty.") };
+EXACT.siteSectionBreaks = { mode: "edit", label: "Home page: section breaks with the logo (spots 1 to 9, comma separated; empty = none)", group: "Website: switches", type: "text", rule: (v) => checkSectionBreaks(v) };
+EXACT.siteCatalogTextMode = { mode: "edit", label: "Catalog card: how Text Me the Catalog checks the number (today, code, email only, reply)", group: "Website: switches", type: "choice", choices: ["today", "code", "email", "reply"] };
+EXACT.siteCatalogReplyAskText = { mode: "edit", label: "Catalog card, reply way: the text asking to reply CATALOG (empty = not approved yet)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 320 ? "Keep it to 320 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };
+EXACT.siteCatalogReplyAskedLine = { mode: "edit", label: "Catalog card, reply way: the line on the page after that text is sent (empty = not approved yet)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 200 ? "Keep it to 200 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };
+EXACT.siteOnlineBooking = { mode: "edit", label: "Online booking (phase 1: off, or a preview only the Owner can try)", group: "Website: switches", type: "choice", choices: ["off", "preview"] };
+EXACT.seasonalJoinConfirmScope = { mode: "edit", label: "Sign-up confirmation switch covers: JOIN/START texts and the phone line (asBuilt), or every channel with the website (all)", group: "Texts and promotions", type: "choice", choices: ["asBuilt", "all"] };
+EXACT.startReplyMode = { mode: "edit", label: "Twilio's own START and JOIN reply: leave (console), approved confirmation, shorter draft, or off (app only)", group: "Texts and promotions", type: "choice", choices: ["console", "approved", "short", "app"] };
+EXACT.unprovenSignupMode = { mode: "edit", label: "Unproven website sign-ups: leave (today), ask them to reply YES (Owner sends), or keep them out of promotions", group: "Texts and promotions", type: "choice", choices: ["leave", "ask", "exclude"] };
+EXACT.unprovenAskText = { mode: "edit", label: "Unproven website sign-ups: the text asking to reply YES (empty = not approved, nothing sent)", group: "Texts and promotions", type: "text", wording: true, rule: (v) => (String(v).length > 320 ? "Keep it to 320 characters or fewer." : String(v).trim() && !/\bSTOP\b/.test(String(v)) ? "Keep how to stop in the text (Reply STOP to stop)." : null) };
+EXACT.firstTextEndingMode = { mode: "edit", label: "First text ending: short for new numbers and long after consent (today), long both times, or short both times", group: "Texts and promotions", type: "choice", choices: ["today", "long", "short"] };
+EXACT.websiteHoldMode = { mode: "edit", label: "Website orders: how long items are held before payment (once a website checkout exists)", group: "Payments", type: "choice", choices: ["phone", "admin", "own", "continue"] };
+EXACT.websiteHoldMinutes = { mode: "edit", label: "Website orders: own hold (minutes)", group: "Payments", type: "int", min: 2, max: 240 };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 
 /** Website plan item 69 (Abraham, Dec 2, 2026): the legal pages' text and effective date (customer words), Terms on/off */
@@ -615,6 +805,12 @@ for (const [k, label] of [["Privacy", "Privacy Policy"], ["Terms", "Terms and Co
   EXACT[`legal${k}Date`] = { mode: "edit", label: `Legal pages: the ${label} page's effective date (empty = today's)`, group: "Website: legal pages", type: "text", wording: true, rule: (v) => checkLegalDate(v) };
 }
 EXACT.termsLiveOn = { mode: "edit", label: "Legal pages: Terms and Conditions on the live website", group: "Website: legal pages", type: "bool" };
+EXACT.termsSwitchScope = { mode: "edit", label: "Legal pages: what the Terms switch controls (website only, all four places, or separate switches)", group: "Website: legal pages", type: "choice", choices: ["website", "all", "separate"] };
+EXACT.termsLivePayOn = { mode: "edit", label: "Legal pages: Terms box on the payment page (separate switches only)", group: "Website: legal pages", type: "bool" };
+EXACT.termsLiveBookingOn = { mode: "edit", label: "Legal pages: Terms question on New booking (separate switches only)", group: "Website: legal pages", type: "bool" };
+EXACT.termsLivePhoneOn = { mode: "edit", label: "Legal pages: Terms step on the phone line (separate switches only)", group: "Website: legal pages", type: "bool" };
+EXACT.payReviewPageMode = { mode: "edit", label: "Payment link: straight to the secure card page while there is no Terms box (direct), or always our review page with the Setup box (review)", group: "Payments", type: "choice", choices: ["direct", "review"] };
+EXACT.smsTermsLock = { mode: "edit", label: "Legal pages: lock the texting terms page (editable, locked, or Owner with typed confirm)", group: "Website: legal pages", type: "choice", choices: ["editable", "locked", "confirm"] };
 
 /** Website plan item 68 (Abraham, Dec 2, 2026): the logo and the brand colors (Owner; previewed first; not words) */
 EXACT.siteLogoUrl = { mode: "edit", label: "Business details: the logo (a secure link to a picture; empty = today's logo)", group: "Website: business details", type: "text", rule: (v) => checkLogoUrl(v) };

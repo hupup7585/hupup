@@ -8,8 +8,7 @@ import { getPaymentGroup, orderNumber, payingDays } from "@/lib/orders";
 import { ensureGroupPriced } from "@/lib/order-pricing";
 import { PAYMENT_UNAVAILABLE, onlinePaymentReady, paymentLink } from "@/lib/sola";
 import { splitBillingAddress } from "@/lib/billing-address";
-import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive, verifyPayToken } from "@/lib/rental-terms";
-import { TERMS_TEXT } from "@/lib/terms-content";
+import { recordTermsAcceptance, verifyPayToken } from "@/lib/rental-terms";
 import { PAY_AGREE_LABEL } from "./label";
 import { recordBookingConsents } from "@/lib/booking-consent";
 import { LINK_TEXT, chooseLinkOption, linkOptionsActive, holdAgain, linkExpired, holdForCardPage, linkRulesActive } from "@/lib/late-payment";
@@ -31,7 +30,7 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   }
   if (!verifyPayToken(orderId, token)) return { error: "This payment link is not valid. Please call us." };
   // Decision 53: while the Terms are a draft on the live site there is no Terms box, so none is required or recorded
-  const askTerms = termsActive();
+  const askTerms = await (await import("@/lib/terms-scope")).termsOnFor("pay"); // WB-49
   if (askTerms && !agreed) return { error: "Please check the box to agree to the Terms and Conditions before paying." };
   // Nov 24, 2026: no online payment without the Sola page name (never the test link on the live site)
   if (!onlinePaymentReady()) return { error: PAYMENT_UNAVAILABLE };
@@ -73,13 +72,14 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   const h = await headers();
   // One record per rental day paid together (Abraham: every reservation), each with date, time, IP and version
   const pendingDays = group.orders.filter((x) => x.order.status === "PENDING_PAYMENT");
+  const shown = askTerms ? await (await import("@/lib/terms-scope")).termsToRecord() : null; // WB-49: the text shown
   for (const day of askTerms ? pendingDays : []) {
     await recordTermsAcceptance({
       orderId: day.order.id,
       customerId: full.customer?.id ?? null,
       phone: full.customer?.phone ?? null,
-      termsVersion: CURRENT_TERMS_VERSION,
-      termsText: TERMS_TEXT,
+      termsVersion: shown!.version,
+      termsText: shown!.text,
       method: "web_checkbox",
       acceptanceStatement: `Checked "${PAY_AGREE_LABEL}" (unchecked by default) and continued to payment`,
       amountCents: day.order.id === pendingDays[0].order.id ? due : null, // the amount once, on the first day paid

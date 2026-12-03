@@ -257,7 +257,7 @@ async function backupFound(r: Rec) {
     voidLine,
   ].filter((l) => l !== "");
   const { sendEmail } = await import("@/lib/notify");
-  await sendEmail(to, `Late phone payment found: order #${orderNumber(r.orderId)} ${rebooked ? "rebooked" : "not available, needs your care or refund"}`, lines.join("\n")).catch(() => null);
+  await sendEmail(to, `Late phone payment found: order #${orderNumber(r.orderId)} ${rebooked ? "rebooked" : "not available, needs your care or refund"}`, lines.join("\n"), [], { hold: "ownerMoney" }).catch(() => null);
 }
 
 /** For tests and Admin: the checks still waiting. */

@@ -75,6 +75,6 @@ describe("9C item 23: recordings per attraction", () => {
     const src = readFileSync("src/app/admin/(app)/phone/settings/attraction-actions.ts", "utf8");
     const fns = src.split("export async function ").slice(1);
     expect(fns).toHaveLength(4); // the recordings and the attractions themselves (item 23)
-    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner()");
+    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner(");
   });
 });

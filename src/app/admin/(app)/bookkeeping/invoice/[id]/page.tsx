@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/money";
 import PrintButton from "../../print/PrintButton";
 import InvoiceDocument from "@/components/InvoiceDocument";
 import CopyLink from "@/components/CopyLink";
-import { invoiceCustomerLink } from "@/lib/signed-link";
+import { currentInvoiceLink } from "@/lib/invoice-link";
 import { INVOICE_EMAIL_DRAFT, invoiceEmailOn } from "@/lib/invoice-share";
 import * as I from "../../invoice-actions";
 import * as A from "../../actions";
@@ -36,7 +36,12 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         <PrintButton />
         {doc.status !== "draft" && doc.status !== "void" && (
           <span className="flex flex-wrap items-center gap-2" data-invoice-share>
-            <CopyLink url={invoiceCustomerLink(doc.id)} label="Copy Customer Link" />
+            <CopyLink url={await currentInvoiceLink(doc.id)} label="Copy Customer Link" />
+            {/* Deep check W-04: take back a link sent by mistake or forwarded */}
+            <form action={I.newInvoiceLinkAction}>
+              <input type="hidden" name="id" value={doc.id} />
+              <ConfirmSubmit message="Make a new customer link? Every link sent before for this invoice stops working." className="btn-ghost">Make a New Customer Link</ConfirmSubmit>
+            </form>
             {doc.customerEmail && (
               <form action={I.emailDocAction}>
                 <input type="hidden" name="id" value={doc.id} />
@@ -44,6 +49,9 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
               </form>
             )}
           </span>
+        )}
+        {doc.kind === "invoice" && doc.status === "open" && (await lateFeeDue(doc)) && (
+          <form action={I.addLateFeeAction} data-late-fee><input type="hidden" name="id" value={doc.id} /><button className="btn-secondary">Add Late Fee</button></form>
         )}
         {doc.status === "draft" && <form action={I.issueDocAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Issue</button></form>}
         {doc.kind === "quote" && doc.status === "open" && !doc.relatedInvoiceId && <form action={I.quoteToInvoiceAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Turn Into an Invoice</button></form>}
@@ -75,4 +83,13 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
       )}
     </div>
   );
+}
+
+/** Books deep check B-27: the Add Late Fee button shows when late fees are set and the invoice is past due by their days. */
+async function lateFeeDue(doc: { dueDate: string | null }): Promise<boolean> {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const { parseLateFee } = await import("@/lib/invoices");
+  const rule = parseLateFee(await booksOptionNow("booksLateFee"));
+  const { addDays, todayISO } = await import("@/lib/dates");
+  return Boolean(rule && doc.dueDate && addDays(doc.dueDate, rule.days) <= todayISO());
 }

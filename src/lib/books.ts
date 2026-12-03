@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -213,6 +213,8 @@ export type NewEntry = {
   fileId?: number | null;
   source?: "auto" | "manual";
   correctsId?: number | null;
+  /** Books deep check B-31: the sales tax return a "Sales tax" payment is for */
+  taxPeriod?: string | null;
 };
 
 /** `exec`: a transaction to add the entry inside (every read and write of this entry then uses it). */
@@ -287,6 +289,7 @@ export async function reverseEntry(id: number, reason: string, userId: number | 
         county: o.county,
         taxExempt: o.taxExempt,
         ref: o.ref,
+        taxPeriod: o.taxPeriod, // B-31: a corrected sales tax payment is owed again for its period
         notes: `Correction of entry #${o.id}: ${reason.trim()}`,
         source: "manual",
         correctsId: o.id,
@@ -301,12 +304,22 @@ export async function reverseEntry(id: number, reason: string, userId: number | 
  * A booking payment arrived (Sola webhook or staff "mark paid"): record it as income automatically, split into rental,
  * delivery, custom-amount services, sales tax and anything paid above the total (tip). Never throws into the payment flow.
  */
-export async function recordBookingPayment(orderId: number, cents: number, method: string, ref?: string | null, date = todayISO(), extra: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null } = {}) {
+export async function recordBookingPayment(orderId: number, cents: number, method: string, ref?: string | null, date = todayISO(), extra: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null; userId?: number | null } = {}) {
   try {
     if (cents <= 0) return;
+    // Books deep check B-45 (Dec 3, 2026): who recorded it: the staff member who recorded it by hand, or who started
+    // the card charge (Charge Card Now or the saved card, in the last 2 hours) that this Sola payment came from; no one
+    // for the website's pay page and the phone line (shown as automatic)
+    const recordedBy = extra.userId !== undefined ? extra.userId : await staffWhoStartedCharge(orderId, method);
     // Books audit Dec 2, 2026: the Owner's added towns are read before the transaction (a read outside it, while it holds
     // the connection, would wait for it)
     const extraTowns = await ownerCountyTowns();
+    // Books deep check B-29 (Dec 3, 2026): money paid above what is left on the order is a tip (today) or, with
+    // "Money Paid Above the Total" set to refund due, its own "Overpayment (refund due)" entry (never a sale)
+    const extraIsRefund = (await (await import("@/lib/books-options")).booksOptionNow("booksOverpaidExtra")) === "refund";
+    // Books deep check B-20 (Dec 3, 2026): with deposits on and "Deposits in the Books" set, the first payment that does
+    // not pay the whole order is booked in its own "Deposit" category (income, with its tax share as any payment)
+    const depositCategory = (await (await import("@/lib/books-options")).booksOptionNow("booksDepositCategory")) === "deposit" && String((await (await import("@/lib/settings")).getSettings()).depositOn ?? "no") === "yes";
     // Deep check 06:00 (Nov 27): two notices for the same payment at the same moment both passed the "already booked"
     // check (read, then insert) and booked the income twice. The check and the insert now run as one step per order.
     await db.transaction(async (db) => {
@@ -360,14 +373,16 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     // Custom-amount services (Nov 26, 2026): their own part of the payment, never counted as rental income
     const servicesCents = part(o.servicesCents, booked?.services ?? 0);
     const rentalCents = toTotal - deliveryCents - taxCents - servicesCents;
-    const tipCents = overpayment ? 0 : cents - toTotal;
+    const above = overpayment ? 0 : cents - toTotal;
+    const splitExtra = extraIsRefund && above > 0;
+    const tipCents = splitExtra ? 0 : above;
     await addEntry(
       {
         entryDate: await firstOpenDate(date, db),
         kind: "income",
-        category: overpayment ? "Overpayment (refund due)" : "Bookings",
+        category: overpayment ? "Overpayment (refund due)" : depositCategory && prior === 0 && toTotal < owed ? "Deposit" : "Bookings",
         ...(overpayment ? { notes: total > 0 ? "Second payment on an order already paid in full: refund due." : "Payment on an order with nothing left to pay for: refund due." } : {}),
-        amountCents: cents,
+        amountCents: splitExtra ? toTotal : cents,
         rentalCents,
         deliveryCents,
         taxCents,
@@ -377,7 +392,9 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
         orderId,
         ref: ref ?? null,
         county: countyFor(o.deliveryAddress, extraTowns),
-        taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt) || (o.taxCents === 0 && o.subtotalCents > 0), // tax exempt order (Nov 29, 2026)
+        // Books deep check B-24 (Dec 3, 2026): only a booking ticked Tax exempt is an exempt sale ($0 tax for another
+        // reason, like a zone rate of 0%, is a non-taxable sale in the sales tax report)
+        taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt), // tax exempt order (Nov 29, 2026)
         source: "auto",
         // deep check Nov 29 T7: a payment recorded on the booking's invoice keeps the invoice, check number and note
         ...(extra.invoiceId ? { invoiceId: extra.invoiceId } : {}),
@@ -385,14 +402,48 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
         ...(extra.party ? { party: extra.party } : {}),
         ...(extra.notes && !overpayment ? { notes: extra.notes } : {}),
       },
-      null,
+      recordedBy,
       db,
     );
+    // B-29: the part above the total, owed back to the customer (refund due), as its own entry of the same payment
+    if (splitExtra)
+      await addEntry(
+        {
+          entryDate: await firstOpenDate(date, db),
+          kind: "income",
+          category: "Overpayment (refund due)",
+          notes: "Paid above the order total: refund due.",
+          amountCents: above,
+          method: (METHODS as readonly string[]).includes(method) ? method : (AUTO_METHODS[method] ?? "other"),
+          orderId,
+          ref: ref ? `${ref}:extra` : null,
+          county: countyFor(o.deliveryAddress, extraTowns),
+          taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt),
+          source: "auto",
+          ...(extra.invoiceId ? { invoiceId: extra.invoiceId } : {}),
+          ...(extra.checkNo ? { checkNo: extra.checkNo } : {}),
+          ...(extra.party ? { party: extra.party } : {}),
+        },
+        recordedBy,
+        db,
+      );
     });
   } catch (e) {
     console.error("books: could not record booking payment", orderId, e);
     await booksFailed({ what: "payment", orderId, cents, method, ref: ref ?? null }, e);
   }
+}
+
+/** B-45: the staff member who started a card charge on this order in the last 2 hours (null: none, or not a card). */
+async function staffWhoStartedCharge(orderId: number, method: string): Promise<number | null> {
+  if (method !== "sola") return null;
+  const [row] = await db
+    .select({ userId: schema.auditLog.userId })
+    .from(schema.auditLog)
+    .where(and(inArray(schema.auditLog.action, ["order.staff_card_started", "order.saved_card_charged"]), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)), sql`${schema.auditLog.createdAt} > now() - interval '2 hours'`, sql`${schema.auditLog.userId} IS NOT NULL`))
+    .orderBy(desc(schema.auditLog.id))
+    .limit(1);
+  return row?.userId ?? null;
 }
 
 /**
@@ -449,6 +500,16 @@ export async function ownerCountyTowns(): Promise<Record<string, string[]>> {
  *  filer (only when New York State assigned it and the accountant said OK, Bookkeeping > Settings) files once for
  *  Mar 1 - Feb 28/29, due Mar 20. */
 export type TaxPeriod = { label: string; from: string; to: string; due: string; kind: "quarterly" | "annual" | "monthly" };
+
+/** Books deep check B-22: the sales tax return a date falls in, like "Sep - Nov 2027" (the quarter for monthly filers too). */
+export function taxPeriodOf(date: string, frequency: "quarterly" | "annual" | "monthly" = "quarterly") {
+  const y = Number(date.slice(0, 4));
+  for (const yr of [y, y + 1]) {
+    const p = salesTaxPeriods(yr, frequency === "annual" ? "annual" : "quarterly").find((x) => date >= x.from && date <= x.to);
+    if (p) return p.label;
+  }
+  return date.slice(0, 7);
+}
 
 export function salesTaxPeriods(year: number, frequency: "quarterly" | "annual" | "monthly" = "quarterly"): TaxPeriod[] {
   const febEnd = (y: number) => (new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29 ? `${y}-02-29` : `${y}-02-28`);
@@ -526,7 +587,7 @@ export function estimatedTaxDates(year: number, schedule: string = "") {
   ];
 }
 
-export type Reminder = { kind: "bill" | "sales_tax" | "estimated_tax" | "invoice" | "recurring"; due: string; label: string; overdue: boolean; cents?: number };
+export type Reminder = { kind: "bill" | "sales_tax" | "estimated_tax" | "invoice" | "recurring" | "service"; due: string; label: string; overdue: boolean; cents?: number };
 
 /** What's due soon (or overdue): bills, sales tax returns, estimated tax, overdue invoices, recurring expenses. */
 export async function reminders(days: number, today = todayISO()): Promise<Reminder[]> {
@@ -567,6 +628,8 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
   for (const r of await db.select().from(schema.bookRecurring).where(eq(schema.bookRecurring.active, true))) {
     if (r.nextDate <= until) out.push({ kind: "recurring", due: r.nextDate, label: `${r.vendor} (${r.frequency})`, overdue: r.nextDate < today, cents: r.amountCents });
   }
+  // Books Spec Phase 0: paid service trials ending and renewals (only while the register is shown)
+  for (const s of await (await import("@/lib/paid-services")).serviceReminders(today)) out.push({ kind: "service", ...s });
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 
@@ -844,16 +907,24 @@ export async function autoMatch(feePercent: string, feeCents: string, matchDays 
   const entries = all.filter((e) => e.correctsId == null && !corrected.has(e.id));
   const used = new Set<number>();
   for (const l of await db.select().from(schema.bookBankLines).where(inArray(schema.bookBankLines.status, ["matched"]))) for (const id of l.matchedEntryIds) used.add(id);
+  // Books deep check B-33 (Dec 3, 2026): with cash and checks tracked until deposited, a bank deposit line matches the
+  // deposit the Owner recorded (its total, near its date), with every cash and check entry in it
+  const D = await import("@/lib/books-deposits");
+  const deposits = (await D.trackDepositsFrom()) ? await D.depositsWithEntries(since) : [];
   let n = 0;
   for (const l of lines) {
     const near = (d: string, before: number, after: number) => {
       const diff = (Date.parse(l.lineDate) - Date.parse(d)) / 86_400_000;
       return diff >= -after && diff <= before;
     };
-    const one = entries.find((e) => !used.has(e.id) && signed(e.kind, e.amountCents) === l.amountCents && near(e.entryDate, matchDays, matchDays));
+    const dep = l.amountCents > 0 ? deposits.find((d) => d.totalCents === l.amountCents && d.entryIds.length > 0 && d.entryIds.every((i) => !used.has(i)) && near(d.depositDate, matchDays, matchDays)) : undefined;
+    const one = dep ? undefined : entries.find((e) => !used.has(e.id) && signed(e.kind, e.amountCents) === l.amountCents && near(e.entryDate, matchDays, matchDays));
     let ids: number[] = [];
     let note = "";
-    if (one) {
+    if (dep) {
+      ids = dep.entryIds;
+      note = `Bank deposit of ${dep.depositDate} (${dep.entryIds.length} cash and check payment${dep.entryIds.length === 1 ? "" : "s"})`;
+    } else if (one) {
       ids = [one.id];
       note = `${KIND_LABEL[one.kind as EntryKind] ?? one.kind} #${one.id}`;
     } else if (l.amountCents > 0) {
@@ -905,7 +976,7 @@ export async function recordAutoMoneyOut(input: { kind: "refund" | "processor_fe
     let orderTax: { taxExempt?: boolean; county?: string } = {};
     if (input.kind === "refund" && input.orderId) {
       const [o] = await db.select({ taxCents: schema.orders.taxCents, subtotalCents: schema.orders.subtotalCents, deliveryAddress: schema.orders.deliveryAddress, taxExempt: schema.orders.taxExempt }).from(schema.orders).where(eq(schema.orders.id, input.orderId));
-      if (o) orderTax = { taxExempt: o.taxExempt || (o.taxCents === 0 && o.subtotalCents > 0), county: countyFor(o.deliveryAddress, await ownerCountyTowns()) };
+      if (o) orderTax = { taxExempt: o.taxExempt, county: countyFor(o.deliveryAddress, await ownerCountyTowns()) }; // B-24
     }
     await addEntry(
       { entryDate: await firstOpenDate(date), kind: input.kind, category: input.category, amountCents: input.amountCents, ...(input.taxCents ? { taxCents: input.taxCents } : {}), ...orderTax, method: input.method, orderId: input.orderId ?? null, ref: input.ref, notes: input.notes ?? null, source: "auto" },

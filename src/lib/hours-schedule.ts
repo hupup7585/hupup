@@ -1,4 +1,4 @@
-import { dayInfo, localISO, lineOverrideFor, overrideFor, bookingLock, isShabbosOrYomTov, TIME_ZONE, type CalendarSettings } from "@/lib/jewish-calendar";
+import { addDaysISO, dayInfo, localISO, lineOverrideFor, overrideFor, bookingLock, isShabbosOrYomTov, sunsetOn, TIME_ZONE, type CalendarSettings } from "@/lib/jewish-calendar";
 import { fixedFromISO } from "@/lib/hup-calendar/hebrew-date";
 import { holidaysOn } from "@/lib/hup-calendar/holidays";
 
@@ -167,6 +167,41 @@ const dow = (iso: string) => {
 const onSwitch = (v: string | undefined, start: "yes" | "no") => String(v ?? start).trim().toLowerCase() === "yes";
 const holidayKeys = (iso: string) => holidaysOn(fixedFromISO(iso)).map((e) => ({ key: e.key, flags: e.flags }));
 
+/** BK-10: "Purim: 19:00-21:00" / "Tisha B'Av: closed", one per line; null when the text is not right. */
+export function parseHolidayEveHours(text: string): Record<"purim" | "tishaBav", Win[] | "closed"> | null {
+  const out: Record<string, Win[] | "closed"> = {};
+  for (const line of String(text ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^(purim|tisha b'?av)\s*:\s*(closed|(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2}))$/i.exec(line);
+    if (!m) return null;
+    const key = /^purim/i.test(m[1]) ? "purim" : "tishaBav";
+    if (/^closed$/i.test(m[2])) out[key] = "closed";
+    else {
+      const a = mins(m[3]);
+      const b = mins(m[4]);
+      if (a === null || b === null || a >= b || b > 24 * 60) return null;
+      out[key] = [{ from: m[3], to: m[4] }];
+    }
+  }
+  return out as Record<"purim" | "tishaBav", Win[] | "closed">;
+}
+
+/** BK-10: on the evening before a closed Purim or Tisha B'Av, "closed", that evening's own windows, or null (as today). */
+function holidayEveRule(iso: string, at: Date, s: CalendarSettings): Win[] | "closed" | null {
+  const rule = String(s.holidayEveBefore ?? "");
+  if (!rule) return null;
+  const next = holidayKeys(addDaysISO(iso, 1));
+  const which = next.some((k) => k.key === "Purim") && onSwitch(s.closePurim, "yes") ? "purim" : next.some((k) => k.key.startsWith("Tish'a B'Av")) && onSwitch(s.closeTishaBav, "yes") ? "tishaBav" : null;
+  if (!which) return null;
+  const sunset = sunsetOn(iso, s);
+  if (rule === "closedAtSunset") return at >= sunset ? "closed" : null;
+  if (rule === "ownHours") {
+    const own = parseHolidayEveHours(String(s.holidayEveHours ?? ""))?.[which];
+    if (!own || at < sunset) return null;
+    return own;
+  }
+  return null;
+}
+
 /** Is a schedule open at this moment (Eastern time)? */
 export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): boolean {
   const iso = localISO(at);
@@ -197,6 +232,10 @@ export function scheduleOpenNow(sch: Schedule, at: Date, s: CalendarSettings): b
   const o = sch.overrides.find((x) => x.from <= iso && iso <= (x.to || x.from));
   // Deep check Nov 29 03:00 T11: a schedule's own dates never open a line during Shabbes or Yom Tov (closed always)
   if (o) return !o.closed && !(info.closed && bookingLock(at, s).locked) && inWindows(o.windows) && cutoff();
+  // BK-10: the evening before a closed Purim or Tisha B'Av
+  const eve = holidayEveRule(iso, at, s);
+  if (eve === "closed") return false;
+  if (eve) return inWindows(eve) && cutoff();
   const d = dow(iso);
   // Books item 53 (Abraham, Dec 2, 2026): the Hours page switch closes every line on Mutze Shabbos and on the evening
   // after a Yom Tov (off to start: each line's own Mutze Shabbos hours, as before)

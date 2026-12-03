@@ -1,6 +1,7 @@
 import { csvCell } from "@/lib/csv-cell";
 import { todayISO } from "@/lib/dates";
 import { currentStaff } from "@/lib/auth";
+import { canAny } from "@/lib/staff-perms";
 import { TASK_REPORTS, buildTaskReport, type TaskReport } from "@/lib/tasks-reports";
 import { XLSX_MIME, buildXlsx, type Cell } from "@/lib/xlsx";
 
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const s = await currentStaff();
   if (!s) return new Response("Unauthorized", { status: 401 });
+  // deep check A-03 (Dec 3, 2026): also the tick for the screen this belongs to (Staff > Roles)
+  if (!(await canAny(s, ["/admin/tasks"]))) return new Response("Not allowed", { status: 403 });
   const u = new URL(req.url);
   const report = u.searchParams.get("report") as TaskReport;
   if (!TASK_REPORTS.includes(report)) return new Response("Unknown report", { status: 400 });

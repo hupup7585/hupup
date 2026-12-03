@@ -28,7 +28,6 @@ import {
   upsertCustomer,
 } from "@/lib/orders";
 import { payPageLink } from "@/lib/rental-terms";
-import { TERMS_TEXT } from "@/lib/terms-content";
 import { sendEmail, sendSms } from "@/lib/notify";
 import { getSettings as getSettingsRaw, unwrapValue } from "@/lib/settings";
 import { withSafeSwitches } from "@/lib/ivr/settings-bools";
@@ -43,7 +42,7 @@ export const ZIP_MENU_KEYS: Record<string, string> = { "1": "10950", "2": "10930
 import { placeTracks } from "@/lib/music";
 import { placeRule } from "@/lib/music-places";
 import { GREETING_FIELDS, boxGreeting, boxRule, parseVmBoxRules, type VmBoxRules } from "@/lib/vm-box-rules";
-import { CURRENT_TERMS_VERSION, recordTermsAcceptance, termsActive } from "@/lib/rental-terms";
+import { recordTermsAcceptance } from "@/lib/rental-terms";
 import { sendMessage } from "@/lib/sms";
 import { STEP_LABELS, track, trackStep } from "@/lib/call-journey";
 import { alertMissedCall } from "@/lib/owner-alerts";
@@ -87,7 +86,9 @@ async function connectedTries(callSid: string, orderId: number): Promise<number>
 const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", "phonepay_retry_last", "phonepay_failed", "phonepay_unclear"] as const;
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
 import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
-import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
+import { lastPhoneDate, setPhoneWindow, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
+import { parseMenuPauses } from "@/lib/ivr/menu-pauses";
+import { PUCK_VOICE, parseSlotVoices, slotVoiceNow } from "@/lib/slot-voices";
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
@@ -117,6 +118,7 @@ import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
 import { zipMenuHeard, zipMenuKeys } from "@/lib/zip-menu";
 import { QTY_MAX, qtyMax } from "@/lib/qty-ask";
 import { checkoutSteps } from "@/lib/checkout-steps";
+import { DEFAULT_PRONUNCIATIONS, applyPronunciations, pronunciationList, type Pronunciation } from "@/lib/pronunciation";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -146,6 +148,8 @@ let VOICE_NOW: string | null = null;
 /** MN-08: the Owner's voice answer for this request's prompts (as today when not set). */
 const VOICE_MODE = new WeakMap<PromptOverrides, VoiceMode>();
 const voiceModeNow = (prompts: PromptOverrides): VoiceMode => effectiveVoiceMode(VOICE_MODE.get(prompts) ?? "puck_until_all", googleLiveOn(prompts));
+/** M4 alternative: the Owner's voice per slot (slotVoices; no entry = today's). */
+const SLOT_VOICE = new WeakMap<PromptOverrides, Record<string, "puck" | "achird">>();
 /** 9C item 30: the speaking speed for lines with no recording (Phone settings; 1 = normal, today). */
 let RATE_NOW = 1;
 /** 0.75 to 1.5 in steps of 0.05; anything else is normal speed (1). */
@@ -165,7 +169,10 @@ export function url(action: string, params: Record<string, string | number | und
 }
 
 /** Google's spoken spelling (Abraham, Nov 22, 2026): written "Chanukah" / "Chol Hamoed" stay; the voice says these. */
-export const spokenSpelling = (text: string) => text.replace(/Chanukah/g, "Hanukkah").replace(/Chol Hamoed/g, "Hola moed");
+/** Deep check A-25 (Dec 3, 2026): the pronunciation list from Admin (Hotline prompts > Pronunciation), read once per
+ *  call; with nothing saved it is today's two words (Chanukah said "Hanukkah", Chol Hamoed said "Hola moed"). */
+let PRONOUNCE_NOW: Pronunciation[] = DEFAULT_PRONUNCIATIONS;
+export const spokenSpelling = (text: string) => applyPronunciations(text, PRONOUNCE_NOW);
 
 function say(target: VR | Gather, text: string) {
   const t = text.replace(/[ \t]{2,}/g, " ").trim(); // an empty part (box 155 with no description, an add-on with no count) leaves no gap
@@ -245,6 +252,23 @@ function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pro
     if (lead !== null) return byeSplit(target, ctx, key, lead);
   }
   if (audio) return void target.play(audio);
+  // M4 alternative (Dec 3, 2026): the Owner's voice for this slot (no entry, the starting value: today's below)
+  const slotVoice = slotVoiceNow(SLOT_VOICE.get(ctx.prompts)?.[key], googleLiveOn(ctx.prompts));
+  if (slotVoice === "achird") {
+    liveLine(ctx.prompts, key);
+    return void target.play(liveVoiceLink(spokenSpelling(promptText(ctx.prompts, key, vars))));
+  }
+  if (slotVoice === "puck") {
+    liveLine(ctx.prompts, key);
+    const was = VOICE_NOW;
+    VOICE_NOW = PUCK_VOICE;
+    try {
+      if (isGather(target) && process.env.IVR_OPTION_PAUSES !== "off") return sayOptions(target, promptText(ctx.prompts, key, vars));
+      return say(target, promptText(ctx.prompts, key, vars));
+    } finally {
+      VOICE_NOW = was;
+    }
+  }
   // MN-08: the Owner's voice answer (today's unless changed; achird_everywhere only with the paid Google voice on)
   const vm = voiceModeNow(ctx.prompts);
   // Achird for the whole line (Owner switch): put together from Hark's recordings when every part is recorded
@@ -297,6 +321,8 @@ const isGather = (t: VR | Gather): t is Gather => t.constructor?.name === "Gathe
 export const _speakForTests = (target: VR | Gather, prompts: PromptOverrides, key: PromptKey, vars?: Record<string, string | number>) => sp(target, { prompts }, key, vars);
 /** For tests: the Owner's voice answer (MN-08) for these prompts, as handleVoice sets it from the settings. */
 export const _setVoiceModeForTests = (prompts: PromptOverrides, mode: VoiceMode) => void VOICE_MODE.set(prompts, mode);
+/** For tests: the Owner's voice per slot (M4), as handleVoice sets it from the settings. */
+export const _setSlotVoicesForTests = (prompts: PromptOverrides, raw: unknown) => void SLOT_VOICE.set(prompts, parseSlotVoices(raw));
 
 /** A line ending with "Bye for now!": its lead (recording, else the computer voice), a 0.3 s gap, the shared piece. */
 export const BYE_GAP_FILE = "/audio/pause-300ms.wav";
@@ -489,6 +515,23 @@ const LAST_GATHER = new WeakMap<VR, Gather>();
  * its half pause, "pause" = a half pause).
  */
 function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts: readonly string[]) {
+  // M8 alternative (Dec 3, 2026): this menu's own pause length, when the Owner set one (none: today's half pause)
+  const was = MENU_PAUSE_NOW;
+  MENU_PAUSE_NOW = MENU_PAUSE.get(ctx.prompts)?.[id] ?? null;
+  try {
+    menuRunInner(g, ctx, id, parts);
+  } finally {
+    MENU_PAUSE_NOW = was;
+  }
+}
+/** M8 alternative: the Owner's pause length per menu (menuPauseMs), and the one of the menu playing now. */
+const MENU_PAUSE = new WeakMap<PromptOverrides, Record<string, number>>();
+let MENU_PAUSE_NOW: number | null = null;
+/** For tests: the Owner's pause per menu (M8), as handleVoice sets it from the settings. */
+export const _setMenuPausesForTests = (prompts: PromptOverrides, raw: unknown) => void MENU_PAUSE.set(prompts, parseMenuPauses(raw));
+/** For tests: a menu run (M8). */
+export const _menuRunForTests = (g: Gather, prompts: PromptOverrides, id: string, parts: readonly string[]) => menuRun(g, { prompts }, id, parts);
+function menuRunInner(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts: readonly string[]) {
   const whole = `whole_${id}` as PromptKey;
   const combo = MENU_COMBOS[id];
   // The Owner's order, on/off and added lines for this menu (Admin > Phone > Screens), else exactly as built
@@ -2443,6 +2486,7 @@ function linePause(target: VR | Gather, part: string) {
 /** Abraham (Nov 11, 2026 menu): pauses between greeting and menu lines are half a second or less. */
 export const HALF_PAUSE_FILE = "/audio/pause-500ms.wav";
 function halfPause(target: VR | Gather) {
+  if (MENU_PAUSE_NOW !== null) return void target.play(`${config.baseUrl()}${silencePath(MENU_PAUSE_NOW)}`); // M8 alternative
   target.play(`${config.baseUrl()}${pauseFile(target, "timerHalfPauseMs", HALF_PAUSE_FILE)}`);
 }
 
@@ -2985,7 +3029,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
     // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
     const { writtenShabbos } = await import("@/lib/written-shabbos");
-    sent = (await sendEmail(via.email, (noNumber.subject ?? promptText(ctx.prompts, "msg_payment_link_subject", { number: num })), writtenShabbos(`${details}\n\n${grouped}`))).sent;
+    sent = (await sendEmail(via.email, (noNumber.subject ?? promptText(ctx.prompts, "msg_payment_link_subject", { number: num })), writtenShabbos(`${details}\n\n${grouped}`), [], { hold: "payLink" })).sent;
     if (sent && customerId) await db.update(schema.customers).set({ email: via.email }).where(eq(schema.customers.id, customerId));
   }
   if (sent) {
@@ -6472,14 +6516,15 @@ const handlers: Record<string, Handler> = {
     if (ctx.body.Digits === "#") {
       const notice = promptText(ctx.prompts, "terms_notice");
       // One record per rental day on this call, each with the caller ID and the call id (Abraham: every reservation)
+      const shown = await (await import("@/lib/terms-scope")).termsToRecord(); // WB-49: the text in force
       for (const day of await callOrders(ctx)) {
         await recordTermsAcceptance({
           orderId: day.order.id,
           phone: ctx.session?.data.phone ?? toE164(ctx.from),
           callerPhone: toE164(ctx.from) ?? (ctx.from || null),
           callSid: ctx.callSid,
-          termsVersion: CURRENT_TERMS_VERSION,
-          termsText: TERMS_TEXT,
+          termsVersion: shown.version,
+          termsText: shown.text,
           method: "phone_hash",
           acceptanceStatement: `Pressed "#" for reservation #${orderNumber(order.order.id)}${day.order.id !== order.order.id ? ` (rental day #${orderNumber(day.order.id)})` : ""} after hearing: "${notice}"`,
           amountCents: day.order.subtotalCents,
@@ -6629,7 +6674,7 @@ const handlers: Record<string, Handler> = {
     const data = ctx.session?.data ?? {};
     if (!days.length) return cartGone(vr, ctx);
     if (!data.name || !data.address) return back(vr, "ask", { f: !data.name ? "name" : "address" });
-    if (termsActive() && !data.termsAccepted) return back(vr, "terms"); // off on live until the final Terms are in
+    if ((await (await import("@/lib/terms-scope")).termsOnFor("phone")) && !data.termsAccepted) return back(vr, "terms"); // WB-49: today off on live until the final Terms are in, or the Owner's switch
     // Audit C2 (Nov 24, 2026): a hold may have run out while the caller answered; every line is checked again, locked.
     // A line someone else booked in the meantime is taken out of the cart and the caller hears the item-taken screen.
     {
@@ -8195,8 +8240,17 @@ const handlers: Record<string, Handler> = {
       return back(vr, "vma-out");
     }
     await track(ctx.callSid, "vm_access", `Called out to ${to} from voicemail by phone`, { to });
-    // Shows (845) 777-7585; after the call, back to the box menu
-    vr.dial({ callerId: CALLBACK_CALLER_ID, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
+    // Shows (845) 777-7585, or the call-back number set in Admin (deep check A-24: Business Numbers, checked on the
+    // Twilio account when saved); after the call, back to the box menu
+    const shown = await (async () => {
+      try {
+        const { businessNumber } = await import("@/lib/business-numbers");
+        return businessNumber((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "callbackCallerId");
+      } catch {
+        return CALLBACK_CALLER_ID;
+      }
+    })();
+    vr.dial({ callerId: shown, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
     return vr;
   },
 
@@ -8619,8 +8673,17 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
+  PRONOUNCE_NOW = pronunciationList(allSettings as Record<string, unknown>);
+  // deep check A-25: the phone booking window from Admin, only while its switch is on (Off = three months, as today)
+  {
+    const on = allSettings.phoneWindowFromAdmin === true || allSettings.phoneWindowFromAdmin === "true";
+    const r = on ? (await import("@/lib/phone-booking-window")).phoneWindowRule(allSettings) : null;
+    setPhoneWindow(r ? { months: r.months, days: r.days } : null);
+  }
   const prompts = await loadPromptOverrides();
   VOICE_MODE.set(prompts, voiceModeOf(allSettings.voiceSwitchMode)); // MN-08
+  SLOT_VOICE.set(prompts, parseSlotVoices(allSettings.slotVoices)); // M4 alternative: blank = today
+  MENU_PAUSE.set(prompts, parseMenuPauses(allSettings.menuPauseMs)); // M8 alternative: blank = today
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));

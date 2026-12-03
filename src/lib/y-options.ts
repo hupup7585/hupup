@@ -273,13 +273,6 @@ export function setupByCategory(items: { category: string | null; qty: number }[
   if (!hit) return null;
   return listed + (rest > 0 ? usual(rest) : 0);
 }
-/** The temporary Setup first-item price while its end date has not passed; null = off (today). */
-export function setupTempPrice(s: Record<string, unknown>, today: string): number | null {
-  const c = String(s.setupTempCents ?? "").trim();
-  const until = String(s.setupTempUntil ?? "").trim();
-  if (!/^\d{1,7}$/.test(c) || !realDate(until) || today > until) return null;
-  return Number(c);
-}
 
 // ---------- Y20 ----------
 /** The sales tax rate in force on `date`: the new rate from its date on, else today's rate. */

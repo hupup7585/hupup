@@ -14,18 +14,6 @@ const cents = (v: string) => {
   return /^\d{1,7}(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : null;
 };
 
-/** Y43: store credit instead of a refund. Owner only, and only while Store Credit Instead of a Refund is on. */
-export async function giveStoreCreditAction(orderId: number, amount: string, reason: string): Promise<Result> {
-  const staff = await requireAdmin();
-  if (!isDbId(orderId)) return { ok: false, message: "Order not found" };
-  if (!alt.storeCreditAllowed(await settings(), staff.role)) return { ok: false, message: "Only the Owner can give store credit, and only when it is turned on in Admin settings." };
-  const c = cents(amount);
-  if (c === null) return { ok: false, message: "Enter the amount, like 25.00." };
-  const r = await alt.giveStoreCredit(orderId, c, reason, { userId: staff.userId ?? null, name: staff.name || "Owner" });
-  if (r.ok) revalidatePath("/admin", "layout");
-  return r;
-}
-
 /** Y45: change the recorded payment method (no money moves). Owner and Secretary; Owner only when that switch is on. */
 export async function changePaymentMethodAction(orderId: number, method: string, reason: string): Promise<Result> {
   const staff = await requireAdmin();

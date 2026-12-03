@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  * whether it plays on the line now, and a play button. Pick any of them on a screen in Phone screens.
  */
 export default async function RecordingsListPage() {
-  await requireOwner();
+  await requireOwner("/admin/phone/screens/recordings");
   const recs = await db.select().from(schema.promptRecordings).where(eq(schema.promptRecordings.complete, true)).orderBy(desc(schema.promptRecordings.createdAt));
   const inUse = new Map((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => [r.key, r.rec!]));
   const slots = new Map(allSlots(await catalogItems(), {}, await customSlots()).map((s) => [s.key, s]));

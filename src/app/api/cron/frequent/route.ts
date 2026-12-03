@@ -48,6 +48,8 @@ export async function GET(req: Request) {
       // Deep check Nov 29 14:58 V28: invoice emails held over Shabbes / Yom Tov (and other scheduled emails now due) go
       // out with the same wake right after it ends (they waited for the 3-hourly run, up to 3 hours late)
       out.scheduledEmails = await runJob("Scheduled emails (when due)", () => sendScheduledEmails());
+      // Deep check W-03: order emails held over Shabbos / Yom Tov go out with the same wake right after it ends
+      out.heldEmails = await runJob("Order emails held for Shabbos (when due)", async () => (await import("@/lib/held-emails")).sendHeldEmails());
     }
     // Q24 (Abraham, Dec 2, 2026): Sola checks 5, 10 and 60 minutes after a caller hung up during a phone card payment
     // Payments deep check Dec 2 items 19, 20, 22, 24: the Sola health check (every 15 minutes) and the daily payment
@@ -82,9 +84,14 @@ export async function GET(req: Request) {
   // Deleted voicemails are kept 30 days, then erased forever with their pieces (Nov 23, 2026)
   await runJob("Erase deleted voicemails after 30 days", async () => (await import("@/lib/vm-boxes")).purgeOldDeleted(new Date(), (await import("@/lib/job-settings")).voicemailKeepDays(await (await import("@/lib/job-settings")).jobSettings())));
   const heldPromotions = await runJob("Held promotional texts (every 3 hours)", () => processHeldPromotions());
+  // deep check A-23: the Owner's own triggers (only while "Your own triggers send" is on; Off = nothing)
+  await runJob("Your own triggers (every 3 hours)", async () => (await import("@/lib/own-triggers")).runOwnTriggers());
+  // deep check A-20: review requests after pickup (only while "Ask for a review after pickup" is on; Off = nothing)
+  await runJob("Review requests (every 3 hours)", async () => (await import("@/lib/review-requests")).runReviewRequests());
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)
   const scheduledEmails = await runJob("Scheduled emails (every 3 hours)", () => sendScheduledEmails());
+  await runJob("Order emails held for Shabbos (every 3 hours)", async () => (await import("@/lib/held-emails")).sendHeldEmails());
   // Extra check G7 (Nov 27, 2026): the JOIN invitation also runs here, in the daytime runs; the daily run is at 4-5 AM,
   // outside promo hours, so it could never send one. Still switched off until Abraham picks the wording.
   const joinInvites = await runJob("JOIN invitations (every 3 hours)", async () => (await import("@/lib/join-invite")).sendJoinInvites());

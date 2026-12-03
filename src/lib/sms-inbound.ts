@@ -78,10 +78,25 @@ export function detectKeyword(body: string): Keyword {
 export const HELP_EMAIL = NEW_EMAIL_LIVE ? NEW_PUBLIC_EMAIL : LIVE_PUBLIC_EMAIL;
 export const HELP_REPLY = `Hup Up Attractions: For help, call (845) 777-7585 or email ${HELP_EMAIL}. Msg & data rates may apply. Reply STOP to opt out.`;
 
-export function helpReply(custom?: string | null): string {
+export function helpReply(custom?: string | null, contact?: { phoneDisplay: string; email: string } | null): string {
   const t = (custom ?? "").trim();
   // audit (Dec 2, 2026): the same full check as the save (name, phone, email, STOP, one text, plain words)
-  return t && !checkHelpText(t, HELP_EMAIL) ? t : HELP_REPLY;
+  if (t && !checkHelpText(t, HELP_EMAIL)) return t;
+  // Deep check W-13 (Dec 2, 2026): with Admin "helpReplyUsesSiteContact" On, the same sentence with the phone and email
+  // from Website > Business details (Off = today's fixed reply, the one in the texting registration)
+  if (contact?.phoneDisplay && contact.email) return HELP_REPLY.replace("(845) 777-7585", contact.phoneDisplay).replace(HELP_EMAIL, contact.email);
+  return HELP_REPLY;
+}
+
+/** W-13: the website's phone and email for the HELP reply, only while the switch is on (else null = today's reply). */
+export async function helpContact(settings: Record<string, unknown>): Promise<{ phoneDisplay: string; email: string } | null> {
+  const on = settings.helpReplyUsesSiteContact === true || settings.helpReplyUsesSiteContact === "true" || settings.helpReplyUsesSiteContact === "on";
+  if (!on) return null;
+  try {
+    return await (await import("@/lib/site-content")).websiteContact();
+  } catch {
+    return null;
+  }
 }
 
 /** Reply to NOPROMO (only when the number has not replied STOP). */
@@ -174,6 +189,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
   }
 
   const settings = await getSettings();
+  const helpTo = await helpContact(settings as Record<string, unknown>); // W-13 (null = today's reply)
   let reply: string | null = null;
 
   // Consent changes run in one transaction that locks this customer's row, so a STOP and a START/YES arriving at
@@ -228,7 +244,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
         // Always answered (SMS Terms): identifies Hup Up Attractions and gives the support phone and email.
         // Twilio Advanced Opt-Out answers HELP with the approved text (Abraham, Nov 16, 2026): one reply only.
         // New plan item 35: one of the Owner's extra HELP words (not exact) is answered by the app (Twilio does not know it)
-        reply = exact ? null : helpReply(settings.helpReplyText);
+        reply = exact ? null : helpReply(settings.helpReplyText, helpTo);
       }
     });
   }
@@ -257,7 +273,22 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     await sendSeasonalJoinConfirm(from, { customerId: customer.id });
   }
 
-  // Texting CATALOG no longer sends the catalog (Abraham, Nov 24, 2026): it is a normal message in the staff inbox
+  // WB-54 ask (off by default): a YES within 7 days of our keep-offers text proves a website sign-up
+  if (keyword === "yes" && !customer?.smsOptOut) await (await import("@/lib/unproven-signups")).takeKeepOffersYes(from, customer?.id ?? null).catch((e) => console.error("[keep offers]", (e as Error).message));
+  // Texting CATALOG no longer sends the catalog (Abraham, Nov 24, 2026): it is a normal message in the staff inbox.
+  // WB-36 reply (off by default): a CATALOG reply within a day of the website's ask-to-reply text sends the catalog once
+  if (!keyword && /^\s*catalog\s*[.!]?\s*$/i.test(text) && !customer?.smsOptOut) {
+    const { takeCatalogReply } = await import("@/lib/catalog-text-mode");
+    if (await takeCatalogReply(from)) {
+      const { CATALOG_TEXT_CONSENT_VERSION } = await import("@/lib/catalog-request-copy");
+      await db.insert(schema.smsConsents).values({ customerId: customer?.id ?? null, phone: from, scope: "catalog", action: "opt_in", source: "sms", method: "reply", wording: "Replied CATALOG to our text asking for it", wordingVersion: CATALOG_TEXT_CONSENT_VERSION, response: text.trim().slice(0, 40) });
+      const { replyToCatalogText } = await import("@/lib/catalog-send");
+      await replyToCatalogText(from, {
+        optedOut: false,
+        send: (to, b, media) => sendMessage({ to, body: b, ...(media?.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_reply", customerId: customer?.id }),
+      }).catch((e) => console.error("[catalog reply]", (e as Error).message));
+    }
+  }
 
   // Forward a copy to the owner (not for STOP/START, which Twilio handles, and not the owner's own texts).
   let forwarded = false;

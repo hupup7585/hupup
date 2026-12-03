@@ -135,7 +135,7 @@ function ReplyForm({ r, channel, all, files }: { r: AutoReply | null; channel: "
  * HELP are locked. Owner only. (Replaces Settings > Text auto-replies, which now opens this page.)
  */
 export default async function AutoRepliesPage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string; err?: string; errs?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/auto-replies");
   const sp = await searchParams;
   const all = await listAutoReplies();
   const sms = all.filter((r) => (r.channel ?? "sms") === "sms");

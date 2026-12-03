@@ -59,6 +59,10 @@ async function refuseSeoClash(key: string, value: string) {
 export async function saveDraft(key: string, raw: string, userId: number | null, reason = "") {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
+  {
+    const refused = await (await import("@/lib/sms-terms-lock")).smsTermsGuard(key, "draft");
+    if (refused) throw new ConfigError(refused); // WB-50
+  }
   const v = validateConfig(def, raw);
   if (!v.ok) throw new ConfigError(v.error);
   await refuseSeoClash(key, String(v.value));
@@ -79,9 +83,13 @@ export async function saveDraft(key: string, raw: string, userId: number | null,
  * approved). Refused when the draft is gone or not the current one, when the setting changed since the draft was made,
  * or when the value no longer passes its check. All or nothing.
  */
-export async function publishDraft(key: string, versionId: number, userId: number | null, opts: { approveWords?: boolean } = {}) {
+export async function publishDraft(key: string, versionId: number, userId: number | null, opts: { approveWords?: boolean; confirmPhrase?: string } = {}) {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
+  {
+    const refused = await (await import("@/lib/sms-terms-lock")).smsTermsGuard(key, "publish", opts.confirmPhrase ?? "");
+    if (refused) throw new ConfigError(refused); // WB-50
+  }
   // D19: checked before the locked step (reads the other pages' live values)
   const [waiting] = await db.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key)));
   if (waiting) await refuseSeoClash(key, String(unwrap(waiting.value) ?? ""));
@@ -130,6 +138,12 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     const bad = (await import("@/lib/voice-mode")).voiceModeRefusal(unwrap(waiting.value), on);
     if (bad) throw new ConfigError(bad);
   }
+  // M4 alternative (Dec 3, 2026): Achird for a slot only behind the paid Google voice switch (never turns it on)
+  if (waiting && key === "slotVoices" && waiting.status === "draft") {
+    const on = unwrapValue(await rawSetting("googleLiveVoice")) === true && Boolean(process.env.GOOGLE_TTS_API_KEY);
+    const bad = (await import("@/lib/slot-voices")).slotVoicesRefusal(unwrap(waiting.value), on);
+    if (bad) throw new ConfigError(bad);
+  }
   // MN-06 (Dec 3, 2026): retire only once every older item-taken line on key 2 has an approved replacement
   if (waiting && key === "takenOldSlots" && waiting.status === "draft") {
     const bad = (await import("@/lib/taken-old-slots")).takenOldRefusal(unwrap(waiting.value));
@@ -139,7 +153,7 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     const r = await (await import("@/lib/delivery-areas")).reloadDeliveryMap(fetch, String(unwrap(waiting.value) ?? ""));
     if (!r.ok) throw new ConfigError(`${r.message} The map link was not changed.`);
   }
-  return inTx(async (tx) => {
+  const published = await inTx(async (tx) => {
     const [draft] = await tx.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key))).for("update");
     if (!draft || draft.status !== "draft") throw new ConfigError("This draft is no longer waiting (it was published, discarded or replaced). Nothing changed. Review the page again.");
     const live = await rawSetting(key, tx);
@@ -153,6 +167,9 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     await tx.insert(schema.auditLog).values({ userId, action: def.wording ? "config.words_approved_published" : "config.published", entityType: "config", entityId: key, before: { value: live }, after: { value: check.value, version: draft.id } });
     return draft.id;
   });
+  // M11 alternative (Dec 3, 2026): a corrected tally, alert line or alert switch is checked at once (one email at most)
+  if (["ttsCharsUsed", "ttsAlertPercent", "ttsAlertOn"].includes(key)) await (await import("@/lib/tts-tally")).checkTtsAlert().catch((e) => console.error("[tts alert]", e));
+  return published;
 }
 
 export async function discardDraft(key: string, versionId: number, userId: number | null) {
@@ -173,6 +190,10 @@ export async function discardDraft(key: string, versionId: number, userId: numbe
 export async function undoLast(key: string, userId: number | null) {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
+  {
+    const refused = await (await import("@/lib/sms-terms-lock")).smsTermsGuard(key, "undo");
+    if (refused) throw new ConfigError(refused); // WB-50
+  }
   return inTx(async (tx) => {
     const [waiting] = await tx.select({ id: schema.configVersions.id }).from(schema.configVersions).where(and(eq(schema.configVersions.key, key), eq(schema.configVersions.status, "draft"))).limit(1);
     if (waiting) throw new ConfigError("A draft is waiting for this setting. Publish or discard it first.");
@@ -213,6 +234,10 @@ export async function undoLast(key: string, userId: number | null) {
 export async function resetToOriginal(key: string, userId: number | null) {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
+  {
+    const refused = await (await import("@/lib/sms-terms-lock")).smsTermsGuard(key, "reset");
+    if (refused) throw new ConfigError(refused); // WB-50
+  }
   const { SETTING_DEFAULTS } = await import("@/lib/settings");
   const { isWordKey, wordDef } = await import("@/lib/customer-words");
   if (!(key in SETTING_DEFAULTS) && !isWordKey(key)) throw new ConfigError("This setting has no original value to go back to.");

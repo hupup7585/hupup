@@ -6,6 +6,10 @@
  *  - phoneBookWindowByCategory: per category, the same three numbers (JSON by category id; blank = the numbers above).
  * With nothing changed this gives exactly today's rule (lastPhoneDate with 3 months, from today). Reading it in the phone
  * flow (src/lib/ivr/parse.ts and flow.ts) is the Phone Line's part: until then Admin marks it "Needs Claude to connect".
+ * Deep check A-25 (Dec 3, 2026): the phone reads the last date (months or days) while the Owner's switch
+ * phoneWindowFromAdmin is on (Off = three months, as today). The spoken "Date too far ahead" line says "three months",
+ * so its words should be changed and approved first. The earliest day and the per-category numbers still wait: they
+ * need new phone words (a date too soon) and the item's category at the date question.
  */
 export type WindowRule = { months?: number; days?: number; earliest?: number };
 type St = Record<string, unknown> | null | undefined;

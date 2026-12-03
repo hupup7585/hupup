@@ -12,7 +12,7 @@ import { CATALOG_EMAIL_BODY_DEFAULT, CATALOG_EMAIL_SUBJECT_DEFAULT, parseCatalog
  * text, on their own page in the side menu so Catalog holds only categories and items.
  */
 export default async function CatalogSendPage() {
-  await requireOwner();
+  await requireOwner("/admin/catalog-send");
   const pdf = await currentCatalog();
   const history = await catalogHistory();
   const stamp = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });

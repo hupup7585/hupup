@@ -38,7 +38,7 @@ describe("B17: Admin headings and labels in Title Case", () => {
       if (f.startsWith("src/app/admin")) for (const m of s.matchAll(/<h1\b[^>]*>([^<{]+)\{/g)) if (isLabel(m[1].trim()) && titleCase(m[1].trim()) !== m[1].trim()) bad.push(`${f}: "${m[1].trim()}"`);
     }
     expect(bad).toEqual([]);
-    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain(">Order Number {orderNumber(o.id)}</h1>");
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toMatch(/>Order Number \{\(await import\("@\/lib\/order-number"\)\)\.adminOrderNumber\(o\.id, /);
   });
   it("E5 (deep check Nov 30, 9:00 PM): buttons, links, options, table heads, summaries, dt, legend, label and Field / Stat labels are in Title Case too", () => {
     /*

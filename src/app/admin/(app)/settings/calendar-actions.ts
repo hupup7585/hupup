@@ -9,7 +9,7 @@ import { checkCalendarValues } from "@/lib/setting-rules";
 
 /** Owner only: save the Jewish-calendar open/closed settings. Every change is audited. */
 export async function saveCalendarSettingsAction(values: Record<string, string>): Promise<{ ok: boolean; message: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const before = await getSettings();
   // One set of rules with All settings (Hark's review C1, Nov 26, 2026): reopen never before nightfall, candle
   // lighting 10 to 60 minutes, the zmanim location in Orange County, Shabbes and Yom Tov closing protected
@@ -32,7 +32,7 @@ export async function saveCalendarSettingsAction(values: Record<string, string>)
 
 /** Undo the last change (rule R6, item 48): the last change to these calendar settings goes back to the value before it. */
 export async function undoCalendarSettingsAction(): Promise<{ ok: boolean; message: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(CALENDAR_KEYS, owner.userId, "Settings: Jewish calendar");
   revalidatePath("/admin", "layout");

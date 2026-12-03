@@ -15,7 +15,7 @@ async function store(text: string, userId: number | null, before: string) {
 
 /** Owner: save the whole block list (bad lines are refused with the reason). */
 export async function saveBlockListAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const raw = String(form.get("blockedCallers") || "");
   for (const line of raw.split("\n").map((l) => l.trim()).filter(Boolean)) {
     if (!normalizePattern(line.split("|")[0].trim())) return { ok: false, message: `Not a phone number or pattern: "${line}"` };
@@ -27,7 +27,7 @@ export async function saveBlockListAction(_prev: { ok?: boolean; message?: strin
 
 /** Owner: which rule (if any) would block this number. */
 export async function testNumberAction(_prev: { message?: string } | null, form: FormData): Promise<{ message?: string }> {
-  await requireOwner();
+  await requireOwner("/admin/settings");
   const n = String(form.get("number") || "").trim();
   const s = await getSettings();
   const rule = matchBlock(n || null, parseBlockList(s.blockedCallers), withheldWords(s as Record<string, unknown>));
@@ -36,7 +36,7 @@ export async function testNumberAction(_prev: { message?: string } | null, form:
 
 /** Owner: one-click block from the call log. */
 export async function blockCallerAction(phone: string) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const pattern = normalizePattern(phone);
   if (!pattern) return;
   const before = (await getSettings()).blockedCallers;

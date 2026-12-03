@@ -15,7 +15,7 @@ export const metadata = { title: "New email · Hup Up Attractions" };
 
 /** Compose from info@hupupattractions.com (Abraham, Nov 13 and 15, 2026): new, a saved draft, or a forward. Owner only. */
 export default async function NewEmailPage({ searchParams }: { searchParams: Promise<{ draft?: string; forward?: string; sentReply?: string; sentForward?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/inbox/new");
   const sp = await searchParams;
   let init: { to?: string; subject?: string; body?: string; draftId?: number; forwardOf?: number; forwardFiles?: string[]; replyTo?: number } = {};
   if (sp.draft) {

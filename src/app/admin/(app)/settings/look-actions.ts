@@ -12,7 +12,7 @@ import { EMAIL_LOOK_KEY, LOOK_COLORS, parseEmailLook } from "@/lib/email-look";
 const ANCHOR = String.fromCharCode(35);
 
 async function run(change: (userId: number | null) => Promise<void>, ok: string, anchorId = "email-look") {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   let msg = ok;
   let good = true;
   try {

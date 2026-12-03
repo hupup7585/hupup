@@ -34,7 +34,7 @@ export async function saveCustomerAction(form: FormData) {
 
 /** Owner: mark a customer as a test entry (or not). Nothing is deleted; test entries are left out of campaigns. */
 export async function setTestEntryAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/customers");
   const id = Number(form.get("id"));
   if (!(await import("@/lib/db-id")).isDbId(id)) return; // extra check N6: a bad id is ignored, never an error page
   const isTest = form.get("isTest") === "1";

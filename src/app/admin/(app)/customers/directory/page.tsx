@@ -25,7 +25,7 @@ const HOW_TO: { title: string; steps: string[] }[] = [
 
 /** Owner only (Abraham, Nov 22-23, 2026): the community directory, as a sheet, for the phone address lookup. */
 export default async function DirectoryPage() {
-  await requireOwner();
+  await requireOwner("/admin/customers/directory");
   const { directoryCount } = await import("@/lib/directory");
   const now = await directoryCount().catch(() => ({ rows: 0, phones: 0, shared: 0 }));
   const { STREETS } = await import("@/lib/streets");

@@ -36,7 +36,6 @@ describe("defaults are today's behavior", () => {
   it("every new option starts Off or at today's choice", () => {
     expect(D.chargeCardAnyAmountOn).toBe(false);
     expect(D.chargeCardOwnerOnly).toBe(false);
-    expect(D.storeCreditOn).toBe(false);
     expect(D.payMethodChangeOwnerOnly).toBe(false);
     expect(D.correctPaymentAskOwner).toBe(false);
     expect(D.setupAdminOn).toBe(true);
@@ -77,25 +76,6 @@ describe("Y42 Charge card now: Owner only, and any amount", () => {
     expect(a).toContain("if (due <= 0 && !anyAmount) return { ok: false, message: \"Nothing left to pay\" };");
     expect(a).toContain('action: "order.staff_card_any_amount"');
     expect(src("src/app/admin/(app)/orders/[id]/page.tsx")).toContain("canChargeCardNow=");
-  });
-});
-
-describe("Y43 store credit instead of a refund", () => {
-  it("default Off: nobody may; On: the Owner only", () => {
-    expect(alt.storeCreditAllowed(D, "owner")).toBe(false);
-    expect(alt.storeCreditAllowed({ ...D, storeCreditOn: true }, "secretary")).toBe(false);
-    expect(alt.storeCreditAllowed({ ...D, storeCreditOn: true }, "owner")).toBe(true);
-  });
-  it("records a credit on the customer, logged, never more than paid, and the order's paid amount stays", async () => {
-    const { orderId, customerId } = await paidOrder(10000);
-    const by = { userId: null, name: "Owner" };
-    expect((await alt.giveStoreCredit(orderId, 4000, "", by)).ok).toBe(false);
-    expect((await alt.giveStoreCredit(orderId, 4000, "Rain day", by)).ok).toBe(true);
-    expect((await alt.giveStoreCredit(orderId, 7000, "More", by)).ok).toBe(false); // only $60.00 left to credit
-    expect((await orderRow(orderId)).paidCents).toBe(10000);
-    expect(await alt.customerStoreCreditCents(customerId)).toBe(4000);
-    expect((await alt.orderStoreCredits(orderId)).map((c) => c.cents)).toEqual([4000]);
-    expect((await logs("customer.store_credit")).length).toBeGreaterThan(0);
   });
 });
 

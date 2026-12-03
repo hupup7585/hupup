@@ -7,7 +7,6 @@ import { webConsentCopy } from "@/lib/sms-terms-v2";
 import { smsNumberDisplay } from "@/lib/sms-number";
 import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
-import { termsActive } from "@/lib/rental-terms";
 import PosForm from "./PosForm";
 import { loadWords, word } from "@/lib/customer-words";
 /** The New booking words passed to the form (Settings > Wording, New booking words). */
@@ -37,10 +36,12 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const payOff = posPayChoicesOff(settings.posPayChoicesOff);
   // Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): the same first page, filled in with the order (Owner, Secretary)
   const editId = sp.edit && /^\d{1,9}$/.test(sp.edit) ? Number(sp.edit) : null;
-  const { canEditOrder, editPrefill } = await import("@/lib/edit-order");
-  const editing = editId ? await editPrefill(editId) : null;
+  const { canEditOrder, editPrefill, editRights } = await import("@/lib/edit-order");
+  const editSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const rights = editId ? await editRights(staff, editSt) : undefined;
+  const editing = editId ? await editPrefill(editId, rights) : null;
   const editStatus = editing ? (await db.select({ status: schema.orders.status, customerId: schema.orders.customerId }).from(schema.orders).where(eq(schema.orders.id, editing.orderId)).limit(1))[0] : null;
-  if (editId && (!editing || !editStatus || !canEditOrder(staff.role, editStatus.status, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>))) {
+  if (editId && (!editing || !editStatus || !canEditOrder(staff.role, editStatus.status, editSt, rights))) {
     return (
       <div className="w-full">
         <h1 className="mb-5 text-2xl font-black sm:text-3xl">Edit Order</h1>
@@ -82,7 +83,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         rentalTimes={(await import("@/lib/rental-days")).rentalTimes(settings as unknown as Record<string, unknown>)}
         itemTypes={String((settings as { itemTypes?: unknown }).itemTypes ?? "")}
         products={shownProds.map((p) => ({ id: p.id, categoryId: p.categoryId, name: p.name, priceCents: p.priceCents, quantity: p.quantity }))}
-        askTerms={termsActive()}
+        askTerms={await (await import("@/lib/terms-scope")).termsOnFor("booking")}
         offerThuSun={Boolean(settings.offerThuSunOn)}
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
         edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}
@@ -95,7 +96,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         const { listServices, SERVICE_FIELD_EXPLANATIONS } = await import("@/lib/order-services");
         const { listCatalog } = await import("@/lib/service-catalog");
         const ServicesPanel = (await import("../orders/[id]/ServicesPanel")).default;
-        const services = await listServices(editing.orderId);
+        const services = (await listServices(editing.orderId)).filter((s) => s.amountCents >= 0); // discounts have their own box
         return (
           <div className="mt-6" data-edit-services>
             <ServicesPanel
@@ -108,6 +109,12 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
               cardLast4={editing.cardLast4}
               paidCents={editing.paidCents}
             />
+            {/* Add Discount on Edit Order (Abraham, Dec 2, 2026) */}
+            {await (async () => {
+              const DiscountPanel = (await import("../orders/[id]/DiscountPanel")).default;
+              const props = await (await import("@/lib/order-discounts")).discountBoxProps(editing.orderId, staff);
+              return props ? <div className="mt-4" data-edit-discounts><DiscountPanel {...props} /></div> : null;
+            })()}
           </div>
         );
       })())}

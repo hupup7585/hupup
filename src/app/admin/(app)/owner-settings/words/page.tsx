@@ -18,7 +18,7 @@ const eastern = (d: Date | string | null) => (d ? new Date(d).toLocaleString("en
 
 /** Settings > Wording: every customer word of a section, its explanation and example, both resets and its history. */
 export default async function WordsPage({ searchParams }: { searchParams: Promise<{ section?: string; ok?: string; oks?: string; err?: string; errs?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/words");
   const sp = await searchParams;
   const section = sp.section && WORD_SECTIONS[sp.section] ? sp.section : "invoice";
   const defs = WORD_DEFS.filter((d) => d.section === section);

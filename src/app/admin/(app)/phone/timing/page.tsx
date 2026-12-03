@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * undo), so nothing reaches callers until it is published.
  */
 export default async function PhoneTimingPage() {
-  await requireOwner();
+  await requireOwner("/admin/phone/timing");
   const now = timerValues((await getSettings()) as Record<string, unknown>);
   return (
     <div className="w-full" data-phone-timing>

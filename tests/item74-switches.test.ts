@@ -14,6 +14,7 @@ describe("Item 74: the switches list", () => {
       expect(s.state).not.toBe("On");
       expect(s.waitsFor).toMatch(/Needs Claude to connect/);
     }
+    expect(list.find((x) => x.id === "pronunciation")?.state).toBe("On"); // deep check A-25: connected
     expect(new Set(list.map((s) => s.id)).size).toBe(list.length);
   });
 });

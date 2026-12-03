@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import PhoneAutoFormat from "@/components/PhoneAutoFormat";
+import VisitBeacon from "@/components/site/VisitBeacon";
 import { isLiveSite } from "@/lib/seo";
 import { config } from "@/lib/config";
 
@@ -20,14 +21,33 @@ const BASE_METADATA: Metadata = {
 export async function generateMetadata(): Promise<Metadata> {
   const { websiteContact } = await import("@/lib/site-content");
   const phone = (await websiteContact()).phoneDisplay;
-  return { ...BASE_METADATA, description: String(BASE_METADATA.description).replace("(845) 777-7585", phone) };
+  // WB-38: the browser tab icon on light blue when the Owner turns it on (off = today's icon)
+  let icons: Metadata["icons"] | undefined;
+  try {
+    const m = await import("@/lib/site-logo-look");
+    if (m.logoLook((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).tab) icons = { icon: m.TAB_LOGO_SKY.icon, apple: m.TAB_LOGO_SKY.apple };
+  } catch {
+    icons = undefined;
+  }
+  return { ...BASE_METADATA, description: String(BASE_METADATA.description).replace("(845) 777-7585", phone), ...(icons ? { icons } : {}) };
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Deep check W-11: the skip link, Off until Abraham approves its words (Admin: siteA11yExtrasOn)
+  const a11y = await import("@/lib/site-a11y");
+  const skip = await a11y.a11yExtrasOn();
+  // Deep check W-09: the visit counter, Off by default, live site only
+  const visits = isLiveSite() && (await (await import("@/lib/site-visits")).visitsOn());
   return (
     <html lang="en" className={`${poppins.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
+        {skip && (
+          <a href={`#${a11y.MAIN_ID}`} data-skip-link className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-bold focus:text-hu-deep focus:shadow">
+            {a11y.SKIP_LINK_WORDS}
+          </a>
+        )}
         <PhoneAutoFormat />
+        {visits && <VisitBeacon />}
         {children}
       </body>
     </html>

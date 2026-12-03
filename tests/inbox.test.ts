@@ -148,8 +148,8 @@ describe("Inbox", () => {
   it("New email is Owner only", async () => {
     const { readFileSync } = await import("node:fs");
     const a = readFileSync("src/app/admin/(app)/inbox/actions.ts", "utf8");
-    expect(a.slice(a.indexOf("export async function sendNewEmailAction")).split("\n}\n")[0]).toContain("await requireOwner()");
-    expect(readFileSync("src/app/admin/(app)/inbox/new/page.tsx", "utf8")).toContain("await requireOwner()");
+    expect(a.slice(a.indexOf("export async function sendNewEmailAction")).split("\n}\n")[0]).toContain("await requireOwner(");
+    expect(readFileSync("src/app/admin/(app)/inbox/new/page.tsx", "utf8")).toContain("await requireOwner(");
   });
   it("never deletes: no delete anywhere in the Inbox code", async () => {
     const { readFileSync } = await import("node:fs");

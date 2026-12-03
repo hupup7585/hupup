@@ -199,6 +199,15 @@ export type MergeResult = { ok: boolean; message: string; moved?: Record<string,
 export async function mergeCustomers(keepId: number, otherIds: number[], userId: number | null): Promise<MergeResult> {
   const others = [...new Set(otherIds.filter((x) => Number.isInteger(x) && x > 0 && x !== keepId))];
   if (!Number.isInteger(keepId) || keepId <= 0 || !others.length) return { ok: false, message: "Choose the record to keep and at least one other record." };
+  // Deep check AD-06 (c): the Owner can choose that a record holding a consent or Terms record is not merged (read before
+  // the transaction). Default "keep": merged, the legal records stay where written (as before).
+  if ((await mergeConsentChoice()) === "refuse") {
+    const legal = await mergedLegalRecords(others);
+    if (legal.length) {
+      const ids = [...new Set(legal.map((r) => r.customerId))].join(", ");
+      return { ok: false, message: `Not merged: customer number ${ids} has a text consent or Terms record. The setting "Merging customers: records with consent or Terms" is set to refuse; change it in All Settings to merge them (the records stay where written).` };
+    }
+  }
   return db.transaction(async (tx) => {
     const ids = [keepId, ...others];
     const rows = (await tx.execute(sql`SELECT * FROM customers WHERE id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)}) ORDER BY id FOR UPDATE`)).rows as {
@@ -269,6 +278,31 @@ export async function mergeCustomers(keepId: number, otherIds: number[], userId:
     const n = Object.values(moved).reduce((s, x) => s + x, 0);
     return { ok: true, message: `Merged ${others.length} record${others.length === 1 ? "" : "s"} into customer number ${keepId}: ${moved.orders ?? 0} order${moved.orders === 1 ? "" : "s"} and ${n - (moved.orders ?? 0)} other rows moved. Nothing was deleted.${anyStop ? " A STOP was on one of the records, so the kept record is marked Replied STOP." : ""}${sameNumberOptIn ? " The promo sign-up was kept." : ""}${otherNumberOptIns.length ? ` A promo sign-up on another number (${otherNumberOptIns.map((r) => r.phone).join(", ")}) was not moved to the kept number.` : ""}`, moved };
   });
+}
+
+/** Deep check AD-06: "keep" (default, as before), "show" (the kept record shows a read-only copy) or "refuse". */
+export async function mergeConsentChoice(): Promise<"keep" | "show" | "refuse"> {
+  try {
+    const v = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).mergeConsentRecords;
+    return v === "show" || v === "refuse" ? v : "keep";
+  } catch {
+    return "keep";
+  }
+}
+
+export type LegalRecord = { kind: "Text consent" | "Terms"; id: number; customerId: number; phone: string | null; detail: string; at: string };
+
+/** The consent and Terms records written on these customer records, read only (never changed or moved). */
+export async function mergedLegalRecords(customerIds: number[]): Promise<LegalRecord[]> {
+  const ids = customerIds.filter((x) => Number.isInteger(x) && x > 0);
+  if (!ids.length) return [];
+  const list = sql.join(ids.map((i) => sql`${i}`), sql`, `);
+  const consents = (await db.execute(sql`SELECT id, customer_id, phone, scope, source, created_at::text AS at FROM sms_consents WHERE customer_id IN (${list}) ORDER BY created_at, id`)).rows as { id: number; customer_id: number; phone: string; scope: string; source: string; at: string }[];
+  const terms = (await db.execute(sql`SELECT id, customer_id, phone, order_id, terms_version, accepted_at::text AS at FROM terms_acceptances WHERE customer_id IN (${list}) ORDER BY accepted_at, id`)).rows as { id: number; customer_id: number; phone: string | null; order_id: number; terms_version: string; at: string }[];
+  return [
+    ...consents.map((r) => ({ kind: "Text consent" as const, id: Number(r.id), customerId: Number(r.customer_id), phone: r.phone, detail: `${r.scope} (${r.source})`, at: r.at })),
+    ...terms.map((r) => ({ kind: "Terms" as const, id: Number(r.id), customerId: Number(r.customer_id), phone: r.phone, detail: `Version ${r.terms_version}, order id ${r.order_id}`, at: r.at })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
 }
 
 /** For a customer page: records merged into this one, and the record this one was merged into. */

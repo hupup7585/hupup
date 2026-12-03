@@ -30,7 +30,7 @@ function Row({ ok, label, detail }: { ok: boolean; label: string; detail: string
 export default async function SettingsPage({ searchParams }: { searchParams?: Promise<{ m?: string; ms?: string; ok?: string; oks?: string; hold?: string; holds?: string; holdErr?: string; holdErrs?: string }> }) {
   const sp = (await searchParams) ?? {};
   const feesMsg = trustedMsg(sp.ok, sp.oks) ?? trustedMsg(sp.m, sp.ms);
-  await requireOwner();
+  await requireOwner("/admin/settings");
   const base = config.baseUrl();
   const settings = await getSettings();
   return (

@@ -56,13 +56,13 @@ describe("every new option starts at today's value", () => {
       fourthSundayReward: d.fourthSundayReward, fourthSundayFrom: d.fourthSundayFrom, fourthSundayTo: d.fourthSundayTo, officeDiscountMaxPercent: d.officeDiscountMaxPercent, promoCodesOn: d.promoCodesOn,
       dollarDiscountDays: d.dollarDiscountDays, laserPackCount: d.laserPackCount, laserPackHolidayOff: d.laserPackHolidayOff, paddleTierTable: d.paddleTierTable, oceanSecondDay: d.oceanSecondDay,
       twoDayAddons: d.twoDayAddons, shabbosTimesByCategory: d.shabbosTimesByCategory, friMutzeDates: d.friMutzeDates, closedDayTimesByType: d.closedDayTimesByType, thuSunRepriceOn: d.thuSunRepriceOn,
-      setupPriceByCategory: d.setupPriceByCategory, setupTempCents: d.setupTempCents, setupTempUntil: d.setupTempUntil, salesTaxNewPercent: d.salesTaxNewPercent, salesTaxNewFrom: d.salesTaxNewFrom,
+      setupPriceByCategory: d.setupPriceByCategory, salesTaxNewPercent: d.salesTaxNewPercent, salesTaxNewFrom: d.salesTaxNewFrom,
       deliveryTaxFree: d.deliveryTaxFree, untaxedItems: d.untaxedItems,
     }).toEqual({
       deliveryPriceBase: "flat", deliveryChargeDays: "perOrder", deliveryFreeOverCents: "0", deliveryCustomerCents: "", deliveryOwnerOverrideOn: false, zoneLinePrice: "lower", fourthSundayDeliveryTimes: "1",
       fourthSundayFreeDelivery: false, fourthSundayReward: "free", fourthSundayFrom: "", fourthSundayTo: "", officeDiscountMaxPercent: "0", promoCodesOn: false, dollarDiscountDays: "perDay",
       laserPackCount: "perGroup", laserPackHolidayOff: false, paddleTierTable: "", oceanSecondDay: "halfOff", twoDayAddons: "fullDays", shabbosTimesByCategory: "", friMutzeDates: "",
-      closedDayTimesByType: "", thuSunRepriceOn: false, setupPriceByCategory: "", setupTempCents: "", setupTempUntil: "", salesTaxNewPercent: "", salesTaxNewFrom: "", deliveryTaxFree: false, untaxedItems: "",
+      closedDayTimesByType: "", thuSunRepriceOn: false, setupPriceByCategory: "", salesTaxNewPercent: "", salesTaxNewFrom: "", deliveryTaxFree: false, untaxedItems: "",
     });
     // each choice's first option is today's
     for (const [k, v] of Object.entries(Y.Y_CHOICES)) expect(d[k], k).toBe(v[0]);
@@ -276,8 +276,5 @@ describe("Y19 Setup", () => {
     const usual = (n: number) => 9000 + (n - 1) * 3500;
     expect(Y.setupByCategory([{ category: "Paddle Boats", qty: 2 }], {}, usual)).toBeNull();
     expect(Y.setupByCategory([{ category: "Paddle Boats", qty: 2 }, { category: "Bounce Houses", qty: 1 }], { setupPriceByCategory: "Paddle Boats = 2000" }, usual)).toBe(4000 + 9000);
-    expect(Y.setupTempPrice({}, "2027-01-01")).toBeNull();
-    expect(Y.setupTempPrice({ setupTempCents: "15000", setupTempUntil: "2027-01-31" }, "2027-01-01")).toBe(15000);
-    expect(Y.setupTempPrice({ setupTempCents: "15000", setupTempUntil: "2027-01-31" }, "2027-02-01")).toBeNull();
   });
 });

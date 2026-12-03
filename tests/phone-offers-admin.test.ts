@@ -141,7 +141,7 @@ describe("9C item 24: offers during the call", () => {
     const src = readFileSync("src/app/admin/(app)/phone/offers/actions.ts", "utf8");
     const fns = src.split("export async function ").slice(1);
     expect(fns).toHaveLength(2);
-    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner()");
-    expect(readFileSync("src/app/admin/(app)/phone/offers/page.tsx", "utf8")).toContain("await requireOwner()");
+    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner(");
+    expect(readFileSync("src/app/admin/(app)/phone/offers/page.tsx", "utf8")).toContain("await requireOwner(");
   });
 });

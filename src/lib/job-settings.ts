@@ -18,12 +18,17 @@ export const JOB_LIST = [
   { name: "Erase deleted voicemails after 30 days", locked: "" },
   { name: "Held promotional texts", locked: "" },
   { name: "Held texts", locked: "" },
+  { name: "Order emails held for Shabbos", locked: "" }, // deep check W-03 (only while order emails are held)
   { name: "New-device alerts held for Shabbos", locked: "" },
   { name: "Scheduled emails", locked: "" },
+  { name: "Your own triggers", locked: "" }, // deep check A-23
+  { name: "Review requests", locked: "" }, // deep check A-20
   { name: "Address re-checks", locked: "" },
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },
-  { name: "Failed texts and emails report", locked: "" }, // audit Dec 2, 2026: it ran but could not be turned off
+  { name: "Failed texts and emails report", locked: "" },
+  { name: "Daily money summary", locked: "" },
+  { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options) // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts) // audit Dec 2, 2026: it ran but could not be turned off
   { name: "Balance due after a deposit", locked: "" }, // Books request B-20 (Dec 3, 2026): emails the Owner only; does nothing while deposits are off
 ] as const;
 

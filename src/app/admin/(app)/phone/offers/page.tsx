@@ -18,7 +18,7 @@ export const metadata = { title: "Offers During the Call · Hup Up Attractions",
  * default is today's behavior; prices and the "only with a maze" rule stay where they are set (shown as locked).
  */
 export default async function PhoneOffersPage({ searchParams }: { searchParams?: Promise<{ m?: string; ms?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/offers");
   const sp = (await searchParams) ?? {};
   const msg = trustedMsg(sp.m, sp.ms);
   const s = (await getSettings()) as Record<string, unknown>;

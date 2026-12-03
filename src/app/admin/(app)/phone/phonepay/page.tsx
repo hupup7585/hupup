@@ -1,4 +1,5 @@
 import { trustedMsg } from "@/lib/url-message";
+import { shownPhrase } from "@/lib/switch-phrase";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { recentAttempts } from "@/lib/sola-phonepay";
@@ -29,7 +30,7 @@ const NOTE: Record<string, string> = {
 
 /** Owner only (Abraham, Nov 14, 2026): callers pay by card through Sola's free PhonePay line. No card data, ever. */
 export default async function PhonePayPage({ searchParams }: { searchParams: Promise<{ m?: string; ms?: string; safe?: string; safes?: string; safeErr?: string; safeErrs?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/phonepay");
   const sp = await searchParams;
   const { m: rawM, ms } = sp;
   const m = trustedMsg(rawM, ms);
@@ -121,8 +122,8 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
           <label className="block"><span className="label">Highest Amount Allowed, in Dollars</span><input name="customCap" inputMode="decimal" defaultValue={(Number(s.solaPhonePayCustomCapCents) / 100).toFixed(2)} className="input" placeholder="5000.00" /></label>
           <label className="block"><span className="label">Digits Sent to PhonePay for a Custom Charge</span><input name="customDigits" defaultValue={s.solaPhonePayCustomDigits} className="input font-mono" /><span className="mt-1 block text-xs text-muted">Same rules as above. Leave {"{amount}"} out if PhonePay should let you type the amount yourself.</span></label>
         </div>
-        {s.sensitiveSwitchGuard && !s.solaPhonePayOn && <SwitchConfirm sw="solaPhonePayOn" label={SENSITIVE_SWITCHES.solaPhonePayOn.label} phrase={SENSITIVE_SWITCHES.solaPhonePayOn.phrase} />}
-        {s.sensitiveSwitchGuard && s.solaPhonePayOn && s.phoneCardProvider !== "stripe" && <SwitchConfirm sw="stripeProvider" label={SENSITIVE_SWITCHES.stripeProvider.label} phrase={SENSITIVE_SWITCHES.stripeProvider.phrase} />}
+        {s.sensitiveSwitchGuard && !s.solaPhonePayOn && <SwitchConfirm sw="solaPhonePayOn" label={SENSITIVE_SWITCHES.solaPhonePayOn.label} phrase={shownPhrase(SENSITIVE_SWITCHES.solaPhonePayOn.phrase, (s as Record<string, unknown>).guardPhraseStyle)} />}
+        {s.sensitiveSwitchGuard && s.solaPhonePayOn && s.phoneCardProvider !== "stripe" && <SwitchConfirm sw="stripeProvider" label={SENSITIVE_SWITCHES.stripeProvider.label} phrase={shownPhrase(SENSITIVE_SWITCHES.stripeProvider.phrase, (s as Record<string, unknown>).guardPhraseStyle)} />}
         <button className="btn-dark w-fit">Save</button>
       </form>
       <form action={undoPhonePayAction} className="-mt-3 mb-5" data-phonepay-undo>

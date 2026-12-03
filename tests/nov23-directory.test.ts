@@ -137,7 +137,7 @@ describe("phone-number address lookup (approved screens, preview)", () => {
   });
   it("the directory page and its actions are Owner only", async () => {
     const { readFileSync } = await import("node:fs");
-    for (const f of ["page.tsx", "actions.ts"]) expect(readFileSync(`src/app/admin/(app)/customers/directory/${f}`, "utf8")).toContain("await requireOwner()");
+    for (const f of ["page.tsx", "actions.ts"]) expect(readFileSync(`src/app/admin/(app)/customers/directory/${f}`, "utf8")).toContain("await requireOwner(");
   });
 });
 

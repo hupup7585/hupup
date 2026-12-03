@@ -21,13 +21,28 @@ export function hasAnyStop(o: Pick<DriverFields, "deliveryDriverId" | "pickupDri
   return userId !== null && (o.deliveryDriverId === userId || o.pickupDriverId === userId);
 }
 
-/** Active Delivery logins, for the assignment lists. */
+/**
+ * Who can be given a stop (deep check A-06, Dec 3, 2026): every active Delivery login (as before), and anyone else the
+ * Owner ticked "Can Be Assigned Delivery Stops" for (Staff > Roles, or for one person), such as a custom driver role or
+ * a Secretary who also drives. Never the Owner account.
+ */
+export async function canDrive(u: { id: number; role: string; active: boolean }): Promise<boolean> {
+  if (!u.active || u.role === "owner") return false;
+  if (u.role === "delivery") return true;
+  const { can } = await import("@/lib/staff-perms");
+  return can({ userId: u.id, role: u.role as "secretary" }, "action:driver");
+}
+
+/** Active drivers, for the assignment lists. */
 export async function activeDrivers() {
-  return db
-    .select({ id: schema.adminUsers.id, name: schema.adminUsers.name })
+  const all = await db
+    .select({ id: schema.adminUsers.id, name: schema.adminUsers.name, role: schema.adminUsers.role, active: schema.adminUsers.active })
     .from(schema.adminUsers)
-    .where(and(eq(schema.adminUsers.role, "delivery"), eq(schema.adminUsers.active, true)))
+    .where(and(ne(schema.adminUsers.role, "owner"), eq(schema.adminUsers.active, true)))
     .orderBy(asc(schema.adminUsers.name));
+  const out: { id: number; name: string }[] = [];
+  for (const u of all) if (await canDrive(u)) out.push({ id: u.id, name: u.name });
+  return out;
 }
 
 const LIVE = ["PENDING_PAYMENT", "CONFIRMED", "DELIVERED", "PICKED_UP", "HOLD"] as const;
@@ -65,7 +80,7 @@ export async function overlapsFor(o: DriverFields, stop: Stop): Promise<string[]
 export async function assignDriver(orderId: number, stop: Stop, driverId: number | null, userId: number | null) {
   if (driverId !== null) {
     const [d] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, driverId)).limit(1);
-    if (!d || d.role !== "delivery" || !d.active) throw new Error("Choose an active driver.");
+    if (!d || !(await canDrive(d))) throw new Error("Choose an active driver.");
   }
   const [before] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!before) throw new Error("Order not found.");

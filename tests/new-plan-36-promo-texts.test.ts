@@ -109,6 +109,6 @@ describe("JOIN invitation switch", () => {
     expect(page).toContain('<Segmented name="joinInviteOn"');
     expect(page).toContain("data-promo-rules");
     const a = readFileSync("src/app/admin/(app)/campaigns/actions.ts", "utf8");
-    for (const fn of ["saveJoinInviteOnAction", "savePromoRuleAction", "undoPromoRuleAction"]) expect(a).toMatch(new RegExp(`export async function ${fn}\\(form: FormData\\) \\{\\n  const s = await requireOwner\\(\\);`));
+    for (const fn of ["saveJoinInviteOnAction", "savePromoRuleAction", "undoPromoRuleAction"]) expect(a).toMatch(new RegExp(`export async function ${fn}\\(form: FormData\\) \\{\\n  const s = await requireOwner\\("[^"]+"\\);`));
   });
 });

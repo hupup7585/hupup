@@ -1,0 +1,54 @@
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { getSiteContent } from "@/lib/site-content";
+import { getSettings } from "@/lib/settings";
+import { itemDescription, itemPagesOn, itemTitle, landingItems } from "@/lib/seo-landing";
+import { titleCase } from "@/lib/title-case";
+import { formatMoney } from "@/lib/money";
+import SiteHeader from "@/components/site/SiteHeader";
+import SiteFooter from "@/components/site/SiteFooter";
+
+export const dynamic = "force-dynamic";
+
+async function find(slug: string) {
+  const s = (await getSettings()) as Record<string, unknown>;
+  if (!itemPagesOn(s)) return null;
+  const item = (await landingItems()).find((i) => i.slug === slug) ?? null;
+  return item ? { s, item } : null;
+}
+
+/** Deep check W-08: each item page has its own title and description (Admin templates). */
+export async function generateMetadata({ params }: { params: Promise<{ item: string }> }): Promise<Metadata> {
+  const f = await find((await params).item);
+  if (!f) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
+  return { title: `${titleCase(itemTitle(f.s, f.item.name))} | Hup Up Attractions`, description: itemDescription(f.s, f.item.name), alternates: { canonical: `/rentals/${f.item.slug}` } };
+}
+
+/** One catalog item's page (Website: item pages, Off by default). */
+export default async function ItemPage({ params }: { params: Promise<{ item: string }> }) {
+  const f = await find((await params).item);
+  if (!f) notFound();
+  const { s, item } = f;
+  const c = await getSiteContent();
+  const prices = s.sitePageItemPricesOn === true;
+  const size = s.siteItemPageSizeOn === true;
+  return (
+    <div className="font-display text-hu-deep">
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-12 sm:px-6" data-item-page={item.slug}>
+        <h1 className="text-4xl font-extrabold">{titleCase(itemTitle(s, item.name))}</h1>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {item.imageUrl && <img src={item.imageUrl} alt={item.name} className="mt-8 aspect-[4/3] w-full rounded-2xl object-cover" />}
+        <div className="mt-6 space-y-4 text-lg leading-relaxed">
+          <p>{item.description.trim() || itemDescription(s, item.name)}</p>
+          {size && item.dimensions.trim() && <p data-item-size>{item.dimensions}</p>}
+          {prices && <p className="font-bold" data-item-price>{formatMoney(item.priceCents)}</p>}
+        </div>
+        <p className="mt-8">
+          <a href={`tel:${c.phoneE164}`} className="inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90">{titleCase(c.words.labels.callCard)}</a>
+        </p>
+      </main>
+      <SiteFooter c={c} />
+    </div>
+  );
+}

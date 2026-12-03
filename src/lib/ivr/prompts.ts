@@ -1313,7 +1313,10 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
     } catch {
       flags = [];
     }
-    EXTRAS.set(out, { clips, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items, flags });
+    // M7 alternative (Dec 3, 2026): what a changing part does when one of its word clips is missing (today: that word
+    // in the computer voice)
+    const [mc] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "missingClipMode")).limit(1);
+    EXTRAS.set(out, { clips, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items, flags, missingClip: missingClipModeOf(mc?.value) });
     return out;
   } catch (e) {
     console.error("Could not load prompt overrides, using defaults", e);
@@ -1321,7 +1324,27 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
   }
 }
 
-type Extras = { clips: Record<string, number>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[]; flags?: (FlagForPlay & { recorded?: string | null })[] };
+type Extras = { clips: Record<string, number>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[]; flags?: (FlagForPlay & { recorded?: string | null })[]; missingClip?: MissingClipMode };
+
+/**
+ * M7 alternative (Owner options, Dec 3, 2026). The decision stays: numbers, letters and street names are recorded as
+ * clips. What a changing part (a price, a date, a street) does when one of its word clips has no recording yet:
+ *  - "computer_word" (the starting value, today): that one word is said by the computer voice, the rest play;
+ *  - "skip_word": that word is left out, the recorded words play;
+ *  - "whole_line": the whole line is said the way a line with no recordings is (the computer voice, or the paid
+ *    Google voice only when it is already switched on).
+ */
+export const MISSING_CLIP_MODES = ["computer_word", "skip_word", "whole_line"] as const;
+export type MissingClipMode = (typeof MISSING_CLIP_MODES)[number];
+export const missingClipModeOf = (v: unknown): MissingClipMode => {
+  const raw = v && typeof v === "object" && "v" in (v as object) ? (v as { v: unknown }).v : v;
+  return (MISSING_CLIP_MODES as readonly string[]).includes(String(raw)) ? (raw as MissingClipMode) : "computer_word";
+};
+/** For tests: the missing-clip answer for these prompts (as loadPromptOverrides reads it from the settings). */
+export const _setMissingClipForTests = (overrides: PromptOverrides, mode: MissingClipMode) => {
+  const x = EXTRAS.get(overrides);
+  if (x) x.missingClip = mode;
+};
 const EXTRAS = new WeakMap<PromptOverrides, Extras>();
 
 /**
@@ -1427,10 +1450,13 @@ export function composeMixed(overrides: PromptOverrides, key: PromptKey, vars: R
         continue;
       }
       const words = wordSlotsFor(value, x.items);
+      // M7 alternative: the whole line the usual way when a word clip is missing (Owner's choice; not today's)
+      if (words && x.missingClip === "whole_line" && words.some((w) => !clip(w))) return null;
       // Word by word (Abraham, Nov 24, 2026): every word with a recording plays it; only a missing word is said live
       if (words) words.forEach((w) => {
         const u = clip(w);
         if (u) u.forEach((url) => out.push({ url }));
+        else if (x.missingClip === "skip_word") return; // M7 alternative: the missing word is left out
         else out.push({ say: w.startsWith("item:") ? value : slotSpoken(w, x.items) }); // an item: its name as given, never its id
       });
       else if (value.trim()) out.push({ say: value });
@@ -1494,9 +1520,12 @@ export function textPieces(overrides: PromptOverrides, text: string): LinePiece[
   const words = wordSlotsFor(text, x.items);
   if (!words) return null;
   const out: LinePiece[] = [];
+  // M7 alternative: the whole text the usual way when a word clip is missing (Owner's choice; not today's)
+  if (x.missingClip === "whole_line" && words.some((w) => !x.clips[w])) return null;
   for (const w of words) {
     const id = x.clips[w];
     if (id) out.push({ url: promptRecordingLink(id) });
+    else if (x.missingClip === "skip_word") continue; // M7 alternative: the missing word is left out
     else {
       const last = out[out.length - 1];
       if (last && "say" in last) last.say = `${last.say} ${slotSpoken(w, x.items)}`;

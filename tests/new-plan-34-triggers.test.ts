@@ -60,9 +60,9 @@ describe("the Owner's own triggers: the five controls", () => {
     expect(parseTriggers("not json")).toMatchObject({ ok: false });
     expect(validateConfig(configDef(TRIGGERS_KEY)!, JSON.stringify([t("t1", { name: "" })]))).toMatchObject({ ok: false });
   });
-  it("never sends: every trigger of the Owner's shows Needs Claude to connect", () => {
+  it("never sends by default (deep check A-23: only with the Owner's switch on and approved words)", () => {
     expect(triggerConnected(t("t1"))).toBe(false);
-    expect(readFileSync("src/app/admin/(app)/message-triggers/TriggersTab.tsx", "utf8")).toContain("Needs Claude to Connect");
+    expect(readFileSync("src/app/admin/(app)/message-triggers/TriggersTab.tsx", "utf8")).toContain("triggerStatus(t, sendOn, approved(t.template))");
   });
   it("saved with history and Undo, Owner only", async () => {
     await publishNow(TRIGGERS_KEY, JSON.stringify([t("t1")]), null, "Trigger added");
@@ -72,7 +72,7 @@ describe("the Owner's own triggers: the five controls", () => {
     clearSettingsCache();
     expect(await loadTriggers()).toEqual([]);
     const actions = readFileSync("src/app/admin/(app)/message-triggers/actions.ts", "utf8");
-    expect(actions).toContain("await requireOwner()");
+    expect(actions).toContain("await requireOwner(");
     expect(actions).toContain("addTriggerAction");
   });
 });

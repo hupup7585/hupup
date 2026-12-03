@@ -14,7 +14,7 @@ export default async function ServiceAreaMockup() {
     <div className="font-display text-hu-deep">
       <MockBanner title="Service Area, Options A, B and C" note="Equal-height cards in one style, larger town names, 3 tiles per row on desktop and 2 on phone." />
       <div className="[&_header]:static">
-        <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} />
+        <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} />
       </div>
       <div className="flex flex-col gap-4 bg-white">
         {(Object.keys(SERVICE_AREA_STYLES) as ServiceAreaStyle[]).map((k) => (

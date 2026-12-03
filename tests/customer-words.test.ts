@@ -84,7 +84,7 @@ describe("customer words", () => {
     const inv = readFileSync("src/components/InvoiceDocument.tsx", "utf8");
     for (const id of ["invoice.billTo", "invoice.subtotal", "invoice.balanceDue", "invoice.colDescription"]) expect(inv).toContain(`word("${id}")`);
     const page = readFileSync("src/app/admin/(app)/owner-settings/words/page.tsx", "utf8");
-    expect(page).toContain("await requireOwner();");
+    expect(page).toContain("await requireOwner(");
     expect(page).toContain("data-words-preview");
   });
 });

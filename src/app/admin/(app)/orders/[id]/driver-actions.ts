@@ -32,6 +32,16 @@ export async function assignDriversAction(orderId: number, form: FormData) {
     }
     try {
       await assignDriver(orderId, stop, v ? Number(v) : null, s.userId);
+      // Deep check A-31: a note (not a block) when the Owner's staff schedules say this person is off that day
+      if (v && o) {
+        const sch = await import("@/lib/staff-schedules");
+        const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+        const day = stop === "delivery" ? o.eventDate : o.pickupDate;
+        if (sch.schedulesOn(st) && day) {
+          const [u] = await db.select({ name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.id, Number(v))).limit(1);
+          if (u && !sch.worksOn(sch.parseSchedules(st.staffSchedules), u.name, day)) problems.push(`Saved, but ${u.name} is off on ${day} by the staff schedule.`);
+        }
+      }
     } catch (e) {
       problems.push(`${stop === "delivery" ? "Delivery" : "Pickup"} driver not saved: ${e instanceof Error ? e.message : String(e)}`);
     }

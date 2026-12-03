@@ -7,7 +7,7 @@ import { getSettings, saveSetting } from "@/lib/settings";
 
 /** The catalog's name (added to the email subject) and "attach automatically" (Abraham, Nov 17, 2026, item 13). */
 export async function saveCatalogEmailAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/catalog-send");
   const name = String(form.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
   const auto = form.get("auto") === "on";
   const { CATALOG_EMAIL_BODY_DEFAULT, CATALOG_EMAIL_SUBJECT_DEFAULT } = await import("@/lib/catalog-send");
@@ -35,7 +35,7 @@ export async function saveCatalogEmailAction(_prev: { ok?: boolean; message?: st
 
 /** One catalog photo for texts: checked, kept in R2, its address returned for the list (saved with Save). */
 export async function uploadCatalogTextPhotoAction(fd: FormData): Promise<{ ok: boolean; message: string; url?: string }> {
-  await requireOwner();
+  await requireOwner("/admin/catalog-send");
   const file = fd.get("photo") as File | null;
   if (!file || typeof file === "string") return { ok: false, message: "Choose a photo first." };
   const data = new Uint8Array(await file.arrayBuffer());
@@ -56,7 +56,7 @@ export async function uploadCatalogTextPhotoAction(fd: FormData): Promise<{ ok: 
 
 /** Save the photo catalog for texts (the order as shown); it replaces the one before. */
 export async function saveCatalogTextItemsAction(items: { photo: string; text: string }[]): Promise<{ ok: boolean; message: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/catalog-send");
   const { parseCatalogTextItems } = await import("@/lib/catalog-send");
   const clean = parseCatalogTextItems(JSON.stringify(items));
   if (clean.length !== items.length) return { ok: false, message: "Every row needs a photo (up to 10 rows)." };

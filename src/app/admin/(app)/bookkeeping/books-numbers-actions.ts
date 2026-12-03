@@ -12,7 +12,7 @@ export type BooksNumbers = { agingDays: string; matchDays: string; amount1099: s
 
 /** Item 72 (new plan, Abraham, Dec 2, 2026): Bookkeeping numbers. Owner only, checked, logged; undo below. */
 export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumbersResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   // a blank box means today's 30, 60, 90 (R5)
   const edges = String(v.agingDays ?? "").trim() ? parseAgingDays(v.agingDays) : DEFAULT_AGING_DAYS;
   if (!edges) return { ok: false, message: "Aging days: up to 6 whole numbers from 1 to 365, each bigger than the one before, for example 30, 60, 90." };
@@ -21,6 +21,14 @@ export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumb
   const amt = String(v.amount1099 ?? "").trim().replace(/[$,]/g, "");
   if (amt && (!/^\d{1,6}(\.\d{1,2})?$/.test(amt) || Number(amt) <= 0)) return { ok: false, message: "The 1099 amount is dollars, like 2000 or 2000.00, or empty for the law's amount." };
   if (amt && !v.accountantOk) return { ok: false, message: "Tick that the accountant said OK before changing the 1099 amount." };
+  // BK-05: "Shown, not editable" keeps the filing period in force
+  const { booksOptionNow } = await import("@/lib/books-options");
+  if ((await booksOptionNow("booksTaxPeriodEdit")) === "shown") {
+    const { salesTaxFrequency } = await import("@/lib/books-settings");
+    const st = (await getSettings()) as unknown as Record<string, unknown>;
+    if ((v.salesTaxFrequency ?? "quarterly") !== salesTaxFrequency(st)) return { ok: false, message: "The sales tax filing period is set to be shown, not changed (Books Options)." };
+    v = { ...v, salesTaxFrequency: salesTaxFrequency(st), taxAccountantOk: String(st.booksTaxAccountantOk ?? "") === "yes" };
+  }
   const annual = v.salesTaxFrequency === "annual" || v.salesTaxFrequency === "monthly";
   if (annual && !v.taxAccountantOk) return { ok: false, message: v.salesTaxFrequency === "monthly" ? "Tick that the accountant said OK before filing sales tax every month (part-quarterly)." : "Tick that the accountant said OK before filing sales tax once a year." };
   // Books audit Dec 2, 2026: towns added to the sales tax county list (empty = the built-in list, as before)
@@ -48,7 +56,7 @@ export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumb
 }
 
 export async function undoBooksNumbersAction(): Promise<BooksNumbersResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "Bookkeeping: Numbers");
   revalidatePath("/admin/bookkeeping");
