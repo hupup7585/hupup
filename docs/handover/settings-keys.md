@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1415 keys.
+1439 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -249,6 +249,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | closingLinkOpenAfterMinutes | Shabbos closing line: minutes after that zman the payment link opens | Phone: timing | All Settings |
 | closingLinkZman | Shabbos Closing Line: the Zman the Payment Link Opens After | Phone: timing | All Settings |
 | codeSwitchOverrides | Switches that were in the code (Features page) | System | its own page |
+| combinedBillingOn | Combined Billing Statement | Payments | All Settings |
+| combinedSummaryTitle | Statement title (approved) | Payments | its own page |
+| combinedSummaryTitleDraft | Statement title (draft) | Payments | its own page |
 | combinedUploadApproval | Combined recordings: how Abraham approves uploads (each = one y per file, batch = one y for a listed batch) | Phone: voice | All Settings |
 | configCompareOn | All Settings: Compare an Older Version With Now | System | All Settings |
 | configDetailedView | All Settings: Detailed View (Setting Names and Where Each Is Read) | System | All Settings |
@@ -341,6 +344,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | depositBalanceWordsDraft | Balance words for customers (draft) | Payments | its own page |
 | depositKind | Deposit: percent or amount | Bookings | its own page |
 | depositOn | Deposit confirms the order | Bookings | its own page |
+| depositPerItemOn | Deposit per Item | Payments | All Settings |
 | depositSplitRule | Set-Dollar Deposit Over Several Days: Leftover Cent | Payments | All Settings |
 | depositValue | Deposit: the percent or amount | Bookings | its own page |
 | depositWords | Deposit words for customers (approved) | Payments | its own page |
@@ -415,6 +419,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | geoBackupOsmOn | Address check backup 2: OpenStreetMap | Delivery | its own page |
 | geoGoogleOn | Addresses: ask Google Maps first (needs GOOGLE_MAPS_API_KEY; can cost money) | Delivery | All Settings |
 | geoOrder | Address checks: the order the map services are asked (google_census_osm = today) | Delivery | All Settings |
+| giftCardsOn | Gift Cards | Payments | All Settings |
 | glAccountingMethod | Gl Accounting Method | Bookkeeping | its own page |
 | glApprovalThresholdCents | Gl Approval Threshold Cents | Bookkeeping | its own page |
 | glBaseCurrency | Bookkeeping currency | Bookkeeping | not changeable |
@@ -433,6 +438,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | helpReplyByApp | Text rules: the app answers HELP with the words above (turn off Twilio's own HELP reply first) | Texts and emails | All Settings |
 | helpReplyText | Text rules: HELP reply words (empty = today's) | Texts and emails | All Settings |
 | helpReplyUsesSiteContact | Text rules: the HELP reply uses the website's phone and email | Texts and emails | All Settings |
+| hideCashInstructions | Hide Cash on the Payment Link Page | Payments | All Settings |
 | holidayDeliveryPromo | Free Delivery Promo in Chanukah and Chol Hamoed Weeks | Delivery | All Settings |
 | holidayEveBefore | Holiday Eve Before | Offers and discounts | its own page |
 | holidayEveHours | Holiday Eve Hours | Offers and discounts | its own page |
@@ -473,6 +479,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | invoiceLinkDays | Invoice links stop working after (days, 0 = never) | Payments | All Settings |
 | invoiceLinkExpiredOn | Invoice links: show the expired-link words (instead of the not-found page) | Payments | All Settings |
 | invoiceLinkExpiredText | Invoice links: the expired-link words | Payments | All Settings |
+| invoicePoLabel | Invoice PO number line (approved) | Payments | its own page |
+| invoicePoLabelDraft | Invoice PO number line (draft) | Payments | its own page |
 | invoiceTermsDays | Payment terms new invoices start with (days) | Bookkeeping | its own page |
 | itemTypes | Item types (what each category and laser item is) | Catalog | its own page |
 | itemTypesLocked | Catalog > Item types: locked (no changes until the phone line and prices read them) | Bookings | All Settings |
@@ -524,6 +532,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | lookupHallIds | Address Lookup: Which Directory Entries Are Halls (Entry Numbers) | Phone: address | All Settings |
 | lookupHallKey | Address Lookup: Key 4 for a Hall | Phone: address | All Settings |
 | lookupSayName | Address Lookup: Say the Name Found | Phone: address | All Settings |
+| loyaltyOn | Loyalty Points | Payments | All Settings |
+| loyaltyPointsPerDollar | Loyalty: Points per Dollar Paid | Payments | All Settings |
+| loyaltyPointValueCents | Loyalty: Value of One Point (Cents) | Payments | All Settings |
 | mainKey8Action | Main Menu Key 8 | Phone: menus | All Settings |
 | makeRecordingOn | Make Recording button (paid Google voice; switched only on the Recording text list with the safety check) | Phone: voice | its own page |
 | menuHideDelivery | Side Menu Entries Hidden for Delivery Staff (names, comma separated; empty = none) | System | All Settings |
@@ -540,6 +551,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | minOrderOn | New Booking: a minimum order (the amount below) | Payments | All Settings |
 | missedCallAlerts | Missed-call alerts | Texts and emails | its own page |
 | missingClipMode | A missing number, letter or street clip (computer_word = that word in the computer voice, as today, skip_word = leave the word out, whole_line = the whole line in the computer voice) | Phone: voice | All Settings |
+| monthlyBillingOn | Monthly Billing Statement | Payments | All Settings |
 | moreDriverStagesOn | Deliveries: more driver steps (accepted, loaded, arrived, back at the warehouse, checked) | Delivery | All Settings |
 | musicPayConnect | Music Pay Connect | Phone: music | its own page |
 | musicPlaceRules | Music Place Rules | Phone: music | its own page |
@@ -556,6 +568,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | nameVoice | Google Voice for Names and Live Lines | Phone: voice | All Settings |
 | newDeviceAlertOn | Alert when a new device signs in | Sign-in | its own page |
 | newDeviceEmailToStaff | Sign-in: also email staff when their account signs in on a new device | System | All Settings |
+| notReadyFeeDollars | Not Ready at Pickup: Suggested Fee | Payments | All Settings |
 | oceanSecondDay | Ocean Balls on the Second Day | Offers | All Settings |
 | oceanTakenThen | Ocean Balls Taken a Moment Ago: Then | Phone: offers | All Settings |
 | offerFourthSundayOn | Offer Fourth Sunday On | Offers and discounts | its own page |
@@ -657,6 +670,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paymentMethodList | Payment methods (list) | Payments | its own page |
 | paymentPlanLinkPart | Payment Plan: Payment Link Takes the Next Part | Payments | All Settings |
 | paymentPlanOn | Payment Plans in Parts (Owner Only) | Payments | All Settings |
+| paymentPolicies | Payment policies list | Payments | its own page |
+| paymentPoliciesOn | Payment Policies per Customer | Payments | All Settings |
 | paymentReceivedTextOnShabbos | Payment Received Text on Shabbos or Yom Tov | Payments | All Settings |
 | paymentReminderBeforeDeposit | Payment Reminder Emails: Amount Before the Deposit Is Paid | Payments | All Settings |
 | paymentReminderDays | Payment Reminder Emails: Days Before the Due Day | Payments | All Settings |
@@ -664,6 +679,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paymentRemindersOn | Payment Reminder Emails | Payments | All Settings |
 | paymentReminderSubject | Payment reminder email subject (approved) | Payments | its own page |
 | paymentReminderSubjectDraft | Payment reminder email subject (draft) | Payments | its own page |
+| paymentReminderTextsOn | Payment Reminder Texts | Payments | All Settings |
+| paymentReminderTextWords | Payment reminder text (approved) | Payments | its own page |
+| paymentReminderTextWordsDraft | Payment reminder text (draft) | Payments | its own page |
 | paymentReminderWords | Payment reminder email words (approved) | Payments | its own page |
 | paymentReminderWordsDraft | Payment reminder email words (draft) | Payments | its own page |
 | paymentTestNumbers | Card payment test numbers | Payments | its own page |
@@ -795,6 +813,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneWrongKeyLimit | Wrong key: how many in a row before the ending (0 = no limit) | Phone: timing | All Settings |
 | phoneWrongKeyLine | Wrong key: the line (a slot name, or none) | Phone: timing | All Settings |
 | phoneZipMenu | Zip menu towns on the phone | Phone: address | its own page |
+| poNumberOn | PO Number on Orders | Payments | All Settings |
 | posAlternativesOn | New Booking: show the nearest other sizes and days when an item has none free | Bookings | All Settings |
 | posAvailableSize | New booking: size of the "available" number | Bookings | All Settings |
 | posItemPhotosOn | New booking: show item photos | Bookings | All Settings |
@@ -802,6 +821,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | posPickerStyle | New Booking: Item List Style | Bookings | All Settings |
 | posQuotesOn | New Booking: Save as Quote, with a version for each save | Bookings | All Settings |
 | posReadBackOn | New Booking: read the order back to the customer and tick Confirmed before booking | Bookings | All Settings |
+| postEventChargesOn | Charges After the Event (Owner Review) | Payments | All Settings |
 | previewNoMoney | Preview Site Never Moves Money | Payments | All Settings |
 | previewNoRealSends | Preview site: never send real texts or emails | System | All Settings |
 | priceHistoryOn | Scheduled price changes (Catalog, Price History) | Payments | All Settings |
@@ -972,6 +992,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | seasonalJoinConfirmOn | Seasonal offers: sign-up confirmation text | Texts and promotions | All Settings |
 | seasonalJoinConfirmScope | Sign-up confirmation switch covers: JOIN/START texts and the phone line (asBuilt), or every channel with the website (all) | Texts and promotions | All Settings |
 | secondDayLineDate | Date on the Second Day Line | Payments | All Settings |
+| securityDepositMethod | Security Deposit: How Much | Payments | All Settings |
+| securityDepositOn | Security Deposits | Payments | All Settings |
+| securityDepositValue | Security Deposit: Amount or Percent | Payments | All Settings |
 | sensitiveSwitchGuard | Safety check before turning on recording, Google voice, card payments, Stripe or live refunds | Sign-in | not changeable |
 | seoHomeDescription | Home page: description in Google | Website: search listing | All Settings |
 | seoHomeTitle | Home page: title in Google and the browser tab | Website: search listing | All Settings |
@@ -1240,6 +1263,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaWaitBeforeDeclineOn | Wait for Sola Before Saying Not Approved | Payments | All Settings |
 | solaWaitBeforeDeclineSeconds | Wait for Sola: Most Seconds | Payments | All Settings |
 | someoneHomeLineOn | Someone Home Line After a Paid Delivery Call | Phone: after payment | All Settings |
+| splitPaymentOn | Split Payment | Payments | All Settings |
 | spokenDateYear | Spoken Dates: Say the Year | Phone: dates | All Settings |
 | staffDndPhones | Do Not Disturb: Staff Phones Not Rung | Phone: ringing | All Settings |
 | staffDndWho | Do Not Disturb: Who May Turn It On | Phone: ringing | All Settings |

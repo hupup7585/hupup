@@ -7,7 +7,8 @@ import { getSettings, saveSetting } from "@/lib/settings";
 import { DRAFT_WORDS, cleanWords, type DraftWordsId } from "@/lib/draft-words";
 
 // Edits the settings depositWordsDraft, depositWords, depositBalanceWordsDraft, depositBalanceWords, orderPrefixWordsDraft, orderPrefixWords, paymentReminderSubjectDraft,
-// paymentReminderSubject, paymentReminderWordsDraft and paymentReminderWords (src/lib/draft-words.ts)
+// paymentReminderSubject, paymentReminderWordsDraft and paymentReminderWords; Payments A45/A74/A102 (Dec 3, 2026): paymentReminderTextWordsDraft,
+// paymentReminderTextWords, invoicePoLabelDraft, invoicePoLabel, combinedSummaryTitleDraft and combinedSummaryTitle (src/lib/draft-words.ts)
 export type DraftWordsResult = { ok: boolean; message: string };
 const known = (id: string): id is DraftWordsId => Object.hasOwn(DRAFT_WORDS, id);
 

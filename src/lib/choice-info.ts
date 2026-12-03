@@ -43,6 +43,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     balance: { label: "The Whole Balance", note: "As today: the reminder names the whole balance due." },
     deposit: { label: "The Deposit Still Missing", note: "The reminder names the deposit the payment link asks for." },
   },
+  securityDepositMethod: {
+    fixed: { label: "A Set Dollar Amount", note: "The Security Deposit Amount, in dollars, on every order." },
+    percentOrder: { label: "Percent of the Order", note: "A percent of the order total." },
+    percentItemValue: { label: "Percent of the Items' Value", note: "A percent of the items' replacement value (or price)." },
+  },
   depositSplitRule: {
     firstDay: { label: "On the First Day", note: "A leftover cent goes on the first day (Books' recommendation)." },
     largestRemainder: { label: "On the Closest Day", note: "A leftover cent goes on the day closest to the next cent." },

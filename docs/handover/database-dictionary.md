@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 115 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 120 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -608,6 +608,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | time_zone_set_at | timestamp with time zone |  |  |  |
 | is_test | boolean | yes | false |  |
 | customer_type | text |  |  |  |
+| payment_policy_id | text |  |  |  |
 
 ## delivery_events
 
@@ -711,6 +712,33 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | lat | double precision |  |  |  |
 | lng | double precision |  |  |  |
 | source | text | yes |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## gift_card_uses
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('gift_card_uses_id_seq') |  |
+| gift_card_id | integer | yes |  | gift_cards.id |
+| order_id | integer |  |  |  |
+| cents | integer | yes |  |  |
+| note | text |  |  |  |
+| by_user | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## gift_cards
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('gift_cards_id_seq') |  |
+| code | text | yes |  |  |
+| initial_cents | integer | yes |  |  |
+| balance_cents | integer | yes |  |  |
+| customer_id | integer |  |  |  |
+| sold_on_order_id | integer |  |  |  |
+| status | text | yes | 'active' |  |
+| note | text |  |  |  |
+| issued_by | integer |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
 
 ## gl_accounts
@@ -927,6 +955,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | user_id | integer |  |  |  |
 
+## loyalty_entries
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('loyalty_entries_id_seq') |  |
+| customer_id | integer | yes |  |  |
+| points | integer | yes |  |  |
+| order_id | integer |  |  |  |
+| note | text |  |  |  |
+| by_user | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
 ## message_files
 
 | Column | Type | Required | Default | Links to |
@@ -1136,6 +1176,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | archived_at | timestamp with time zone |  |  |  |
 | archived_by | text |  |  |  |
 | span_days_exact | numeric |  |  |  |
+| po_number | text |  |  |  |
 
 ## paid_services
 
@@ -1216,6 +1257,23 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_by | integer |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
 
+## post_event_charges
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('post_event_charges_id_seq') |  |
+| order_id | integer | yes |  | orders.id |
+| kind | text | yes |  |  |
+| item | text |  |  |  |
+| amount_cents | integer | yes |  |  |
+| note | text |  |  |  |
+| status | text | yes | 'proposed' |  |
+| proposed_by | integer |  |  |  |
+| decided_by | integer |  |  |  |
+| decided_at | timestamp with time zone |  |  |  |
+| service_id | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
 ## product_prices
 
 | Column | Type | Required | Default | Links to |
@@ -1252,6 +1310,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dimensions | text | yes | '' |  |
 | details | jsonb | yes | '{}' |  |
 | details_public | jsonb | yes | '[]' |  |
+| deposit_cents | integer |  |  |  |
 
 ## promo_picture_chunks
 
@@ -1346,6 +1405,22 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | decision_note | text |  |  |  |
 | refund_id | integer |  |  |  |
 | error | text |  |  |  |
+
+## security_deposits
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('security_deposits_id_seq') |  |
+| order_id | integer | yes |  | orders.id |
+| amount_cents | integer | yes |  |  |
+| method | text | yes |  |  |
+| status | text | yes | 'held' |  |
+| kept_cents | integer | yes | 0 |  |
+| note | text |  |  |  |
+| created_by | integer |  |  |  |
+| decided_by | integer |  |  |  |
+| decided_at | timestamp with time zone |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
 
 ## service_catalog
 

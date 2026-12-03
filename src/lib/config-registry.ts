@@ -482,7 +482,7 @@ const EXACT: Record<string, Spec> = {
   paymentPolicies: page("/admin/payments/more", "Payments", { label: "Payment policies list" }),
   depositPerItemOn: { mode: "edit", label: "Deposit per Item", group: "Payments", type: "bool" },
   securityDepositOn: { mode: "edit", label: "Security Deposits", group: "Payments", type: "bool" },
-  securityDepositMethod: { mode: "edit", label: "Security Deposit: How Much (fixed = dollars, percentOrder = percent of the order, percentItemValue = percent of the items' value)", group: "Payments", type: "choice", choices: ["fixed", "percentOrder", "percentItemValue"] },
+  securityDepositMethod: { mode: "edit", label: "Security Deposit: How Much", group: "Payments", type: "choice", choices: ["fixed", "percentOrder", "percentItemValue"] },
   securityDepositValue: { mode: "edit", label: "Security Deposit: Amount or Percent", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || (/^\d{1,6}(\.\d{1,2})?$/.test(v.trim()) && Number(v.trim()) > 0) ? null : "Enter dollars (like 100) or a whole percent, or leave it empty.") },
   poNumberOn: { mode: "edit", label: "PO Number on Orders", group: "Payments", type: "bool" },
   invoicePoLabelDraft: page("/admin/payments/more", "Payments", { label: "Invoice PO number line (draft)" }),

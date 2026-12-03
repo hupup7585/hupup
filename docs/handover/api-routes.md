@@ -29,6 +29,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/sola/transactions | GET | API key header |
 | /api/admin/sola/void | POST | API key header |
 | /api/admin/spoken/[id] | GET | staff sign-in |
+| /api/admin/statement | GET | staff sign-in |
 | /api/admin/tasks/export | GET | staff sign-in |
 | /api/admin/terms-copy/[id] | GET | staff sign-in |
 | /api/admin/voicemail/[id]/audio | GET | staff sign-in |

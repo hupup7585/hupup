@@ -176,3 +176,14 @@ export async function perItemDeposit(orderId: number, owedCents: number): Promis
   if (c <= 0 || owedCents <= 0) return null;
   return Math.max(1, Math.min(owedCents, c));
 }
+
+/** A57: saves an item's own deposit (cents; 0 = none). Owner only (checked by the caller); logged. */
+export async function setItemDeposit(productId: number, cents: number, by: { userId: number | null; name: string }): Promise<{ ok: boolean; message: string }> {
+  const { db, schema } = await import("@/lib/db");
+  const { eq } = await import("drizzle-orm");
+  const [p] = await db.select({ id: schema.products.id, name: schema.products.name, was: schema.products.depositCents }).from(schema.products).where(eq(schema.products.id, productId)).limit(1);
+  if (!p) return { ok: false, message: "Item not found." };
+  await db.update(schema.products).set({ depositCents: cents > 0 ? cents : null }).where(eq(schema.products.id, productId));
+  await db.insert(schema.auditLog).values({ userId: by.userId, action: "product.deposit", entityType: "product", entityId: String(productId), before: { cents: p.was }, after: { cents: cents > 0 ? cents : null, by: by.name } });
+  return { ok: true, message: cents > 0 ? `${p.name}: deposit $${(cents / 100).toFixed(2)} each.` : `${p.name}: no deposit of its own.` };
+}

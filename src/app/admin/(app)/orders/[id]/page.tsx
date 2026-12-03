@@ -967,6 +967,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </div>
           );
         })()}
+        {await (async () => {
+          // Payments, the approved list of 26 (Dec 3, 2026): each part only while its own switch is On (all Off = today)
+          const { default: MorePaymentPanel } = await import("./MorePaymentPanel");
+          const s = (await getSettings()) as unknown as Record<string, unknown>;
+          const pm = await import("@/lib/payment-methods");
+          const methods = pm.recordOptions(pm.parseMethods(s.paymentMethodList as never), { bank: (await import("@/lib/offline-payments")).bankTransferOn(s) }).map((m) => ({ value: m.value, label: m.label }));
+          return <MorePaymentPanel o={{ id: o.id, status: o.status, customerId: o.customerId ?? null, totalCents: o.totalCents, subtotalCents: o.subtotalCents, paidCents: o.paidCents, eventDate: String(o.eventDate), poNumber: (o as { poNumber?: string | null }).poNumber ?? null }} st={s} role={staff.role} due={due} methods={methods} />;
+        })()}
         <OrderActions
           rentalTimes={(await import("@/lib/rental-days")).rentalTimes((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)}
           orderId={o.id}
