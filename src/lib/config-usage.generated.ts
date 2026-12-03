@@ -2216,6 +2216,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/actions.ts",
   "lib/accessory-stock.ts",
   "lib/availability.ts",
+  "lib/item-search.ts",
   "lib/orders.ts",
   "lib/packing-list.ts",
   "lib/stock-lock.ts",
@@ -2226,6 +2227,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/accessory-needs.ts",
   "lib/accessory-stock.ts",
+  "lib/item-search.ts",
   "lib/stock-rules-edit.ts"
  ],
  "rentalBuffersOn": [
@@ -2354,6 +2356,74 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "surfaceQuestionWords": [
   "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
   "lib/draft-words.ts"
+ ],
+ "orderBuffersOn": [
+  "lib/availability.ts",
+  "lib/order-buffer-set.ts",
+  "lib/rental-buffer-days.ts",
+  "lib/rental-buffers.ts"
+ ],
+ "rentalBufferBeforeDays": [
+  "lib/rental-buffer-days.ts",
+  "lib/rental-buffers.ts"
+ ],
+ "rentalLifecycleOn": [
+  "lib/rental-lifecycle.ts"
+ ],
+ "orderLostReopenOn": [
+  "lib/rental-lifecycle.ts"
+ ],
+ "quoteHoldMode": [
+  "lib/choice-info.ts",
+  "lib/quote-hold.ts"
+ ],
+ "itemSearchOn": [
+  "app/api/v1/staff/items/route.ts",
+  "lib/item-search.ts",
+  "lib/services/availability.ts"
+ ],
+ "pullSheetItemsOn": [
+  "app/admin/deliveries/page.tsx",
+  "lib/pull-sheet-extras.ts"
+ ],
+ "optionalQuoteLinesOn": [
+  "lib/quote-optional-lines.ts"
+ ],
+ "deliveryMethodsOn": [
+  "lib/delivery-methods.ts",
+  "lib/order-pricing.ts"
+ ],
+ "deliveryMethodRules": [
+  "lib/delivery-method-rules.ts",
+  "lib/delivery-methods.ts"
+ ],
+ "couponRulesOn": [
+  "lib/coupons.ts",
+  "lib/order-discounts.ts"
+ ],
+ "photoTypesOn": [
+  "lib/delivery-photos.ts"
+ ],
+ "apiOfflineSyncOn": [
+  "app/api/v1/staff/deliveries/[orderId]/[stop]/route.ts",
+  "lib/api-v1.ts",
+  "lib/db/schema.ts"
+ ],
+ "eventFeedOn": [
+  "app/api/v1/staff/events/route.ts",
+  "lib/event-feed.ts",
+  "lib/services/orders.ts"
+ ],
+ "stopUndoOn": [
+  "lib/delivery-stop-steps.ts"
+ ],
+ "driverAppInstallOn": [
+  "app/admin/deliveries/page.tsx",
+  "app/staff-app.webmanifest/route.ts",
+  "lib/driver-app.ts"
+ ],
+ "recurringOrdersOn": [
+  "lib/recurring-orders.ts"
  ],
  "key7HoursSource": [
   "lib/choice-info.ts",
@@ -2668,6 +2738,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "apiV1On": [
   "app/admin/(app)/owner-settings/staff-app-keys/page.tsx",
+  "app/api/v1/staff/events/route.ts",
+  "app/api/v1/staff/items/route.ts",
   "lib/api-v1.ts",
   "lib/db/schema.ts"
  ],

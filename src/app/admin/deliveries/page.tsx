@@ -27,7 +27,12 @@ import { driverOf, isMyStop } from "@/lib/drivers";
 import { EXTRA_STAGES, STAGE_LABEL, stagesFor } from "@/lib/delivery-stages";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Deliveries · Hup Up Attractions", robots: { index: false } };
+// Main proof CR-B102 / CR-B140 (driverAppInstallOn, Off = no manifest link, as today): drivers can save Deliveries to the home screen
+export async function generateMetadata() {
+  const { driverAppInstallOn, DRIVER_MANIFEST_PATH } = await import("@/lib/driver-app");
+  const on = driverAppInstallOn((await getSettings()) as unknown as Record<string, unknown>);
+  return { title: "Deliveries · Hup Up Attractions", robots: { index: false }, ...(on ? { manifest: DRIVER_MANIFEST_PATH } : {}) };
+}
 
 /**
  * Delivery day timeline. Delivery staff see stops (customer, phone, address, items, notes) but no prices.
@@ -146,7 +151,9 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   // WF-119 (Main proof part 1): required accessories on the list too, only while packingListAccessoriesOn is on (Off = today)
   const accNeeds = packingOn && pl.packingListAccessoriesOn((await getSettings()) as unknown as Record<string, unknown>) ? await (await import("@/lib/services/inventory")).accessoryNeedsInEffect(db as never) : null;
   const accNames = new Map(accNeeds ? (await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products)).map((p) => [p.id, p.name]) : []);
-  const packing = packingOn ? pl.packingTotals(stops, accNeeds ? pl.withRequiredAccessories(items, accNeeds, (id) => accNames.get(id)) : items) : { out: [], back: [] };
+  // Main proof CR-B51 (pullSheetItemsOn, Off = none): the free extras staff listed on an order, never charged
+  const pullExtras = packingOn ? (await import("@/lib/pull-sheet-extras")).pullSheetPackLines(stops, soSt) : [];
+  const packing = packingOn ? pl.packingTotals(stops, [...(accNeeds ? pl.withRequiredAccessories(items, accNeeds, (id) => accNames.get(id)) : items), ...pullExtras]) : { out: [], back: [] };
 
   // Navigation (free Google Maps / Waze links): stops in the order shown, then back to stock
   // Deep check A-34: with two or more storage places, the route starts from the chosen one (else the stock address, as today)

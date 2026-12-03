@@ -159,7 +159,13 @@ export async function addDiscount(orderId: number, input: DiscountInput, userId:
   let couponCode: string | undefined;
   if (String(input.coupon ?? "").trim()) {
     const { findCoupon } = await import("@/lib/coupons");
-    const f = findCoupon(settings, String(input.coupon), new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
+    // Main proof CR-B60 (couponRulesOn): the order, its customer and the code's uses so far, for coupons with conditions
+    const code = String(input.coupon).trim().toUpperCase();
+    const ord = (await db.execute(sql`SELECT o.subtotal_cents, c.phone FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = ${orderId}`)).rows[0] as { subtotal_cents: number; phone: string | null } | undefined;
+    const lines = await db.select({ productId: schema.orderItems.productId, qty: schema.orderItems.qty }).from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
+    const used = Number(((await db.execute(sql`SELECT count(DISTINCT entity_id)::int AS n FROM audit_log WHERE action = 'order.discount_added' AND after->'spec'->>'coupon' = ${code}`)).rows[0] as { n?: number } | undefined)?.n ?? 0);
+    const ctx = { subtotalCents: Number(ord?.subtotal_cents ?? 0), lines, customerPhone: ord?.phone ?? null, usedCount: used };
+    const f = findCoupon(settings, String(input.coupon), new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }), ctx);
     if (!f.ok) throw new DiscountError(f.message);
     couponCode = f.coupon.code;
     input = { ...input, type: f.coupon.type, value: f.coupon.value };

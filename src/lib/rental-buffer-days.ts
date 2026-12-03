@@ -64,3 +64,54 @@ export function bufferDaysOf(b: RentalBufferDays, productId: number, categoryId:
 export function anyBufferDays(b: RentalBufferDays): boolean {
   return [...b.products.values(), ...b.categories.values()].some((n) => n > 0);
 }
+
+/*
+ * Main proof CR-B41 (Complete Rental p6 §5.1: "pre-event setup/travel buffers and post-event cleaning/recovery buffers,
+ * globally and per order"). Setting rentalBufferBeforeDays: the days before the event a unit is held for setup or
+ * travel. The same format as rentalBufferDays, plus "all" for every item: {"all": 1, "12": 0, "c:3": 2}. An item's own
+ * entry wins over its category's, and its category's over "all". Read only while orderBuffersOn is on.
+ */
+export type BeforeBufferDays = RentalBufferDays & { all: number };
+
+const noBefore = (): BeforeBufferDays => ({ products: new Map(), categories: new Map(), all: 0 });
+
+/** Read the rentalBufferBeforeDays setting. Bad entries are left out; never throws. */
+export function parseBeforeBufferDays(raw: unknown): BeforeBufferDays {
+  let obj: unknown = raw;
+  if (typeof raw === "string") {
+    if (!raw.trim()) return noBefore();
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return noBefore();
+    }
+  }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return noBefore();
+  const { all, ...rest } = obj as Record<string, unknown>;
+  return { ...parseRentalBufferDays(rest), all: dayCount(all) ?? 0 };
+}
+
+/** Admin check for rentalBufferBeforeDays: null when fine, else what is wrong. */
+export function beforeBufferDaysRule(v: string): string | null {
+  if (!v.trim()) return null;
+  const msg = `Empty, or a list like {"all": 1, "12": 0, "c:3": 2} (all for every item, an item number, or c: and a category number, then the days before the event, 0 to ${MAX_BUFFER_DAYS}).`;
+  try {
+    const o = JSON.parse(v);
+    if (!o || typeof o !== "object" || Array.isArray(o)) return msg;
+    for (const [k, n] of Object.entries(o as Record<string, unknown>)) if ((k !== "all" && !parseKey(k)) || dayCount(n) === null) return msg;
+    return null;
+  } catch {
+    return msg;
+  }
+}
+
+/** The days before the event for one item: its own entry, else its category's, else "all", else 0. */
+export function beforeDaysOf(b: BeforeBufferDays, productId: number, categoryId: number | null | undefined): number {
+  return b.products.get(productId) ?? (categoryId ? b.categories.get(categoryId) : undefined) ?? b.all;
+}
+
+/** One order's own buffer days, saved in its event details (null = not set for this order). */
+export function orderBufferDays(eventDetails: unknown): { before: number | null; after: number | null } {
+  const d = eventDetails && typeof eventDetails === "object" ? (eventDetails as Record<string, unknown>) : {};
+  return { before: dayCount(d.bufferBeforeDays), after: dayCount(d.bufferAfterDays) };
+}

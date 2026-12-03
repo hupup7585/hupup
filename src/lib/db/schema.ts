@@ -2035,9 +2035,24 @@ export const deliveryPhotos = pgTable(
     takenBy: integer("taken_by"),
     takenByName: text("taken_by_name"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Main proof CR-B105 / ED-18 (migration 0192): delivery | setup | pickup | damage | condition; null = not given (today) */
+    photoType: text("photo_type"),
+    /** Main proof ED-18 (migration 0192): the phone's own id for the upload, so a retried upload is saved once */
+    clientUploadId: text("client_upload_id"),
   },
-  (t) => [index("delivery_photos_order_idx").on(t.orderId)],
+  (t) => [index("delivery_photos_order_idx").on(t.orderId), uniqueIndex("delivery_photos_client_upload_idx").on(t.clientUploadId).where(sql`${t.clientUploadId} IS NOT NULL`)],
 );
+
+/** Main proof ED-25 (migration 0192): one-time keys for staff app calls that change something (apiOfflineSyncOn). */
+export const apiIdempotency = pgTable("api_idempotency", {
+  key: text("key").primaryKey(),
+  userId: integer("user_id"),
+  route: text("route").notNull(),
+  requestHash: text("request_hash").notNull(),
+  status: integer("status").notNull(),
+  response: jsonb("response").$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Files sent and received with texts (Abraham, Nov 16, 2026): the files live in Cloudflare R2; only the key here. */
 export const messageFiles = pgTable(

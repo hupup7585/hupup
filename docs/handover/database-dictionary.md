@@ -69,6 +69,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | totp_recovery_hashes | jsonb |  |  |  |
 | last_active_at | timestamp with time zone |  |  |  |
 
+## api_idempotency
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| key (key) | text | yes |  |  |
+| user_id | integer |  |  |  |
+| route | text | yes |  |  |
+| request_hash | text | yes |  |  |
+| status | integer | yes |  |  |
+| response | jsonb | yes |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
 ## api_keys
 
 | Column | Type | Required | Default | Links to |
@@ -634,6 +646,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | taken_by | integer |  |  |  |
 | taken_by_name | text |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
+| photo_type | text |  |  |  |
+| client_upload_id | text |  |  |  |
 
 ## directory_entries
 

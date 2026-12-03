@@ -21,3 +21,6 @@ export type { StockCell, StockRow } from "@/lib/stock-view";
 
 // Alternatives when an item is taken
 export { itemFreeOn, nearestFreeDay, nearbyDays, nearestSize } from "@/lib/alternatives";
+
+// Main proof CR-B49: the staff item search (free, owned, price, details, accessories, alternatives, conflicts)
+export { searchItems, itemSearchOn } from "@/lib/item-search";

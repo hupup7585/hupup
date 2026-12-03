@@ -703,6 +703,40 @@ export const SETTING_DEFAULTS = {
   /** A458: draft website words asking the customer for the setup surface, waiting for Abraham's OK (src/lib/draft-words.ts); the approved copy is empty, so nothing is asked. */
   surfaceQuestionWordsDraft: "Where will the rental be set up? Grass, concrete or asphalt, indoors, sand, or something else.",
   surfaceQuestionWords: "",
+  /** Main proof CR-B41 (Complete Rental p6 §5.1, checklist A257): days before each event a unit is held (setup or travel), and one order's own buffer days (src/lib/rental-buffers.ts, src/lib/order-buffer-set.ts). Off = today (no days before; no buffer days for one order). */
+  orderBuffersOn: false,
+  /** CR-B41: the days before the event, the same list as rentalBufferDays plus "all" for every item: {"all": 1, "12": 0, "c:3": 2}. Empty = none. */
+  rentalBufferBeforeDays: "",
+  /** Main proof CR-B46 (Complete Rental p7 §5.3): each lead, quote and order is shown on the document's lifecycle (src/lib/rental-lifecycle.ts). Off = today (nothing worked out). */
+  rentalLifecycleOn: false,
+  /** Main proof CR-B53 (Complete Rental p8 §6.1, checklist A331): staff mark an unbooked order lost or declined, or reopen it as a staff hold, with a reason. Off = today (no such actions). */
+  orderLostReopenOn: false,
+  /** Main proof CR-B47 / D-1 (Complete Rental p7 §5.3 against Website-First p6 §4.4), built both ways: who may put a quote's items on hold (src/lib/quote-hold.ts). "never" = today; "staff_explicit" = staff press Hold on one quote; "owner_only" = only the Owner. */
+  quoteHoldMode: "never" as "never" | "staff_explicit" | "owner_only",
+  /** Main proof CR-B49 (Complete Rental p8 §6.1): the staff item search with free, owned, price, details, accessories, alternatives and conflicts (src/lib/item-search.ts, /api/v1/staff/items). Off = today (no search). */
+  itemSearchOn: false,
+  /** Main proof CR-B51 (Complete Rental p8 §6.1, checklist A303): free extras listed on an order for the packing list, never charged (src/lib/pull-sheet-extras.ts). Off = today. */
+  pullSheetItemsOn: false,
+  /** Main proof CR-B51 (Complete Rental p8 §6.1, checklist A302): optional lines on a saved quote, outside its total, moved in when the customer says yes (src/lib/quote-optional-lines.ts). Off = today. */
+  optionalQuoteLinesOn: false,
+  /** Main proof CR-B59 (Complete Rental p9 §7, checklist A148, A149): customer pickup and staffed service, each with its own fee and allowed items (src/lib/delivery-methods.ts). Off = today (every order delivered and priced as now). */
+  deliveryMethodsOn: false,
+  /** CR-B59: one method a line, "pickup: $0" or "staffed: $75 items 12, 13". Empty = only delivery. Fees proposed, waiting for Abraham. */
+  deliveryMethodRules: "",
+  /** Main proof CR-B60 (Complete Rental p9 §7, checklist A170-A174): coupon conditions after the amount (from, min, uses, items, only, per unit) (src/lib/coupons.ts). Off = today (a coupon with conditions is refused). */
+  couponRulesOn: false,
+  /** Main proof CR-B105 / ED-18 (Complete Rental p12 §12; Driver App p4 §10, migration 0192): a delivery photo's type and the phone's upload id, so a retried upload is saved once (src/lib/delivery-photos.ts). Off = today. */
+  photoTypesOn: false,
+  /** Main proof ED-25 (Driver App p5 §14, migration 0192): staff app changes sent with a one-time key are done once, and a change made offline never overwrites a later office change (src/lib/api-v1.ts). Off = today. */
+  apiOfflineSyncOn: false,
+  /** Main proof CR-B138 / ED-26 (Complete Rental p16 §18; Driver App p5): the event list a staff app reads (/api/v1/staff/events, src/lib/event-feed.ts). Read only; sends nothing. Off = today. */
+  eventFeedOn: false,
+  /** Main proof ED-14 (Driver App p2 §6): take back a Delivered or Picked Up marked by mistake, one step, with a reason (src/lib/delivery-stop-steps.ts undoStopDone). Off = today. */
+  stopUndoOn: false,
+  /** Main proof CR-B102 / CR-B140 (Complete Rental p13 §12, p16 §19): drivers can save Deliveries to the phone's home screen as an app (src/lib/driver-app.ts, /staff-app.webmanifest). Off = today. */
+  driverAppInstallOn: false,
+  /** Main proof CR-B51 (Complete Rental p8 §6.1, checklist A295): staff repeat an order every week or month, each repeat its own staff hold, checked like a booking (src/lib/recurring-orders.ts). Off = today. */
+  recurringOrdersOn: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */

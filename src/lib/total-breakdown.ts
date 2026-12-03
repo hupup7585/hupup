@@ -25,7 +25,22 @@ export type TotalBreakdown = {
   balanceCents: number;
   creditCents: number;
   priced: boolean;
+  /** Main proof CR-B62 (p9 §7 "tax by jurisdiction/category"): the sales tax by the place that taxes it (the order's
+   *  delivery zone and its rate), and by what is taxed (each item tax category, delivery, services), adding up to the
+   *  sales tax to the cent. Read only; shown with the rest of the breakdown (priceTraceOn). */
+  taxByJurisdiction: { label: string; percent: string | null; cents: number }[];
+  taxByCategory: { label: string; taxableCents: number; cents: number }[];
 };
+
+/** Split `total` over the bases in proportion, whole cents, the remainder to the largest base (adds up exactly). */
+export function splitCents(total: number, bases: number[]): number[] {
+  const sum = bases.reduce((n, b) => n + Math.max(0, b), 0);
+  if (!sum || !total) return bases.map(() => 0);
+  const out = bases.map((b) => Math.floor((total * Math.max(0, b)) / sum));
+  const big = bases.indexOf(Math.max(...bases));
+  out[big] += total - out.reduce((n, x) => n + x, 0);
+  return out;
+}
 
 type Exec = { execute: (q: ReturnType<typeof sql>) => Promise<{ rows: unknown[] }> };
 
@@ -73,5 +88,31 @@ export async function totalBreakdown(exec: Exec, orderId: number): Promise<Total
     balanceCents,
     creditCents: Math.max(0, -balanceCents),
     priced,
+    ...(await taxBy(exec, orderId, { priced, exempt: Boolean(o.tax_exempt), taxCents, percent: row.tax_percent, deliveryCents: i.deliveryTaxed ? i.deliveryCents : 0, servicesCents: taxableServices })),
   };
+}
+
+/** Main proof CR-B62: the sales tax by jurisdiction and by category (see TotalBreakdown). */
+async function taxBy(exec: Exec, orderId: number, t: { priced: boolean; exempt: boolean; taxCents: number; percent: string | null; deliveryCents: number; servicesCents: number }): Promise<Pick<TotalBreakdown, "taxByJurisdiction" | "taxByCategory">> {
+  if (!t.priced) return { taxByJurisdiction: [], taxByCategory: [] };
+  const z = (await exec.execute(sql`SELECT delivery_zone FROM orders WHERE id = ${orderId}`)).rows[0] as { delivery_zone: string | null } | undefined;
+  const taxByJurisdiction = [{ label: t.exempt ? "Tax Exempt" : (z?.delivery_zone ?? "Sales Tax"), percent: t.exempt ? null : t.percent, cents: t.taxCents }];
+  const { itemTaxCategory, categoryUntaxed } = await import("@/lib/tax-categories");
+  const s = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const lines = (await exec.execute(sql`SELECT oi.unit_price_cents, oi.qty, p.details FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId}`)).rows as { unit_price_cents: number; qty: number; details: unknown }[];
+  const groups = new Map<string, { base: number; taxed: boolean }>();
+  for (const l of lines) {
+    const cat = itemTaxCategory(l.details);
+    const label = cat ?? "Rentals";
+    const g = groups.get(label) ?? { base: 0, taxed: !t.exempt && !categoryUntaxed(cat, s) };
+    g.base += Number(l.unit_price_cents) * Number(l.qty);
+    groups.set(label, g);
+  }
+  if (t.deliveryCents) groups.set("Delivery", { base: t.deliveryCents, taxed: !t.exempt });
+  if (t.servicesCents) groups.set("Services", { base: t.servicesCents, taxed: !t.exempt });
+  const list = [...groups].map(([label, g]) => ({ label, base: g.base, taxed: g.taxed }));
+  const shares = splitCents(t.taxCents, list.map((g) => (g.taxed ? g.base : 0)));
+  // nothing taxed but a tax amount stored (should not happen): the whole tax on one line, so it still adds up
+  if (t.taxCents && shares.every((x) => x === 0)) return { taxByJurisdiction, taxByCategory: [{ label: "Sales Tax", taxableCents: 0, cents: t.taxCents }] };
+  return { taxByJurisdiction, taxByCategory: list.map((g, k) => ({ label: g.label, taxableCents: g.taxed ? g.base : 0, cents: shares[k] })) };
 }

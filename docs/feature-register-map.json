@@ -882,16 +882,16 @@
   "note": "no automatic price outside every rule"
  },
  "A148": {
-  "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main CR-25 (future): delivery methods and customer pickup"
+  "status": "Behind switch",
+  "where": "deliveryMethodsOn; deliveryMethodRules; src/lib/delivery-methods.ts",
+  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts",
+  "note": "Main proof CR-B59: customer pickup and staffed service, each with its own fee and allowed items"
  },
  "A149": {
-  "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main CR-25 (future): delivery methods and customer pickup"
+  "status": "Behind switch",
+  "where": "deliveryMethodsOn; deliveryMethodRules; src/lib/delivery-methods.ts",
+  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts",
+  "note": "Main proof CR-B59: customer pickup with its own fee"
  },
  "A150": {
   "status": "Needs section check",
@@ -1020,28 +1020,28 @@
   "note": "coupon codes on Add Discount"
  },
  "A171": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "couponRulesOn; couponCodes; src/lib/coupons.ts",
+  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts",
+  "note": "Main proof CR-B60: uses N"
  },
  "A172": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "couponRulesOn; couponCodes; src/lib/coupons.ts",
+  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts",
+  "note": "Main proof CR-B60: min $N"
  },
  "A173": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "couponRulesOn; couponCodes; src/lib/coupons.ts",
+  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts",
+  "note": "Main proof CR-B60: items and per unit"
  },
  "A174": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "couponRulesOn; couponCodes; src/lib/coupons.ts",
+  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts",
+  "note": "Main proof CR-B60: from and until dates; weekday rules not built (question)"
  },
  "A175": {
   "status": "Behind switch",
@@ -1531,21 +1531,21 @@
  },
  "A256": {
   "status": "Behind switch",
-  "where": "rentalBuffersOn; rentalBufferDays; src/lib/rental-buffers.ts",
+  "where": "rentalBuffersOn; rentalBufferDays; orderBuffersOn; rentalBufferBeforeDays; src/lib/rental-buffers.ts",
   "test": "tests/cr7-rental-buffers.test.ts",
-  "note": "Main CR-7"
+  "note": "Main CR-7 (after pickup) and proof CR-B41 (before the event)"
  },
  "A257": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "orderBuffersOn; src/lib/order-buffer-set.ts",
+  "test": "tests/proof2-cr-b41-order-buffers.test.ts",
+  "note": "Main proof CR-B41: one order's own buffer days, with a reason"
  },
  "A258": {
   "status": "Behind switch",
-  "where": "rentalBuffersOn; rentalBufferDays; src/lib/rental-buffers.ts",
-  "test": "tests/cr7-rental-buffers.test.ts",
-  "note": "Main CR-7"
+  "where": "rentalBuffersOn; rentalBufferDays; orderBuffersOn; rentalBufferBeforeDays; src/lib/rental-buffers.ts",
+  "test": "tests/proof2-cr-b41-order-buffers.test.ts",
+  "note": "Main CR-7 and proof CR-B41: all for every item"
  },
  "A259": {
   "status": "Owner decision",
@@ -1562,8 +1562,8 @@
  "A261": {
   "status": "Included",
   "where": "src/lib/alternatives.ts",
-  "test": "tests/extra-check-hp-nov27.test.ts",
-  "note": "Main CR-8 (exists)"
+  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts",
+  "note": "Main CR-8 (exists): offered, never swapped in by itself"
  },
  "A262": {
   "status": "Needs section check",
@@ -1764,10 +1764,10 @@
   "note": "Owner: Admin"
  },
  "A295": {
-  "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main CR-24 (future): recurring orders"
+  "status": "Behind switch",
+  "where": "recurringOrdersOn; src/lib/recurring-orders.ts",
+  "test": "tests/proof2-cr-b46-b47-b51-b53-orders.test.ts",
+  "note": "Main proof CR-B51: each repeat its own staff hold, never charged"
  },
  "A296": {
   "status": "Included",
@@ -1806,16 +1806,16 @@
   "note": "Owner: Admin"
  },
  "A302": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "optionalQuoteLinesOn; src/lib/quote-optional-lines.ts",
+  "test": "tests/proof2-cr-b46-b47-b51-b53-orders.test.ts",
+  "note": "Main proof CR-B51: outside the total; accepted lines move in as a new version"
  },
  "A303": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetItemsOn; src/lib/pull-sheet-extras.ts",
+  "test": "tests/proof2-cr-b46-b47-b51-b53-orders.test.ts",
+  "note": "Main proof CR-B51: on the packing list, never charged"
  },
  "A304": {
   "status": "Needs section check",
@@ -1926,10 +1926,10 @@
   "note": "order statuses and stages; transitions behind orderStatusRulesOn"
  },
  "A322": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "orderStatusRulesOn; stopUndoOn; src/lib/order-status-rules.ts; src/lib/delivery-stop-steps.ts",
+  "test": "tests/proof2-staff-app-backend.test.ts",
+  "note": "Main proof ED-14: one step back with a reason (Delivered to Confirmed, Picked Up to Delivered)"
  },
  "A323": {
   "status": "Needs section check",
@@ -1980,10 +1980,10 @@
   "note": "a cancelled order keeps its record"
  },
  "A331": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderLostReopenOn; src/lib/rental-lifecycle.ts",
+  "test": "tests/proof2-cr-b46-b47-b51-b53-orders.test.ts",
+  "note": "Main proof CR-B53: lost or declined with a reason; reopen as a staff hold"
  },
  "A332": {
   "status": "Behind switch",
@@ -2113,9 +2113,9 @@
  },
  "A353": {
   "status": "Behind switch",
-  "where": "posQuotesOn; src/lib/pos-quotes.ts",
-  "test": "tests/wf-pos-quotes.test.ts",
-  "note": "Main WF-11: a quote never holds stock; the optional quote hold waits for D-1"
+  "where": "posQuotesOn; quoteHoldMode; src/lib/pos-quotes.ts; src/lib/quote-hold.ts",
+  "test": "tests/proof2-cr-b46-b47-b51-b53-orders.test.ts",
+  "note": "Main WF-11 and proof CR-B47: the optional quote hold built both ways (D-1), never by default"
  },
  "A354": {
   "status": "Deferred (future phase)",
@@ -3499,9 +3499,9 @@
  },
  "A584": {
   "status": "Included",
-  "where": "src/lib/delivery-photos.ts; deliveryPhotoRequired",
-  "test": "",
-  "note": "delivered stage with time and photo (photo required behind its switch)"
+  "where": "src/lib/delivery-photos.ts; deliveryPhotoRequired; photoTypesOn",
+  "test": "tests/proof2-staff-app-backend.test.ts",
+  "note": "delivered stage with time and photo; photo type and a resent upload saved once behind photoTypesOn"
  },
  "A585": {
   "status": "Needs section check",

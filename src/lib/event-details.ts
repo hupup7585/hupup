@@ -11,6 +11,8 @@ export const EVENT_FIELDS = ["venue", "contact", "contactPhone", "eventType", "s
 export type EventField = (typeof EVENT_FIELDS)[number];
 export const EVENT_LABEL: Record<EventField, string> = { venue: "Venue Name", contact: "On-Site Contact", contactPhone: "On-Site Phone", eventType: "Event Type", surface: "Surface", power: "Power Access", guests: "Guest Count", windowFrom: "Arrive From", windowTo: "Arrive By" };
 export class EventDetailsError extends Error {}
+/** Keys other services save in event details (never typed in the box, never shown to customers). */
+export const SYSTEM_DETAIL_KEYS = ["bufferBeforeDays", "bufferAfterDays", "deliveryMethod", "pullSheetItems", "optionalLines", "closedAs", "closedReason", "quoteHoldFor"] as const;
 
 export function parseEventDetails(fd: FormData): Record<string, string> {
   const out: Record<string, string> = {};
@@ -68,6 +70,9 @@ export async function saveEventDetails(orderId: number, details: Record<string, 
     details = { ...details, surfaceKey: before.surfaceKey, ...(before.surface ? { surface: before.surface } : {}) };
     if (acc) (details as Record<string, unknown>).surfaceAccessories = acc;
   }
+  // Main proof (Dec 3, 2026): keys other services keep on the order (buffer days, delivery method, pull sheet extras,
+  // lost or declined, the quote a hold came from) are not event fields, so the box never removes them
+  for (const k of SYSTEM_DETAIL_KEYS) if ((before as Record<string, unknown>)[k] !== undefined && (details as Record<string, unknown>)[k] === undefined) (details as Record<string, unknown>)[k] = (before as Record<string, unknown>)[k];
   const same = (a: Record<string, string>) => JSON.stringify(Object.entries(a).sort(([x], [y]) => x.localeCompare(y)));
   if (same(before) === same(details)) return false; // jsonb keeps its own key order
   await db.update(schema.orders).set({ eventDetails: details }) /* audit: not updatedAt, so an open Edit Order is not refused for it */.where(eq(schema.orders.id, orderId));
