@@ -335,6 +335,18 @@ export function officeLines(sch: Schedule, at: Date = new Date()): string[] {
   const words = (d: Day) => (d.closed ? "" : d.windows.map((w) => `${dashTime(w.from)} - ${dashTime(end(w.to))}`).join(", "));
   return grouped(sch, words, names, " - ").map(([day, w]) => `${day}: ${w}`);
 }
+/**
+ * Customer service hours as "Day: hours" lines, for the website's Our Hours card and footer (Abraham, Dec 3, 2026:
+ * "Make the hour should only shows the customer service open hours"), e.g.
+ * "Sunday - Thursday: 11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM" and "Friday: 10:30 AM - the season's closing time".
+ * The same words the Customer Service row said, in the card's row style.
+ */
+export function customerServiceLines(sch: Schedule): string[] {
+  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Mutze Shabbos"];
+  const end = (to: string) => (to.trim().toLowerCase() === "season" ? "the season's closing time" : dashTime(to));
+  const words = (d: Day) => (d.closed ? "" : d.windows.map((w) => `${dashTime(w.from)} - ${end(w.to)}`).join(" and "));
+  return grouped(sch, words, names, " - ").map(([day, w]) => `${day}: ${w}`);
+}
 /** "10:30 AM", "7:00 PM", "Chatzos" (the website's existing style). */
 function dashTime(hhmm: string) {
   if (hhmm.trim().toLowerCase() === "chatzos") return "Chatzos";

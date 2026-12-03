@@ -8,7 +8,9 @@ export function footerExtra(c: Pick<SiteContent, "footerHoursAreaOn" | "officeHo
   if (!c.footerHoursAreaOn) return undefined;
   // the towns as the Service Area section shows them (already without the hidden town)
   const towns = [c.serviceArea.main, ...c.serviceArea.also].filter(Boolean);
-  return { hours: c.hoursShown ?? c.officeHours.lines, towns }; // the same list as Our Hours on the home page (hidden lines left out)
+  // the same customer service rows as Our Hours on the home page (hidden lines left out). Never a different list: when
+  // they cannot be read, the footer shows no hours rather than the old office list.
+  return { hours: c.hoursShown ?? [], towns };
 }
 
 /** New plan (switch siteContactButtonOn, Off): the corner "Text us / Call us" button; it opens the phone's own text or call screen. */

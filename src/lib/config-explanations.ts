@@ -2826,7 +2826,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
   },
   siteCustomerServiceLabel: {
-    what: "The label above customer service's own hours in Our Hours (now \"Customer Service\").",
+    what: "The label above customer service's own hours in Our Hours (now \"Customer Service\"). Not shown now: since Dec 3, 2026 the whole Our Hours card is customer service hours, so it has no separate row. Kept in case the row comes back.",
     where: "Website visitors, on the home page.",
     ifChanged: "Visitors see the new words within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". The starting words are today's website words; Undo puts back the version before. Always shown in Title Case.",
   },
@@ -3456,7 +3456,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "The website changes within about a minute. Undo puts back the choice before.",
   },
   siteHoursHidden: {
-    what: "Hours lines to leave off the website's Our Hours list (W9), by the name before the colon, one per line, for example Sunday, or Customer Service. Empty (now) = every line shows.",
+    what: "Hours lines to leave off the website's Our Hours list and the footer (W9), by the name before the colon, one per line, for example Friday, or Sunday - Thursday. The list shows the customer service hours from the Hours page. Empty (now) = every line shows.",
     where: "Website visitors: the Our Hours section.",
     ifChanged: "The website changes within about a minute. Undo puts back the list before.",
   },

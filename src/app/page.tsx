@@ -6,7 +6,7 @@ import { jsonLdHtml } from "@/lib/json-ld";
 import { Fragment } from "react";
 import { seoMetadata } from "@/lib/site-seo";
 import type { Metadata } from "next";
-import { customerServiceHours, websiteHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
+import { websiteCsHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
 import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Star, Store, Truck } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import { config } from "@/lib/config";
@@ -15,7 +15,7 @@ import { theme } from "@/lib/theme";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import ServiceAreaC from "@/components/site/ServiceAreaC";
-import { catalogLineMode as catalogLineModeFor, csHidden as csHiddenFor, greyLineFor, hoursShown as hoursShownLines, mutzeLine as mutzeLineFor, samplePhoneOn } from "@/lib/decided-alternatives";
+import { catalogLineMode as catalogLineModeFor, greyLineFor, hoursShown as hoursShownLines, mutzeLine as mutzeLineFor, samplePhoneOn } from "@/lib/decided-alternatives";
 import { SMS_GREY_LINE as SMS_GREY_LINE_SHORT } from "@/lib/sms-grey-line";
 import { sitePhotos as sitePhotosList } from "@/lib/logo-upload";
 import StayInformed from "@/components/site/StayInformed";
@@ -92,7 +92,7 @@ export default async function Home() {
     // listed in the Hours section; closed Shabbes, Yom Tov and the night after them).
     // WB-53: Friday too when Admin chose so (out = left out, as today)
     openingHoursSpecification: await (async () => {
-      const base = websiteOpeningHoursSpec(settings);
+      const base = websiteOpeningHoursSpec(settings, "cs"); // Abraham, Dec 3, 2026: the website shows customer service hours only
       const st = settings as unknown as Record<string, unknown>;
       const fri = await (await import("@/lib/google-friday")).googleFridaySpec(st);
       return fri ? [...base, fri] : base;
@@ -356,7 +356,9 @@ export default async function Home() {
               </a>
             </div>
             <ul data-hours-list className="divide-y-2 divide-hu-deep/10 rounded-2xl border-2 border-hu-deep/10 bg-white px-5 text-lg">
-              {[...hoursShownLines(websiteHoursLines(settings), settings as never), ...(mutzeLineFor(settings as never) ? [mutzeLineFor(settings as never)!] : [])].map(writtenShabbos).map((line) => { /* written: Shabbos (Abraham, Nov 30, 2026, 12:42 AM ET); the phone speaks the same list with Shabbes */
+              {/* Abraham, Dec 3, 2026: "Make the hour should only shows the customer service open hours": the card lists only the
+                  customer service hours (Hours page, Customer service), one row per day group; no separate Customer Service row */}
+              {[...hoursShownLines(websiteCsHoursLines(settings), settings as never), ...(mutzeLineFor(settings as never) ? [mutzeLineFor(settings as never)!] : [])].map(writtenShabbos).map((line) => { /* written: Shabbos (Abraham, Nov 30, 2026, 12:42 AM ET); the phone speaks the same list with Shabbes */
                 const i = line.indexOf(": ");
                 return (
                   <li key={line} className="py-3">
@@ -365,14 +367,8 @@ export default async function Home() {
                   </li>
                 );
               })}
-              {/* Abraham, Nov 25, 2026 (item 10 and 4:50 PM): customer service hours, from the same Hours page setting
-                  the phone rings by; the same on Chanukah and Chol Hamoed */}
               {/* New plan P1-12 (off by default; Abraham's decision today: no holidays on the website) */}
               {closuresNow(settings as Record<string, unknown>).map((t) => <li key={`closure-${t}`} className="py-3 font-bold" data-hours-closure>{t}</li>)}
-              {!csHiddenFor(settings as never) && <li className="py-3" data-hours-cs>
-                <span className="block text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.customerService)}</span>
-                <span className="block whitespace-pre-line font-semibold">{keepTimesTogether(customerServiceHours(settings))}</span>
-              </li>}
             </ul>
             {afterHoursLine(settings as Record<string, unknown>) && <p data-hours-after className="text-lg font-semibold md:col-start-2">{afterHoursLine(settings as Record<string, unknown>)}</p>}
           </div>

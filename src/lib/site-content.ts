@@ -160,10 +160,11 @@ export async function getSiteContent(): Promise<SiteContent> {
     hoursShown: await (async () => {
       try {
         const st = await getSettings();
-        const { websiteHoursLines } = await import("@/lib/business-hours");
+        const { websiteCsHoursLines } = await import("@/lib/business-hours");
         const d = await import("@/lib/decided-alternatives");
         const m = d.mutzeLine(st as never);
-        return [...d.hoursShown(websiteHoursLines(st), st as never), ...(m ? [m] : [])].map(writtenShabbos);
+        // Abraham, Dec 3, 2026: customer service hours only, the same rows as the home page's Our Hours card
+        return [...d.hoursShown(websiteCsHoursLines(st), st as never), ...(m ? [m] : [])].map(writtenShabbos);
       } catch {
         return undefined;
       }
