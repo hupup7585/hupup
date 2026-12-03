@@ -146,7 +146,7 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
   },
   catalogGotKeys: {
     today: { label: "Pound, 1 and 2", note: "Pound continues, 1 starts over and 2 adds more, as today." },
-    confirm_ending: { label: "The Shared Confirm Ending", note: "1 is correct, 2 tries again and 3 adds more, once its two lines are approved." },
+    confirm_ending: { label: "The Shared Confirm Ending", note: "Key 1 is correct, 2 tries again and 3 adds more, once its two lines are approved." },
     custom: { label: "Your Own Words", note: "The keys follow the words you write for this line on Hotline Prompts." },
   },
   ttsFallbackVoice: {
