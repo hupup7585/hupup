@@ -56,6 +56,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   customerProfileExtrasOn: "CR-B25 customer tags, referral source, blocked status and billing address",
   orgBillingDetailsOn: "CR-B26 purchase order details and consolidated billing",
   venueDetailsOn: "CR-B27 venue access, map pin, permit, surface and power",
+  packingListAccessoriesOn: "WF-119 required accessories on the packing list",
   lineTaxSnapshotOn: "CR-B31 each order line keeps its tax category, rate and taxable amount",
   taxCategoriesOn: "WF-34 tax categories on catalog items",
   deliveryRulesOn: "WF-30 ZIP and town delivery rules",

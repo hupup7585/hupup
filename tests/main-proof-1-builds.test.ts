@@ -238,6 +238,23 @@ describe("CR-B31: each order line keeps its tax category, rate, taxable amount a
   });
 });
 
+describe("WF-119: required accessories in the pick and pack list (packingListAccessoriesOn) and in availability (WF-16)", () => {
+  it("Off: today's list; On with needs: each house adds its blower", async () => {
+    const pl = await import("@/lib/packing-list");
+    expect(D.packingListAccessoriesOn).toBe(false);
+    expect(pl.packingListAccessoriesOn(D)).toBe(false);
+    const stops = [{ o: { id: 1 }, stop: "delivery" as const }, { o: { id: 2 }, stop: "delivery" as const }];
+    const items = [{ orderId: 1, qty: 2, name: "Castle", productId: 10 }, { orderId: 2, qty: 1, name: "Castle", productId: 10 }, { orderId: 2, qty: 1, name: "Blower", productId: 20 }];
+    expect(pl.packingTotals(stops, pl.withRequiredAccessories(items, null, () => undefined)).out).toEqual([{ name: "Blower", qty: 1 }, { name: "Castle", qty: 3 }]);
+    const { parseAccessoryNeeds } = await import("@/lib/accessory-needs");
+    const needs = parseAccessoryNeeds(JSON.stringify({ 10: [{ accessoryProductId: 20, qtyPerUnit: 1 }] }));
+    expect(pl.packingTotals(stops, pl.withRequiredAccessories(items, needs, (id) => (id === 20 ? "Blower" : undefined))).out).toEqual([{ name: "Blower", qty: 4 }, { name: "Castle", qty: 3 }]);
+    const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
+    expect(page).toMatch(/packingOn && pl\.packingListAccessoriesOn\(/);
+    expect(page).toContain('(await import("@/lib/services/inventory")).accessoryNeedsInEffect(');
+  });
+});
+
 describe("WF-224: one written list of exclusions and deferred features; every outside account listed", () => {
   it("docs/exclusions-and-deferred.md is written from the register and is up to date", async () => {
     const fr = await import("@/lib/feature-register");

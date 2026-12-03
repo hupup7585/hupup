@@ -274,6 +274,7 @@ const EXACT: Record<string, Spec> = {
   referralSourceList: { mode: "edit", label: "Referral Sources Staff Choose From, One a Line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One source a line, up to 60 letters each, without < or >." : null) }, // CR-B25
   orgBillingDetailsOn: { mode: "edit", label: "Customers: Purchase Order Details and Consolidated Billing", group: "Customers", type: "bool" }, // CR-B26
   venueDetailsOn: { mode: "edit", label: "Customers: Venue Access, Map Pin, Permit, Surface and Power", group: "Customers", type: "bool" }, // CR-B27
+  packingListAccessoriesOn: { mode: "edit", label: "Deliveries: Required Accessories on the Packing List", group: "Delivery", type: "bool" }, // WF-119
   lineTaxSnapshotOn: { mode: "edit", label: "Each Order Line Keeps Its Tax Category, Rate and Taxable Amount", group: "Payments", type: "bool" }, // CR-B31
   askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
   editAddKeepDeliveryOn: { mode: "edit", label: "Edit Order: Items Added to a Paid Order Keep Its Delivery Charge", group: "Payments", type: "bool" }, // open question Q3 (Dec 3, 2026)

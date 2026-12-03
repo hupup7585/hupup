@@ -12,3 +12,22 @@ export function packingTotals(stops: { o: { id: number }; stop: "delivery" | "pi
   };
   return { out: sum("delivery"), back: sum("pickup") };
 }
+
+/**
+ * WF-119 (Website-First p7 §5, Main proof part 1, Dec 3, 2026): required accessories in the pick and pack list. With
+ * the Owner's switch packingListAccessoriesOn (default Off = today's list) and the accessory needs in effect
+ * (accessoryStockCheck on, WF-16), each booked item adds its required accessories (for example 1 blower a bounce
+ * house) to its order's lines, so the packing list counts them too. The same needs the availability check uses.
+ */
+export const packingListAccessoriesOn = (s: Record<string, unknown>) => s.packingListAccessoriesOn === true || s.packingListAccessoriesOn === "true";
+
+export function withRequiredAccessories<T extends { orderId: number; qty: number; name: string; productId: number }>(
+  items: T[],
+  needs: Map<number, { accessoryProductId: number; qtyPerUnit: number }[]> | null,
+  nameOf: (productId: number) => string | undefined,
+): { orderId: number; qty: number; name: string }[] {
+  const out: { orderId: number; qty: number; name: string }[] = items.map((i) => ({ orderId: i.orderId, qty: i.qty, name: i.name }));
+  if (!needs) return out;
+  for (const i of items) for (const n of needs.get(i.productId) ?? []) out.push({ orderId: i.orderId, qty: i.qty * n.qtyPerUnit, name: nameOf(n.accessoryProductId) ?? `Item ${n.accessoryProductId}` });
+  return out;
+}

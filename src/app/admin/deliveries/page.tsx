@@ -66,7 +66,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const ids = rows.map((r) => r.id);
   const items = ids.length
     ? await db
-        .select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, name: schema.products.name, details: schema.products.details, categoryId: schema.products.categoryId })
+        .select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, name: schema.products.name, details: schema.products.details, categoryId: schema.products.categoryId, productId: schema.orderItems.productId })
         .from(schema.orderItems)
         .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
         .where(inArray(schema.orderItems.orderId, ids))
@@ -142,7 +142,11 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const shownKeys = stops.map(stopKey).join(",");
   // New plan WF-8-4: the packing list adds up the items of the stops shown (a driver sees only their own stops)
   const packingOn = ((await getSettings()) as unknown as Record<string, unknown>).packingListOn === true;
-  const packing = packingOn ? (await import("@/lib/packing-list")).packingTotals(stops, items) : { out: [], back: [] };
+  const pl = await import("@/lib/packing-list");
+  // WF-119 (Main proof part 1): required accessories on the list too, only while packingListAccessoriesOn is on (Off = today)
+  const accNeeds = packingOn && pl.packingListAccessoriesOn((await getSettings()) as unknown as Record<string, unknown>) ? await (await import("@/lib/services/inventory")).accessoryNeedsInEffect(db as never) : null;
+  const accNames = new Map(accNeeds ? (await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products)).map((p) => [p.id, p.name]) : []);
+  const packing = packingOn ? pl.packingTotals(stops, accNeeds ? pl.withRequiredAccessories(items, accNeeds, (id) => accNames.get(id)) : items) : { out: [], back: [] };
 
   // Navigation (free Google Maps / Waze links): stops in the order shown, then back to stock
   // Deep check A-34: with two or more storage places, the route starts from the chosen one (else the stock address, as today)

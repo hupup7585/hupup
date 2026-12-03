@@ -850,6 +850,7 @@ export const SETTING_DEFAULTS = {
   referralSourceList: "", // CR-B25: the referral sources to choose from, one a line (blank = typed)
   orgBillingDetailsOn: false, // CR-B26: On = purchase order details and consolidated billing on the customer page
   venueDetailsOn: false, // CR-B27: On = access instructions, map pin, permit, surface and power for each saved venue
+  packingListAccessoriesOn: false, // WF-119 (src/lib/packing-list.ts): On = the packing list also counts each item's required accessories (with accessoryStockCheck)
   lineTaxSnapshotOn: false, // CR-B31 (src/lib/line-tax-snapshot.ts): On = each order line keeps its tax category, rate, taxable amount and overrides
   askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
   editAddKeepDeliveryOn: false, // open question (Dec 3, 2026): On = items added to a paid order keep the delivery charge it was paid with; Off = priced again as today

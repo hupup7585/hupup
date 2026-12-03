@@ -23,7 +23,8 @@ describe("Deliveries packing list (switch packingListOn, Off by default)", () =>
   it("is off by default and uses only the stops shown (a driver sees only their own)", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).packingListOn).toBe(false);
     const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
-    expect(page).toContain("packingTotals(stops, items)");
+    // Main proof part 1 (WF-119): the required accessories join the list only while packingListAccessoriesOn is on
+    expect(page).toContain("pl.packingTotals(stops, accNeeds ? pl.withRequiredAccessories(items, accNeeds, (id) => accNames.get(id)) : items)");
     expect(page).toMatch(/packingOn && packing\.out\.length/);
   });
 });
