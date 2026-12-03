@@ -25,6 +25,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
         Every holiday for the next {shown} months, with the calendar&rsquo;s default. Choose Open or Closed, set hours, or add notes for any day; your entries
         override the calendar for the phone system (live person and hours). Booking by phone stays open 24/7. Only the website note under the hours (below) shows on the website. All times are Eastern time.
       </p>
+      <p className="mb-3 text-sm"><a href="/admin/holidays/times" className="font-semibold text-navy underline">Shabbos and Yom Tov Times</a> (the next 12 weeks, to compare with your luach)</p>
       <nav className="mb-3 flex flex-wrap items-center gap-2 text-sm" data-holidays-ahead>
         <span className="font-semibold">Show Ahead:</span>
         {AHEAD_MONTHS.map((m) => (
