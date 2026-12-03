@@ -99,7 +99,7 @@ export default async function MorePaymentToolsPage({ searchParams }: { searchPar
               <ToolForm tool="giftVoid" button="Void Gift Card" confirm="Void this gift card? Its balance can no longer be used." fields={[{ name: "code", label: "Code" }, { name: "reason", label: "Reason" }]} />
             </div>
             <form className="flex flex-wrap items-end gap-2" method="get">
-              <label><span className="label">Look Up a Code</span><input className="input" name="code" defaultValue={sp.code ?? ""} /></label>
+              <label><span className="label">Find a Gift Card by Code</span><input className="input" name="code" defaultValue={sp.code ?? ""} /></label>
               <button className="btn-secondary" type="submit">Look Up</button>
             </form>
             {sp.code && !lookup && <p className="text-sm">No gift card with that code.</p>}

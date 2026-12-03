@@ -2522,7 +2522,7 @@ export const securityDeposits = pgTable("security_deposits", {
   decidedBy: integer("decided_by"),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("security_deposits_order_idx").on(t.orderId)]);
 
 /** A98/A99/A215: gift cards issued in Admin (Owner only) and their balance. */
 export const giftCards = pgTable("gift_cards", {
@@ -2560,7 +2560,7 @@ export const loyaltyEntries = pgTable("loyalty_entries", {
   note: text("note"),
   byUser: integer("by_user"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("loyalty_entries_customer_idx").on(t.customerId)]);
 
 /** CR-B07/CR-B70/A106: an itemized charge after the event, proposed by staff and reviewed by the Owner. */
 export const postEventCharges = pgTable("post_event_charges", {
@@ -2579,4 +2579,4 @@ export const postEventCharges = pgTable("post_event_charges", {
   /** the order's service line the approval added */
   serviceId: integer("service_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("post_event_charges_order_idx").on(t.orderId)]);

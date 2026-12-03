@@ -81,7 +81,7 @@ export default async function MorePaymentPanel({ o, st, role, due, methods }: { 
   if (Po.poNumberOn(st)) {
     parts.push(
       <div key="po" className="space-y-2" data-more-part="po">
-        <h3 className="font-bold">PO Number</h3>
+        <h3 className="font-bold">Purchase Order Number</h3>
         <p className="text-sm">{o.poNumber ? `Now: ${o.poNumber}` : "None yet."}</p>
         <ToolForm tool="poNumber" button="Save PO Number" hidden={{ orderId: o.id }} fields={[{ name: "po", label: "PO Number (Empty to Clear)" }]} />
       </div>,
