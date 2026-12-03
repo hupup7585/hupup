@@ -180,7 +180,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         <Link href="/admin/catalog/types" className="text-sm font-bold text-navy" data-item-types-link>Item Types</Link>
         <Link href="/admin/catalog/stock-rules" className="text-sm font-bold text-navy" data-stock-rules-link>Stock Rules</Link>
         {/* New plan items (Dec 3, 2026): Item Tools, only while one of its switches is on */}
-        {(await import("@/lib/item-tools")).anyItemToolsOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) && <Link href="/admin/catalog/item-tools" className="text-sm font-bold text-navy" data-item-tools-link>Item Tools</Link>}
+        {await (async () => { const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>; return (await import("@/lib/item-tools")).anyItemToolsOn(st) || (await import("@/lib/catalog-more")).anyCatalogMoreOn(st); /* new plan A191 to A238 too */ })() && <Link href="/admin/catalog/item-tools" className="text-sm font-bold text-navy" data-item-tools-link>Item Tools</Link>}
       </div>
       <p className="mb-5 mt-1 text-muted">
         Categories with a phone key appear in the hotline menu automatically (“For Bounce Houses, press 1”). Items are read in phone-menu order (10 or more: item 10 is press 10). What callers get by email and text is on Catalog email & text.

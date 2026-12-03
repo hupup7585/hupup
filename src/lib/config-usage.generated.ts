@@ -206,6 +206,48 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/extras-actions.ts",
   "lib/order-extras.ts"
  ],
+ "leadFlagsOn": [
+  "app/admin/(app)/inquiries/flag-actions.ts",
+  "app/admin/(app)/inquiries/page.tsx",
+  "app/admin/(app)/orders/[id]/OrderMoreBox.tsx",
+  "app/admin/(app)/orders/[id]/more-actions.ts",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/order-more.ts"
+ ],
+ "leadFlagList": [
+  "app/admin/(app)/inquiries/page.tsx",
+  "app/admin/(app)/orders/[id]/OrderMoreBox.tsx",
+  "lib/order-more.ts"
+ ],
+ "orderTbdOn": [
+  "app/admin/(app)/orders/[id]/OrderMoreBox.tsx",
+  "app/admin/(app)/orders/[id]/more-actions.ts",
+  "lib/order-more.ts"
+ ],
+ "incompleteOrdersOn": [
+  "app/admin/(app)/orders/incomplete/page.tsx",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/order-more.ts"
+ ],
+ "autoCheckInOn": [
+  "app/admin/(app)/orders/check-in/actions.ts",
+  "app/admin/(app)/orders/check-in/page.tsx",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/order-more.ts"
+ ],
+ "autoCheckInMarkOn": [
+  "app/admin/(app)/orders/check-in/actions.ts",
+  "app/admin/(app)/orders/check-in/page.tsx",
+  "lib/order-more.ts"
+ ],
+ "autoCheckInDays": [
+  "lib/order-more.ts"
+ ],
+ "pickupSheetOn": [
+  "app/admin/(app)/orders/[id]/OrderMoreBox.tsx",
+  "app/admin/(app)/orders/[id]/pickup-sheet/page.tsx",
+  "lib/order-more.ts"
+ ],
  "salesRepsOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/sales-reps/actions.ts",
@@ -366,6 +408,44 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "itemTotalsOn": [
   "app/admin/(app)/catalog/item-tools/page.tsx",
   "lib/item-tools.ts"
+ ],
+ "catParentsOn": [
+  "app/admin/(app)/catalog/item-tools/more-actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catCollectionsOn": [
+  "app/admin/(app)/catalog/item-tools/more-actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catGiftCardOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catVideoOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catPhotoCropOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catBadgesOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catExportOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "app/api/admin/catalog-export/route.ts",
+  "lib/catalog-more.ts"
+ ],
+ "catStaffOnlyOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "app/api/v1/catalog/route.ts",
+  "app/p/[slug]/page.tsx",
+  "lib/catalog-more.ts",
+  "lib/seo-landing.ts"
  ],
  "signDocsOn": [
   "app/admin/(app)/documents/[id]/page.tsx",
@@ -3363,6 +3443,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/customers/import/page.tsx",
   "app/admin/(app)/customers/page.tsx",
   "lib/customer-import.ts"
+ ],
+ "customerLinksOn": [
+  "app/admin/(app)/customers/[id]/LinkedCustomersBox.tsx",
+  "app/admin/(app)/customers/[id]/link-actions.ts",
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/order-more.ts"
  ],
  "bookingsRangeOn": [
   "lib/bookings-by-date.ts"

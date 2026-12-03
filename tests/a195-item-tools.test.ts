@@ -75,7 +75,7 @@ describe("item tools", () => {
   it("wired: page not found while all Off, Owner only; pull sheet uses the staff photo only while on", () => {
     const page = readFileSync("src/app/admin/(app)/catalog/item-tools/page.tsx", "utf8");
     expect(page).toContain('await requireStaff(["owner"])');
-    expect(page).toContain("if (!L.anyItemToolsOn(st)) notFound();");
+    expect(page).toContain("if (!L.anyItemToolsOn(st) && !M.anyCatalogMoreOn(st)) notFound();"); // A191 to A238 open it too (src/lib/catalog-more.ts)
     expect(readFileSync("src/lib/pull-sheet.ts", "utf8")).toContain("IT.itemExtrasOn(st) ? await IT.extrasFor");
   });
 });

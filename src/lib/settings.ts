@@ -65,6 +65,14 @@ export const SETTING_DEFAULTS = {
   payQrOn: false, // new plan CR-8-2: a QR code of the pay link on the Admin order page; Off = no QR
   returnChecklistOn: false, // new plan CR-12-7: pickup return checklist per unit (Returned, Damaged, Missing); Off = no checklist
   orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
+  leadFlagsOn: false, // new plan A323 colored attention flags on orders and website inquiries
+  leadFlagList: "Call Back: red\nWaiting on Customer: yellow\nImportant: green", // new plan A323 the Owner's flag names and colors, one a line
+  orderTbdOn: false, // new plan A336 delivery or pickup time To Be Decided (staff only)
+  incompleteOrdersOn: false, // new plan A352 list of checkouts started but not finished (read only)
+  autoCheckInOn: false, // new plan A461 list delivered orders whose pickup day passed (Run Check-in)
+  autoCheckInMarkOn: false, // new plan A461 second switch: Run Check-in marks those orders Picked Up
+  autoCheckInDays: "2", // new plan A461 days after the pickup day before an order is listed
+  pickupSheetOn: false, // new plan A581 printable customer pickup sheet
   salesRepsOn: false, // new plan A313 A634 sales rep on orders and each rep's leads
   orderDuplicateOn: false, // new plan A293 Duplicate Order: New Booking filled from an old order's chosen parts
   orderTemplatesOn: false, // new plan A294 order templates: a named set of items loaded on New Booking
@@ -99,6 +107,14 @@ export const SETTING_DEFAULTS = {
   itemImportOn: false, // new plan A232 add items from spreadsheet rows
   itemBulkOn: false, // new plan A233 bulk edit items: category, turn off, add a tag
   itemTotalsOn: false, // new plan A771 totals under the item list
+  catParentsOn: false, // new plan A191 parent categories (sub-categories) in Admin
+  catCollectionsOn: false, // new plan A194 collections (hand-picked item sets) in Admin
+  catGiftCardOn: false, // new plan A215 gift card sale item mark (record only)
+  catVideoOn: false, // new plan A218 a video link per item (staff details)
+  catPhotoCropOn: false, // new plan A220 photo crop settings (focus point and zoom) per item
+  catBadgesOn: false, // new plan A224 badge per item (New, Popular or the Owner's words)
+  catExportOn: false, // new plan A236 download the item list as a spreadsheet file
+  catStaffOnlyOn: false, // new plan A238 Staff Only items left off the website
   signDocsOn: false, // new plan WF-168 CR-B107 CR-B108 CR-B125 A388-A412 A340-A342 documents to sign
   docMarksOn: false, // new plan A405 bold and highlight marks in documents and terms
   calendarRevenueOn: false, // new plan A369 daily sales on the Calendar
@@ -974,6 +990,7 @@ export const SETTING_DEFAULTS = {
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
   customerImportOn: false, // new plan A484 import customers
+  customerLinksOn: false, // new plan A480 link customers together (family or business)
   bookingsRangeOn: false, // decided item A15: Bookings by Date shows one date (the decision); On adds a range, print and CSV
   routeStartTime: "", // decided item A43: empty = no start time shown (deliveries start 9 AM until done, as decided)
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more

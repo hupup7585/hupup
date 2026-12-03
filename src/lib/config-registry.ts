@@ -200,6 +200,7 @@ const EXACT: Record<string, Spec> = {
   reviewChannel: { mode: "edit", label: "Review request: by text, email or both", group: "Texts and emails", type: "choice", choices: ["text", "email", "both"] }, // A-20
   privacyEraseOn: { mode: "edit", label: "Customers: Erase Personal Details button (Owner, typed confirmation)", group: "Customers", type: "bool" }, // A-33
   customerImportOn: { mode: "edit", label: "Customers: Import From a Spreadsheet", group: "Customers", type: "bool", }, // new plan A484
+  customerLinksOn: { mode: "edit", label: "Customers: Link Related Customers", group: "Customers", type: "bool", }, // new plan A480
   bookingsRangeOn: { mode: "edit", label: "Bookings by Date: Date Range, Print and Download CSV", group: "Bookings", type: "bool" }, // decided item A15
   routeStartTime: { mode: "edit", label: "Deliveries: Route Start Time (HH:MM, 24-hour; empty = not shown)", group: "Delivery", type: "text", rule: (v) => (v === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? null : "A time as HH:MM, 24-hour, for example 09:00, or leave it empty.") }, // decided item A43
   storagePlaces: { mode: "edit", label: "Deliveries: storage places, one per line as Name: address (two or more = Start From on Deliveries)", group: "Delivery", type: "text", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "One place per line, for example Garage: 1 Main St, Monroe NY.") }, // A-34
@@ -769,6 +770,14 @@ const EXACT: Record<string, Spec> = {
   payQrOn: { mode: "edit", label: "Orders: Pay Link QR Code on the Order Page", group: "Orders", type: "bool" }, // new plan CR-8-2
   returnChecklistOn: { mode: "edit", label: "Deliveries: Return Checklist at Pickup (Returned, Damaged, Missing)", group: "Delivery", type: "bool" }, // new plan CR-12-7
   orderCoordinatorOn: { mode: "edit", label: "Orders: Project Name and Coordinator Across Many Orders", group: "Orders", type: "bool", }, // new plan A314
+  leadFlagsOn: { mode: "edit", label: "Orders: Attention Flags", group: "Orders", type: "bool", }, // new plan A323
+  leadFlagList: { mode: "edit", label: "Orders: Attention Flag Names and Colors, One a Line", group: "Orders", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A323
+  orderTbdOn: { mode: "edit", label: "Orders: Time to Be Decided", group: "Orders", type: "bool", }, // new plan A336
+  incompleteOrdersOn: { mode: "edit", label: "Orders: Incomplete Checkouts List", group: "Orders", type: "bool", }, // new plan A352
+  autoCheckInOn: { mode: "edit", label: "Orders: Check-in After the Event List", group: "Orders", type: "bool", }, // new plan A461
+  autoCheckInMarkOn: { mode: "edit", label: "Orders: Check-in After the Event Marks Them Picked Up", group: "Orders", type: "bool", }, // new plan A461
+  autoCheckInDays: { mode: "edit", label: "Orders: Check-in After the Event, Days After the Pickup Day", group: "Orders", type: "int", min: 1, max: 60, }, // new plan A461
+  pickupSheetOn: { mode: "edit", label: "Orders: Customer Pickup Sheet", group: "Orders", type: "bool", }, // new plan A581
   salesRepsOn: { mode: "edit", label: "Orders: Sales Rep on Each Order", group: "Orders", type: "bool", }, // new plan A313
   orderDuplicateOn: { mode: "edit", label: "Duplicate Order", group: "Orders", type: "bool", }, // new plan A293
   orderTemplatesOn: { mode: "edit", label: "Order Templates", group: "Orders", type: "bool", }, // new plan A294
@@ -803,6 +812,14 @@ const EXACT: Record<string, Spec> = {
   itemImportOn: { mode: "edit", label: "Item Tools: Add Items From a Spreadsheet", group: "Catalog", type: "bool", }, // new plan A232
   itemBulkOn: { mode: "edit", label: "Item Tools: Change Many Items", group: "Catalog", type: "bool", }, // new plan A233
   itemTotalsOn: { mode: "edit", label: "Item Tools: Totals", group: "Catalog", type: "bool", }, // new plan A771
+  catParentsOn: { mode: "edit", label: "Item Tools: Parent Categories", group: "Catalog", type: "bool", }, // new plan A191
+  catCollectionsOn: { mode: "edit", label: "Item Tools: Collections", group: "Catalog", type: "bool", }, // new plan A194
+  catGiftCardOn: { mode: "edit", label: "Item Tools: Gift Card Item Mark", group: "Catalog", type: "bool", }, // new plan A215
+  catVideoOn: { mode: "edit", label: "Item Tools: Video Link per Item", group: "Catalog", type: "bool", }, // new plan A218
+  catPhotoCropOn: { mode: "edit", label: "Item Tools: Photo Focus Point and Zoom", group: "Catalog", type: "bool", }, // new plan A220
+  catBadgesOn: { mode: "edit", label: "Item Tools: Badge on Items", group: "Catalog", type: "bool", }, // new plan A224
+  catExportOn: { mode: "edit", label: "Item Tools: Download Item List", group: "Catalog", type: "bool", }, // new plan A236
+  catStaffOnlyOn: { mode: "edit", label: "Item Tools: Staff Only Items Hidden From the Website", group: "Catalog", type: "bool", }, // new plan A238
   signDocsOn: { mode: "edit", label: "Documents to Sign", group: "Orders", type: "bool", }, // new plan WF-168
   docMarksOn: { mode: "edit", label: "Documents: Bold and Highlight Marks", group: "Orders", type: "bool", }, // new plan A405
   calendarRevenueOn: { mode: "edit", label: "Calendar: Sales per Day", group: "Calendar", type: "bool", }, // new plan A369

@@ -13,6 +13,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/books/files-backup | GET | staff sign-in |
 | /api/admin/books/month-end | GET | staff sign-in |
 | /api/admin/books/year-end | GET | staff sign-in |
+| /api/admin/catalog-export | GET | staff sign-in |
 | /api/admin/catalog-pdf/[id] | GET | staff sign-in |
 | /api/admin/catalog-photo/[id] | GET | staff sign-in |
 | /api/admin/chart-data | GET | staff sign-in |

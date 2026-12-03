@@ -50,6 +50,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/messages | yes | yes |  |
 | /admin/offers | yes |  |  |
 | /admin/orders/[id] | yes | yes |  |
+| /admin/orders/[id]/pickup-sheet | yes | yes |  |
+| /admin/orders/check-in | yes |  |  |
+| /admin/orders/incomplete | yes | yes |  |
 | /admin/orders | yes | yes |  |
 | /admin/owner-settings/auto-replies | yes |  |  |
 | /admin/owner-settings/business-numbers | yes |  |  |
