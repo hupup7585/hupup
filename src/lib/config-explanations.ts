@@ -2083,6 +2083,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers booking on the phone line.",
     ifChanged: "Takes effect for calls after the change. Every change is in the history and Undo puts back the switch before.",
   },
+  payReviewPageMode: {
+    what: "What a payment link opens while the payment page has no Terms box. direct (now): an order with no delivery address goes straight to the secure card page, so the Setup box is not shown (an order with a delivery address already shows our page with the billing box). review: our review page always shows first, with the Setup box and no Terms box, then the customer continues to the secure card page. To show the Terms box too, publish the Terms and turn them on for the payment page (Legal pages: what the Terms switch controls).",
+    where: "Customers who open a payment link.",
+    ifChanged: "Takes effect for links opened after the change. Every change is in the history and Undo puts back the choice before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",

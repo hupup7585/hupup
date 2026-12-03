@@ -320,7 +320,7 @@ describe("Terms switch for going live (Abraham: /terms stays on preview until fi
     expect(readFileSync("src/app/sitemap.ts", "utf8")).toContain('...((await (await import("@/lib/legal-pages")).termsLiveNow()) ? ["/terms"] : [])');
     // WB-49: each channel asks terms-scope.ts (today's rule, or the Owner's switch; off by default)
     expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain('if ((await (await import("@/lib/terms-scope")).termsOnFor("phone")) && !data.termsAccepted) return back(vr, "terms");');
-    expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain('if (!(await (await import("@/lib/terms-scope")).termsOnFor("pay")) && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {');
+    expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain('if (!reviewPage && !(await (await import("@/lib/terms-scope")).termsOnFor("pay")) && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {');
     const pos = readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8");
     expect(pos).toContain("if (termsOn && !TERMS_VIA.includes(");
     expect(pos).toContain("if (termsOnNow && shown) await recordTermsAcceptance({");

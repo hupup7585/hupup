@@ -159,7 +159,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // with a delivery address shows this page with the billing box ("Billing address is the same as the delivery address",
   // unchecked) and no Terms box; with no delivery address there is no box to show, so straight to the secure page as before
   const payDelivery = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
-  if (!(await (await import("@/lib/terms-scope")).termsOnFor("pay")) && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {
+  // WB-52: "review" shows this page (with the Setup box) even with no Terms box and no delivery address
+  const reviewPage = String(((await getSettings()) as Record<string, unknown>).payReviewPageMode ?? "direct") === "review";
+  if (!reviewPage && !(await (await import("@/lib/terms-scope")).termsOnFor("pay")) && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {
     if (rules && !defer) await holdForCardPage(group.orders.map((d) => d.order.id)); // straight to the card page: 10 minutes there
     const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`) });
     // W-02 On: the card-page minutes only once the page is really on screen, then straight on (no words added)

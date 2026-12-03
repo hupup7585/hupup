@@ -2462,6 +2462,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "termsLivePhoneOn": [
   "lib/terms-scope.ts"
  ],
+ "payReviewPageMode": [
+  "app/pay/[orderId]/page.tsx"
+ ],
  "disconnectSilenceMinutes": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",
