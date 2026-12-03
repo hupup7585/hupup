@@ -791,6 +791,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "officeDraftPrompts": [
   "lib/prompt-drafters.ts"
  ],
+ "makeRecordingOn": [
+  "app/admin/(app)/phone/prompts/slots/MakeRecordingSwitch.tsx",
+  "app/admin/(app)/phone/prompts/slots/actions.ts",
+  "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "lib/make-recording.ts",
+  "lib/switch-guard.ts"
+ ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
   "app/admin/(app)/orders/page.tsx",
@@ -1443,6 +1450,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/config-versions.ts",
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
+  "lib/make-recording.ts",
   "lib/switch-guard.ts"
  ],
  "smsTestOnly": [

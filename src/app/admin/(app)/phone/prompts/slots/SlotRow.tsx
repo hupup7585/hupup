@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { recordingChunkAction, selectRecordingAction, startRecordingAction } from "../actions";
-import { confirmSlotAction, deleteSlotAction, markRecordedAction, renameSlotAction, setCustomSlotTextAction, setNameSlotTextAction, unconfirmSlotAction } from "./actions";
+import { confirmSlotAction, deleteSlotAction, makeSlotRecordingAction, markRecordedAction, renameSlotAction, setCustomSlotTextAction, setNameSlotTextAction, unconfirmSlotAction } from "./actions";
 
 const CHUNK = 3 * 1024 * 1024;
 const STYLE: Record<string, string> = {
@@ -14,7 +14,7 @@ const STYLE: Record<string, string> = {
 };
 
 /** One recording slot: its exact text, status, and the next step (confirm, mark recorded, upload, use it). */
-export default function SlotRow(props: { slotKey: string; label: string; text: string; status: "waiting" | "confirmed" | "recorded" | "uploaded"; statusWords: string; latestUpload: { id: number; url: string } | null; playing: boolean; liveRecordingId?: number | null; custom?: { name: string; plays: string } | null; name?: string; builtName?: string }) {
+export default function SlotRow(props: { slotKey: string; label: string; text: string; status: "waiting" | "confirmed" | "recorded" | "uploaded"; statusWords: string; latestUpload: { id: number; url: string } | null; playing: boolean; liveRecordingId?: number | null; custom?: { name: string; plays: string } | null; name?: string; builtName?: string; makeOn?: boolean }) {
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
   const [progress, setProgress] = useState<string | null>(null);
@@ -146,6 +146,12 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
                 {progress ?? "Upload recording"}
               </button>
             </>
+          )}
+          {/* M3 alternative (Dec 3, 2026): only while the Owner's paid Make Recording switch is on; it waits for Use This One */}
+          {props.makeOn && props.status !== "waiting" && (
+            <button type="button" className="btn-ghost !py-1 text-xs" disabled={pending || Boolean(progress)} onClick={() => run(() => makeSlotRecordingAction(props.slotKey))} data-make-recording>
+              Make Recording
+            </button>
           )}
           {props.latestUpload && (
             <>

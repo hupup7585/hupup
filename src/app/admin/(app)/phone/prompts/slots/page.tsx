@@ -10,6 +10,8 @@ import SlotRow from "./SlotRow";
 import AddSlotForm from "./AddSlotForm";
 import { SLOT_GROUPS, customSlotList } from "@/lib/custom-slots";
 import VoiceSwitches from "./VoiceSwitches";
+import MakeRecordingSwitch from "./MakeRecordingSwitch";
+import { SENSITIVE_SWITCHES } from "@/lib/switch-guard";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
 import { writtenShabbos } from "@/lib/written-shabbos";
 
@@ -82,6 +84,8 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
         ))}
       </div>
       <VoiceSwitches achird={settings.achirdWholeLine} allUploaded={allUploaded} missing={slots.length - count("uploaded")} google={settings.googleLiveVoice} googleKey={Boolean(process.env.GOOGLE_TTS_API_KEY)} guard={settings.sensitiveSwitchGuard} />
+      {/* M3 alternative (Dec 3, 2026): the Owner's Make Recording switch (paid Google voice; off, with the safety check) */}
+      <MakeRecordingSwitch on={settings.makeRecordingOn} googleKey={Boolean(process.env.GOOGLE_TTS_API_KEY)} guard={settings.sensitiveSwitchGuard} label={SENSITIVE_SWITCHES.makeRecordingOn.label} phrase={SENSITIVE_SWITCHES.makeRecordingOn.phrase} />
       <RecordingLinksForm />
       <AddSlotForm places={places} groups={[...new Set([...SLOT_GROUPS, ...groups])]} slots={slots.map((x) => ({ key: x.key, label: x.label, text: x.text, lookup: custom.get(x.key)?.lookup ?? null }))} />
       <form className="mb-3 flex flex-wrap items-end gap-2">
@@ -113,6 +117,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
                 custom={custom.has(x.key) ? { name: x.label, plays: custom.get(x.key)!.plays } : null}
                 name={custom.has(x.key) ? undefined : names[x.key] ?? ""}
                 builtName={x.label}
+                makeOn={settings.makeRecordingOn && Boolean(process.env.GOOGLE_TTS_API_KEY)}
               />
             ))}
           </tbody>

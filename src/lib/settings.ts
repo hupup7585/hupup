@@ -288,6 +288,10 @@ export const SETTING_DEFAULTS = {
   /** M1 alternative (Owner options, Dec 3, 2026): a Secretary may save draft wording on Hotline prompts (never approve or
    *  publish). Off = today: only the Owner drafts and approves. src/lib/prompt-drafters.ts */
   officeDraftPrompts: false,
+  /** M3 alternative (Owner options, Dec 3, 2026): a Make Recording button on each confirmed slot (Google Text-to-Speech,
+   *  saved waiting for Use This One). Costs money: off, turned on only on the slots page with the safety check.
+   *  Off = today: Hark makes every recording outside the app. src/lib/make-recording.ts */
+  makeRecordingOn: false,
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
