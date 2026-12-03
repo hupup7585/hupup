@@ -151,6 +151,8 @@ export async function attachExemptFile(orderId: number, file: { name: string; ty
   if (!file.bytes.length) return { ok: false, message: "That file is empty." };
   const real = fileKindFromBytes(file.bytes.subarray(0, 16));
   if (!real) return { ok: false, message: "That file is not a real PDF or photo. Attach the PDF or a photo (JPG, PNG, HEIC) of the certificate." };
+  const refused = await (await import("@/lib/upload-screen")).screenUpload(file.bytes, "tax-exempt certificate"); // WF-75
+  if (refused) return { ok: false, message: refused };
   if (file.bytes.length > MAX_FILE_BYTES) return { ok: false, message: "Keep the file under 4 MB (a photo can be taken at a smaller size)." };
   const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return { ok: false, message: "Order not found." };

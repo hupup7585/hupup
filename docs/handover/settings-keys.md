@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1382 keys.
+1383 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1353,6 +1353,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | unprovenAskText | Unproven website sign-ups: the text asking to reply YES (empty = not approved, nothing sent) | Texts and promotions | All Settings |
 | unprovenSignupMode | Unproven website sign-ups: leave (today), ask them to reply YES (Owner sends), or keep them out of promotions | Texts and promotions | All Settings |
 | untaxedItems | Catalog Items With No Sales Tax (Number or Exact Name per Line) | Payments | All Settings |
+| uploadScreenOn | Uploads: refuse programs, scripts, PDFs that run code and macro files | System | All Settings |
 | upsellChannel | Add-on suggestion after a sale: email, text or both | Texts and emails | All Settings |
 | upsellDaysAfter | Add-on suggestion after a sale: days after the paid order | Texts and emails | All Settings |
 | upsellOn | Add-on suggestion after a sale: on | Texts and emails | All Settings |

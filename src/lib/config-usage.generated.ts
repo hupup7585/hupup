@@ -2901,6 +2901,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/inbox/new/page.tsx",
   "lib/notify.ts"
  ],
+ "uploadScreenOn": [
+  "lib/inbox.ts",
+  "lib/upload-screen.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",
