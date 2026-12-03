@@ -209,7 +209,7 @@ export async function createBookingAction(input: {
     const p = D.parseDiscount({ type: wantDiscount.type, value: wantDiscount.value, afterDelivery: wantDiscount.afterDelivery, reason: wantDiscount.reason });
     if (!p.ok) return { ok: false, message: `Not booked. Discount: ${p.message}` };
     const stD = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
-    const no = await D.discountRefusal(session, stD, p.spec.type === "amount" ? p.spec.amountCents : undefined);
+    const no = D.discountReasonRefusal(stD, p.spec.reason) ?? (await D.discountRefusal(session, stD, p.spec.type === "amount" ? p.spec.amountCents : undefined));
     if (no) return { ok: false, message: `Not booked. ${no}` };
     const own = session.role === "owner";
     discountMax = own ? null : parseMoneyToCents(String(stD.officeDiscountMax ?? "").replace(/[$,\s]/g, "")) || null;

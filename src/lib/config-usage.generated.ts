@@ -810,6 +810,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "overrideReasonRequiredOn": [
+  "lib/order-discounts.ts"
+ ],
  "priceHistoryOn": [
   "app/admin/(app)/bookkeeping/invoice-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
