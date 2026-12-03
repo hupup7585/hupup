@@ -44,7 +44,7 @@ const WRONG_NUMBER = /^(?:(?:SORRY|HI|HELLO|PLEASE)\s+)*(?:THIS IS (?:THE |A )?)
  * opt-out word inside a short message. `exact` is false for the phrase case: Twilio's carrier-level opt-out
  * only reacts to exact keywords, so the app must block and confirm those itself.
  */
-export function detectKeywordDetail(body: string, v2 = smsTermsV2Active(), extra?: ExtraKeywords): { keyword: Keyword; exact: boolean } {
+export function detectKeywordDetail(body: string, v2 = smsTermsV2Active(), extra?: ExtraKeywords, stopInSentence: "promo" | "all" = "promo"): { keyword: Keyword; exact: boolean } {
   const w = body.trim().toUpperCase().replace(/[^A-Z]/g, "");
   if (STOP_WORDS.includes(w)) return { keyword: "stop", exact: true };
   // SMS Terms v2 (section 7): a reply of WRONG NUMBER removes the number, like STOP. Twilio doesn't treat it as a
@@ -64,8 +64,10 @@ export function detectKeywordDetail(body: string, v2 = smsTermsV2Active(), extra
   const joined = words.join(" ").replace(/\bDON T\b/g, "DONT");
   // Abraham, Nov 16, 2026: only a clear request to stop all texts stops everything...
   if (words.some((x) => OPT_OUT_IN_PHRASE.includes(x)) || FULL_STOP_REQUESTS.some((r) => r.test(joined))) return { keyword: "stop", exact: false };
-  // ...any other sentence with STOP in it stops promotional texts only (order texts keep coming)
-  if (words.includes("STOP")) return { keyword: "nopromo", exact: false };
+  // ...any other sentence with STOP in it stops promotional texts only (order texts keep coming). Deep check Dec 2 item
+  // 29: Admin "stopInSentence" = "all" treats it as a full STOP (the 2025 rule on revoking consent "by any reasonable
+  // means" is a question for Abraham and his lawyer); "promo" (default) is today's
+  if (words.includes("STOP")) return { keyword: stopInSentence === "all" ? "stop" : "nopromo", exact: false };
   return { keyword: null, exact: false };
 }
 
@@ -133,7 +135,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     [customer] = await db.insert(schema.customers).values({ phone: from, name: null }).returning();
   }
 
-  const { keyword, exact } = detectKeywordDetail(text, undefined, await extraKeywords());
+  const { keyword, exact } = detectKeywordDetail(text, undefined, await extraKeywords(), (await getSettings()).stopInSentence === "all" ? "all" : "promo");
   const [row] = resume ? [resume] : await db
     .insert(schema.messages)
     .values({

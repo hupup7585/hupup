@@ -211,6 +211,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",
     ifChanged: "With voicemail, callers leave a message instead of browsing the menus.",
   },
+  stopInSentence: {
+    what: "What a text with the word STOP inside a sentence does (for example \"please stop sending these\"). \"promo\" (today): it stops promotional texts only, and order texts keep coming. \"all\": it stops every text, like a reply of STOP. A clear request to stop all texts always stops everything.",
+    where: "Texts customers send to the texting number.",
+    ifChanged: "Customers who write STOP in a sentence get no more texts at all, order texts included, until they text START. A legal question for Abraham and his lawyer.",
+  },
   ownerPhoneFallback: {
     what: "The Owner's phone used for payment tests when the Owner's phone is not set in Vercel. Today: (845) 777-7585.",
     where: "Card payments by phone while they are on for test numbers only.",

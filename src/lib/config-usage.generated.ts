@@ -1839,6 +1839,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
  ],
+ "stopInSentence": [
+  "lib/sms-inbound.ts"
+ ],
  "ownerPhoneFallback": [
   "lib/ivr/flow.ts",
   "lib/phone-pay.ts",
