@@ -809,6 +809,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/audio-check.ts",
   "lib/prompt-recordings.ts"
  ],
+ "missingClipMode": [
+  "lib/choice-info.ts",
+  "lib/ivr/prompts.ts"
+ ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
   "app/admin/(app)/orders/page.tsx",

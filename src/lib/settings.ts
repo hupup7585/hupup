@@ -298,6 +298,9 @@ export const SETTING_DEFAULTS = {
   /** M5 alternative (Owner options, Dec 3, 2026): check each upload automatically (the file loads and has a sensible
    *  length); a failed file is kept and its slot shows a warning. Off = today: Hark verifies every upload plays. src/lib/audio-check.ts */
   checkUploadsOn: false,
+  /** M7 alternative (Owner options, Dec 3, 2026): a changing part with a missing word clip. "computer_word" = that word in
+   *  the computer voice (today); "skip_word" = left out; "whole_line" = the whole line the usual way. src/lib/ivr/prompts.ts */
+  missingClipMode: "computer_word" as "computer_word" | "skip_word" | "whole_line",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

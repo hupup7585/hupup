@@ -60,6 +60,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     block_critical: { label: "Refuse Only Serious Problems", note: "Refuses loops, no way out and keys to a missing screen; warns for the rest." },
     warn: { label: "Warn Only", note: "Warns, and lets you make it live anyway (broken keys are still refused)." },
   },
+  missingClipMode: {
+    computer_word: { label: "Computer Voice for the Missing Word", note: "Recorded words play; only the missing word is said by the computer voice (today)." },
+    skip_word: { label: "Skip the Missing Word", note: "The missing word is left out; the recorded words play." },
+    whole_line: { label: "Whole Line in Computer Voice", note: "The whole line is said the usual way while any word is missing." },
+  },
   voiceSwitchMode: {
     puck_until_all: { label: "Puck Until All Recorded", note: "As today: Puck for anything not yet recorded." },
     achird_fixed_puck_live: { label: "Recordings, Puck for Changing Parts", note: "Recordings for fixed lines; Puck says names, prices, dates." },
