@@ -67,7 +67,10 @@ export function decidedCss(l: DecidedLook): string {
 
 /** W7: the towns shown; Middletown only when the Owner turned it on (the standing rule: never shown). */
 export function townsShown(towns0: readonly string[], s: Record<string, unknown>): readonly string[] {
-  const towns = towns0.filter((t) => !isUnsupported(t, s)); // new plan P1-13: never an area marked not served
+  // new plan P1-13: never an area marked not served; also one half of a line like "Monroe and Harriman" (audit Dec 3)
+  const towns = towns0
+    .map((t) => t.split(" and ").map((x) => x.trim()).filter((x) => x && !isUnsupported(x, s)).join(" and "))
+    .filter((t) => t && !isUnsupported(t, s));
   if (!on(s.siteShowMiddletown) || towns.some((t) => /middletown/i.test(t))) return towns;
   return [...towns, "Middletown"];
 }

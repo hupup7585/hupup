@@ -25,4 +25,12 @@ describe("new plan CF-3: footer hours and service area (switch, Off)", () => {
     expect(html).not.toMatch(/Middletown/);
     expect(townsShown(["Monroe", "Middletown"], {})).toEqual(["Monroe"]); // the list the footer takes
   });
+  it("on: the hours are the home page's Our Hours list (lines the Owner hid are left out; audit Dec 3)", async () => {
+    const { hoursShown } = await import("@/lib/decided-alternatives");
+    const shown = hoursShown(["Monday to Thursday: 9 AM - 6 PM", "Customer Service: 9 AM - 5 PM"], { siteHoursHidden: "Customer Service" });
+    const extra = footerExtra({ ...(base as object), footerHoursAreaOn: true, hoursShown: shown } as never)!;
+    expect(extra.hours).toEqual(["Monday to Thursday: 9 AM - 6 PM"]);
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/lib/site-content.ts", "utf8")).toContain("d.hoursShown(websiteHoursLines(st)");
+  });
 });

@@ -26,6 +26,8 @@ export type SiteContent = {
   areaLine?: string;
   /** New plan CF-3: footer also shows hours and service area (off = contact only, today). */
   footerHoursAreaOn?: boolean;
+  /** The Our Hours list exactly as the home page shows it (W9: hidden lines left out, the Motzei line when on); audit Dec 3. */
+  hoursShown?: string[];
   /** WB-38: the logo on light blue (header, footer, tab) and the Service Area card style */
   logoLook?: import("@/lib/site-logo-look").LogoLook;
   areaCardStyle?: import("@/lib/site-logo-look").AreaCardStyle;
@@ -146,6 +148,17 @@ export async function getSiteContent(): Promise<SiteContent> {
     hours: str(settings.get(SITE_KEYS.hours)),
     // Office hours from the business-hours settings (same source as the POS and hotline), plus Abraham's note.
     officeHours: await officeHours(),
+    hoursShown: await (async () => {
+      try {
+        const st = await getSettings();
+        const { websiteHoursLines } = await import("@/lib/business-hours");
+        const d = await import("@/lib/decided-alternatives");
+        const m = d.mutzeLine(st as never);
+        return [...d.hoursShown(websiteHoursLines(st), st as never), ...(m ? [m] : [])].map(writtenShabbos);
+      } catch {
+        return undefined;
+      }
+    })(),
     // Website plan item 68 (Dec 2, 2026): the phone and email the website shows, from Admin (today's as the start)
     ...(await (async () => {
       try {
@@ -165,7 +178,10 @@ export async function getSiteContent(): Promise<SiteContent> {
       const extra = sitePages((s as Record<string, unknown>).sitePages).filter((p) => p.on && p.inMenu && pageShownNow(s as Record<string, unknown>, p.slug)).map((p) => [p.title, `/p/${p.slug}`] as [string, string]);
       const nav = extra.length ? (await import("@/lib/site-nav")).withOwnerPages(w.nav, extra) : w.nav;
       // links to home sections that are switched off are left out of the menu (audit Dec 3, 2026)
-      return { ...w, nav: (await import("@/lib/home-sections")).navWithoutHidden(nav, (s as Record<string, unknown>).siteHomeSections) };
+      const shownNav = (await import("@/lib/home-sections")).navWithoutHidden(nav, (s as Record<string, unknown>).siteHomeSections);
+      // and without links to pages that are off, e.g. /faq while the questions page is off (audit Dec 3, 2026)
+      const off = await import("@/lib/nav-off-pages");
+      return { ...w, nav: off.navWithoutOffPages(shownNav, await off.pageShownFor(s as Record<string, unknown>)) };
     })(),
     deliveryCharges: await (async () => {
       try {

@@ -5613,6 +5613,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/sitemap.ts",
   "lib/config-versions.ts",
   "lib/media-library.ts",
+  "lib/nav-off-pages.ts",
   "lib/page-templates.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
