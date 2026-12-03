@@ -134,6 +134,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "settings" && <RefundSwitches />}
       {tab === "settings" && <PaidServices />}
       {tab === "settings" && <BookkeeperRole />}
+      {tab === "settings" && <BooksSetup today={today} />}
       {tab === "settings" && <CloseChecklist month={(sp as Record<string, string | undefined>).closeMonth} />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
@@ -1303,6 +1304,44 @@ async function MoneyDashboard({ today }: { today: string }) {
 }
 
 /** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
+/** Books Spec P1-16 to P1-19: setup progress and the opening balances form (only with "Books Setup Helper" on). */
+async function BooksSetup({ today }: { today: string }) {
+  const S = await import("@/lib/books-setup");
+  if (!(await S.setupHelperOn())) return null;
+  const steps = await S.setupProgress();
+  const open = await S.openingEntry();
+  const accts = open ? [] : await S.openingAccounts();
+  const done = steps.filter((x) => x.done).length;
+  return (
+    <>
+      <Card title={`Books Setup (${done} of ${steps.length} Done)`} note={done === steps.length ? "Setup is complete." : "What is left to set up the books, and where to do it."}>
+        <div data-books-setup>
+          <Table head={["Step", "Done", "Where"]} empty="" minWidth={480} rows={steps.map((x) => [x.label, x.done ? "Yes" : "Not yet", x.where])} />
+        </div>
+      </Card>
+      <Card title="Opening Balances" note="Enter each balance on the opening day. Assets as they are; liabilities and equity as amounts owed or put in. A minus sign is for the other side (for example an overdrawn bank). The total must balance; it is saved as a draft journal entry and posted in General Ledger.">
+        {open ? (
+          <p className="text-sm" data-opening-entry>Opening balances are journal entry number {open.id} ({open.status}).</p>
+        ) : !accts.length ? (
+          <p className="text-sm text-muted">Add bank, card, cash, asset, liability and equity accounts in General Ledger, Chart of Accounts first.</p>
+        ) : (
+          <form action={G.createOpeningAction} className="space-y-2" data-opening-form>
+            <Field label="Opening Day"><input type="date" name="date" defaultValue={today} className="input" required /></Field>
+            <Grid>
+              {accts.map((a) => (
+                <Field key={a.id} label={`${a.code} ${a.name}`} hint={a.type === "asset" ? "Asset" : a.type === "liability" ? "Liability" : "Equity"}>
+                  <input name={`bal_${a.id}`} inputMode="decimal" className="input" placeholder="0.00" />
+                </Field>
+              ))}
+            </Grid>
+            <Save label="Save Opening Balances" />
+          </form>
+        )}
+      </Card>
+    </>
+  );
+}
+
 /** Books Spec P1-11: the Owner's notice of months and statements reopened (only with "Confirm Again Before Reopening" on). */
 async function ReopenedNotice() {
   const C = await import("@/lib/books-confirm");

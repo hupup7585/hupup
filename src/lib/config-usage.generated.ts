@@ -198,10 +198,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksSetupHelper": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-setup.ts"
+ ],
+ "booksProtectAccounts": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-setup.ts"
+ ],
  "booksLegalName": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-basis.ts",
-  "lib/books-options.ts"
+  "lib/books-options.ts",
+  "lib/books-setup.ts"
  ],
  "booksDba": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
@@ -2724,11 +2735,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/books-basis.ts",
   "lib/books-missing-orders.ts",
   "lib/books-reports.ts",
+  "lib/books-setup.ts",
   "lib/books-year-close.ts"
  ],
  "glChartApprovedBy": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glChartApprovedOn": [
@@ -2736,6 +2749,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/gl-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-chart-lock.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glFiscalYearStartMonth": [
@@ -2743,11 +2757,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/gl-actions.ts",
   "lib/books-reports.ts",
   "lib/books-settings.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glAccountingMethod": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glBaseCurrency": [

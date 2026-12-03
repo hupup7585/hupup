@@ -932,6 +932,17 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports (print and Excel). Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once on the next report.",
   },
+  booksSetupHelper: {
+    what: "Empty (today): not shown. On: Settings shows the setup progress and the opening balances form (saved as one draft journal entry that must balance).",
+    where: "Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing posts by itself.",
+  },
+  booksProtectAccounts: {
+    what: "Empty (today): any account can be changed. On: an account with posted entries keeps its type and stays on.",
+    where: "Bookkeeping, General Ledger, Chart of Accounts. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
