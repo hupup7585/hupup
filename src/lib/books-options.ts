@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -202,6 +202,12 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     label: "Late Fee on Overdue Invoices",
     help: "Empty: no late fees (today). For example 25.00 after 30 days, or 1.5% after 30 days. Never added by itself: an overdue invoice shows an Add Late Fee button, which makes a draft invoice for the fee that you check and issue.",
     text: { rows: 1, placeholder: "25.00 after 30 days", check: (v) => (!v.trim() || /^\s*(?:\d{1,4}(?:\.\d{1,2})?|\d{1,2}(?:\.\d{1,2})?%)\s+after\s+\d{1,3}\s+days?\s*$/i.test(v) ? null : "Write it like 25.00 after 30 days, or 1.5% after 30 days.") },
+  },
+  {
+    key: "booksBankBalance",
+    label: "Bank Balance From Your Statement",
+    help: "The balance on your latest bank statement and its date, like 12,345.67 on 2027-03-31. The balance sheet then shows the books' cash on that day next to it, and the difference. Empty: not shown (today).",
+    text: { rows: 1, placeholder: "12,345.67 on 2027-03-31", check: (v) => (!v.trim() || /^\s*-?\$?[\d,]{1,12}(?:\.\d{1,2})?\s+on\s+\d{4}-\d{2}-\d{2}\s*$/i.test(v) ? null : "Write it like 12,345.67 on 2027-03-31.") },
   },
 ];
 

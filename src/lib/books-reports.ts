@@ -415,6 +415,26 @@ export function processorView(entries: Entry[], percent: string, fixed: string) 
  * owe, and sales tax collected but not yet paid (payments entered as expenses in a "Sales tax" category). Equity is
  * what's left.
  */
+/** Books deep check B-28 (Dec 3, 2026): said on the balance sheet and its download while no opening balance is set. */
+export const OPENING_NOT_SET = "Opening balance not set: cash is only what the books recorded.";
+
+/** "12,345.67 on 2027-03-01" (the bank balance from a statement, Books Options); null when empty or wrong. */
+export function parseBankBalance(raw: unknown): { cents: number; date: string } | null {
+  const m = /^\s*(-?)\$?([\d,]{1,12}(?:\.\d{1,2})?)\s+on\s+(\d{4}-\d{2}-\d{2})\s*$/i.exec(String(raw ?? ""));
+  if (!m || Number.isNaN(Date.parse(`${m[3]}T12:00:00Z`))) return null;
+  const cents = Math.round(Number(m[2].replace(/,/g, "")) * 100);
+  return Number.isFinite(cents) ? { cents: m[1] ? -cents : cents, date: m[3] } : null;
+}
+
+/** B-28: the bank's balance (from the Owner's statement) next to the books' cash on the same day, and the difference. */
+export async function bankCheck() {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const bank = parseBankBalance(await booksOptionNow("booksBankBalance"));
+  if (!bank) return null;
+  const books = (await balanceSheet(bank.date)).cash;
+  return { date: bank.date, bankCents: bank.cents, booksCents: books, differenceCents: bank.cents - books };
+}
+
 export async function balanceSheet(asOf: string) {
   const st = await getSettings();
   const opening = Number(st.bookOpeningCashCents) || 0;
@@ -597,6 +617,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
           rows: [
             ["Assets", null],
             [`Cash${b.openingDate ? ` (opening balance ${b.openingDate} plus the books)` : " (from the books; set the opening balance in Settings)"}`, $(b.cash)],
+            ...(b.openingDate ? [] : [[OPENING_NOT_SET, null]]),
             ["Customers owe (open invoices)", $(b.ar)],
             ["Equipment (book value)", $(b.equipment)],
             ["Total assets", $(b.assets)],

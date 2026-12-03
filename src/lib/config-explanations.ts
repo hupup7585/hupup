@@ -643,6 +643,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers: a late fee invoice, only when staff press Add Late Fee and then issue it. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The button shows on overdue invoices; nothing is charged by itself.",
   },
+  booksBankBalance: {
+    what: "The balance on the latest bank statement and its date. The balance sheet shows the books' cash that day next to it, and the difference. Empty (today): not shown.",
+    where: "Staff only: Bookkeeping, Reports, the balance sheet. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The comparison shows at once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

@@ -935,9 +935,18 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
 
 async function BalanceSheetCard({ to }: { to: string }) {
   const b = await balanceSheet(to);
+  const { OPENING_NOT_SET, bankCheck } = await import("@/lib/books-reports");
+  const bank = await bankCheck();
   const row = (label: string, v: number, strong = false) => [strong ? <b key="l">{label}</b> : label, strong ? <b key="v">{money(v)}</b> : money(v)];
   return (
     <Card title={`Balance sheet as of ${to}`} note={b.openingDate ? `Cash starts from your opening balance on ${b.openingDate}.` : "Set your opening cash balance under Settings so cash matches the bank."}>
+      {/* Books deep check B-28: a red note while no opening balance is set; the bank balance compared, when typed */}
+      {!b.openingDate && <p className="mb-3 text-sm font-bold text-[#C83A2F]" data-opening-not-set>{OPENING_NOT_SET}</p>}
+      {bank && (
+        <p className={`mb-3 text-sm ${bank.differenceCents ? "font-bold text-[#C83A2F]" : "text-muted"}`} data-bank-check>
+          Bank balance on {bank.date}: {money(bank.bankCents)}. Cash in the books that day: {money(bank.booksCents)}. {bank.differenceCents ? `Difference: ${bank.differenceCents < 0 ? "-" : ""}${money(Math.abs(bank.differenceCents))}.` : "They match."}
+        </p>
+      )}
       <div className="grid gap-5 md:grid-cols-2" data-balance-sheet>
         <Table head={["Assets", ""]} empty="" minWidth={300} rows={[row("Cash", b.cash), row("Customers owe (open invoices)", b.ar), row("Equipment (book value)", b.equipment), row("Total assets", b.assets, true)]} />
         <Table head={["Liabilities and Equity", ""]} empty="" minWidth={300} rows={[row("Bills I owe", b.ap), row("Sales tax collected, not yet paid", b.taxPayable), row("Total liabilities", b.liabilities, true), row("Owner's equity", b.equity, true)]} />
