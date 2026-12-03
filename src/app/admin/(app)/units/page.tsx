@@ -137,7 +137,9 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
           <label className="block"><span className="label">Condition</span><select name="condition" className="input" defaultValue={conditionsShown[0]?.id ?? "good"}>{conditionsShown.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label className="block"><span className="label">Serial Number</span><input name="serial" className="input" /></label>
           <label className="block"><span className="label">Model</span><input name="model" className="input" /></label>
-          <label className="block"><span className="label">Storage Location</span><input name="location" className="input" placeholder="Warehouse, shelf 2" /></label>
+          <label className="block"><span className="label">Storage Location</span><input name="location" className="input" placeholder="Warehouse, shelf 2" list="storage-places" />
+            {/* Deep check A-34: the storage places by name (when two or more are set) */}
+            <datalist id="storage-places">{(await import("@/lib/storage-places")).parsePlaces(stl.storagePlaces).map((p) => <option key={p.name} value={p.name} />)}</datalist></label>
           <label className="block"><span className="label">Purchase Date</span><input name="purchaseDate" type="date" className="input" /></label>
           <label className="block"><span className="label">Purchase Price</span><input name="purchasePrice" inputMode="decimal" className="input" placeholder="1200.00" /></label>
           <label className="block"><span className="label">Replacement Value</span><input name="replacementValue" inputMode="decimal" className="input" placeholder="1500.00" /></label>

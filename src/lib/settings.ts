@@ -290,6 +290,7 @@ export const SETTING_DEFAULTS = {
   customerAccountCodeWords: "", // A-21: the sign-in code text, with {code} (draft until approved)
   customerAccountWordsApproved: false, // A-21: the Owner approved the page and code words
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
+  storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"

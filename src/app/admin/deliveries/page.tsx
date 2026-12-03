@@ -34,7 +34,7 @@ import { word } from "@/lib/customer-words";
 /** The driver buttons in the Owner's words (Settings > Wording, Driver screen buttons). */
 const driverButtonNames = () => Object.fromEntries(["call", "sendTemplate", "addPhoto", "markDelivered", "markPickedUp", "reportProblem", "problemHint", "sendToOffice"].map((k) => [k, word(`driver.${k}`)]));
 
-export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
+export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string; from?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   const sp = await searchParams;
@@ -111,7 +111,12 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     .sort((a, b) => (a.stop === b.stop ? 0 : a.stop === "pickup" ? -1 : 1) || (a.stop === "delivery" ? staffTimeSortKey(a.o.eventDate, a.o.deliveryTime, cutoff) - staffTimeSortKey(b.o.eventDate, b.o.deliveryTime, cutoff) : 0) || (a.o.deliveryTime || "99").localeCompare(b.o.deliveryTime || "99"));
 
   // Navigation (free Google Maps / Waze links): stops in the order shown, then back to stock
-  const stockAddress = (await getSettings()).stockAddress.trim() || null;
+  // Deep check A-34: with two or more storage places, the route starts from the chosen one (else the stock address, as today)
+  const places = await import("@/lib/storage-places");
+  const placeSt = (await getSettings()) as unknown as Record<string, unknown>;
+  const start = places.routeStart(placeSt, sp.from);
+  const placeList = places.placesOn(placeSt) ? places.parsePlaces(placeSt.storagePlaces) : [];
+  const stockAddress = start.address;
   const route: RouteStop[] = stops.map(({ o, stop, done }) => ({
     key: `${o.id}-${stop}`,
     address: o.deliveryAddress,
@@ -171,12 +176,20 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
               <Warehouse className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               {stockAddress ? (
                 <span>
-                  Starts and ends at stock: <span className="font-semibold text-navy">{stockAddress}</span>
+                  Starts and ends at {start.place ?? "stock"}: <span className="font-semibold text-navy">{stockAddress}</span>
                 </span>
               ) : (
                 <span>No stock address yet, so routes start from your location{staff.role === "owner" ? <> (<a className="font-semibold underline" href="/admin/delivery-settings#stock">set it in Delivery settings</a>)</> : ""}.</span>
               )}
             </p>
+            {placeList.length > 1 && (
+              <p className="mt-2 flex flex-wrap gap-2 text-sm" data-route-places>
+                <span className="font-semibold">Start From:</span>
+                {placeList.map((p) => (
+                  <a key={p.name} className={`rounded-full border px-2 ${p.name === start.place ? "border-navy font-bold text-navy" : "border-line"}`} href={`?d=${day}&from=${encodeURIComponent(p.name)}`}>{p.name}</a>
+                ))}
+              </p>
+            )}
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {run.whole.map((l) => (
                 <a key={l.url} data-route-whole href={l.url} target="_blank" rel="noopener noreferrer" className="btn-dark">

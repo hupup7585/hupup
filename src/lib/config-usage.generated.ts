@@ -807,6 +807,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-privacy.ts"
  ],
+ "storagePlaces": [
+  "app/admin/(app)/units/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/storage-places.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],
@@ -2399,7 +2404,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/StockAddressForm.tsx",
   "app/admin/(app)/settings/stock-actions.ts",
   "app/admin/deliveries/page.tsx",
-  "lib/delivery-route.ts"
+  "lib/delivery-route.ts",
+  "lib/storage-places.ts"
  ],
  "hoursWebsiteNote": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
