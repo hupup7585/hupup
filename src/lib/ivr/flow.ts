@@ -2016,12 +2016,22 @@ async function phoneCategories() {
  * line, until Abraham approves the cats_more line.
  */
 async function moreCategories(ctx: { prompts: PromptOverrides }) {
-  if ((await getSettings()).phoneCatsMore !== true) return [];
-  if (process.env.VERCEL_ENV === "production" && (promptWaiting(ctx.prompts, "cats_more") || promptWaiting(ctx.prompts, "cats_more_item"))) return [];
+  const st = await getSettings();
+  if (st.phoneCatsMore !== true) return [];
+  const line = catsMoreKey(st as Record<string, unknown>) === "8" ? "cats_more_8" : "cats_more"; // PH-12
+  if (process.env.VERCEL_ENV === "production" && (promptWaiting(ctx.prompts, line) || promptWaiting(ctx.prompts, "cats_more_item"))) return [];
   const all = await db.select().from(categories).where(eq(categories.active, true)).orderBy(asc(categories.sortOrder), asc(categories.id));
   const out = [];
   for (const c of all) if (!(c.ivrDigit != null && c.ivrDigit >= 1 && c.ivrDigit <= 7) && (await phoneProducts(c.id)).length) out.push(c);
   return out.slice(0, 9);
+}
+
+/** PH-12 (Dec 2, 2026): the categories menu key for more categories (Admin "phoneCatsMoreKey"; "9" today). */
+const catsMoreKey = (st: Record<string, unknown>) => (String(st.phoneCatsMoreKey ?? "9") === "8" ? "8" : "9");
+
+/** PH-12 (c): categories whose items offer "To add another, press 1." after each one (Admin "phoneAddAnotherCats"). */
+function addAnotherCats(st: Record<string, unknown>): Set<number> {
+  return new Set(String(st.phoneAddAnotherCats ?? "").split(/[\s,]+/).filter((x) => /^\d+$/.test(x)).map(Number));
 }
 
 async function phoneProducts(categoryId: number) {
@@ -4601,7 +4611,7 @@ const handlers: Record<string, Handler> = {
     menuRun(g, ctx, "book_r2", ["book_r2", "cart_key", "star"]);
     // New plan 9C item 22 (Dec 2, 2026): categories without a key 1 to 7 behind key 9 (Phone settings, off by default;
     // the line is a draft: preview only until Abraham approves it)
-    if ((await moreCategories(ctx)).length) spPreviewDraft(g, ctx, "cats_more");
+    if ((await moreCategories(ctx)).length) spPreviewDraft(g, ctx, catsMoreKey((await getSettings()) as Record<string, unknown>) === "8" ? "cats_more_8" : "cats_more");
     return bookNoInput(vr, ctx, "cats");
   },
 
@@ -4634,7 +4644,7 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "cats");
     if (d === "*") return back(vr, "book");
     if (d === "0") return back(vr, "cart");
-    if (d === "9" && (await moreCategories(ctx)).length) return back(vr, "cats-more"); // 9C item 22 (off by default)
+    if (d === catsMoreKey((await getSettings()) as Record<string, unknown>) && (await moreCategories(ctx)).length) return back(vr, "cats-more"); // 9C item 22 (off by default); PH-12: key 8 or 9
     // Deep check Nov 29 03:00 T12: the key is the category's phone key in Admin (as recorded), never its place in the list
     const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
     if (!cat) {
@@ -5427,6 +5437,16 @@ const handlers: Record<string, Handler> = {
     if (set?.size) return back(vr, "added-menu", { z: `${date}:${set.size}` });
     const inCart = (await cartLines(ctx)).filter((l) => l.date === date && l.name === p.name).reduce((t, l) => t + l.qty, 0);
     const free = await checkBookable(p.id, p.quantity, date, db, keptPickup(ctx, date));
+    // PH-12 (c): a category on the Owner's add-another list (none, today): "To add another, press 1." while one is free
+    if (!kind && free > 0 && addAnotherCats((await getSettings()) as Record<string, unknown>).has(p.categoryId)) {
+      const a = ctx.session?.data.lastAdded;
+      const said = addedBeforeKeys(vr, ctx, a);
+      const g = keypad(vr, url("second-choice", { p: p.id, d: date }), { timeout: T(vr, "timerSecondOfferAgain") });
+      if (a && !said) sp(g, ctx, "box25_added", addedVars(a));
+      sp(g, ctx, "second_laser"); // the approved words "To add another, press 1."
+      sp(g, ctx, "stay_on_line");
+      return back(vr, "added-menu", { n: 1 });
+    }
     // Laser tag (Nov 22, 2026, 11:12 PM): "To add another" every time while another set is free; paddle boats: a second one
     if (!kind || free <= 0 || (kind === "paddle" && inCart !== 1)) return back(vr, "added-menu");
     // 9C item 24: the Owner's switches (a second paddle boat; another laser set, for a set whose size is not known too)

@@ -456,6 +456,7 @@ export const PROMPTS = {
   // Abraham's words (no item number in Admin): read on preview only until approved
   // New plan 9C item 22 (Dec 2, 2026): categories without a key 1 to 7, behind key 9 (Phone settings, off by default)
   cats_more: { group: "Booking by item (key 1)", pending: true, label: "Categories menu: more categories (key 9)", text: "For more categories, press 9." },
+  cats_more_8: { group: "Booking by item (key 1)", pending: true, label: "Categories menu: more categories on key 8 (PH-12, draft, waiting for Abraham)", text: "For more categories, press 8." },
   cats_more_item: { group: "Booking by item (key 1)", pending: true, label: "More categories: one category", text: "For {category}, press {key}.", vars: ["category", "key"] },
   // New plan 9C item 22 (Dec 2, 2026): asked only in a category set to ask the quantity (Phone settings, off by default)
   qty_ask: { group: "Booking by item (key 1)", pending: true, label: "How many (a category that asks the quantity)", text: "How many would you like? Please enter a number from 1 to {max}.", vars: ["max"] },

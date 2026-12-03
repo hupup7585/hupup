@@ -1892,6 +1892,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts"
  ],
+ "phoneCatsMoreKey": [
+  "lib/ivr/flow.ts"
+ ],
+ "phoneAddAnotherCats": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

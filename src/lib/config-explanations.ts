@@ -286,6 +286,16 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The jumping balloons list on the phone (key 1).",
     ifChanged: "Callers hear more or fewer balloons, or one more screen for the added ones.",
   },
+  phoneCatsMoreKey: {
+    what: "With More categories on the phone switched on, the key on the categories menu that opens them. \"9\" (today) or \"8\". Key 8 plays its own line \"For more categories, press 8.\" once approved on Hotline prompts.",
+    where: "The categories menu in phone booking.",
+    ifChanged: "Callers press the other key to hear the categories past the first seven.",
+  },
+  phoneAddAnotherCats: {
+    what: "Category numbers (from Catalog) whose items offer \"To add another, press 1.\" after each one is added, while another is free that day. Empty (today): none. Laser tag and paddle boats keep their own offers.",
+    where: "The added screen in phone booking.",
+    ifChanged: "Callers can add more of the same item one at a time, instead of the quantity question.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

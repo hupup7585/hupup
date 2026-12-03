@@ -455,6 +455,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "cats_more": [
   "lib/ivr/flow.ts"
  ],
+ "cats_more_8": [
+  "lib/ivr/flow.ts"
+ ],
  "cats_more_item": [
   "lib/ivr/flow.ts"
  ],
