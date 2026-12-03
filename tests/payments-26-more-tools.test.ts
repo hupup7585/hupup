@@ -187,6 +187,7 @@ describe("A92 split payment", () => {
     expect(checkSplit([{ method: "cash", cents: 100 }], 500)).toContain("2 to 4");
     expect(checkSplit([{ method: "cash", cents: 400 }, { method: "check", cents: 200 }], 500)).toContain("more than");
     expect(checkSplit([{ method: "cash", cents: 300 }, { method: "check", cents: 200 }], 500)).toBeNull();
+    expect(checkSplit([{ method: "check", cents: 200 }, { method: "check", cents: 200 }], 500)).toContain("same way and amount");
   });
   it("records each part as a usual payment; more than due is refused with nothing recorded", async () => {
     await set("splitPaymentOn", true);

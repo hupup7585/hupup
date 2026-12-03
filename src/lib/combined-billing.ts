@@ -66,6 +66,14 @@ export function checkSplit(parts: SplitPart[], dueCents: number): string | null 
   const live = parts.filter((p) => p.cents > 0);
   if (live.length < 2 || live.length > 4) return "A split payment has 2 to 4 parts.";
   if (live.some((p) => !Number.isInteger(p.cents) || !p.method)) return "Each part needs how it was paid and an amount.";
+  // Record Payment refuses the same amount and way twice within 15 seconds (a double click), so a split may not
+  // have two parts alike: it would record the first and refuse the second
+  const seen = new Set<string>();
+  for (const p of live) {
+    const k = `${p.method}:${p.cents}`;
+    if (seen.has(k)) return "Two parts have the same way and amount. Record them as one part (add them together).";
+    seen.add(k);
+  }
   const sum = live.reduce((n, p) => n + p.cents, 0);
   if (sum > dueCents) return `The parts add up to $${(sum / 100).toFixed(2)}, more than the $${(dueCents / 100).toFixed(2)} due.`;
   return null;

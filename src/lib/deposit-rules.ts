@@ -112,15 +112,19 @@ export function depositPlan(days: PlanDay[], st: St): { thresholds: number[]; ne
   const T = days.reduce((n, d) => n + Math.max(0, d.total), 0);
   if (T <= 0) return null;
   const r = depositRule(st);
-  if (r.kind === "perItem") return null; // A57: a per-item deposit is reached by payments as markPaid counts them; the link asks the balance
+  // Payments A61 (depositPerOrderOn, Off = as today): an order with the Owner's own deposit uses it instead
+  const perOrder = st?.depositPerOrderOn === true || st?.depositPerOrderOn === "true";
+  const own = (d: PlanDay) => (perOrder && d.override != null && d.override >= 1 ? Math.min(Math.max(0, d.total), d.override) : null);
+  // A57: a per-item deposit is reached by payments as markPaid counts them; the link asks the balance (unless every
+  // day has the Owner's own deposit, which the link then asks for)
+  if (r.kind === "perItem" && !days.every((d) => own(d) !== null)) return null;
   let thresholds: number[];
-  if (r.kind === "percent") thresholds = days.map((d) => (d.total > 0 ? depositFor(d.total, st)! : 0));
+  if (r.kind === "perItem") thresholds = days.map((d) => own(d)!);
+  else if (r.kind === "percent") thresholds = days.map((d) => (d.total > 0 ? depositFor(d.total, st)! : 0));
   else {
     thresholds = splitSetDeposit(depositFor(T, st)!, days.map((d) => d.total), String(st?.depositSplitRule ?? "firstDay"));
   }
-  // Payments A61 (depositPerOrderOn, Off = as today): an order with the Owner's own deposit uses it instead
-  const perOrder = st?.depositPerOrderOn === true || st?.depositPerOrderOn === "true";
-  if (perOrder) thresholds = thresholds.map((t, i) => (days[i].override != null && days[i].override! >= 1 ? Math.min(Math.max(0, days[i].total), days[i].override!) : t));
+  thresholds = thresholds.map((t, i) => own(days[i]) ?? t);
   const needs = days.map((d, i) => Math.max(0, Math.min(d.due, thresholds[i] - d.paid)));
   const needCents = needs.reduce((n, x) => n + x, 0);
   const due = days.reduce((n, d) => n + Math.max(0, d.due), 0);

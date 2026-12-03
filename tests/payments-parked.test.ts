@@ -107,6 +107,9 @@ describe("A61 deposit for one order", () => {
     expect(linkChargeCents([day], o.totalCents!, await st())).toBe(Math.round(o.totalCents! / 2)); // as today: 50%
     await set("depositPerOrderOn", true);
     expect(planDay(o).override).toBe(4000);
+    await set("depositKind", "perItem");
+    expect(linkChargeCents([day], o.totalCents!, await st())).toBe(4000); // per item kind: the order's own deposit too
+    await set("depositKind", "percent");
   });
   it("a payment of the order's own deposit confirms it", async () => {
     expect((await recordPaymentAction(B, "40.00", "cash")).ok).toBe(true);
