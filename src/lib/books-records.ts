@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, desc, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BooksError, bookAudit } from "@/lib/books";
@@ -138,6 +139,7 @@ export async function addRecord(input: { kind: string; title: string; details: R
 
 /** Reimbursement: the Owner approves or declines (once). Other records: closed with a note. Never deleted. */
 export async function decideRecord(id: number, decision: "approved" | "declined" | "closed", staff: { role: string; userId: number | null }, note = "") {
+  if (!isDbId(id)) throw new BooksError("Record not found."); // deep audit: a crafted id never reaches the database
   const [r] = await db.select().from(schema.bookRecords).where(eq(schema.bookRecords.id, id));
   if (!r) throw new BooksError("Record not found.");
   if (OWNER_DECIDES.has(r.kind)) {

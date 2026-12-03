@@ -1,9 +1,11 @@
+import { isDbId } from "@/lib/db-id";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BooksError, bookAudit, isLocked } from "@/lib/books";
 
 /** Books deep check B-44 (Dec 3, 2026): equipment sold (for an amount) or thrown away (0), once, in an open month. */
 export async function disposeEquipment(id: number, disposedOn: string, cents: number, note: string | null, userId: number | null) {
+  if (!isDbId(id)) throw new BooksError("Equipment not found."); // deep audit: a crafted id never reaches the database
   const [q] = await db.select().from(schema.bookEquipment).where(eq(schema.bookEquipment.id, id));
   if (!q) throw new BooksError("Equipment not found.");
   if (q.disposedOn) throw new BooksError(`Already marked sold or thrown away on ${q.disposedOn}.`);
@@ -29,6 +31,7 @@ export async function setEquipmentDetails(
   input: { assetTag?: string; category?: string; serial?: string; condition?: string; location?: string; inServiceDate?: string; salvageCents?: number | null },
   userId: number | null,
 ) {
+  if (!isDbId(id)) throw new BooksError("Equipment not found."); // deep audit: a crafted id never reaches the database
   const [q] = await db.select().from(schema.bookEquipment).where(eq(schema.bookEquipment.id, id));
   if (!q) throw new BooksError("Equipment not found.");
   const t = (v: string | undefined) => (v ?? "").trim().slice(0, 120) || null;

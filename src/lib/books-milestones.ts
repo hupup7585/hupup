@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BooksError, bookAudit, parseMoney } from "@/lib/books";
@@ -75,6 +76,7 @@ export async function milestonesFor(invoiceId: number): Promise<Milestone[] | nu
 
 /** Save (or clear, with empty text) an issued invoice's schedule. */
 export async function saveMilestones(invoiceId: number, text: string, userId: number | null): Promise<Milestone[]> {
+  if (!isDbId(invoiceId)) throw new BooksError("Milestones go on an issued invoice."); // deep audit: a crafted id never reaches the database
   const [inv] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, invoiceId));
   if (!inv || inv.kind !== "invoice" || inv.status !== "open") throw new BooksError("Milestones go on an issued invoice.");
   const existing = await recordFor(inv.id);

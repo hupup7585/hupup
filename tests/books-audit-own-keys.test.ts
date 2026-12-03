@@ -28,3 +28,21 @@ describe("Books audit: names every object has are refused", () => {
     expect(["constructor", "toString", "__proto__"].map(isDimension)).toEqual([false, false, false]);
   });
 });
+
+describe("Books audit: a crafted id is refused before the database", async () => {
+  const { saveCase } = await import("@/lib/books-chargeback-cases");
+  const { setEquipmentDetails, disposeEquipment } = await import("@/lib/books-equipment");
+  const { decideRecord } = await import("@/lib/books-records");
+  const { saveBillLines } = await import("@/lib/books-bill-lines");
+  const { saveMilestones } = await import("@/lib/books-milestones");
+  const owner = { role: "owner", userId: null };
+  for (const id of [Number.NaN, 0, -1, 1.5, 99_999_999_999])
+    it(`id ${id}`, async () => {
+      await expect(saveCase({ chargebackId: id, have: [] }, null)).rejects.toThrow(/not found/);
+      await expect(setEquipmentDetails(id, {}, null)).rejects.toThrow(/Equipment not found/);
+      await expect(disposeEquipment(id, "2026-12-01", 0, null, null)).rejects.toThrow(/Equipment not found/);
+      await expect(decideRecord(id, "closed", owner)).rejects.toThrow(/Record not found/);
+      await expect(saveBillLines({ billId: id, linesText: "" }, null)).rejects.toThrow(/not found/);
+      await expect(saveMilestones(id, "", null)).rejects.toThrow(/issued invoice/);
+    });
+});

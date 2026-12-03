@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BooksError, assertNoCardNumber, bookAudit, parseMoney } from "@/lib/books";
@@ -51,6 +52,7 @@ export async function billDetails(billIds: number[]): Promise<Map<number, BillDe
 }
 
 export async function saveBillLines(input: { billId: number; linesText: string; tax?: string; poNumber?: string }, userId: number | null): Promise<BillDetail> {
+  if (!isDbId(input.billId)) throw new BooksError("That bill was not found, or it is voided."); // deep audit: a crafted id never reaches the database
   const [b] = await db.select().from(schema.bookBills).where(eq(schema.bookBills.id, input.billId));
   if (!b || b.status === "void") throw new BooksError("That bill was not found, or it is voided.");
   const lines = parseLines(input.linesText);

@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BooksError, assertNoCardNumber, bookAudit } from "@/lib/books";
@@ -45,6 +46,7 @@ export async function casesFor(chargebackIds: number[]): Promise<Map<number, Cha
 
 /** Save the case of one chargeback (made the first time). Only while the chargeback is open. */
 export async function saveCase(input: { chargebackId: number; deadline?: string; submittedOn?: string; have: string[]; note?: string }, userId: number | null): Promise<ChargebackCase> {
+  if (!isDbId(input.chargebackId)) throw new BooksError("That chargeback was not found."); // deep audit: a crafted id never reaches the database
   const [cb] = await db.select().from(schema.bookChargebacks).where(eq(schema.bookChargebacks.id, input.chargebackId));
   if (!cb) throw new BooksError("That chargeback was not found.");
   if (cb.status !== "open") throw new BooksError("This chargeback is closed; its case can no longer change.");
