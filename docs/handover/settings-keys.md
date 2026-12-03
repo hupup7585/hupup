@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1420 keys.
+1421 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1303,6 +1303,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | termsSwitchScope | Legal pages: what the Terms switch controls (website only, all four places, or separate switches) | Website: legal pages | All Settings |
 | textBudgetDollars | Text budget per month in dollars, for the 50/75/90% emails (blank = none) | System | All Settings |
 | textingNumber | Texting Number Said in the Opted-Out Line | Phone: voice | All Settings |
+| textingRegistryCheckOn | Texting Registration: Check Status | Phone: call log | All Settings |
 | threeDigitDate | Typed Dates: Three Digits | Phone: dates | All Settings |
 | thuSunRepriceOn | Show Reprice of Unpaid Thursday to Sunday Bookings | Offers | All Settings |
 | thuSunTimes | Thursday to Sunday: times the rental | Offers and discounts | its own page |

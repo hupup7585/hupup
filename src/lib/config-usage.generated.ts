@@ -5359,6 +5359,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
  ],
+ "textingRegistryCheckOn": [
+  "app/admin/(app)/campaigns/TextingRegistryCard.tsx",
+  "lib/texting-registry.ts"
+ ],
  "bookingAlertPhones": [
   "lib/booking-alerts.ts"
  ],
