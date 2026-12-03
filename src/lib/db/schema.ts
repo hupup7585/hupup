@@ -1560,6 +1560,29 @@ export const knownDevices = pgTable(
   (t) => [index("known_devices_user_idx").on(t.userId)],
 );
 
+/**
+ * New plan Main, WF-18 + WF-25 (Website-First p6 §5): dated availability blocks. The Owner takes `qty` units of an item
+ * out of the bookable count from start_date through end_date (both inclusive), with a reason ("torn seam"). Counted by
+ * getUsage only while the availabilityBlocksOn switch is on. Never deleted: removing a block marks it ended.
+ */
+export const availabilityBlocks = pgTable(
+  "availability_blocks",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id").notNull().references(() => products.id),
+    qty: integer("qty").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    reason: text("reason").notNull(),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    endedBy: integer("ended_by"),
+    endedReason: text("ended_reason"),
+  },
+  (t) => [index("availability_blocks_product_idx").on(t.productId, t.startDate, t.endDate)],
+);
+
 /* Stripe refunds, disputes, fees and payouts (Abraham, Nov 12, 2026). Nothing is ever deleted. */
 /**
  * Books Spec (Dec 3, 2026), Phase 0 (D18 and the Owner authorization page): the paid services register. Each service

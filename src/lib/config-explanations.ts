@@ -2794,6 +2794,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers in the middle of a booking with items in the cart. Callers with an empty cart keep the usual timing.",
     ifChanged: "A bigger number waits longer before asking; a smaller number asks sooner. Allowed from 1 to 10 minutes.",
   },
+  availabilityBlocksOn: {
+    what: "Counts the Owner's dated blocks against stock. A block takes a number of units of one item out for a range of days, with a reason (for example, one bounce house blocked December 10 to 12 for a torn seam). While on, those days show that many fewer and no booking can take them; items that share stock lose them too. Off (now): blocks are kept but not counted, and availability is exactly as before.",
+    where: "Every availability count and every booking: phone, website, payment links and staff bookings, plus the Admin calendar.",
+    ifChanged: "On: open blocks count from the next availability check. Off: they stop counting at once and are kept. Every change is in the history and Undo puts back the setting before.",
+  },
   disconnectCheckSeconds: {
     what: "How many seconds the phone waits for a key after asking \"It sounds like we got disconnected. To continue, press any key.\"",
     where: "Callers with items in the cart who stayed silent for the minutes above.",
