@@ -1168,7 +1168,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "removed": [
   "app/admin/(app)/message-triggers/actions.ts",
-  "lib/ivr/flow.ts"
+  "lib/config-registry.ts",
+  "lib/ivr/flow.ts",
+  "lib/pay-breakdown.ts"
  ],
  "resume_offer": [
   "lib/ivr/flow.ts"
