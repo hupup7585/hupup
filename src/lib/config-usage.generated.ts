@@ -532,6 +532,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "cardApprovedVerifyRef": [
+  "lib/card-status.ts"
+ ],
+ "cardApprovedMaxPerOrder": [
+  "lib/card-status.ts"
+ ],
  "linkPayVoidPhoneCharges": [
   "lib/sola-notice.ts",
   "lib/sola-phonepay.ts"

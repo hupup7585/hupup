@@ -181,6 +181,8 @@ export const SETTING_DEFAULTS = {
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
   cardApprovedKeepMinutes: "60",
+  cardApprovedVerifyRef: false,
+  cardApprovedMaxPerOrder: "0",
   linkPayVoidPhoneCharges: false,
   /** Q18 / Q21 (Abraham, Dec 1, 2026, 11:04 PM ET: two hours): a payment link works again for this many minutes after Shabbos / Yom Tov ends */
   payReopenWindowMinutes: "120",
