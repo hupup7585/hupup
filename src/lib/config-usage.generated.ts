@@ -2353,6 +2353,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "mfaRequiredOn": [
   "app/admin/(app)/staff/page.tsx",
+  "lib/guides.generated.ts",
   "lib/two-step.ts"
  ],
  "supportAccessOn": [
@@ -3525,6 +3526,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "budgetAlertsOn": [
   "app/api/cron/frequent/route.ts",
   "lib/budget-alerts.ts"
+ ],
+ "incidentBackupContact": [
+  "app/admin/(app)/guides/page.tsx"
  ],
  "textBudgetDollars": [
   "lib/budget-alerts.ts"

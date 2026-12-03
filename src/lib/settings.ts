@@ -1087,6 +1087,8 @@ export const SETTING_DEFAULTS = {
   usageDisplayOn: false,
   /** Plan O60 (Dec 3, 2026): Owner emails at 50/75/90% of the free database and email limits (off = today). */
   budgetAlertsOn: false,
+  /** Plan O30 (Dec 3, 2026): who to call after Abraham in an emergency ("" = Abraham only, as today). Shown on Admin > Guides. */
+  incidentBackupContact: "",
   /** Plan O60: a monthly dollar amount for texts ("" = no text budget alert; Abraham sets it). */
   textBudgetDollars: "",
   /** O21: System Status lists which outside services have their keys set (names only; off = today). */

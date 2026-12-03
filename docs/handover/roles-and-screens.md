@@ -30,6 +30,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/delivery-settings | yes |  |  |
 | /admin/design | yes | yes |  |
 | /admin/discounts | yes |  |  |
+| /admin/guides | yes | yes |  |
 | /admin/holidays | yes |  |  |
 | /admin/holidays/times | yes |  |  |
 | /admin/hours | yes |  |  |

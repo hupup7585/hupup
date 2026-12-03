@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1339 keys.
+1340 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -419,6 +419,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | hoursWebsiteNote | Website note under the hours | Hours and calendar | its own page |
 | identityCheckOn | Calls: an order opened from a call shows nothing private until staff tick Identity Confirmed | Bookings | All Settings |
 | inboundQuietDays | Owner alerts: days without an info@ email before the "No email received" alert | Texts and emails | All Settings |
+| incidentBackupContact | Emergencies: who to call after Abraham (name and phone; blank = Abraham only) | System | All Settings |
 | incomingTextEmail | Email copy of incoming texts | Texts and emails | its own page |
 | infoAlertPhone | Business numbers: info@ email alerts by text (moved to Owner Alerts) | Phone | not changeable |
 | inspectOnReturnOn | Inspect every unit after pickup before it is booked again (waiting for Abraham's choice; keep Off) | Bookings | All Settings |
