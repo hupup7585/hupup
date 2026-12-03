@@ -91,6 +91,9 @@ const EXACT: Record<string, Spec> = {
   phoneScreensEditorOn: { mode: "edit", label: "Use the Phone screens editor (its new controls on the phone line)", group: "Phone: booking", type: "bool" },
   payLinkReopenRule: { mode: "edit", label: "Payment link after Shabbos or Yom Tov opens again (q21 = right after the closed days end, next_working_day = at business hours on the first open day)", group: "Payments", type: "choice", choices: ["q21", "next_working_day"] },
   phoneScreensEditorScope: { mode: "edit", label: "Phone screens editor switch covers (new = only the new controls, all = every Phone screens change)", group: "Phone: booking", type: "choice", choices: ["new", "all"] },
+  key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
+  key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
+  key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   payStartMinutes: { mode: "edit", label: "Payment link: minutes when the customer starts paying", group: "Payments", type: "int", min: 1, max: 60 },
   payStartEachTime: { mode: "edit", label: "Payment link: the start-paying minutes each time (off = once per link)", group: "Payments", type: "bool" },
   payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },
@@ -487,6 +490,11 @@ function humanize(key: string) {
   return key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
 }
 const displayType = (v: unknown): ConfigType => (typeof v === "boolean" ? "bool" : "text");
+
+/** MN-03: spoken opening words: at most 300 characters, no contractions (the phone rule), never code. */
+function spokenWords(v: string): string | null {
+  return (v.length > 300 ? "At most 300 characters." : /n't\b|'(re|ll|ve|d|m)\b|\b(it|that|there|what|let)'s\b/i.test(v) ? "Spoken words have no contractions (say 'do not', not 'don't')." : null);
+}
 
 function ruleFor(type: ConfigType, min?: number, max?: number, choices?: string[]): Rule | undefined {
   if (type === "int" && min !== undefined && max !== undefined) return rules.wholeBetween(min, max);

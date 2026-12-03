@@ -227,6 +227,12 @@ export const SETTING_DEFAULTS = {
   payLinkReopenRule: "q21" as "q21" | "next_working_day",
   /** Open question (Dec 2, 2026), built both ways: what the editor switch covers. "new" = only the new-plan controls (today); "all" = every Phone screens change (off = the phone exactly as built). */
   phoneScreensEditorScope: "new" as "new" | "all",
+  /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
+  key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
+  /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
+  key7CsIntro: "",
+  /** MN-03: words before the office hours when key 7 reads them (draft; empty = none). */
+  key7OfficeIntro: "",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

@@ -11,7 +11,7 @@ import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
 import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
-import { officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
+import { customerServiceHours, officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
 import {
   PAYMENT_HOLD_MINUTES,
   phoneHoldMinutes,
@@ -2420,6 +2420,17 @@ function pauseFile(target: VR | Gather, key: "timerHalfPauseMs" | "timerShortPau
 /** The website hours lines, as spoken: "11:30 AM - 7:00 PM" -> "11:30 AM to 7:00 PM", one sentence per line. */
 export function hoursForSpeech(s: Parameters<typeof websiteHoursLines>[0]): string[] {
   return websiteHoursLines(s, true, true).flatMap((l) => l.split("\n")).map((l) => `${l.replace(/ - /g, " to ").trim()}.`);
+}
+
+/**
+ * Deep check MN-03 (Dec 3, 2026): the lines key 7 reads when it is not set to the recording. Customer service hours
+ * ("cs_read"), office hours ("office"), or both; each after its opening words when the Owner set them (empty: none).
+ */
+export function key7ReadLines(source: string, s: Parameters<typeof websiteHoursLines>[0] & Record<string, unknown>): string[] {
+  const intro = (k: "key7CsIntro" | "key7OfficeIntro") => String(s[k] ?? "").trim();
+  const cs = [intro("key7CsIntro"), `${customerServiceHours(s).replace(/\s*-\s*/g, " to ").replace(/;\s*/g, ". ").trim()}.`].filter(Boolean);
+  const office = [intro("key7OfficeIntro"), ...hoursForSpeech(s)].filter(Boolean);
+  return source === "cs_read" ? cs : source === "office" ? office : source === "both" ? [...cs, ...office] : [];
 }
 
 /** The caller ID staff see on a forwarded call: the caller's own number, or the hotline when blocked or unknown. */
@@ -7728,6 +7739,14 @@ const handlers: Record<string, Handler> = {
     // its text), plus any lines added in Admin > Phone > Screens; then, as before, a short pause and the main menu
     // Delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET): right after the hours, where the phone gives information
     const parts = ["key7_cs_hours", "delivery_charges"];
+    // Deep check MN-03 (Dec 3, 2026): the Owner's choice of what key 7 says; "recording" (the starting value) is today
+    const source = String((settings as Record<string, unknown>).key7HoursSource ?? "recording");
+    if (source !== "recording") {
+      for (const line of key7ReadLines(source, settings as never)) playText(vr, ctx, line, "key7_hours");
+      playRef(vr, ctx, "delivery_charges");
+      shortPause(vr);
+      return back(vr, "menu");
+    }
     // New plan 3I (Dec 2, 2026): the key 7 combined recording, only once one is chosen and only while it still matches
     // exactly these lines (none off, moved or added); else the separate lines, as before
     if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
