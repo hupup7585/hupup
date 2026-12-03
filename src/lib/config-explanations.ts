@@ -3757,6 +3757,16 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteInquiryExtraOn: {
+    what: "Makes the contact form longer, as the customer app document suggests (a party planner): it also asks for the on-site contact, how many of the rental, delivery, the surface, power, access, the guest count, and a box to tick that it is a request, not a booking. The answers are added to the inquiry's message. Off (now): today's short form. On the live site it shows only once every extra question's words are yours.",
+    where: "The contact form (Ask Us About a Rental), and the message in Website Inquiries.",
+    ifChanged: "The form changes at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInquiryExtraWords: {
+    what: "Your words for the extra contact form questions and their choices, one per line as name: words. Empty (now): the draft words, shown on the preview site only.",
+    where: "The contact form, while the extra questions are on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteBlogOn: {
     what: "A Party Ideas and News page at /blog that lists your own pages marked as posts, newest first, each with its date and first words. Off (now): no such page. On the live site it shows only once the blog page words are yours.",
     where: "The website, at /blog (add it to the menu links if you want a link to it).",

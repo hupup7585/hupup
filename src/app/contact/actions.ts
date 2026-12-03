@@ -13,6 +13,17 @@ async function send(kind: InquiryKind, form: FormData): Promise<InquiryState> {
   const h = await headers();
   const ip = (h.get("x-forwarded-for") || "").split(",")[0].trim() || h.get("x-real-ip") || null;
   const g = (k: string) => String(form.get(k) ?? "");
+  // New plan (switch siteInquiryExtraOn, Off): the longer form's answers, added to the message for staff
+  let message = g("message");
+  if (kind === "contact") {
+    const { inquiryExtra, extraDetails } = await import("@/lib/inquiry-extra");
+    const xw = inquiryExtra((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>);
+    if (xw && !g("website").trim()) {
+      const x = extraDetails((k) => (form.get(k) === null ? null : String(form.get(k))), xw);
+      if (!x.ok) return { error: x.error, field: x.field };
+      message = message.trim() ? `${message.trim()}\n\n${x.text}` : x.text;
+    }
+  }
   const r = await submitInquiry(
     kind,
     {
@@ -23,7 +34,7 @@ async function send(kind: InquiryKind, form: FormData): Promise<InquiryState> {
       town: g("town"),
       address: g("address"),
       interest: g("interest"),
-      message: g("message"),
+      message,
       callbackTime: g("callbackTime"),
       orgName: g("orgName"),
       attendance: g("attendance"),

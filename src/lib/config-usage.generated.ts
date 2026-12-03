@@ -5523,6 +5523,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/slogan-caps.ts",
   "lib/website-preview.ts"
  ],
+ "siteInquiryExtraOn": [
+  "app/contact/InquiryForm.tsx",
+  "app/contact/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/inquiry-extra.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryExtraWords": [
+  "lib/inquiry-extra.ts",
+  "lib/website-preview.ts"
+ ],
  "siteBlogOn": [
   "app/blog/page.tsx",
   "lib/choice-notes.ts",

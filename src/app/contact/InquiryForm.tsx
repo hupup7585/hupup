@@ -2,13 +2,14 @@
 
 import { useActionState } from "react";
 import type { InquiryKind, InquiryWords } from "@/lib/inquiry-copy";
+import type { ExtraWords } from "@/lib/inquiry-extra";
 import { titleCase } from "@/lib/title-case";
 import { sendContactInquiry, sendOrgInquiry, type InquiryState } from "./actions";
 
 const box = "mt-1 w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none";
 
 /** New plan NP-W28..W33: the inquiry form. Both text boxes start empty and neither is needed to send. */
-export default function InquiryForm({ kind, words, today }: { kind: InquiryKind; words: InquiryWords; today?: string }) {
+export default function InquiryForm({ kind, words, today, extra }: { kind: InquiryKind; words: InquiryWords; today?: string; extra?: ExtraWords | null }) {
   const [state, action, pending] = useActionState<InquiryState, FormData>(kind === "organization" ? sendOrgInquiry : sendContactInquiry, {});
   if (state.done) {
     return (
@@ -41,6 +42,34 @@ export default function InquiryForm({ kind, words, today }: { kind: InquiryKind;
       {field("interest", words.interest)}
       {field("message", words.message, { area: true })}
       {field("callbackTime", words.callbackTime)}
+      {/* New plan (switch siteInquiryExtraOn, Off): the longer party planner form; answers go to the message for staff */}
+      {extra && kind === "contact" && (
+        <fieldset className="space-y-4" data-inquiry-extra>
+          {field("xOnSite", extra.onSite)}
+          {field("xQuantity", extra.quantity, { type: "number", min: "1" })}
+          {(
+            [
+              ["xDelivery", extra.delivery, [["drop", extra.deliveryDrop], ["ask", extra.deliveryAsk]]],
+              ["xSurface", extra.surface, [["grass", extra.surfaceGrass], ["hard", extra.surfaceHard], ["indoor", extra.surfaceIndoor], ["other", extra.surfaceOther]]],
+              ["xPower", extra.power, [["yes", extra.powerYes], ["no", extra.powerNo], ["unsure", extra.powerUnsure]]],
+            ] as [string, string, [string, string][]][]
+          ).map(([name, label, opts]) => (
+            <label className="block font-semibold" key={name}>
+              {titleCase(label)}
+              <select name={name} defaultValue="" className={box}>
+                <option value=""></option>
+                {opts.map(([v, l]) => <option key={v} value={v}>{titleCase(l)}</option>)}
+              </select>
+            </label>
+          ))}
+          {field("xAccess", extra.access)}
+          {field("xGuests", extra.guests, { type: "number", min: "1" })}
+          <label className="flex items-start gap-3 text-lg">
+            <input type="checkbox" name="xAck" className="mt-1 h-5 w-5" aria-invalid={state.field === "xAck" || undefined} data-inquiry-ack />
+            <span>{extra.ack}</span>
+          </label>
+        </fieldset>
+      )}
       {kind === "organization" && (
         <label className="flex items-start gap-3 text-lg">
           <input type="checkbox" name="poRequired" className="mt-1 h-5 w-5" />
