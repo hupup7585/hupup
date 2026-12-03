@@ -691,6 +691,7 @@ const EXACT: Record<string, Spec> = {
   staffSendNowOn: { mode: "edit", label: "Held Texts and info@ Emails: Owner Can Send Now (Logged)", group: "Texts and emails", type: "bool" }, // decided item A44
   deliveryFreeTextOn: { mode: "edit", label: "Deliveries: Drivers Can Write Their Own Message (Sent After Your OK)", group: "Delivery", type: "bool" }, // decided item A42
   driverActionIdsOn: { mode: "edit", label: "Deliveries: a Button Press Sent Twice Is Done Once", group: "Delivery", type: "bool" }, // new plan EA-13
+  unitConflictsOn: { mode: "edit", label: "Equipment Units: Conflicts List (Bookings Short of a Unit)", group: "Delivery", type: "bool" }, // new plan CR-A-253
   quoteSendOn: { mode: "edit", label: "Calculator Quote: Send Quotes to Customers by Email", group: "Bookings", type: "bool" }, // decided item A19
   quoteSubjectDraft: { mode: "edit", label: "Quote email subject (draft words)", group: "Customer words", type: "text", rule: (v) => (v.length <= 150 && !/[<>]/.test(v) ? null : "Up to 150 characters, without < or >.") }, // decided item A19
   quoteWordsDraft: { mode: "edit", label: "Quote email words above the items (draft words)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // decided item A19

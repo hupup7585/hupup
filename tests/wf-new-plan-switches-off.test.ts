@@ -29,6 +29,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   eventDetailsOn: "WF-4.4-3 event details",
   customerNoteOn: "CR-A-315 note for the customer, apart from staff notes",
   driverActionIdsOn: "EA-13 a driver press sent twice is done once",
+  unitConflictsOn: "CR-A-253 Conflicts list on Equipment Units",
   reauthOn: "EA-3 password again before refunds, role changes and downloads",
   customerTimelineOn: "WF-4.2-5 one customer timeline",
   customerContactsOn: "WF-4.2-3/4 more contacts and a customer type",

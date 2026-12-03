@@ -93,7 +93,7 @@ export async function addUnit(
 export function holdsUnits(o: { status: string; paidCents?: number | null; holdExpiresAt?: Date | string | null }): boolean {
   return toDeliver(o) || o.status === "NEEDS_ATTENTION" || o.status === "DELIVERED";
 }
-const holdsUnitsSql = () =>
+export const holdsUnitsSql = () =>
   or(inArray(schema.orders.status, ["CONFIRMED", "NEEDS_ATTENTION", "DELIVERED"]), and(eq(schema.orders.status, "PENDING_PAYMENT"), gt(schema.orders.paidCents, 0), isNull(schema.orders.holdExpiresAt)));
 
 /**

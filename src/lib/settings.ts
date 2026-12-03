@@ -58,6 +58,7 @@ export const SETTING_DEFAULTS = {
   staffSendNowOn: false, // decided item A44: held texts and info@ emails wait until after Shabbos or Yom Tov (the decision); the Owner's Send Now is the alternative
   deliveryFreeTextOn: false, // decided item A42: template texts only (the decision); a driver's own words after the Owner's OK is the alternative
   driverActionIdsOn: false, // new plan EA-13: a driver button press sent twice is done once; Off = as today
+  unitConflictsOn: false, // new plan CR-A-253: a Conflicts list on Equipment Units (bookings short of a unit); Off = not shown
   quoteSendOn: false, // decided item A19: the Quote tab is read only (the decision); emailing it is the alternative
   quoteSubjectDraft: "", // decided item A19: the quote email subject (customer words, draft until approved)
   quoteWordsDraft: "", // decided item A19: the quote email words (customer words, draft until approved)

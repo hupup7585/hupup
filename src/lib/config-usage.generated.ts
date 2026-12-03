@@ -168,6 +168,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/driver-action-ids.ts"
  ],
+ "unitConflictsOn": [
+  "app/admin/(app)/units/page.tsx",
+  "lib/unit-conflicts.ts"
+ ],
  "quoteSendOn": [
   "app/admin/(app)/quote-calc-actions.ts",
   "lib/quote-send.ts"
