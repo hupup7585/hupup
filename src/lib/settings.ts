@@ -302,6 +302,13 @@ export const SETTING_DEFAULTS = {
   payBreakdownPickupLine: "kept",
   catalogTextMode: "series",
   catalogJoinInvite: "none",
+  // Deep check addendum (Dec 2, 2026, 10:45 PM): more choices and custom values, all blank or off = today
+  catalogTextMaxPictures: "",
+  catalogJoinInviteWords: "",
+  payBreakdownPickupWords: "",
+  storageOldPhotoDays: "30",
+  storageRawCopyDays: "90",
+  settingScopes: "",
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",

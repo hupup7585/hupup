@@ -26,6 +26,7 @@ import { checkCodeWords } from "@/lib/sign-in-code-words";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
+import { checkScopes } from "@/lib/setting-scope";
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
 const slotOrNone: Rule = (v) => (v.trim() === "none" || v.trim() in PROMPTS ? null : "Enter a recording slot name from Hotline prompts (for example no_choice), or none.");
@@ -89,9 +90,15 @@ const EXACT: Record<string, Spec> = {
   // New plan item 35 (Dec 2, 2026): Messages and triggers > Text rules
   orderStopGapDays: { mode: "edit", label: "Text rules: \"Reply STOP to opt out.\" again after (days without an order text)", group: "Texts and emails", type: "int", min: 1, max: 90 },
   zoneSameChargeEmail: { mode: "edit", label: "Address re-check: email the Owner about another zone when the delivery charge is the same (send = today, skip)", group: "Delivery", type: "choice", choices: ["send", "skip"] },
-  payBreakdownPickupLine: { mode: "edit", label: "Payment link email and receipt: the pickup date after each day (kept = today, removed)", group: "Texts and emails", type: "choice", choices: ["kept", "removed"] },
-  catalogTextMode: { mode: "edit", label: "Catalog by text: how it is sent (series = today, one_message, first_two)", group: "Texts and emails", type: "choice", choices: ["series", "one_message", "first_two"] },
-  catalogJoinInvite: { mode: "edit", label: "Catalog by text: the JOIN invite (none = today, appended, separate, after_order)", group: "Texts and emails", type: "choice", choices: ["none", "appended", "separate", "after_order"] },
+  payBreakdownPickupLine: { mode: "edit", label: "Payment link email and receipt: the pickup date after each day (kept = today, removed, custom = your words below)", group: "Texts and emails", type: "choice", choices: ["kept", "removed", "custom"] },
+  catalogTextMode: { mode: "edit", label: "Catalog by text: how it is sent (series = today, one_message, first_two, first_text_only, pictures_only)", group: "Texts and emails", type: "choice", choices: ["series", "one_message", "first_two", "first_text_only", "pictures_only"] },
+  catalogJoinInvite: { mode: "edit", label: "Catalog by text: the JOIN invite (none = today, appended, separate, appended_and_order, separate_and_order, after_order)", group: "Texts and emails", type: "choice", choices: ["none", "appended", "separate", "appended_and_order", "separate_and_order", "after_order"] },
+  catalogTextMaxPictures: { mode: "edit", label: "Catalog by text: the most pictures sent (blank = all, as today; 1 to 10)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 10) ? null : "Write a whole number from 1 to 10, or leave it blank.") },
+  catalogJoinInviteWords: { mode: "edit", label: "Catalog by text: the JOIN invite words (blank = the approved invite)", group: "Texts and emails", type: "text", wording: true, rule: (v) => (!v.trim() ? null : v.length > 320 ? "Keep the invite to 320 characters or fewer." : !/\bJOIN\b/.test(v) ? "The invite must say JOIN." : null) },
+  payBreakdownPickupWords: { mode: "edit", label: "Payment list: your words for the pickup date (used with custom; must have {date})", group: "Texts and emails", type: "text", wording: true, rule: (v) => (!v.trim() ? null : !v.includes("{date}") ? "Keep {date} in the words." : /\{(?!date\})[^}]*\}/.test(v) ? "Only {date} can be filled in." : v.length > 80 ? "Keep it to 80 characters or fewer." : null) },
+  storageOldPhotoDays: { mode: "edit", label: "Storage list: catalog photos replaced more than this many days ago", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
+  storageRawCopyDays: { mode: "edit", label: "Storage list: raw info@ copies older than this many days", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
+  settingScopes: page("/admin/config", "System", { label: "Where, when and who for the Other switches (dates, channels, Shabbos, roles)", type: "json", rule: (v) => checkScopes(v) }),
   autoReplyTestWindow: { mode: "edit", label: "Text auto-replies while texts go to test numbers only: test numbers only (today) or send to everyone who asked", group: "Texts and emails", type: "choice", choices: ["test", "send"] },
   geoGoogleOn: { mode: "edit", label: "Addresses: ask Google Maps first (needs GOOGLE_MAPS_API_KEY; can cost money)", group: "Delivery", type: "bool" },
   codeSwitchOverrides: page("/admin/config", "System", { label: "Switches that were in the code (Features page)", rule: (v) => checkOverrides(v) }),

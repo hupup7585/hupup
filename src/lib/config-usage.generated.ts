@@ -709,7 +709,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "dashboardJobHealth": [
   "app/admin/(app)/JobHealthCard.tsx",
   "app/admin/(app)/page.tsx",
-  "lib/job-health.ts"
+  "lib/job-health.ts",
+  "lib/setting-scope.ts"
  ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
@@ -722,7 +723,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "keptDeviceIdleDays": [
   "lib/auth.ts",
-  "lib/kept-idle.ts"
+  "lib/kept-idle.ts",
+  "lib/setting-scope.ts"
  ],
  "signInCodeTextWords": [
   "lib/auth.ts",
@@ -755,11 +757,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/text-rules.ts"
  ],
  "helpReplyByApp": [
+  "lib/setting-scope.ts",
   "lib/sms-inbound.ts"
  ],
  "inboundQuietDays": [
   "lib/inbound-quiet.ts",
-  "lib/owner-alert-routes.ts"
+  "lib/owner-alert-routes.ts",
+  "lib/setting-scope.ts"
  ],
  "backupKeepWeeks": [
   "lib/backup-store.ts"
@@ -776,25 +780,60 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "geoGoogleOn": [
   "lib/address-checks.ts",
-  "lib/delivery-areas.ts"
+  "lib/delivery-areas.ts",
+  "lib/setting-scope.ts"
  ],
  "autoReplyTestWindow": [
+  "lib/choice-notes.ts",
+  "lib/setting-scope.ts",
   "lib/sms.ts"
  ],
  "zoneSameChargeEmail": [
-  "lib/address-checks.ts"
+  "lib/address-checks.ts",
+  "lib/choice-notes.ts",
+  "lib/setting-scope.ts"
  ],
  "payBreakdownPickupLine": [
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts",
   "lib/pay-breakdown.ts",
-  "lib/phone-receipt.ts"
+  "lib/phone-receipt.ts",
+  "lib/setting-scope.ts"
  ],
  "catalogTextMode": [
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/choice-notes.ts",
+  "lib/setting-scope.ts"
  ],
  "catalogJoinInvite": [
   "lib/catalog-join-invite.ts",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/choice-notes.ts",
+  "lib/join-invite.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogTextMaxPictures": [
+  "lib/catalog-send.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogJoinInviteWords": [
+  "lib/catalog-join-invite.ts"
+ ],
+ "payBreakdownPickupWords": [
+  "lib/ivr/flow.ts",
+  "lib/phone-receipt.ts"
+ ],
+ "storageOldPhotoDays": [
+  "app/admin/(app)/status/page.tsx"
+ ],
+ "storageRawCopyDays": [
+  "app/admin/(app)/status/page.tsx"
+ ],
+ "settingScopes": [
+  "app/admin/(app)/config/page.tsx",
+  "app/admin/(app)/config/scope-actions.ts",
+  "lib/setting-scope-save.ts",
+  "lib/setting-scope.ts"
  ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",

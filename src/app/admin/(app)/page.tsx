@@ -108,7 +108,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("tasks") && <MyTasksCard staff={staff} />}
       {on("inbox") && <InboxCard />}
       {on("failedTexts") && <FailedTextsCard />}
-      {((await getSettings()) as { dashboardJobHealth?: unknown }).dashboardJobHealth === true && <JobHealthCard />}
+      {(await (await import("@/lib/setting-scope")).scopedValue("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}
       <InboundQuietWarning />
       <NotActive k="sms" />
       <NotActive k="payments" />

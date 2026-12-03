@@ -11,11 +11,15 @@ import { toE164 } from "@/lib/phone";
  * or already got a JOIN invite.
  */
 export const CATALOG_INVITE_ACTION = "join_invite.catalog";
-export type CatalogInviteMode = "none" | "appended" | "separate" | "after_order";
+export type CatalogInviteMode = "none" | "appended" | "separate" | "appended_and_order" | "separate_and_order" | "after_order";
+const MODES: CatalogInviteMode[] = ["none", "appended", "separate", "appended_and_order", "separate_and_order", "after_order"];
 
 export function catalogInviteMode(v: unknown): CatalogInviteMode {
-  return v === "appended" || v === "separate" || v === "after_order" ? v : "none";
+  return MODES.includes(v as CatalogInviteMode) ? (v as CatalogInviteMode) : "none";
 }
+
+/** Addendum: "appended_and_order" / "separate_and_order" also turn on the JOIN invitation after an order (Campaigns). */
+export const withOrderInvite = (m: CatalogInviteMode) => m === "appended_and_order" || m === "separate_and_order";
 
 /** May this number get the invite with the catalog? */
 export async function catalogInviteEligible(phone: string): Promise<boolean> {
@@ -31,15 +35,19 @@ export async function catalogInviteEligible(phone: string): Promise<boolean> {
 }
 
 /** The invite for this catalog text, or null (mode none / after_order, or the number may not get it). */
-export async function catalogInvite(phoneIn: string | undefined): Promise<{ mode: "appended" | "separate"; words: string; phone: string } | null> {
+export async function catalogInvite(phoneIn: string | undefined, channel?: import("@/lib/setting-scope").Channel): Promise<{ mode: "appended" | "separate"; words: string; phone: string } | null> {
   const phone = toE164(phoneIn) ?? phoneIn; // one format, so "once per number" holds whichever way the number came in
   if (!phone) return null;
-  const { getSettings } = await import("@/lib/settings");
-  const mode = catalogInviteMode((await getSettings()).catalogJoinInvite);
-  if (mode !== "appended" && mode !== "separate") return null;
+  const { scopedValue } = await import("@/lib/setting-scope");
+  const chosen = catalogInviteMode(await scopedValue("catalogJoinInvite", { channel }));
+  const mode = chosen === "appended" || chosen === "appended_and_order" ? "appended" : chosen === "separate" || chosen === "separate_and_order" ? "separate" : null;
+  if (!mode) return null;
   if (!(await catalogInviteEligible(phone))) return null;
+  // the Owner's own invite words once approved (blank = the approved invite on Campaigns)
+  const { getSettings } = await import("@/lib/settings");
+  const own = String((await getSettings()).catalogJoinInviteWords ?? "").trim();
   const { joinInviteTemplate, joinInviteText } = await import("@/lib/join-invite");
-  return { mode, words: joinInviteText(await joinInviteTemplate()), phone };
+  return { mode, words: own || joinInviteText(await joinInviteTemplate()), phone };
 }
 
 /** Saved once the invite went out, so the number never gets it again. */

@@ -2815,7 +2815,7 @@ async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
   const { sendCatalogMessages } = await import("@/lib/catalog-send");
   // Hotline A item 5: the pictures after the first text go out after this step answers (runLater), never inside the call
   const { runLater } = await import("@/lib/speech-to-text");
-  const r = again ? { sent: true } : await sendCatalogMessages(promptText(ctx.prompts, "msg_catalog_text"), (body, media) => sendMessage({ to, body, ...(media.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_request", callSid: ctx.callSid }), { later: runLater, to });
+  const r = again ? { sent: true } : await sendCatalogMessages(promptText(ctx.prompts, "msg_catalog_text"), (body, media) => sendMessage({ to, body, ...(media.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_request", callSid: ctx.callSid }), { later: runLater, to, channel: "phone" });
   // item 58: the "no catalog pictures" alert at most once an hour on the phone too (sendCatalogMessages says when)
   if (!again) await logCatalogRequest(ctx, "text", to, r.sent, "reason" in r ? r.reason : undefined, "quiet" in r ? r.quiet : undefined);
   if (!r.sent) await updateSession(ctx.callSid, { data: { catTextSentTo: undefined } }, ctx.session);
@@ -2922,7 +2922,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     const { payBreakdown, payBreakdownText, pickupSentenceFor } = await import("@/lib/pay-breakdown");
     const all = group?.orders ?? [];
     const live = all.filter((d) => d.order.status !== "CANCELLED");
-    const grouped = payBreakdownText(payBreakdown(all), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupLine ?? "kept"));
+    const grouped = payBreakdownText(payBreakdown(all), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String((await (await import("@/lib/setting-scope")).scopedValue("payBreakdownPickupLine")) ?? "kept"), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupWords ?? ""));
     // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
     // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
     const { writtenShabbos } = await import("@/lib/written-shabbos");

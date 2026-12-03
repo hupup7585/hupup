@@ -174,6 +174,8 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
   }
 
   const settings = await getSettings();
+  // read before the locked transaction (a second database call inside it would wait on the lock)
+  const helpByApp = (await (await import("@/lib/setting-scope")).scopedValue("helpReplyByApp", { channel: "text" })) === true;
   let reply: string | null = null;
 
   // Consent changes run in one transaction that locks this customer's row, so a STOP and a START/YES arriving at
@@ -229,7 +231,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
         // Twilio Advanced Opt-Out answers HELP with the approved text (Abraham, Nov 16, 2026): one reply only.
         // New plan item 35: one of the Owner's extra HELP words (not exact) is answered by the app (Twilio does not know it)
         // O-10: Twilio has no API for its HELP words; with helpReplyByApp on (off by default) the app answers exact HELP too
-        reply = exact && settings.helpReplyByApp !== true ? null : helpReply(settings.helpReplyText);
+        reply = exact && !helpByApp ? null : helpReply(settings.helpReplyText);
       }
     });
   }

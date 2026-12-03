@@ -198,7 +198,7 @@ export async function replyToCatalogText(
   });
   if (claimId === null) return { replied: false, reason: "already_today" as const };
   const { messageText } = await import("@/lib/ivr/prompts");
-  const r = await sendCatalogMessages(await messageText("msg_catalog_text"), (body, media) => opts.send(from, body, media), { to: from }).catch((): { sent: boolean; reason?: string; quiet?: boolean } => ({ sent: false, reason: "send_failed" }));
+  const r = await sendCatalogMessages(await messageText("msg_catalog_text"), (body, media) => opts.send(from, body, media), { to: from, channel: "text" }).catch((): { sent: boolean; reason?: string; quiet?: boolean } => ({ sent: false, reason: "send_failed" }));
   // not sent: the mark is released, so a later try today can still send it
   if (!r.sent) await db.update(schema.auditLog).set({ action: "catalog.text_claim_released" }).where(eq(schema.auditLog.id, claimId));
   await recordCatalogRequest({ callerPhone: from, channel: "text", to: from, sent: r.sent, source: "text_keyword", reason: r.reason, quiet: r.quiet });
@@ -249,19 +249,27 @@ export function parseCatalogTextItems(raw: unknown): CatalogTextItem[] {
   }
 }
 
-export async function catalogTextMessages(words: string): Promise<{ body: string; mediaUrls: string[] }[]> {
+export async function catalogTextMessages(words: string, channel?: import("@/lib/setting-scope").Channel): Promise<{ body: string; mediaUrls: string[] }[]> {
   const { getSettings } = await import("@/lib/settings");
   const { config } = await import("@/lib/config");
   const s = await getSettings();
   const abs = (p: string) => (p ? new URL(p, config.baseUrl()).toString() : "");
   // Abraham, Nov 18, 2026 (approved): the first text alone, "Hup Up Attractions: Here is our {Catalog Name}! ...",
   // then every catalog photo as its own message, in order. No photos: nothing is sent (the Owner sees it in Admin).
-  const photos = await catalogPhotos(s);
-  if (!photos.length) return [];
+  const all = await catalogPhotos(s);
+  if (!all.length) return [];
+  // Deep check addendum: the most pictures (blank = all, as today) and each choice's scope (dates, channels, Shabbos)
+  const { scopedValue } = await import("@/lib/setting-scope");
+  const max = Number(String((await scopedValue("catalogTextMaxPictures", { channel })) ?? "").trim());
+  const photos = Number.isInteger(max) && max >= 1 ? all.slice(0, max) : all;
   const first = { body: words.split(CATALOG_NAME_TAG).join(await catalogDisplayName(s)), mediaUrls: [] as string[] };
   // OT-03 (deep check, Dec 3, 2026): catalogTextMode. "series" (default) = today; "one_message" = the first text with
   // up to 10 pictures in the same message (no picture texts); "first_two" = the first text, then only 2 pictures.
-  const mode = String((s as Record<string, unknown>).catalogTextMode ?? "series");
+  // Addendum: "first_text_only" = the first text alone, no pictures; "pictures_only" = the pictures with their words,
+  // without the first text.
+  const mode = String((await scopedValue("catalogTextMode", { channel })) ?? "series");
+  if (mode === "first_text_only") return [first];
+  if (mode === "pictures_only") return photos.map((p) => ({ body: p.text, mediaUrls: [abs(p.photo)] }));
   if (mode === "one_message") {
     // Twilio takes at most 10 files and 5 MB in one picture text: the pictures that fit go with the first text, the
     // rest follow one by one as today (a size that cannot be read counts as the 4 MB photo limit)
@@ -317,8 +325,8 @@ export const MAX_CATALOG_PICTURES = 10;
  * with `later` (the phone), the pictures after the first text are sent after the call step has answered, so the
  * caller never waits while they go out.
  */
-export async function sendCatalogMessages(words: string, send: (body: string, mediaUrls: string[]) => Promise<{ sent: boolean }>, opts: { later?: (fn: () => Promise<unknown>) => void; to?: string } = {}): Promise<{ sent: boolean; reason?: string; quiet?: boolean }> {
-  const msgs = await catalogTextMessages(words);
+export async function sendCatalogMessages(words: string, send: (body: string, mediaUrls: string[]) => Promise<{ sent: boolean }>, opts: { later?: (fn: () => Promise<unknown>) => void; to?: string; channel?: import("@/lib/setting-scope").Channel } = {}): Promise<{ sent: boolean; reason?: string; quiet?: boolean }> {
+  const msgs = await catalogTextMessages(words, opts.channel);
   if (!msgs.length) {
     // No catalog photos in Admin (Abraham, Nov 18, 2026): nothing is sent; the Owner sees it in Admin
     const { getSettings, saveSetting } = await import("@/lib/settings");
@@ -330,7 +338,7 @@ export async function sendCatalogMessages(words: string, send: (body: string, me
   }
   // OT-12: the JOIN invite with the catalog (catalogJoinInvite; "none" by default = today)
   const { catalogInvite, markCatalogInvite } = await import("@/lib/catalog-join-invite");
-  const invite = await catalogInvite(opts.to).catch(() => null);
+  const invite = await catalogInvite(opts.to, opts.channel).catch(() => null);
   const first = await send(invite?.mode === "appended" ? `${msgs[0].body}\n\n${invite.words}` : msgs[0].body, msgs[0].mediaUrls);
   if (first.sent && invite?.mode === "appended") await markCatalogInvite(invite.phone, invite.mode);
   const rest = async () => {

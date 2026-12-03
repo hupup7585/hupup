@@ -17,6 +17,9 @@ import Segmented from "@/components/Segmented";
 import { saveCodeSwitchesAction } from "./code-switch-actions";
 import { codeSwitchRows } from "@/lib/code-switch-save";
 import { CODE_SWITCHES_ELSEWHERE } from "@/lib/code-switches";
+import { choiceNote } from "@/lib/choice-notes";
+import { CHANNELS, SCOPABLE, parseScopes } from "@/lib/setting-scope";
+import { saveScopesAction } from "./scope-actions";
 import { MODE_WORDS } from "@/lib/feature-switches";
 import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
 import { SENSITIVE_SWITCHES } from "@/lib/switch-guard";
@@ -37,6 +40,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };
   const live = (await getSettings()) as Record<string, unknown>;
+  const scopes = parseScopes(live.settingScopes);
   // "Shabbes" and "Shabbos" find the same settings (Admin is written "Shabbos", Abraham, Nov 30, 2026, 12:42 AM)
   const spell = (t: string) => t.toLowerCase().replace(/shabbes/g, "shabbos");
   const q = spell((sp.q ?? "").trim());
@@ -115,9 +119,28 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         <input type="hidden" name="key" value={d.key} />
                         <input type="hidden" name="type" value={d.type} />
                         {d.type === "bool" ? (
-                          <div className="flex items-center gap-2 text-sm"><Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel={d.key} /></div>
+                          <div className="flex flex-wrap items-center gap-2 text-sm" data-config-choices={d.key}>
+                            <Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel={d.key} />
+                            <span className="text-xs text-muted" data-config-choice-notes>
+                              On: {choiceNote(d.key, "true", d.label)} Off: {choiceNote(d.key, "false", d.label)} · On now: {live[d.key] === true ? "On" : "Off"} · Default: {d.default === true ? "On" : "Off"}
+                            </span>
+                          </div>
                         ) : d.type === "choice" ? (
-                          <select name="value" defaultValue={current} className="input w-auto">{d.choices?.map((c) => <option key={c}>{c}</option>)}</select>
+                          // Addenda 2 and 3: every choice shows with its note; the one on now and the default are marked
+                          <fieldset className="w-full space-y-1 text-sm" data-config-choices={d.key}>
+                            <legend className="sr-only">{d.label}</legend>
+                            {d.choices?.map((c) => (
+                              <label key={c} className="flex items-start gap-2" data-config-choice={c}>
+                                <input type="radio" name="value" value={c} defaultChecked={c === current} className="mt-1" />
+                                <span>
+                                  <b>{c.replace(/_/g, " ")}</b>
+                                  {String(live[d.key]) === c && <span className="ml-1 rounded-full bg-[#E3F4E8] px-2 text-xs font-bold text-[#1E6B3A]">On Now</span>}
+                                  {String(d.default) === c && <span className="ml-1 rounded-full bg-[#E8F0FB] px-2 text-xs font-bold text-navy">Default</span>}
+                                  <span className="block text-muted">{choiceNote(d.key, c, d.label)}</span>
+                                </span>
+                              </label>
+                            ))}
+                          </fieldset>
                         ) : d.type === "list" || d.type === "text" ? (
                           <textarea name="value" rows={3} defaultValue={current} className="input min-w-[18rem] flex-1" />
                         ) : (
@@ -207,6 +230,39 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
             ))}
           </tbody>
         </table>
+      </section>
+      <section className="card mb-5 p-5" id="setting-scopes" data-setting-scopes>
+        <h2 className="mb-1 text-xl font-black">Where, When and Who</h2>
+        <p className="mb-3 text-sm text-muted">For each switch below, you can limit where its choice works (channels), when (dates, and not on Shabbos or Yom Tov), and who besides you may change it (on My Switches). Left empty, a switch works everywhere and always, exactly as today. Outside its dates, channels or on Shabbos and Yom Tov, a switch works as its default. Owner only.</p>
+        <form action={saveScopesAction} className="space-y-3">
+          {SCOPABLE.map((x) => {
+            const sc = scopes[x.key] ?? {};
+            return (
+              <fieldset key={x.key} className="rounded-lg border border-line p-3 text-sm" data-scope={x.key}>
+                <legend className="px-1 font-semibold">{x.label}</legend>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label>Start <input type="date" name={`sc_${x.key}_from`} defaultValue={sc.from ?? ""} className="input w-auto" /></label>
+                  <label>End <input type="date" name={`sc_${x.key}_to`} defaultValue={sc.to ?? ""} className="input w-auto" /></label>
+                  <label><input type="checkbox" name={`sc_${x.key}_rest`} defaultChecked={sc.notOnRest === true} /> Not on Shabbos or Yom Tov</label>
+                </div>
+                {x.channels.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-3" data-scope-channels>
+                    <span className="text-muted">Works on:</span>
+                    {CHANNELS.filter((c) => x.channels.includes(c.id)).map((c) => (
+                      <label key={c.id}><input type="checkbox" name={`sc_${x.key}_ch_${c.id}`} defaultChecked={!sc.channels?.length || sc.channels.includes(c.id)} /> {c.label}</label>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-1 flex flex-wrap gap-3" data-scope-roles>
+                  <span className="text-muted">Also may change it:</span>
+                  <label><input type="checkbox" name={`sc_${x.key}_role_secretary`} defaultChecked={sc.roles?.includes("secretary")} /> Secretary</label>
+                  <label><input type="checkbox" name={`sc_${x.key}_role_delivery`} defaultChecked={sc.roles?.includes("delivery")} /> Delivery</label>
+                </div>
+              </fieldset>
+            );
+          })}
+          <SubmitButton>Save</SubmitButton>
+        </form>
       </section>
       <section className="card mb-5 p-5" id="code-switches" data-code-switches>
         <h2 className="mb-1 text-xl font-black">Switches That Were in the Code</h2>

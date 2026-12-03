@@ -52,15 +52,18 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
       {await (async () => {
         // OT-11: storage clean-up, dry run only (nothing is deleted from this page)
         const sc = await import("@/lib/storage-cleanup");
-        const photos = await sc.oldPhotoList(30).catch(() => []);
-        const raw = await sc.rawCopyList(90).catch(() => ({ count: 0, bytes: 0 }));
+        const ss = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+        const photoDays = Number(ss.storageOldPhotoDays) || 30;
+        const rawDays = Number(ss.storageRawCopyDays) || 90;
+        const photos = await sc.oldPhotoList(photoDays).catch(() => []);
+        const raw = await sc.rawCopyList(rawDays).catch(() => ({ count: 0, bytes: 0 }));
         return (
           <section className="card mb-5 p-5" id="storage" data-storage-cleanup>
             <h2 className="mb-1 text-lg font-bold">Storage</h2>
             <p className="mb-2 text-sm text-muted">What a clean-up could remove. This is a list only: nothing is deleted, and deleting waits for the Owner&rsquo;s OK.</p>
             <ul className="space-y-1 text-sm">
-              <li data-old-photos>Old catalog photos (replaced more than 30 days ago and not used anywhere): <b>{photos.length}</b>{photos.length ? <span className="block text-xs text-muted">{photos.slice(0, 20).map((p) => p.url.replace("/api/catalog-photo/", "")).join(", ")}{photos.length > 20 ? ` and ${photos.length - 20} more` : ""}</span> : null}</li>
-              <li data-raw-copies>Raw copies of info@ emails older than 90 days (the filed copy stays): <b>{raw.count}</b>, {(raw.bytes / 1_048_576).toFixed(1)} MB. These are still read for the Reply-To address.</li>
+              <li data-old-photos>Old catalog photos (replaced more than {photoDays} days ago and not used anywhere): <b>{photos.length}</b>{photos.length ? <span className="block text-xs text-muted">{photos.slice(0, 20).map((p) => p.url.replace("/api/catalog-photo/", "")).join(", ")}{photos.length > 20 ? ` and ${photos.length - 20} more` : ""}</span> : null}</li>
+              <li data-raw-copies>Raw copies of info@ emails older than {rawDays} days (the filed copy stays): <b>{raw.count}</b>, {(raw.bytes / 1_048_576).toFixed(1)} MB. These are still read for the Reply-To address.</li>
             </ul>
           </section>
         );

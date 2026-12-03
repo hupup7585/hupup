@@ -17,7 +17,7 @@ export type Quiet = { quiet: boolean; days: number; lastReceivedAt: Date | null 
 
 export async function inboundQuiet(now = new Date()): Promise<Quiet> {
   const { getSettings } = await import("@/lib/settings");
-  const days = quietDaysOf(((await getSettings()) as unknown as Record<string, unknown>).inboundQuietDays);
+  const days = quietDaysOf(await (await import("@/lib/setting-scope")).scopedValue("inboundQuietDays"));
   const [r] = await db.select({ at: schema.inboxEmails.receivedAt }).from(schema.inboxEmails).orderBy(desc(schema.inboxEmails.receivedAt)).limit(1);
   const lastReceivedAt = r?.at ?? null;
   // a brand-new Inbox with nothing ever received is not "quiet" (nothing to compare with)

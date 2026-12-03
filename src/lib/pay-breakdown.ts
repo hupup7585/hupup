@@ -164,11 +164,11 @@ export async function pickupSentenceFor(days: { pickupDate: string }[], s: Calen
  * pickupLine "kept" (default, today) shows "(pickup <date>)" after each day; "removed" leaves it out (setting
  * payBreakdownPickupLine). Other words wait for Abraham.
  */
-export function payBreakdownText(b: PayBreakdown, pickup?: string, pickupLine: string = "kept"): string {
+export function payBreakdownText(b: PayBreakdown, pickup?: string, pickupLine: string = "kept", pickupWords = ""): string {
   const row = (l: Line) => `${l.label}: ${l.cents < 0 ? `-${money(l.cents)}` : money(l.cents)}`;
   const out: string[] = [];
   for (const d of b.days) {
-    out.push(pickupLine === "removed" ? messageDate(d.eventDate) : `${messageDate(d.eventDate)} (pickup ${messageDate(d.pickupDate)})`);
+    out.push(pickupLine === "removed" ? messageDate(d.eventDate) : pickupLine === "custom" && pickupWords.includes("{date}") ? `${messageDate(d.eventDate)} ${pickupWords.split("{date}").join(messageDate(d.pickupDate))}` : `${messageDate(d.eventDate)} (pickup ${messageDate(d.pickupDate)})`);
     for (const l of d.lines) out.push(`  ${row(l)}${l.note ? ` (${l.note})` : ""}`);
   }
   if (b.discounts.length) out.push("", BREAKDOWN_LABELS.discount, ...b.discounts.map((l) => `  ${l.label}`));
