@@ -1813,6 +1813,31 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, at hupupattractions.com/p/name for each page that is on; a page with menu is added at the end of the menu links. Off = the page is not shown (its address shows the page-unavailable screen) and kept here.",
     ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
   },
+  siteSchemaDescription: {
+    what: "The short description of the business that Google may show. Now today's text. It must not mention Middletown.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Customer words: publishing needs the Owner's \"I approve these exact words\". Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
+  siteSchemaTown: {
+    what: "The town in the business address Google reads. Now Kiryas Joel.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
+  siteSchemaPriceRange: {
+    what: "How expensive the rentals are, for Google: $ to $$$$, or a range like $150 - $600. Empty (now): left out.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
+  siteSchemaProfileLinks: {
+    what: "Links to the business's own pages on other websites (Google Business Profile, Yelp, and so on), one per line, each starting with https://. Empty (now): none.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
+  siteSchemaMapPinOn: {
+    what: "Adds the business's map pin (the same location the Shabbos times use) to the details Google reads. Off (now): left out.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
   siteBookPathTarget: {
     what: "Where the booking addresses people may type go: /book, /booking, /reserve and /order. The website has no online booking (reservations are by phone). unavailable (now): the page that says it is temporarily unavailable, with the phone number. home: the top of the home page, with Call to Book. contact: the Contact Us section. rentals: the Our Rentals section.",
     where: "Website visitors who type one of those addresses.",

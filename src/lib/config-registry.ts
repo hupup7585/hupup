@@ -9,6 +9,7 @@ import { checkHomeSections } from "@/lib/home-sections";
 import { checkSitePages } from "@/lib/site-pages";
 import { checkColors, checkLogoUrl } from "@/lib/site-colors";
 import { checkLegalDate, checkLegalText } from "@/lib/legal-pages";
+import { checkPriceRange, checkProfileLinks, checkSchemaDescription, checkSchemaTown } from "@/lib/site-schema";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 import { checkTemplatesSetting } from "@/lib/message-templates";
@@ -434,6 +435,12 @@ EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email
 EXACT.siteCatalogSendsPerAddressPerDay = { mode: "edit", label: "Catalog card: most sends from one internet address in 24 hours", group: "Website: switches", type: "int", min: 1, max: 100 };
 
 /** Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, order and on/off (Owner; not words) */
+// Deep check W-05 (Dec 2, 2026): the business details in Google's structured data
+EXACT.siteSchemaDescription = { mode: "edit", label: "Google business details: the description", group: "Website: Google business details", type: "text", wording: true, rule: (v) => checkSchemaDescription(String(v)) };
+EXACT.siteSchemaTown = { mode: "edit", label: "Google business details: the town", group: "Website: Google business details", type: "text", rule: (v) => checkSchemaTown(String(v)) };
+EXACT.siteSchemaPriceRange = { mode: "edit", label: "Google business details: the price range (empty = left out)", group: "Website: Google business details", type: "text", rule: (v) => checkPriceRange(String(v)) };
+EXACT.siteSchemaProfileLinks = { mode: "edit", label: "Google business details: profile links, one per line (empty = none)", group: "Website: Google business details", type: "list", rule: (v) => checkProfileLinks(String(v)) };
+EXACT.siteSchemaMapPinOn = { mode: "edit", label: "Google business details: include the map pin", group: "Website: Google business details", type: "bool" };
 EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 

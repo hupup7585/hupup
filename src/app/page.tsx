@@ -1,3 +1,4 @@
+import { jsonLdHtml } from "@/lib/json-ld";
 import { Fragment } from "react";
 import { seoMetadata } from "@/lib/site-seo";
 import type { Metadata } from "next";
@@ -52,17 +53,20 @@ export default async function Home() {
   /** The line under the slogan, split after its first sentence (wording unchanged). */
   const INTRO_FIRST = w.intro.slice(0, w.intro.indexOf("!") + 1);
   const INTRO_REST = w.intro.slice(w.intro.indexOf("!") + 1).trim();
+  // Deep check W-05: description, town, price range, profile links and map pin from Admin (defaults = today's data)
+  const { schemaParts } = await import("@/lib/site-schema");
+  const { description: schemaDescription, town: schemaTown, ...schemaExtra } = schemaParts(settings as unknown as Record<string, unknown>, (await import("@/lib/business-location")).businessLocation());
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     name: "Hup Up Attractions",
-    description:
-      "Jumping Balloon (bounce house) rental in Kiryas Joel, plus laser tag, inflatable maze and paddle boat rentals for birthday parties, schools and celebrations across Orange County, NY. Reservations by phone; delivery available for an additional fee.",
+    description: schemaDescription,
     telephone: c.phoneE164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1-$1-$2-$3"), // the website's phone (Admin, item 68)
     email: c.email,
     url: config.siteUrl(),
     logo: c.logoUrl || `${config.siteUrl()}/brand/hupup-logo-320.png`, // deep check 08:58 D27: the site logo (site.logoUrl is never set)
-    address: { "@type": "PostalAddress", ...(c.words.business.address ? { streetAddress: c.words.business.address } : {}), addressLocality: "Kiryas Joel", addressRegion: "NY", addressCountry: "US" },
+    address: { "@type": "PostalAddress", ...(c.words.business.address ? { streetAddress: c.words.business.address } : {}), addressLocality: schemaTown, addressRegion: "NY", addressCountry: "US" },
+    ...schemaExtra,
     areaServed: [
       { "@type": "Place", name: `${c.serviceArea.main}, NY`, alternateName: `${c.serviceArea.officialName}, NY` },
       ...serviceAreaPlaces(c.serviceArea) // the towns from Admin (website plan item 66)
@@ -421,7 +425,7 @@ export default async function Home() {
   };
   return (
     <div id="top" className="font-display text-hu-deep">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
 
       <main>

@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { SCHEMA_DEFAULTS } from "@/lib/site-schema";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
 import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
@@ -725,6 +726,7 @@ export const SETTING_DEFAULTS = {
    *  order, the Owner's own pages (none), the logo (today's) and brand colors (today's), the legal pages' own text and
    *  effective date (empty = today's) and Terms on the live website (off, as today). */
   siteHomeSections: HOME_SECTIONS_DEFAULT,
+  ...SCHEMA_DEFAULTS, // deep check W-05: Google business details (today's structured data)
   siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
   sitePages: "",
   siteLogoUrl: "",
