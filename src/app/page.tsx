@@ -56,6 +56,8 @@ export default async function Home() {
   const settings = await getSettings();
   // The home page's words from Admin (website Phase W2): the published values, starting as Abraham's approved text
   const w = c.words;
+  // New plan CF-1: the slogan in capitals only when Admin's switch is on (Off = Title Case, today)
+  const slogan = (await import("@/lib/slogan-caps")).sloganShown(titleCase(w.slogan), settings as unknown as Record<string, unknown>);
   /** The line under the slogan, split after its first sentence (wording unchanged). */
   const INTRO_FIRST = w.intro.slice(0, w.intro.indexOf("!") + 1);
   const INTRO_REST = w.intro.slice(w.intro.indexOf("!") + 1).trim();
@@ -120,7 +122,7 @@ export default async function Home() {
           <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pb-8 pt-10 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-14 lg:pb-12 lg:pt-16">
             <div>
               <span className="hu-sticker -rotate-2">{titleCase(w.sections.heroSticker)}</span>
-              <h1 className="mt-5 text-[2.15rem] min-[360px]:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.1rem]">{titleCase(w.slogan)}</h1>
+              <h1 className="mt-5 text-[2.15rem] min-[360px]:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.1rem]" {...(slogan.label ? { "aria-label": slogan.label } : {})}>{slogan.text}</h1>
               {/* Abraham's exact wording, in sentence case (capitals guide, Nov 30, 2026: no ALL CAPS); the first sentence stays on one line on desktop */}
               <p data-hero-subtitle className="mt-5 max-w-xl text-base font-semibold leading-relaxed min-[400px]:text-[17px] xl:max-w-none xl:text-base">
                 <span className="xl:block xl:whitespace-nowrap">{INTRO_FIRST}</span> {keepName(INTRO_REST)}

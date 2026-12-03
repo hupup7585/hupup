@@ -5518,6 +5518,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-visits.ts",
   "lib/website-preview.ts"
  ],
+ "siteSloganCapsOn": [
+  "lib/choice-notes.ts",
+  "lib/slogan-caps.ts",
+  "lib/website-preview.ts"
+ ],
  "siteVisitsPerIpHour": [
   "lib/site-visits.ts",
   "lib/website-preview.ts"

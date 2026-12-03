@@ -89,7 +89,7 @@ force them off.
 ## E. Conflicts with live or decided (4): today stays on, the document version is a switch, default OFF
 | # | Document and page | Document says | Live today | Switch |
 |---|---|---|---|---|
-| CF-1 | WF p2, D1 p10 | Slogan in capitals | Capitals style guide (Nov 30): no ALL CAPS | Not built: the capitals style guide forbids ALL CAPS even behind a switch (question for Abraham) |
+| CF-1 | WF p2, D1 p10 | Slogan in capitals | Capitals style guide (Nov 30): no ALL CAPS | Built (Abraham, Dec 3, 1:39 PM: conflicts as a switch): siteSloganCapsOn (Off = Title Case, today); words never change, screen readers get Title Case |
 | CF-2 | WF p2 | Main titles without decorative hyphens, slashes or dots | Page titles "Page \| Hup Up Attractions"; invoice title with a dot (his choice) | Built: siteTitleStyle (Bar = today; Comma; Name only) for the pages that build their title; titles the Owner types are not changed. Question for Abraham: which one |
 | CF-3 | WF p3 | Footer has hours and service area | Footer is contact only (Abraham's decision) | Built: siteFooterHoursAreaOn (Off); same words as the Hours and Service Area sections, never Middletown |
 | CF-4 | WF p8 (texts) | Offers sign-up needs JOIN then YES within 24 hours | Website sign-up with both boxes signs up at once (Decision 17, Nov 29) | Already built tonight: sign-up check "Reply YES" (off) |

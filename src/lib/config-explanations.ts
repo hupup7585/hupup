@@ -3757,6 +3757,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteSloganCapsOn: {
+    what: "Shows the slogan at the top of the home page in capitals, as the Website-First and rental system documents ask. Off (now): the slogan in Title Case, as the capitals style guide says. Only the capitals change, never the words.",
+    where: "The home page, the big slogan at the top.",
+    ifChanged: "The home page shows the new look at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteVisitsPerIpHour: {
     what: "The most visit counts (page views, phone taps, text taps) one internet address adds in an hour, so nobody can make the daily numbers look bigger than they are. The address is never saved. Now: 60.",
     where: "The visit numbers in Admin (only while Count website visits is on).",
