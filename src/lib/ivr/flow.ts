@@ -8932,20 +8932,36 @@ const handlers: Record<string, Handler> = {
     // its text), plus any lines added in Admin > Phone > Screens; then, as before, a short pause and the main menu
     // Delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET): right after the hours, where the phone gives information
     const parts = ["key7_cs_hours", "delivery_charges"];
+    // WF-31 (Off to start): while the two-zone delivery fee is on, the per-item delivery charges are never spoken; the
+    // Owner's own words are read instead ({kj} {area} in dollars), or nothing while they are empty
+    const sx = settings as unknown as Record<string, unknown>;
+    const twoZone = sx.deliveryTwoZoneOnly === true || sx.deliveryTwoZoneOnly === "true";
+    const deliveryCharges = () => {
+      if (!twoZone) return playRef(vr, ctx, "delivery_charges");
+      const dollars = (v: unknown, d: number) => {
+        const c = Number(v);
+        const n = Number.isInteger(c) && c >= 0 ? c : d;
+        return n % 100 === 0 ? `${n / 100} dollars` : `${(n / 100).toFixed(2)} dollars`;
+      };
+      const words = String(sx.deliveryTwoZonePhoneWords ?? "").replace(/\{kj\}/g, dollars(sx.deliveryFeeKjCents, 1000)).replace(/\{area\}/g, dollars(sx.deliveryFeeAreaCents, 1500)).trim();
+      if (words) playText(vr, ctx, words, "delivery_charges_two_zone");
+    };
     // Deep check MN-03 (Dec 3, 2026): the Owner's choice of what key 7 says; "recording" (the starting value) is today
     const source = String((settings as Record<string, unknown>).key7HoursSource ?? "recording");
     if (source !== "recording") {
       for (const line of key7ReadLines(source, settings as never)) playText(vr, ctx, line, "key7_hours");
-      playRef(vr, ctx, "delivery_charges");
+      deliveryCharges();
       shortPause(vr);
       return back(vr, "menu");
     }
     // New plan 3I (Dec 2, 2026): the key 7 combined recording, only once one is chosen and only while it still matches
     // exactly these lines (none off, moved or added); else the separate lines, as before
-    if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
+    // (WF-31: never the combined recording while the two-zone fee is on: it has the per-item delivery charges in it)
+    if (!twoZone && wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
     else
       for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts, whenOf(ctx), "hours")) {
         if (part.startsWith("pause:")) linePause(vr, part);
+        else if (part === "delivery_charges") deliveryCharges();
         else if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
       }
     shortPause(vr);

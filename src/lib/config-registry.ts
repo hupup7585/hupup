@@ -505,6 +505,7 @@ const EXACT: Record<string, Spec> = {
   deliveryOtherKjCents: { mode: "edit", label: "Other Catalog Items: Own Delivery Price in Kiryas Joel (Cents)", group: "Delivery", type: "int", min: 0, max: 100000 },
   deliveryOtherOutCents: { mode: "edit", label: "Other Catalog Items: Own Delivery Price Outside Kiryas Joel (Cents)", group: "Delivery", type: "int", min: 0, max: 100000 },
   deliveryLaserPackExtra: { mode: "edit", label: "Laser Tag and the Extra Item Delivery Amount", group: "Delivery", type: "choice", choices: [...PA_CHOICES.deliveryLaserPackExtra] },
+  deliveryTwoZonePhoneWords: { mode: "edit", label: "Two-Zone Fee: Phone Key 7 Delivery Charges Words", group: "Delivery", type: "text", rule: (v) => (v.length <= 600 && !/[<>]/.test(v) ? null : "Up to 600 characters, without < or >.") },
   deliveryTwoZoneSiteWords: { mode: "edit", label: "Two-Zone Fee: Website Delivery Charges Words", group: "Delivery", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") },
   deliveryTwoZoneOceanFree: { mode: "edit", label: "Two-Zone Fee: Ocean Balls Only Bookings Free", group: "Delivery", type: "bool" },
   deliveryTwoZoneOnly: { mode: "edit", label: "One Two-Zone Delivery Fee for Every Booking", group: "Delivery", type: "bool" },

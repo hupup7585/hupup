@@ -994,6 +994,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
   "lib/delivery-flat.ts",
+  "lib/ivr/flow.ts",
   "lib/pricing.ts",
   "lib/site-content.ts"
  ],
@@ -1079,6 +1080,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
   "lib/delivery-flat.ts",
+  "lib/ivr/flow.ts",
   "lib/pricing.ts",
   "lib/site-content.ts"
  ],
@@ -1329,6 +1331,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-flat.ts",
   "lib/pa-options.ts"
  ],
+ "deliveryTwoZonePhoneWords": [
+  "lib/ivr/flow.ts"
+ ],
  "deliveryTwoZoneSiteWords": [
   "lib/site-content.ts"
  ],
@@ -1338,6 +1343,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryTwoZoneOnly": [
   "app/admin/(app)/delivery-settings/page.tsx",
   "lib/delivery-flat.ts",
+  "lib/ivr/flow.ts",
   "lib/site-content.ts"
  ],
  "deliveryPromoWaivesExtraItem": [
