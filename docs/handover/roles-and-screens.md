@@ -55,6 +55,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/payment-reminders | yes |  |  |
 | /admin/owner-settings/receipt-line | yes |  |  |
 | /admin/owner-settings/saved-card | yes |  |  |
+| /admin/owner-settings/staff-app-keys | yes |  |  |
 | /admin/owner-settings/statuses | yes |  |  |
 | /admin/owner-settings/stripe-backup | yes |  |  |
 | /admin/owner-settings/words | yes |  |  |

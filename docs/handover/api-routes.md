@@ -55,6 +55,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/stripe/webhook | POST | Stripe signature |
 | /api/unsubscribe | POST | signed link |
 | /api/v1/catalog | GET | open (public) |
+| /api/v1/staff/availability | GET | open (public) |
+| /api/v1/staff/customers/[id] | GET | open (public) |
+| /api/v1/staff/deliveries/[orderId]/[stop] | PATCH | open (public) |
+| /api/v1/staff/deliveries | GET | open (public) |
+| /api/v1/staff/orders/[id] | GET | open (public) |
+| /api/v1/staff/orders | GET | open (public) |
+| /api/v1/staff/quotes/[id] | GET | open (public) |
+| /api/v1/staff/quotes | GET | open (public) |
 | /api/visit | POST | open (public) |
 | /api/voice-audio/live | GET | signed link |
 | /api/voice-audio/name | GET | signed link |

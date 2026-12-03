@@ -138,6 +138,21 @@ describe("WF-8 /api/v1/staff: keys and scopes (switch ON)", () => {
       for (const key of [null, "hupstaff_not-a-real-key", keys.revoked]) expect((await call(rel, method, url, key, params, body)).status, `${method} ${url}`).toBe(401);
   });
 
+  it("making and revoking a key are in the Activity log (never the key itself)", async () => {
+    const made = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "api_v1.key_created"));
+    const revoked = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "api_v1.key_revoked"));
+    expect(made.length).toBeGreaterThanOrEqual(5);
+    expect(revoked.length).toBe(1);
+    const all = JSON.stringify([...made, ...revoked]);
+    for (const k of Object.values(keys)) expect(all).not.toContain(k);
+  });
+
+  it("the stop steps on Deliveries write their audit row in delivery-stop-steps.ts (O26 sweep lists them)", () => {
+    const steps = readFileSync("src/lib/delivery-stop-steps.ts", "utf8");
+    expect(steps.match(/insert\(schema\.auditLog\)/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(readFileSync("src/lib/api-v1.ts", "utf8").match(/insert\(schema\.auditLog\)/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+
   it("a key is kept only as a hash: the key itself is in no column", async () => {
     const rows = await db.select().from(schema.staffApiKeys);
     const all = JSON.stringify(rows);
