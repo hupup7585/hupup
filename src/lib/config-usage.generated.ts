@@ -122,6 +122,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderWatchNumbers": [
   "lib/shared-phones.ts"
  ],
+ "calendarMonthView": [
+  "app/admin/(app)/pos/page.tsx",
+  "lib/past-booking.ts"
+ ],
+ "ownerPastDayBooking": [
+  "lib/past-booking.ts"
+ ],
  "dashboardPerUser": [
   "app/admin/(app)/dashboard-cards-actions.ts",
   "app/admin/(app)/page.tsx",

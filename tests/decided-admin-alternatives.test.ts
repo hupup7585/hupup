@@ -204,3 +204,25 @@ describe("every decided-item option is on All Settings", () => {
     expect(keys.filter((k) => configDef(k)?.mode !== "edit")).toEqual([]);
   });
 });
+
+describe("A17: the New Booking calendar", () => {
+  it("week rows and no past days by default (the decision); whole months and the Owner's past day (logged) are Off", async () => {
+    expect([D.calendarMonthView, D.ownerPastDayBooking]).toEqual([false, false]);
+    const { pastDateRefusal, pastOkFor } = await import("@/lib/past-booking");
+    const on = { ownerPastDayBooking: true };
+    expect(pastDateRefusal("2026-12-01", "2026-12-03", "owner", {})).toBe("That date is in the past.");
+    expect(pastDateRefusal("2026-12-01", "2026-12-03", "owner", on)).toBeNull();
+    expect(pastDateRefusal("2026-12-01", "2026-12-03", "secretary", on)).toBe("That date is in the past.");
+    expect(pastDateRefusal("2026-09-01", "2026-12-03", "owner", on)).toBe("That date is more than 60 days in the past.");
+    expect(pastDateRefusal("2026-12-03", "2026-12-03", "secretary", {})).toBeNull();
+    expect([pastOkFor("owner", on), pastOkFor("delivery", on), pastOkFor("owner", {})]).toEqual([true, false, false]);
+    const act = readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8");
+    expect(act).toContain("if (pastNo) return { ok: false, message: pastNo };");
+    expect(act).toContain('action: "order.past_day_booking"');
+    const cal = readFileSync("src/app/admin/(app)/pos/MonthCalendar.tsx", "utf8");
+    expect(cal).toContain("const off = (d.closed && !d.mutze) || (past && !pastOk);");
+    expect(cal).toContain("const weeksShown = monthView ? 6 : WEEKS_SHOWN;");
+    const { gridStart } = await import("@/app/admin/(app)/pos/MonthCalendar");
+    expect(gridStart("2026-12")).toBe("2026-11-29");
+  });
+});

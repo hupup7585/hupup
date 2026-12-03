@@ -90,6 +90,6 @@ describe("New booking: item photos switch", () => {
     expect((await getSettings()).posItemPhotosOn).toBe(true);
     expect(configDefs().find((d) => d.key === "posItemPhotosOn")).toMatchObject({ mode: "edit", type: "bool" });
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("showPhotos={settings.posItemPhotosOn !== false");
-    expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("props.showPhotos === false ? null");
+    expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("props.showPhotos === false || props.pickerStyle === \"list\" ? null");
   });
 });

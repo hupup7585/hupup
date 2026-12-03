@@ -51,6 +51,8 @@ export const SETTING_DEFAULTS = {
   callbackCallerId: "",
   sharedNumbers: "[]",
   orderWatchNumbers: "",
+  calendarMonthView: false, // decided item A17: week rows (the decision); whole months is the alternative
+  ownerPastDayBooking: false, // decided item A17: past days can't be booked (the decision); Owner only, logged, is the alternative
   dashboardPerUser: false, // decided item A13: one Dashboard for everyone (the decision); per-user layouts are the alternative
   dashboardCardsByUser: "", // decided item A13: each person's own Cards Shown (JSON by user id), used only while dashboardPerUser is on
   menuOrder: "", // decided item A12: empty = the decided menu order

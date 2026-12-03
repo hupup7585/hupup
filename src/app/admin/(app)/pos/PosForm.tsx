@@ -77,6 +77,9 @@ export default function PosForm(props: {
   offerThuSun?: boolean;
   /** Month calendar date picker (preview only until Abraham approves the screenshot) */
   monthCalendar?: boolean;
+  /** decided item A17 (both Off): whole months in the calendar; the Owner may pick a past day (logged) */
+  monthView?: boolean;
+  pastOk?: boolean;
   /**
    * Edit order (Abraham, Nov 30, 2026, 10:05 PM ET): the same first page, filled in with this order; Save changes this
    * order (same number). The Terms, text consent, tax exempt and payment parts belong to the order page and are hidden.
@@ -334,7 +337,7 @@ export default function PosForm(props: {
         <label className="label">{w("dateLabel", "Event (delivery) date — pickup is the next open day")}</label>
         {/* Coming days with Hebrew dates; closed days (Shabbes, Yom Tov, other closed days) can't be chosen. */}
         {props.monthCalendar ? (
-          <MonthCalendar today={props.today} value={date} onPick={edit?.addOnly ? () => undefined : setDate} />
+          <MonthCalendar today={props.today} value={date} onPick={edit?.addOnly ? () => undefined : setDate} monthView={props.monthView} pastOk={props.pastOk && !edit} />
         ) : (
         <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" data-pos-calendar>
           {days.map((d) => (

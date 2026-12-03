@@ -684,6 +684,8 @@ const EXACT: Record<string, Spec> = {
   holidayMutzeDeliveryAfterMin: lock("Retired: the Mutze Shabbos delivery time is set by \"Mutze Shabbos delivery: minutes after Rabbeinu Tam\" (Bookings). This old field is no longer used.", "Bookings", { label: "Old Mutze Shabbos delivery minutes (retired)" }),
   infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
+  calendarMonthView: { mode: "edit", label: "New Booking Calendar: Whole Months", group: "Bookings", type: "bool" }, // decided item A17
+  ownerPastDayBooking: { mode: "edit", label: "New Booking: the Owner Can Book a Past Day (Logged)", group: "Bookings", type: "bool" }, // decided item A17
   dashboardPerUser: { mode: "edit", label: "Dashboard: Each Person Keeps Their Own Cards Shown", group: "System", type: "bool" }, // decided item A13
   dashboardCardsByUser: page("/admin/", "Orders", { label: "Dashboard: each person's own cards shown", type: "text" }), // decided item A13
   menuOrder: { mode: "edit", label: "Side Menu Order (one group per line, e.g. Staff or Orders & Bookings: Calendar, Orders; empty = as decided)", group: "System", type: "text", rule: checkMenuText }, // decided item A12

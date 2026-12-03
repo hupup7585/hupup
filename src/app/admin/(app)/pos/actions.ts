@@ -180,7 +180,9 @@ export async function createBookingAction(input: {
     if (noExempt) return { ok: false, message: `Not booked. ${noExempt}` };
   }
   if (!isValidISO(input.date)) return { ok: false, message: "Pick an event date." };
-  if (input.date < todayISO()) return { ok: false, message: "That date is in the past." };
+  // decided item A17 (Off): the Owner may book a past day when the switch is on (logged below)
+  const pastNo = (await import("@/lib/past-booking")).pastDateRefusal(input.date, todayISO(), session.role, (await getSettings()) as unknown as Record<string, unknown>);
+  if (pastNo) return { ok: false, message: pastNo };
   const dateCheck = checkEventDate(input.date, await getSettings());
   // Mutze Shabbes by staff every week (Abraham, Nov 26, 2026, 8:34 PM): Saturday night, delivered after Shabbes,
   // picked up Sunday morning, one day's price. Only staff here; the phone and the website keep their own rules.
@@ -296,6 +298,7 @@ export async function createBookingAction(input: {
   }
   // Placed By (Abraham, Nov 30, 2026, 10:49 PM ET): the signed-in staff member who made it, saved now, never edited
   await db.update(schema.orders).set({ createdByStaffId: session.userId ?? null, createdByRole: session.role, createdByName: session.name ?? null }).where(eq(schema.orders.id, r.orderId));
+  if (input.date < todayISO()) await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.past_day_booking", entityType: "order", entityId: String(r.orderId), after: { eventDate: input.date, bookedOn: todayISO(), at: "new booking" } }); // decided item A17
   // Tax exempt: set before ANY pricing (deep check Nov 30 W: a cash or check taken now priced the order, tax included,
   // before the flag was written, so the tax-free amount staff took counted as short and the books showed a taxed sale)
   if (input.taxExempt) {

@@ -105,6 +105,8 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         readBack={(settings as unknown as Record<string, unknown>).posReadBackOn === true}
         quotes={quotesOn ? { prefill: quotePrefill } : undefined}
         monthCalendar={MONTH_CALENDAR_LIVE_APPROVED || process.env.VERCEL_ENV !== "production"}
+        monthView={(await import("@/lib/past-booking")).calendarMonthView(settings as unknown as Record<string, unknown>)}
+        pastOk={(await import("@/lib/past-booking")).pastOkFor(staff.role, settings as unknown as Record<string, unknown>)}
         edit={editing ? { ...editing, isOwner: staff.role === "owner", homeAddress: homeRow?.address ?? null } : undefined}
         consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }}
         // Setup (Abraham, Dec 1, 2026): the Owner's Setup service, new bookings only; none with a price = no box
