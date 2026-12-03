@@ -3537,6 +3537,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  siteTitleStyle: {
+    what: "How the website joins a page's name and Hup Up Attractions in the browser tab and on Google, for the pages that build their title (item, town, category, FAQ, accessibility, inquiry and your own pages). Bar (now): Bounce Houses | Hup Up Attractions. Comma: Bounce Houses, Hup Up Attractions. Name only: Bounce Houses. Titles you type yourself (Admin > Website, search titles) are not changed.",
+    where: "The browser tab and Google results for those pages.",
+    ifChanged: "Titles change at once; Google shows the new ones after it visits again. Every change is in the history and Undo puts back the setting before.",
+  },
   siteFaqDatesOn: {
     what: "Dates for single FAQ questions. Under a question's answer you can write a line like Dates: 2026-12-10 to 2027-01-02 (or to - for no end). Off (now): the dates line is ignored and every question shows. On: a question with dates shows only from its start to its end day (New York days, both included); questions without dates always show. The dates line itself never shows to customers.",
     where: "The FAQ page (/faq) and its Google questions list.",
