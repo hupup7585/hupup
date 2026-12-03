@@ -76,9 +76,10 @@ export async function getSiteContent(): Promise<SiteContent> {
     // Website plan item 68: the Owner's logo link (empty = today's logo) and brand colors
     logoUrl: await (async () => {
       try {
-        const v = String(((await getSettings()) as Record<string, unknown>).siteLogoUrl ?? "").trim();
+        // WB-51: by link (today), by upload, or both (logo-upload.ts)
         const { checkLogoUrl } = await import("@/lib/site-colors");
-        return v && checkLogoUrl(v) === null ? v : str(settings.get(SITE_KEYS.logoUrl));
+        const { chosenLogo } = await import("@/lib/logo-upload");
+        return chosenLogo((await getSettings()) as Record<string, unknown>, checkLogoUrl) ?? str(settings.get(SITE_KEYS.logoUrl));
       } catch {
         return str(settings.get(SITE_KEYS.logoUrl));
       }

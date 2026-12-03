@@ -2308,6 +2308,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "adminExportSheetsOn": [
   "lib/export-buttons.ts"
  ],
+ "siteLogoSource": [
+  "lib/logo-upload.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoUploaded": [
+  "app/admin/(app)/website/logo-actions.ts",
+  "lib/logo-upload.ts",
+  "lib/website-preview.ts"
+ ],
  "siteSectionBreaks": [
   "app/page.tsx",
   "lib/section-breaks.ts",
@@ -2474,7 +2483,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteLogoUrl": [
-  "lib/site-content.ts",
+  "lib/logo-upload.ts",
   "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],

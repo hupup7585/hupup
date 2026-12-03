@@ -2165,6 +2165,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff who can see Reports.",
     ifChanged: "The buttons show or hide right away. Every change is in the history and Undo puts back the switch before.",
   },
+  siteLogoSource: {
+    what: "Where the website logo comes from. url (now): the logo link box; empty = today's logo. upload: a picture you upload at Admin > Website (PNG, JPG or WebP, at most 1 MB, kept in the same free storage as the catalog photos); none uploaded = today's logo. both: the uploaded picture when there is one, else the link.",
+    where: "Website visitors: the header logo on every page.",
+    ifChanged: "The website changes within about a minute of publishing. Every change is in the history and Undo puts back the choice before.",
+  },
+  siteLogoUploaded: {
+    what: "The uploaded logo picture, set by Upload Logo at Admin > Website. Empty (now) = none. Used only when Website logo is upload or both.",
+    where: "Website visitors: the header logo on every page.",
+    ifChanged: "The website changes within about a minute. Undo puts back the picture before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",
