@@ -81,7 +81,7 @@ async function refusal(o: OrderRow, c: CustomerRow, st: St): Promise<string | nu
 async function balanceLinkWorks(o: OrderRow, st: St): Promise<boolean> {
   if (o.status !== "CONFIRMED") return false;
   const BL = await import("@/lib/deposit-balance-link");
-  if (!BL.balanceByLinkOn(st)) return false;
+  if (!BL.balanceByLinkOn(st) && !(await import("@/lib/payment-plan")).planLinkOn(st)) return false; // or a plan's next part (question (c), Off)
   const g = await (await import("@/lib/orders")).getPaymentGroup(o.id);
   const bal = g ? await BL.linkBalance(g.orders, st) : null;
   return Boolean(bal?.orderIds.includes(o.id));

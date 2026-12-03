@@ -96,3 +96,19 @@ describe("payment plan: the link takes the next part", () => {
     expect(act).toContain("planLinkPart(linkSt, group.orders[0].order)");
   });
 });
+
+describe("payment plan link and reminders", () => {
+  it("a confirmed plan order can get the reminder with the link while the link takes parts", async () => {
+    const { sendPaymentReminderNow } = await import("@/lib/payment-reminders");
+    const [c] = await db.insert(schema.customers).values({ name: "Test", phone: "+18455550199", email: "plan@example.com" }).returning();
+    h.s = ON;
+    const o = await planned();
+    await db.update(schema.orders).set({ customerId: c.id }).where(eq(schema.orders.id, o.id));
+    await markPaid(o.id, 8000, "sola", "P-REM-1");
+    const R = { paymentRemindersOn: true, paymentReminderSubject: "Test {order}", paymentReminderWords: "Test {balance} due {date}. {link}" };
+    h.s = { ...R, paymentPlanOn: true }; // link part Off: no usable link for a confirmed order
+    expect((await sendPaymentReminderNow(o.id, null, new Date("2027-10-12T15:00:00Z"))).ok).toBe(false);
+    h.s = { ...R, ...ON };
+    expect((await sendPaymentReminderNow(o.id, null, new Date("2027-10-12T15:00:00Z"))).ok).toBe(true);
+  });
+});
