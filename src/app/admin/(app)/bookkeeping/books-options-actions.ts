@@ -147,6 +147,12 @@ export async function saveBooksOptionsAction(values: Record<string, string>, acc
     if (o.text) {
       const problem = o.text.check(v);
       if (problem) return { ok: false, message: `${o.label}: ${problem}` };
+      // Books audit (Dec 3, 2026): no Books Options text may hold a full card number (only some checks looked for one)
+      try {
+        (await import("@/lib/books")).assertNoCardNumber(v);
+      } catch (e) {
+        return { ok: false, message: `${o.label}: ${(e as Error).message}` };
+      }
     } else if (!o.choices?.some((c) => c.value === v)) return { ok: false, message: `${o.label}: choose one of the choices.` };
     if (v && o.accountant && !accountantOk?.includes(o.key)) return { ok: false, message: `${o.label}: tick that the accountant said OK first.` };
     next[o.key] = v;
