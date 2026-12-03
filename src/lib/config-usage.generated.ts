@@ -993,6 +993,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
+  "lib/delivery-flat.ts",
   "lib/pricing.ts"
  ],
  "deliveryBounceKjCents": [
@@ -1076,6 +1077,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
+  "lib/delivery-flat.ts",
   "lib/pricing.ts"
  ],
  "deliveryZoneList": [
@@ -1323,6 +1325,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/delivery-flat.ts",
   "lib/pa-options.ts"
+ ],
+ "deliveryTwoZoneOnly": [
+  "lib/delivery-flat.ts"
  ],
  "deliveryPromoWaivesExtraItem": [
   "lib/delivery-flat.ts"
