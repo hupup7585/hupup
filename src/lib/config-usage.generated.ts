@@ -5569,6 +5569,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-videos.ts",
   "lib/website-preview.ts"
  ],
+ "siteSubCategoriesOn": [
+  "app/categories/[category]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSubCategories": [
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCollectionsOn": [
+  "app/collections/[slug]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCollections": [
+  "lib/site-groups.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

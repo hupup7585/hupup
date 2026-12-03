@@ -260,6 +260,8 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   // decided items, website section (Dec 2, 2026, 10:57 PM ET)
   sitePhotosOn: { on: { label: "On", note: "Your uploaded photos show on the home page." }, off: { label: "Off", note: "No photos on the website (Abraham's decision)." } },
   siteItemVideosOn: onOff("Item pages show the video listed for the item.", "Item pages show photos only (today)."),
+  siteSubCategoriesOn: onOff("Category pages link parents and their sub-categories.", "Every category stands alone (today)."),
+  siteCollectionsOn: onOff("Each listed collection has its own page.", "No collection pages (today)."),
   siteTranslateOn: onOff("The website shows Weglot's language button (a paid service).", "English only (today)."),
   siteInquiryPhotosOn: onOff("Customers may add up to 3 photos to the contact form (staff only see them).", "The contact form takes no files (today)."),
   siteApiPartnersOn: onOff("Partners with a key may ask whether an item is free on a date.", "The partner address answers not available (today)."),

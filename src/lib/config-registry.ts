@@ -28,6 +28,7 @@ import { checkAvailWords } from "@/lib/availability-info";
 import { checkPartners } from "@/lib/partner-api";
 import { checkPhotoWords } from "@/lib/inquiry-photos";
 import { checkWeglotCode } from "@/lib/site-translate";
+import { checkCollections, checkSubCategories } from "@/lib/site-groups";
 import { checkItemVideos } from "@/lib/site-videos";
 import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
@@ -1184,6 +1185,10 @@ EXACT.siteInquiryPhotosOn = { mode: "edit", label: "Contact form: customers may 
 EXACT.siteInquiryPhotoWords = { mode: "edit", label: "Contact form photos: your words (label, help, tooBig, notPhoto), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkPhotoWords(String(v)) };
 EXACT.siteItemVideosOn = { mode: "edit", label: "Item pages: show the video listed for an item (YouTube or Vimeo; Off = photos only, today)", group: "Website: pages", type: "bool" };
 EXACT.siteItemVideos = { mode: "edit", label: "Item videos: one per line as item name | YouTube or Vimeo link", group: "Website: pages", type: "text", rule: (v) => checkItemVideos(String(v)) };
+EXACT.siteSubCategoriesOn = { mode: "edit", label: "Category pages: sub-categories under a parent category (Off = every category stands alone, today)", group: "Website: pages", type: "bool" };
+EXACT.siteSubCategories = { mode: "edit", label: "Sub-categories: one line per parent as Parent category: Sub-category, Sub-category", group: "Website: pages", type: "text", rule: (v) => checkSubCategories(String(v)) };
+EXACT.siteCollectionsOn = { mode: "edit", label: "Collections: pages for hand-picked groups of rentals (Off = no collection pages, today)", group: "Website: pages", type: "bool" };
+EXACT.siteCollections = { mode: "edit", label: "Collections: one per line as Collection name | address-word | item, item, item", group: "Website: pages", type: "text", rule: (v) => checkCollections(String(v)) };
 EXACT.siteTranslateOn = { mode: "edit", label: "Website translation with Weglot (a paid service: free up to 2,000 words, then from $17 a month; Off = English only, today)", group: "Website: pages", type: "bool" };
 EXACT.siteWeglotCode = { mode: "edit", label: "Weglot project code (wg_ and 32 letters or digits; from your own Weglot account)", group: "Website: pages", type: "text", rule: (v) => checkWeglotCode(String(v)) };
 EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };

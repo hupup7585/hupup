@@ -36,6 +36,8 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const c = await getSiteContent();
   const all = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name)); // by id: two categories with one name never mix
   const links = itemPagesOn(s);
+  // Coverage A191 (switch siteSubCategoriesOn, Off): links to sub-categories, and back to the parent
+  const family = (await import("@/lib/site-groups")).categoryFamily(s as Record<string, unknown>, cat, await landingCategories());
   // New plan (future phase as a switch): search, sort, list or grid, badges and featured; Off = today's plain list
   const ct = await import("@/lib/catalog-tools");
   const tools = ct.catalogTools(s as Record<string, unknown>);
@@ -57,6 +59,23 @@ export default async function CategoryPage({ params, searchParams }: { params: P
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {cat.imageUrl && <img src={cat.imageUrl} alt={cat.name} className="mt-8 aspect-[16/7] w-full rounded-2xl object-cover" />}
         {cat.description.trim() && <p className="mt-6 text-lg leading-relaxed">{cat.description}</p>}
+        {family.parent && (
+          <p className="mt-4" data-category-parent>
+            <a href={`/categories/${family.parent.slug}`} className="font-semibold underline">
+              <span aria-hidden="true">← </span>
+              {titleCase(family.parent.name)}
+            </a>
+          </p>
+        )}
+        {family.children.length > 0 && (
+          <ul className="mt-6 flex flex-wrap gap-3" data-category-children aria-label={titleCase(cat.name)}>
+            {family.children.map((k) => (
+              <li key={k.slug}>
+                <a href={`/categories/${k.slug}`} className="inline-block rounded-full border-2 border-hu-deep px-4 py-2 font-bold hover:bg-hu-tint">{titleCase(k.name)}</a>
+              </li>
+            ))}
+          </ul>
+        )}
         {tools && all.length > 0 && (
           <form method="get" className="mt-8 flex flex-wrap items-end gap-3" data-catalog-tools role="search">
             <label className="flex flex-col text-sm font-bold">

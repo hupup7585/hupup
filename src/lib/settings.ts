@@ -1607,6 +1607,10 @@ export const SETTING_DEFAULTS = {
   siteAvailabilityWords: "", // empty = the draft words (preview site only)
   siteItemVideosOn: false, // coverage A218: item pages show photos only (today)
   siteItemVideos: "", // item name | link lines
+  siteSubCategoriesOn: false, // coverage A191: every category stands alone (today)
+  siteSubCategories: "", // Parent: Child, Child lines
+  siteCollectionsOn: false, // coverage A194: no collection pages (today)
+  siteCollections: "", // name | slug | items lines
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

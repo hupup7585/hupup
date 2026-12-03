@@ -3786,6 +3786,26 @@ const OTHER: Record<string, Explanation> = {
     where: "The item pages, while item videos are on.",
     ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
   },
+  siteSubCategoriesOn: {
+    what: "Lets a category have sub-categories, listed below. A parent's page then links to its sub-categories, and each sub-category's page links back to its parent. Only names already in the catalog are used, so there are no new words. Off (now): every category stands alone, as today.",
+    where: "The category pages (only while category pages are on).",
+    ifChanged: "The links show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteSubCategories: {
+    what: "The sub-categories, one line per parent, for example: Bounce Houses: Water Slides, Combo Units. Use the category names as they are in the catalog. One level only. Empty (now): none.",
+    where: "The category pages, while sub-categories are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteCollectionsOn: {
+    what: "Adds a page for each collection listed below: a hand-picked group of rentals (for example, summer favorites), at hupupattractions.com/collections/ followed by its address-word. It shows the items' names, photos and prices as the rest of the website does. Off (now): no collection pages, as today.",
+    where: "The collection pages, and the sitemap search engines read.",
+    ifChanged: "The pages appear at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteCollections: {
+    what: "The collections, one per line, for example: Summer Favorites | summer-favorites | Castle Bounce House, Water Slide. The name is the page title (your words); items are named as in the catalog. Empty (now): none.",
+    where: "The collection pages, while collections are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",
