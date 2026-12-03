@@ -38,7 +38,10 @@ export async function bookingDeliveryCents(lines: { productId: number; qty: numb
   const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
   const base = yChoice("deliveryPriceBase", sx) === "map" ? q.feeCents : (await bookingFlatDelivery(lines, q.kind ?? "outside", s, eventDate)).cents;
   const { hasFourthSunday } = await import("@/lib/offers");
-  return adjustDelivery(base, { phone: o.phone, rentalsCents: o.rentalsCents, fourthSunday: hasFourthSunday(o.offerNote) }, sx);
+  const fee = adjustDelivery(base, { phone: o.phone, rentalsCents: o.rentalsCents, fourthSunday: hasFourthSunday(o.offerNote) }, sx);
+  // Audit (Dec 3, 2026): WF-6-8 free delivery over an amount also with map zone prices, on the booking's real rentals
+  const over = (await import("@/lib/order-thresholds")).freeDeliveryOver(sx);
+  return over !== null && fee > 0 && o.rentalsCents >= over ? 0 : fee;
 }
 
 /** Why an address has no delivery price, in words for staff; null = it can be priced. */

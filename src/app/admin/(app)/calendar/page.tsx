@@ -5,7 +5,7 @@ import DateRangeHeading from "@/components/DateRangeHeading";
 import MyTasksCard from "@/components/MyTasksCard";
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { applyLaserPools, getUsage, freeOnDay, bookableQty, laserPoolInfo } from "@/lib/availability";
+import { applyLaserPools, copyUsage, getUsage, freeOnDay, bookableQty, laserPoolInfo } from "@/lib/availability";
 import { runsForDay, staffHoldsForDay } from "@/lib/admin-queries";
 import { holdUntilLabel } from "@/lib/staff-hold";
 import { addDays, dayOfMonth, daysBetween, isValidISO, todayISO, weekdayShort } from "@/lib/dates";
@@ -57,7 +57,7 @@ export default async function CalendarPage({
   ]);
   // Free and bookable counts use the shared laser gun packs (Nov 24, 2026); the booked counts stay each item's own
   const stockExtrasOn = ((st0) => st0.accessoryStockCheck === true || st0.rentalBuffersOn === true)((await getSettings()) as unknown as Record<string, unknown>); // Main's audit (Dec 3)
-  const pooled = new Map(usage);
+  const pooled = copyUsage(usage); // keeps WF-19's mark (blockPickupDay On: Can book checks the pickup day too)
   applyLaserPools(pooled, await laserPoolInfo());
 
   const q = (o: Record<string, string | number>) =>

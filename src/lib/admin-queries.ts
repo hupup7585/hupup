@@ -28,14 +28,16 @@ export function previousPeriod(from: string, to: string): { prevFrom: string; pr
 }
 
 export async function kpis(from: string, to: string, f: import("@/lib/dashboard-filters").DashFilter = {}) {
-  const fx = (await import("@/lib/dashboard-filters")).filterSql(f); // WF-4.1-7 (empty = TRUE)
+  const dfx = await import("@/lib/dashboard-filters");
+  const fx = dfx.filterSql(f); // WF-4.1-7 (empty = TRUE)
+  const rev = dfx.revenueSql(f); // audit: a category filter counts that category's lines only
   const { prevFrom, prevTo } = previousPeriod(from, to);
   const len = daysBetween(from, to).length;
   const [cur] = await rows<{ revenue: number; orders: number; paid: number }>(sql`
-    SELECT COALESCE(SUM(o.subtotal_cents),0)::int AS revenue, COUNT(*)::int AS orders, COALESCE(SUM(o.paid_cents),0)::int AS paid
+    SELECT COALESCE(SUM(${rev}),0)::int AS revenue, COUNT(*)::int AS orders, COALESCE(SUM(o.paid_cents),0)::int AS paid
     FROM orders o WHERE ${BOOKED} AND ${fx} AND o.event_date BETWEEN ${from}::date AND ${to}::date`);
   const [prev] = await rows<{ revenue: number; orders: number }>(sql`
-    SELECT COALESCE(SUM(o.subtotal_cents),0)::int AS revenue, COUNT(*)::int AS orders
+    SELECT COALESCE(SUM(${rev}),0)::int AS revenue, COUNT(*)::int AS orders
     FROM orders o WHERE ${BOOKED} AND ${fx} AND o.event_date BETWEEN ${prevFrom}::date AND ${prevTo}::date`);
   const [pending] = await rows<{ n: number; cents: number }>(sql`
     SELECT COUNT(*)::int AS n, COALESCE(SUM(GREATEST(COALESCE(o.total_cents, o.subtotal_cents) + o.refund_due_again_cents - o.paid_cents, 0)),0)::int AS cents FROM orders o
@@ -116,9 +118,10 @@ export async function leaderboard(from: string, to: string, limit = 6, f: import
 }
 
 export async function channelSplit(from: string, to: string, f: import("@/lib/dashboard-filters").DashFilter = {}) {
-  const fx = (await import("@/lib/dashboard-filters")).filterSql(f); // WF-4.1-7
+  const dfx = await import("@/lib/dashboard-filters");
+  const fx = dfx.filterSql(f); // WF-4.1-7
   return rows<{ channel: Channel; n: number; cents: number }>(sql`
-    SELECT o.channel, COUNT(*)::int AS n, SUM(o.subtotal_cents)::int AS cents FROM orders o
+    SELECT o.channel, COUNT(*)::int AS n, SUM(${dfx.revenueSql(f)})::int AS cents FROM orders o
     WHERE ${BOOKED} AND ${fx} AND o.event_date BETWEEN ${from}::date AND ${to}::date GROUP BY 1`);
 }
 
@@ -197,7 +200,12 @@ export async function listOrders(filters: { q?: string; status?: string; /** Q70
       ${phoneDigits ? sql`OR ${phoneMatchSql(sql`c.phone`, phoneDigits)} OR ${phoneMatchSql(sql`o.text_phone`, phoneDigits)}` : sql`OR c.phone ILIKE ${like}`}
       ${orderNo > 0 ? sql`OR o.id = ${orderNo}` : sql``})`);
   }
-  if (filters.dash) conds.push((await import("@/lib/dashboard-filters")).filterSql(filters.dash));
+  if (filters.dash) {
+    // the Dashboard's own rules: booked orders only, by the plain event day, then its filters
+    conds.push(BOOKED, (await import("@/lib/dashboard-filters")).filterSql(filters.dash));
+    if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
+    if (f.to) conds.push(sql`o.event_date <= ${f.to}::date`);
+  }
   const where = sql.join(conds.map((c) => sql`(${c})`), sql` AND `);
   const limit = f.limit ?? 200;
   const list = await rows<OrderListRow>(sql`

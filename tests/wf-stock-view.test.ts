@@ -42,4 +42,17 @@ describe("Stock by Day grid (WF-5-9)", () => {
       await saveSetting("stockBlocksOn" as never, false as never);
     }
   });
+  it("items that share units: a booking of one lowers the other's Free, as the booking check counts it (Main's audit)", async () => {
+    const [c] = await db.insert(schema.categories).values({ name: "Mazes Sv", sortOrder: 2, active: true }).returning();
+    const a = (await db.insert(schema.products).values({ categoryId: c.id, name: "Maze A Sv", priceCents: 1, quantity: 2, active: true, stockGroup: "maze-sv" }).returning())[0].id;
+    const b = (await db.insert(schema.products).values({ categoryId: c.id, name: "Maze B Sv", priceCents: 1, quantity: 2, active: true, stockGroup: "maze-sv" }).returning())[0].id;
+    const day = "2027-09-21";
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: day, pickupDate: "2027-09-22", subtotalCents: 1 }).returning();
+    await db.insert(schema.orderItems).values({ orderId: o.id, productId: a, qty: 1, unitPriceCents: 1 });
+    const v = await stockView(day, 1);
+    const cellA = v.rows.find((r) => r.productId === a)!.days[0];
+    const cellB = v.rows.find((r) => r.productId === b)!.days[0];
+    expect([cellA.booked, cellA.free, cellB.booked, cellB.free]).toEqual([1, 1, 0, 1]);
+    expect(await checkBookable(b, 2, day)).toBe(cellB.free);
+  });
 });

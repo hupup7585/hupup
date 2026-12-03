@@ -41,6 +41,9 @@ export async function moveForWeather(orderId: number, newDay: string, who: { use
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o || !(LIVE_STATUSES as readonly string[]).includes(o.status)) return { ok: false, message: "That order can't be moved (cancelled or done)." };
   if (newDay === o.eventDate) return { ok: false, message: "That is the same day." };
+  // Main's CR-11 audit (Dec 3, 2026): the same rule as Edit Order: a day of a booking over several days (one payment)
+  // keeps its date, since moving it could land on another day of the same booking
+  if (o.paymentGroupId) return { ok: false, message: "Not moved. This day is booked together with other days (one payment), so its date can't be moved here. The order was not changed." };
   const lines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
   const qty = new Map<number, number>();
   for (const l of lines) qty.set(l.productId, (qty.get(l.productId) ?? 0) + l.qty);

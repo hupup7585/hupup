@@ -73,21 +73,24 @@ const crewOf = (o: OrderRow, stop: Stop) =>
 
 /** Sets the vehicle and the helper of one stop (null = none). A vehicle that is off or a helper who is not active staff is refused. */
 export async function assignCrew(orderId: number, stop: Stop, vehicleId: number | null, helperId: number | null, userId: number | null) {
-  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
-  if (!o) throw new VehicleError("Order not found.");
-  const c = crewOf(o, stop);
-  const before = { vehicleId: c.vehicle, helperId: c.helper };
-  if (vehicleId !== null && vehicleId !== before.vehicleId) {
-    const [v] = await db.select().from(schema.vehicles).where(eq(schema.vehicles.id, vehicleId)).limit(1);
-    if (!v || !v.active) throw new VehicleError("Choose a vehicle that is on the list and in use.");
-  }
-  if (helperId !== null && helperId !== before.helperId) {
-    const [u] = await db.select({ id: schema.adminUsers.id, active: schema.adminUsers.active }).from(schema.adminUsers).where(eq(schema.adminUsers.id, helperId)).limit(1);
-    if (!u || !u.active) throw new VehicleError("Choose a helper from the active staff.");
-  }
-  if (before.vehicleId === vehicleId && before.helperId === helperId) return;
-  await db.update(schema.orders).set(c.set(vehicleId, helperId)).where(eq(schema.orders.id, orderId));
-  await db.insert(schema.auditLog).values({ userId, action: `order.${stop}_crew`, entityType: "order", entityId: String(orderId), before, after: { vehicleId, helperId } });
+  // Audit (Dec 3, 2026): read, change and log in one step with the order locked, so two saves at once log true values
+  await db.transaction(async (tx) => {
+    const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).for("update").limit(1);
+    if (!o) throw new VehicleError("Order not found.");
+    const c = crewOf(o, stop);
+    const before = { vehicleId: c.vehicle, helperId: c.helper };
+    if (vehicleId !== null && vehicleId !== before.vehicleId) {
+      const [v] = await tx.select().from(schema.vehicles).where(eq(schema.vehicles.id, vehicleId)).limit(1);
+      if (!v || !v.active) throw new VehicleError("Choose a vehicle that is on the list and in use.");
+    }
+    if (helperId !== null && helperId !== before.helperId) {
+      const [u] = await tx.select({ id: schema.adminUsers.id, active: schema.adminUsers.active }).from(schema.adminUsers).where(eq(schema.adminUsers.id, helperId)).limit(1);
+      if (!u || !u.active) throw new VehicleError("Choose a helper from the active staff.");
+    }
+    if (before.vehicleId === vehicleId && before.helperId === helperId) return;
+    await tx.update(schema.orders).set(c.set(vehicleId, helperId)).where(eq(schema.orders.id, orderId));
+    await tx.insert(schema.auditLog).values({ userId, action: `order.${stop}_crew`, entityType: "order", entityId: String(orderId), before, after: { vehicleId, helperId } });
+  });
 }
 
 /** Warnings for one stop of an order (staff words): capacity on that day, helper is the driver, a vehicle that is off. */
@@ -116,14 +119,15 @@ export async function crewWarnings(orderId: number, stop: Stop): Promise<string[
   return out;
 }
 
-/** The items a vehicle carries on a day: deliveries that day plus pickups that day, cancelled orders left out. */
+/** The items a vehicle carries on a day: deliveries that day plus pickups that day, cancelled orders and expired holds left out. */
 export async function vehicleLoad(vehicleId: number, day: string): Promise<{ items: number; stops: number }> {
   const stops = await db
     .select({ id: schema.orders.id })
     .from(schema.orders)
     .where(
       and(
-        sql`${schema.orders.status} <> 'CANCELLED'`,
+        // audit (Dec 3, 2026): booked orders and holds still running; not cancelled or expired holds
+        sql`(${schema.orders.status} IN ('CONFIRMED','DELIVERED','PICKED_UP','NEEDS_ATTENTION','ON_HOLD') OR (${schema.orders.status} = 'PENDING_PAYMENT' AND (${schema.orders.holdExpiresAt} IS NULL OR ${schema.orders.holdExpiresAt} > now() OR ${schema.orders.paidCents} > 0)))`,
         or(and(eq(schema.orders.deliveryVehicleId, vehicleId), eq(schema.orders.eventDate, day)), and(eq(schema.orders.pickupVehicleId, vehicleId), eq(schema.orders.pickupDate, day))),
       ),
     );

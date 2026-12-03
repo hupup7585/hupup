@@ -75,7 +75,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const filtersOn = dfl.dashboardFiltersOn((await getSettings()) as unknown as Record<string, unknown>);
   const flt = filtersOn ? dfl.parseDashFilter(sp) : {};
   const fq = dfl.filterQuery(flt);
-  const filterLists = filtersOn ? await dashFilterLists() : { cats: [], people: [] };
+  const filterLists = filtersOn ? await dashFilterLists() : { cats: [], people: [], zones: [] as string[] };
   const [k, runs, weeks, board, split, upcoming, calls, journey] = await Promise.all([
     staffMoneyOk(staff).then((ok) => (ok ? kpis(from, to, flt) : EMPTY_KPIS)),
     todaysRuns(today),
@@ -163,7 +163,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <label className="text-xs font-semibold text-muted">Delivery Area
             <select name="zone" aria-label="Delivery Area" defaultValue={flt.zone ?? ""} className="input mt-1 block">
               <option value="">All</option>
-              {dfl.FILTER_ZONES.map((z) => <option key={z} value={z}>{dfl.ZONE_LABEL[z]}</option>)}
+              {filterLists.zones.map((z) => <option key={z} value={z}>{dfl.zoneLabel(z)}</option>)}
             </select>
           </label>
           <button type="submit" className="btn-ghost">Apply Filters</button>
@@ -328,5 +328,8 @@ async function dashFilterLists() {
   const { asc } = await import("drizzle-orm");
   const cats = await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name));
   const people = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).orderBy(asc(schema.adminUsers.name));
-  return { cats, people };
+  // audit (Dec 3, 2026): the delivery areas as saved on orders (map names), not fixed codes
+  const { sql } = await import("drizzle-orm");
+  const zones = ((await db.execute(sql`SELECT DISTINCT delivery_zone AS z FROM orders WHERE delivery_zone IS NOT NULL AND delivery_zone <> '' ORDER BY 1 LIMIT 60`)).rows as { z: string }[]).map((r) => r.z);
+  return { cats, people, zones };
 }

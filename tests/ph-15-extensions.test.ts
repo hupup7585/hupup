@@ -109,9 +109,16 @@ describe("PH-15: added extensions", () => {
     h.open = false;
     // Main, Dec 3, 2026: key 6's after-hours ringing is on in this database, and its window covers the daytime, so this
     // test failed from about 8 AM New York time (the line correctly rang). Closed with no after-hours ringing = voicemail.
+    // Phone Line's audit: also pinned to 3 AM New York on a weekday.
     await set("ringAfterHours6", false);
-    expect(redirect(await call("ext", {}, "n=61"))).toBe("ring?k=6");
-    expect(redirect(await call("ring", {}, "k=6"))).toMatch(/^voicemail\?x=6/);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-03T08:00:00Z"));
+    try {
+      expect(redirect(await call("ext", {}, "n=61"))).toBe("ring?k=6");
+      expect(redirect(await call("ring", {}, "k=6"))).toMatch(/^voicemail\?x=6/);
+    } finally {
+      vi.useRealTimers();
+    }
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(flow).toContain("if (n) return back(vr, \"ext\", { n });");
     expect(flow).toContain("const locked = bookingLock(at, settings).locked;");
