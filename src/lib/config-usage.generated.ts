@@ -363,6 +363,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/documents/actions.ts",
   "app/admin/(app)/documents/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/route-planner/packet/page.tsx",
   "app/api/admin/order-docs/[orderId]/route.ts",
   "lib/db/schema.ts",
   "lib/sign-docs.ts"
@@ -430,6 +431,39 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/units/page.tsx",
   "app/admin/deliveries/page.tsx",
   "lib/scan.ts"
+ ],
+ "routePlannerOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/route-planner/actions.ts",
+  "app/admin/(app)/route-planner/packet/page.tsx",
+  "app/admin/(app)/route-planner/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/route-planner.ts"
+ ],
+ "routeAvgMph": [
+  "lib/route-planner.ts"
+ ],
+ "routeRoadFactor": [
+  "lib/route-planner.ts"
+ ],
+ "routeStopMinutes": [
+  "lib/route-planner.ts"
+ ],
+ "routeSkipVehicles": [
+  "lib/route-planner.ts"
+ ],
+ "vehicleWeightLimits": [
+  "lib/route-planner.ts"
+ ],
+ "vehicleFuel": [
+  "app/admin/(app)/route-planner/page.tsx",
+  "lib/route-planner.ts"
+ ],
+ "routeCostPerMile": [
+  "lib/route-planner.ts"
+ ],
+ "dailyDeliveryLimit": [
+  "lib/route-planner.ts"
  ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
@@ -2642,8 +2676,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stop-order.ts"
  ],
  "deliveryStopOrder": [
+  "app/admin/(app)/route-planner/actions.ts",
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
+  "lib/route-planner.ts",
   "lib/stop-order.ts"
  ],
  "equipmentDetailsOn": [
@@ -3066,6 +3102,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/bookings-by-date.ts"
  ],
  "routeStartTime": [
+  "lib/route-planner.ts",
   "lib/storage-places.ts"
  ],
  "storagePlaces": [
@@ -3080,6 +3117,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/calendar/page.tsx",
   "app/admin/(app)/orders/[id]/driver-actions.ts",
   "app/admin/deliveries/page.tsx",
+  "lib/route-planner.ts",
   "lib/staff-schedules.ts"
  ],
  "officeDiscountsOn": [
@@ -5404,6 +5442,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/stock-actions.ts",
   "app/admin/deliveries/page.tsx",
   "lib/delivery-route.ts",
+  "lib/route-planner.ts",
   "lib/storage-places.ts"
  ],
  "hoursWebsiteNote": [

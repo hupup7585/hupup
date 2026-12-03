@@ -115,6 +115,15 @@ export const SETTING_DEFAULTS = {
   quoteReminderDays: "0", // new plan A422 days before the end to remind
   quoteExpiryLineDraft: "", // new plan A424 draft expiry line for the quote email
   scanOn: false, // new plan A278-A289 CR-B104 ED-15 A849 scanning and labels
+  routePlannerOn: false, // new plan WF-146 CR-B98 CR-B100 CR-B101 CR-B127 A543-A588 route planner
+  routeAvgMph: "30", // new plan A587 average speed for drive estimates
+  routeRoadFactor: "1.3", // new plan A587 straight line to road miles
+  routeStopMinutes: "20", // new plan A559 default minutes on site
+  routeSkipVehicles: "", // new plan A549 vehicles left out of the one-click order
+  vehicleWeightLimits: "", // new plan A553 vehicle weight limits
+  vehicleFuel: "", // new plan A554 fuel per vehicle
+  routeCostPerMile: "", // new plan CR-B127 cost per mile estimate
+  dailyDeliveryLimit: "0", // new plan A588 daily delivery limit warning
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer

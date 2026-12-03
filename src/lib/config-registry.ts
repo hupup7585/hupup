@@ -763,6 +763,15 @@ const EXACT: Record<string, Spec> = {
   quoteReminderDays: { mode: "edit", label: "Quote Tools: Remind Days Before the End", group: "Bookings", type: "int", min: 0, max: 1000, }, // new plan A422
   quoteExpiryLineDraft: { mode: "edit", label: "Quote Tools: End Date Line (Draft)", group: "Bookings", type: "text", }, // new plan A424
   scanOn: { mode: "edit", label: "Scanning and Labels", group: "Deliveries", type: "bool", }, // new plan A278-A289
+  routePlannerOn: { mode: "edit", label: "Route Planner", group: "Deliveries", type: "bool", }, // new plan WF-146
+  routeAvgMph: { mode: "edit", label: "Route Planner: Average Speed (Miles an Hour)", group: "Deliveries", type: "int", min: 0, max: 1000, }, // new plan A587
+  routeRoadFactor: { mode: "edit", label: "Route Planner: Road Miles per Straight Mile", group: "Deliveries", type: "text", }, // new plan A587
+  routeStopMinutes: { mode: "edit", label: "Route Planner: Minutes on Site", group: "Deliveries", type: "int", min: 0, max: 1000, }, // new plan A559
+  routeSkipVehicles: { mode: "edit", label: "Route Planner: Vehicles Left out of One Click", group: "Deliveries", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A549
+  vehicleWeightLimits: { mode: "edit", label: "Route Planner: Vehicle Weight Limits", group: "Deliveries", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A553
+  vehicleFuel: { mode: "edit", label: "Route Planner: Fuel per Vehicle", group: "Deliveries", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A554
+  routeCostPerMile: { mode: "edit", label: "Route Planner: Cost per Mile", group: "Deliveries", type: "text", }, // new plan CR-B127
+  dailyDeliveryLimit: { mode: "edit", label: "Route Planner: Most Deliveries a Day", group: "Deliveries", type: "int", min: 0, max: 1000, }, // new plan A588
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318

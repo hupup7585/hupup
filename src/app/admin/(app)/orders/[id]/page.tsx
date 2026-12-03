@@ -873,6 +873,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         })())}
         {/* new plan (Abraham's list, Dec 3, 2026): coordinator, lost, checklist, files, team notes; each switch Off */}
         <OrderExtrasBox orderId={o.id} customerId={o.customerId ?? null} role={staff.role} st={(await getSettings()) as unknown as Record<string, unknown>} />
+        {/* New plan A586 (Dec 3, 2026): this order's day on the Route Planner, while routePlannerOn is on */}
+        {staff.role !== "delivery" && ((await getSettings()) as unknown as Record<string, unknown>).routePlannerOn === true && o.eventDate && (
+          <p className="mb-3 text-sm" data-order-route-link><a className="text-navy underline" href={`/admin/route-planner?d=${o.eventDate}`}>See the Delivery Day on the Route Planner</a>{o.pickupDate && o.pickupDate !== o.eventDate ? <> · <a className="text-navy underline" href={`/admin/route-planner?d=${o.pickupDate}`}>The Pickup Day</a></> : null}</p>
+        )}
         {staff.role !== "delivery" && (await (async () => {
           // Repeat Orders (recurringOrdersOn, Off): each date checked like New Booking; held, never charged or sent
           const st = (await getSettings()) as unknown as Record<string, unknown>;
