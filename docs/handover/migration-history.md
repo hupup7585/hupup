@@ -127,3 +127,4 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 120 | 0120_hand_price |
 | 124 | 0124_lookup_indexes |
 | 125 | 0125_error_log |
+| 126 | 0126_email_events |

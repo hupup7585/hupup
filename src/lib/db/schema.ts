@@ -1999,3 +1999,18 @@ export const errorLog = pgTable(
   },
   (t) => [index("error_log_at_idx").on(t.at)],
 );
+
+/** O47: Resend's delivery notices for each email (see drizzle/0126_email_events.sql). */
+export const emailEvents = pgTable(
+  "email_events",
+  {
+    id: serial("id").primaryKey(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    noticeId: text("notice_id").notNull(),
+    type: text("type").notNull(),
+    email: text("email").notNull(),
+    subject: text("subject"),
+    detail: text("detail"),
+  },
+  (t) => [uniqueIndex("email_events_notice_idx").on(t.noticeId), index("email_events_email_idx").on(t.email, t.at)],
+);

@@ -53,6 +53,9 @@ export async function sendEmail(to: string, subject: string, text: string, attac
     text = t.body;
     opts = { ...opts, bodyHtml: h ? h.body : opts.bodyHtml, button: opts.button && b ? { ...opts.button, url: b.body } : opts.button };
   }
+  // O47: with "emailSkipBadAddresses" on, an address that bounced or marked us as spam is skipped (not sign-in codes)
+  const bad = await (await import("@/lib/email-events")).skipBadAddress(to, opts.kind).catch(() => null);
+  if (bad) return { sent: false, error: `Not sent: this address ${bad}. Clear it in System Status to send again.` };
   const previewStop = await (await import("@/lib/preview-guard")).previewStopsSends(); // O15
   if (previewStop || !config.resendConfigured()) {
     if (config.isProd() && !previewStop) return { sent: false, error: "Email (Resend) is not configured" };

@@ -26,6 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | PUBLIC_BASE_URL | lib/config.ts |
 | PUBLIC_SITE_URL | lib/config.ts |
 | RESEND_API_KEY | app/api, lib/config.ts, lib/notify.ts |
+| RESEND_WEBHOOK_SECRET | app/admin, app/api |
 | RUN_WHILE_AWAKE_TEST | lib/cron-schedule.ts |
 | SOLA_API_KEY | app/admin, lib/refunds.ts, lib/saved-card.ts |
 | SOLA_LISTEN_KEY | lib/feature-switches.ts |

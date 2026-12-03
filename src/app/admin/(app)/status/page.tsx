@@ -69,6 +69,42 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         );
       })()}
       {await (async () => {
+        // O47: Resend's delivery problems (bounced, marked as spam, delayed, failed) in the last 30 days
+        const ee = await import("@/lib/email-events");
+        const rows = await ee.recentProblems().catch(() => []);
+        const skipOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).emailSkipBadAddresses === true;
+        const { clearEmailAddressAction } = await import("./email-actions");
+        const words: Record<string, string> = { "email.bounced": "Bounced", "email.complained": "Marked as spam", "email.delivery_delayed": "Delayed", "email.failed": "Failed" };
+        return (
+          <section className="card mb-5 p-5" id="email-problems" data-email-problems>
+            <h2 className="mb-1 text-lg font-bold">Email Delivery Problems (Last 30 Days)</h2>
+            <p className="mb-2 text-sm text-muted">
+              From Resend&rsquo;s delivery notices. {skipOn ? "Addresses that bounced or marked us as spam are skipped until you clear them (sign-in codes always go)." : "Emails still go to every address (the switch \u201cskip addresses that bounced\u201d is off)."}
+              {process.env.RESEND_WEBHOOK_SECRET ? "" : " Not set up yet: Resend\u2019s notices need RESEND_WEBHOOK_SECRET (free)."}
+            </p>
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted">None.</p>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {rows.map((r) => (
+                  <li key={r.id} data-email-problem>
+                    <b>{words[r.type] ?? r.type}</b> · {r.email} · <span className="text-muted">{r.at.toLocaleString("en-US", { timeZone: "America/New_York" })}</span>
+                    {r.subject ? <span className="block text-xs text-muted">{r.subject}</span> : null}
+                    {r.detail ? <span className="block text-xs text-muted">{r.detail}</span> : null}
+                    {r.type === "email.bounced" || r.type === "email.complained" ? (
+                      <form action={clearEmailAddressAction} className="inline">
+                        <input type="hidden" name="email" value={r.email} />
+                        <button className="text-xs text-navy underline" type="submit">Clear This Address</button>
+                      </form>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
+      {await (async () => {
         // O-21: problems the code hit in the last 7 days (kept 60 days), in plain words
         const rows = await (await import("@/lib/error-log")).recentProblems(7).catch(() => []);
         return (

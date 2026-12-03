@@ -867,6 +867,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "uptimeAlertsOn": [
   "app/api/health/route.ts"
  ],
+ "emailSkipBadAddresses": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/email-events.ts",
+  "lib/notify.ts"
+ ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",

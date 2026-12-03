@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 93 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 94 tables. "Required" means the column can never be empty.
 
 ## address_checks
 
@@ -475,6 +475,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | yiddish_last_name | text | yes | '' |  |
 | yiddish_first_name | text | yes | '' |  |
 | sort_order | double precision |  |  |  |
+
+## email_events
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('email_events_id_seq') |  |
+| at | timestamp with time zone | yes | now() |  |
+| notice_id | text | yes |  |  |
+| type | text | yes |  |  |
+| email | text | yes |  |  |
+| subject | text |  |  |  |
+| detail | text |  |  |  |
 
 ## email_unsubscribes
 
