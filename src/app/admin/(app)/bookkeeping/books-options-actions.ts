@@ -66,6 +66,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksExemptReview: true,
   booksStatementStyles: true,
   booksChargebackCases: true,
+  booksAccountPanel: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

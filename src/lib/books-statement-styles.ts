@@ -36,9 +36,13 @@ export async function stylesOn(): Promise<boolean> {
   return (await (await import("@/lib/books-options")).booksOptionNow("booksStatementStyles")) === "all";
 }
 
-/** The open invoices of one customer by name (any capitals and spacing, as the statement). */
-export async function customerOpenItems(customerName: string): Promise<StatementRow[]> {
+/** The issued invoices of one customer by name (any capitals and spacing, as the statement), with what is still owed. */
+export async function customerInvoices(customerName: string) {
   const wanted = customerName.trim().replace(/\s+/g, " ").toLowerCase();
   const { openInvoices } = await import("@/lib/books");
-  return openItems((await openInvoices()).filter((i) => i.customerName.trim().replace(/\s+/g, " ").toLowerCase() === wanted));
+  return (await openInvoices()).filter((i) => i.customerName.trim().replace(/\s+/g, " ").toLowerCase() === wanted);
+}
+
+export async function customerOpenItems(customerName: string): Promise<StatementRow[]> {
+  return openItems(await customerInvoices(customerName));
 }

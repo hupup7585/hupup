@@ -1067,6 +1067,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Money Out, Refunds, Chargebacks. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; cases already saved are kept when it is turned off.",
   },
+  booksAccountPanel: {
+    what: "Empty (today): not shown. On: a customer's statement page in Admin starts with invoiced, paid, credit notes, refunds, balance, oldest due date and days overdue.",
+    where: "Bookkeeping, Invoices, a customer's statement. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it is not printed.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

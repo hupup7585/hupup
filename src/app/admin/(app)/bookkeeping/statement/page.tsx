@@ -22,10 +22,34 @@ export default async function StatementPage({ searchParams }: { searchParams: Pr
   const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? "") ? sp.from! : `${todayISO().slice(0, 7)}-01`;
   const rows = style === "forward" ? st.balanceForward(all, from) : style === "open" ? await st.customerOpenItems(name) : all;
   const balance = rows.at(-1)?.balanceCents ?? 0;
+  // Books Spec P2-21: the customer's whole account in one panel (Admin only, not printed)
+  const ap = await import("@/lib/books-account-panel");
+  const panel = name && (await ap.panelOn()) ? ap.accountPanel(all, await st.customerInvoices(name), todayISO()) : null;
   const href = (v: string) => `/admin/bookkeeping/statement?c=${encodeURIComponent(name)}&style=${v}${v === "forward" ? `&from=${from}` : ""}`;
   return (
     <div className="w-full">
       <div className="no-print mb-4 flex gap-2"><a href="/admin/bookkeeping?tab=invoices" className="btn-ghost">← Invoices</a><PrintButton /></div>
+      {panel && (
+        <div className="no-print card mb-4 grid grid-cols-2 gap-3 p-4 text-sm sm:grid-cols-4" data-account-panel>
+          {(
+            [
+              ["Invoiced", m(panel.invoicedCents)],
+              ["Paid", m(panel.paidCents)],
+              ["Credit Notes", m(panel.creditCents)],
+              ["Refunds", m(panel.refundCents)],
+              ["Balance", m(panel.balanceCents)],
+              ["Oldest Due Date", panel.oldestDue ?? "—"],
+              ["Days Overdue", String(panel.daysOverdue)],
+              ["Status", panel.status],
+            ] as const
+          ).map(([k, v]) => (
+            <div key={k}>
+              <div className="text-muted">{k}</div>
+              <div className="font-bold">{v}</div>
+            </div>
+          ))}
+        </div>
+      )}
       {styles && (
         <div className="no-print mb-4 flex flex-wrap items-center gap-2 text-sm" data-statement-styles>
           {(
