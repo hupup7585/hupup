@@ -31,6 +31,7 @@ export const CHOICE_NOTES: Record<string, Record<string, string>> = {
   stopFooterEvery: { first_text: "The STOP and HELP line on the first text a number gets (today).", every_text: "The STOP and HELP line on every catalog, order and payment link text." },
   emailTagline: { slogan: "Bringing Something Special to Every Occasion (today).", invoice: "The Rental For All Your Occasions (the invoice line).", none: "No tagline under the name." },
   geoOrder: { google_census_osm: "Google (if on), then US Census, then Open Street Map (today).", google_osm_census: "Google (if on), then Open Street Map, then US Census.", census_osm_google: "US Census, then Open Street Map, then Google (if on).", osm_census_google: "Open Street Map, then US Census, then Google (if on)." },
+  backupHowOften: { weekly: "Once a week, on your backup day (today, your decision).", daily: "Every day that is not Shabbos or Yom Tov." },
   autoReplyTestWindow: {
     test: "While texts go to test numbers only, auto-replies go to test numbers only (today).",
     send: "Auto-replies go to everyone who texted the keyword, even in the test window.",

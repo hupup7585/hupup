@@ -872,6 +872,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/email-events.ts",
   "lib/notify.ts"
  ],
+ "backupHowOften": [
+  "app/api/cron/release-holds/route.ts",
+  "lib/choice-notes.ts"
+ ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",

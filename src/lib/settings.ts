@@ -332,6 +332,8 @@ export const SETTING_DEFAULTS = {
   uptimeAlertsOn: false,
   /** O47: no email to an address that bounced or marked us as spam (until cleared); sign-in codes always go. */
   emailSkipBadAddresses: false,
+  /** O23: how often the backup runs: weekly on the backup day (Abraham's decision, item 70) or daily. */
+  backupHowOften: "weekly",
   // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
   fullJobsEveryHours: "3",
   // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address

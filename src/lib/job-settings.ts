@@ -90,6 +90,15 @@ export const backupDay = (st: St) => (WEEKDAY_NAMES as readonly string[]).includ
  * 3 days back: Yom Tov next to Shabbos) and every day since fell on Shabbos or Yom Tov at run time. Never during one:
  * the daily run is at 4:00 or 5:00 AM New York, so a Saturday (or Yom Tov) backup day used to email during it.
  */
+/**
+ * Phase 1 item O23 (Website-First p9 §14 "Daily automated backups"; Complete Rental System p16 "Back up the database
+ * daily at minimum"; checklist 730, 844). Abraham's decision (item 70) stays the default: weekly on the backup day.
+ * "daily" (off until chosen in All Settings): every day that is not Shabbos or Yom Tov.
+ */
+export function backupDueHow(how: unknown, now: Date, want: string, isRest: (d: Date) => boolean): boolean {
+  return how === "daily" ? !isRest(now) : backupDue(now, want, isRest);
+}
+
 export function backupDue(now: Date, want: string, isRest: (d: Date) => boolean): boolean {
   if (isRest(now)) return false;
   const weekday = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long" });
