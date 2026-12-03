@@ -1305,6 +1305,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "amendmentPdfOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
+  "app/api/admin/order-changes/[id]/route.ts",
   "lib/signed-copy.ts"
  ],
  "signedCopyPdfOn": [
