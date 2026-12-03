@@ -472,6 +472,7 @@ export const SETTING_DEFAULTS = {
   deliveryTaxFree: false, // Y20: delivery is taxed
   untaxedItems: "", // Books B4: catalog items with no sales tax (blank = every item taxed)
   cardApprovedKeepMinutes: "60",
+  solaAutoMatchOn: true, // Abraham, Dec 3, 2026, 10:46 AM ET (decided): a Card Approved order is matched to its Sola sale right away, by Sola's reference
   websiteLinkHoldMinutes: "", // Y23: website payment link hold (blank = as today, the phone hold)
   payReopenHolidayOverrides: "", // Y26: per closure "name = minutes" or "name = nextMorning" (blank = as today)
   payRefusedShabbesOrder: "payAfter", // Y28: payAfter (today) or cancel

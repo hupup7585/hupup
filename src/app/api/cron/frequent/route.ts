@@ -64,6 +64,8 @@ export async function GET(req: Request) {
     // compared with the references already handled (Sola and our free Cloudflare storage only); the database wakes
     // only for a new one, which is recorded on its order by its Sola reference (src/lib/sola-watch.ts)
     // (called directly, not as a job: a run with nothing new must not write a job row and wake the database)
+    // Sola auto-match (Abraham, Dec 3, 2026): every 5 minutes while an order is Card Approved (a small file says when)
+    if (await wakeDue("card-approved")) out.solaAutoMatch = await runJob("Sola auto-match (Card Approved orders)", async () => (await import("@/lib/sola-automatch")).autoMatchWaiting());
     const watch = await (await import("@/lib/sola-watch")).solaWatch();
     if (watch.woke) out.solaWatch = watch;
     if (Object.keys(out).length) return Response.json(out);
@@ -79,6 +81,8 @@ export async function GET(req: Request) {
   // Hotline deep check B item 9 (Dec 1, 2026): phone card tries nobody checked for 20 minutes are checked in Sola
   await runJob("Phone hang-up checks (every 3 hours)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
   await runJob("Phone card tries never checked", async () => (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ olderThanMin: 20 }));
+  await runJob("Sola auto-match (Card Approved orders)", async () => (await import("@/lib/sola-automatch")).autoMatchWaiting("3-hourly check"));
+  await runJob("Card Approved banners on orders paid in full", async () => (await import("@/lib/sola-automatch")).clearStaleCardBanners());
   await runJob("Sola sales not on their order", async () => (await import("@/lib/sola-sweep")).sweepSolaSales("hourly job", { lookBackDays: await (await import("@/lib/sola-sweep")).sweepLookbackDays(), timeoutMs: 20_000 }));
   const voicemailAlerts = await runJob("Voicemail alerts safety net (every 3 hours)", () => notifyStragglers());
   // Deleted voicemails are kept 30 days, then erased forever with their pieces (Nov 23, 2026)

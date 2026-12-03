@@ -491,6 +491,7 @@ const EXACT: Record<string, Spec> = {
   deliveryTaxFree: { mode: "edit", label: "No Sales Tax on Delivery", group: "Payments", type: "bool" },
   untaxedItems: { mode: "edit", label: "Catalog Items With No Sales Tax (Number or Exact Name per Line)", group: "Payments", type: "text", rule: (v) => untaxedProblem(v) },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
+  solaAutoMatchOn: { mode: "edit", label: "Sola Auto-Match: Match a Card Approved Order to Its Sola Sale Right Away", group: "Payments", type: "bool" }, // Abraham, Dec 3, 2026
   phoneDiscountSay: { mode: "edit", label: "Phone Says the Customer Discount (Box 156): When", group: "Offers", type: "choice", choices: [...PA_CHOICES.phoneDiscountSay] },
   offerWordsOnNumberChange: { mode: "edit", label: "Offer Words When an Offer Number Changes", group: "Offers", type: "choice", choices: [...PA_CHOICES.offerWordsOnNumberChange] },
   laserPackMultiDay: { mode: "edit", label: "Laser Pack Price on a Booking of Several Days", group: "Offers", type: "choice", choices: [...PA_CHOICES.laserPackMultiDay] },

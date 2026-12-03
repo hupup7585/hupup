@@ -284,8 +284,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 if (cardStatusOf(o) !== "CARD_APPROVED") return null;
                 const info = await (await import("@/lib/card-status")).cardApprovedInfo(o.id);
                 if (!info) return null;
+                const { default: SolaAutoMatchPoller } = await import("./SolaAutoMatchPoller");
                 return (
                   <div className="text-sm font-semibold text-[#13895C]" data-card-approved>
+                    <SolaAutoMatchPoller orderId={o.id} />
                     {`Card Approved${info.cents ? `: paid ${formatMoney(info.cents)}` : ""} (Sola ref ${info.ref}). Not in Sola's records yet: the items stay held and nothing is booked until Sola confirms it (checked every few minutes).`}
                   </div>
                 );

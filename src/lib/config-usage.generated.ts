@@ -1488,6 +1488,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "solaAutoMatchOn": [
+  "lib/sola-automatch.ts"
+ ],
  "websiteLinkHoldMinutes": [
   "lib/pay-alternatives.ts",
   "lib/uniform-payment-hold.ts"
