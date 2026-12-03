@@ -12,7 +12,7 @@ import { jsonLdHtml } from "@/lib/json-ld";
 import { TEXTING_NUMBER_E164 } from "@/lib/sms-number";
 import { priceLine } from "@/lib/price-display";
 import { pageShownNow } from "@/lib/page-schedule";
-import { pageMovedTo, pageSeo } from "@/lib/page-seo";
+import { pageFinalMove, pageSeo } from "@/lib/page-seo";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +41,9 @@ export default async function OwnerPage({ params }: { params: Promise<{ slug: st
   const slug = (await params).slug;
   const p = await findPage(slug);
   if (!p) {
-    const to = pageMovedTo((await getSettings()) as Record<string, unknown>, slug); // P1-17: old address moved (off by default)
-    if (to) permanentRedirect(`/p/${to}`);
+    const to = pageFinalMove((await getSettings()) as Record<string, unknown>, slug); // P1-17: old address moved (off by default)
+    // only to a page that shows now (never a permanent move to a page that is off or out of its dates)
+    if (to && (await findPage(to))) permanentRedirect(`/p/${to}`);
     notFound();
   }
   const c = await getSiteContent();
