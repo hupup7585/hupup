@@ -76,6 +76,27 @@ export const SETTING_DEFAULTS = {
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksQuickbooksAccounts: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSolaMatchTolerance: "",
+  booksSolaBatchDays: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSolaFees: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReuseExemptCert: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksFilesBackup: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  salesTaxByCounty: "",
+  salesTaxCountyRates: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksOptionsAccountantOk: "",
+  booksCancelFeeTax: "",
+  booksEstimatedTax: "",
+  booksMoveDueDates: "",
+  booksGovHolidays: "",
+  booksCountyTownsAll: "",
   /** Item 46 (Abraham, Dec 2, 2026): a deposit confirms the order (src/lib/deposit-rules.ts). Off to start, as today. */
   depositOn: "no",
   depositKind: "percent",
@@ -189,6 +210,13 @@ export const SETTING_DEFAULTS = {
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
   cardApprovedKeepMinutes: "60",
+  payLinkAmountCheck: false,
+  phonePayDeclinesBlockOn: false,
+  voidNoInvoiceAfterDecline: true,
+  unmatchedPhoneChargeReport: false,
+  cardApprovedVerifyRef: false,
+  cardApprovedMaxPerOrder: "0",
+  linkPayVoidPhoneCharges: false,
   /** Q18 / Q21 (Abraham, Dec 1, 2026, 11:04 PM ET: two hours): a payment link works again for this many minutes after Shabbos / Yom Tov ends */
   payReopenWindowMinutes: "120",
   /** Q19 (Abraham, Dec 1, 2026, 11:05 PM ET): no new phone card payment in the last minutes before the Shabbos / Yom Tov cut-off */
@@ -218,6 +246,7 @@ export const SETTING_DEFAULTS = {
   /** ...the zman the closing line's payment link opens after: "rabbeinu_tam" (Admin's reopen time) or "tzeis" (nightfall,
    *  regular Mutze Shabbos). Not decided yet (item 7): Rabbeinu Tam until Abraham decides */
   closingLinkZman: "rabbeinu_tam",
+  payYomTovIntoShabbosNotice: "yomtov",
   /** ...minutes after that zman the link opens (1); it stays open for payReopenWindowMinutes (two hours), and the hold and
    *  the spoken {end time} are the end of that window (zman + 2 hours 1 minute) */
   closingLinkOpenAfterMinutes: "1",
@@ -231,6 +260,39 @@ export const SETTING_DEFAULTS = {
    *  what comes next) reach the phone line only when this is on. Off: the phone line plays exactly as today, including
    *  every change already made live on Phone screens. */
   phoneScreensEditorOn: false,
+  /** Open question built both ways (Dec 2, 2026): when a payment link refused for Shabbos or Yom Tov opens again. "q21" = right after the last closed day ends (today); "next_working_day" = when business hours start on the first open day. */
+  payLinkReopenRule: "q21" as "q21" | "next_working_day",
+  /** Open question (Dec 2, 2026), built both ways: what the editor switch covers. "new" = only the new-plan controls (today); "all" = every Phone screens change (off = the phone exactly as built). */
+  phoneScreensEditorScope: "new" as "new" | "all" | "split",
+  /** Deep check MN-02 option c: with the scope "split", whether the changes made with the Nov 26 editor play (on = today). */
+  phoneScreensOldChangesOn: true,
+  /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
+  key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
+  /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
+  key7CsIntro: "",
+  /** MN-03: words before the office hours when key 7 reads them (draft; empty = none). */
+  key7OfficeIntro: "",
+  /** MN-01 (owner options, Dec 3, 2026): how Abraham approves combined (whole-screen) recordings for upload. "each" = his
+   *  literal y per file (today); "batch" = one y for a listed batch (the Combined Recordings page lists file name and
+   *  screen). A third answer, automatic when every line is ready, needs Abraham's rule change and is not selectable. */
+  combinedUploadApproval: "each" as "each" | "batch",
+  /** MN-04 (owner options, Dec 3, 2026): how keys 2 and 6 treat an attraction list the Owner changed. "as_today" = the
+   *  list once the menu line's words say it (today); "none" = added attractions never offered; "draft_voice" = the
+   *  suggested words in the computer voice until recorded (not approved words: off unless picked); "approved_only" =
+   *  only once the menu line has a recording that says the list. */
+  attractionMenuWordsMode: "as_today" as "as_today" | "none" | "draft_voice" | "approved_only",
+  /** MN-06 (owner options, Dec 3, 2026): the older item-taken lines on key 2. "as_today" = they play (today); "retire" =
+   *  never played, the newer approved lines play (refused until each has one); "fallback" = the newer line when it has a
+   *  recording, else the older one. See src/lib/taken-old-slots.ts. */
+  takenOldSlots: "as_today" as "as_today" | "retire" | "fallback",
+  /** MN-07 (owner options, Dec 3, 2026): what Make Live does with an unsafe Phone screens edit. "block" = refuse every
+   *  stuck-caller problem and broken key (today); "block_critical" = refuse only loops, no way out and keys to a missing
+   *  screen; "warn" = warn only for those. Other broken keys are refused in every answer. See src/lib/screen-stuck.ts. */
+  screenSafetyMode: "block" as "block" | "block_critical" | "warn",
+  /** MN-08 (owner options, Dec 3, 2026): the voice of each part. "puck_until_all" = today; "achird_fixed_puck_live" =
+   *  recordings for fixed parts, the computer voice (Puck) for every changing part; "achird_everywhere" = Achird for every
+   *  part with no recording, only with the paid Google voice already on (Admin refuses it otherwise). src/lib/voice-mode.ts */
+  voiceSwitchMode: "puck_until_all" as "puck_until_all" | "achird_fixed_puck_live" | "achird_everywhere",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */
@@ -310,6 +372,16 @@ export const SETTING_DEFAULTS = {
    *  days (each reply can have its own on the Text auto-replies page); the catalog by text: 7 days */
   smsRepeatDays: "30",
   smsCatalogRepeatDays: "7",
+  // Q64 (Dec 2, 2026): who gets an email automatic reply; "real" = today, until Abraham picks
+  emailAutoReplyWho: "real",
+  emailAutoReplyTrusted: "",
+  emailAutoReplyTrustCatalog: false,
+  // O-01 / OT-07 (Dec 2, 2026): the Cloudflare scheduler's timing, applied by the next live build; today every 5 minutes
+  schedulerCron: "*/5 * * * *",
+  // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
+  fullJobsEveryHours: "3",
+  // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address
+  ownerCodeEmail: "",
   /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
    *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
   messageTemplates: "",

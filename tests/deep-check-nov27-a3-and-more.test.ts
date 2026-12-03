@@ -48,7 +48,7 @@ describe("deep check Nov 27", () => {
     expect(read("scripts/migrate.ts")).toContain("async function reportSkipped(");
     const flow = read("src/lib/ivr/flow.ts");
     expect(flow).toContain("legs.filter((x) => x !== legSid), endedLegs: ended"); // item 25, under a row lock since 06:00 M42
-    expect(flow).toContain("timerStaffAcceptAgain ?? 6) + 10");
+    expect(flow).toContain("tv.timerStaffAccept + tv.timerStaffAcceptAgain + 10"); // each timer within its limits (phone audit, Dec 3)
     expect(read("src/lib/stripe-pay-voice.ts")).toContain("no new card try once the Shabbes / Yom Tov cut-off");
     // Admin session's version: the Sent copy is kept (Abraham's rule) without the backup file (tests/deep-check-30-sent-copies.test.ts)
     expect(read("src/app/api/cron/release-holds/route.ts")).toContain('{ kind: "backup" }');

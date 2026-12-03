@@ -1,9 +1,12 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { addDays, todayISO } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
 import { DEFAULT_AGING_DAYS, bucketFor } from "@/lib/books-settings";
+import { COUNTY_TOWNS, REPLACES_BUILT_IN, countyFor, countyListFor } from "@/lib/county-towns";
+export { COUNTY_TOWNS, REPLACES_BUILT_IN, countyFor };
 import { RECORD_KEYS, recordAs, type PayMethod } from "@/lib/payment-methods";
 
 /**
@@ -74,17 +77,52 @@ export async function requireBooks() {
   redirect("/admin");
 }
 
-export async function canUseBooks(s: { role: string; userId: number | null }) {
-  if (s.role === "owner") return true;
-  if (!s.userId) return false;
+/** The old "bookkeeping" override (before Staff > Roles): full Books access, as before. */
+async function oldBooksOverride(userId: number | null) {
+  if (!userId) return false;
   const [o] = await db
     .select()
     .from(schema.userPermissionOverrides)
-    .where(and(eq(schema.userPermissionOverrides.userId, s.userId), eq(schema.userPermissionOverrides.permission, "bookkeeping")));
-  if (o) return o.allowed;
-  // deep check A-03 (Dec 3, 2026): Books ticked for the person's role (Staff > Roles) counts too
+    .where(and(eq(schema.userPermissionOverrides.userId, userId), eq(schema.userPermissionOverrides.permission, "bookkeeping")));
+  return !!o?.allowed;
+}
+
+/**
+ * Books deep check B-01 (Dec 3, 2026): the "Books (Bookkeeping)" tick in Staff > Roles now opens Books (it showed in the
+ * side menu but every Books page sent the person back to the dashboard). Read only, unless also "Books: add and correct
+ * entries"; downloads need "Books: download reports". Nobody but the Owner has any of them until the Owner ticks them.
+ */
+export async function canUseBooks(s: { role: string; userId: number | null }) {
+  if (s.role === "owner") return true;
+  if (!s.userId) return false;
   const { can } = await import("@/lib/staff-perms");
-  return can({ userId: s.userId, role: s.role as "secretary" }, "/admin/bookkeeping");
+  if (await can(s as never, "/admin/bookkeeping")) return true;
+  return oldBooksOverride(s.userId);
+}
+
+export async function canWriteBooks(s: { role: string; userId: number | null }) {
+  if (s.role === "owner") return true;
+  if (!s.userId) return false;
+  const { can } = await import("@/lib/staff-perms");
+  if ((await can(s as never, "/admin/bookkeeping")) && (await can(s as never, "action:booksWrite"))) return true;
+  return oldBooksOverride(s.userId);
+}
+
+export async function canExportBooks(s: { role: string; userId: number | null }) {
+  if (s.role === "owner") return true;
+  if (!s.userId) return false;
+  const { can } = await import("@/lib/staff-perms");
+  if ((await can(s as never, "/admin/bookkeeping")) && (await can(s as never, "action:booksExport"))) return true;
+  return oldBooksOverride(s.userId);
+}
+
+export const BOOKS_READ_ONLY = "Only the Owner, or someone the Owner allowed (Staff > Roles: Books: add and correct entries), can change the books.";
+
+/** For a Books action: Books open and allowed to change the books, else the read-only message (as a BooksError). */
+export async function requireBooksWrite() {
+  const s = await requireBooks();
+  if (!(await canWriteBooks(s))) throw new BooksError(BOOKS_READ_ONLY);
+  return s;
 }
 
 export async function bookAudit(userId: number | null, action: string, entityType: string, entityId: string | number | null, after: Record<string, unknown>, exec: Pick<typeof db, "insert"> = db) {
@@ -298,7 +336,9 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
       room -= p;
       return p;
     };
-    const taxCents = part(o.taxCents, booked?.tax ?? 0);
+    // LONG LIST item 2 (Dec 3, 2026): a tax exempt order's payment has no sales tax part, whatever tax the order still shows
+    const exempt = Boolean((o as { taxExempt?: boolean }).taxExempt);
+    const taxCents = exempt ? 0 : part(o.taxCents, booked?.tax ?? 0);
     const deliveryCents = part(o.deliveryFeeCents, booked?.delivery ?? 0);
     // Custom-amount services (Nov 26, 2026): their own part of the payment, never counted as rental income
     const servicesCents = part(o.servicesCents, booked?.services ?? 0);
@@ -334,6 +374,31 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     });
   } catch (e) {
     console.error("books: could not record booking payment", orderId, e);
+    await booksFailed({ what: "payment", orderId, cents, method, ref: ref ?? null }, e);
+  }
+}
+
+/**
+ * Books deep check B-04 (Dec 3, 2026): when the books could not record money (a database hiccup), it was only written
+ * to the server log: the payment stayed on the order but not in the books (and the sales tax return). Now an activity
+ * log line, and one email to the Owner per order or reference (Owner alerts: "Books could not record a payment").
+ * Bookkeeping, Overview lists every order whose payments differ from the books, with a button to record the rest.
+ */
+export async function booksFailed(x: { what: string; orderId?: number | null; cents: number; method?: string | null; ref?: string | null }, e: unknown) {
+  try {
+    const error = ((e as Error)?.message ?? String(e)).slice(0, 300);
+    const key = x.orderId ? `order:${x.orderId}` : `ref:${x.ref ?? "none"}`;
+    const [seen] = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, "books.record_failed"), eq(schema.auditLog.entityId, key))).limit(1);
+    await db.insert(schema.auditLog).values({ action: "books.record_failed", entityType: "books", entityId: key, after: { ...x, error } });
+    if (seen) return;
+    const { config } = await import("@/lib/config");
+    const to = config.adminEmail();
+    if (!to) return;
+    const { orderNumber } = await import("@/lib/order-number");
+    const what = x.orderId ? `order number ${orderNumber(x.orderId)}` : `reference ${x.ref ?? "unknown"}`;
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("books_failed", to, `Hup Up Attractions: the books could not record a ${x.what}`, `The books could not record a ${x.what} of $${(x.cents / 100).toFixed(2)} for ${what}. The money is on the order, but not in the books yet.\n\nError: ${error}\n\nOpen Bookkeeping, Overview, Order Totals Check, and press Record It in the Books Now.\n${config.baseUrl()}/admin/bookkeeping`);
+  } catch (err) {
+    console.error("books: could not report a books failure", err);
   }
 }
 const nextOpenDate = (d: string) => `${addDays(`${d.slice(0, 7)}-28`, 5).slice(0, 7)}-01`;
@@ -349,51 +414,93 @@ export async function firstOpenDate(date: string, exec: Pick<typeof db, "select"
 }
 
 /** Sales tax county from the delivery address (towns we serve). Unknown addresses are listed as "Orange (check)". */
-const COUNTY_TOWNS: Record<string, string[]> = {
-  Orange: ["kiryas joel", "palm tree", "monroe", "harriman", "chester", "woodbury", "central valley", "highland mills", "goshen", "middletown", "newburgh", "new windsor", "warwick", "washingtonville", "blooming grove", "florida", "port jervis", "walden", "montgomery", "cornwall", "tuxedo", "greenwood lake", "pine bush", "south blooming grove", "salisbury mills", "mountainville", "campbell hall", "otisville", "slate hill"],
-  Rockland: ["monsey", "spring valley", "new city", "suffern", "airmont", "pomona", "nanuet", "haverstraw", "stony point", "pearl river", "new square", "kaser", "wesley hills", "chestnut ridge", "hillburn", "sloatsburg", "nyack", "valley cottage", "congers", "tappan", "orangeburg", "blauvelt", "west nyack", "garnerville", "thiells", "montebello", "new hempstead", "viola"],
-  Sullivan: ["monticello", "woodridge", "south fallsburg", "fallsburg", "liberty", "loch sheldrake", "kiamesha lake", "bloomingburg", "wurtsboro", "rock hill", "mountaindale", "hurleyville", "swan lake"],
-};
-/** The towns the Owner added (Bookkeeping, Settings); none when not set or not readable. */
+
+/**
+ * The towns the Owner added (Bookkeeping, Settings); none when not set or not readable. Books deep check B-08
+ * (Dec 3, 2026): when the Owner edited the whole list (Books Options, Towns and Their Counties), that list replaces the
+ * built-in one (a town can be removed or moved), with the added towns on top.
+ */
 export async function ownerCountyTowns(): Promise<Record<string, string[]>> {
   try {
-    const { countyTowns } = await import("@/lib/books-settings");
-    return countyTowns((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    return countyListFor((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   } catch {
     return {};
   }
-}
-export function countyFor(address: string | null | undefined, extra: Record<string, string[]> = {}): string {
-  const a = ` ${(address ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ")} `;
-  // Deep check Nov 30 21:00 E4: the town is the LAST town name in the address (it follows the street), so "12 Monroe
-  // Ave, Spring Valley" is Rockland, not Orange from the street's name
-  let best: { county: string; end: number } | null = null;
-  // Books audit Dec 2, 2026: plus the towns the Owner added in Bookkeeping, Settings (booksCountyTowns)
-  const all: [string, string[]][] = [...Object.entries(COUNTY_TOWNS), ...Object.entries(extra)];
-  for (const [county, towns] of all)
-    for (const t of towns) {
-      const i = a.lastIndexOf(` ${t} `);
-      if (i >= 0 && (!best || i + t.length > best.end)) best = { county, end: i + t.length };
-    }
-  return best?.county ?? "Orange (check)";
 }
 
 /** NY quarterly sales tax periods (Mar-May, Jun-Aug, Sep-Nov, Dec-Feb), each due the 20th of the next month. An annual
  *  filer (only when New York State assigned it and the accountant said OK, Bookkeeping > Settings) files once for
  *  Mar 1 - Feb 28/29, due Mar 20. */
-export function salesTaxPeriods(year: number, frequency: "quarterly" | "annual" = "quarterly") {
+export type TaxPeriod = { label: string; from: string; to: string; due: string; kind: "quarterly" | "annual" | "monthly" };
+
+export function salesTaxPeriods(year: number, frequency: "quarterly" | "annual" | "monthly" = "quarterly"): TaxPeriod[] {
   const febEnd = (y: number) => (new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29 ? `${y}-02-29` : `${y}-02-28`);
-  if (frequency === "annual") return [{ label: `Mar ${year - 1} - Feb ${year}`, from: `${year - 1}-03-01`, to: febEnd(year), due: `${year}-03-20` }];
-  return [
-    { label: `Dec ${year - 1} - Feb ${year}`, from: `${year - 1}-12-01`, to: febEnd(year), due: `${year}-03-20` },
-    { label: `Mar - May ${year}`, from: `${year}-03-01`, to: `${year}-05-31`, due: `${year}-06-20` },
-    { label: `Jun - Aug ${year}`, from: `${year}-06-01`, to: `${year}-08-31`, due: `${year}-09-20` },
-    { label: `Sep - Nov ${year}`, from: `${year}-09-01`, to: `${year}-11-30`, due: `${year}-12-20` },
+  if (frequency === "annual") return [{ label: `Mar ${year - 1} - Feb ${year}`, from: `${year - 1}-03-01`, to: febEnd(year), due: `${year}-03-20`, kind: "annual" }];
+  const quarters: TaxPeriod[] = [
+    { label: `Dec ${year - 1} - Feb ${year}`, from: `${year - 1}-12-01`, to: febEnd(year), due: `${year}-03-20`, kind: "quarterly" },
+    { label: `Mar - May ${year}`, from: `${year}-03-01`, to: `${year}-05-31`, due: `${year}-06-20`, kind: "quarterly" },
+    { label: `Jun - Aug ${year}`, from: `${year}-06-01`, to: `${year}-08-31`, due: `${year}-09-20`, kind: "quarterly" },
+    { label: `Sep - Nov ${year}`, from: `${year}-09-01`, to: `${year}-11-30`, due: `${year}-12-20`, kind: "quarterly" },
   ];
+  if (frequency !== "monthly") return quarters;
+  // Books deep check B-12 (Dec 3, 2026): part-quarterly (monthly) filers also file the first two months of each
+  // quarter, each due the 20th of the next month; the quarter's return stays
+  const NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const out: TaxPeriod[] = [];
+  for (const q of quarters) {
+    for (let k = 0; k < 2; k++) {
+      const at = new Date(`${q.from}T12:00:00Z`);
+      at.setUTCMonth(at.getUTCMonth() + k);
+      const y = at.getUTCFullYear();
+      const mo = at.getUTCMonth();
+      const last = new Date(Date.UTC(y, mo + 1, 0)).toISOString().slice(0, 10);
+      const due = new Date(Date.UTC(y, mo + 1, 20)).toISOString().slice(0, 10);
+      out.push({ label: `${NAMES[mo]} ${y} (part-quarterly)`, from: `${y}-${String(mo + 1).padStart(2, "0")}-01`, to: last, due, kind: "monthly" });
+    }
+    out.push(q);
+  }
+  return out;
 }
 
-/** Federal and NY estimated income tax due dates for a tax year (the 15th of Apr, Jun, Sep, and Jan of the next year). */
-export function estimatedTaxDates(year: number) {
+/**
+ * Books deep check B-10 (Dec 3, 2026): a due date on a Saturday, Sunday or a government holiday the Owner listed moves
+ * to the next business day (Books option, Off to start: today the date stays).
+ */
+export function nextBusinessDay(iso: string, holidays: Set<string> = new Set()): string {
+  let d = iso;
+  for (let i = 0; i < 10; i++) {
+    const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
+    if (wd !== 0 && wd !== 6 && !holidays.has(d)) return d;
+    d = addDays(d, 1);
+  }
+  return d;
+}
+
+/** "2027-07-05 Independence Day (observed)" per line: the government holidays' dates. */
+export function parseGovHolidays(raw: unknown): Set<string> | null {
+  const out = new Set<string>();
+  for (const line of String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^(\d{4}-\d{2}-\d{2})(\s+.{0,60})?$/.exec(line);
+    if (!m || Number.isNaN(Date.parse(`${m[1]}T12:00:00Z`)) || new Date(`${m[1]}T12:00:00Z`).toISOString().slice(0, 10) !== m[1]) return null;
+    out.add(m[1]);
+  }
+  return out.size > 60 ? null : out;
+}
+
+/**
+ * Federal and NY estimated income tax due dates for a tax year (the 15th of Apr, Jun, Sep, and Jan of the next year).
+ * Books deep check B-07 (Dec 3, 2026), Books option with the accountant's OK: a calendar-year C-Corporation pays on the
+ * 15th of Apr, Jun, Sep and Dec of the same year; or no reminders at all.
+ */
+export function estimatedTaxDates(year: number, schedule: string = "") {
+  if (schedule === "off") return [];
+  if (schedule === "ccorp")
+    return [
+      { label: `Q1 ${year}`, due: `${year}-04-15` },
+      { label: `Q2 ${year}`, due: `${year}-06-15` },
+      { label: `Q3 ${year}`, due: `${year}-09-15` },
+      { label: `Q4 ${year}`, due: `${year}-12-15` },
+    ];
   return [
     { label: `Q1 ${year}`, due: `${year}-04-15` },
     { label: `Q2 ${year}`, due: `${year}-06-15` },
@@ -416,12 +523,29 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
   }
   const y = Number(today.slice(0, 4));
   const bs = await import("@/lib/books-settings");
-  const freq = bs.salesTaxFrequency(await bs.booksSettings());
+  const st = await bs.booksSettings();
+  const freq = bs.salesTaxFrequency(st);
+  const { booksOption } = await import("@/lib/books-options");
+  // Books deep check B-07 / B-10: the estimated tax schedule, and due dates moved off weekends and holidays (both Off)
+  const schedule = booksOption(st, "booksEstimatedTax");
+  const move = booksOption(st, "booksMoveDueDates") === "on";
+  const holidays = parseGovHolidays(st.booksGovHolidays) ?? new Set<string>();
+  const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const due = (iso: string, label: string) => {
+    const d = move ? nextBusinessDay(iso, holidays) : iso;
+    if (d === iso) return { due: iso, label };
+    const at = new Date(`${d}T12:00:00Z`);
+    const was = new Date(`${iso}T12:00:00Z`);
+    const why = holidays.has(iso) ? "a holiday" : `a ${WEEKDAY[was.getUTCDay()]}`;
+    return { due: d, label: `${label}, due ${WEEKDAY[at.getUTCDay()]}, ${at.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" })} (the ${was.getUTCDate()}th is ${why})` };
+  };
   for (const p of [...salesTaxPeriods(y, freq), ...salesTaxPeriods(y + 1, freq)]) {
-    if (p.due >= today && p.due <= until) out.push({ kind: "sales_tax", due: p.due, label: `NY sales tax return for ${p.label}`, overdue: false });
+    const d = due(p.due, `NY sales tax return for ${p.label}`);
+    if (d.due >= today && d.due <= until) out.push({ kind: "sales_tax", due: d.due, label: d.label, overdue: false });
   }
-  for (const e of [...estimatedTaxDates(y - 1), ...estimatedTaxDates(y)]) {
-    if (e.due >= today && e.due <= until) out.push({ kind: "estimated_tax", due: e.due, label: `Estimated tax payment ${e.label}`, overdue: false });
+  for (const e of [...estimatedTaxDates(y - 1, schedule), ...estimatedTaxDates(y, schedule)]) {
+    const d = due(e.due, `Estimated tax payment ${e.label}`);
+    if (d.due >= today && d.due <= until) out.push({ kind: "estimated_tax", due: d.due, label: d.label, overdue: false });
   }
   for (const r of await db.select().from(schema.bookRecurring).where(eq(schema.bookRecurring.active, true))) {
     if (r.nextDate <= until) out.push({ kind: "recurring", due: r.nextDate, label: `${r.vendor} (${r.frequency})`, overdue: r.nextDate < today, cents: r.amountCents });
@@ -622,6 +746,59 @@ export function parseCsv(text: string): string[][] {
   return out;
 }
 
+/** Books deep check B-16 (Dec 3, 2026): no Sola rate set (both 0) = every estimated fee shows $0. */
+export const solaRateMissing = (s: { solaFeePercent?: unknown; solaFeeCents?: unknown }) => !(Number(s.solaFeePercent) || 0) && !(Number(s.solaFeeCents) || 0);
+export const SOLA_RATE_MISSING = "Sola fee rate not set: card fees show $0. Set the percent and the per-payment amount under Settings, or add each month's fees from the Sola statement.";
+
+/** The last day of a month ("2027-02" -> "2027-02-28"). */
+export const monthEnd = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+/**
+ * Books deep check B-16: one month's Sola fees from the statement, as one processor fee dated the month's last day
+ * (ref sola-fees:YYYY-MM). Once a month: a second one is refused until the first is corrected (cancelled out).
+ */
+export async function addMonthlySolaFees(month: string, cents: number, fileId: number | null, userId: number | null) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BooksError("Choose the month of the statement.");
+  if (!Number.isInteger(cents) || cents <= 0) throw new BooksError("Enter the total fees on the statement, for example 84.37.");
+  const ref = `sola-fees:${month}`;
+  const same = await db.select({ id: schema.bookEntries.id, correctsId: schema.bookEntries.correctsId }).from(schema.bookEntries).where(eq(schema.bookEntries.ref, ref));
+  const corrected = new Set(same.map((e) => e.correctsId).filter((x): x is number => x != null));
+  const live = same.find((e) => e.correctsId == null && !corrected.has(e.id));
+  if (live) throw new BooksError(`The Sola fees for ${month} are already in the books (entry number ${live.id}). Correct that entry first to enter them again.`);
+  return addEntry({ entryDate: monthEnd(month), kind: "processor_fee", category: "Sola fees", amountCents: cents, method: "sola", ref, notes: "Sola monthly statement", fileId, source: "manual" }, userId);
+}
+
+/** Books deep check B-17: how Sola deposits are matched (Books Options); nothing set = today (exact, one day). */
+export type SolaMatch = { toleranceCents?: number; batchDays?: number };
+export function solaMatchOptions(st: Record<string, unknown>): SolaMatch {
+  const tol = String(st.booksSolaMatchTolerance ?? "").trim();
+  const cents = tol ? Math.round(Number(tol) * 100) : 0;
+  const days = Number(String(st.booksSolaBatchDays ?? "").trim() || 1);
+  return { toleranceCents: Number.isFinite(cents) && cents > 0 && cents <= 5000 ? cents : 0, batchDays: [1, 2, 3].includes(days) ? days : 1 };
+}
+
+/**
+ * B-17: a Sola deposit matched within the tolerance for less than the estimate: the difference, as a Sola fee the
+ * Owner adds with one click (once per bank line; the amount is read again from the matched payments).
+ */
+export async function solaDifference(lineId: number, feePercent: string, feeCents: string) {
+  const [l] = await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.id, lineId));
+  if (!l || l.status !== "matched" || !String(l.matchNote ?? "").startsWith("Sola deposit")) return 0;
+  const es = l.matchedEntryIds.length ? await db.select().from(schema.bookEntries).where(inArray(schema.bookEntries.id, l.matchedEntryIds)) : [];
+  const net = es.reduce((s, e) => s + (e.kind === "refund" ? -e.amountCents : e.amountCents - solaFee(e.amountCents, feePercent, feeCents)), 0);
+  return Math.max(0, net - l.amountCents);
+}
+
+export async function addSolaDifference(lineId: number, feePercent: string, feeCents: string, userId: number | null) {
+  const diff = await solaDifference(lineId, feePercent, feeCents);
+  if (diff <= 0) throw new BooksError("This deposit has no difference to add.");
+  const ref = `sola-diff:${lineId}`;
+  const [dupe] = await db.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(eq(schema.bookEntries.ref, ref));
+  if (dupe) throw new BooksError(`The difference is already in the books (entry number ${dupe.id}).`);
+  const [l] = await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.id, lineId));
+  return addEntry({ entryDate: l.lineDate, kind: "processor_fee", category: "Sola fees", amountCents: diff, method: "sola", ref, notes: "Sola deposit less than the estimate", source: "manual" }, userId);
+}
+
 /** Estimated Sola fee for a card payment, from the Owner's rate in Settings. */
 export function solaFee(cents: number, percent: string, fixedCents: string) {
   const p = Number(percent) || 0;
@@ -634,12 +811,18 @@ export function solaFee(cents: number, percent: string, fixedCents: string) {
  * 72: the days come from Bookkeeping > Settings),
  * or (money in) the net of the Sola payments made 0-4 days before it (one batch deposit).
  */
-export async function autoMatch(feePercent: string, feeCents: string, matchDays = 5) {
+export async function autoMatch(feePercent: string, feeCents: string, matchDays = 5, sola: SolaMatch = {}) {
   const lines = await db.select().from(schema.bookBankLines).where(eq(schema.bookBankLines.status, "unmatched"));
   if (!lines.length) return 0;
+  const tolerance = Math.max(0, Math.round(sola.toleranceCents ?? 0));
+  const batchDays = Math.min(3, Math.max(1, Math.round(sola.batchDays ?? 1)));
+  // Books deep check B-17 (Dec 3, 2026): only entries from 60 days before the earliest unmatched line (it read the
+  // whole table every time)
+  const earliest = lines.reduce((m, l) => (l.lineDate < m ? l.lineDate : m), lines[0].lineDate);
+  const since = new Date(Date.parse(`${earliest}T12:00:00Z`) - (60 + matchDays) * 86_400_000).toISOString().slice(0, 10);
   // Books audit Dec 2, 2026: an entry that was corrected (cancelled out) and its correction are never a bank line's
   // match: a payment booked twice and corrected matched the line to the cancelled copy, leaving the real one unmatched
-  const all = await db.select().from(schema.bookEntries);
+  const all = await db.select().from(schema.bookEntries).where(gte(schema.bookEntries.entryDate, since));
   const corrected = new Set(all.filter((e) => e.correctsId != null).map((e) => e.correctsId!));
   const entries = all.filter((e) => e.correctsId == null && !corrected.has(e.id));
   const used = new Set<number>();
@@ -657,16 +840,28 @@ export async function autoMatch(feePercent: string, feeCents: string, matchDays 
       ids = [one.id];
       note = `${KIND_LABEL[one.kind as EntryKind] ?? one.kind} #${one.id}`;
     } else if (l.amountCents > 0) {
-      const sola = entries.filter((e) => !used.has(e.id) && e.kind === "income" && (e.method === "sola" || e.method === "sola_phonepay") && near(e.entryDate, 4, 0));
-      const byDay = new Map<string, typeof sola>();
-      for (const e of sola) byDay.set(e.entryDate, [...(byDay.get(e.entryDate) ?? []), e]);
-      for (const [day, group] of byDay) {
-        const net = group.reduce((s, e) => s + e.amountCents - solaFee(e.amountCents, feePercent, feeCents), 0);
-        if (net === l.amountCents) {
-          ids = group.map((e) => e.id);
-          note = `Sola deposit for ${group.length} payment${group.length === 1 ? "" : "s"} on ${day}`;
-          break;
-        }
+      const isSola = (e: { method: string | null }) => e.method === "sola" || e.method === "sola_phonepay";
+      const sola = entries.filter((e) => !used.has(e.id) && isSola(e) && (e.kind === "income" || (batchDays > 1 || tolerance > 0 ? e.kind === "refund" : false)) && near(e.entryDate, 4 + batchDays - 1, 0));
+      const days = [...new Set(sola.map((e) => e.entryDate))].sort();
+      // B-17: a batch can cover 1 to 3 days (1 = today: one day), refunds in it come off; exact matches first, then
+      // the closest within the tolerance ($0 = today: exact only)
+      let best: { group: typeof sola; first: string; last: string; diff: number } | null = null;
+      for (const first of days) {
+        const end = new Date(Date.parse(`${first}T12:00:00Z`) + (batchDays - 1) * 86_400_000).toISOString().slice(0, 10);
+        const group = sola.filter((e) => e.entryDate >= first && e.entryDate <= end);
+        if (!group.some((e) => e.kind === "income")) continue;
+        const net = group.reduce((s, e) => s + (e.kind === "refund" ? -e.amountCents : e.amountCents - solaFee(e.amountCents, feePercent, feeCents)), 0);
+        const diff = net - l.amountCents;
+        if (Math.abs(diff) <= tolerance && (!best || Math.abs(diff) < Math.abs(best.diff))) best = { group, first, last: group.reduce((m, e) => (e.entryDate > m ? e.entryDate : m), first), diff };
+        if (best?.diff === 0) break;
+      }
+      if (best) {
+        const pays = best.group.filter((e) => e.kind === "income").length;
+        const refunds = best.group.length - pays;
+        ids = best.group.map((e) => e.id);
+        note = `Sola deposit for ${pays} payment${pays === 1 ? "" : "s"}${refunds ? ` and ${refunds} refund${refunds === 1 ? "" : "s"}` : ""} on ${best.first === best.last ? best.first : `${best.first} to ${best.last}`}`;
+        if (best.diff > 0) note += ` (${formatMoney(best.diff)} less than the estimate)`;
+        else if (best.diff < 0) note += ` (${formatMoney(-best.diff)} more than the estimate)`;
       }
     }
     if (ids.length) {
@@ -701,5 +896,6 @@ export async function recordAutoMoneyOut(input: { kind: "refund" | "processor_fe
     );
   } catch (e) {
     console.error("books: could not record", input.kind, input.ref, e);
+    await booksFailed({ what: input.kind === "refund" ? "refund" : "card fee", orderId: input.orderId ?? null, cents: input.amountCents, method: input.method, ref: input.ref }, e);
   }
 }

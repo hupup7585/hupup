@@ -83,6 +83,12 @@ describe("9C item 22: the quantity question", () => {
     expect(redirect(bad)).toBe(`qty-ask?p=${h.ids.prod}&d=${D}&m=3`);
     expect(redirect(await call("qty-choice", { Digits: "*" }, `${q()}&m=3`))).toBe(`category?c=${h.ids.cat}`);
   });
+  it("more asked than are still free (someone booked meanwhile): asks again up to the free number; one free goes in as one", async () => {
+    expect(redirect(await call("add", {}, `${q()}&q=5`))).toBe(`qty-ask?p=${h.ids.prod}&d=${D}&m=3`);
+    const { db, schema } = await import("@/lib/db");
+    const [one] = await db.insert(schema.products).values({ categoryId: h.ids.cat, name: "Pedal Boat", priceCents: 5000, quantity: 1, active: true }).returning();
+    expect(redirect(await call("add", {}, `p=${one.id}&d=${D}&q=2`))).toBe(`add?p=${one.id}&d=${D}&q=1`);
+  });
   it("a number outside 2 to 9 saves nothing; Undo goes back to off", async () => {
     await expect(saveQtyAskAction(form("1"))).rejects.toThrow(/from 2 to 9/);
     await expect(saveQtyAskAction(form("10"))).rejects.toThrow(/from 2 to 9/);

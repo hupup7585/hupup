@@ -90,7 +90,7 @@ export async function serviceSumsFor(orderId: number, exec: Pick<typeof db, "sel
  * An order that is not priced yet (no total) is priced later with its services included (ensurePriced).
  */
 export async function syncServiceTotals(exec: Exec, orderId: number): Promise<void> {
-  const r = await exec.execute(sql`SELECT subtotal_cents, delivery_fee_cents, tax_percent, tax_cents, total_cents, services_cents, services_tax_cents, tax_exempt, delivery_zone FROM orders WHERE id = ${orderId} FOR UPDATE`);
+  const r = await exec.execute(sql`SELECT subtotal_cents, delivery_fee_cents, tax_percent, tax_cents, total_cents, services_cents, services_tax_cents, tax_exempt, delivery_zone, delivery_address FROM orders WHERE id = ${orderId} FOR UPDATE`);
   const o = r.rows[0] as { tax_exempt?: boolean | null; delivery_zone?: string | null; subtotal_cents: number; delivery_fee_cents: number; tax_percent: string | null; tax_cents: number; total_cents: number | null; services_cents: number; services_tax_cents: number } | undefined;
   if (!o) return;
   // order discounts (Dec 2, 2026): every unpaid discount worked out again on the order as it is now ($0 floor)
@@ -112,7 +112,7 @@ export async function syncServiceTotals(exec: Exec, orderId: number): Promise<vo
       // zone (item 51: a zone can have its own rate); a tax-exempt order pays no tax on them
       const { getSettings } = await import("@/lib/settings");
       const { taxPercentFor } = await import("@/lib/fees-tax");
-      servicesTax = taxOn(Math.max(0, sums.taxableCents), taxPercentFor(o.delivery_zone, await getSettings()));
+      servicesTax = taxOn(Math.max(0, sums.taxableCents), taxPercentFor(o.delivery_zone, await getSettings(), (o as { delivery_address?: string | null }).delivery_address));
     }
   }
   await exec.execute(sql`UPDATE orders SET services_cents = ${sums.cents}, services_tax_cents = ${servicesTax}, tax_cents = ${baseTax + servicesTax}, total_cents = ${baseTotal + sums.cents + servicesTax}, updated_at = now() WHERE id = ${orderId}`);

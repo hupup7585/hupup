@@ -147,7 +147,7 @@ export async function undoScreenChangeAction(fd: FormData) {
   const o = await requireOwner("/admin/phone/screens");
   const screen = String(fd.get("screen") ?? "");
   const version = Number(fd.get("version"));
-  if (!SCREENS[screen] || !Number.isInteger(version)) return back(screen, "err=Unknown change.");
+  if ((!SCREENS[screen] && !screen.startsWith("own:")) || !Number.isInteger(version)) return back(screen, "err=Unknown change."); // the Owner's own screens can be undone too (audit, Dec 3)
   const { undoScreenChange } = await import("@/lib/screen-history");
   const r = await undoScreenChange(screen, version, o.userId);
   if (r.error) return back(screen, `err=${encodeURIComponent(r.error)}`);

@@ -37,11 +37,12 @@ export default function BooksNumbersForm({ initial, law1099 }: { initial: BooksN
         </label>
         <label className="block">
           <span className="label">Sales Tax Filing</span>
-          <select className="input" value={f.salesTaxFrequency ?? "quarterly"} onChange={(e) => setF({ ...f, salesTaxFrequency: e.target.value as "quarterly" | "annual" })} data-sales-tax-frequency>
+          <select className="input" value={f.salesTaxFrequency ?? "quarterly"} onChange={(e) => setF({ ...f, salesTaxFrequency: e.target.value as "quarterly" | "annual" | "monthly" })} data-sales-tax-frequency>
             <option value="quarterly">Every Quarter (Dec-Feb, Mar-May, Jun-Aug, Sep-Nov)</option>
             <option value="annual">Once a Year (Mar-Feb)</option>
+            <option value="monthly">Every Month (Part-Quarterly)</option>
           </select>
-          <span className="mt-1 block text-xs text-muted">Today every quarter. Once a year only if New York State told you to file once a year. Due the 20th after the period.</span>
+          <span className="mt-1 block text-xs text-muted">Today every quarter. Once a year only if New York State told you to file once a year. Every month (part-quarterly) only if New York State told you to (a business with more than $300,000 of taxable sales in a quarter). Due the 20th after the period.</span>
         </label>
         <label className="flex items-center gap-2 self-center text-sm">
           <input type="checkbox" checked={Boolean(f.taxAccountantOk)} onChange={(e) => setF({ ...f, taxAccountantOk: e.target.checked })} /> The Accountant Said OK to the Sales Tax Filing

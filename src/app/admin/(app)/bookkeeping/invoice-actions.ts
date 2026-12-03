@@ -3,7 +3,7 @@ import { orderIdFromParam } from "@/lib/order-path";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { BooksError, parseMoney, requireBooks } from "@/lib/books";
+import { BOOKS_READ_ONLY, BooksError, canWriteBooks, parseMoney, requireBooks } from "@/lib/books";
 import { createDoc, docFromBooking, issueDoc, makeOnce, quoteToInvoice, setManualStatus, MANUAL_STATUSES, type DocKind, type LineInput } from "@/lib/invoices";
 import { todayISO } from "@/lib/dates";
 
@@ -14,6 +14,7 @@ const go = (msg: string, err = false, to = "/admin/bookkeeping?tab=invoices"): n
 
 async function run(fn: (userId: number | null) => Promise<string | { msg: string; to: string }>) {
   const staff = await requireBooks();
+  if (!(await canWriteBooks(staff))) return go(BOOKS_READ_ONLY, true); // Books deep check B-01
   let out: string | { msg: string; to: string };
   try {
     out = await fn(staff.userId);

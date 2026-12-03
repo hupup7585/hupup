@@ -429,7 +429,10 @@ export function statementMethod(m: string, approved = STATEMENT_PHONE_CARD_APPRO
 }
 
 export async function statement(customerName: string, approved = CANCELLED_INVOICE_APPROVED) {
-  const docs = (await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.customerName, customerName))).filter((d) => d.status === "open" && d.kind !== "quote");
+  // Books audit Dec 3, 2026: the customer's invoices by name in any capitals and spacing ("Cohen Family", "cohen  family "
+  // were two statements, each with part of the balance)
+  const wanted = customerName.trim().replace(/\s+/g, " ").toLowerCase();
+  const docs = (await db.select().from(schema.bookInvoices).where(sql`lower(regexp_replace(btrim(${schema.bookInvoices.customerName}), '[[:space:]]+', ' ', 'g')) = ${wanted}`)).filter((d) => d.status === "open" && d.kind !== "quote");
   // Books audit Dec 2, 2026 (parked with the invoice page): once Abraham approves "nothing more owed" for a cancelled
   // booking's invoice, the statement follows the invoice page (it would still show the whole total due). Until then,
   // and with the Owner's choice on "as today", nothing changes. No new words.

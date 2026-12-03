@@ -7,7 +7,7 @@ import { db, schema } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { todayISO } from "@/lib/dates";
 import { saveSetting } from "@/lib/settings";
-import { BooksError, bookAudit, parseMoney, requireBooks } from "@/lib/books";
+import { BOOKS_READ_ONLY, BooksError, bookAudit, canWriteBooks, parseMoney, requireBooks } from "@/lib/books";
 import { ACCOUNT_TYPES, createJournal, postJournal, reverseJournal, type JournalLineInput } from "@/lib/gl";
 
 /** General ledger actions (Bookkeeping spec step 1). Every change is in the audit log. */
@@ -17,6 +17,7 @@ const back = (msg: string, err = false): never => redirect(`/admin/bookkeeping?t
 
 async function run(fn: (userId: number | null) => Promise<string>, ownerOnly = false) {
   const staff = ownerOnly ? await requireOwner("/admin/bookkeeping") : await requireBooks();
+  if (!(await canWriteBooks(staff))) return back(BOOKS_READ_ONLY, true); // Books deep check B-01
   let msg: string;
   try {
     msg = await fn(staff.userId);

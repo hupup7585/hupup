@@ -17,6 +17,7 @@ import { checkAlertsSetting } from "@/lib/owner-alert-routes";
 import { checkMessageDatesSetting } from "@/lib/message-dates";
 import { checkEmailLookSetting } from "@/lib/email-look";
 import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
+import { checkTrustedList } from "@/lib/email-auto-reply-trust";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
@@ -136,9 +137,26 @@ const EXACT: Record<string, Spec> = {
   extraStopWords: { mode: "edit", label: "Text rules: extra words that mean STOP", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
   extraHelpWords: { mode: "edit", label: "Text rules: extra words that mean HELP", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
   extraNopromoWords: { mode: "edit", label: "Text rules: extra words that mean NOPROMO", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
+  emailAutoReplyWho: { mode: "edit", label: "Email auto-replies: who gets them (real = today; signed, customers, list or off)", group: "Texts and emails", type: "choice", choices: ["real", "signed", "customers", "list", "off"] },
+  ownerCodeEmail: { mode: "edit", label: "Sign-in: email for the Owner's sign-in codes (blank = today's address)", group: "Sign-in", type: "text", rule: (v) => (!v.trim() || /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v.trim()) ? null : "Write one email address, or leave it blank.") },
+  fullJobsEveryHours: page("/admin/status", "System", { label: "Full jobs every (hours)", type: "choice" }),
+  schedulerCron: { mode: "edit", label: "Scheduler (free Cloudflare): how often it calls the site (applied at the next live build)", group: "System", type: "choice", choices: ["*/5 * * * *", "0 */3 * * *"] },
+  emailAutoReplyTrustCatalog: { mode: "edit", label: "Email auto-replies: the built-in Catalog reply follows the same who-gets-them choice (off = today)", group: "Texts and emails", type: "bool", rule: (v) => (["on", "off", "true", "false", ""].includes(v) ? null : "On or off.") },
+  emailAutoReplyTrusted: { mode: "edit", label: "Email auto-replies: trusted addresses and domains (one per line; used when who = list)", group: "Texts and emails", type: "list", rule: (v) => checkTrustedList(v) },
   smsCatalogRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the catalog again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   phoneExtraBalloonsOn: { mode: "edit", label: "Extra balloons on the phone", group: "Phone: booking", type: "bool" },
   phoneScreensEditorOn: { mode: "edit", label: "Use the Phone screens editor (its new controls on the phone line)", group: "Phone: booking", type: "bool" },
+  payLinkReopenRule: { mode: "edit", label: "Payment link after Shabbos or Yom Tov opens again (q21 = right after the closed days end, next_working_day = at business hours on the first open day)", group: "Payments", type: "choice", choices: ["q21", "next_working_day"] },
+  phoneScreensEditorScope: { mode: "edit", label: "Phone screens editor switch covers (new = only the new controls, all = every Phone screens change, split = two switches)", group: "Phone: booking", type: "choice", choices: ["new", "all", "split"] },
+  phoneScreensOldChangesOn: { mode: "edit", label: "Phone screens: changes made before December 2 play (used only when the editor switch covers is split)", group: "Phone: booking", type: "bool" },
+  key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
+  key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
+  key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
+  combinedUploadApproval: { mode: "edit", label: "Combined recordings: how Abraham approves uploads (each = one y per file, batch = one y for a listed batch)", group: "Phone: voice", type: "choice", choices: ["each", "batch"] },
+  attractionMenuWordsMode: { mode: "edit", label: "Key 2 and key 6: a changed attraction list (as_today = once the menu words say it, none = added attractions never offered, draft_voice = suggested words in the computer voice until recorded, approved_only = only once recorded)", group: "Phone: menus", type: "choice", choices: ["as_today", "none", "draft_voice", "approved_only"] },
+  takenOldSlots: { mode: "edit", label: "Item taken, key 2: the older nearest-day lines (as_today = they play, retire = never played and the newer lines play, fallback = the newer line when it has a recording)", group: "Phone: voice", type: "choice", choices: ["as_today", "retire", "fallback"] },
+  screenSafetyMode: { mode: "edit", label: "Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only)", group: "Phone: menus", type: "choice", choices: ["block", "block_critical", "warn"] },
+  voiceSwitchMode: { mode: "edit", label: "Hotline voice for each part (puck_until_all = as today, achird_fixed_puck_live = recordings for fixed lines and Puck for changing parts, achird_everywhere = Achird everywhere, needs the paid Google voice already on)", group: "Phone: voice", type: "choice", choices: ["puck_until_all", "achird_fixed_puck_live", "achird_everywhere"] },
   payStartMinutes: { mode: "edit", label: "Payment link: minutes when the customer starts paying", group: "Payments", type: "int", min: 1, max: 60 },
   payStartEachTime: { mode: "edit", label: "Payment link: the start-paying minutes each time (off = once per link)", group: "Payments", type: "bool" },
   payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },
@@ -146,6 +164,12 @@ const EXACT: Record<string, Spec> = {
   payAddWarnMinutes: { mode: "edit", label: "Payment link: show the button when this many minutes are left", group: "Payments", type: "int", min: 1, max: 30 },
   savedCardWaitsForSola: { mode: "edit", label: "Saved card charge: wait for Sola's records (Card Approved)", group: "Payments", type: "bool" },
   cardApprovedShowPaid: { mode: "edit", label: "Card Approved: show the payment line as Paid (staff screens)", group: "Payments", type: "bool" },
+  linkPayVoidPhoneCharges: { mode: "edit", label: "After a Link Payment: Void Unconfirmed Phone Charges in Sola", group: "Payments", type: "bool" },
+  cardApprovedVerifyRef: { mode: "edit", label: "Card Approved: Only for a Sola Reference Sola Knows (Checked in Sola First)", group: "Payments", type: "bool" },
+  cardApprovedMaxPerOrder: { mode: "edit", label: "Card Approved: Most Sola References per Booking (0 = No Limit)", group: "Payments", type: "int", min: 0, max: 20 },
+  unmatchedPhoneChargeReport: { mode: "edit", label: "Unmatched Phone Charges: Email the Owner Sola PhonePay Charges Not on Any Order", group: "Payments", type: "bool" },
+  voidNoInvoiceAfterDecline: { mode: "edit", label: "After a Link Payment: Also Void a No-Invoice Sale in a Declined Phone Try's Time", group: "Payments", type: "bool" },
+  payLinkAmountCheck: { mode: "edit", label: "Paid Less on Sola's Card Page: Say the Amount Was Changed (Owner Email)", group: "Payments", type: "bool" },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
   phoneHangupCheck1Minutes: { mode: "edit", label: "Caller hung up during a phone card payment: first Sola check (minutes after the hang-up)", group: "Payments", type: "int", min: 1, max: 60 },
@@ -153,6 +177,7 @@ const EXACT: Record<string, Spec> = {
   phoneHangupBackupMinutes: { mode: "edit", label: "Caller hung up during a phone card payment: last backup Sola check (minutes)", group: "Payments", type: "int", min: 5, max: 1440 },
   phoneCardStopMinutes: { mode: "edit", label: "Phone card payments: minutes before the Shabbos cut-off with no new card payment", group: "Payments", type: "int", min: 0, max: 60 },
   phoneClosingMinutes: { mode: "edit", label: "Shabbos closing line: minutes before shkiah the phone closes orders and payments", group: "Phone: timing", type: "int", min: 0, max: 120 },
+  payYomTovIntoShabbosNotice: { mode: "edit", label: "Payment Link: Notice When Yom Tov Ends on Shabbos (yomtov or shabbos)", group: "Payments", type: "choice", choices: ["yomtov", "shabbos"] },
   closingLinkZman: { mode: "edit", label: "Shabbos closing line: the zman the payment link opens after (rabbeinu_tam or tzeis)", group: "Phone: timing", type: "choice", choices: ["rabbeinu_tam", "tzeis"] },
   phoneMenuNoKeyEnd: { mode: "edit", label: "Main menu, no key: what happens at the end", group: "Phone: timing", type: "choice", choices: [...MENU_END_ACTIONS] },
   phoneMenuNoKeyEndLine: { mode: "edit", label: "Main menu, no key: the line played first at the end (a slot name, or none)", group: "Phone: timing", type: "text", rule: slotOrNone },
@@ -249,7 +274,8 @@ const EXACT: Record<string, Spec> = {
   smsHelpReplyEnabled: lock(NOT_IN_USE, "Texts and emails", { label: "HELP reply switch (not in use)" }),
   supportPhone: lock(NOT_IN_USE, "Texts and emails", { label: "Support phone (not in use)" }),
   operatorAcceptText: lock(NOT_IN_USE, "Phone: ringing", { label: "Old staff accept words (not in use)" }),
-  phonePayDeclinesPerDay: lock("Not in use: the card code reads it but it has no effect (replaced by the calls-per-day limit).", "Payments", { label: "Old declines-per-day limit (not in use)" }),
+  phonePayDeclinesPerDay: { mode: "edit", label: "Card by Phone: Declines per Number in the Block Window (Used Only When Enforced)", group: "Payments", type: "int", min: 1, max: 50 },
+  phonePayDeclinesBlockOn: { mode: "edit", label: "Card by Phone: Enforce the Declines Limit (Block the Number, Offer the Payment Link)", group: "Payments", type: "bool" },
   catalogTextMissingAt: lock(SYSTEM, "Texts and emails", { label: "Last catalog text asked for with no pictures" }),
   deliveryAreasLoadedAt: lock(SYSTEM, "Delivery", { label: "Delivery map last loaded" }),
   glBaseCurrency: lock("Fixed: the books are kept in US dollars.", "Bookkeeping", { label: "Bookkeeping currency" }),
@@ -300,6 +326,20 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksQuickbooksAccounts: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: QuickBooks account names" }),
+  booksSolaMatchTolerance: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: Sola deposit match tolerance" }),
+  booksSolaBatchDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days a Sola batch can cover" }),
+  booksSolaFees: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: Sola fees in the books" }),
+  booksReuseExemptCert: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: reuse a customer's exempt certificate" }),
+  booksFilesBackup: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: back up the Books files" }),
+  salesTaxByCounty: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Sales tax by the delivery county (on or off)" }),
+  salesTaxCountyRates: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Sales tax rate of each county" }),
+  booksOptionsAccountantOk: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: Books options the accountant said OK for" }),
+  booksCancelFeeTax: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: sales tax on a kept cancellation fee" }),
+  booksEstimatedTax: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: estimated tax reminders" }),
+  booksMoveDueDates: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: move due dates off weekends and holidays" }),
+  booksGovHolidays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: government holidays for due dates" }),
+  booksCountyTownsAll: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns and their counties (the whole list)" }),
   booksBankMatchDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: bank match days", type: "int" }),
   books1099Cents: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: 1099 amount (cents; empty = the law's)" }),
   books1099AccountantOk: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: the accountant said OK to the 1099 amount" }),
@@ -541,6 +581,11 @@ function humanize(key: string) {
   return key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
 }
 const displayType = (v: unknown): ConfigType => (typeof v === "boolean" ? "bool" : "text");
+
+/** MN-03: spoken opening words: at most 300 characters, no contractions (the phone rule), never code. */
+function spokenWords(v: string): string | null {
+  return (v.length > 300 ? "At most 300 characters." : /n't\b|'(re|ll|ve|d|m)\b|\b(it|that|there|what|let)'s\b/i.test(v) ? "Spoken words have no contractions (say 'do not', not 'don't')." : null);
+}
 
 function ruleFor(type: ConfigType, min?: number, max?: number, choices?: string[]): Rule | undefined {
   if (type === "int" && min !== undefined && max !== undefined) return rules.wholeBetween(min, max);

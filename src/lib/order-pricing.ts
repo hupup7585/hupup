@@ -23,7 +23,7 @@ export async function totalsFor(subtotalCents: number, offerNote: string | null,
   const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
   const { totalsWithFee } = await import("@/lib/pricing");
   const fee = await bookingFlatDelivery(lines, q.kind ?? "outside", s, eventDate);
-  return totalsWithFee(subtotalCents, q.zone, fee.cents, s);
+  return totalsWithFee(subtotalCents, q.zone, fee.cents, s, address);
 }
 
 /** Why an address has no delivery price, in words for staff; null = it can be priced. */
@@ -89,7 +89,7 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   if (o.totalCents !== null && !(await carriesMovedDelivery(o)) && !(await carriesExtraDelivery(o))) return true;
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): a school or organization with an exempt certificate pays no sales tax
   const s0 = await getSettings();
-  const s = o.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "" } : s0; // item 51: no zone rate either
+  const s = o.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "", salesTaxByCounty: "" } : s0; // item 51: no zone rate either (B-09: nor a county rate)
   // Offers first (the customer is on the order now): the rentals total after the one offer (Nov 17, 2026)
   const { refreshOrderTotals } = await import("@/lib/orders");
   await refreshOrderTotals(orderId);
@@ -103,7 +103,7 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   const t0 = await totalsFor(fresh.subtotalCents, fresh.offerNote, o.deliveryAddress, o.eventDate, s, groupLines);
   if (!t0) return false; // outside every zone, or not found: never guessed (pricingProblem says which)
   const { totalsWithFee } = await import("@/lib/pricing");
-  const t = first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s);
+  const t = first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s, o.deliveryAddress);
   // Custom-amount services staff added (Nov 26, 2026) count in the total and the sales tax
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
   // order discounts (Dec 2, 2026): worked out again on the rentals and delivery as priced now

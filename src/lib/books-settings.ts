@@ -65,6 +65,28 @@ export function parseCountyTowns(raw: unknown): Record<string, string[]> | null 
 }
 export const countyTowns = (st: St) => parseCountyTowns(st?.booksCountyTowns) ?? {};
 
+/**
+ * Books deep check B-08 (Dec 3, 2026): the whole town list, edited by the Owner (Books Options, Towns and Their
+ * Counties); null = the built-in list (today). Up to 20 counties of up to 200 towns each.
+ */
+export function parseFullCountyTowns(raw: unknown): Record<string, string[]> | null {
+  const lines = String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length || lines.length > 20) return null;
+  const out: Record<string, string[]> = {};
+  for (const line of lines) {
+    const m = line.match(/^([A-Za-z][A-Za-z .'-]{1,29})\s*:\s*(.+)$/);
+    if (!m) return null;
+    const county = m[1].trim().replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const towns = m[2].split(",").map((t) => t.trim().toLowerCase().replace(/\s+/g, " ")).filter(Boolean);
+    if (!towns.length || towns.length > 200 || towns.some((t) => !/^[a-z][a-z .'-]{0,39}$/.test(t))) return null;
+    out[county] = [...new Set([...(out[county] ?? []), ...towns.map((t) => t.replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim())])];
+  }
+  return out;
+}
+export const fullCountyTowns = (st: St) => parseFullCountyTowns(st?.booksCountyTownsAll);
+/** A town list written the way the Owner edits it ("Orange: monroe, chester"). */
+export const formatCountyTowns = (list: Record<string, string[]>) => Object.entries(list).map(([c, towns]) => `${c}: ${towns.join(", ")}`).join("\n");
+
 /** Books audit Dec 2, 2026: the fiscal year start month (Bookkeeping, Ledger setup); 1 (January) when not set. */
 export function fiscalStartMonth(st: St): number {
   const n = Number(String(st?.glFiscalYearStartMonth ?? "").trim());
@@ -85,8 +107,10 @@ export function threshold1099For(year: number, st: St): number {
 
 /** How often sales tax is filed: New York's quarterly periods unless the Owner chose annual (New York State assigns
  *  annual filing) with the accountant's OK ticked. */
-export function salesTaxFrequency(st: St): "quarterly" | "annual" {
-  return String(st?.booksSalesTaxFrequency ?? "") === "annual" && String(st?.booksTaxAccountantOk ?? "") === "yes" ? "annual" : "quarterly";
+export function salesTaxFrequency(st: St): "quarterly" | "annual" | "monthly" {
+  const f = String(st?.booksSalesTaxFrequency ?? "");
+  // Books deep check B-12 (Dec 3, 2026): part-quarterly (monthly) filing, also only with the accountant's OK
+  return (f === "annual" || f === "monthly") && String(st?.booksTaxAccountantOk ?? "") === "yes" ? f : "quarterly";
 }
 
 export async function booksSettings(): Promise<Record<string, unknown>> {

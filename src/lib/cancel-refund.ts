@@ -127,20 +127,26 @@ export async function declineRefundOffer(orderId: number, userId: number | null,
 }
 
 /** The kept card money as a cancellation fee, once per order (a second confirm books nothing more). Returns the fee. */
-async function bookCancellationFee(orderId: number, cents: number, userId: number | null): Promise<number> {
+export async function bookCancellationFee(orderId: number, cents: number, userId: number | null): Promise<number> {
   const ref = `cancel-fee:${orderId}`;
-  const { addEntry, firstOpenDate, countyFor } = await import("@/lib/books");
+  const { addEntry, firstOpenDate, countyFor, ownerCountyTowns } = await import("@/lib/books");
   const { todayISO } = await import("@/lib/dates");
   const { orderNumber } = await import("@/lib/order-number");
+  // Books deep check B-03 (Dec 3, 2026): read before the transaction (it holds the connection): the towns the Owner added
+  // (the county was "Orange (check)" for them) and the Books option for the sales tax in a kept fee
+  const extraTowns = await ownerCountyTowns();
+  const removeTax = (await (await import("@/lib/books-options")).booksOptionNow("booksCancelFeeTax")) === "remove";
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${ref}))`);
     const [done] = await tx.select({ id: schema.bookEntries.id }).from(schema.bookEntries).where(and(eq(schema.bookEntries.ref, ref), eq(schema.bookEntries.kind, "cancellation_fee"))).limit(1);
     if (done) return 0;
-    const [o] = await tx.select({ address: schema.orders.deliveryAddress, taxExempt: schema.orders.taxExempt }).from(schema.orders).where(eq(schema.orders.id, orderId));
+    const [o] = await tx.select({ address: schema.orders.deliveryAddress, taxExempt: schema.orders.taxExempt, taxCents: schema.orders.taxCents, totalCents: schema.orders.totalCents }).from(schema.orders).where(eq(schema.orders.id, orderId));
     const date = await firstOpenDate(todayISO(), tx);
-    const common = { entryDate: date, amountCents: cents, method: "other", orderId, ref, county: countyFor(o?.address), taxExempt: Boolean(o?.taxExempt), source: "manual" as const };
+    const common = { entryDate: date, amountCents: cents, method: "other", orderId, ref, county: countyFor(o?.address, extraTowns), taxExempt: Boolean(o?.taxExempt), source: "manual" as const };
     const num = orderNumber(orderId);
-    await addEntry({ ...common, kind: "refund", category: "Kept as cancellation fee", notes: `Order #${num} cancelled: ${money(cents)} of the booking payment was kept as a cancellation fee (no money sent back; moved to Cancellation fee).` }, userId, tx);
+    // "Take it out" (accountant's OK): the moved money gives back its share of the order's sales tax; the fee has none
+    const taxBack = removeTax && o && !o.taxExempt && (o.totalCents ?? 0) > 0 ? Math.min(cents, Math.round((cents * o.taxCents) / (o.totalCents ?? 1))) : 0;
+    await addEntry({ ...common, ...(taxBack ? { taxCents: taxBack } : {}), kind: "refund", category: "Kept as cancellation fee", notes: `Order #${num} cancelled: ${money(cents)} of the booking payment was kept as a cancellation fee (no money sent back; moved to Cancellation fee).` }, userId, tx);
     await addEntry({ ...common, kind: "cancellation_fee", category: "Cancellation fee", notes: `Order #${num} cancelled: ${money(cents)} of the card payment kept as a cancellation fee.` }, userId, tx);
     return cents;
   });

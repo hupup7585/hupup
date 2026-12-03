@@ -28,17 +28,20 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const chosen = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((x) => x.rec).map((x) => x.key));
   const uploaded = new Set((await db.selectDistinct({ key: schema.promptRecordings.promptKey }).from(schema.promptRecordings)).map((x) => x.key));
   const status = (Object.keys(STATUS_LABEL) as LibraryStatus[]).find((k) => k === sp.status);
+  // MN-06: the older item-taken lines show Not Used when the Owner retired them (takenOldSlots)
+  const { takenNotUsed, takenOldModeOf } = await import("@/lib/taken-old-slots");
+  const notUsed = takenNotUsed(takenOldModeOf((await (await import("@/lib/settings")).getSettings().catch(() => null))?.takenOldSlots));
   const extOf = (e: { screens: string[]; kind: LibraryKind }) => (e.screens.length > 1 && e.kind !== "combined" ? "Shared lines" : e.screens.length ? areaOf(e.screens[0]) : "Not on a key screen");
   const rank = (a: string) => (a === "Shared lines" ? AREA_ORDER.length : a === "Not on a key screen" ? AREA_ORDER.length + 1 : Math.max(0, (AREA_ORDER as readonly string[]).indexOf(a)));
   const names = await (await import("@/lib/slot-names")).slotNameOverrides(); // new plan 3F items 3 and 5: the Owner's names
   const all = recordingLibrary()
-    .map((e) => ({ ...e, label: names[e.key] ?? e.label, status: libraryStatus(e, chosen, uploaded), ext: extOf(e) }))
+    .map((e) => ({ ...e, label: names[e.key] ?? e.label, status: libraryStatus(e, chosen, uploaded, notUsed), ext: extOf(e) }))
     .filter((e) => (!kind || e.kind === kind) && (!status || e.status === status) && (!q || `${e.key} ${e.label} ${e.text} ${e.screens.join(" ")}`.toLowerCase().includes(q)))
     .sort((a, b) => rank(a.ext) - rank(b.ext));
   const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
   const list = all.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  const counts = Object.fromEntries((Object.keys(STATUS_LABEL) as LibraryStatus[]).map((k) => [k, recordingLibrary().filter((e) => libraryStatus(e, chosen, uploaded) === k).length]));
+  const counts = Object.fromEntries((Object.keys(STATUS_LABEL) as LibraryStatus[]).map((k) => [k, recordingLibrary().filter((e) => libraryStatus(e, chosen, uploaded, notUsed) === k).length]));
   const pageLink = (n: number) => ({ pathname: "/admin/phone/library", query: { ...(sp.q ? { q: sp.q } : {}), ...(kind ? { kind } : {}), ...(status ? { status } : {}), page: String(n) } });
   return (
     <div className="w-full" data-recording-library>

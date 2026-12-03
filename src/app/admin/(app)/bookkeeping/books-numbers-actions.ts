@@ -8,7 +8,7 @@ import { DEFAULT_AGING_DAYS, parseAgingDays, parseCountyTowns } from "@/lib/book
 
 const KEYS = ["booksAgingDays", "booksBankMatchDays", "books1099Cents", "books1099AccountantOk", "booksSalesTaxFrequency", "booksTaxAccountantOk", "booksCountyTowns"] as const;
 export type BooksNumbersResult = { ok: boolean; message: string };
-export type BooksNumbers = { agingDays: string; matchDays: string; amount1099: string; accountantOk: boolean; salesTaxFrequency?: "quarterly" | "annual"; taxAccountantOk?: boolean; countyTowns?: string };
+export type BooksNumbers = { agingDays: string; matchDays: string; amount1099: string; accountantOk: boolean; salesTaxFrequency?: "quarterly" | "annual" | "monthly"; taxAccountantOk?: boolean; countyTowns?: string };
 
 /** Item 72 (new plan, Abraham, Dec 2, 2026): Bookkeeping numbers. Owner only, checked, logged; undo below. */
 export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumbersResult> {
@@ -21,8 +21,8 @@ export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumb
   const amt = String(v.amount1099 ?? "").trim().replace(/[$,]/g, "");
   if (amt && (!/^\d{1,6}(\.\d{1,2})?$/.test(amt) || Number(amt) <= 0)) return { ok: false, message: "The 1099 amount is dollars, like 2000 or 2000.00, or empty for the law's amount." };
   if (amt && !v.accountantOk) return { ok: false, message: "Tick that the accountant said OK before changing the 1099 amount." };
-  const annual = v.salesTaxFrequency === "annual";
-  if (annual && !v.taxAccountantOk) return { ok: false, message: "Tick that the accountant said OK before filing sales tax once a year." };
+  const annual = v.salesTaxFrequency === "annual" || v.salesTaxFrequency === "monthly";
+  if (annual && !v.taxAccountantOk) return { ok: false, message: v.salesTaxFrequency === "monthly" ? "Tick that the accountant said OK before filing sales tax every month (part-quarterly)." : "Tick that the accountant said OK before filing sales tax once a year." };
   // Books audit Dec 2, 2026: towns added to the sales tax county list (empty = the built-in list, as before)
   const townsText = String(v.countyTowns ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join("\n");
   if (parseCountyTowns(townsText) === null) return { ok: false, message: "Towns for sales tax: one county per line, like \"Rockland: Hillcrest, Pomona\" (up to 10 lines, town names in letters)." };
@@ -31,7 +31,7 @@ export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumb
     booksBankMatchDays: String(Number(match)),
     books1099Cents: amt ? String(Math.round(Number(amt) * 100)) : "",
     books1099AccountantOk: amt && v.accountantOk ? "yes" : "",
-    booksSalesTaxFrequency: annual ? "annual" : "",
+    booksSalesTaxFrequency: annual ? (v.salesTaxFrequency as string) : "",
     booksTaxAccountantOk: annual && v.taxAccountantOk ? "yes" : "",
     booksCountyTowns: townsText,
   };
