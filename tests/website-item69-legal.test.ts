@@ -60,13 +60,13 @@ describe("the pages", () => {
   });
 
   it("a published text and date replace the page; SMS Terms too", async () => {
-    await saveSetting("legalPrivacyText" as never, "## Our Promise\nWe never sell your information." as never);
+    await saveSetting("legalPrivacyText" as never, "## Our Promise\nWe never sell your information. Text sign-up data and consent will not be shared with any third parties." as never);
     await saveSetting("legalPrivacyDate" as never, "December 2, 2026" as never);
     const el = await (await import("@/app/privacy/page")).default();
     expect(text(el)).toContain("We never sell your information.");
     expect(text(el)).toContain("December 2, 2026");
     expect(text(el)).not.toContain("respects your privacy");
-    await saveSetting("legalSmsTermsText" as never, "## Texts\nReply STOP to stop." as never);
+    await saveSetting("legalSmsTermsText" as never, "## Texts\nMessage frequency varies. Message and data rates may apply. Reply HELP for help. Reply STOP to stop." as never);
     expect(text(await (await import("@/app/sms-terms/page")).default())).toContain("Reply STOP to stop.");
   });
 

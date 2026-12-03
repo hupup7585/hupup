@@ -7,6 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
  */
 const h = vi.hoisted(() => ({
   session: { callSid: "CA922", fromNumber: "+18455550122", orderId: null as number | null, data: {} as Record<string, unknown>, status: "in_progress", outcome: "browsing", startedAt: new Date() },
+  prompts: {} as Record<string, unknown>,
   ids: { cat: 0, prod: 0 },
 }));
 vi.mock("@/lib/db", async () => {
@@ -19,7 +20,7 @@ vi.mock("@/lib/ivr/session", () => ({
   getSession: async () => h.session,
   updateSession: async (_s: string, patch: Record<string, unknown> & { data?: Record<string, unknown> }) => Object.assign(h.session, { ...patch, data: { ...h.session.data, ...(patch.data ?? {}) } }),
 }));
-vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => ({}) }));
+vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => h.prompts }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`REDIRECT ${decodeURIComponent(u)}`); } }));
 vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireOwner: async () => ({ userId: null, role: "owner", name: "Owner" }) }));
@@ -46,6 +47,7 @@ beforeAll(async () => {
 beforeEach(() => {
   h.session.data = {};
   delete process.env.VERCEL_ENV;
+  h.prompts = {};
 });
 const form = (v: string) => {
   const f = new FormData();
@@ -68,6 +70,12 @@ describe("9C item 22: the quantity question", () => {
     expect(said(xml).join(" ")).not.toMatch(/n't|'re|'ll|'s /);
     process.env.VERCEL_ENV = "production";
     expect(redirect(await call("qty", {}, q()))).toBe(`add?p=${h.ids.prod}&d=${D}&q=1`);
+  });
+  it("once Abraham approves qty_ask, the live line asks too", async () => {
+    h.prompts = { qty_ask: { approvedAt: new Date().toISOString() } };
+    process.env.VERCEL_ENV = "production";
+    expect(redirect(await call("qty", {}, q()))).toBe(`qty-ask?p=${h.ids.prod}&d=${D}&m=3`);
+    expect(said(await call("qty-ask", {}, `${q()}&m=3`)).join(" ")).toContain("How many would you like? Please enter a number from 1 to 3.");
   });
   it("the caller's key: 2 adds two; 4 is not valid and asks again; star goes back to the list", async () => {
     expect(redirect(await call("qty-choice", { Digits: "2" }, `${q()}&m=3`))).toBe(`add?p=${h.ids.prod}&d=${D}&q=2`);

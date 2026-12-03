@@ -264,8 +264,11 @@ export async function people1099(year: number) {
   const entries = (await entriesBetween(`${year}-01-01`, `${year}-12-31`)).filter((e) => e.kind === "contractor");
   const m = new Map<string, { name: string; cents: number; payments: number }>();
   for (const e of entries) {
-    const k = e.personName || e.party || "Unnamed";
-    const r = m.get(k) ?? { name: k, cents: 0, payments: 0 };
+    // Books audit Dec 2, 2026: one person typed two ways ("John Smith", "john smith ") was two people, each under the
+    // 1099 amount; the same name in any capitals and spacing is one person (shown as first typed)
+    const name = (e.personName || e.party || "").trim().replace(/\s+/g, " ") || "Unnamed";
+    const k = name.toLowerCase();
+    const r = m.get(k) ?? { name, cents: 0, payments: 0 };
     r.cents += e.amountCents;
     r.payments += e.amountCents > 0 ? 1 : 0;
     m.set(k, r);

@@ -29,6 +29,8 @@ const S: Record<string, [what: string, where: string, ifChanged?: string]> = {
   "resume-added": ["Confirms the old cart items were added and offers to keep shopping (key 1 same day, key 2 another day) or check out.", "After choosing to restore the earlier cart."],
   "cs-closed": ["Tells the caller customer service is closed and offers the automated booking (key 1).", "Callers who choose customer service while the office is closed."],
   "cats": ["The list of rental sections: jumping balloons (key 1), laser tag (key 2), paddle boats (key 3) and the others.", "After choosing to start shopping."],
+  "cats-more": ["Lists the rental sections that have no phone key, each with its key (key 9 on the sections menu; off until Abraham approves its lines).", "After pressing 9 on the sections menu."],
+  "qty-ask": ["Asks how many of the item to add, from 1 up to the most that are free (off until Abraham approves its line).", "After choosing an item, in a section set to ask how many."],
   "category": ["Plays the rentals in a section, or says the section is empty for now.", "After choosing a rental section."],
   "balloons": ["The jumping balloon groups to choose from.", "After choosing jumping balloons."],
   "balloon-key": ["Takes the item number of the jumping balloon the caller wants.", "Inside the jumping balloon list."],

@@ -45,6 +45,7 @@ export default async function OrdersPage({
   const csv = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "csvSaved") as [string, string][]).toString();
   const editSt = (await getSettings()) as unknown as Record<string, unknown>; // the Owner's switch for Delivered orders
   const csvOff = staff.role === "owner" ? csvColumnsOff((await getSettings()).ordersCsvColumnsOff) : null;
+  const cap = { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }; // Card statuses: Admin setting, Off by default
   const mutzeCutoff = (await getSettings()).mutzeNightCutoff; // Mutze Shabbos after midnight (Dec 1, 2026)
   return (
     <div className="w-full">
@@ -82,6 +83,10 @@ export default async function OrdersPage({
           {/* a turned-off status chosen by an older link stays in the list, so the filter shows what is really chosen */}
           {[...new Set([...shownStatuses("order", (await getSettings()) as unknown as Record<string, unknown>), ...(sp.status && sp.status in STATUS_LABEL ? [sp.status] : [])])].map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s as keyof typeof STATUS_LABEL]}</option>
+          ))}
+          {/* Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET), in the Owner's words */}
+          {(["CARD_APPROVED", "CARD_DECLINED", "ORDER_CONFIRMED"] as const).map((s) => (
+            <option key={s} value={s} data-card-filter={s}>{word(`status.${s}`)}</option>
           ))}
         </select>
         <select name="placedBy" defaultValue={sp.placedBy || ""} className="input" aria-label="Placed By" data-placed-by-filter>
@@ -135,7 +140,7 @@ export default async function OrdersPage({
                 <td className="td text-xs" data-placed-by-cell>{placedBy({ channel: o.channel, createdByRole: o.created_by_role ?? null, createdByName: o.created_by_name ?? null, createdByStaffId: o.created_by_staff_id ?? null }, o.caller_phone ?? null)}</td>
                 <td className="td font-bold">{formatMoney(o.total_cents ?? o.subtotal_cents)}</td>
                 <td className={`td ${o.paid_cents >= (o.total_cents ?? o.subtotal_cents) && o.subtotal_cents > 0 ? "text-mint font-bold" : "text-muted"}`}>
-                  {payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }).state}
+                  {payState({ totalCents: o.total_cents, subtotalCents: o.subtotal_cents, paidCents: o.paid_cents, paymentResult: o.payment_result }, cap).state}
                   {o.refunded_cents > 0 && (
                     <div data-refund-status className="text-xs font-bold text-coral-dark">{o.refunded_cents >= o.paid_cents ? "Refunded" : "Partly refunded"} {formatMoney(o.refunded_cents)}</div>
                   )}

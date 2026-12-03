@@ -41,3 +41,13 @@ describe("list buttons on the Website page", () => {
     expect(page).toContain("<MenuLinksControl");
   });
 });
+
+describe("section switches name their section for screen readers", () => {
+  it("each On box says which section it shows", async () => {
+    const { SectionsControl } = await import("@/app/admin/(app)/website/ListControls");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const html = renderToStaticMarkup(createElement(SectionsControl, { initial: [{ key: "hours", name: "Hours", on: true }] }));
+    expect(html).toContain('aria-label="Show Hours"');
+  });
+});

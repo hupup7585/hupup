@@ -161,6 +161,10 @@ export async function listOrders(filters: { q?: string; status?: string; /** Q70
   // Q70 (Abraham, Dec 1, 2026, 10:32 PM ET): cancelled orders are left out of the default list (never deleted); "Show
   // Cancelled" (or a search) brings them back. Abandoned phone carts stay hidden under "All" either way.
   else if (f.status === "ALL" || !f.status) conds.push(filters.showCancelled || f.q ? sql`NOT (o.status = 'CANCELLED' AND o.customer_id IS NULL)` : sql`o.status <> 'CANCELLED'`);
+  // Card statuses (Abraham, Dec 2, 2026, 3:01 PM ET): the same rules as src/lib/card-status-of.ts
+  else if (f.status === "CARD_APPROVED") conds.push(sql`o.payment_result = 'card_approved' AND o.status IN ('HOLD','PENDING_PAYMENT','ON_HOLD') AND o.paid_cents <= 0`);
+  else if (f.status === "CARD_DECLINED") conds.push(sql`o.payment_result = 'declined' AND o.status IN ('HOLD','PENDING_PAYMENT','ON_HOLD') AND o.paid_cents <= 0`);
+  else if (f.status === "ORDER_CONFIRMED") conds.push(sql`o.payment_result = 'approved' AND o.status = 'CONFIRMED' AND o.sola_ref_num IS NOT NULL AND o.sola_ref_num <> ''`);
   else conds.push(sql`o.status = ${f.status}`);
   if (f.from) conds.push(sql`o.event_date >= ${f.from}::date`);
   // Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): the list shows a Sunday delivery from midnight until
