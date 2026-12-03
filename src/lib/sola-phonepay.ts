@@ -663,6 +663,11 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
   // the charges to void: refs set aside on a try, plus the charges found in the time of a try that kept none
   const targets = new Map<string, number>(); // ref -> try id
   for (const a of tries) for (const r of (a.unclearRefs ?? "").split(",").filter(Boolean)) targets.set(r, a.id);
+  // Payments deep check Dec 2 item 6: for a try recorded declined, a sale with no invoice in its time may be a walk-in
+  // typed in Sola's site; with voidNoInvoiceAfterDecline off it is listed for the Owner, never voided (on = today)
+  const st6 = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+  const noInvoiceOnDecline = !(st6.voidNoInvoiceAfterDecline === false || st6.voidNoInvoiceAfterDecline === "false");
+  const checkOnly: { ref: string; cents: number }[] = [];
   if (approved)
     for (const a of tries.filter((t) => !t.unclearRefs)) {
       const end = (a.endedAt ?? new Date(a.startedAt.getTime() + 20 * 60_000)).getTime() + 2 * 60_000;
@@ -673,19 +678,24 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
         if (!t.approved || !isSaleTxn(t)) continue;
         if (t.amountCents !== a.amountCents || t.at.getTime() < a.startedAt.getTime() - 60_000 || t.at.getTime() > end || targets.has(t.refNum)) continue;
         const byPhone = Boolean(phone) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === phone;
-        if (byPhone || (!t.invoice && !(await otherCallPaying(a, t.at)))) targets.set(t.refNum, a.id);
+        if (byPhone) targets.set(t.refNum, a.id);
+        else if (!t.invoice && !(await otherCallPaying(a, t.at))) {
+          if (a.result === "declined" && !noInvoiceOnDecline) checkOnly.push({ ref: t.refNum, cents: t.amountCents });
+          else targets.set(t.refNum, a.id);
+        }
       }
     }
   targets.delete(paidRef);
-  if (!targets.size && approved) return;
+  const checkLines = checkOnly.filter((c) => c.ref !== paidRef && !targets.has(c.ref)).map((c) => `$${(c.cents / 100).toFixed(2)} (Sola reference ${c.ref}): a sale with no invoice in the time of a declined phone try; NOT voided (it may be another sale typed in Sola), please check it in Sola`);
+  if (!targets.size && approved && !checkLines.length) return;
   const { orderNumber } = await import("@/lib/orders");
   const [o] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId));
   const note = async (reason: string, after: Record<string, unknown>) => {
     await db.insert(schema.orderStatusHistory).values({ orderId, fromStatus: o?.status ?? null, toStatus: o?.status ?? "PENDING_PAYMENT", reason: reason.slice(0, 300) });
     await db.insert(schema.auditLog).values({ action: "phonepay.unconfirmed_void", entityType: "order", entityId: String(orderId), after });
   };
-  const lines: string[] = [];
-  let failed = !approved;
+  const lines: string[] = [...checkLines];
+  let failed = !approved || checkLines.length > 0;
   if (!approved) {
     lines.push("Sola could not be checked, so the phone charges that could not be confirmed were not voided: please look in Sola now.");
     await note("Unconfirmed phone charges not voided: Sola could not be checked (Owner emailed)", { paidRef, voided: false, reason: "sola_unreachable" });

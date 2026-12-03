@@ -132,3 +132,35 @@ describe("D30 switch (long list item 8): Off by default, nothing voided", () => 
     expect((await getSettings() as Record<string, unknown>).linkPayVoidPhoneCharges).toBe(false);
   });
 });
+
+describe("Payments deep check Dec 2 item 6: a no-invoice sale in a declined try's time (D30 switch On)", () => {
+  beforeAll(async () => saveSetting("linkPayVoidPhoneCharges" as never, true as never));
+  // each test is its own caller: the earlier tests' calls (all "now") ended long ago, so none is "another caller paying"
+  beforeEach(async () => {
+    await db.update(schema.phonepayAttempts).set({ startedAt: new Date(Date.now() - 3 * 3600_000), endedAt: new Date(Date.now() - 3 * 3600_000) });
+  });
+  const declinedTry = async (o: { id: number }, sid: string, phone: string) =>
+    db.insert(schema.phonepayAttempts).values({ orderId: o.id, callSid: sid, amountCents: 15100, startedAt: new Date(Date.now() - 6 * 60_000), endedAt: new Date(Date.now() - 4 * 60_000), tryNumber: 1, callerPhone: phone, result: "declined" });
+
+  it("default (On, today): the no-invoice sale is voided", async () => {
+    const { o } = await booking("+18455550311");
+    h.report = [{ ...charge("WALK-A", ""), xAmount: "151.00" }];
+    await declinedTry(o, "CAd6a", "+18455550311");
+    await post({ xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "LINK-6A", xAmount: "150.00", xInvoice: invoiceFor(o.id), xMaskedCardNumber: "4xxxxxxxxxxx1111" });
+    expect(h.voids).toEqual(["WALK-A"]);
+  });
+
+  it("Off: not voided; listed for the Owner to check; a charge with the caller's number is still voided", async () => {
+    await saveSetting("voidNoInvoiceAfterDecline" as never, false as never);
+    try {
+      const { o } = await booking("+18455550312");
+      h.report = [{ ...charge("WALK-B", ""), xAmount: "151.00" }, { ...charge("PH-6B", "8455550312"), xAmount: "151.00" }];
+      await declinedTry(o, "CAd6b", "+18455550312");
+      await post({ xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "LINK-6B", xAmount: "150.00", xInvoice: invoiceFor(o.id), xMaskedCardNumber: "4xxxxxxxxxxx1111" });
+      expect(h.voids).toEqual(["PH-6B"]);
+      expect(h.emails.some((x) => x.includes("phone charge NOT voided"))).toBe(true);
+    } finally {
+      await saveSetting("voidNoInvoiceAfterDecline" as never, true as never);
+    }
+  });
+});
