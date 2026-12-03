@@ -2774,6 +2774,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/owner-alert-routes.ts",
   "lib/setting-scope.ts"
  ],
+ "shortNoticeHours": [
+  "lib/owner-alert-routes.ts",
+  "lib/short-notice-alert.ts"
+ ],
  "backupKeepWeeks": [
   "lib/backup-store.ts"
  ],

@@ -873,6 +873,8 @@ export const SETTING_DEFAULTS = {
   helpReplyByApp: false,
   // O-13 (Dec 2, 2026): days without an info@ email before the Owner's "no email received" alert (alert off by default)
   inboundQuietDays: "3",
+  /** New plan A50 (Dec 3, 2026): an order is short notice when its day begins within this many hours (alert is Off by default). */
+  shortNoticeHours: "24",
   // O-15 / O-16 (Dec 2, 2026): backups. Blank / off = today (the weekly email with the data backup attached)
   backupKeepWeeks: "",
   backupFilesOn: false,

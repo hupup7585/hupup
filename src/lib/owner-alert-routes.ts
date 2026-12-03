@@ -43,6 +43,8 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   // O-21 (deep check, Dec 2, 2026): once a day, the new problems in the error log (System status)
   { id: "problems_summary", label: "Daily problems summary (new entries in the error log, at most once a day)", today: "Off", defaultOff: true },
   // New plan NP-W32 (Website-First 3.2 F, Dec 3, 2026): only while an inquiry form is switched on
+  // New plan A50 (Dec 3, 2026): a paid order whose day begins within shortNoticeHours (24 to start); Off until turned on
+  { id: "short_notice_order", label: "Short-notice order (paid for a day that begins within the hours set in All Settings, 24 to start)", today: "Off", defaultOff: true },
   { id: "website_inquiry", label: "Website inquiry (a new lead from the contact or organizations form; repeats are not sent again)", today: "Email to the Owner (the forms are off until switched on)" },
 ];
 export type AlertId = (typeof OWNER_ALERT_LIST)[number]["id"];
