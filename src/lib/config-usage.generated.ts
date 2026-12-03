@@ -2726,6 +2726,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/ivr/flow.ts"
  ],
+ "phonePromoJoinMode": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "WF9": [
+  "lib/ivr/flow.ts"
+ ],
  "offersStacking": [
   "app/admin/(app)/owner-settings/discount-combine/page.tsx",
   "lib/choice-labels.ts",

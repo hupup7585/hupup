@@ -211,6 +211,10 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     ask: { label: "Ask", note: "The receipt question plays, as decided." },
     send: { label: "Send to the Email on File", note: "A customer with an email gets the receipt with no question." },
   },
+  phonePromoJoinMode: {
+    keypad: { label: "At Once", note: "Key 1 signs up the number calling, as decided." },
+    yes_text: { label: "Reply Yes Within 24 Hours", note: "Key 1 texts the request to reply yes; signed up only on a yes reply, as the specification says." },
+  },
   payYomTovIntoShabbosNotice: {
     yomtov: { label: "Yom Tov", note: "The notice names Yom Tov, as today." },
     shabbos: { label: "Shabbos", note: "The notice names Shabbos." },

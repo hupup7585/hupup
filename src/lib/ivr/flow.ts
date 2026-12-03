@@ -3437,6 +3437,19 @@ async function promoJoin(ctx: Ctx, vr: VR, to: string) {
     return back(vr, "goodbye");
   }
   const wording = promptText(ctx.prompts, "paid_promo_offer");
+  // New plan WF9 / RS11.2 (Admin "phonePromoJoinMode", "keypad" = today, Abraham Dec 1): "yes_text" = key 1 is only a
+  // request; the YES confirmation text goes out and nothing is enrolled until the caller replies YES within 24 hours
+  if (String(((await getSettings()) as Record<string, unknown>).phonePromoJoinMode ?? "keypad") === "yes_text") {
+    const { requestPromoByCustomer } = await import("@/lib/sms-reenroll");
+    const r = await requestPromoByCustomer(to, `phone after paid order: pressed 1 (wording: "${wording}"), call ${ctx.callSid}`);
+    await track(ctx.callSid, "step", `Seasonal offers: key 1, YES request ${r.sent ? "texted (enrolled only on YES within 24 hours)" : `not texted (${r.reason})`}`, { phone: to });
+    if (r.reason === "opted_out") {
+      await spConsentStopped(vr, ctx);
+      return back(vr, "goodbye");
+    }
+    sp(vr, ctx, r.reason === "already_enrolled" ? "promo_joined" : "promo_final");
+    return back(vr, "goodbye");
+  }
   const chosen = to === caller ? "the number calling (pressed 1)" : "a different number, entered and confirmed (pressed 2, then 1)";
   const alreadySignedUp = Boolean((await customerByPhone(to))?.marketingOptIn); // already signed up = no second text
   try {

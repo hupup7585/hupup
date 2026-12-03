@@ -856,6 +856,7 @@ export const SETTING_DEFAULTS = {
   hoursWebsiteNote: "Please note that you can book at any time using our automated phone system.",
   /** Line 8 after payment (Abraham, Nov 26, 2026; his answer is still open): skip the question for a caller who already gets promotions. */
   paidPromoSkipOptedIn: true,
+  phonePromoJoinMode: "keypad", // New plan (Dec 3, 2026), WF9: "keypad" (today, Abraham Dec 1: key 1 signs up) or "yes_text" (key 1 texts the YES request; enrolled only on YES within 24 hours)
   /** Disconnect ending (Abraham, Nov 26, 2026): minutes of silence with items in the cart before the disconnect check, and seconds to wait for a key. */
   /** How offers combine (Admin handoff Phase 4, Nov 26, 2026): "best" = only the biggest saving (as always); "add" = they add up. */
   offersStacking: "best",
