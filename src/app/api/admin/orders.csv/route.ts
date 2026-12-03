@@ -20,6 +20,9 @@ async function dashFilter(u: URL) {
 
 export async function GET(req: Request) {
   const staff = await currentStaff();
+  // new plan EA-3 (reauthOn, Off): downloads ask for the password again when the last proof is too old
+  const reauth = staff ? await (await import("@/lib/reauth")).reauthRedirect(staff, req) : null;
+  if (reauth) return reauth;
   if (!staff) return new Response("Unauthorized", { status: 401 });
   // deep check A-03 (Dec 3, 2026): the Owner, or someone the Owner ticked for Books
   if (!(await (await import("@/lib/books")).canUseBooks(staff))) return new Response("Forbidden: the orders download is for the Owner and staff with the Books tick", { status: 403 });

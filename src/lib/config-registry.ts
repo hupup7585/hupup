@@ -686,6 +686,8 @@ const EXACT: Record<string, Spec> = {
   infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
   authAppOn: { mode: "edit", label: "Sign-In: Authenticator App for the Owner and the Secretary", group: "System", type: "bool" }, // decided item A35
+  reauthOn: { mode: "edit", label: "Sign-In: Ask for the Password Again Before Refunds, Role Changes and Downloads", group: "System", type: "bool" }, // new plan EA-3
+  reauthMinutes: { mode: "edit", label: "Sign-In: Ask Again After This Many Minutes", group: "System", type: "int", min: 1, max: 120 }, // new plan EA-3
   staffSendNowOn: { mode: "edit", label: "Held Texts and info@ Emails: Owner Can Send Now (Logged)", group: "Texts and emails", type: "bool" }, // decided item A44
   deliveryFreeTextOn: { mode: "edit", label: "Deliveries: Drivers Can Write Their Own Message (Sent After Your OK)", group: "Delivery", type: "bool" }, // decided item A42
   quoteSendOn: { mode: "edit", label: "Calculator Quote: Send Quotes to Customers by Email", group: "Bookings", type: "bool" }, // decided item A19

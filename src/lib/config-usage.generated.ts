@@ -129,6 +129,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/auth-app.ts",
   "lib/auth.ts"
  ],
+ "reauthOn": [
+  "app/admin/(app)/confirm/actions.ts",
+  "app/admin/(app)/confirm/page.tsx",
+  "app/admin/(app)/orders/[id]/cancel-refund-actions.ts",
+  "app/admin/(app)/orders/[id]/stripe-actions.ts",
+  "app/admin/(app)/staff/roles-actions.ts",
+  "app/api/admin/activity/export/route.ts",
+  "app/api/admin/backup/route.ts",
+  "app/api/admin/export/[report]/route.ts",
+  "app/api/admin/orders.csv/route.ts",
+  "lib/reauth.ts"
+ ],
+ "reauthMinutes": [
+  "lib/reauth.ts"
+ ],
  "authAppSecrets": [
   "app/admin/(app)/account/actions.ts",
   "lib/auth-app.ts"

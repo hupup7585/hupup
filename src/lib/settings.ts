@@ -52,6 +52,8 @@ export const SETTING_DEFAULTS = {
   sharedNumbers: "[]",
   orderWatchNumbers: "",
   authAppOn: false, // decided item A35: password or a sent code (the decision); an authenticator app is the alternative (Owner and Secretary)
+  reauthOn: false, // new plan EA-3: the password or PIN again before refunds, role changes and downloads; Off = as today
+  reauthMinutes: "10", // new plan EA-3: how long a sign-in or a right password counts before it is asked again
   authAppSecrets: "", // decided item A35: each person's authenticator key, encrypted (set up under My Account; never shown in All Settings)
   staffSendNowOn: false, // decided item A44: held texts and info@ emails wait until after Shabbos or Yom Tov (the decision); the Owner's Send Now is the alternative
   deliveryFreeTextOn: false, // decided item A42: template texts only (the decision); a driver's own words after the Owner's OK is the alternative

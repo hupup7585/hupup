@@ -22,6 +22,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/compliance | yes | yes |  |
 | /admin/config/options | yes |  |  |
 | /admin/config | yes |  |  |
+| /admin/confirm | yes | yes | yes |
 | /admin/customers/[id] | yes | yes |  |
 | /admin/customers/directory | yes |  |  |
 | /admin/customers/duplicates | yes |  |  |
