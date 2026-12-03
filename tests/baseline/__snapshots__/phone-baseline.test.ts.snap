@@ -646,6 +646,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "pay-leg-wait",
   "pay-unconfirmed",
   "pay-unconfirmed-key",
+  "pay-wait",
+  "pay-wait-done",
   "paylink",
   "paylink-choice",
   "paylink-staff",
