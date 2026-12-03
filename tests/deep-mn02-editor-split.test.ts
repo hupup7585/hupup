@@ -66,3 +66,20 @@ describe("MN-02 option c: split, two switches", () => {
     expect(Object.keys(n.extra)).toEqual(["own:x"]);
   });
 });
+
+describe("MN-02: the editor switches at the top of Phone Screens", () => {
+  it("shows the three switches with their values in Title Case", async () => {
+    const { editorSwitchRows } = await import("@/lib/editor-switches");
+    const { titleCase } = await import("@/lib/title-case");
+    const rows = editorSwitchRows(SETTING_DEFAULTS as Record<string, unknown>);
+    expect(rows.map((r) => [r.label, r.value])).toEqual([
+      ["Use the Phone Screens Editor", "Off"],
+      ["What the Switch Covers", "New Controls Only (Today)"],
+      ["Changes Made Before December 2", "On"],
+    ]);
+    for (const r of rows) expect(r.label).toBe(titleCase(r.label));
+    expect(editorSwitchRows({ phoneScreensEditorScope: "split" })[2].note).toBeUndefined();
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/admin/(app)/phone/screens/page.tsx", "utf8")).toContain("data-editor-switches");
+  });
+});
