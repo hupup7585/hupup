@@ -42,6 +42,15 @@ export async function reprocessSolaNoticeAction(auditId: number): Promise<JobsRe
   return r;
 }
 
+/** PA-14 (c): Owner only, one listed Sola sale from before Nov 29, 7:15 PM recorded on its order. Never a charge. */
+export async function recordOldSolaSaleAction(orderId: number, refNum: string): Promise<JobsResult> {
+  const me = await requireOwner();
+  if (!Number.isInteger(orderId) || orderId <= 0 || !/^[A-Za-z0-9-]{1,40}$/.test(String(refNum))) return { ok: false, message: "That sale is not in the list." };
+  const r = await (await import("@/lib/sola-sweep")).recordOldSolaSale(orderId, refNum, me.userId ?? null);
+  revalidatePath("/admin/status");
+  return r;
+}
+
 export async function undoJobSettingsAction(): Promise<JobsResult> {
   const me = await requireOwner();
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");

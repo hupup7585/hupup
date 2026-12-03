@@ -532,6 +532,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "oldSolaSalesMode": [
+  "lib/sola-sweep.ts"
+ ],
  "cardApprovedShowPaidWho": [
   "lib/pay-label.ts"
  ],

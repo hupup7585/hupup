@@ -182,6 +182,7 @@ export const SETTING_DEFAULTS = {
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
   cardApprovedKeepMinutes: "60",
+  oldSolaSalesMode: "list",
   cardApprovedShowPaidWho: "everyone",
   declinedLineStyle: "today",
   phonePaySameAmountRoute: "today",

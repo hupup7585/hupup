@@ -208,3 +208,41 @@ describe("V44: the System status list shows only real sales", () => {
     expect(refs).toEqual(["11228000303"]);
   });
 });
+
+describe("PA-14: Sola sales from before Nov 29, 7:15 PM (Admin choice, default: listed only)", () => {
+  it("auto: the sweep records old sales too, never the hand-recorded orders, never twice", async () => {
+    const { saveSetting, SETTING_DEFAULTS } = await import("@/lib/settings");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).oldSolaSalesMode).toBe("list");
+    const old = await posCardOrder();
+    const o100 = await posCardOrder(100);
+    h.rows = [sale(old, "232.47", "PA14AUTO1", "2026-11-29 14:19:41"), sale(o100, "232.47", "PA14AUTO100", "2026-11-29 14:19:41")];
+    expect((await sweepSolaSales("test", { now: NOW })).recorded).toEqual([]); // list (default): nothing recorded
+    await saveSetting("oldSolaSalesMode" as never, "auto" as never);
+    expect((await sweepSolaSales("test", { now: NOW })).recorded).toEqual([old]);
+    expect((await sweepSolaSales("test", { now: NOW })).recorded).toEqual([]); // never twice
+    expect([(await get(old)).paidCents, (await get(old)).solaRefNum, (await get(o100)).paidCents]).toEqual([23247, "PA14AUTO1", 0]);
+    await saveSetting("oldSolaSalesMode" as never, "list" as never);
+  });
+
+  it("button: the Owner records one listed sale; refused when off, on a hand-recorded order, or a second time", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    const { recordOldSolaSale } = await import("@/lib/sola-sweep");
+    const old = await posCardOrder();
+    const o101 = await posCardOrder(101);
+    h.rows = [sale(old, "232.47", "PA14BTN1", "2026-11-29 14:19:41"), sale(o101, "232.47", "PA14BTN101", "2026-11-29 14:19:41")];
+    expect((await recordOldSolaSale(old, "PA14BTN1", null, { now: NOW })).ok).toBe(false); // list (default): no button
+    await saveSetting("oldSolaSalesMode" as never, "button" as never);
+    expect((await sweepSolaSales("test", { now: NOW })).recorded).toEqual([]); // the sweep still leaves them
+    const { default: StatusPage } = await import("@/app/admin/(app)/status/page");
+    const html = renderToStaticMarkup(await StatusPage({ searchParams: Promise.resolve({ sola: "1" }) }));
+    expect(html).toContain(`Record on Order ${1000 + old}`);
+    expect(html.match(/Record on Order \d+/g)).toEqual([`Record on Order ${1000 + old}`]); // never 1101 (by hand)
+    expect((await recordOldSolaSale(o101, "PA14BTN101", null, { now: NOW })).ok).toBe(false);
+    const r = await recordOldSolaSale(old, "PA14BTN1", null, { now: NOW });
+    expect(r).toEqual({ ok: true, message: `Recorded on Order Number ${1000 + old}.` });
+    expect((await get(old)).paidCents).toBe(23247);
+    expect((await recordOldSolaSale(old, "PA14BTN1", null, { now: NOW })).ok).toBe(false); // never twice
+    expect((await get(old)).paidCents).toBe(23247);
+    await saveSetting("oldSolaSalesMode" as never, "list" as never);
+  });
+});
