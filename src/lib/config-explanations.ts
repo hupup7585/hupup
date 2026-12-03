@@ -1853,6 +1853,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  paidCalendarOn: {
+    what: "After paying, a link on the thank-you page and a file with the confirmation email that put the delivery and pickup days into the customer's phone calendar (all-day entries with the times, the items and the address). Off (now): none. The link's words are a draft: turn on once you approve them.",
+    where: "Customers who paid by the payment link, and their confirmation email.",
+    ifChanged: "Applies to the next payment. Every change is in the history and Undo puts back the setting before.",
+  },
+  paidReceiptPdfOn: {
+    what: "After paying, a link on the thank-you page and a file with the confirmation email: a PDF of the receipt (order number, items, delivery and pickup, paid and balance). Off (now): none. The link's words are a draft: turn on once you approve them.",
+    where: "Customers who paid by the payment link, and their confirmation email.",
+    ifChanged: "Applies to the next payment. Every change is in the history and Undo puts back the setting before.",
+  },
+  paidCalendarLabel: {
+    what: "The words of the Add to Calendar link on the thank-you page. Draft until you approve it.",
+    where: "The thank-you page after paying, while Add to Calendar is on.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  paidReceiptPdfLabel: {
+    what: "The words of the receipt PDF link on the thank-you page. Draft until you approve it.",
+    where: "The thank-you page after paying, while the receipt PDF is on.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
   siteReviewsOn: {
     what: "A What Customers Say section on the home page with the reviews you paste in below (only real reviews, only the ones you mark on). Off (now): no section. On: the section shows where it is in Home page sections, and Google gets the star rating of the reviews shown. With no reviews marked on, nothing shows even when on.",
     where: "Home page visitors and Google.",

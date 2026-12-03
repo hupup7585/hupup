@@ -450,6 +450,11 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// Deep check W-15 (Dec 2, 2026): Add to Calendar and the receipt PDF on /paid and in the receipt email, Off; words are drafts
+EXACT.paidCalendarOn = { mode: "edit", label: "Paid page and receipt email: Add to Calendar file", group: "Payments", type: "bool" };
+EXACT.paidReceiptPdfOn = { mode: "edit", label: "Paid page and receipt email: receipt PDF", group: "Payments", type: "bool" };
+EXACT.paidCalendarLabel = { mode: "edit", label: "Paid page: the Add to Calendar link's words", group: "Payments", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 40 ? "3 to 40 characters" : null) };
+EXACT.paidReceiptPdfLabel = { mode: "edit", label: "Paid page: the receipt PDF link's words", group: "Payments", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 40 ? "3 to 40 characters" : null) };
 // Deep check W-10 (Dec 2, 2026): reviews Abraham pastes in, Off; the title is a draft
 EXACT.siteReviewsOn = { mode: "edit", label: "Reviews: show the What Customers Say section", group: "Website: reviews", type: "bool" };
 EXACT.siteReviews = { mode: "edit", label: "Reviews: one per line (Name | stars | review | date | source | on or off)", group: "Website: reviews", type: "list", wording: true, rule: (v) => checkReviews(String(v)) };

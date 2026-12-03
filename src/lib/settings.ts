@@ -733,6 +733,10 @@ export const SETTING_DEFAULTS = {
   webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
   webConsentMarketingWebOn: false,
   siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  paidCalendarOn: false, // deep check W-15: no calendar file (today)
+  paidReceiptPdfOn: false, // deep check W-15: no receipt PDF (today)
+  paidCalendarLabel: "Add to Calendar", // deep check W-15: draft
+  paidReceiptPdfLabel: "Download Receipt (PDF)", // deep check W-15: draft
   siteReviewsOn: false, // deep check W-10: no reviews section (today)
   siteReviews: "", // deep check W-10: none until Abraham pastes them in
   siteReviewsTitle: "What Customers Say", // deep check W-10: draft

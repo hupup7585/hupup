@@ -736,6 +736,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "messageDates": [
   "app/admin/(app)/message-triggers/DatesTab.tsx",
+  "app/paid/file/route.ts",
   "lib/feature-switches.ts",
   "lib/message-dates.ts",
   "lib/paid-summary.ts",
@@ -2263,6 +2264,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteTextsPerDayMax": [
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
+ ],
+ "paidCalendarOn": [
+  "lib/paid-extras.ts"
+ ],
+ "paidReceiptPdfOn": [
+  "lib/paid-extras.ts"
+ ],
+ "paidCalendarLabel": [
+  "lib/paid-extras.ts"
+ ],
+ "paidReceiptPdfLabel": [
+  "lib/paid-extras.ts"
  ],
  "siteReviewsOn": [
   "lib/site-reviews.ts",

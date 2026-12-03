@@ -96,7 +96,24 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
   // To the order's text number (Nov 25, 2026: a different number chosen on box 148 gets every update)
   const textTo = before.order.textPhone || before.customer?.phone;
   if (textTo) await sendSms(textTo, msg, { kind: "transactional", event: "payment_confirmation", orderId, customerId: before.customer?.id });
-  if (before.customer?.email && !opts.skipCustomerEmail) await sendEmail(before.customer.email, `Order #${num} confirmed`, msg0, [], { card: { html: paidSummaryHtml(summary), text: paidSummaryText(summary) }, hold: "receipt" });
+  if (before.customer?.email && !opts.skipCustomerEmail) {
+    // Deep check W-15: the calendar file and the receipt PDF attached, each only while its switch is on (Off = today)
+    const files = await (async () => {
+      try {
+        const { getSettings } = await import("@/lib/settings");
+        const st = (await getSettings()) as Record<string, unknown>;
+        const { paidExtras, orderIcs, receiptPdf } = await import("@/lib/paid-extras");
+        const x = paidExtras(st);
+        return [
+          ...(x.calendar ? [{ filename: `hup-up-order-${num}.ics`, content: Buffer.from(orderIcs(summary)).toString("base64") }] : []),
+          ...(x.pdf ? [{ filename: `hup-up-receipt-${num}.pdf`, content: receiptPdf(paidSummaryText(summary).split("\n")).toString("base64") }] : []),
+        ];
+      } catch {
+        return [];
+      }
+    })();
+    await sendEmail(before.customer.email, `Order #${num} confirmed`, msg0, files, { card: { html: paidSummaryHtml(summary), text: paidSummaryText(summary) }, hold: "receipt" });
+  }
   if (process.env.ADMIN_PHONE) {
     const ownerDate = await (await import("@/lib/message-dates")).dateFor("owner_paid");
     await sendSms(process.env.ADMIN_PHONE, `New paid order #${num}: $${(cents / 100).toFixed(2)} for ${ownerDate(days[0].order.eventDate)}${days.length > 1 ? ` and ${days.length - 1} more day${days.length > 2 ? "s" : ""}` : ""}.`, { kind: "system", event: "owner_alert" });

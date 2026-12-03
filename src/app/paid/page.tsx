@@ -80,6 +80,8 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   // semibold): delivery and pickup times, the delivery address and the someone-home line (delivery only)
   const { getSettings } = await import("@/lib/settings");
   const summary = signed ? (await import("@/lib/paid-summary")).paidSummary(orderNumber(orderId!), live as never, (await getSettings()) as never) : null;
+  const extras = (await import("@/lib/paid-extras")).paidExtras((await getSettings()) as Record<string, unknown>);
+  const fileToken = signed && orderId && (extras.calendar || extras.pdf) ? (await import("@/lib/rental-terms")).payToken(orderId) : "";
   const confirmedLine = String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed.";
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   // Website plan item 66 (Dec 2, 2026): this page's words from Admin (starting as today's)
@@ -161,6 +163,13 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
                     {balanceCents > 0 && <dl className="flex justify-between gap-3 py-2.5 font-bold" data-paid-balance><dt>Balance</dt><dd className="shrink-0">{money(balanceCents)}</dd></dl>}
                   </div>
                   {summary.someoneHome && <p className="bg-[#F2F8FF] px-4 py-3 font-semibold" data-paid-someone-home>{summary.someoneHome}</p>}
+                </div>
+              )}
+              {/* Deep check W-15: Add to Calendar and the receipt PDF, each Off until Abraham approves the words */}
+              {summary && paidNow && (extras.calendar || extras.pdf) && (
+                <div className="mt-4 flex flex-wrap justify-center gap-3" data-paid-extras>
+                  {extras.calendar && <a href={`/paid/file?order=${orderId}&t=${fileToken}&f=ics`} className="rounded-full border-2 border-[#123D73] px-5 py-2 font-bold" data-paid-calendar>{titleCase(extras.calendar)}</a>}
+                  {extras.pdf && <a href={`/paid/file?order=${orderId}&t=${fileToken}&f=pdf`} className="rounded-full border-2 border-[#123D73] px-5 py-2 font-bold" data-paid-pdf>{titleCase(extras.pdf)}</a>}
                 </div>
               )}
             </>
