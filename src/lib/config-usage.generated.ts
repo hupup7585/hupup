@@ -3454,6 +3454,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "emailTestOnlyTo": [
   "lib/duplicate-guard.ts",
+  "lib/held-emails.ts",
   "lib/notify.ts"
  ],
  "emergencyPauseSends": [
