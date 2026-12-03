@@ -8,6 +8,7 @@ import { itemDescription, itemPagesOn, itemTitle, landingItems } from "@/lib/seo
 import { titleCase } from "@/lib/title-case";
 import { priceLine } from "@/lib/price-display";
 import { itemDetailRows } from "@/lib/item-details";
+import { itemVideo } from "@/lib/site-videos";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ item: str
 }
 
 /** One catalog item's page (Website: item pages, Off by default). */
-export default async function ItemPage({ params }: { params: Promise<{ item: string }> }) {
+export default async function ItemPage({ params, searchParams }: { params: Promise<{ item: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const f = await find((await params).item);
   if (!f) notFound();
   const { s, item } = f;
@@ -36,19 +37,36 @@ export default async function ItemPage({ params }: { params: Promise<{ item: str
   const price = priceLine(s as Record<string, unknown>, item.priceCents); // new plan P1-9 (today: as the prices switch)
   const size = s.siteItemPageSizeOn === true;
   const details = itemDetailRows(s as Record<string, unknown>, item.name);
+  const video = itemVideo(s as Record<string, unknown>, item.name); // coverage A218 (switch siteItemVideosOn, Off)
+  // Coverage A692 (conflict switch siteItemQuantityOn, Off): how many the business owns, never availability
+  const iq = await import("@/lib/item-quantity");
+  const qLabel = iq.quantityLabel(s as Record<string, unknown>);
+  const owned = qLabel ? await iq.ownedCount(item.id) : null;
+  // New plan difference 3 (switch siteAvailabilityInfoOn, Off): "likely free / likely booked" for a date, never a number
+  const av = await import("@/lib/availability-info");
+  const avail = av.availabilityInfo(s as Record<string, unknown>);
+  const asked = avail ? ((await searchParams) ?? {}).date : undefined;
+  const day = avail && asked !== undefined ? av.availDate(asked) : null;
+  const answer = avail && day ? await av.availabilityFor(item.id, day) : null;
   // New plan WF-26: equipment details the Owner marked public (both switches on); internal ones never reach this page
   const equip = await (await import("@/lib/equipment-details-public")).publicEquipmentRows(item.id, item.category, s as Record<string, unknown>);
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
       <main id="main-content" className="mx-auto max-w-3xl px-4 py-12 sm:px-6" data-item-page={item.slug}>
         <h1 className="text-4xl font-extrabold">{titleCase(itemTitle(s, item.name))}</h1>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {item.imageUrl && <img src={item.imageUrl} alt={item.name} className="mt-8 aspect-[4/3] w-full rounded-2xl object-cover" />}
+        {video && (
+          <div className="mt-6 aspect-video w-full overflow-hidden rounded-2xl" data-item-video>
+            <iframe src={video} title={item.name} loading="lazy" className="h-full w-full" allow="encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
+          </div>
+        )}
         <div className="mt-6 space-y-4 text-lg leading-relaxed">
           <p>{item.description.trim() || itemDescription(s, item.name)}</p>
           {size && item.dimensions.trim() && <p data-item-size>{item.dimensions}</p>}
           {price !== null && <p className="font-bold" data-item-price>{price}</p>}
+          {qLabel && owned !== null && <p data-item-quantity><span className="font-bold">{titleCase(qLabel)}:</span> {owned}</p>}
           {/* New plan P1-8: the Owner's public details for this item (off by default) */}
           {details.length > 0 && (
             <dl data-item-details className="grid gap-x-6 gap-y-3 rounded-2xl border border-hu-deep/10 bg-white p-5 sm:grid-cols-2">
@@ -71,6 +89,20 @@ export default async function ItemPage({ params }: { params: Promise<{ item: str
             </dl>
           )}
         </div>
+        {avail && (
+          <section className="mt-8 rounded-2xl border border-hu-deep/10 bg-white p-5" data-availability-info>
+            <form method="get" className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col font-bold">
+                {titleCase(avail.label)}
+                <input type="date" name="date" defaultValue={day ?? ""} className="mt-1 rounded-xl border border-hu-deep/20 px-3 py-2 font-normal" />
+              </label>
+              <button type="submit" className="rounded-full bg-hu-deep px-5 py-2 font-bold text-white">{titleCase(avail.button)}</button>
+            </form>
+            {asked !== undefined && !day && <p className="mt-3" role="status">{avail.badDate}</p>}
+            {answer && <p className="mt-3 font-bold" role="status" data-availability-answer={answer}>{answer === "free" ? avail.free : avail.booked}</p>}
+            <p className="mt-2 text-sm opacity-80">{avail.note}</p>
+          </section>
+        )}
         <p className="mt-8">
           <a href={`tel:${c.phoneE164}`} className="inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90">{titleCase(c.words.labels.callCard)}</a>
         </p>

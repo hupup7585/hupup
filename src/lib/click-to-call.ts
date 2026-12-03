@@ -24,6 +24,11 @@ export function clickToCallOn(s: Record<string, unknown> | null | undefined): bo
   return s?.clickToCallOn === true || s?.clickToCallOn === "true";
 }
 
+/** A32: may this staff role place business-number calls? The Owner always; the secretary only when chosen. */
+export function mayClickToCall(s: Record<string, unknown> | null | undefined, role: string): boolean {
+  return role === "owner" || (role === "secretary" && s?.clickToCallWho === "owner_secretary");
+}
+
 /** Admin-facing reason for each refusal (Owner screens only; no customer sees these). */
 export const BRIDGE_REASON: Record<Exclude<BridgeResult, { ok: true }>["reason"], string> = {
   off: "Click-to-call is off (Settings, Phone: Click-to-Call). It costs money per call, so it waits for Abraham's yes.",

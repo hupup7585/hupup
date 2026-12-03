@@ -29,16 +29,34 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
 }
 
 /** One category's page (Website: category pages, off by default). */
-export default async function CategoryPage({ params }: { params: Promise<{ category: string }> }) {
+export default async function CategoryPage({ params, searchParams }: { params: Promise<{ category: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const f = await find((await params).category);
   if (!f) notFound();
   const { s, cat } = f;
   const c = await getSiteContent();
-  const items = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name)); // by id: two categories with one name never mix
+  const all = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name)); // by id: two categories with one name never mix
   const links = itemPagesOn(s);
+  const hover = (s as Record<string, unknown>).siteHoverPreviewOn === true; // coverage A686 (Off): the description on hover or focus
+  // Coverage A191 (switch siteSubCategoriesOn, Off): links to sub-categories, and back to the parent
+  const family = (await import("@/lib/site-groups")).categoryFamily(s as Record<string, unknown>, cat, await landingCategories());
+  // New plan (future phase as a switch): search, sort, list or grid, badges and featured; Off = today's plain list
+  const ct = await import("@/lib/catalog-tools");
+  const tools = ct.catalogTools(s as Record<string, unknown>);
+  const sp = (await searchParams) ?? {};
+  const pricesShown = all.some((i) => priceLine(s, i.priceCents) !== null);
+  const q = tools ? ct.cleanQuery(sp.q) : "";
+  const sort = tools ? ct.parseSort(sp.sort, pricesShown) : "order";
+  const view = tools ? ct.parseView(sp.view) : "grid";
+  const badges = tools ? ct.parseBadges((s as Record<string, unknown>).siteItemBadges) : undefined;
+  const browse = await import("@/lib/site-browse"); // coverage A690 filters and A683 booked up (switches, Off)
+  const filters = browse.itemFilters(s as Record<string, unknown>);
+  const tagList = filters ? browse.tagsFor(all, filters) : [];
+  const picked = browse.applyFilter(all, filters, sp.f);
+  const so = browse.soldOut(s as Record<string, unknown>);
+  const items = tools ? ct.applyCatalogTools(picked.items, { q, sort, badges }) : picked.items;
   return (
     <div className="font-display text-hu-deep">
-      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
       <main id="main-content" className="mx-auto max-w-4xl px-4 py-12 sm:px-6" data-category-page={cat.slug}>
         <h1 className="text-4xl font-extrabold">
           {cat.emoji && <span aria-hidden="true" className="mr-2">{cat.emoji}</span>}
@@ -47,16 +65,80 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {cat.imageUrl && <img src={cat.imageUrl} alt={cat.name} className="mt-8 aspect-[16/7] w-full rounded-2xl object-cover" />}
         {cat.description.trim() && <p className="mt-6 text-lg leading-relaxed">{cat.description}</p>}
+        {family.parent && (
+          <p className="mt-4" data-category-parent>
+            <a href={`/categories/${family.parent.slug}`} className="font-semibold underline">
+              <span aria-hidden="true">← </span>
+              {titleCase(family.parent.name)}
+            </a>
+          </p>
+        )}
+        {family.children.length > 0 && (
+          <ul className="mt-6 flex flex-wrap gap-3" data-category-children aria-label={titleCase(cat.name)}>
+            {family.children.map((k) => (
+              <li key={k.slug}>
+                <a href={`/categories/${k.slug}`} className="inline-block rounded-full border-2 border-hu-deep px-4 py-2 font-bold hover:bg-hu-tint">{titleCase(k.name)}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {filters && tagList.length > 0 && (
+          <ul className="mt-8 flex flex-wrap gap-2" data-item-filters aria-label={titleCase(cat.name)}>
+            {[[filters.all, ""] as const, ...tagList.map((t) => [t, t] as const)].map(([label, t]) => {
+              const cur = (picked.tag ?? "") === t;
+              return (
+                <li key={t || "*"}>
+                  <a href={t ? `?f=${encodeURIComponent(t)}` : "?"} aria-current={cur ? "true" : undefined} className={cur ? "inline-block rounded-full bg-hu-deep px-4 py-1.5 font-bold text-white" : "inline-block rounded-full border-2 border-hu-deep px-4 py-1.5 font-bold hover:bg-hu-tint"}>{titleCase(label)}</a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {tools && all.length > 0 && (
+          <form method="get" className="mt-8 flex flex-wrap items-end gap-3" data-catalog-tools role="search">
+            {picked.tag && <input type="hidden" name="f" value={picked.tag} />}
+            <label className="flex flex-col text-sm font-bold">
+              {titleCase(tools.search)}
+              <input type="search" name="q" defaultValue={q} maxLength={60} className="mt-1 rounded-xl border border-hu-deep/20 px-3 py-2 font-normal" />
+            </label>
+            <label className="flex flex-col text-sm font-bold">
+              {titleCase(tools.sort)}
+              <select name="sort" defaultValue={sort} className="mt-1 rounded-xl border border-hu-deep/20 px-3 py-2 font-normal">
+                <option value="order">{titleCase(tools.sortOrder)}</option>
+                <option value="name">{titleCase(tools.sortName)}</option>
+                {pricesShown && <option value="price">{titleCase(tools.sortPrice)}</option>}
+              </select>
+            </label>
+            <label className="flex flex-col text-sm font-bold">
+              {titleCase(tools.view)}
+              <select name="view" defaultValue={view} className="mt-1 rounded-xl border border-hu-deep/20 px-3 py-2 font-normal">
+                <option value="grid">{titleCase(tools.grid)}</option>
+                <option value="list">{titleCase(tools.list)}</option>
+              </select>
+            </label>
+            <button type="submit" className="rounded-full bg-hu-deep px-5 py-2 font-bold text-white">{titleCase(tools.searchButton)}</button>
+          </form>
+        )}
+        {tools && all.length > 0 && items.length === 0 && <p className="mt-6" data-catalog-none>{tools.none}</p>}
         {items.length > 0 && (
-        <ul className="mt-8 grid gap-6 sm:grid-cols-2" data-category-items>
+        <ul className={view === "list" ? "mt-8 grid gap-4" : "mt-8 grid gap-6 sm:grid-cols-2"} data-category-items data-view={tools ? view : undefined}>
           {items.map((i) => {
             const price = priceLine(s, i.priceCents);
             return (
-              <li key={i.id} className="rounded-2xl border border-hu-deep/10 bg-white p-4">
+              <li key={i.id} className={hover || so ? "group relative rounded-2xl border border-hu-deep/10 bg-white p-4" : "rounded-2xl border border-hu-deep/10 bg-white p-4"} tabIndex={hover && !links && i.description.trim() ? 0 : undefined}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {i.imageUrl && <img src={i.imageUrl} alt={i.name} className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
+                {browse.isSoldOut(so, i.name) && <p data-sold-out className="absolute left-6 top-6 rounded-full bg-hu-deep px-3 py-1 text-sm font-bold text-white">{titleCase(so!.label)}</p>}
                 <h2 className="text-lg font-bold">{links ? <a href={`/rentals/${i.slug}`} className="underline">{titleCase(i.name)}</a> : titleCase(i.name)}</h2>
+                {(() => {
+                  const b = badges?.get(i.name.toLowerCase());
+                  const words = b?.badge || (b?.featured ? tools?.featured : "");
+                  return words ? <p className="mt-1 inline-block rounded-full bg-hu-yellow px-3 py-0.5 text-sm font-bold" data-item-badge>{titleCase(words)}</p> : null;
+                })()}
                 {price !== null && <p className="font-semibold">{price}</p>}
+                {hover && i.description.trim() && (
+                  <p data-hover-preview className="pointer-events-none absolute inset-x-2 bottom-2 hidden rounded-xl bg-hu-deep/95 p-3 text-sm text-white group-hover:block group-focus-within:block">{i.description}</p>
+                )}
               </li>
             );
           })}

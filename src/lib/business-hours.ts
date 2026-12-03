@@ -3,7 +3,7 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { TIME_ZONE, bookingLock, dayInfo, localISO, overrideFor, type CalendarSettings } from "@/lib/jewish-calendar";
 import { fixedFromISO } from "@/lib/hup-calendar/hebrew-date";
 import { holidaysOn } from "@/lib/hup-calendar/holidays";
-import { effectiveLine, loadHours, officeLines, scheduleOpenNow, scheduleWords } from "@/lib/hours-schedule";
+import { customerServiceLines, effectiveLine, loadHours, officeLines, scheduleOpenNow, scheduleWords } from "@/lib/hours-schedule";
 
 /**
  * Office hours (walk-ins and live calls), Abraham 2026-11-06. Eastern time. Uses the Jewish calendar for closed
@@ -170,6 +170,14 @@ export function customerServiceHours(s: HoursSettings = hoursDefaults()): string
   return scheduleWords(effectiveLine(loadHours(s), "cs").schedule) || "Closed";
 }
 
+/**
+ * The website's Our Hours card and footer (Abraham, Dec 3, 2026): only the customer service hours, from the Hours page
+ * (Customer service), one row per day group. Display only: the phone and bookings keep their own hours.
+ */
+export function websiteCsHoursLines(s: HoursSettings = hoursDefaults()): string[] {
+  return customerServiceLines(effectiveLine(loadHours(s), "cs").schedule);
+}
+
 const SCHEMA_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 export type OpeningHoursSpec = { "@type": "OpeningHoursSpecification"; dayOfWeek: string | string[]; opens: string; closes: string };
 
@@ -179,8 +187,8 @@ export type OpeningHoursSpec = { "@type": "OpeningHoursSpecification"; dayOfWeek
  * by season), which changes every week, so it is left to the Hours section; Shabbes is closed. Days with the same
  * times are grouped.
  */
-export function websiteOpeningHoursSpec(s: HoursSettings = hoursDefaults()): OpeningHoursSpec[] {
-  const sch = effectiveLine(loadHours(s), "office").schedule;
+export function websiteOpeningHoursSpec(s: HoursSettings = hoursDefaults(), line: "office" | "cs" = "office"): OpeningHoursSpec[] {
+  const sch = effectiveLine(loadHours(s), line).schedule;
   const clock = /^([01]\d|2[0-3]):[0-5]\d$/;
   const byTimes = new Map<string, string[]>();
   for (let d = 0; d < 7; d++) {

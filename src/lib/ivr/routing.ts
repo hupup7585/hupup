@@ -61,8 +61,31 @@ export function routeTargets(s: Pick<Settings, "operatorTargets">): RouteTarget[
 export function routeSummary(targets: RouteTarget[], mode: string) {
   if (!targets.length) return "No one to ring: callers go straight to voicemail.";
   const names = targets.map((t) => `${t.label} ${last4(t.phone)} (${t.ringSeconds}s)`);
+  if (mode === RING_MODE_STAGGERED) return `Rings ${names.join(", then adds ")} (each keeps ringing) → voicemail`;
   return mode === "simultaneous" ? `Rings ${names.join(" + ")} at the same time → voicemail` : `Rings ${names.join(" → ")} → voicemail`;
 }
+
+/**
+ * A6 (Complete Rental System checklist p.23, "ring delays: ring some phones later"; Abraham's rule Dec 3, 2026: new
+ * options are a choice in Admin, today's behavior stays the default). Ring mode "staggered": step 1 rings the first
+ * phone, step 2 rings the first two together, and so on, so the phones lower on the list ring later while the earlier
+ * ones keep ringing. Each step lasts the longest ring seconds of the phones in it. Only when chosen on Phone settings.
+ */
+export const RING_MODE_STAGGERED = "staggered";
+export const RING_MODES = ["sequential", "simultaneous", RING_MODE_STAGGERED] as const;
+
+/** The phones that ring at step i of a list (step i goes round the list; everyone at once is one step). Pure. */
+export function ringStepPhones<T>(mode: string, targets: readonly T[], i: number, cap = true): T[] {
+  if (!targets.length) return [];
+  const n = targets.length;
+  const at = ((i % n) + n) % n;
+  if (mode === "simultaneous") return cap ? targets.slice(0, RING_AT_ONCE_MAX) : [...targets];
+  if (mode === RING_MODE_STAGGERED) return targets.slice(0, Math.min(RING_AT_ONCE_MAX, at + 1));
+  return [targets[at]];
+}
+
+/** How many steps one round of a list has: one (everyone at once) or one per phone. */
+export const ringStepsPerRound = (mode: string, n: number) => (mode === "simultaneous" ? 1 : n);
 
 /**
  * Lines that ring a live employee. The id is fixed (it names the ring list, voicemail box and alerts in Admin and the
