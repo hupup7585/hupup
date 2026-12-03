@@ -23,7 +23,12 @@ const ORDINAL_WORDS: Record<string, number> = {
 export const PHONE_MONTHS_AHEAD = 3;
 
 /** The last date the phone books: the same day three months from today (the month's last day when it is shorter). */
-export function lastPhoneDate(todayISO: string, months = PHONE_MONTHS_AHEAD): string {
+let monthsAhead = PHONE_MONTHS_AHEAD;
+/** Long list C (Dec 3, 2026): the Admin number (Phone timing, timerPhoneMonthsAhead), set for each phone request. */
+export function setPhoneMonthsAhead(n: number) {
+  monthsAhead = Number.isInteger(n) && n >= 1 && n <= 24 ? n : PHONE_MONTHS_AHEAD;
+}
+export function lastPhoneDate(todayISO: string, months = monthsAhead): string {
   const [y, m, d] = todayISO.split("-").map(Number);
   const mm = m - 1 + months;
   const year = y + Math.floor(mm / 12);

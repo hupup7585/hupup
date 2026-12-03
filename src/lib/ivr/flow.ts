@@ -86,7 +86,7 @@ async function connectedTries(callSid: string, orderId: number): Promise<number>
 const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", "phonepay_retry_last", "phonepay_failed", "phonepay_unclear"] as const;
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
 import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
-import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
+import { lastPhoneDate, setPhoneMonthsAhead, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
@@ -135,7 +135,6 @@ export type Ctx = {
 
 /* ------------------------------------------------------------------ helpers */
 
-const MAX_NO_INPUT = 3;
 
 /** 9C item 30: the hotline voice the Owner chose on Phone settings for this request (blank: IVR_VOICE, today Puck). One
  *  value for every call (a setting), so two calls at once always agree. */
@@ -1079,8 +1078,9 @@ export const OUTSIDE_AREA_TRIES = 3;
 async function outsideArea(ctx: Ctx, vr: VR) {
   const n = Number(ctx.session?.data.outsideTries ?? 0) + 1;
   await updateSession(ctx.callSid, { data: { outsideTries: n } }, ctx.session);
-  await track(ctx.callSid, "step", `Address outside the area (${n} of ${OUTSIDE_AREA_TRIES})`).catch(() => undefined);
-  if (n >= OUTSIDE_AREA_TRIES) {
+  const most = T(vr, "timerOutsideAreaTries"); // long list C: Admin (3 to start)
+  await track(ctx.callSid, "step", `Address outside the area (${n} of ${most})`).catch(() => undefined);
+  if (n >= most) {
     await updateSession(ctx.callSid, { data: { outsideTries: 0 } }, ctx.session);
     return toCustomerService(vr);
   }
@@ -3627,7 +3627,7 @@ const handlers: Record<string, Handler> = {
       // Hotline A item 57: three numbers that are not valid go one step back (this number, another, or email), never
       // the same question without end
       const t = Number(ctx.query.get("t") || 0) + 1;
-      if (t >= TYPED_NUMBER_TRIES) return back(vr, "tx-which", { p, o });
+      if (t >= T(vr, "timerTypedNumberTries")) return back(vr, "tx-which", { p, o });
       return back(vr, "tx-enter", { p, o, t });
     }
     await updateSession(ctx.callSid, { data: { catPhone: e164 } }, ctx.session);
@@ -5618,7 +5618,7 @@ const handlers: Record<string, Handler> = {
         vr.redirect({ method: "POST" }, url("idle", { ...encodeTo("ask", { f }), nk: lastHeard }));
         return vr;
       }
-      if (n >= MAX_NO_INPUT) {
+      if (n >= T(vr, "timerFieldTries")) {
         // Box 41 (Abraham, Nov 24, 2026): never a person, never typing on its own; back to this field's first menu, where
         // the caller says it again or presses 9 to type
         sp(vr, ctx, "field_trouble");
@@ -6207,7 +6207,7 @@ const handlers: Record<string, Handler> = {
     if (ctx.body.Digits === "0") return toCustomerService(vr); // item 52: a person
     // item 52: wrong keys are limited too; the third goes to customer service
     const r = Number(ctx.query.get("r") || 0) + 1;
-    if (r >= OUTSIDE_AREA_TRIES) return toCustomerService(vr);
+    if (r >= T(vr, "timerOutsideAreaTries")) return toCustomerService(vr);
     sp(vr, ctx, "not_valid");
     return back(vr, "addr-outside", { r });
   },
@@ -8424,6 +8424,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const allSettings = (await getSettings()) as Record<string, unknown>;
   const timing = timerValues(allSettings);
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
+  setPhoneMonthsAhead(timing.timerPhoneMonthsAhead); // long list C: how far ahead the phone books (3 to start)
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
