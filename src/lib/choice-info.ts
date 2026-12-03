@@ -39,6 +39,10 @@ const STAR: Record<string, ChoiceInfo> = {
 
 export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   // Payments decided items Y1-Y49 and Website-First offline payments (Payments session, Dec 3, 2026)
+  paymentReminderBeforeDeposit: {
+    balance: { label: "The Whole Balance", note: "As today: the reminder names the whole balance due." },
+    deposit: { label: "The Deposit Still Missing", note: "The reminder names the deposit the payment link asks for." },
+  },
   depositSplitRule: {
     firstDay: { label: "On the First Day", note: "A leftover cent goes on the first day (Books' recommendation)." },
     largestRemainder: { label: "On the Closest Day", note: "A leftover cent goes on the day closest to the next cent." },

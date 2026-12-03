@@ -28,7 +28,12 @@ export async function donePrivacyRequestAction(f: FormData) {
   const staff = await requireOwner(PAGE);
   if ((await getSettings()).privacyRequestLogOn !== true) redirect(`${PAGE}?${msgQuery("The privacy request log is off.", "err")}`);
   const { markPrivacyRequestDone } = await import("@/lib/privacy-requests");
-  await markPrivacyRequestDone(String(f.get("id") ?? ""), String(f.get("note") ?? ""), staff.userId);
+  let msg = msgQuery("Marked done.", "ok");
+  try {
+    await markPrivacyRequestDone(String(f.get("id") ?? ""), String(f.get("note") ?? ""), staff.userId);
+  } catch (e) {
+    msg = msgQuery(`Not saved: ${(e as Error).message}`, "err");
+  }
   revalidatePath(PAGE);
-  redirect(`${PAGE}?${msgQuery("Marked done.", "ok")}`);
+  redirect(`${PAGE}?${msg}`);
 }

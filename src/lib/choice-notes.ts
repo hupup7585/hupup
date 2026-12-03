@@ -256,6 +256,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   sitePhotosOn: { on: { label: "On", note: "Your uploaded photos show on the home page." }, off: { label: "Off", note: "No photos on the website (Abraham's decision)." } },
   siteIconStyle: { "regular": { label: "Regular", note: "Today's icons." }, "bold": { label: "Bold", note: "Thicker icon lines." }, "thin": { label: "Thin", note: "Lighter icon lines." } },
   siteShowMiddletown: { "on": { label: "On", note: "Middletown is listed with the other towns." }, "off": { label: "Off", note: "Middletown is served but not shown (the standing rule, today)." } },
+  siteTitleStyle: { "bar": { label: "Bar", note: "Bounce Houses | Hup Up Attractions (today)." }, "comma": { label: "Comma", note: "Bounce Houses, Hup Up Attractions." }, "name": { label: "Name Only", note: "Bounce Houses." } },
   siteAreaLayout: { "grid": { label: "Even Grid", note: "Town tiles in an even grid (today)." }, "list": { label: "List", note: "One town per row." } },
   siteNavLayout: { "even": { label: "Spread Evenly", note: "Menu links spread across the header (today)." }, "left": { label: "Left", note: "Menu links close together on the left." } },
   siteMotzeiLineOn: { "on": { label: "On", note: "The Mutze Shabbos line shows, winter or summer time." }, "off": { label: "Off", note: "No Mutze Shabbos line; customer service closed then (today)." } },

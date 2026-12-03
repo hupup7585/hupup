@@ -192,6 +192,8 @@ export function assertNoCardNumber(...texts: (string | null | undefined)[]) {
 export const isoDate = (v: unknown) => {
   const t = String(v ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null;
+  // Books audit (Dec 3, 2026): a typo year (0202, 2206) was saved and threw the reports off; the books cover 2000 to 2099
+  if (t < "2000-01-01" || t > "2099-12-31") return null;
   const d = new Date(`${t}T12:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === t ? t : null;
 };

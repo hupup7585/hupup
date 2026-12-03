@@ -98,7 +98,7 @@ describe("C20: every public page has its own title and description", () => {
 describe("C20 for the Owner's own pages (website plan item 67)", () => {
   it("each takes its own title and description; Admin refuses a title another page has", async () => {
     const src = readFileSync(join(APP, "p/[slug]/page.tsx"), "utf8");
-    expect(src).toContain("title: `${titleCase(p.title)} | Hup Up Attractions`, description: pageDescription(p)");
+    expect(src).toContain("title: brandTitle(titleCase(p.title), st), description: pageDescription(p)"); // CF-2: the joining mark from Admin (today: " | Hup Up Attractions")
     const { checkSitePages } = await import("@/lib/site-pages");
     expect(checkSitePages("privacy-copy | Privacy Policy | on | no menu\nSome text here.")).toMatch(/its own title/);
     expect(checkSitePages("thanks | Thank You | on | no menu\nSome text here.")).toMatch(/its own title/);

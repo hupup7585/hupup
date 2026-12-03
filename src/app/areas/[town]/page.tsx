@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { brandTitle } from "@/lib/title-style";
 import type { Metadata } from "next";
 import { getSiteContent } from "@/lib/site-content";
 import { getSettings } from "@/lib/settings";
@@ -21,7 +22,7 @@ async function find(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ town: string }> }): Promise<Metadata> {
   const f = await find((await params).town);
   if (!f) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
-  return { title: `${titleCase(townTitle(f.s, f.town.name))} | Hup Up Attractions`, description: townDescription(f.s, f.town.name), alternates: { canonical: `/areas/${f.town.slug}` } };
+  return { title: brandTitle(titleCase(townTitle(f.s, f.town.name)), f.s as Record<string, unknown>), description: townDescription(f.s, f.town.name), alternates: { canonical: `/areas/${f.town.slug}` } };
 }
 
 /** One served town's page (Website: town pages, Off by default). The hidden town is never a page (seo-landing). */

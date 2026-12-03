@@ -11,7 +11,7 @@ vi.mock("@/lib/db", async () => {
 
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS } from "@/lib/settings";
-import { channelSplit, kpis, leaderboard } from "@/lib/admin-queries";
+import { channelSplit, kpis, leaderboard, listOrders } from "@/lib/admin-queries";
 import { filterQuery, parseDashFilter } from "@/lib/dashboard-filters";
 
 const DAY = "2027-05-12";
@@ -55,6 +55,17 @@ describe("WF-4.1-7 Dashboard filters", () => {
     expect(await n({ zone: "outside" })).toBe(0);
     expect((await leaderboard(DAY, DAY, 6, { category: catB })).map((b) => b.name)).toEqual(["Game Df"]);
     expect((await channelSplit(DAY, DAY, { zone: "kj" })).map((s) => s.channel)).toEqual(["POS"]);
+  });
+  it("Download CSV holds the same orders as the filtered Dashboard (audit, Dec 3, 2026)", async () => {
+    const ids = async (dash?: Parameters<typeof kpis>[2]) => (await listOrders({ from: DAY, to: DAY, status: "ALL", limit: 50, dash })).length;
+    expect(await ids()).toBe(2);
+    expect(await ids({ category: catA })).toBe(1);
+    expect(await ids({ zone: "area", channel: "PHONE" })).toBe(1);
+    expect(await ids({ zone: "outside" })).toBe(0);
+    const route = readFileSync("src/app/api/admin/orders.csv/route.ts", "utf8");
+    expect(route).toContain('if (u.searchParams.get("dash") !== "1") return undefined;');
+    expect(route).toContain("if (!df.dashboardFiltersOn(");
+    expect(readFileSync("src/app/admin/(app)/page.tsx", "utf8")).toContain("${dfl.isFiltered(flt) ? `&dash=1${fq}` : \"\"}");
   });
   it("the Dashboard shows the filters only while the switch is on and keeps them on the range chips", () => {
     const page = readFileSync("src/app/admin/(app)/page.tsx", "utf8");
