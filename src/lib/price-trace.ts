@@ -33,7 +33,7 @@ const m = (c: number) => formatMoney(c, { cents: true });
 
 /** The ordered steps of an order's stored price; null = no such order. */
 export async function priceTrace(orderId: number): Promise<PriceStep[] | null> {
-  const { getOrderWithItems, pricesFrozen, orderUntaxedCents } = await import("@/lib/orders");
+  const { getOrderWithItems, pricesFrozen, orderUntaxedCents } = await import("@/lib/services/orders");
   const full = await getOrderWithItems(orderId);
   if (!full) return null;
   const { order: o, items, services } = full;
