@@ -71,6 +71,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksReview1099: true,
   booksWorkerRecords: true,
   booksImportUndo: true,
+  booksEquipmentDetails: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

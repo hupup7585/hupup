@@ -1124,6 +1124,8 @@ async function Equipment({ year }: { year: number }) {
   // showed the Dec 31 figures); "Depreciation {year}" stays the whole year for the accountant
   const today = todayISO();
   const nowDep = Number(today.slice(0, 4)) === year ? new Map((await depreciation(year, Number(today.slice(5, 7)))).map((q) => [q.id, q])) : null;
+  const detailsOn = (await (await import("@/lib/books-options")).booksOptionNow("booksEquipmentDetails")) === "on"; // Books Spec P4-1, P4-19
+  const { CONDITIONS } = await import("@/lib/books-equipment");
   return (
     <>
       <Steps steps={["When you buy a rental item or other equipment (trailer, blower), add it under Add equipment.", "Choose the rental item from the list, or type a name for other equipment.", "Repairs are not entered here: enter them as an expense and choose the item.", "Profit per item and the Depreciation list update by themselves; give the list to the accountant."]} />
@@ -1146,6 +1148,37 @@ async function Equipment({ year }: { year: number }) {
           <Save />
         </form>
       </Card>
+      {detailsOn && dep.some((q) => !q.disposedOn) && (
+        <Card title="Equipment Details" note="Asset tag, category, serial number, condition and where it is kept can change any time. The in-service date and salvage value change depreciation, so they stay as they are once the purchase month is locked.">
+          <div className="space-y-4" data-equipment-details>
+            {dep
+              .filter((q) => !q.disposedOn)
+              .map((q) => (
+                <form key={q.id} action={A.equipmentDetailsAction} className="space-y-2 border-b border-line pb-4">
+                  <input type="hidden" name="id" value={q.id} />
+                  <div className="font-bold">
+                    {q.name} (bought {q.purchaseDate}, {money(q.costCents)} each)
+                  </div>
+                  <Grid>
+                    <Field label="Asset Tag"><input name="assetTag" defaultValue={q.assetTag ?? ""} className="input" /></Field>
+                    <Field label="Category"><input name="category" defaultValue={q.category ?? ""} className="input" /></Field>
+                    <Field label="Serial Number"><input name="serial" defaultValue={q.serial ?? ""} className="input" /></Field>
+                    <Field label="Condition">
+                      <select name="condition" defaultValue={q.condition ?? ""} className="input">
+                        <option value="">—</option>
+                        {CONDITIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Kept At"><input name="location" defaultValue={q.location ?? ""} className="input" /></Field>
+                    <Field label="In-Service Date"><input type="date" name="inServiceDate" defaultValue={q.inServiceDate ?? ""} className="input" /></Field>
+                    <Field label="Salvage Value per Unit ($)"><input name="salvage" inputMode="decimal" defaultValue={q.salvageCents != null ? (q.salvageCents / 100).toFixed(2) : ""} className="input" /></Field>
+                  </Grid>
+                  <Save />
+                </form>
+              ))}
+          </div>
+        </Card>
+      )}
       <Card title="Profit per Item (All Time)">
         <Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Purchase Cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
       </Card>

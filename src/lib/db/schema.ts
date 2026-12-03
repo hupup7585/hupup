@@ -1122,6 +1122,15 @@ export const bookEquipment = pgTable("book_equipment", {
   disposedOn: date("disposed_on", { mode: "string" }),
   disposedCents: integer("disposed_cents"),
   disposalNote: text("disposal_note"),
+  /** Books Spec P4-1, P4-19 (migration 0137): details; in-service date and salvage are used only with Books Options
+   *  "Equipment Details" (the accountant's OK) */
+  assetTag: text("asset_tag"),
+  category: text("category"),
+  serial: text("serial"),
+  condition: text("condition"),
+  location: text("location"),
+  inServiceDate: date("in_service_date", { mode: "string" }),
+  salvageCents: integer("salvage_cents"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

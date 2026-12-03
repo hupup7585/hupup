@@ -15,3 +15,36 @@ export async function disposeEquipment(id: number, disposedOn: string, cents: nu
   await bookAudit(userId, "equipment_disposed", "book_equipment", id, { disposedOn, disposedCents: cents, note });
   return row;
 }
+
+/**
+ * Books Spec P4-1, P4-19 (Dec 3, 2026): a piece of equipment's details. The asset tag, category, serial number,
+ * condition and location can change any time. The in-service date and salvage value change depreciation, so they are
+ * kept only while the purchase month is open, the in-service date is not before the purchase, and salvage is at most
+ * the cost of one.
+ */
+export const CONDITIONS = ["New", "Good", "Fair", "Needs Repair", "Out of Service"] as const;
+
+export async function setEquipmentDetails(
+  id: number,
+  input: { assetTag?: string; category?: string; serial?: string; condition?: string; location?: string; inServiceDate?: string; salvageCents?: number | null },
+  userId: number | null,
+) {
+  const [q] = await db.select().from(schema.bookEquipment).where(eq(schema.bookEquipment.id, id));
+  if (!q) throw new BooksError("Equipment not found.");
+  const t = (v: string | undefined) => (v ?? "").trim().slice(0, 120) || null;
+  const condition = t(input.condition);
+  if (condition && !(CONDITIONS as readonly string[]).includes(condition)) throw new BooksError("Choose the condition from the list.");
+  const inService = t(input.inServiceDate);
+  if (inService && !/^\d{4}-\d{2}-\d{2}$/.test(inService)) throw new BooksError("Choose the in-service date.");
+  if (inService && inService < q.purchaseDate) throw new BooksError("The in-service date can't be before the purchase date.");
+  const salvage = input.salvageCents ?? null;
+  if (salvage !== null && (!Number.isInteger(salvage) || salvage < 0 || salvage > q.costCents)) throw new BooksError("The salvage value is at most the cost of one.");
+  const { assertNoCardNumber } = await import("@/lib/books");
+  assertNoCardNumber(input.assetTag, input.serial, input.location, input.category);
+  const moneyChange = inService !== q.inServiceDate || salvage !== q.salvageCents;
+  if (moneyChange && (await isLocked(q.purchaseDate))) throw new BooksError(`${q.purchaseDate.slice(0, 7)} is locked, so the in-service date and salvage value stay as they are.`);
+  const set = { assetTag: t(input.assetTag), category: t(input.category), serial: t(input.serial), condition, location: t(input.location), inServiceDate: inService, salvageCents: salvage };
+  const [row] = await db.update(schema.bookEquipment).set(set).where(eq(schema.bookEquipment.id, id)).returning();
+  await bookAudit(userId, "equipment_details_set", "book_equipment", id, { before: { inServiceDate: q.inServiceDate, salvageCents: q.salvageCents }, after: set });
+  return row;
+}

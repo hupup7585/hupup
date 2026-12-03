@@ -916,6 +916,16 @@ export async function addEquipmentAction(f: FormData) {
   });
 }
 
+/** Books Spec P4-1, P4-19: a piece of equipment's details (only while Equipment Details is on). */
+export async function equipmentDetailsAction(f: FormData) {
+  return run("equipment", async (userId) => {
+    if ((await (await import("@/lib/books-options")).booksOptionNow("booksEquipmentDetails")) !== "on") throw new BooksError("Equipment Details is off in Books Options.");
+    const { setEquipmentDetails } = await import("@/lib/books-equipment");
+    const q = await setEquipmentDetails(Number(s(f, "id")), { assetTag: s(f, "assetTag"), category: s(f, "category"), serial: s(f, "serial"), condition: s(f, "condition"), location: s(f, "location"), inServiceDate: s(f, "inServiceDate"), salvageCents: s(f, "salvage") ? money(f, "salvage", "salvage value") : null }, userId);
+    return `${q.name}: details saved.`;
+  });
+}
+
 /** Books deep check B-44 (Dec 3, 2026): equipment sold or thrown away (once): depreciation stops that month. */
 export async function disposeEquipmentAction(f: FormData) {
   return run("equipment", async (userId) => {

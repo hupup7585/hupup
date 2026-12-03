@@ -946,6 +946,13 @@
       "when": 1796280015328,
       "tag": "0136_book_supplies",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796283253154,
+      "tag": "0137_book_equipment_details",
+      "breakpoints": true
     }
   ]
 }

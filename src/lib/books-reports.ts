@@ -617,14 +617,20 @@ export async function salesTaxYear(year: number) {
 /** Straight-line depreciation list for the accountant (the accountant chooses the real tax method, e.g. Section 179). */
 export async function depreciation(year: number, throughMonth = 12) {
   const items = await db.select().from(schema.bookEquipment).orderBy(asc(schema.bookEquipment.purchaseDate));
+  // Books Spec P4-19: with "Equipment Details" (the accountant's OK) it starts at the in-service date and stops at the
+  // salvage value; otherwise as today (from the purchase date, down to zero)
+  const details = (await (await import("@/lib/books-options")).booksOptionNow("booksEquipmentDetails")) === "on";
   // Deep check Nov 30 06:00 A9: the balance sheet "as of" a date counts that year only through its month (it took the
   // whole year: equipment bought Jan 2025 over 5 years showed $7,200 on Jan 31, 2026 instead of $9,400)
   const upTo = Math.min(12, Math.max(1, Math.floor(throughMonth)));
   return items.map((q) => {
     const cost = q.costCents * q.qty;
-    const perYear = Math.round(cost / Math.max(1, q.lifeYears));
-    const start = Number(q.purchaseDate.slice(0, 4));
-    const firstMonth = Number(q.purchaseDate.slice(5, 7));
+    const salvage = details ? Math.min(cost, Math.max(0, (q.salvageCents ?? 0) * q.qty)) : 0;
+    const base = cost - salvage;
+    const perYear = Math.round(base / Math.max(1, q.lifeYears));
+    const startDate = details && q.inServiceDate ? q.inServiceDate : q.purchaseDate;
+    const start = Number(startDate.slice(0, 4));
+    const firstMonth = Number(startDate.slice(5, 7));
     // Books deep check B-44 (Dec 3, 2026): sold or thrown away: depreciation runs through that month, then stops
     const goneY = q.disposedOn ? Number(q.disposedOn.slice(0, 4)) : null;
     const goneM = q.disposedOn ? Number(q.disposedOn.slice(5, 7)) : 12;
@@ -637,7 +643,7 @@ export async function depreciation(year: number, throughMonth = 12) {
     const portion = (y: number) => (y < start ? 0 : months(y) === 12 ? perYear : Math.round((perYear * months(y)) / 12));
     const through = (last: number) => {
       let acc = 0;
-      for (let y = start; y <= last; y++) acc = Math.min(cost, acc + portion(y));
+      for (let y = start; y <= last; y++) acc = Math.min(base, acc + portion(y));
       return acc;
     };
     const accumulated = through(year);

@@ -1094,6 +1094,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Bank. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; uploads already undone stay set aside.",
   },
+  booksEquipmentDetails: {
+    what: "Empty (today): depreciation from the purchase date down to zero. On: asset tag, category, serial, condition, location, in-service date and salvage value; depreciation starts at the in-service date and stops at the salvage value.",
+    where: "Bookkeeping, Equipment and the depreciation list. Set in Bookkeeping, Settings, Books Options, with the accountant's tick.",
+    ifChanged: "Takes effect at once for every year shown; the accountant decides the tax method.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
