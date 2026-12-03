@@ -76,6 +76,7 @@ const EXACT: Record<string, Spec> = {
   deliveryPhotoStops: { mode: "edit", label: "Deliveries: which stops need the photo (when photos are needed)", group: "Bookings", type: "choice", choices: ["both", "delivery"] }, // AD-09
   confirmUnpaidNeedsReason: { mode: "edit", label: "Reason needed to confirm an unpaid order", group: "Bookings", type: "bool" }, // deep check A-11
   askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
+  autoFeesOn: { mode: "edit", label: "Automatic added fees: add Every Order and Between Two Dates fees to new bookings", group: "Payments", type: "bool" }, // deep check A-22
   customServicePricesTick: { mode: "edit", label: "Custom service amounts on an order need the Change Prices tick", group: "Bookings", type: "bool" }, // deep check A-04
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
   posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },

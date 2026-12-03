@@ -27,8 +27,9 @@ export async function notEditableList(settings?: Record<string, unknown>): Promi
   for (const d of configDefs()) {
     if (d.mode === "locked" && d.locked && (d.locked === CONFIG_LOCK_NOT_IN_USE || /^(Retired|Moved)\b/.test(d.locked))) out.push({ area: "All Settings", what: `${d.label}.`, why: d.locked });
   }
-  const { parseFees, FEE_PENDING } = await import("@/lib/fees-tax");
-  for (const fee of parseFees(settings?.addedFees)) out.push({ area: "Fees and Tax", what: `Added fee "${fee.name}".`, why: `${FEE_PENDING}: it is saved but never added to an order yet.` });
+  const { parseFees, FEE_PENDING, feeStatus, isAutoFeesOn } = await import("@/lib/fees-tax");
+  // deep check A-22: a fee staff add on an order, or an automatic one while that switch is on, is connected
+  for (const fee of parseFees(settings?.addedFees)) if (!feeStatus(fee, isAutoFeesOn(settings as Record<string, unknown>)).connected) out.push({ area: "Fees and Tax", what: `Added fee "${fee.name}".`, why: `${FEE_PENDING}: it is saved but never added to an order yet.` });
   const bn = await import("@/lib/business-numbers");
   if (!bn.HOTLINE_CONNECTED) out.push({ area: "Business Numbers", what: "The hotline number.", why: "Saved in Admin; the phone system still uses the number set up in Twilio (Needs Claude to connect)." });
   if (!bn.CALLBACK_ID_CONNECTED) out.push({ area: "Business Numbers", what: "The call-back caller ID.", why: "Saved in Admin; call-backs still show the number set up in Twilio (Needs Claude to connect)." });

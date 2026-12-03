@@ -250,6 +250,8 @@ export const SETTING_DEFAULTS = {
   /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */
   deliveryPhotoRequired: false,
   customServicePricesTick: false,
+  /** Deep check A-22 (Dec 2, 2026): fees marked Every Order or Between Two Dates are added to new bookings (Off = never) */
+  autoFeesOn: false,
   askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
   confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)

@@ -29,7 +29,7 @@ describe("A-27: the Not Editable Yet box lists everything that waits", () => {
   });
   it("adds every waiting switch, locked not-in-use or retired setting, added fee and business number", async () => {
     const { notEditableList } = await import("@/lib/settings-not-editable");
-    const fee = JSON.stringify([{ id: "f1", name: "Late pickup", on: true, amountCents: 2500, when: "manual", start: "", end: "", taxed: true, onPhone: false }]);
+    const fee = JSON.stringify([{ id: "f1", name: "Late pickup", on: true, amountCents: 2500, when: "every_order", start: "", end: "", taxed: true, onPhone: false }]);
     const lines = await notEditableList({ addedFees: fee });
     const text = JSON.stringify(lines);
     expect(text).toContain("Phone booking window from Admin");

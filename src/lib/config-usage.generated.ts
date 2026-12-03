@@ -687,6 +687,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "customServicePricesTick": [
   "app/admin/(app)/orders/[id]/services-actions.ts"
  ],
+ "autoFeesOn": [
+  "lib/fees-tax.ts",
+  "lib/orders.ts"
+ ],
  "askBeforeMoveCustomer": [
   "app/admin/(app)/pos/edit-actions.ts"
  ],

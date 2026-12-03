@@ -489,6 +489,7 @@ export async function createOrderWithItems(opts: {
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
     if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId))) && (await (await import("@/lib/laser-addon-rules")).addonsNeedMaze(db))) return { ok: false, reason: "needs_maze" };
   }
+  const autoFees = await (await import("@/lib/fees-tax")).autoFeesForBooking((await getSettings()) as unknown as Record<string, unknown>, opts.eventDate);
   try {
     return await db.transaction(async (tx) => {
       // K2 (deep check 06:00 M48): every item of the booking locked up front, in one id-ordered statement, so a later
@@ -528,6 +529,11 @@ export async function createOrderWithItems(opts: {
           paidCents: opts.paidCents ?? 0,
         })
         .where(eq(orders.id, orderId!));
+      // deep check A-22: the Owner's automatic added fees (switch autoFeesOn, default Off = none, as today)
+      if (autoFees.length) {
+        await tx.insert(schema.orderServices).values(autoFees.map((f) => ({ orderId: orderId!, name: f.name, amountCents: f.amountCents, taxable: f.taxed })));
+        await tx.update(orders).set({ servicesCents: autoFees.reduce((n, f) => n + f.amountCents, 0) }).where(eq(orders.id, orderId!));
+      }
       return { ok: true as const, orderId: orderId! };
     });
   } catch (e) {

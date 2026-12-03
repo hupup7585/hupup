@@ -131,3 +131,25 @@ export function describeFee(f: AddedFee): string {
 
 /** Every setting the Fees and Tax section saves (its Undo covers these). */
 export const FEES_PAGE_KEYS = ["deliveryPromoKjCents", "deliveryPromoAreaCents", "deliveryPromoOutsideCents", "taxRatesByZone", "addedFees", "salesTaxPercent"];
+
+/**
+ * Deep check A-22 (Abraham, Dec 2, 2026, 8:40 PM ET): the fees marked "Every Order" or "Bookings Between Two Dates"
+ * are added to a new booking by themselves, as a service line with the fee's own name, amount and taxed choice, only
+ * while the Owner's switch autoFeesOn is on (Off = today: such fees are saved and never added). Staff can still remove
+ * one from an order like any service. Nothing is charged by itself: it only raises the amount due.
+ */
+export function autoFeesFor(fees: AddedFee[], eventDate: string): AddedFee[] {
+  return fees.filter((f) => f.on && f.amountCents > 0 && (f.when === "every_order" || (f.when === "dates" && f.start && f.end && f.start <= eventDate && eventDate <= f.end)));
+}
+
+/** Deep check A-22/A-27: where a fee stands. Saying it on the phone still waits (it needs phone words Abraham approves). */
+export function feeStatus(f: AddedFee, autoOn: boolean): { connected: boolean; label: string } {
+  if (f.when === "manual") return { connected: true, label: "Staff Add It on an Order" };
+  if (autoOn) return { connected: true, label: "Added to New Bookings" };
+  return { connected: false, label: "Waiting: Automatic Added Fees Is Off" };
+}
+export const isAutoFeesOn = (st: Record<string, unknown> | null | undefined) => st?.autoFeesOn === true || st?.autoFeesOn === "true";
+/** The automatic fees a new booking on this day gets: none while the switch is off (as today). */
+export function autoFeesForBooking(st: Record<string, unknown>, eventDate: string): AddedFee[] {
+  return isAutoFeesOn(st) ? autoFeesFor(parseFees(st.addedFees), eventDate) : [];
+}
