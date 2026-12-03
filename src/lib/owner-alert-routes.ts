@@ -33,6 +33,8 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "locked", label: "API keys or a voicemail box locked", today: "Email to the Owner" },
   { id: "info_email_text", label: "Every info@ email, texted (MORE sends the full email, up to 6 texts)", today: "Text to (845) 777-7585 (the number is set below)", textOnly: true },
   { id: "shared_number", label: "A phone number shared by two customers was used", today: "Email to the Owner" },
+  // New plan NP-W32 (Website-First 3.2 F, Dec 3, 2026): only while an inquiry form is switched on
+  { id: "website_inquiry", label: "Website inquiry (a new lead from the contact or organizations form; repeats are not sent again)", today: "Email to the Owner (the forms are off until switched on)" },
 ];
 export type AlertId = (typeof OWNER_ALERT_LIST)[number]["id"];
 

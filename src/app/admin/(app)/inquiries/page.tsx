@@ -1,0 +1,123 @@
+import Link from "next/link";
+import { eq } from "drizzle-orm";
+import { requireStaff } from "@/lib/auth";
+import { db, schema } from "@/lib/db";
+import { trustedMsg } from "@/lib/url-message";
+import { INQUIRY_STATUSES, INQUIRY_STATUS_LABELS, type InquiryStatus } from "@/lib/inquiry-copy";
+import { possibleCustomers, listInquiries, type HistoryLine } from "@/lib/inquiries";
+import { changeInquiryAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const fmt = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/**
+ * New plan NP-W32 (Website-First 3.2 F and 4.3, Dec 3, 2026): Website Inquiries. Every form from the website's contact
+ * and organizations forms, newest first. A lead only: nothing here books, holds or charges. Staff set the status,
+ * assign it, add notes, and link it to a customer after checking it is the same person. Every change is kept.
+ */
+export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ status?: string; kind?: string; ok?: string; oks?: string; err?: string; errs?: string }> }) {
+  await requireStaff(["owner", "secretary"]);
+  const sp = await searchParams;
+  const status = sp.status ?? "open";
+  const rows = await listInquiries({ status, kind: sp.kind });
+  const staff = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.active, true));
+  const staffName = (id: number | null) => (id ? (staff.find((x) => x.id === id)?.name ?? `Staff ${id}`) : "Nobody");
+  const ok = trustedMsg(sp.ok, sp.oks);
+  const err = trustedMsg(sp.err, sp.errs);
+  const { getSettings } = await import("@/lib/settings");
+  const s = (await getSettings()) as Record<string, unknown>;
+  const formsOn = s.siteInquiryFormOn === true || s.siteInquiryOrgFormOn === true;
+  const filters: [string, string][] = [["open", "Open"], ["", "All"], ...INQUIRY_STATUSES.map((x): [string, string] => [x, INQUIRY_STATUS_LABELS[x]])];
+  const matches = await Promise.all(rows.map((r) => (r.customerId ? Promise.resolve([]) : possibleCustomers(r))));
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold">Website Inquiries</h1>
+      <p className="max-w-3xl text-sm text-gray-600">
+        Questions sent from the website&apos;s contact and organizations forms. Each one is a lead only: nothing is booked, held or charged. Call the customer back, then make the order in New Booking.
+        {!formsOn && " The forms are off now (Admin > All settings > Website: inquiry forms)."}
+      </p>
+      {ok && <p role="status" className="rounded bg-green-50 p-3 text-green-800">{ok}</p>}
+      {err && <p role="alert" className="rounded bg-red-50 p-3 text-red-800">{err}</p>}
+      <nav aria-label="Filter" className="flex flex-wrap gap-2 text-sm">
+        {filters.map(([v, label]) => (
+          <Link key={v || "all"} href={`/admin/inquiries?status=${v}`} className={`rounded-full border px-3 py-1 ${status === v ? "bg-gray-900 text-white" : ""}`} data-inquiry-filter={v || "all"}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {rows.length === 0 && <p data-inquiries-empty className="text-gray-600">No inquiries here.</p>}
+      <ul className="space-y-4">
+        {rows.map((r, i) => (
+          <li key={r.id} id={`inquiry-${r.id}`} data-inquiry={r.id} className="rounded-lg border bg-white p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold">
+                {r.kind === "organization" ? `${r.orgName} (${r.name})` : r.name}
+                <span className="ml-2 rounded bg-gray-100 px-2 py-0.5 text-xs font-normal">{r.kind === "organization" ? "Organization" : "Contact"}</span>
+              </h2>
+              <span className="text-sm text-gray-600">Inquiry {r.id}, {fmt(r.createdAt)}</span>
+            </div>
+            {r.duplicateOf && <p data-inquiry-duplicate className="mt-1 text-sm text-amber-700">Same phone or email as inquiry {r.duplicateOf} (kept; no second alert).</p>}
+            <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+              <div><dt className="inline font-medium">Phone: </dt><dd className="inline"><a href={`tel:${r.phone}`} className="underline">{r.phone}</a></dd></div>
+              {r.email && <div><dt className="inline font-medium">Email: </dt><dd className="inline">{r.email}</dd></div>}
+              {r.eventDate && <div><dt className="inline font-medium">Event Date: </dt><dd className="inline">{r.eventDate}</dd></div>}
+              {r.town && <div><dt className="inline font-medium">Town: </dt><dd className="inline">{r.town}</dd></div>}
+              {r.address && <div><dt className="inline font-medium">Address: </dt><dd className="inline">{r.address}</dd></div>}
+              {r.location && <div><dt className="inline font-medium">Location: </dt><dd className="inline">{r.location}</dd></div>}
+              {r.attendance && <div><dt className="inline font-medium">About How Many: </dt><dd className="inline">{r.attendance}</dd></div>}
+              {r.kind === "organization" && <div><dt className="inline font-medium">Purchase Order: </dt><dd className="inline">{r.poRequired ? "Needed" : "Not needed"}</dd></div>}
+              {r.interest && <div><dt className="inline font-medium">Interested In: </dt><dd className="inline">{r.interest}</dd></div>}
+              {r.callbackTime && <div><dt className="inline font-medium">Best Time to Call: </dt><dd className="inline">{r.callbackTime}</dd></div>}
+              <div><dt className="inline font-medium">Texts About the Order: </dt><dd className="inline">{r.orderTextsAsked ? "Asked" : "Not asked"}</dd></div>
+              <div><dt className="inline font-medium">Offers by Text: </dt><dd className="inline">{r.promoTextsAsked ? "Asked (sign them up the approved way)" : "Not asked"}</dd></div>
+            </dl>
+            {r.message && <p className="mt-2 whitespace-pre-wrap rounded bg-gray-50 p-2 text-sm">{r.message}</p>}
+            <p className="mt-2 text-sm">
+              Status: <strong data-inquiry-status>{INQUIRY_STATUS_LABELS[r.status as InquiryStatus] ?? r.status}</strong>. Assigned to: {staffName(r.assignedTo)}.
+              {r.customerId ? <> Customer: <Link className="underline" href={`/admin/customers/${r.customerId}`}>Customer {r.customerId}</Link>.</> : null}
+              {" "}
+              <Link className="underline" href={`/admin/pos${r.eventDate ? `?date=${r.eventDate}` : ""}`} data-inquiry-start-order>Start Order</Link>
+            </p>
+            {r.staffNotes && <p className="mt-2 whitespace-pre-wrap text-sm"><span className="font-medium">Staff notes: </span>{r.staffNotes}</p>}
+            <form action={changeInquiryAction} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
+              <input type="hidden" name="id" value={r.id} />
+              <label className="flex flex-col">Status
+                <select name="status" defaultValue={r.status} className="rounded border px-2 py-1">
+                  {INQUIRY_STATUSES.map((x) => <option key={x} value={x}>{INQUIRY_STATUS_LABELS[x]}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col">Assigned To
+                <select name="assignedTo" defaultValue={r.assignedTo ? String(r.assignedTo) : "none"} className="rounded border px-2 py-1">
+                  <option value="none">Nobody</option>
+                  {staff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+              </label>
+              {matches[i].length > 0 && (
+                <span className="flex flex-col">
+                  <label className="flex flex-col">Same Customer?
+                    <select name="customerId" className="rounded border px-2 py-1">
+                      {matches[i].map((c) => <option key={c.id} value={c.id}>{c.name || "No name"} ({c.phone})</option>)}
+                    </select>
+                  </label>
+                  <label className="mt-1 flex items-center gap-1"><input type="checkbox" name="customerConfirm" /> I Checked It Is the Same Person</label>
+                </span>
+              )}
+              <label className="flex grow flex-col">Add a Note
+                <input name="note" maxLength={2000} className="rounded border px-2 py-1" />
+              </label>
+              <button type="submit" className="rounded bg-gray-900 px-4 py-1.5 font-semibold text-white">Save</button>
+            </form>
+            <details className="mt-2 text-xs text-gray-600">
+              <summary>History</summary>
+              <ul className="mt-1 space-y-0.5">
+                {((r.history as HistoryLine[]) ?? []).map((h, j) => <li key={j}>{fmt(new Date(h.at))}: {h.by}, {h.what}</li>)}
+              </ul>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

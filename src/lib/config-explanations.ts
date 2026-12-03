@@ -2385,6 +2385,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  siteInquiryFormOn: {
+    what: "A contact inquiry form on its own page (/contact): name, phone, email, event date, town, the rental they are asking about, a message and the best time to call back, with two text boxes that are never ticked in advance. Each form makes a lead in Admin, Website Inquiries, and the Owner gets an alert. It never books, holds an item or takes a payment. Off (now): no form. On: the form shows on the preview site with the draft words; the live site shows it only once your own words below are saved and approved.",
+    where: "The website (/contact) and Admin, Website Inquiries.",
+    ifChanged: "The form shows or goes away at once. Leads already sent stay in Admin. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInquiryOrgFormOn: {
+    what: "A form for schools, camps, shuls, companies and organizations (/contact/organizations): organization name, contact person, phone, email, event date, location, about how many people, the rentals they are asking about, whether they need a purchase order, and a message. It makes an organization lead in the same Website Inquiries list. No prices or terms are shown. Off (now): no form. On: as the contact form (preview site with the draft words, live site only with your approved words).",
+    where: "The website (/contact/organizations) and Admin, Website Inquiries.",
+    ifChanged: "The form shows or goes away at once; leads already sent stay. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInquiryWords: {
+    what: "Your own words for the two inquiry forms, one per line, written as name: words (for example, send: Send My Question). Names: contactHeading, contactIntro, orgHeading, orgIntro, name, phone, email, eventDate, town, address, interest, message, callbackTime, orgName, contactPerson, location, attendance, poRequired, orderTexts, promoTexts, consentNote, send, done, doneLine, limit. A name you leave out keeps the draft. Empty (now): the draft words, used on the preview site only. Saving words here, with your approval, lets the live site show a form that is switched on.",
+    where: "The inquiry forms on the website.",
+    ifChanged: "The forms use the new words at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteInquiryPerIpHour: {
+    what: "The most inquiry forms one internet address may send in an hour, against floods of fake forms. One phone number may send 3 an hour. Now: 10.",
+    where: "The inquiry forms on the website.",
+    ifChanged: "The new limit applies to the next form. Every change is in the history and Undo puts back the setting before.",
+  },
   signupYesPageLine: {
     what: "The line the sign-up page shows after the YES text is sent (W18). Empty (now) = the YES way cannot run.",
     where: "Website visitors who sign up for texts.",

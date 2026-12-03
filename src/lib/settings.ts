@@ -837,6 +837,10 @@ export const SETTING_DEFAULTS = {
   siteCatalogLineMode: "mailto", // decided items
   signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
   signupYesPageLine: "", // decided item W18: the page line after it
+  siteInquiryFormOn: false, // new plan NP-W28: no contact inquiry form (today)
+  siteInquiryOrgFormOn: false, // new plan NP-W33: no organizations inquiry form (today)
+  siteInquiryWords: "", // new plan NP-W28: empty = the draft words, preview site only
+  siteInquiryPerIpHour: "10", // new plan NP-W31: 10 forms an hour from one internet address
   sitePhotosOn: false, // decided item W2: no photos (Abraham, Nov 3, 2026)
   sitePhotos: "", // decided item W2: set by Upload Photo
   optionLayers: "", // DEEP CHECK addendum: extra option rules per DEEP CHECK setting (none = today)

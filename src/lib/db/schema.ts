@@ -2009,3 +2009,47 @@ export const siteVisitDays = pgTable(
   },
   (t) => [primaryKey({ name: "site_visit_days_pk", columns: [t.day, t.kind] })],
 );
+
+/** New plan NP-W28..W33 (Website-First 3.2 F and G, Dec 3, 2026): a website inquiry is a lead only, never an order or a hold. */
+export const websiteInquiries = pgTable(
+  "website_inquiries",
+  {
+    id: serial("id").primaryKey(),
+    /** contact | organization */
+    kind: text("kind").notNull(),
+    /** new | assigned | contacted | awaiting_customer | quote_requested | converted | not_proceeding | spam */
+    status: text("status").notNull().default("new"),
+    name: text("name").notNull(),
+    phone: text("phone").notNull(),
+    email: text("email"),
+    eventDate: date("event_date", { mode: "string" }),
+    town: text("town"),
+    address: text("address"),
+    interest: text("interest"),
+    message: text("message"),
+    callbackTime: text("callback_time"),
+    orgName: text("org_name"),
+    attendance: integer("attendance"),
+    poRequired: boolean("po_required").notNull().default(false),
+    location: text("location"),
+    /** The two boxes as the customer left them (never ticked in advance). Not a texting sign-up by themselves. */
+    orderTextsAsked: boolean("order_texts_asked").notNull().default(false),
+    promoTextsAsked: boolean("promo_texts_asked").notNull().default(false),
+    /** The exact box words the customer saw */
+    consentWords: text("consent_words"),
+    sourcePage: text("source_page"),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    /** Same phone or email as an open inquiry from the last 30 days: kept, linked to the first, no second alert */
+    duplicateOf: integer("duplicate_of"),
+    /** Linked to a customer record by staff only (never automatically) */
+    customerId: integer("customer_id"),
+    assignedTo: integer("assigned_to"),
+    staffNotes: text("staff_notes").notNull().default(""),
+    /** [{ at, by, what }] every change */
+    history: jsonb("history").notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("website_inquiries_phone_idx").on(t.phone), index("website_inquiries_status_idx").on(t.status, t.createdAt)],
+);

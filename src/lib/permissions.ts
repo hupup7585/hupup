@@ -25,6 +25,7 @@ export const SECTIONS: (Perm & { before: Role[] })[] = [
   { key: "/admin/pos", label: "New Booking", group: "Orders & Bookings", before: ["owner", "secretary"] },
   { key: "/admin/customers", label: "Customers", group: "Orders & Bookings", before: ["owner", "secretary"] },
   { key: "/admin/customers/directory", label: "Directory List", group: "Orders & Bookings", before: ["owner"] },
+  { key: "/admin/inquiries", label: "Website Inquiries", group: "Orders & Bookings", before: ["owner", "secretary"] }, // new plan NP-W32 (Dec 3, 2026)
   { key: "/admin/catalog", label: "Catalog", group: "Orders & Bookings", before: ["owner"] },
   { key: "/admin/services", label: "Services", group: "Orders & Bookings", before: ["owner"] },
   { key: "/admin/catalog-send", label: "Catalog Email & Text", group: "Orders & Bookings", before: ["owner"] },

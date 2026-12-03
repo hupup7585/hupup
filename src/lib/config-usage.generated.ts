@@ -629,24 +629,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/card-status.ts"
  ],
  "payLinkAmountCheck": [
+  "lib/choice-notes.ts",
   "lib/orders.ts"
  ],
  "phonePayDeclinesBlockOn": [
+  "lib/choice-notes.ts",
   "lib/sola-phonepay.ts"
  ],
  "voidNoInvoiceAfterDecline": [
+  "lib/choice-notes.ts",
   "lib/sola-phonepay.ts"
  ],
  "unmatchedPhoneChargeReport": [
+  "lib/choice-notes.ts",
   "lib/unmatched-phone-charges.ts"
  ],
  "cardApprovedVerifyRef": [
-  "lib/card-status.ts"
+  "lib/card-status.ts",
+  "lib/choice-notes.ts"
  ],
  "cardApprovedMaxPerOrder": [
   "lib/card-status.ts"
  ],
  "linkPayVoidPhoneCharges": [
+  "lib/choice-notes.ts",
   "lib/sola-notice.ts",
   "lib/sola-phonepay.ts"
  ],
@@ -731,6 +737,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-closed.ts"
  ],
  "payYomTovIntoShabbosNotice": [
+  "lib/choice-notes.ts",
   "lib/payments-closed.ts"
  ],
  "closingLinkOpenAfterMinutes": [
@@ -756,19 +763,23 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "payLinkReopenRule": [
+  "lib/choice-notes.ts",
   "lib/config-versions.ts",
   "lib/pay-link-reopen-guard.ts",
   "lib/payments-closed.ts"
  ],
  "phoneScreensEditorScope": [
+  "lib/choice-notes.ts",
   "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
  "phoneScreensOldChangesOn": [
+  "lib/choice-notes.ts",
   "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
  "key7HoursSource": [
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "key7CsIntro": [
@@ -779,24 +790,29 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "combinedUploadApproval": [
   "app/admin/(app)/phone/screens/combined/page.tsx",
+  "lib/choice-notes.ts",
   "lib/combined-ready.ts"
  ],
  "attractionMenuWordsMode": [
   "lib/attraction-lines.ts",
+  "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
  "takenOldSlots": [
   "app/admin/(app)/phone/library/page.tsx",
+  "lib/choice-notes.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/taken-old-slots.ts"
  ],
  "screenSafetyMode": [
   "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/choice-notes.ts",
   "lib/screen-drafts.ts",
   "lib/screen-stuck.ts"
  ],
  "voiceSwitchMode": [
+  "lib/choice-notes.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/voice-mode.ts"
@@ -877,6 +893,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/text-rules.ts"
  ],
  "emailAutoReplyWho": [
+  "lib/choice-notes.ts",
   "lib/email-auto-reply-trust.ts"
  ],
  "emailAutoReplyTrusted": [
@@ -885,9 +902,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "emailAutoReplyTrustCatalog": [
   "app/admin/(app)/owner-settings/auto-replies/actions.ts",
   "app/admin/(app)/owner-settings/auto-replies/page.tsx",
+  "lib/choice-notes.ts",
   "lib/inbox.ts"
  ],
  "schedulerCron": [
+  "lib/choice-notes.ts",
   "lib/scheduler-cron.ts"
  ],
  "fullJobsEveryHours": [
@@ -2714,6 +2733,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "signupYesPageLine": [
   "lib/signup-yes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryFormOn": [
+  "app/admin/(app)/inquiries/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryOrgFormOn": [
+  "app/admin/(app)/inquiries/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryWords": [
+  "lib/inquiries.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInquiryPerIpHour": [
+  "lib/inquiries.ts",
   "lib/website-preview.ts"
  ],
  "sitePhotosOn": [

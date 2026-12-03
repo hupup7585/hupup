@@ -1,0 +1,45 @@
+import { notFound } from "next/navigation";
+import type { InquiryKind } from "@/lib/inquiry-copy";
+import { getSiteContent } from "@/lib/site-content";
+import SiteHeader from "@/components/site/SiteHeader";
+import SiteFooter from "@/components/site/SiteFooter";
+import { titleCase } from "@/lib/title-case";
+import InquiryForm from "./InquiryForm";
+
+/** New plan NP-W28..W33: one page per form; no page at all while its switch is off (or its words are not approved on the live site). */
+export default async function InquiryPage({ kind }: { kind: InquiryKind }) {
+  const words = await (await import("@/lib/inquiries")).inquiryFormNow(kind);
+  if (!words) notFound();
+  const c = await getSiteContent();
+  return (
+    <div className="font-display text-hu-deep">
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <main id="main-content" className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+        <h1 className="text-4xl font-extrabold">{titleCase(kind === "organization" ? words.orgHeading : words.contactHeading)}</h1>
+        <p className="mt-3 text-lg leading-relaxed">{kind === "organization" ? words.orgIntro : words.contactIntro}</p>
+        <p className="mt-3 text-lg">
+          <a href={`tel:${c.phoneE164}`} className="font-bold underline">{c.phoneDisplay}</a>
+        </p>
+        <div className="mt-8">
+          <InquiryForm kind={kind} words={words} />
+        </div>
+      </main>
+      <SiteFooter c={c} />
+    </div>
+  );
+}
+
+/** Title and description; noindex while the words are the draft (the preview site is noindex anyway). */
+export async function inquiryMetadata(kind: InquiryKind) {
+  const { getSettings } = await import("@/lib/settings");
+  const { inquiryWordsFor, inquiryWordsApproved } = await import("@/lib/inquiries");
+  const s = (await getSettings()) as Record<string, unknown>;
+  const w = inquiryWordsFor(s);
+  const heading = titleCase(kind === "organization" ? w.orgHeading : w.contactHeading);
+  return {
+    title: `${heading} | Hup Up Attractions`,
+    description: (kind === "organization" ? w.orgIntro : w.contactIntro).slice(0, 160),
+    alternates: { canonical: kind === "organization" ? "/contact/organizations" : "/contact" },
+    ...(inquiryWordsApproved(s) ? {} : { robots: { index: false, follow: false } }),
+  };
+}

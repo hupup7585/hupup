@@ -2,6 +2,7 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { checkOwnCodeWords } from "@/lib/signup-code-mode";
 import { checkSitePhotos } from "@/lib/logo-upload";
 import { checkYesAsk } from "@/lib/signup-yes";
+import { checkInquiryWords } from "@/lib/inquiry-copy";
 import { checkLayers, layerAllowed } from "@/lib/option-layers";
 import { checkAreaLine } from "@/lib/area-line";
 import { checkPageDescription } from "@/lib/page-meta";
@@ -584,6 +585,11 @@ EXACT.sitePhotosOn = { mode: "edit", label: "Website photos: show the uploaded p
 EXACT.sitePhotos = { mode: "edit", label: "Website photos: the uploaded photos (set by Upload Photo at Admin > Website)", group: "Website: look", type: "text", rule: (v) => checkSitePhotos(String(v)) };
 EXACT.signupYesAskText = { mode: "edit", label: "Text sign-up, YES way: the text asking to reply YES (empty = the YES way cannot run)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkYesAsk(String(v)) };
 EXACT.signupYesPageLine = { mode: "edit", label: "Text sign-up, YES way: the line on the page after that text (empty = the YES way cannot run)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => (String(v).length > 200 ? "Keep it under 200 letters." : /[<>]|\n/.test(String(v)) ? "One line of plain words." : null) };
+// New plan NP-W28..W33 (Website-First 3.2 F and G, Dec 3, 2026): the website inquiry forms (leads only), off by default
+EXACT.siteInquiryFormOn = { mode: "edit", label: "Contact inquiry form (/contact): a lead only, never a booking", group: "Website: inquiry forms", type: "bool" };
+EXACT.siteInquiryOrgFormOn = { mode: "edit", label: "Schools, corporate and organizations inquiry form (/contact/organizations)", group: "Website: inquiry forms", type: "bool" };
+EXACT.siteInquiryWords = { mode: "edit", label: "Inquiry forms: your words, one per line as name: words (empty = the draft, shown on the preview site only)", group: "Website: inquiry forms", type: "text", wording: true, rule: (v) => checkInquiryWords(String(v)) };
+EXACT.siteInquiryPerIpHour = { mode: "edit", label: "Inquiry forms: most forms from one internet address in an hour", group: "Website: inquiry forms", type: "int", min: 1, max: 100 };
 EXACT.signupCodeMode = { mode: "edit", label: "Text sign-up code box: today (open sign-up on the live site), draft (code check with the draft words), own (code check with your own words), off (homepage sign-up box hidden)", group: "Website: text updates page", type: "choice", choices: ["today", "draft", "own", "off", "yes"] };
 EXACT.signupCodeOwnWords = { mode: "edit", label: "Text sign-up code box: your own words, one \"name: words\" per line (used with own; empty = today)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkOwnCodeWords(String(v)) };
 EXACT.siteLogoSource = { mode: "edit", label: "Website logo: by link (today), by upload, or both (upload first)", group: "Website: business details", type: "choice", choices: ["url", "upload", "both"] };
