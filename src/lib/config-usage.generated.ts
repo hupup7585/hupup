@@ -229,6 +229,297 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksChargebackRemindDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-chargeback-cases.ts",
+  "lib/books-options.ts"
+ ],
+ "booksExemptRemindDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-exempt-review.ts",
+  "lib/books-options.ts"
+ ],
+ "booksChargebackEvidence": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-chargeback-cases.ts",
+  "lib/books-options.ts"
+ ],
+ "booksEquipmentConditions": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-equipment.ts",
+  "lib/books-options.ts"
+ ],
+ "booksProfitBy": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-profit-by.ts"
+ ],
+ "booksReportEmails": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-report-emails.ts"
+ ],
+ "booksReceiptText": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-receipt-text.ts"
+ ],
+ "booksMilestones": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-milestones.ts",
+  "lib/books-options.ts"
+ ],
+ "booksGoals": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-goals.ts",
+  "lib/books-options.ts"
+ ],
+ "booksAlertsOver": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-alerts.ts",
+  "lib/books-options.ts"
+ ],
+ "booksMonthEndPackage": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-year-end.ts"
+ ],
+ "booksVehicleCategories": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-vehicle-cost.ts"
+ ],
+ "booksSeasonReport": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-seasons.ts"
+ ],
+ "booksPayback": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-payback.ts"
+ ],
+ "booksEquipmentDetails": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-options.ts",
+  "lib/books-reports.ts"
+ ],
+ "booksImportUndo": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-import-undo.ts",
+  "lib/books-options.ts"
+ ],
+ "booksWorkerRecords": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-worker-records.ts"
+ ],
+ "booksReview1099": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-1099-review.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBillLines": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-bill-lines.ts",
+  "lib/books-options.ts"
+ ],
+ "booksAccountPanel": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-account-panel.ts",
+  "lib/books-options.ts"
+ ],
+ "booksChargebackCases": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-chargeback-cases.ts",
+  "lib/books-options.ts"
+ ],
+ "booksStatementStyles": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-statement-styles.ts"
+ ],
+ "booksExemptReview": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-exempt-review.ts",
+  "lib/books-options.ts"
+ ],
+ "booksInvoiceTracking": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/invoice-tracking.ts"
+ ],
+ "booksQuoteExpiry": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/invoices.ts"
+ ],
+ "booksCustomerGroups": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-customer-groups.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRetentionYears": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-retention.ts"
+ ],
+ "booksHealthCheck": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-health.ts",
+  "lib/books-options.ts"
+ ],
+ "booksUseTaxCategories": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-use-tax.ts"
+ ],
+ "booksUseTaxRate": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-use-tax.ts"
+ ],
+ "booksTaxFilingDetails": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-tax-amend.ts"
+ ],
+ "booksSupplies": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-supplies.ts"
+ ],
+ "booksCashCount": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-cash-count.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDisasterExport": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-disaster-export.ts",
+  "lib/books-options.ts"
+ ],
+ "booksPlanning": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-planning.ts"
+ ],
+ "booksBudget": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-planning.ts"
+ ],
+ "booksCashCushion": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-planning.ts"
+ ],
+ "booksTaxChecklist": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-tax-checklist.ts"
+ ],
+ "booksRecords": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-records.ts"
+ ],
+ "booksDuplicateBills": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-bill-checks.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBillApprovalOver": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-bill-checks.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBankLineTools": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/bank-line-tools.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBankFileDetails": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksSetupHelper": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-setup.ts"
+ ],
+ "booksProtectAccounts": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-setup.ts"
+ ],
+ "booksLegalName": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-basis.ts",
+  "lib/books-options.ts",
+  "lib/books-setup.ts"
+ ],
+ "booksDba": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-basis.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBusinessAddress": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-basis.ts",
+  "lib/books-options.ts"
+ ],
+ "booksEntryStatus": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-entry-status.ts",
+  "lib/books-options.ts"
+ ],
+ "booksConfirmAgain": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-confirm.ts",
+  "lib/books-options.ts"
+ ],
+ "booksCloseChecklist": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-close-checklist.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRestoreTest": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksRestoreTestedOn": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksBackupPlan": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptRouteCost": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptKpi": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptTelecom": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
  "booksRptJobCost": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-more-reports.ts",
@@ -4095,13 +4386,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "bookOpeningDate": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-basis.ts",
   "lib/books-missing-orders.ts",
   "lib/books-reports.ts",
+  "lib/books-setup.ts",
   "lib/books-year-close.ts"
  ],
  "glChartApprovedBy": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glChartApprovedOn": [
@@ -4109,6 +4403,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/gl-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-chart-lock.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glFiscalYearStartMonth": [
@@ -4116,11 +4411,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/gl-actions.ts",
   "lib/books-reports.ts",
   "lib/books-settings.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glAccountingMethod": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glBaseCurrency": [

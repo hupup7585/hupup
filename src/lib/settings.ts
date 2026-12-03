@@ -84,6 +84,108 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksChargebackRemindDays: "",
+  booksExemptRemindDays: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksChargebackEvidence: "",
+  booksEquipmentConditions: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksProfitBy: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReportEmails: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReceiptText: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMilestones: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksGoals: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksAlertsOver: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMonthEndPackage: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksVehicleCategories: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSeasonReport: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPayback: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksEquipmentDetails: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksImportUndo: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksWorkerRecords: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReview1099: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBillLines: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksAccountPanel: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksChargebackCases: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksStatementStyles: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksExemptReview: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksInvoiceTracking: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksQuoteExpiry: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksCustomerGroups: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRetentionYears: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksHealthCheck: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksUseTaxCategories: "",
+  booksUseTaxRate: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTaxFilingDetails: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSupplies: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksCashCount: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDisasterExport: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPlanning: "",
+  booksBudget: "",
+  booksCashCushion: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTaxChecklist: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRecords: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDuplicateBills: "",
+  booksBillApprovalOver: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBankLineTools: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBankFileDetails: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSetupHelper: "",
+  booksProtectAccounts: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksLegalName: "",
+  booksDba: "",
+  booksBusinessAddress: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksEntryStatus: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksConfirmAgain: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksCloseChecklist: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRestoreTest: "",
+  booksRestoreTestedOn: "",
+  booksBackupPlan: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptRouteCost: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptKpi: "",
+  booksRptTelecom: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksRptJobCost: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksRptOverdue: "",

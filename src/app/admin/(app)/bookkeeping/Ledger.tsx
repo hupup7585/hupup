@@ -39,13 +39,13 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
         <form action={G.saveGlSetupAction} className="space-y-3">
           <Grid>
             <Field label="Fiscal Year Starts">
-              <select name="fiscalStart" defaultValue={st.glFiscalYearStartMonth} className="input" disabled={!owner}>
+              <select aria-label="Fiscal Year Starts" name="fiscalStart" defaultValue={st.glFiscalYearStartMonth} className="input" disabled={!owner}>
                 <option value="">Not Set</option>
                 {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
               </select>
             </Field>
             <Field label="Accounting Method">
-              <select name="method" defaultValue={st.glAccountingMethod} className="input" disabled={!owner}>
+              <select aria-label="Accounting Method" name="method" defaultValue={st.glAccountingMethod} className="input" disabled={!owner}>
                 <option value="">Not Set</option>
                 <option value="cash">Cash</option>
                 <option value="accrual">Accrual</option>
@@ -76,13 +76,13 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
           <Field label="Code"><input name="code" className="input w-28" required /></Field>
           <Field label="Name"><input name="name" className="input w-56" required /></Field>
           <Field label="Type">
-            <select name="type" className="input" defaultValue="">
+            <select aria-label="Account Type" name="type" className="input" defaultValue="">
               <option value="" disabled>Choose</option>
               {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{ACCOUNT_TYPE_LABEL[t]}</option>)}
             </select>
           </Field>
           <Field label="Parent (Optional)">
-            <select name="parentId" className="input" defaultValue="">
+            <select aria-label="Parent Account" name="parentId" className="input" defaultValue="">
               <option value="">None</option>
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
             </select>
@@ -125,7 +125,7 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
                 {Array.from({ length: 6 }, (_, i) => (
                   <tr key={i}>
                     <td className="td">
-                      <select name={`acct${i}`} className="input py-1" defaultValue="">
+                      <select aria-label="Account" name={`acct${i}`} className="input py-1" defaultValue="">
                         <option value="">—</option>
                         {active.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
                       </select>

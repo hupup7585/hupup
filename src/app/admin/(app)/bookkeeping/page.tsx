@@ -1,4 +1,5 @@
 import ConfirmSubmit from "@/components/ConfirmSubmit";
+import ReceiptTextBox from "./ReceiptTextBox";
 import { shownPhrase } from "@/lib/switch-phrase";
 import Link from "next/link";
 import DualDate from "@/components/DualDate";
@@ -8,7 +9,7 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { isDbId } from "@/lib/db-id";
 import { getSettings } from "@/lib/settings";
-import { BOOKS_READ_ONLY, KIND_LABEL, canWriteBooks, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
+import { BOOKS_READ_ONLY, KIND_LABEL, canWriteBooks, maskAccountNumbers, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
 import {
   BOOK_REPORTS,
   BOOK_REPORT_LABEL,
@@ -57,7 +58,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = BOOK_TABS;
 
-type SP = { asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
+type SP = { pdim?: string; expcat?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
 
 const methodName = (m: string) => (m === "zelle" ? "Zelle" : m === "sola_phonepay" ? "Sola (phone)" : m[0].toUpperCase() + m.slice(1));
 const accountName = (a: string) => (a === "bank" ? "Bank account" : a === "card" ? "Credit card" : a);
@@ -101,6 +102,9 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
       {tab === "overview" && <MoneyDashboard today={today} />}
       {tab === "overview" && <MoneyExceptions today={today} />}
+      {tab === "overview" && staff.role === "owner" && <ReopenedNotice />}
+      {tab === "overview" && <BooksCheck today={today} />}
+      {tab === "overview" && <BooksAlerts today={today} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
       {tab === "overview" && <ToCollect />}
@@ -120,20 +124,31 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "bank" && <Reconcile sp={sp as Record<string, string | undefined>} />}
       {tab === "tax" && <Tax year={yearOf(sp.year)} />}
       {tab === "equipment" && <Equipment year={Number(today.slice(0, 4))} />}
+      {tab === "equipment" && <Supplies />}
       {tab === "people" && <People year={yearOf(sp.year)} />}
       {tab === "mileage" && <Mileage from={from} to={to} />}
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
       {tab === "reports" && <MissingOrders sp={sp as Record<string, string | undefined>} />}
       {tab === "reports" && <DepositsHeld from={from} to={to} />}
+      {tab === "reports" && <CustomerGroups from={from} to={to} />}
+      {tab === "reports" && <SeasonIncome from={from} to={to} />}
+      {tab === "reports" && <ProfitBy from={from} to={to} dim={sp.pdim} />}
+      {tab === "reports" && <Scorecard today={today} />}
+      {tab === "reports" && <Planning today={today} month={/^\d{4}-\d{2}$/.test((sp as Record<string, string | undefined>).budgetMonth ?? "") ? (sp as Record<string, string>).budgetMonth : today.slice(0, 7)} />}
       {tab === "reports" && <UnitValues />}
       {tab === "reports" && <BusinessReports from={from} to={to} />}
       {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
-      {tab === "ledger" && <Ledger from={from} to={to} />}
+      {tab === "ledger" && <Ledger from={from} to={to} expcat={sp.expcat} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
       {tab === "settings" && <PaidServices />}
       {tab === "settings" && <BookkeeperRole />}
+      {tab === "settings" && <BooksSetup today={today} />}
+      {tab === "settings" && <BooksRecords />}
+      {tab === "settings" && staff.role === "owner" && <DisasterExport />}
+      {tab === "settings" && staff.role === "owner" && <RetentionReview today={today} />}
+      {tab === "settings" && <CloseChecklist month={(sp as Record<string, string | undefined>).closeMonth} />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
   );
@@ -203,16 +218,16 @@ async function Overview({ today, days }: { today: string; days: number }) {
   );
 }
 
-async function EntryForm({ tab, kinds, cats, children }: { tab: string; kinds: EntryKind[]; cats: string[]; children?: React.ReactNode }) {
+async function EntryForm({ tab, kinds, cats, children, id }: { tab: string; kinds: EntryKind[]; cats: string[]; children?: React.ReactNode; id?: string }) {
   // BK-05: the Owner's own types (when allowed) that go this way
   const dir = kinds.some((k) => (["income", "deposit", "cancellation_fee"] as string[]).includes(k)) ? "in" : "out";
   const extra = (await (await import("@/lib/books-options")).extraKindsNow()).filter((k) => k.dir === dir);
   return (
-    <form action={A.addEntryAction} className="space-y-3">
+    <form action={A.addEntryAction} className="space-y-3" id={id}>
       <input type="hidden" name="tab" value={tab} />
       <Grid>
         <Field label="Type" hint="What kind of money this is.">
-          <select name="kind" className="input" defaultValue={kinds[0]}>
+          <select aria-label="Kind" name="kind" className="input" defaultValue={kinds[0]}>
             {kinds.map((k) => <option key={k} value={k}>{bookKindName(k)}</option>)}
             {extra.map((k) => <option key={k.name} value={`extra:${k.name}`}>{k.name}</option>)}
           </select>
@@ -251,15 +266,16 @@ async function correctionChoice() {
   return { today: todayISO(), period: (d: string) => taxPeriodOf(d, freq) };
 }
 
-function EntryRows({ entries, tab, correction }: { entries: (typeof schema.bookEntries.$inferSelect)[]; tab: string; correction?: { today: string; period: (d: string) => string } | null }) {
+function EntryRows({ entries, tab, correction, status }: { entries: (typeof schema.bookEntries.$inferSelect)[]; tab: string; correction?: { today: string; period: (d: string) => string } | null; status?: Map<number, string> | null }) {
   return (
     <Table
-      head={["Entry Number", "Date", "Type and Category", "Paid by or Paid To", "How Paid", "Amount", "Breakdown", "Booking", "Receipt", "Fix a Mistake"]}
+      head={["Entry Number", "Date", ...(status ? ["Status"] : []), "Type and Category", "Paid by or Paid To", "How Paid", "Amount", "Breakdown", "Booking", "Receipt", "Fix a Mistake"]}
       empty="No entries yet."
       minWidth={980}
       rows={entries.map((e) => [
         e.id,
         e.entryDate,
+        ...(status ? [<span key="s" className="text-xs" data-entry-status>{status.get(e.id) ?? "Posted"}<span className="block text-muted" data-posting-date>Recorded {e.createdAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" })}</span></span>] : []),
         <>{bookKindName(e.kind)}{e.category ? <span className="text-muted"> · {categoryShown(e.category)}</span> : null}{e.source === "auto" ? <span className="ml-1 rounded bg-bg px-1 text-xs" title="Recorded automatically from a paid booking">automatic</span> : null}</>,
         e.party || e.personName || "—",
         <>{e.method ? methodName(e.method) : "—"}{e.checkNo ? `, check number ${e.checkNo}` : ""}</>,
@@ -312,6 +328,10 @@ async function Invoices({ today }: { today: string }) {
   // turned off there is not offered (nothing set = all offered, as before)
   const recordOff = await recordMethodsOff();
   const docs = await listDocs();
+  const quoteExpiry = await (await import("@/lib/invoices")).quoteExpiryOn(); // Books Spec P2-11
+  const todayQ = todayISO();
+  const it = await import("@/lib/invoice-tracking"); // Books Spec P2-14
+  const viewed = (await it.trackingOn()) ? await it.viewsFor(docs.filter((d) => d.kind === "invoice").map((d) => d.id)) : new Map<number, import("@/lib/invoice-tracking").ViewInfo>();
   const invoices = docs.filter((d) => d.kind === "invoice");
   const ar = await receivablesAging(today);
   const buckets = agingBuckets(agingDays((await getSettings()) as unknown as Record<string, unknown>)); // item 72
@@ -325,7 +345,7 @@ async function Invoices({ today }: { today: string }) {
       <Card title="Make One From a Booking" note="Copies the booking's items, delivery fee and sales tax exactly as charged. Saved as a draft for you to check.">
         <form action={I.fromBookingAction} className="flex flex-wrap items-end gap-3">
           <Field label="Booking Number" hint="For example 1234."><input name="orderId" inputMode="numeric" className="input w-28" required /></Field>
-          <Field label="Type" hint="Invoice = asks for payment. Quote = price offer only."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option></select></Field>
+          <Field label="Type" hint="Invoice = asks for payment. Quote = price offer only."><select aria-label="Type" name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option></select></Field>
           <Field label="Payment Terms (Days)" hint="Days the customer has to pay. 0 = due now."><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input w-24" /></Field>
           <Save label="Make Draft" />
         </form>
@@ -333,7 +353,7 @@ async function Invoices({ today }: { today: string }) {
       <Card title="New Invoice, Quote or Credit Note" note="Schools and institutions that pay by check: set payment terms. Tax-exempt customers: enter the certificate number (attach the certificate on the old form below if needed).">
         <form action={I.createDocAction} className="space-y-3">
           <Grid>
-            <Field label="Type" hint="A credit note gives money back on an invoice."><select name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option><option value="credit_note">Credit Note</option></select></Field>
+            <Field label="Type" hint="A credit note gives money back on an invoice."><select aria-label="Type" name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option><option value="credit_note">Credit Note</option></select></Field>
             <Field label="Customer or School" hint="Start typing to pick an existing customer."><input name="customerName" list="book-customers" className="input" required /><datalist id="book-customers">{customers.map((c) => <option key={c} value={c} />)}</datalist></Field>
             <Field label="Email"><input name="customerEmail" type="email" className="input" /></Field>
             <Field label="Phone"><input name="customerPhone" type="tel" inputMode="tel" className="input" placeholder="845-415-7585" /></Field>
@@ -342,7 +362,7 @@ async function Invoices({ today }: { today: string }) {
             <Field label="Payment Terms (Days)"><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input" /></Field>
             <Field label="Booking Number (Optional)"><input name="orderId" inputMode="numeric" className="input" /></Field>
             <Field label="Credit Note for Invoice" hint="Only for a credit note: the invoice it belongs to.">
-              <select name="relatedInvoiceId" className="input" defaultValue="">
+              <select aria-label="Related Invoice" name="relatedInvoiceId" className="input" defaultValue="">
                 <option value="">Not a Credit Note</option>
                 {invoices.filter((i) => i.status === "open").map((i) => <option key={i.id} value={i.id}>{i.number ?? `Number ${i.id}`} · {i.customerName}</option>)}
               </select>
@@ -389,10 +409,17 @@ async function Invoices({ today }: { today: string }) {
             KIND_NAME[d.kind as DocKind] ?? d.kind,
             <a key="c" className="underline" href={`/admin/bookkeeping/statement?c=${encodeURIComponent(d.customerName)}`}>{d.customerName}</a>,
             d.issueDate,
-            d.kind === "invoice" ? d.dueDate : "—",
+            d.kind === "invoice" ? d.dueDate : quoteExpiry && d.kind === "quote" ? `Good until ${d.dueDate}` : "—",
             money(d.amountCents),
             d.kind === "invoice" ? <b key="b">{money(d.balanceCents)}</b> : "—",
-            <span key="s" className={d.display === "Overdue" ? "font-bold text-[#C83A2F]" : d.display === "Paid" ? "font-bold text-[#13895C]" : ""}>{d.display}</span>,
+            quoteExpiry && d.kind === "quote" && d.display === "Sent" && d.dueDate < todayQ ? <span key="s" className="font-bold text-muted" data-quote-expired>Expired</span> : <span key="s" className={d.display === "Overdue" ? "font-bold text-[#C83A2F]" : d.display === "Paid" ? "font-bold text-[#13895C]" : ""}>
+              {d.display}
+              {viewed.has(d.id) ? (
+                <span className="block text-xs text-muted" data-invoice-viewed title={`First ${viewed.get(d.id)!.first.toLocaleString("en-US", { timeZone: "America/New_York" })}`}>
+                  Viewed {viewed.get(d.id)!.last.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })}
+                </span>
+              ) : null}
+            </span>,
             d.kind === "invoice" && d.status === "open" && d.balanceCents > 0 ? (
               <form key="p" action={A.payInvoiceAction} className="flex flex-wrap gap-1">
                 <input type="hidden" name="invoiceId" value={d.id} />
@@ -414,19 +441,26 @@ async function Expenses({ cats }: { cats: string[] }) {
   const rec = await db.select().from(schema.bookRecurring).orderBy(asc(schema.bookRecurring.nextDate));
   const projects = await db.select({ id: schema.taskProjects.id, name: schema.taskProjects.name }).from(schema.taskProjects).where(eq(schema.taskProjects.status, "open"));
   const products = await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products).orderBy(asc(schema.products.name));
+  // Books Spec P2-47: paste a receipt's text, read in the browser as a suggestion (Books Options, Off to start)
+  const rtOn = await (await import("@/lib/books-receipt-text")).receiptTextOn();
   return (
     <>
       <Steps steps={["For anything the business paid for, fill in Record an expense and press Save entry.", "Attach a photo of the receipt so the accountant can see it.", "Repairs on a rental item: choose the item, so it shows against that item's profit.", "For things paid every month (phone, insurance, software), add them once under Recurring expenses; on each date press Paid now or Add as a bill."]} />
+      {rtOn && (
+        <Card title="Paste Receipt Text" note="Paste the words of a receipt (from an emailed receipt, a PDF, or your phone's copy text from a photo). The store, date, total and sales tax found are filled into Record an Expense below. Check each one before you press Save Entry; nothing is saved until then, and the text never leaves this page.">
+          <ReceiptTextBox />
+        </Card>
+      )}
       <Card title="Record an Expense" note="Repairs on a rental item: choose the item so it counts against that item's profit.">
-        <EntryForm tab="expenses" kinds={["expense"]} cats={cats}>
+        <EntryForm tab="expenses" kinds={["expense"]} cats={cats} id="expense-entry">
           <Field label="Project (Tasks)" hint="Optional: link the cost to a project in Tasks.">
-            <select name="projectId" className="input" defaultValue="">
+            <select aria-label="Project" name="projectId" className="input" defaultValue="">
               <option value="">No Project</option>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </Field>
           <Field label="Rental Item (Repairs)" hint="Only for a repair or part for one rental item.">
-            <select name="productId" className="input" defaultValue="">
+            <select aria-label="Product" name="productId" className="input" defaultValue="">
               <option value="">Not for One Item</option>
               {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
@@ -439,7 +473,7 @@ async function Expenses({ cats }: { cats: string[] }) {
             <Field label="Vendor or Subscription" hint="For example: phone company, insurance."><input name="vendor" className="input" required /></Field>
             <Field label="Amount ($)" hint="The usual amount each time."><input name="amount" inputMode="decimal" className="input" required /></Field>
             <Field label="How Often">
-              <select name="frequency" className="input" defaultValue="monthly"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
+              <select aria-label="Frequency" name="frequency" className="input" defaultValue="monthly"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
             </Field>
             <Field label="Next Date" hint="The next day it is due."><input type="date" name="nextDate" className="input" required /></Field>
             <Field label="Category"><CategorySelect categories={cats} /></Field>
@@ -482,8 +516,60 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
   const open = new Map((await openBills()).map((b) => [b.id, b]));
   const aging = await payablesAging(today);
   const buckets = agingBuckets(agingDays((await getSettings()) as unknown as Record<string, unknown>)); // item 72
+  const BC = await import("@/lib/books-bill-checks"); // Books Spec P2-38 to P2-40
+  const dupCheck = await BC.duplicateCheckOn();
+  const waiting = await BC.billsWaiting();
+  const waitingIds = new Set(waiting.map((w) => w.bill.id));
+  const isOwner = (await (await import("@/lib/auth")).currentStaff())?.role === "owner";
+  const BL = await import("@/lib/books-bill-lines"); // Books Spec P2-37
+  const openList = bills.filter((b) => b.status !== "void" && open.has(b.id));
+  const lineDetails = (await BL.billLinesOn()) ? await BL.billDetails(openList.map((b) => b.id)) : null;
   return (
     <>
+      {lineDetails && openList.length > 0 && (
+        <Card title="Bill Lines and Purchase Orders" note={'One line per row, like "Stakes, 120.00". The lines and the tax must add up to the bill. Nothing in the books changes.'}>
+          <div className="space-y-4" data-bill-lines>
+            {openList.slice(0, 30).map((b) => {
+              const d = lineDetails.get(b.id);
+              return (
+                <form key={b.id} action={A.saveBillLinesAction} className="space-y-2 border-b border-line pb-4">
+                  <input type="hidden" name="id" value={b.id} />
+                  <div className="font-bold">
+                    Bill Number {b.id}: {b.vendor}, {money(b.amountCents)}
+                    {d?.poNumber ? `, purchase order ${d.poNumber}${d.poCents !== null ? ` (${money(d.poCents)}${d.poCents !== b.amountCents ? `, difference ${money(b.amountCents - d.poCents)}` : ""})` : ""}` : ""}
+                  </div>
+                  <Grid>
+                    <Field label="Lines" wide><textarea aria-label="Lines" name="lines" rows={3} className="input" defaultValue={d ? d.lines.map((l) => `${l.description}, ${(l.cents / 100).toFixed(2)}`).join("\n") : ""} /></Field>
+                    <Field label="Sales Tax on the Bill ($)"><input name="tax" inputMode="decimal" className="input" defaultValue={d?.taxCents ? (d.taxCents / 100).toFixed(2) : ""} /></Field>
+                    <Field label="Purchase Order Number"><input name="po" className="input" defaultValue={d?.poNumber ?? ""} /></Field>
+                  </Grid>
+                  <Save />
+                </form>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+      {waiting.length > 0 && (
+        <Card title={`Bills Waiting for the Owner's OK (${waiting.length})`} note="These can be paid only after the Owner approves them. Nothing is paid by itself.">
+          <div data-bills-waiting>
+            <Table
+              head={["Bill Number", "Vendor", "Amount", "Due Date", "Bill", "Earlier Bills From This Vendor", ...(isOwner ? ["Approve"] : [])]}
+              empty=""
+              minWidth={760}
+              rows={waiting.map((w) => [
+                w.bill.id,
+                w.bill.vendor,
+                money(w.bill.amountCents),
+                w.bill.dueDate,
+                w.bill.fileId ? <a key="f" className="text-navy underline" href={`/admin/bookkeeping/files/${w.bill.fileId}`} target="_blank">View</a> : "No file",
+                w.earlierCount ? `${w.earlierCount}; last ${money(w.lastEarlier!.amountCents)} on ${w.lastEarlier!.billDate}` : "None (first bill from this vendor)",
+                ...(isOwner ? [<form key="a" action={A.approveBillAction}><input type="hidden" name="id" value={w.bill.id} /><ConfirmSubmit message={`Approve bill number ${w.bill.id} for ${money(w.bill.amountCents)}? It can then be paid.`} className="text-xs font-bold text-navy">Approve</ConfirmSubmit></form>] : []),
+              ])}
+            />
+          </div>
+        </Card>
+      )}
       <Steps steps={["When a bill arrives that is not paid yet, fill in New bill with the due date and press Save bill.", "Bills due soon show on the Overview page under Reminders.", "When you pay it, type the date and amount in the Pay column and press Pay. A part payment is fine; the rest stays owed.", "Entered by mistake? Type the reason and press Void. It stays on record as voided."]} />
       <Card title="New Bill" note="A bill is money the business owes and has not paid yet.">
         <form action={A.addBillAction} className="space-y-3">
@@ -495,6 +581,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
             <Field label="Category"><CategorySelect categories={cats} /></Field>
             <Field label="Bill (PDF or Photo)" hint="Attach a copy of the bill."><FileInput /></Field>
             <Field label="Notes" wide><input name="notes" className="input" /></Field>
+            {dupCheck && <Field label="This Is a Different Bill" hint="Tick only if a bill with the same vendor and amount is already entered and this one is not the same."><input type="checkbox" name="different" className="h-5 w-5" data-different-bill /></Field>}
           </Grid>
           <Save label="Save Bill" />
         </form>
@@ -519,7 +606,9 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
               money(b.amountCents),
               o ? money(o.paidCents) : "—",
               b.status === "void" ? <span className="text-muted">void</span> : <b>{money(o?.balanceCents ?? 0)}</b>,
-              b.status === "open" && (o?.balanceCents ?? 0) > 0 ? (
+              b.status === "open" && (o?.balanceCents ?? 0) > 0 && waitingIds.has(b.id) ? (
+                <span key="w" className="text-xs text-muted">Waiting for the Owner&rsquo;s OK</span>
+              ) : b.status === "open" && (o?.balanceCents ?? 0) > 0 ? (
                 <form action={A.payBillAction} className="flex flex-wrap gap-1">
                   <input type="hidden" name="billId" value={b.id} />
                   <input type="date" name="date" defaultValue={today} className="input w-36 py-1 text-xs" />
@@ -647,13 +736,18 @@ async function Bank({ cats }: { cats: string[] }) {
   const unmatched = lines.filter((l) => l.status === "unmatched");
   const SG = await import("@/lib/bank-suggest"); // Books Spec P1-23
   const suggest = (await SG.suggestionsOn()) ? await SG.suggestFor(unmatched) : new Map<number, import("@/lib/bank-suggest").Suggestion>();
+  const LT = await import("@/lib/bank-line-tools"); // Books Spec P1-22, P1-24
+  const tools = await LT.lineToolsOn();
+  const IU = await import("@/lib/books-import-undo"); // Books Spec P3-13
+  const batches = (await IU.importUndoOn()) ? await IU.importBatches() : null;
+  const pairs = tools ? await LT.transferPairs((await import("@/lib/books-settings")).bankMatchDays((await getSettings()) as unknown as Record<string, unknown>)) : new Map<number, number>();
   return (
     <>
       <Steps steps={["Download the statement as a CSV file from the bank or credit card website.", "Choose Bank account or Credit card, choose the file and press Upload and match.", "Most lines match by themselves. For each line under Not matched: type the entry number and press Match, choose a category and press Add to books, or press Ignore for a move between your own accounts.", "When Not matched is empty, the books match the bank."]} />
       <Card title="Upload a Statement" note="Download the CSV from your bank or card website and upload it here. Each line is matched to the books automatically (same amount within 5 days, or a Sola batch deposit). Lines already uploaded are skipped.">
         <form action={A.importStatementAction} className="flex flex-wrap items-end gap-3">
           <Field label="Account" hint="Which statement this is.">
-            <select name="account" className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select>
+            <select aria-label="Account" name="account" className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select>
           </Field>
           {ofxOn ? (
             <Field label="Bank File (CSV, OFX or QFX)" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv,.ofx,.qfx" className="input py-2 text-sm" required data-ofx-on /></Field>
@@ -664,6 +758,30 @@ async function Bank({ cats }: { cats: string[] }) {
         </form>
         <form action={A.autoMatchAction} className="mt-3"><button className="text-sm font-bold text-navy underline">Try Matching Again</button></form>
       </Card>
+      {batches && batches.length > 0 && (
+        <Card title="Last Uploads" note="Undo an upload made by mistake (the wrong file or account). Nothing is deleted: its lines are set aside as ignored.">
+          <div data-import-batches>
+            <Table
+              head={["Uploaded", "File", "Account", "Lines", "Matched", "Undo"]}
+              empty=""
+              minWidth={700}
+              rows={batches.map((b) => [
+                b.at.toLocaleString("en-US", { timeZone: "America/New_York" }),
+                b.importName || "—",
+                accountName(b.account),
+                b.lines,
+                b.matched,
+                b.undone ? "Undone" : b.blocked ? <span key="b" className="text-xs text-muted">Not possible: {b.blocked}</span> : (
+                  <form key="u" action={A.undoImportAction}>
+                    <input type="hidden" name="key" value={b.key} />
+                    <ConfirmSubmit message={`Undo the upload of ${b.importName || "this file"} (${b.lines} lines)? They are set aside, not deleted.`} className="text-xs font-bold text-navy">Undo</ConfirmSubmit>
+                  </form>
+                ),
+              ])}
+            />
+          </div>
+        </Card>
+      )}
       <Card title={`Not matched (${unmatched.length})`} note="Match by hand with the entry number(s) from All entries, add the missing income or expense first, or mark a line as ignored (for example a transfer between your own accounts).">
         <Table
           head={["Date", "Account", "Description From the Bank", "Amount", "What to Do"]}
@@ -673,7 +791,7 @@ async function Bank({ cats }: { cats: string[] }) {
             l.lineDate,
             accountName(l.account),
             <span key="d">
-              {l.description}
+              {maskAccountNumbers(l.description)}
               {l.matchNote && <span className="block text-xs font-bold text-[#C83A2F]" data-late-line>{l.matchNote}</span>}
               {(() => {
                 const g = suggest.get(l.id);
@@ -702,12 +820,42 @@ async function Bank({ cats }: { cats: string[] }) {
                 </select>
                 <button className="text-xs font-bold text-navy">Add to Books</button>
               </form>
+              {tools && (
+                <div className="flex w-full flex-wrap gap-2" data-line-tools>
+                  <form action={A.transferLineAction} className="flex gap-1">
+                    <input type="hidden" name="id" value={l.id} />
+                    {pairs.get(l.id) && <input type="hidden" name="otherId" value={pairs.get(l.id)} />}
+                    <ConfirmSubmit message={pairs.get(l.id) ? "Mark this line and its matching line on the other account as a transfer between your own accounts?" : "Mark this line as a transfer between your own accounts?"} className="text-xs font-bold text-navy">{pairs.get(l.id) ? "Transfer (Pair Found)" : "Transfer"}</ConfirmSubmit>
+                  </form>
+                  <form action={A.flagLineAction} className="flex gap-1">
+                    <input type="hidden" name="id" value={l.id} />
+                    <input name="question" placeholder="Question for the Owner" aria-label="Question for the Owner" className="input w-40 py-1 text-xs" />
+                    <button className="text-xs font-bold text-navy">Flag for Owner</button>
+                  </form>
+                  <details className="text-xs">
+                    <summary className="cursor-pointer font-bold text-navy">Split</summary>
+                    <form action={A.splitLineAction} className="mt-1 space-y-1">
+                      <input type="hidden" name="id" value={l.id} />
+                      {[0, 1, 2, 3].map((i) => (
+                        <div key={i} className="flex gap-1">
+                          <select name={`category${i}`} className="input w-36 py-1 text-xs" defaultValue="" aria-label={`Category of part ${i + 1}`}>
+                            <option value="">Choose a Category</option>
+                            {(l.amountCents < 0 ? cats : ["Bookings", "Invoices", "Other income"]).map((c) => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                          <input name={`amount${i}`} inputMode="decimal" placeholder="0.00" aria-label={`Amount of part ${i + 1}`} className="input w-24 py-1 text-xs" />
+                        </div>
+                      ))}
+                      <button className="font-bold text-navy">Split Into Entries</button>
+                    </form>
+                  </details>
+                </div>
+              )}
             </div>,
           ])}
         />
       </Card>
       <Card title="Matched and Ignored">
-        <Table head={["Date", "Account", "Description From the Bank", "Amount", "Matched To"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), l.description, money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}{/less than the estimate\)$/.test(l.matchNote ?? "") && (
+        <Table head={["Date", "Account", "Description From the Bank", "Amount", "Matched To"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), maskAccountNumbers(l.description), money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}{/less than the estimate\)$/.test(l.matchNote ?? "") && (
               <form action={A.addSolaDifferenceAction} className="mt-1" data-sola-difference>
                 <input type="hidden" name="lineId" value={l.id} />
                 <button className="text-navy underline">Add the Difference as a Sola Fee</button>
@@ -781,6 +929,197 @@ async function TaxExemptList({ year }: { year: number }) {
   );
 }
 
+/** Books Spec P2-9: parent customers and their locations (only when groups are set in Books Options). */
+async function CustomerGroups({ from, to }: { from: string; to: string }) {
+  const g = await (await import("@/lib/books-customer-groups")).groupReport(from, to);
+  if (!g) return null;
+  return (
+    <Card title="Customer Groups" note={`Money paid from ${from} to ${to} (less refunds) and what is still owed on open invoices, by group and member.`}>
+      <div data-customer-groups>
+        <Table head={["Group or Member", "Paid", "Still Owed"]} empty="" minWidth={480} rows={g.flatMap((x) => [[<b key="p">{x.parent}</b>, <b key="a">{money(x.paidCents)}</b>, <b key="o">{money(x.owedCents)}</b>], ...x.members.map((m) => [<span key="m" className="pl-4">{m.name}</span>, money(m.paidCents), money(m.owedCents)])])} />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P5-10: this month and last month against the Owner's goals (only with goals set). */
+async function Scorecard({ today }: { today: string }) {
+  const G = await import("@/lib/books-goals");
+  const month = today.slice(0, 7);
+  const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  const [now, before] = await Promise.all([G.scorecard(month), G.scorecard(last)]);
+  if (!now || !before) return null;
+  const show = (r: { actual: number; money: boolean }) => (r.money ? money(r.actual) : String(r.actual));
+  return (
+    <Card title="Goals" note={`This month (${month}, so far) and last month (${last}) against your monthly goals. Income is before sales tax, less refunds.`}>
+      <div data-scorecard>
+        <Table
+          head={["Goal", "Target", "This Month so Far", "Last Month"]}
+          empty=""
+          minWidth={560}
+          rows={now.map((r, i) => [r.name, r.money ? money(r.goal) : String(r.goal), <span key="n" className={r.met ? "font-bold text-[#13895C]" : ""}>{show(r)}</span>, <span key="l" className={before[i].met ? "font-bold text-[#13895C]" : "font-bold text-[#C83A2F]"}>{show(before[i])}</span>])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P4-14: rental income by Jewish calendar season (only with "Income by Season" on). */
+async function SeasonIncome({ from, to }: { from: string; to: string }) {
+  const S = await import("@/lib/books-seasons");
+  if (!(await S.seasonsOn())) return null;
+  const rows = await S.incomeBySeason(from, to);
+  return (
+    <Card title="Income by Season" note={`Money paid from ${from} to ${to}, before sales tax and tips, less refunds, by the season of the event date.`}>
+      <div data-season-income>
+        <Table head={["Season", "Bookings", "Income"]} empty="Nothing in these dates." minWidth={420} rows={rows.map((r) => [r.season, r.bookings, money(r.cents)])} />
+      </div>
+    </Card>
+  );
+}
+
+/** The last day of a month ("2026-02" gives "2026-02-28"). */
+function lastDayOfMonth(month: string): string {
+  return new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+}
+
+/** Books Spec P4-12: profit grouped by customer, channel, who placed it, offer, season or item category (option on). */
+async function ProfitBy({ from, to, dim }: { from: string; to: string; dim?: string }) {
+  const P = await import("@/lib/books-profit-by");
+  if (!(await P.profitByOn())) return null;
+  const d = P.isDimension(dim) ? dim : "customer";
+  const r = await P.profitBy(d, from, to);
+  return (
+    <Card title="Profit By" note={`Bookings with their event from ${from} to ${to} (not cancelled): money in the books less refunds, before sales tax and tips, against the costs entered with each booking number. A booking with several item categories counts under the one with the most list price.`}>
+      <form method="get" action="/admin/bookkeeping" className="no-print mb-3 flex flex-wrap items-end gap-2" data-profit-by>
+        <input type="hidden" name="tab" value="reports" />
+        <input type="hidden" name="from" value={from} />
+        <input type="hidden" name="to" value={to} />
+        <label className="text-sm font-semibold">Group By{" "}
+          <select name="pdim" defaultValue={d} className="input w-44 py-1 text-sm">
+            {Object.entries(P.PROFIT_DIMENSIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <button className="btn-secondary">Show</button>
+      </form>
+      <PlanDownloads report="profit-by" from={from} to={to} />
+      <Table head={[P.PROFIT_DIMENSIONS[d], "Bookings", "Money In", "Costs", "Profit"]} empty="No bookings in these dates." minWidth={520} rows={[...r.rows, ...(r.rows.length ? [r.total] : [])].map((x) => [x.name, x.bookings, money(x.incomeCents), money(x.costCents), money(x.profitCents)])} />
+    </Card>
+  );
+}
+
+/** Books Spec P5-6, P5-7, P5-9: budget, 90-day cash forecast and free to spend (only with the option on). */
+async function Planning({ today, month }: { today: string; month: string }) {
+  const P = await import("@/lib/books-planning");
+  if (!(await P.planningOn())) return null;
+  const [b, f, fr] = await Promise.all([P.budgetVsActual(month), P.cashForecast(today), P.freeToSpend(today)]);
+  return (
+    <>
+      <Card title="Free to Spend (Estimate)" note={fr.warning}>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" data-free-to-spend>
+          <Stat label="Cash in the Books" value={money(fr.cashCents)} />
+          <Stat label="Bills Due in 30 Days" value={money(fr.billsCents)} />
+          <Stat label="Sales Tax Not Paid" value={money(fr.taxCents)} />
+          <Stat label="Deposits Held" value={money(fr.heldCents)} />
+          <Stat label="Cushion" value={money(fr.cushionCents)} />
+          <Stat label="Free to Spend" value={money(fr.freeCents)} />
+        </div>
+      </Card>
+      <Card title="Cash Forecast, 90 Days" note={`Lowest point: ${money(f.lowCents)}. ${f.assumptions.join(" ")}`}>
+        <div data-cash-forecast>
+          <Table head={["Week", "Money In", "Money Out", "Cash at Week End"]} empty="" minWidth={520} rows={f.weeks.map((w) => [`${w.from} to ${w.to}`, money(w.inCents), money(w.outCents), <b key="e" className={w.endCents < 0 ? "text-[#C83A2F]" : ""}>{money(w.endCents)}</b>])} />
+        </div>
+      </Card>
+      <Card title={`Budget, ${month}`} note="Each category's budget for the month (Books Options, Monthly Budget) against what the books show was spent.">
+        <form method="get" className="mb-3 flex items-end gap-2">
+          <input type="hidden" name="tab" value="reports" />
+          <Field label="Month"><input type="month" name="budgetMonth" defaultValue={month} className="input" /></Field>
+          <button className="btn-dark">Show</button>
+        </form>
+        <div data-budget>
+          <Table head={["Category", "Budget", "Spent", "Left"]} empty="No budget lines yet (Books Options, Monthly Budget)." minWidth={480} rows={[...b.rows.map((r) => [r.category, money(r.budgetCents), money(r.actualCents), <span key="l" className={r.leftCents < 0 ? "font-bold text-[#C83A2F]" : ""}>{money(r.leftCents)}</span>]), ...(b.rows.length ? [[<b key="t">Total</b>, money(b.budgetCents), money(b.actualCents), money(b.budgetCents - b.actualCents)]] : [])]} />
+        </div>
+      </Card>
+    </>
+  );
+}
+
+/** Books Spec P2-31, P2-34: who prepared and reviewed a filed return, its proof, and amended returns. */
+async function FilingExtras({ period }: { period: string }) {
+  const x = await (await import("@/lib/books-tax-amend")).filingExtras(period);
+  return (
+    <div className="mt-2 space-y-2" data-filing-extras>
+      {x.proofs.map((r) => (
+        <span key={r.id} className="block text-xs">Prepared by {r.details.preparedBy}{r.details.reviewedBy ? `, reviewed by ${r.details.reviewedBy}` : ""}{r.fileId ? <> · <a className="text-navy underline" href={`/admin/bookkeeping/files/${r.fileId}`} target="_blank">Proof</a></> : null}</span>
+      ))}
+      {x.amended.map((r) => (
+        <span key={r.id} className="block text-xs" data-amended-return>Amended on {r.startsOn}: {r.details.reason}{r.details.confirmation ? `, confirmation ${r.details.confirmation}` : ""}, change in tax {money(r.amountCents ?? 0)}{r.fileId ? <> · <a className="text-navy underline" href={`/admin/bookkeeping/files/${r.fileId}`} target="_blank">Proof</a></> : null}</span>
+      ))}
+      <details className="text-xs">
+        <summary className="cursor-pointer font-bold text-navy">Add Filing Details</summary>
+        <form action={A.taxProofAction} className="mt-1 flex flex-wrap items-end gap-2">
+          <input type="hidden" name="period" value={period} />
+          <Field label="Prepared By"><input name="preparedBy" className="input w-36" required /></Field>
+          <Field label="Reviewed By"><input name="reviewedBy" className="input w-36" /></Field>
+          <Field label="Proof (Confirmation Page)"><FileInput /></Field>
+          <Save label="Save Details" />
+        </form>
+      </details>
+      <details className="text-xs">
+        <summary className="cursor-pointer font-bold text-navy">Record an Amended Return</summary>
+        <form action={A.amendedReturnAction} className="mt-1 flex flex-wrap items-end gap-2">
+          <input type="hidden" name="period" value={period} />
+          <Field label="Date Filed"><input type="date" name="filedOn" className="input" required /></Field>
+          <Field label="Reason"><input name="reason" className="input w-48" required /></Field>
+          <Field label="Confirmation Number"><input name="confirmation" className="input w-36" /></Field>
+          <Field label="Change in Tax ($)" hint="Minus for less."><input name="change" className="input w-28" placeholder="0.00" /></Field>
+          <Field label="Proof"><FileInput /></Field>
+          <Save label="Save Amended Return" />
+        </form>
+      </details>
+    </div>
+  );
+}
+
+/** Books Spec P2-33: purchases with no sales tax paid and the estimated use tax (only when set up). */
+async function UseTax({ from, to }: { from: string; to: string }) {
+  const u = await (await import("@/lib/books-use-tax")).useTaxFor(from, to);
+  if (!u) return null;
+  return (
+    <div className="mt-3" data-use-tax>
+      <p className="text-sm font-bold">Use Tax: {money(u.useTaxCents)} estimated on {money(u.totalCents)} of purchases with no sales tax ({u.ratePct}%). The accountant decides what goes on the return.</p>
+      {u.rows.length > 0 && <Table head={["Date", "Vendor", "Category", "Amount", "Use Tax"]} empty="" minWidth={520} rows={u.rows.map((r) => [r.date, r.vendor, r.category, money(r.cents), money(r.useTaxCents)])} />}
+    </div>
+  );
+}
+
+/** Books Spec P2-30, P2-35: what to check before filing a period (read only). */
+async function TaxChecklist({ from, to, label, note }: { from: string; to: string; label: string; note: string | null }) {
+  const TC = await import("@/lib/books-tax-checklist");
+  const items = await TC.preFilingChecklist(from, to);
+  const rc = await TC.returnCheck(from, to, label); // Books Spec P2-29
+  return (
+    <div className="mb-3 rounded-xl bg-bg p-3 text-sm" data-tax-checklist>
+      <p className="font-bold">Before Filing</p>
+      {note && <p className="font-bold text-[#C83A2F]" data-no-sales>{note}</p>}
+      <ul className="mt-1 space-y-0.5">
+        {items.map((x) => (
+          <li key={x.key} className={x.ok ? "" : "font-bold text-[#C83A2F]"}>{x.ok && !x.count ? "Done: " : x.ok ? "Check: " : "Fix: "}{x.label} ({x.count})</li>
+        ))}
+      </ul>
+      <p className="mt-2 font-bold">Return Against the Books</p>
+      <ul className="mt-1 space-y-0.5" data-return-check>
+        <li>Sales tax on the return: {money(rc.returnTaxCents)}</li>
+        <li>Sales tax in the books in these dates (after {money(rc.refundTaxCents)} refunded): {money(rc.booksTaxCents)}</li>
+        <li className={rc.differenceCents ? "font-bold text-[#C83A2F]" : ""}>Difference: {money(rc.differenceCents)}{rc.differenceCents ? " (check the tax basis in Books Options and the entries in these dates)" : ""}</li>
+        {rc.useTaxCents !== null && <li>Use tax to add: {money(rc.useTaxCents)}</li>}
+        <li>Paid for this period: {money(rc.paidCents)}; left to pay: {money(rc.leftToPayCents)}</li>
+        <li>Sales tax owed in the books on {to} (every period): {money(rc.payableAtEndCents)}</li>
+      </ul>
+    </div>
+  );
+}
+
 async function Tax({ year }: { year: number }) {
   const periods = salesTaxPeriods(year, salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>));
   const sums = await Promise.all(periods.map((p) => salesTaxSummary(p.from, p.to)));
@@ -789,6 +1128,9 @@ async function Tax({ year }: { year: number }) {
   const owed = await TF.taxOwedByPeriod(periods);
   const today = todayISO();
   const toLock = await Promise.all(periods.map((p, i) => (owed[i].filing ? TF.monthsToLock(p, today) : Promise.resolve([] as string[]))));
+  const TC = await import("@/lib/books-tax-checklist"); // Books Spec P2-30, P2-35
+  const checklist = await TC.taxChecklistOn();
+  const taxDetails = await (await import("@/lib/books-tax-amend")).taxDetailsOn(); // Books Spec P2-31, P2-34
   return (
     <>
       <Steps steps={["Choose the year and press Show.", "Each quarter shows taxable sales, tax exempt sales and the sales tax collected, by county.", "Before the due date, open Printable filing summary and use those numbers to file on NY Business Online Services.", "Tax exempt sales need the customer's certificate on file."]} />
@@ -799,6 +1141,7 @@ async function Tax({ year }: { year: number }) {
       </form>
       <UnplacedTowns year={year} />
       <TaxExemptList year={year} />
+
       {periods.map((p, i) => (
         <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`${p.kind === "annual" ? "Annual" : p.kind === "monthly" ? "Part-quarterly (monthly)" : "Quarterly"} return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.${sums[i].basis === "rental" ? " Counted by the rental date (the delivery day of each booking)." : ""}`}>
           <div className="mb-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -810,10 +1153,11 @@ async function Tax({ year }: { year: number }) {
           </div>
           <div className="mb-3" data-tax-filed={owed[i].filing ? "yes" : "no"}>
             {owed[i].filing ? (
-              <p className="text-sm">
+              <div className="text-sm">
                 <span className="mr-2 rounded bg-[#1F7A3D] px-2 py-0.5 text-xs font-bold text-white">Filed</span>
                 Filed on {owed[i].filing!.filedOn}
                 {owed[i].filing!.confirmation ? `, confirmation ${owed[i].filing!.confirmation}` : ""}, paid {money(owed[i].filing!.amountCents)}.
+                {taxDetails && <FilingExtras period={p.label} />}
                 {toLock[i].length > 0 && (
                   <span className="ml-2 inline-flex flex-wrap gap-2">
                     {toLock[i].map((m) => (
@@ -824,8 +1168,10 @@ async function Tax({ year }: { year: number }) {
                     ))}
                   </span>
                 )}
-              </p>
+              </div>
             ) : p.to < today ? (
+              <>
+              {checklist && <TaxChecklist from={p.from} to={p.to} label={p.label} note={TC.noSalesNote(sums[i].taxableCents, sums[i].exemptCents, sums[i].taxCents)} />}
               <form action={A.markTaxFiledAction} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="period" value={p.label} />
                 <input type="hidden" name="year" value={year} />
@@ -834,11 +1180,13 @@ async function Tax({ year }: { year: number }) {
                 <Field label="Amount Paid ($)"><input name="amount" inputMode="decimal" className="input w-28" defaultValue={owed[i].owedCents > 0 ? (owed[i].owedCents / 100).toFixed(2) : "0.00"} /></Field>
                 <button className="btn-dark">Mark as Filed and Paid</button>
               </form>
+              </>
             ) : null}
           </div>
           <Table head={["County", "Taxable Sales", "Tax-Exempt Sales", "Non-Taxable Sales", "Tax Collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.nonTaxableCents), money(r.taxCents)])} />
           {sums[i].nonTaxable.length > 0 && <p className="mt-2 text-sm text-muted" data-non-taxable>Non-taxable sales are bookings with no sales tax that are not tax exempt: {[...new Set(sums[i].nonTaxable.map((n) => n.reason))].join("; ")}.</p>}
           <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/admin/bookkeeping/print?report=sales-tax&from=${p.from}&to=${p.to}`} target="_blank">Printable Filing Summary</a>
+          <UseTax from={p.from} to={p.to} />
         </Card>
       ))}
     </>
@@ -854,6 +1202,12 @@ async function Equipment({ year }: { year: number }) {
   // showed the Dec 31 figures); "Depreciation {year}" stays the whole year for the accountant
   const today = todayISO();
   const nowDep = Number(today.slice(0, 4)) === year ? new Map((await depreciation(year, Number(today.slice(5, 7)))).map((q) => [q.id, q])) : null;
+  const detailsOn = (await (await import("@/lib/books-options")).booksOptionNow("booksEquipmentDetails")) === "on"; // Books Spec P4-1, P4-19
+  const CONDITIONS = await (await import("@/lib/books-equipment")).conditionList(); // the Owner's list, or today's five
+  const PB = await import("@/lib/books-payback"); // Books Spec P4-5
+  const firstBought = new Map<number, string>();
+  for (const q of dep) if (q.productId && (!firstBought.has(q.productId) || q.purchaseDate < firstBought.get(q.productId)!)) firstBought.set(q.productId, q.purchaseDate);
+  const paybackRows = (await PB.paybackOn()) ? PB.payback(profit, firstBought, today) : null;
   return (
     <>
       <Steps steps={["When you buy a rental item or other equipment (trailer, blower), add it under Add equipment.", "Choose the rental item from the list, or type a name for other equipment.", "Repairs are not entered here: enter them as an expense and choose the item.", "Profit per item and the Depreciation list update by themselves; give the list to the accountant."]} />
@@ -861,7 +1215,7 @@ async function Equipment({ year }: { year: number }) {
         <form action={A.addEquipmentAction} className="space-y-3">
           <Grid>
             <Field label="Rental Item">
-              <select name="productId" className="input" defaultValue="">
+              <select aria-label="Product" name="productId" className="input" defaultValue="">
                 <option value="">Other Equipment (Type the Name)</option>
                 {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
@@ -876,6 +1230,49 @@ async function Equipment({ year }: { year: number }) {
           <Save />
         </form>
       </Card>
+      {detailsOn && dep.some((q) => !q.disposedOn) && (
+        <Card title="Equipment Details" note="Asset tag, category, serial number, condition and where it is kept can change any time. The in-service date and salvage value change depreciation, so they stay as they are once the purchase month is locked.">
+          <div className="space-y-4" data-equipment-details>
+            {dep
+              .filter((q) => !q.disposedOn)
+              .map((q) => (
+                <form key={q.id} action={A.equipmentDetailsAction} className="space-y-2 border-b border-line pb-4">
+                  <input type="hidden" name="id" value={q.id} />
+                  <div className="font-bold">
+                    {q.name} (bought {q.purchaseDate}, {money(q.costCents)} each)
+                  </div>
+                  <Grid>
+                    <Field label="Asset Tag"><input name="assetTag" defaultValue={q.assetTag ?? ""} className="input" /></Field>
+                    <Field label="Category"><input name="category" defaultValue={q.category ?? ""} className="input" /></Field>
+                    <Field label="Serial Number"><input name="serial" defaultValue={q.serial ?? ""} className="input" /></Field>
+                    <Field label="Condition">
+                      <select aria-label="Condition" name="condition" defaultValue={q.condition ?? ""} className="input">
+                        <option value="">—</option>
+                        {[...CONDITIONS, ...(q.condition && !CONDITIONS.includes(q.condition) ? [q.condition] : [])].map((c) => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Kept At"><input name="location" defaultValue={q.location ?? ""} className="input" /></Field>
+                    <Field label="In-Service Date"><input type="date" name="inServiceDate" defaultValue={q.inServiceDate ?? ""} className="input" /></Field>
+                    <Field label="Salvage Value per Unit ($)"><input name="salvage" inputMode="decimal" defaultValue={q.salvageCents != null ? (q.salvageCents / 100).toFixed(2) : ""} className="input" /></Field>
+                  </Grid>
+                  <Save />
+                </form>
+              ))}
+          </div>
+        </Card>
+      )}
+      {paybackRows && (
+        <Card title="Item Payback" note={PB.PAYBACK_ASSUMPTIONS}>
+          <div data-payback>
+            <Table
+              head={["Item", "Purchase Cost", "Income Less Repairs", "Months Since Bought", "Average per Month", "Paid Back", "Months to Go"]}
+              empty="No rental items with a purchase cost yet."
+              minWidth={860}
+              rows={paybackRows.map((r) => [r.name, money(r.costCents), money(r.netCents), r.months, money(r.perMonthCents), `${r.paidBackPct}%`, r.monthsToGo === null ? "Not at this rate" : r.monthsToGo === 0 ? "Paid back" : r.monthsToGo])}
+            />
+          </div>
+        </Card>
+      )}
       <Card title="Profit per Item (All Time)">
         <Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Purchase Cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
       </Card>
@@ -911,6 +1308,11 @@ async function Equipment({ year }: { year: number }) {
 
 async function People({ year }: { year: number }) {
   const people = await people1099(year);
+  const R9 = await import("@/lib/books-1099-review"); // Books Spec P2-48, P2-50, P2-51
+  const review = (await R9.reviewOn()) ? await R9.review1099(year) : null;
+  const { methodLabel } = await import("@/lib/books-reports");
+  const WR = await import("@/lib/books-worker-records"); // Books Spec P2-55: the Owner only
+  const workers = (await WR.workerRecordsOn()) && (await (await import("@/lib/auth")).currentStaff())?.role === "owner" ? await WR.workerRecords(year) : null;
   const staff = await db.select({ name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.active, true));
   return (
     <>
@@ -937,14 +1339,66 @@ async function People({ year }: { year: number }) {
         <form className="mb-3 flex items-end gap-3" method="get"><input type="hidden" name="tab" value="people" /><Field label="Year"><input name="year" type="number" defaultValue={year} className="input w-28" /></Field><button className="btn-dark">Show</button></form>
         <Table head={["Person", "Number of Payments", "Total Paid", "1099 Form Needed?"]} empty="No payments this year." rows={people.map((p) => [p.name, p.payments, money(p.cents), p.needs1099 ? <b>Yes</b> : "No"])} />
       </Card>
+      {workers && (
+        <Card title={`${year} Worker Records`} note="Only the Owner sees this. Hours are from the Task Manager, each at the rate it was logged at. Logged time never becomes pay by itself: you decide what to pay and record it above.">
+          <div data-worker-records>
+            <Table
+              head={["Staff Member", "Hourly Rate", "Hours Logged", "Logged Time at the Rate", "Paid This Year", "Last Payment", "Paid By"]}
+              empty="No staff with a rate, logged time or payments this year."
+              minWidth={900}
+              rows={workers.map((w) => [
+                w.name,
+                w.rateCents !== null ? money(w.rateCents) : "—",
+                (w.minutes / 60).toFixed(2),
+                money(w.loggedValueCents),
+                money(w.paidCents),
+                w.lastPaid ?? "—",
+                w.methods.map((m) => methodLabel({ method: m, notes: null })).join(", ") || "—",
+              ])}
+            />
+          </div>
+        </Card>
+      )}
+      {review && (
+        <Card title={`${year} 1099 Review`} note="Card payments are reported by the card company, so they are not counted for the 1099-NEC. W-9 dates and business types come from the vendor records in Books Records. Give this to the accountant; nothing is filed from here.">
+          <div data-review-1099>
+            <Table
+              head={["Person", "Total Paid", "By Way of Paying", "Paid by Card", "Counts for the 1099", "1099 Form Needed?", "W-9 on File", "Check"]}
+              empty="No payments this year."
+              minWidth={1000}
+              rows={review.map((r) => [
+                r.name,
+                money(r.totalCents),
+                Object.entries(r.byMethod).map(([m, c]) => `${methodLabel({ method: m, notes: null })} ${money(c)}`).join(", "),
+                money(r.cardCents),
+                money(r.reportableCents),
+                r.needs1099 ? <b key="y">Yes</b> : "No",
+                r.w9 ?? "—",
+                r.checks.length ? <span key="c" className="font-bold text-[#C83A2F]">{r.checks.join("; ")}</span> : "—",
+              ])}
+            />
+          </div>
+        </Card>
+      )}
     </>
   );
 }
 
 async function Mileage({ from, to }: { from: string; to: string }) {
   const m = await mileageSummary(from, to);
+  const vc = await (await import("@/lib/books-vehicle-cost")).vehicleCostPerMile(from, to); // Books Spec P4-11
   return (
     <>
+      {vc && (
+        <Card title="Vehicle Cost per Mile" note={`From ${from} to ${to}: the vehicle expenses (each once, corrections included) over the miles in the log. For taxes the accountant uses either the actual costs or the mileage rate, never both.`}>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" data-vehicle-cost>
+            <Stat label="Vehicle Expenses" value={money(vc.costCents)} />
+            <Stat label="Miles Logged" value={vc.miles.toFixed(1)} />
+            <Stat label="Cost per Mile" value={vc.perMileCents === null ? "—" : money(vc.perMileCents)} />
+          </div>
+          {vc.byCategory.length > 0 && <p className="mt-2 text-sm text-muted">{vc.byCategory.map((c) => `${c.category} ${money(c.cents)}`).join(", ")}</p>}
+        </Card>
+      )}
       <Steps steps={["After each delivery or business drive, fill in Log a trip and press Save entry.", "Miles can have a decimal, for example 12.5.", "Pick dates below to see the total miles per vehicle.", "Wrong trip? Type the reason and press Fix."]} />
       <Card title="Log a Trip">
         <form action={A.addMileageAction} className="space-y-3">
@@ -982,6 +1436,7 @@ async function Mileage({ from, to }: { from: string; to: string }) {
 
 async function Reports({ from, to, group }: { from: string; to: string; group: "month" | "quarter" | "year" }) {
   const entries = await entriesBetween(from, to);
+  const monthEnd = await (await import("@/lib/books-year-end")).monthEndOn(); // Books Spec P5-5
   const rows = pnl(entries, group, await fiscalStart());
   const cats = [...new Set(rows.flatMap((r) => Object.keys(r.expenses)))].sort();
   const flow = cashFlow(entries);
@@ -1005,7 +1460,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         group={group}
         extra={
           <Field label="Group By" hint="How to split the rows.">
-            <select name="group" defaultValue={group} className="input"><option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option></select>
+            <select aria-label="Group By" name="group" defaultValue={group} className="input"><option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option></select>
           </Field>
         }
       />
@@ -1020,6 +1475,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
             ...BOOK_REPORTS.map((r) => [BOOK_REPORT_LABEL[r], <a className="text-navy underline" href={q(r)}>Excel</a>, <a className="text-navy underline" href={q(r, "csv")}>CSV</a>, <a className="text-navy underline" href={`/admin/bookkeeping/print?report=${r}&from=${from}&to=${to}&group=${group}`} target="_blank">Print</a>]),
             // Books deep check B-42: the accountant's year-end package (the year of the end date chosen)
             ["Year-End Package for the Accountant", <a key="y" className="text-navy underline" href={`/api/admin/books/year-end?year=${to.slice(0, 4)}`} data-year-end>Download Year-End Package {to.slice(0, 4)} (Zip)</a>, "", ""],
+            ...(monthEnd ? [["Month-End Package for the Accountant", <a key="m" className="text-navy underline" href={`/api/admin/books/month-end?month=${to.slice(0, 7)}`} data-month-end>Download Month-End Package {to.slice(0, 7)} (Zip)</a>, "", ""]] : []),
             ["QuickBooks", <a className="text-navy underline" href={q("ledger", "qbo")}>QuickBooks Online CSV</a>, <a className="text-navy underline" href={q("ledger", "iif")}>QuickBooks Desktop IIF</a>, <a className="text-navy underline" href={q("ledger", "qbj")}>QuickBooks Online Journal (Excel)</a>],
           ]}
         />
@@ -1039,8 +1495,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         </div>
       </Card>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Cash Flow"><Table head={["Month", "Money In", "Money Out", "Difference", "Running Total"]} empty="—" minWidth={420} rows={flow.map((r) => [r.month, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
-        <Card title="Expenses by Category"><Table head={["Category", "Amount"]} empty="—" minWidth={300} rows={byCat.map((r) => [r.category, money(r.cents)])} /></Card>
+        <Card title="Cash Flow" note="Press a month to see its entries."><Table head={["Month", "Money In", "Money Out", "Difference", "Running Total"]} empty="—" minWidth={420} rows={flow.map((r) => [<a key="m" className="text-navy underline" data-drill href={`/admin/bookkeeping?tab=ledger&from=${r.month === from.slice(0, 7) ? from : `${r.month}-01`}&to=${lastDayOfMonth(r.month) > to ? to : lastDayOfMonth(r.month)}`}>{r.month}</a>, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
+        <Card title="Expenses by Category" note="Press an amount to see its entries."><Table head={["Category", "Amount"]} empty="—" minWidth={300} rows={byCat.map((r) => [r.category, <a key="d" className="text-navy underline" data-drill href={`/admin/bookkeeping?tab=ledger&from=${from}&to=${to}&expcat=${encodeURIComponent(r.category)}`}>{money(r.cents)}</a>])} /></Card>
         <Card title="Income by Channel" note="The website has no online booking; payments for phone bookings made on the website's pay page count under Phone line.">
           <Table head={["Channel", "Income"]} empty="—" minWidth={300} rows={byCh.map((r) => [r.channel, money(r.cents)])} />
         </Card>
@@ -1074,11 +1530,12 @@ async function PaymentsTab({ from, to, group }: { from: string; to: string; grou
         group={group}
         extra={
           <Field label="Group By">
-            <select name="group" defaultValue={group} className="input"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select>
+            <select aria-label="Group By" name="group" defaultValue={group} className="input"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select>
           </Field>
         }
       />
       <BankDeposits />
+      <CashCount />
       <Card title="Payments by Method" note="Money received by how it was paid, refunds as minus. Net is what came in after refunds.">
         <div data-payments-tab>
           <Table
@@ -1104,6 +1561,9 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
   const C = await import("@/lib/books-chargebacks");
   const { refundsReport } = await import("@/lib/books-reports");
   const list = await C.listChargebacks();
+  const K = await import("@/lib/books-chargeback-cases"); // Books Spec P2-20
+  const evidence = await K.evidenceList(); // the Owner's checklist (Books Options), or today's six
+  const cases = (await K.casesOn()) ? await K.casesFor(list.map((c) => c.id)) : null;
   const rows = await refundsReport(await entriesBetween(from, to));
   const provider = (p: string) => (p === "sola" ? "Sola" : p === "stripe" ? "Stripe" : "Other");
   return (
@@ -1112,17 +1572,50 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
       <Card title="Add a Chargeback" note="When a customer disputes a card payment with their bank. Open and Won book nothing; Lost books the money taken back (and the fee) as money out, once. Stripe disputes are added by themselves.">
         <form action={A.addChargebackAction} className="space-y-3">
           <Grid>
-            <Field label="Card Company"><select name="provider" className="input" defaultValue="sola"><option value="sola">Sola</option><option value="stripe">Stripe</option><option value="other">Other</option></select></Field>
+            <Field label="Card Company"><select aria-label="Card Company" name="provider" className="input" defaultValue="sola"><option value="sola">Sola</option><option value="stripe">Stripe</option><option value="other">Other</option></select></Field>
             <Field label="Booking Number"><input name="orderId" className="input" inputMode="numeric" /></Field>
             <Field label="Amount Taken Back ($)"><input name="amount" inputMode="decimal" className="input" required /></Field>
             <Field label="Chargeback Fee ($)"><input name="fee" inputMode="decimal" className="input" /></Field>
             <Field label="Date"><input type="date" name="date" defaultValue={todayISO()} className="input" /></Field>
-            <Field label="Status"><select name="status" className="input" defaultValue="open"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select></Field>
+            <Field label="Status"><select aria-label="Status" name="status" className="input" defaultValue="open"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select></Field>
             <Field label="Reason" wide><input name="reason" className="input" /></Field>
           </Grid>
           <Save />
         </form>
       </Card>
+      {cases && list.some((c) => c.status === "open") && (
+        <Card title="Chargeback Cases" note="The card company's deadline for proof, the proof you have, and the day it was sent. Send the proof on the card company's site; nothing is sent from here.">
+          <div className="space-y-4" data-chargeback-cases>
+            {list
+              .filter((c) => c.status === "open")
+              .map((c) => {
+                const k = cases.get(c.id);
+                return (
+                  <form key={c.id} action={A.saveChargebackCaseAction} className="space-y-2 border-b border-line pb-4">
+                    <input type="hidden" name="id" value={c.id} />
+                    <div className="font-bold">
+                      Chargeback {c.id}: {money(c.amountCents)} on {c.disputeDate}
+                      {c.orderId ? `, Booking Number ${orderNumber(c.orderId)}` : ""}
+                    </div>
+                    <Grid>
+                      <Field label="Deadline for Proof"><input type="date" name="deadline" defaultValue={k?.deadline ?? ""} className="input" /></Field>
+                      <Field label="Proof Sent On"><input type="date" name="submitted" defaultValue={k?.submittedOn ?? ""} className="input" /></Field>
+                    </Grid>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                      {evidence.map(([v, label]) => (
+                        <label key={v} className="flex items-center gap-1">
+                          <input type="checkbox" name="have" value={v} defaultChecked={k?.have.includes(v) ?? false} /> {label}
+                        </label>
+                      ))}
+                    </div>
+                    <Field label="Note" wide><input name="note" defaultValue={k?.note ?? ""} className="input" /></Field>
+                    <Save />
+                  </form>
+                );
+              })}
+          </div>
+        </Card>
+      )}
       <Card title="Chargebacks">
         <div data-chargebacks>
           <Table
@@ -1140,7 +1633,7 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
               c.bookedAt ? "" : (
                 <form key="f" action={A.setChargebackStatusAction} className="flex gap-1">
                   <input type="hidden" name="id" value={c.id} />
-                  <select name="status" defaultValue={c.status} className="input py-1 text-xs"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select>
+                  <select aria-label="Status" name="status" defaultValue={c.status} className="input py-1 text-xs"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select>
                   <button className="text-xs font-bold text-navy underline">Save</button>
                 </form>
               ),
@@ -1245,7 +1738,7 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
       <form className="mb-3 flex flex-wrap items-end gap-2" data-missing-orders-period>
         <input type="hidden" name="tab" value="reports" />
         <Field label="Period">
-          <select name="mperiod" defaultValue={period} className="input">
+          <select aria-label="Period" name="mperiod" defaultValue={period} className="input">
             {Object.entries(M.MISSING_PERIODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Field>
@@ -1301,6 +1794,174 @@ async function MoneyDashboard({ today }: { today: string }) {
 }
 
 /** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
+/** Books Spec P5-22: Books files older than the retention years, for the Owner's review (never deleted here). */
+async function RetentionReview({ today }: { today: string }) {
+  const r = await (await import("@/lib/books-retention")).filesPastRetention(today);
+  if (!r) return null;
+  return (
+    <Card title={`Files Older Than ${r.years} Years (${r.rows.length})`} note={`Receipts and certificates saved before ${r.cutoff}. For review only: nothing is deleted here. Ask the accountant before throwing any away.`}>
+      <div data-retention-review>
+        <Table head={["File", "Saved", "Size", "Open"]} empty="None yet." minWidth={480} rows={r.rows.map((f) => [f.name, f.createdAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" }), `${Math.ceil(f.sizeBytes / 1024)} KB`, <a key="o" className="text-navy underline" href={`/admin/bookkeeping/files/${f.id}`} target="_blank">View</a>])} />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P5-30: the full Books export with a data dictionary (Owner only, with the option on). */
+async function DisasterExport() {
+  if (!(await (await import("@/lib/books-disaster-export")).disasterExportOn())) return null;
+  return (
+    <Card title="Full Books Export" note="Every Books table as a CSV file, with a data dictionary and a file list, in one zip, so the books can be rebuilt anywhere. Receipts and certificates are in the Books files backup. Each download is logged.">
+      <a className="text-sm font-bold text-navy underline" href="/api/admin/books/disaster-export" data-disaster-export>Download Full Books Export (Zip)</a>
+    </Card>
+  );
+}
+
+/** Books Spec P2-22, P2-45, P2-57 to P2-60: the Books Records register (only with "Books Records" on). */
+async function BooksRecords() {
+  const R = await import("@/lib/books-records");
+  if (!(await R.recordsOn())) return null;
+  const list = await R.listRecords(Object.keys(R.RECORD_KINDS));
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  const kinds = Object.entries(R.RECORD_KINDS) as [keyof typeof R.RECORD_KINDS, (typeof R.RECORD_KINDS)[keyof typeof R.RECORD_KINDS]][];
+  return (
+    <Card title={`Books Records (${list.length})`} note="Collection notes, staff reimbursement requests, insurance policies and claims, permits and registrations. Kept for good (closed, never deleted). Nothing here pays, renews or claims anything.">
+      <details className="mb-3">
+        <summary className="cursor-pointer text-sm font-bold text-navy">Add a Record</summary>
+        <form action={A.addRecordAction} className="mt-2 space-y-3" data-record-form>
+          <Grid>
+            <Field label="Kind"><select aria-label="Kind" name="kind" className="input" required defaultValue="">{[<option key="" value="">Choose</option>, ...kinds.map(([k, v]) => <option key={k} value={k}>{v.label}</option>)]}</select></Field>
+            <Field label="Name" hint="For example the customer, the policy or the permit."><input name="title" className="input" required /></Field>
+            <Field label="Booking Number" hint="If it belongs to a booking."><input name="orderId" className="input" /></Field>
+            <Field label="Amount ($)" hint="Reimbursement, premium or claim amount."><input name="amount" inputMode="decimal" className="input" /></Field>
+            <Field label="Starts On"><input type="date" name="startsOn" className="input" /></Field>
+            <Field label="Ends On" hint="Policies and permits: a reminder shows 30 days before."><input type="date" name="endsOn" className="input" /></Field>
+            <Field label="Check Back On"><input type="date" name="followUpOn" className="input" /></Field>
+            <Field label="File (PDF or Photo)"><FileInput /></Field>
+            {Object.entries(R.FIELD_LABEL).map(([k, label]) => (
+              <Field key={k} label={label}><input name={`d_${k}`} className="input" /></Field>
+            ))}
+          </Grid>
+          <Save label="Save Record" />
+        </form>
+      </details>
+      <div data-records>
+        <Table
+          head={["Number", "Kind", "Name", "Details", "Dates", "Amount", "Status", "Decide"]}
+          empty="No records yet."
+          minWidth={980}
+          rows={list.map((r) => [
+            r.id,
+            R.RECORD_KINDS[r.kind as keyof typeof R.RECORD_KINDS]?.label ?? r.kind,
+            <>{r.title}{r.orderId ? <span className="block text-xs text-muted">{orderNumber(r.orderId)}</span> : null}{r.fileId ? <a className="block text-xs text-navy underline" href={`/admin/bookkeeping/files/${r.fileId}`} target="_blank">File</a> : null}</>,
+            <span key="d" className="text-xs">{Object.entries(r.details).map(([k, v]) => `${R.FIELD_LABEL[k] ?? "Note"}: ${v}`).join("; ")}</span>,
+            <span key="t" className="text-xs">{[r.startsOn && `from ${r.startsOn}`, r.endsOn && `ends ${r.endsOn}`, r.followUpOn && `follow up ${r.followUpOn}`].filter(Boolean).join(", ")}</span>,
+            r.amountCents == null ? "" : money(r.amountCents),
+            r.status === "requested" ? "Waiting for the Owner" : r.status === "approved" ? "Approved" : r.status === "declined" ? "Declined" : r.status === "closed" ? "Closed" : "Open",
+            r.kind === "reimbursement" || r.kind === "damage_deposit" ? (
+              r.status === "requested" && owner ? (
+                <div key="x" className="flex gap-2">
+                  <form action={A.decideRecordAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="approved" /><ConfirmSubmit message={r.kind === "reimbursement" ? `Approve paying back ${money(r.amountCents ?? 0)}? Nothing is paid from here; record the payment in Expenses.` : `Approve keeping ${money(r.amountCents ?? 0)} of the deposit? Nothing is charged or refunded from here.`} className="text-xs font-bold text-navy">Approve</ConfirmSubmit></form>
+                  <form action={A.decideRecordAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="declined" /><button className="text-xs font-bold text-muted">Decline</button></form>
+                </div>
+              ) : ""
+            ) : r.status !== "closed" ? (
+              <form key="c" action={A.decideRecordAction} className="flex gap-1"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="closed" /><input name="note" placeholder="Note" aria-label="Note" className="input w-24 py-1 text-xs" /><button className="text-xs font-bold text-navy">Close</button></form>
+            ) : "",
+          ])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P1-16 to P1-19: setup progress and the opening balances form (only with "Books Setup Helper" on). */
+async function BooksSetup({ today }: { today: string }) {
+  const S = await import("@/lib/books-setup");
+  if (!(await S.setupHelperOn())) return null;
+  const steps = await S.setupProgress();
+  const open = await S.openingEntry();
+  const accts = open ? [] : await S.openingAccounts();
+  const done = steps.filter((x) => x.done).length;
+  return (
+    <>
+      <Card title={`Books Setup (${done} of ${steps.length} Done)`} note={done === steps.length ? "Setup is complete." : "What is left to set up the books, and where to do it."}>
+        <div data-books-setup>
+          <Table head={["Step", "Done", "Where"]} empty="" minWidth={480} rows={steps.map((x) => [x.label, x.done ? "Yes" : "Not yet", x.where])} />
+        </div>
+      </Card>
+      <Card title="Opening Balances" note="Enter each balance on the opening day. Assets as they are; liabilities and equity as amounts owed or put in. A minus sign is for the other side (for example an overdrawn bank). The total must balance; it is saved as a draft journal entry and posted in General Ledger.">
+        {open ? (
+          <p className="text-sm" data-opening-entry>Opening balances are journal entry number {open.id} ({open.status}).</p>
+        ) : !accts.length ? (
+          <p className="text-sm text-muted">Add bank, card, cash, asset, liability and equity accounts in General Ledger, Chart of Accounts first.</p>
+        ) : (
+          <form action={G.createOpeningAction} className="space-y-2" data-opening-form>
+            <Field label="Opening Day"><input type="date" name="date" defaultValue={today} className="input" required /></Field>
+            <Grid>
+              {accts.map((a) => (
+                <Field key={a.id} label={`${a.code} ${a.name}`} hint={a.type === "asset" ? "Asset" : a.type === "liability" ? "Liability" : "Equity"}>
+                  <input name={`bal_${a.id}`} inputMode="decimal" className="input" placeholder="0.00" />
+                </Field>
+              ))}
+            </Grid>
+            <Save label="Save Opening Balances" />
+          </form>
+        )}
+      </Card>
+    </>
+  );
+}
+
+/** Books Spec P5-12, P5-27: what looks wrong in the books (only with "Books Check" on); read only. */
+/** Books Spec P5-14: the Owner's alerts (only with an Alert Amount set). */
+async function BooksAlerts({ today }: { today: string }) {
+  if ((await (await import("@/lib/auth")).currentStaff())?.role !== "owner") return null;
+  const list = await (await import("@/lib/books-alerts")).booksAlerts(today);
+  if (!list) return null;
+  return (
+    <Card title={`Alerts (${list.length})`} note="The last 7 days: large expenses, bills and refunds, refunds that failed, the cash forecast below zero, and vendor details entered again. Shown here only; nothing is sent or changed.">
+      <div data-books-alerts>
+        <Table head={["Date", "What", "Amount", "Open"]} empty="No alerts." minWidth={560} rows={list.map((x, i) => [x.date, x.label, x.cents == null ? "" : money(x.cents), <Link key={i} className="text-navy underline" href={x.href}>Open</Link>])} />
+      </div>
+    </Card>
+  );
+}
+
+async function BooksCheck({ today }: { today: string }) {
+  const H = await import("@/lib/books-health");
+  if (!(await H.healthOn())) return null;
+  const list = await H.booksCheck(today);
+  return (
+    <Card title={`Books Check (${list.length})`} note="Possible duplicates, entries that do not balance, expenses with no category, and unusual refunds and expenses from the last 13 months. Look at each; nothing is changed here.">
+      <div data-books-check>
+        <Table head={["Date", "What", "Amount", "Open"]} empty="Nothing looks wrong." minWidth={560} rows={list.map((x, i) => [x.date, x.label, x.cents == null ? "" : money(x.cents), <Link key={i} className="text-navy underline" href={x.ref}>Open</Link>])} />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P1-11: the Owner's notice of months and statements reopened (only with "Confirm Again Before Reopening" on). */
+async function ReopenedNotice() {
+  const C = await import("@/lib/books-confirm");
+  if (!(await C.confirmAgainOn())) return null;
+  const list = await C.reopenedNotice();
+  if (!list.length) return null;
+  return (
+    <Card title={`Reopened and Not Closed Again (${list.length})`} note="Months and statements reopened in the last 60 days. Lock or reconcile each again when the fix is done.">
+      <div data-reopened-notice>
+        <Table
+          head={["What", "Reopened", "Reason"]}
+          empty="Nothing reopened."
+          minWidth={480}
+          rows={list.map((x) => [x.what, x.at.toLocaleDateString("en-US", { timeZone: "America/New_York" }), x.reason])}
+        />
+      </div>
+    </Card>
+  );
+}
+
 async function MoneyExceptions({ today }: { today: string }) {
   const X = await import("@/lib/money-exceptions");
   if (!(await X.exceptionsOn())) return null;
@@ -1426,6 +2087,33 @@ async function MoreReports({ from, to, today }: { from: string; to: string; toda
       </Card>,
     );
   }
+  if (await R.moreReport3On("booksRptKpi")) {
+    const rows = await R.kpiByMonth(from, to);
+    out.push(
+      <Card key="kpi" title="Business KPIs by Month" note={`Events from ${from} to ${to}, not cancelled or expired. A repeat booking is from a customer who booked before.`}>
+        <PlanDownloads report="kpi" from={from} to={to} />
+        <div data-rpt-kpi><Table head={["Month", "Bookings", "Booked", "Average Order", "New Customers", "Repeat Bookings"]} empty="No bookings." minWidth={560} rows={rows.map((r) => [r.month, String(r.bookings), money(r.bookedCents), money(r.averageCents), String(r.newCustomers), String(r.repeatBookings)])} /></div>
+      </Card>,
+    );
+  }
+  if (await R.moreReport3On("booksRptTelecom")) {
+    const rows = await R.telecomCosts(from, to);
+    out.push(
+      <Card key="tel" title="Phone and Text Costs" note="Bills entered as expenses in a category with phone or telecom in its name, by month, with the taxes and fees on them.">
+        <PlanDownloads report="telecom" from={from} to={to} />
+        <div data-rpt-telecom><Table head={["Month", "Bills", "Cost", "Taxes and Fees"]} empty="No phone or text bills entered in these dates." minWidth={400} rows={rows.map((r) => [r.month, String(r.bills), money(r.costCents), money(r.taxCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await R.routeCostOn()) {
+    const rows = await R.routeCosts(from, to);
+    out.push(
+      <Card key="rc" title="Delivery Day Costs" note={`From ${from} to ${to}. Fuel and vehicle and labor are the expenses entered on that day; miles are from the mileage log (no rate per mile is used).`}>
+        <PlanDownloads report="route-cost" from={from} to={to} />
+        <div data-rpt-route-cost><Table head={["Day", "Deliveries", "Pickups", "Miles", "Fuel and Vehicle", "Labor", "Cost per Stop"]} empty="No delivery days." minWidth={620} rows={rows.map((r) => [r.day, String(r.deliveries), String(r.pickups), (r.milesTenths / 10).toFixed(1), money(r.vehicleCents), money(r.laborCents), r.perStopCents == null ? "" : money(r.perStopCents)])} /></div>
+      </Card>,
+    );
+  }
   if (await R.jobCostOn()) {
     const j = await R.jobCostReport(from, to);
     out.push(
@@ -1543,6 +2231,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
   const { parseMoney } = await import("@/lib/books");
   const { currentStaff } = await import("@/lib/auth");
   const owner = (await currentStaff())?.role === "owner";
+  const confirmTyped = owner && (await (await import("@/lib/books-confirm")).confirmAgainOn());
   const account = sp.racct === "card" ? "card" : "bank";
   const begin = parseMoney(sp.rbegin ?? "");
   const end = parseMoney(sp.rend ?? "");
@@ -1556,7 +2245,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
       <Card title="Reconcile to a Statement" note="Enter the statement's dates and balances. The statement lines uploaded for those dates must add up from the beginning balance to the ending balance, and each must be matched or ignored. Reconciled only at a zero difference, or with an adjustment the Owner approves with a note.">
         <form className="flex flex-wrap items-end gap-3" data-reconcile-form>
           <input type="hidden" name="tab" value="bank" />
-          <Field label="Account"><select name="racct" defaultValue={account} className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select></Field>
+          <Field label="Account"><select aria-label="Account" name="racct" defaultValue={account} className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select></Field>
           <Field label="First Date"><input type="date" name="rfrom" defaultValue={sp.rfrom ?? ""} className="input" required /></Field>
           <Field label="Statement Date"><input type="date" name="rto" defaultValue={sp.rto ?? ""} className="input" required /></Field>
           <Field label="Beginning Balance ($)"><input name="rbegin" inputMode="decimal" defaultValue={sp.rbegin ?? ""} className="input" required /></Field>
@@ -1571,7 +2260,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
               <Stat label="Ending Balance" value={money(v.endingCents)} />
               <Stat label="Difference" value={money(v.differenceCents)} />
             </Grid>
-            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No statement lines uploaded for these dates." minWidth={520} rows={v.waiting.map((l) => [l.lineDate, l.description, money(l.amountCents), "Waiting: match or ignore it"])} />
+            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No statement lines uploaded for these dates." minWidth={520} rows={v.waiting.map((l) => [l.lineDate, maskAccountNumbers(l.description), money(l.amountCents), "Waiting: match or ignore it"])} />
             {v.uncleared.length > 0 && (
               <>
                 <p className="text-sm font-bold">In the Books, Not on Any Statement Yet</p>
@@ -1593,6 +2282,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
         )}
       </Card>
       <Card title="Reconciliations Done" note="Each record is kept for good. Reopening is Owner only, with a reason; the record stays.">
+        <PlanDownloads report="reconciliations" from="2000-01-01" to={todayISO()} />
         <div data-reconciliations>
           <Table
             head={["Account", "Dates", "Ending Balance", "Adjustment", "Status", "View", ...(owner ? ["Reopen"] : [])]}
@@ -1610,6 +2300,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
                     <form key="r" action={A.reopenReconciliationAction} className="flex gap-1">
                       <input type="hidden" name="id" value={r.id} />
                       <input name="reason" placeholder="Reason" aria-label="Reason to reopen" className="input w-28 py-1 text-xs" required />
+                      {confirmTyped && <input name="typed" placeholder={r.statementDate} aria-label={`Type ${r.statementDate} to confirm`} className="input w-28 py-1 text-xs" required data-typed-confirm />}
                       <ConfirmSubmit message="Reopen this reconciliation? Its record stays." className="text-xs font-bold text-[#C83A2F]">Reopen</ConfirmSubmit>
                     </form>
                   ) : ""]
@@ -1621,7 +2312,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
       {shown && (
         <Card title={`Reconciliation of ${shown.periodFrom} to ${shown.statementDate}`} note={`${acct(shown.account)}. Beginning ${money(shown.beginningCents)}, statement lines ${money(shown.linesCents)}, ending ${money(shown.endingCents)}, difference ${money(shown.differenceCents)}. Done ${shown.completedAt.toLocaleDateString("en-US", { timeZone: "America/New_York" })}. Print with the browser's Print.`}>
           <div data-reconciliation-record>
-            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No lines." minWidth={520} rows={shown.snapshot.lines.map((l) => [l.date, l.description, money(l.cents), l.status])} />
+            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No lines." minWidth={520} rows={shown.snapshot.lines.map((l) => [l.date, maskAccountNumbers(l.description), money(l.cents), l.status])} />
             {shown.statementFileId && <p className="mt-2 text-sm"><Link className="text-navy underline" href={`/admin/bookkeeping/files/${shown.statementFileId}`}>Statement File</Link></p>}
           </div>
         </Card>
@@ -1631,6 +2322,30 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
 }
 
 /** Books Spec Phase 0 (Dec 3, 2026): the paid services register (only while Books Options shows it). */
+/** Books Spec P1-13 (Dec 3, 2026): the month close checklist (while Books Options shows it); last month to start. */
+async function CloseChecklist({ month }: { month?: string } = {}) {
+  const C = await import("@/lib/books-close-checklist");
+  const mode = await C.closeChecklistMode();
+  if (!mode) return null;
+  const t = todayISO();
+  const last = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  const m = month && /^\d{4}-\d{2}$/.test(month) ? month : last;
+  const items = await C.closeChecklist(m);
+  const open = items.filter((i) => i.open).length;
+  return (
+    <Card title={`Month Close Checklist: ${m}`} note={open ? `${open} item${open === 1 ? "" : "s"} open.${mode === "block" ? " The month can be locked when nothing is open." : ""}` : "Nothing open. The month is ready to lock."}>
+      <form method="get" className="mb-3 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="tab" value="settings" />
+        <Field label="Month"><input type="month" name="closeMonth" defaultValue={m} className="input" /></Field>
+        <button className="btn-ghost text-sm">Check</button>
+      </form>
+      <div data-close-checklist>
+        <Table head={["Item", "How Many", "Amount", "Status"]} empty="" minWidth={520} rows={items.map((i) => [i.note ? `${i.label} (${i.note})` : i.label, String(i.count), i.cents == null ? "" : money(i.cents), i.open ? "Open" : "Done"])} />
+      </div>
+    </Card>
+  );
+}
+
 /** Website-First p9 (Books plan B6, N8; Dec 3, 2026): the ready-made Bookkeeper role (Owner, while Books Options offers it). */
 async function BookkeeperRole() {
   const R = await import("@/lib/books-roles");
@@ -1829,6 +2544,88 @@ async function NotDeposited() {
   );
 }
 
+/** Books Spec P4-16 to P4-18: supplies stock, apart from rental equipment (only with the option on). */
+async function Supplies() {
+  const S = await import("@/lib/books-supplies");
+  if (!(await S.suppliesOn())) return null;
+  const list = await S.supplyStock();
+  const kindLabel: Record<string, string> = { received: "Received", used: "Used", damaged: "Damaged", reserved: "Reserved for a Booking", released: "Released From a Booking", counted: "Counted (Set on Hand)" };
+  return (
+    <Card title={`Supplies (${list.length})`} note="Consumable supplies, kept apart from rental equipment. Every change is kept. Stock goes below zero only with the Owner's override and a reason. Nothing is ordered by itself.">
+      <form action={A.addSupplyAction} className="mb-3 flex flex-wrap items-end gap-3" data-supply-form>
+        <Field label="Supply"><input name="name" className="input" required /></Field>
+        <Field label="Unit"><input name="unit" className="input w-24" placeholder="each" /></Field>
+        <Field label="Reorder At"><input name="reorderAt" inputMode="numeric" className="input w-24" placeholder="0" /></Field>
+        <Save label="Add Supply" />
+      </form>
+      <div data-supplies>
+        <Table
+          head={["Supply", "On Hand", "Reserved", "Available", "Damaged", "Reorder At", "Record a Change"]}
+          empty="No supplies yet."
+          minWidth={900}
+          rows={list.map((x) => [
+            <>{x.name}{x.low ? <span className="ml-2 rounded bg-[#C83A2F] px-1 text-xs font-bold text-white">Low</span> : null}</>,
+            `${x.onHand} ${x.unit}`,
+            x.reserved,
+            <b key="a" className={x.available < 0 ? "text-[#C83A2F]" : ""}>{x.available}</b>,
+            x.damaged,
+            x.reorderAt || "None",
+            <form key="m" action={A.moveSupplyAction} className="flex flex-wrap gap-1">
+              <input type="hidden" name="id" value={x.id} />
+              <select name="kind" className="input w-40 py-1 text-xs" aria-label="What happened" defaultValue="received">{S.MOVE_KINDS.map((k) => <option key={k} value={k}>{kindLabel[k]}</option>)}</select>
+              <input name="qty" inputMode="numeric" placeholder="Qty" aria-label="Quantity" className="input w-16 py-1 text-xs" />
+              <input name="reason" placeholder="Reason" aria-label="Reason" className="input w-28 py-1 text-xs" />
+              <input name="orderId" placeholder="Booking" aria-label="Booking number" className="input w-20 py-1 text-xs" />
+              <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="override" /> Owner Override</label>
+              <button className="text-xs font-bold text-navy">Save</button>
+            </form>,
+          ])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P4-15: end-of-day cash count, over or short, with a supervisor's review (only with the option on). */
+async function CashCount() {
+  const C = await import("@/lib/books-cash-count");
+  if (!(await C.cashCountOn())) return null;
+  const list = await C.recentCashCounts();
+  const today = todayISO();
+  const exp = await C.expectedCash(today);
+  return (
+    <Card title="End-of-Day Cash Count" note={`Count the cash and enter it. The books expect ${money(exp.cents)} today (${exp.basis.toLowerCase()}). A supervisor reviews each count; nothing in the books is changed.`}>
+      <form action={A.cashCountAction} className="mb-3 flex flex-wrap items-end gap-3" data-cash-count-form>
+        <Field label="Day"><input type="date" name="day" defaultValue={today} className="input" required /></Field>
+        <Field label="Cash Counted ($)"><input name="counted" inputMode="decimal" className="input w-32" required /></Field>
+        <Field label="Note"><input name="note" className="input w-48" /></Field>
+        <Save label="Save Count" />
+      </form>
+      <div data-cash-counts>
+        <Table
+          head={["Day", "Counted", "Expected", "Over or Short", "Review"]}
+          empty="No counts yet."
+          minWidth={640}
+          rows={list.map((r) => {
+            const diff = Number(r.details.differenceCents);
+            return [
+              r.startsOn ?? "",
+              money(r.amountCents ?? 0),
+              money(Number(r.details.expectedCents)),
+              <b key="d" className={diff ? "text-[#C83A2F]" : ""}>{diff > 0 ? `Over ${money(diff)}` : diff < 0 ? `Short ${money(-diff)}` : "Even"}</b>,
+              r.status === "open" ? (
+                <form key="r" action={A.reviewCashCountAction} className="flex gap-1"><input type="hidden" name="id" value={r.id} /><input name="note" placeholder="What was found" aria-label="Review note" className="input w-36 py-1 text-xs" /><button className="text-xs font-bold text-navy">Reviewed</button></form>
+              ) : (
+                <span key="r" className="text-xs">Reviewed{r.details.review ? `: ${r.details.review}` : ""}</span>
+              ),
+            ];
+          })}
+        />
+      </div>
+    </Card>
+  );
+}
+
 /** Books deep check B-33 (Dec 3, 2026): cash and checks not deposited yet, and Make a Bank Deposit (only when tracked). */
 async function BankDeposits() {
   const D = await import("@/lib/books-deposits");
@@ -1887,14 +2684,25 @@ async function BalanceSheetCard({ to }: { to: string }) {
   );
 }
 
-async function Ledger({ from, to }: { from: string; to: string }) {
-  const entries = (await entriesBetween(from, to)).reverse();
+async function Ledger({ from, to, expcat }: { from: string; to: string; expcat?: string }) {
+  // Books Spec P5-3: from a report total to its entries (Expenses by Category, by the same rule as the report)
+  const { expenseCategoryOf } = await import("@/lib/books-reports");
+  const cat = expcat?.trim().slice(0, 120) || null;
+  const entries = (await entriesBetween(from, to)).reverse().filter((e) => !cat || expenseCategoryOf(e) === cat);
+  const ES = await import("@/lib/books-entry-status");
+  const status = (await ES.entryStatusOn()) ? await ES.entryStatuses(entries) : null;
   return (
     <>
       <Steps steps={["Pick the dates and press Show these dates.", "Every money movement in that period is listed, newest first.", "Open a receipt with View, or a booking with its booking number.", "To fix a mistake, type the reason and press Fix: an opposite entry is added and both stay on record."]} />
       <RangeForm tab="ledger" from={from} to={to} />
-      <Card title={`All entries (${entries.length})`} note="Every money movement. To fix a mistake, press Correct: a new entry with the opposite amount is added and both stay on record.">
-        <EntryRows entries={entries} tab="ledger" correction={await correctionChoice()} />
+      {cat && (
+        <p className="mb-3 text-sm" data-ledger-drill>
+          Showing only the {entries.length} {entries.length === 1 ? "entry" : "entries"} in &ldquo;{cat}&rdquo; ({money(entries.reduce((t, e) => t + e.amountCents, 0))}).{" "}
+          <a className="font-bold text-navy underline" href={`/admin/bookkeeping?tab=ledger&from=${from}&to=${to}`}>Show All Entries</a>
+        </p>
+      )}
+      <Card title={cat ? `Entries in ${cat} (${entries.length})` : `All entries (${entries.length})`} note="Every money movement. To fix a mistake, press Correct: a new entry with the opposite amount is added and both stay on record.">
+        <EntryRows entries={entries} tab="ledger" correction={await correctionChoice()} status={status} />
       </Card>
     </>
   );
@@ -1957,6 +2765,7 @@ async function CancelledInvoice() {
 }
 
 async function SettingsTab({ categories, pct, fixed, days, openingCash, openingDate, termsDays }: { categories: (typeof schema.bookCategories.$inferSelect)[]; pct: string; fixed: string; days: string; openingCash: string; openingDate: string; termsDays: string }) {
+  const confirmTyped = await (await import("@/lib/books-confirm")).confirmAgainOn();
   const locks = await db.select().from(schema.bookLocks).orderBy(desc(schema.bookLocks.month));
   return (
     <>
@@ -2024,7 +2833,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
               l.month,
               l.status === "locked" ? "Locked" : <span key="r">Reopened {l.reopenedAt ? <DualDate at={l.reopenedAt} /> : null}: {l.reopenReason ?? ""}</span>,
               l.status === "locked" ? (
-                <form key="o" action={G.reopenMonthAction} className="flex gap-1"><input type="hidden" name="month" value={l.month} /><input name="reason" placeholder="Reason (Owner only)" aria-label="Reason to reopen" className="input w-44 py-1 text-xs" /><ConfirmSubmit message="Reopen this locked month? Entries dated in it can be added or changed again." className="text-xs font-bold text-[#C83A2F]">Reopen</ConfirmSubmit></form>
+                <form key="o" action={G.reopenMonthAction} className="flex gap-1"><input type="hidden" name="month" value={l.month} /><input name="reason" placeholder="Reason (Owner only)" aria-label="Reason to reopen" className="input w-44 py-1 text-xs" />{confirmTyped && <input name="typed" placeholder={l.month} aria-label={`Type ${l.month} to confirm`} className="input w-24 py-1 text-xs" data-typed-confirm />}<ConfirmSubmit message="Reopen this locked month? Entries dated in it can be added or changed again." className="text-xs font-bold text-[#C83A2F]">Reopen</ConfirmSubmit></form>
               ) : (
                 <form key="l" action={G.reopenMonthAction}><input type="hidden" name="month" value={l.month} /><input type="hidden" name="relock" value="1" /><button className="text-xs font-bold text-navy">Lock Again</button></form>
               ),

@@ -997,6 +997,20 @@
       "breakpoints": true
     },
     {
+      "idx": 143,
+      "version": "7",
+      "when": 1796271433460,
+      "tag": "0143_book_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1796271434460,
+      "tag": "0144_book_supplies",
+      "breakpoints": true
+    },
+    {
       "idx": 150,
       "version": "7",
       "when": 1796271450460,
@@ -1015,6 +1029,13 @@
       "version": "7",
       "when": 1796271452460,
       "tag": "0152_pos_quote_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1796271455460,
+      "tag": "0155_book_equipment_details",
       "breakpoints": true
     }
   ]
