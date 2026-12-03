@@ -3757,6 +3757,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteIconColor: {
+    what: "The colors of the small icon tiles on the website (rentals, how it works and others). color (now): today's yellow and light blue tiles. mono: black icons on white tiles, as the rental system document suggests.",
+    where: "Every icon tile on the website.",
+    ifChanged: "The website shows the new look at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteUtmOn: {
     what: "Keeps the campaign codes (utm_source, utm_medium, utm_campaign) of the page a form was sent from, for example from an ad or a flyer link, with the inquiry. Nothing else about the visitor, no cookies. Off (now): only the form's page is kept.",
     where: "Website Inquiries (Came from), and the funnel's sources.",
