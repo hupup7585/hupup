@@ -2756,9 +2756,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/packages.ts",
   "lib/stock-lock.ts"
  ],
+ "packageLinkOn": [
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/order-copy.ts"
+ ],
  "packageContents": [
   "app/admin/(app)/catalog/stock-rules/actions.ts",
   "app/admin/(app)/catalog/stock-rules/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/order-copy.ts",
   "lib/package-contents.ts",
   "lib/packages.ts",
   "lib/stock-rules-edit.ts"

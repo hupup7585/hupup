@@ -780,6 +780,7 @@ export const SETTING_DEFAULTS = {
   rentalBufferDays: "",
   /** New plan CR-2 (Complete Rental p5 §4, p8 §5.4, plan item 9): packages are counted by their contents (two packages sharing the only maze never both go out). Off = today. */
   packagesOn: false,
+  packageLinkOn: false, // new plan A250 a New Booking link that fills in one package
   /** CR-2: JSON, package product id -> { item product id: units per package } (e.g. {"40": {"12": 1, "13": 2}}). Empty = no packages. */
   packageContents: "",
   /** New plan WF-19 (Website-First p6 §5, p10 test 6; plan item 4): the pickup day also counts against stock, on every channel. Reverses Abraham's Nov 24, 2026 rule (the pickup day is free for a new booking) only while On. Off = today. */

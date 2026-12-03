@@ -28,7 +28,7 @@ export function parseParts(raw: string | undefined | null): CopyPart[] {
 }
 
 /** What New Booking starts with (the same fields a saved quote fills). The date is always left empty. */
-export type CopySeed = { from: { kind: "order" | "template"; id: number; label: string }; items: Record<string, number>; name: string; phone: string; email: string; address: string; notes: string };
+export type CopySeed = { from: { kind: "order" | "template" | "package"; id: number; label: string }; items: Record<string, number>; name: string; phone: string; email: string; address: string; notes: string };
 
 export async function copyPrefill(orderId: number, parts: CopyPart[]): Promise<CopySeed | null> {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
@@ -87,3 +87,15 @@ export async function templatePrefill(id: number): Promise<CopySeed | null> {
   if (!t) return null;
   return { from: { kind: "template", id: t.id, label: t.name }, items: t.items ?? {}, name: "", phone: "", email: "", address: "", notes: t.notes ?? "" };
 }
+
+/** New plan A250 (packageLinkOn, Off): a New Booking link that fills in one package, /admin/pos?package=<item number>. */
+export const packageLinkOn = (st: Record<string, unknown> | null | undefined) => st?.packageLinkOn === true;
+export async function packagePrefill(productId: number, packageContents: unknown): Promise<CopySeed | null> {
+  const { parsePackageContents } = await import("@/lib/package-contents");
+  if (!parsePackageContents(packageContents).has(productId)) return null; // only an item set up as a package
+  const [p] = await db.select({ id: schema.products.id, name: schema.products.name, active: schema.products.active }).from(schema.products).where(eq(schema.products.id, productId)).limit(1);
+  if (!p || !p.active) return null;
+  return { from: { kind: "package", id: p.id, label: p.name }, items: { [String(p.id)]: 1 }, name: "", phone: "", email: "", address: "", notes: "" };
+}
+/** The New Booking link for a package (staff only). */
+export const packageLink = (productId: number) => `/admin/pos?package=${productId}`;

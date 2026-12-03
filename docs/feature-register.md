@@ -273,7 +273,7 @@ Status words:
 | A247 | Admin | Reorder package contents (GS) | Needs section check |  |  | Owner: Main |
 | A248 | Admin | Package multiplication (GS) | Behind switch | `packagesOn`; `packageContents`; `src/lib/packages.ts` | `tests/cr2-packages.test.ts` | Main CR-2: a package has its own price and its availability comes from its contents |
 | A249 | Admin | Prompt to add a service when a package is added (GS) | Needs section check |  |  | Owner: Main |
-| A250 | Admin | Party packages from a link (IO) | Needs section check |  |  | Owner: Admin |
+| A250 | Admin | Party packages from a link (IO) | Behind switch | `packageLinkOn`; `src/lib/order-copy.ts` | `tests/a250-package-link.test.ts` | Owner: Admin. New Booking link fills in one package |
 | A251 | Admin | Real-time availability (IO, ERS, GS, BQ) | Included | `src/lib/stock-lock.ts`; `src/lib/orders.ts` | `tests/reserve.int.test.ts` | Main WF-22 (exists) |
 | A252 | Admin | Prevent double booking (IO, ERS, GS, BQ) | Included | `src/lib/stock-lock.ts`; `src/lib/orders.ts` | `tests/reserve.int.test.ts` | Main WF-22 (exists) |
 | A253 | Admin | Conflict warnings for close events (IO, GS) | Needs section check |  |  | Owner: Main |
@@ -531,14 +531,14 @@ Status words:
 | A505 | Admin | Edit default system messages (GS) | Included | `src/app/admin/(app)/owner-settings/words` |  | words for texts and emails, draft until approved |
 | A506 | Admin | Email signature (and per brand) (GS, IO) | Included | `emailSignature` |  |  |
 | A507 | Admin | Email theme (full vs light) (GS) | Included | `emailLook` |  |  |
-| A508 | Admin | CC extra recipients (GS) | Needs section check |  |  | Owner: Admin |
+| A508 | Admin | CC extra recipients (GS) | Behind switch | `emailCcOn`; `src/lib/msg-extras.ts` | `tests/a508-message-extras.test.ts` | Copy To on staff inbox emails, checked and logged |
 | A509 | Admin | Email delivery status (GS, BQ) | Included | `src/lib/email-events.ts` | `tests/o47-email-bounces.test.ts` | checklist 509 in the code |
 | A510 | Admin | Email read receipts (IO) | Behind switch | `emailReadReceiptsOn` |  |  |
-| A511 | Admin | Email history per order (BQ) | Needs section check |  |  | Owner: Admin |
+| A511 | Admin | Email history per order (BQ) | Behind switch | `orderEmailHistoryOn`; `src/lib/msg-extras.ts` | `tests/a508-message-extras.test.ts` | Read-only email history on the order page |
 | A512 | Admin | Schedule emails for later (IO) | Included | `src/lib/inbox.ts` | `tests/deep-check-17-inbox.test.ts` | Inbox drafts with a send time |
-| A513 | Admin | Link shortener in emails (IO) | Needs section check |  |  | Owner: Admin |
+| A513 | Admin | Link shortener in emails (IO) | Behind switch | `shortLinksOn`; `src/lib/links.ts` | `tests/a513-links.test.ts` | Our own short links to saved addresses only; clicks counted |
 | A514 | Admin | Two-way email inside the system (IMAP /Gmail/Outlook) (IO, GS) | Included | `src/app/admin/(app)/inbox` |  | info@ emails in the Admin inbox |
-| A515 | Admin | Choose whether staff can see a worker's synced email (IO) | Needs section check |  |  | Owner: Admin |
+| A515 | Admin | Choose whether staff can see a worker's synced email (IO) | NA |  |  | One shared info@ inbox; no inbox sync per worker |
 | A516 | Admin | Hide incoming client emails (GS) | Included | `src/lib/permissions.ts` | `tests/roles-permissions.test.ts` | Email Inbox access ticked per role or person |
 | A517 | Admin | Email forwarding of system notices (GS) | Included | `src/lib/owner-alert-routes.ts` | `tests/new-plan-37-owner-alerts.test.ts` | Alerts go to the Owner plus chosen staff |
 | A518 | Admin | Custom sender address and domain (SPF /DKIM) (IO, BQ, GS) | Included | `src/lib/notify.ts` | `tests/o46-email-dns.test.ts` | Sends from the business domain; SPF and DKIM check |
@@ -549,23 +549,23 @@ Status words:
 | A523 | Admin | Notification when a client replies (GS) | Included | `src/lib/inbox.ts` | `tests/inbox.test.ts` | Owner told of each new info@ email |
 | A524 | Admin | Owner event notifications (quote, booking, payment, contact request) (IO) | Included | `ownerAlertRoutes`; `src/lib/owner-alerts.ts` |  | Owner alerts, email or text, in Messages and Triggers |
 | A525 | Admin | Alerts center (IO) | Included | `ownerAlertRoutes`; `src/lib/owner-alerts.ts` |  | Owner alerts, email or text, in Messages and Triggers |
-| A526 | Admin | Browser and phone app notifications (BQ) | Needs section check |  |  | Owner: Admin |
+| A526 | Admin | Browser and phone app notifications (BQ) | Behind switch | `browserAlertsOn`; `src/lib/msg-extras.ts` | `tests/a508-message-extras.test.ts` | Browser pop-up for new orders and inquiries |
 | A527 | Admin | Email blasts / newsletters (IO, ERS) | Included | `src/app/admin/(app)/campaigns` |  |  |
-| A528 | Admin | Targeted emails by filters (dates, items rented, fields) (ERS) | Needs section check |  |  | Owner: Admin |
+| A528 | Admin | Targeted emails by filters (dates, items rented, fields) (ERS) | Behind switch | `campaignFiltersOn`; `src/lib/marketing-extras.ts` | `tests/a528-marketing-extras.test.ts` | Filtered preview of promotion sign-ups; sending unchanged |
 | A529 | Admin | Mailed postcards automation (IO) | Owner decision |  |  | checklist costs list: mailed postcards need a mailing service, not priced |
-| A530 | Admin | Automated upsell after the sale (ERS) | Needs section check |  |  | Owner: Admin |
-| A531 | Admin | Last-minute upsell offers on quote page (IO) | Needs section check |  |  | Owner: Admin |
+| A530 | Admin | Automated upsell after the sale (ERS) | Behind switch | `upsellAfterBookingOn`; `src/lib/marketing-extras.ts` | `tests/a528-marketing-extras.test.ts` | Owner rules and staff preview, draft words |
+| A531 | Admin | Last-minute upsell offers on quote page (IO) | Behind switch | `upsellAtCheckoutOn`; `src/lib/marketing-extras.ts` | `tests/a528-marketing-extras.test.ts` | Staff preview only; website unchanged |
 | A532 | Admin | Post-event follow-up email (GS, ERS) | Behind switch | `ownTriggersSendOn`; `src/lib/own-triggers.ts` | `tests/deep-check-a23-own-triggers.test.ts` | After-pickup thank-you trigger |
-| A533 | Admin | Customer satisfaction surveys after event (IO) | Needs section check |  |  | Owner: Admin |
+| A533 | Admin | Customer satisfaction surveys after event (IO) | Behind switch | `customerSurveyOn`; `src/lib/marketing-extras.ts` | `tests/a528-marketing-extras.test.ts` | Draft questions; staff record phone answers |
 | A534 | Admin | Review requests and gathering (IO) | Behind switch | `reviewAskOn`; `reviewWordsApproved` |  | review request after pickup |
 | A535 | Admin | Show reviews on website (IO) | Behind switch | `siteReviewsOn`; `siteReviews` |  | reviews only when approved (website plan A) |
 | A536 | Admin | Review management interface (IO) | Behind switch | `siteReviewsOn`; `siteReviews` |  | reviews only when approved (website plan A) |
 | A537 | Admin | Testimonials (IO) | Behind switch | `siteReviewsOn`; `siteReviews` |  | reviews only when approved (website plan A) |
-| A538 | Admin | Referral program (IO) | Needs section check |  |  | Owner: Admin |
-| A539 | Admin | UTM, QR code and short link generator (IO) | Needs section check |  |  | Owner: Admin |
+| A538 | Admin | Referral program (IO) | Behind switch | `referralRewardsOn`; `src/lib/marketing-extras.ts` | `tests/a528-marketing-extras.test.ts` | Who referred whom; reward marked given, no money moves |
+| A539 | Admin | UTM, QR code and short link generator (IO) | Behind switch | `trackingLinksOn`; `src/lib/links.ts` | `tests/a513-links.test.ts` | Campaign-tagged link and square barcode |
 | A540 | Admin | Mailchimp integration (ERS, BQ) | Owner decision |  |  | Mailchimp is a third-party service |
 | A541 | Admin | HighLevel integration (texts, popups, campaigns) (ERS) | Owner decision |  |  | HighLevel is a paid third-party service |
-| A542 | Admin | Promotions for past customers (IO) | Needs section check |  |  | Owner: Admin |
+| A542 | Admin | Promotions for past customers (IO) | Behind switch | `pastCustomerPromoOn`; `src/lib/marketing-extras.ts` | `tests/a528-marketing-extras.test.ts` | Suggested discount for repeat customers, never automatic |
 | A543 | Admin | Map of all deliveries with pins (IO, GS) | Behind switch | `routePlannerOn`; `src/lib/route-planner.ts` | `tests/a543-route-planner.test.ts` | Map of all deliveries with pins |
 | A544 | Admin | Delivery planner: drag deliveries and returns onto trucks (IO, GS, ERS) | Deferred (future phase) |  |  | Main CR-22 (future): routes and crews |
 | A545 | Admin | Travel times calculated automatically (IO, GS) | Deferred (future phase) |  |  | Main CR-22 (future); route optimization is on the checklist costs list |
@@ -643,13 +643,13 @@ Status words:
 | A617 | Admin | Schedule a worker from the order (IO) | Behind switch | `staffSchedulesOn`; `src/lib/staff-schedules.ts` | `tests/deep-check-a31-staff-schedules.test.ts` | Schedule a worker from the order |
 | A618 | Admin | Worker availability calendar (IO) | Behind switch | `staffSchedulesOn`; `src/lib/staff-schedules.ts` | `tests/deep-check-a31-staff-schedules.test.ts` | Worker availability calendar |
 | A619 | Admin | Time-off requests (IO) | Behind switch | `staffTimeOffOn`; `src/lib/staff-extras.ts` | `tests/a615-staff-extras.test.ts` | Time-off requests |
-| A620 | Admin | Time clock (clock in/out, breaks) (IO, ERS) | Needs section check |  |  | Owner: Admin |
+| A620 | Admin | Time clock (clock in/out, breaks) (IO, ERS) | Behind switch | `timeClockOn`; `src/lib/worker-time-pay.ts` | `tests/a620-time-clock-pay-sheets.test.ts` | Clock in, out and breaks; weekly hours |
 | A621 | Admin | Payroll report (IO) | Owner decision |  |  | Books Y3 / Q9 (docs/books-spec-plan.md): payroll, commission and contractor reports |
 | A622 | Admin | Commissions for sales reps (IO) | Owner decision |  |  | Books Y3 / Q9 (docs/books-spec-plan.md): payroll, commission and contractor reports |
 | A623 | Admin | Contractor pay split by item (IO) | Owner decision |  |  | Books Y3 / Q9 (docs/books-spec-plan.md): payroll, commission and contractor reports |
-| A624 | Admin | Driver pay (ERS) | Needs section check |  |  | Owner: Admin |
-| A625 | Admin | Mileage paid (commute and route) (IO) | Needs section check |  |  | Owner: Admin |
-| A626 | Admin | Driver and worker tips (IO) | Needs section check |  |  | Owner: Admin |
+| A624 | Admin | Driver pay (ERS) | Behind switch | `driverPayOn`; `src/lib/worker-time-pay.ts` | `tests/a620-time-clock-pay-sheets.test.ts` | Per-stop pay sheet, record only |
+| A625 | Admin | Mileage paid (commute and route) (IO) | Behind switch | `mileagePayOn`; `src/lib/worker-time-pay.ts` | `tests/a620-time-clock-pay-sheets.test.ts` | Mileage pay sheet, record only |
+| A626 | Admin | Driver and worker tips (IO) | Behind switch | `workerTipsOn`; `src/lib/worker-time-pay.ts` | `tests/a620-time-clock-pay-sheets.test.ts` | Tips entered by hand, record only |
 | A627 | Admin | Training programs and quizzes (IO) | Behind switch | `staffTrainingOn`; `src/lib/staff-extras.ts` | `tests/a615-staff-extras.test.ts` | Training programs and quizzes |
 | A628 | Admin | Safety compliance tracking (IO) | Behind switch | `staffSafetyOn`; `src/lib/staff-extras.ts` | `tests/a615-staff-extras.test.ts` | Safety compliance tracking |
 | A629 | Admin | Manager post-event survey (IO) | Behind switch | `staffSurveyOn`; `src/lib/staff-extras.ts` | `tests/a615-staff-extras.test.ts` | Manager post-event survey |
@@ -879,12 +879,12 @@ Status words:
 | Status | Items |
 |---|---|
 | Included | 144 |
-| Behind switch | 348 |
-| NA | 2 |
+| Behind switch | 364 |
+| NA | 3 |
 | Deferred (future phase) | 85 |
 | Owner decision | 38 |
 | Rejected | 50 |
-| Needs section check | 182 |
+| Needs section check | 165 |
 | **Total** | **849** |
 
 ## Counts per Section
@@ -893,7 +893,7 @@ Status words:
 |---|---|---|---|---|---|---|---|---|
 | Phone Line | 13 | 17 | 0 | 1 | 0 | 0 | 23 | 54 |
 | Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
-| Admin | 99 | 284 | 1 | 39 | 11 | 1 | 91 | 526 |
+| Admin | 99 | 300 | 2 | 39 | 11 | 1 | 74 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
 | Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |

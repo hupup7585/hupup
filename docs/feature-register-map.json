@@ -1494,10 +1494,10 @@
   "note": "Owner: Main"
  },
  "A250": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "packageLinkOn; src/lib/order-copy.ts",
+  "test": "tests/a250-package-link.test.ts",
+  "note": "Owner: Admin. New Booking link fills in one package"
  },
  "A251": {
   "status": "Included",
@@ -3042,10 +3042,10 @@
   "note": ""
  },
  "A508": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "emailCcOn; src/lib/msg-extras.ts",
+  "test": "tests/a508-message-extras.test.ts",
+  "note": "Copy To on staff inbox emails, checked and logged"
  },
  "A509": {
   "status": "Included",
@@ -3060,10 +3060,10 @@
   "note": ""
  },
  "A511": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderEmailHistoryOn; src/lib/msg-extras.ts",
+  "test": "tests/a508-message-extras.test.ts",
+  "note": "Read-only email history on the order page"
  },
  "A512": {
   "status": "Included",
@@ -3072,10 +3072,10 @@
   "note": "Inbox drafts with a send time"
  },
  "A513": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "shortLinksOn; src/lib/links.ts",
+  "test": "tests/a513-links.test.ts",
+  "note": "Our own short links to saved addresses only; clicks counted"
  },
  "A514": {
   "status": "Included",
@@ -3084,10 +3084,10 @@
   "note": "info@ emails in the Admin inbox"
  },
  "A515": {
-  "status": "Needs section check",
+  "status": "NA",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "One shared info@ inbox; no inbox sync per worker"
  },
  "A516": {
   "status": "Included",
@@ -3150,10 +3150,10 @@
   "note": "Owner alerts, email or text, in Messages and Triggers"
  },
  "A526": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "browserAlertsOn; src/lib/msg-extras.ts",
+  "test": "tests/a508-message-extras.test.ts",
+  "note": "Browser pop-up for new orders and inquiries"
  },
  "A527": {
   "status": "Included",
@@ -3162,10 +3162,10 @@
   "note": ""
  },
  "A528": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "campaignFiltersOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Filtered preview of promotion sign-ups; sending unchanged"
  },
  "A529": {
   "status": "Owner decision",
@@ -3174,16 +3174,16 @@
   "note": "checklist costs list: mailed postcards need a mailing service, not priced"
  },
  "A530": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "upsellAfterBookingOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Owner rules and staff preview, draft words"
  },
  "A531": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "upsellAtCheckoutOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Staff preview only; website unchanged"
  },
  "A532": {
   "status": "Behind switch",
@@ -3192,10 +3192,10 @@
   "note": "After-pickup thank-you trigger"
  },
  "A533": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerSurveyOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Draft questions; staff record phone answers"
  },
  "A534": {
   "status": "Behind switch",
@@ -3222,16 +3222,16 @@
   "note": "reviews only when approved (website plan A)"
  },
  "A538": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "referralRewardsOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Who referred whom; reward marked given, no money moves"
  },
  "A539": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "trackingLinksOn; src/lib/links.ts",
+  "test": "tests/a513-links.test.ts",
+  "note": "Campaign-tagged link and square barcode"
  },
  "A540": {
   "status": "Owner decision",
@@ -3246,10 +3246,10 @@
   "note": "HighLevel is a paid third-party service"
  },
  "A542": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pastCustomerPromoOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Suggested discount for repeat customers, never automatic"
  },
  "A543": {
   "status": "Behind switch",
@@ -3714,10 +3714,10 @@
   "note": "Time-off requests"
  },
  "A620": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "timeClockOn; src/lib/worker-time-pay.ts",
+  "test": "tests/a620-time-clock-pay-sheets.test.ts",
+  "note": "Clock in, out and breaks; weekly hours"
  },
  "A621": {
   "status": "Owner decision",
@@ -3738,22 +3738,22 @@
   "note": "Books Y3 / Q9 (docs/books-spec-plan.md): payroll, commission and contractor reports"
  },
  "A624": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "driverPayOn; src/lib/worker-time-pay.ts",
+  "test": "tests/a620-time-clock-pay-sheets.test.ts",
+  "note": "Per-stop pay sheet, record only"
  },
  "A625": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "mileagePayOn; src/lib/worker-time-pay.ts",
+  "test": "tests/a620-time-clock-pay-sheets.test.ts",
+  "note": "Mileage pay sheet, record only"
  },
  "A626": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "workerTipsOn; src/lib/worker-time-pay.ts",
+  "test": "tests/a620-time-clock-pay-sheets.test.ts",
+  "note": "Tips entered by hand, record only"
  },
  "A627": {
   "status": "Behind switch",

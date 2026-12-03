@@ -39,6 +39,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   problemTypesOn: "CR-2-9 kinds of driver problems, injury Owner only",
   payQrOn: "CR-8-2 pay link QR code on the order page",
   returnChecklistOn: "CR-12-7 pickup return checklist per unit",
+  packageLinkOn: "A250 a New Booking link that fills in one package",
   docShowSenderOn: "A440 sales rep or sender name on invoices and quotes",
   docShowEventOn: "A439 guest count and event type on invoices and quotes",
   docHideLineDetailOn: "A436 hide the line under each item on invoices and quotes",

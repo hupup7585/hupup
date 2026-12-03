@@ -23,7 +23,7 @@ import { removeTemplateAction } from "./template-actions";
 /** Month calendar date picker (Abraham, Nov 17, 2026): preview only until he approves the screenshot. */
 const MONTH_CALENDAR_LIVE_APPROVED = true; // approved by Abraham, Nov 17, 2026
 
-export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string; edit?: string; quote?: string; copy?: string; part?: string | string[]; template?: string }> }) {
+export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string; edit?: string; quote?: string; copy?: string; part?: string | string[]; template?: string; package?: string }> }) {
   const staff = await requireAdmin(); // Code audit M9
   await loadWords(); // New booking's words in the Owner's words (Settings > Wording)
   const sp = await searchParams;
@@ -74,7 +74,9 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const stRec = settings as unknown as Record<string, unknown>;
   const copyId = !editing && !quotePrefill && oc.orderDuplicateOn(stRec) && sp.copy && /^\d{1,9}$/.test(sp.copy) ? Number(sp.copy) : null;
   const templateId = !editing && !quotePrefill && !copyId && oc.orderTemplatesOn(stRec) && sp.template && /^\d{1,9}$/.test(sp.template) ? Number(sp.template) : null;
-  const copySeed = copyId ? await oc.copyPrefill(copyId, oc.parseParts(Array.isArray(sp.part) ? sp.part.join(",") : sp.part)) : templateId ? await oc.templatePrefill(templateId) : null;
+  // New plan A250 (packageLinkOn, Off): /admin/pos?package=<item number> fills in that package
+  const packageId = !editing && !quotePrefill && !copyId && !templateId && oc.packageLinkOn(stRec) && sp.package && /^\d{1,9}$/.test(sp.package) ? Number(sp.package) : null;
+  const copySeed = copyId ? await oc.copyPrefill(copyId, oc.parseParts(Array.isArray(sp.part) ? sp.part.join(",") : sp.part)) : templateId ? await oc.templatePrefill(templateId) : packageId ? await oc.packagePrefill(packageId, stRec.packageContents) : null;
   const templates = !editing && oc.orderTemplatesOn(stRec) ? await oc.listTemplates() : [];
   return (
     <div className="w-full">
@@ -92,10 +94,10 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
       )}
       {copySeed && (
         <p className="card mb-5 p-4 text-sm font-semibold" data-pos-copy>
-          {copySeed.from.kind === "order" ? `Filled from ${copySeed.from.label}.` : `Filled from the template ${copySeed.from.label}.`} Pick the date. Nothing is booked, charged or sent until you book it.
+          {copySeed.from.kind === "order" ? `Filled from ${copySeed.from.label}.` : copySeed.from.kind === "package" ? `Filled with the package ${copySeed.from.label}.` : `Filled from the template ${copySeed.from.label}.`} Pick the date. Nothing is booked, charged or sent until you book it.
         </p>
       )}
-      {(copyId || templateId) && !copySeed && <p className="card mb-5 p-3 text-sm font-semibold" data-pos-copy-missing>That order or template was not found.</p>}
+      {(copyId || templateId || packageId) && !copySeed && <p className="card mb-5 p-3 text-sm font-semibold" data-pos-copy-missing>That order, template or package was not found.</p>}
       <PosForm
         words={Object.fromEntries(NEW_BOOKING_WORDS.map((k) => [k, word(`newbooking.${k}`)]))}
         payChoicesOff={payOff}
