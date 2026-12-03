@@ -57,6 +57,13 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   const inv = field(fields, "xInvoice");
   if (!orderId && inv && (inv.replace(/\D/g, "").length === 10 || (inv.replace(/\D/g, "").length === 11 && inv.replace(/\D/g, "").startsWith("1"))) && !/HU/i.test(inv)) {
     console.log(`[sola webhook] phone card payment ${field(fields, "xRefNum") ?? ""}: recorded by the phone line's check`);
+    // Wait for Sola (Abraham, Dec 3, 2026, 3:19 PM ET; Off by default): with the switch on, the notice is kept as proof
+    // for a caller waiting on the line (matched to that try by the phone line's own check; never counted here)
+    if (cents !== null && cents > 0) {
+      const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+      const masked = field(fields, "xMaskedCardNumber") ?? "";
+      await (await import("@/lib/sola-wait")).keepPhoneNotice(st, { refNum: field(fields, "xRefNum") ?? "", amountCents: cents, invoice: inv, last4: /\d{4}$/.test(masked) ? masked.slice(-4) : null, cardType: field(fields, "xCardType") ?? null }).catch((e) => console.error("[sola webhook] keep phone notice", (e as Error).message));
+    }
     return new Response("ok (phone payment)");
   }
   if (!orderId || cents === null) {

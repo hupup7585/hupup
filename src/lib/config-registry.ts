@@ -467,6 +467,8 @@ const EXACT: Record<string, Spec> = {
   liveRefundsWho: { mode: "edit", label: "Live Refunds: Who May Refund", group: "Payments", type: "choice", choices: ["permitted", "owner"] },
   everyVoidWaitsForOwner: { mode: "edit", label: "Every Void Waits for the Owner", group: "Payments", type: "bool" },
   payLinkQrOn: { mode: "edit", label: "Payment Link QR Code on the Order Page", group: "Payments", type: "bool" },
+  solaWaitBeforeDeclineOn: { mode: "edit", label: "Wait for Sola Before Saying Not Approved", group: "Payments", type: "bool" },
+  solaWaitBeforeDeclineSeconds: { mode: "edit", label: "Wait for Sola: Most Seconds", group: "Payments", type: "int", min: 5, max: 60 },
   refundOwnerAboveDollars: { mode: "edit", label: "Refunds Above This Amount: Owner Only", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || /^\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter a dollar amount like 250, or leave it empty for no limit.") },
   solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },
   refundReasonRequired: { mode: "edit", label: "Refund Needs a Reason", group: "Payments", type: "bool" },

@@ -80,6 +80,7 @@ import { stripePhonePayMode, keypadPayFor, keypadPayOn, paySipUri } from "@/lib/
 import { failEmailOnNow } from "@/lib/phonepay-safety";
 import { blockIfTooManyCalls, isPhonePayBlocked, phonePayLimits, startPayWatch, startSolaListen } from "@/lib/phonepay-watch";
 import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, claimOneTimeDigits, oneTimeDigitsParams, verifyOneTimeDigits, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
+import { recentPhoneNotices, solaWaitOn } from "@/lib/sola-wait";
 import { pauseRecording, resumeRecording } from "@/lib/call-recording";
 
 /** Pay prompts that must all be approved before keypad payment goes live for every caller. */
@@ -8359,7 +8360,14 @@ const handlers: Record<string, Handler> = {
         return back(vr, "phonepay-retry", { o, n: await connectedTries(ctx.callSid, o), nc: 1 });
       }
       // Abraham, Nov 25, 2026, 12:27: no line here; straight to the result (box 148, 58, 147 ...)
-      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due);
+      // Wait for Sola (Abraham, Dec 3, 2026, 3:19 PM ET; Admin solaWaitBeforeDeclineOn, Off = today): nothing found yet is
+      // not said as not approved; the caller waits with the hold music while Sola is looked at (pay-wait)
+      const waitOn = solaWaitOn((await getSettings()) as unknown as Record<string, unknown>);
+      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, waitOn ? { holdDecline: true, extraTxns: await recentPhoneNotices() } : {});
+      if (r.held) {
+        await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}: nothing in Sola yet; waiting with the hold music (Wait for Sola)`, { attempt: a });
+        return back(vr, "pay-wait", { o, a, n: attempt?.tryNumber ?? n });
+      }
       await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}: ${r.result === "paid" ? "paid" : r.result === "wrong_amount" ? "wrong amount, voided" : r.result === "check_failed" ? "Sola could not be checked" : r.result === "unclear" ? "could not be confirmed (box 147)" : "no charge"}`, { attempt: a });
       if (r.result === "paid") return back(vr, "pay-approved", { o });
       n = attempt?.tryNumber ?? n;
@@ -8525,6 +8533,66 @@ const handlers: Record<string, Handler> = {
     }
     vr.hangup();
     return vr;
+  },
+
+  /**
+   * Wait for Sola (Abraham, Dec 3, 2026, 3:19 PM ET; Off by default): the hold music, piece by piece, while the
+   * background look (src/lib/sola-wait.ts) checks Sola about every 2 seconds. It sends the call to pay-wait-done the
+   * moment the charge shows up (the music stops at once); otherwise each piece ends here and the next one plays until
+   * the wait is over. No new spoken line.
+   */
+  async "pay-wait"(ctx, vr) {
+    const o = Number(ctx.query.get("o"));
+    const a = Number(ctx.query.get("a"));
+    const n = Number(ctx.query.get("n") || 1);
+    if (!(o > 0 && a > 0)) return back(vr, "menu");
+    const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
+    if (!attempt || attempt.orderId !== o) return back(vr, "phonepay-retry", { o, n });
+    if (attempt.result === "paid") return back(vr, "pay-approved", { o });
+    const W = await import("@/lib/sola-wait");
+    const st = (await getSettings()) as unknown as Record<string, unknown>;
+    const w = await W.startWait(a, W.solaWaitSeconds(st));
+    if (w.started) {
+      const { runLater } = await import("@/lib/speech-to-text");
+      runLater(() => W.pollWaitingTry({ orderId: o, attemptId: a, callSid: ctx.callSid, n, cents: attempt.amountCents, until: w.until }).catch((e) => console.error("[sola wait]", (e as Error).message)));
+    } else {
+      const now = await W.waitState(a);
+      if (!now || now.done || Date.now() >= w.until) return back(vr, "pay-wait-done", { o, a, n });
+    }
+    const { nextPiece } = await import("@/lib/music");
+    const piece = await nextPiece("pay").catch(() => null);
+    if (piece) vr.play(piece.url);
+    else vr.pause({ length: 2 });
+    return back(vr, "pay-wait", { o, a, n });
+  },
+
+  /** Wait for Sola: the result, with today's lines only (approved; not confirmed; or the retry line). */
+  async "pay-wait-done"(ctx, vr) {
+    const o = Number(ctx.query.get("o"));
+    const a = Number(ctx.query.get("a"));
+    const n = Number(ctx.query.get("n") || 1);
+    if (!(o > 0 && a > 0)) return back(vr, "menu");
+    const W = await import("@/lib/sola-wait");
+    await W.endWait(a); // the background look stops
+    const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
+    if (!attempt || attempt.orderId !== o) return back(vr, "phonepay-retry", { o, n });
+    if (attempt.result === "paid") {
+      await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber ?? n}: found in Sola during the wait; paid`, { attempt: a });
+      return back(vr, "pay-approved", { o });
+    }
+    // the background look already recorded another result (unclear, Sola not answering, a wrong amount handled as
+    // today): that result's existing line, never a second check (a wrong amount is never voided twice)
+    if (attempt.result !== null) {
+      await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber ?? n} after the wait for Sola: ${attempt.result}`, { attempt: a });
+      if (attempt.result === "unclear" || attempt.result === "check_failed") return back(vr, "pay-unconfirmed", { o, a, n });
+      return back(vr, "phonepay-retry", { o, n });
+    }
+    // the last look (the whole wait found nothing): recorded as today
+    const r = await checkPhonePayTry(o, a, attempt.amountCents, { extraTxns: await W.recentPhoneNotices() });
+    await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber ?? n} after the wait for Sola: ${r.result}`, { attempt: a });
+    if (r.result === "paid") return back(vr, "pay-approved", { o });
+    if (r.result === "unclear" || r.result === "check_failed") return back(vr, "pay-unconfirmed", { o, a, n });
+    return back(vr, "phonepay-retry", { o, n });
   },
 
   "phonepay-retry-answer"(ctx, vr) {

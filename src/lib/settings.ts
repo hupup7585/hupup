@@ -555,6 +555,8 @@ export const SETTING_DEFAULTS = {
   liveRefundsWho: "permitted",
   everyVoidWaitsForOwner: false, // Payments Q5: the system's own Sola voids wait for the Owner (Off = today: they void as decided before)
   payLinkQrOn: false, // Payments second step: the order's payment link as a QR code on the Admin order page (Off = today)
+  solaWaitBeforeDeclineOn: false, // Abraham, Dec 3, 2026, 3:19 PM ET: wait for Sola (hold music, looks every 2 s) before the not-approved line (Off = today)
+  solaWaitBeforeDeclineSeconds: "15", // how long that wait may last (5 to 60 seconds)
   refundOwnerAboveDollars: "", // phase plan item 4: refunds above this many dollars are the Owner's only ("" = no limit, today)
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)
   chargeCardOwnerOnly: false, // Y42: Charge Card Now follows Money and charges (today)

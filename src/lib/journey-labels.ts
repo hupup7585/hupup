@@ -204,6 +204,8 @@ export const SHORT_STEP: Record<string, string> = {
   "key8-choice": "Key 8 menu choice",
   "pay-unconfirmed": "Card payment not confirmed",
   "pay-unconfirmed-key": "Card not confirmed: key pressed",
+  "pay-wait": "Card payment: waiting for Sola (hold music)",
+  "pay-wait-done": "Card payment: after the wait for Sola",
   "pay-done": "Card payment finished",
   "pay-approved": "Payment approved",
   "pay-approved-choice": "Payment approved",
