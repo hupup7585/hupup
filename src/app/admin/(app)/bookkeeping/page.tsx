@@ -58,7 +58,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = BOOK_TABS;
 
-type SP = { asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
+type SP = { pdim?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
 
 const methodName = (m: string) => (m === "zelle" ? "Zelle" : m === "sola_phonepay" ? "Sola (phone)" : m[0].toUpperCase() + m.slice(1));
 const accountName = (a: string) => (a === "bank" ? "Bank account" : a === "card" ? "Credit card" : a);
@@ -132,6 +132,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <DepositsHeld from={from} to={to} />}
       {tab === "reports" && <CustomerGroups from={from} to={to} />}
       {tab === "reports" && <SeasonIncome from={from} to={to} />}
+      {tab === "reports" && <ProfitBy from={from} to={to} dim={sp.pdim} />}
       {tab === "reports" && <Scorecard today={today} />}
       {tab === "reports" && <Planning today={today} month={/^\d{4}-\d{2}$/.test((sp as Record<string, string | undefined>).budgetMonth ?? "") ? (sp as Record<string, string>).budgetMonth : today.slice(0, 7)} />}
       {tab === "reports" && <UnitValues />}
@@ -973,6 +974,30 @@ async function SeasonIncome({ from, to }: { from: string; to: string }) {
       <div data-season-income>
         <Table head={["Season", "Bookings", "Income"]} empty="Nothing in these dates." minWidth={420} rows={rows.map((r) => [r.season, r.bookings, money(r.cents)])} />
       </div>
+    </Card>
+  );
+}
+
+/** Books Spec P4-12: profit grouped by customer, channel, who placed it, offer, season or item category (option on). */
+async function ProfitBy({ from, to, dim }: { from: string; to: string; dim?: string }) {
+  const P = await import("@/lib/books-profit-by");
+  if (!(await P.profitByOn())) return null;
+  const d = P.isDimension(dim) ? dim : "customer";
+  const r = await P.profitBy(d, from, to);
+  return (
+    <Card title="Profit By" note={`Bookings with their event from ${from} to ${to} (not cancelled): money in the books less refunds, before sales tax and tips, against the costs entered with each booking number. A booking with several item categories counts under the one with the most list price.`}>
+      <form method="get" action="/admin/bookkeeping" className="no-print mb-3 flex flex-wrap items-end gap-2" data-profit-by>
+        <input type="hidden" name="tab" value="reports" />
+        <input type="hidden" name="from" value={from} />
+        <input type="hidden" name="to" value={to} />
+        <label className="text-sm font-semibold">Group By{" "}
+          <select name="pdim" defaultValue={d} className="input w-44 py-1 text-sm">
+            {Object.entries(P.PROFIT_DIMENSIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <button className="btn-secondary">Show</button>
+      </form>
+      <Table head={[P.PROFIT_DIMENSIONS[d], "Bookings", "Money In", "Costs", "Profit"]} empty="No bookings in these dates." minWidth={520} rows={[...r.rows, ...(r.rows.length ? [r.total] : [])].map((x) => [x.name, x.bookings, money(x.incomeCents), money(x.costCents), money(x.profitCents)])} />
     </Card>
   );
 }

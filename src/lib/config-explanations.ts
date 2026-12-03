@@ -1146,6 +1146,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The Owner's Admin email. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect on the next daily run; emptying it stops the emails. Nothing in the books changes.",
   },
+  booksProfitBy: {
+    what: "Off (today): not shown. On: Reports has a Profit By card grouping each booking's money in the books, less refunds and the costs entered with its booking number.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it is a report and changes nothing.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

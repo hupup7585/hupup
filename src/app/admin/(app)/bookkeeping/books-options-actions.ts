@@ -81,6 +81,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksMilestones: true,
   booksReceiptText: true,
   booksReportEmails: true,
+  booksProfitBy: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

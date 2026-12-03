@@ -223,7 +223,7 @@ Each phase is pushed as soon as its tests pass, and goes live with main's next m
 | P4-9 | D10 | Repair and maintenance log per item with return-to-service approval. | Partly | unit_status_history; add parts, labor, cost. |
 | P4-10 | D10 | Delivery route costing (estimates until reviewed). | Partly | Mileage exists; add review status. |
 | P4-11 | D10 | Vehicle cost per mile without double counting. | New | Report. |
-| P4-12 | D10 | Profit by item, category, business line, location, customer, booking, staff, channel, promotion, season. | Partly | Add the missing filters. |
+| P4-12 | D10 | Profit by item, category, business line, location, customer, booking, staff, channel, promotion, season. | Done | Profit By card on Reports (Books Options "Profit By", Off): customer, channel, who placed it, offer, season, item category (the business line); by item is By Item, by booking is Profit per Event; location waits for Q18 (P5-29). `tests/books-spec-p4-12-profit-by.test.ts`. |
 | P4-13 | D10 | List price against price charged, discounts, promo codes, add-ons. | Partly | discountsGiven; add list price. |
 | P4-14 | D10 | Jewish calendar season labels for reports. | Partly | Season filter. |
 | P4-15 | D10 | End-of-day cash count with over or short and a supervisor review. | New | Off to start. |
@@ -239,7 +239,7 @@ Each phase is pushed as soon as its tests pass, and goes live with main's next m
 | ID | Source | Item | Status | Work |
 |---|---|---|---|---|
 | P5-1 | D12 | Core reports (P&L, balance sheet, cash flow, trial balance, ledger, journal, AR and AP aging, sales, expenses, tax, assets, reconciliation). | Partly | All exist but the reconciliation report (P1-31). |
-| P5-2 | D12 | Report filters for every dimension. | Partly | P4-12. |
+| P5-2 | D12 | Report filters for every dimension. | Done | Every report takes dates and grouping; Profit By (P4-12) adds customer, channel, staff, offer, season and category; location waits for Q18. |
 | P5-3 | D12 | Drill-down from a total to its entries. | Partly | Finish. |
 | P5-4 | D12 | Saved layouts; exports show time, period, basis and filters. | Partly | Add the header lines. |
 | P5-5 | D12 | Month-end accountant package. | Partly | Year-end exists; add month-end. |
@@ -541,4 +541,4 @@ Each built item has its own Books Options switch, set to today's behavior to sta
 | Not applicable | P2-41 (no vendor bank or payment details are stored) |
 | Parked for Abraham | P1-15, P2-49, P2-52 (recipient copies are made by the accountant with the W-9s, Q13) and the P1-14 EIN (Q13: tax IDs and W-9 forms stored here or kept with the accountant; the Books Records refuse tax ID numbers meanwhile); P2-42 (Q15: how a supplier credit posts, ask the accountant); P5-22 deleting old files (Q14); P3-1, P3-3, P3-5 to P3-10 (Plaid costs money: Q5); P3-11, P3-12 (QuickBooks Online: D1); P2-54 (time clock: no time tracking was asked for); a one-time code by text (texts cost money) |
 | Other sections | P2-25 tax by place, date and item (X3, Pricing); P2-13 receipt transaction number and balance left (the customer receipt is Payments' and its words are customer-facing; sent to main as FOR Payments); P5-16 time-limited accountant sign-in, P5-18, P5-20 (Admin sign-in and devices); P5-25, P5-26 (all screens) |
-| Remaining, in this order | P4-12, P5-1 to P5-3, P5-29 |
+| Remaining, in this order | P5-1, P5-3, P5-29 |
