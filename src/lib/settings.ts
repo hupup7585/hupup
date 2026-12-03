@@ -1597,6 +1597,9 @@ export const SETTING_DEFAULTS = {
   siteReviewsTitle: "What Customers Say", // deep check W-10: draft
   siteVisitsOn: false, // deep check W-09: no counting (today)
   siteSloganCapsOn: false, // new plan CF-1: Title Case (today, capitals style guide)
+  siteAnnouncementStyle: "banner", // new plan future phase: today's banner
+  siteContactButtonOn: false, // new plan future phase: no corner button (today)
+  siteWidgetWords: "", // empty = the draft words (preview site only)
   siteIconColor: "color", // new plan difference 4: today's colored icon tiles
   siteUtmOn: false, // new plan future phase: campaign codes kept with an inquiry (Off, today)
   siteFunnelOn: false, // new plan future phase: website funnel on Website Inquiries (Off, today)

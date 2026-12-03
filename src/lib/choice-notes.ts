@@ -259,6 +259,8 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   termsLiveOn: onOff("The Terms and Conditions show on the live website.", "Not on the live website yet (today)."),
   // decided items, website section (Dec 2, 2026, 10:57 PM ET)
   sitePhotosOn: { on: { label: "On", note: "Your uploaded photos show on the home page." }, off: { label: "Off", note: "No photos on the website (Abraham's decision)." } },
+  siteAnnouncementStyle: { "banner": { label: "Banner", note: "A yellow line at the top (today)." }, "popup": { label: "Popup", note: "A small window once per visit." } },
+  siteContactButtonOn: onOff("A Text Us and Call Us button in the corner of every page.", "No corner button (today)."),
   siteIconColor: { "color": { label: "Color", note: "Today's yellow and light blue tiles." }, "mono": { label: "Black and White", note: "Black icons on white tiles (the document's version)." } },
   siteIconStyle: { "regular": { label: "Regular", note: "Today's icons." }, "bold": { label: "Bold", note: "Thicker icon lines." }, "thin": { label: "Thin", note: "Lighter icon lines." } },
   siteShowMiddletown: { "on": { label: "On", note: "Middletown is listed with the other towns." }, "off": { label: "Off", note: "Middletown is served but not shown (the standing rule, today)." } },

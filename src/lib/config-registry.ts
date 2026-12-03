@@ -18,6 +18,7 @@ import { checkPageMoves, checkPageSeo } from "@/lib/page-seo";
 import { checkItemDetailLabels, checkItemDetails } from "@/lib/item-details";
 import { checkFaq, checkFaqWords } from "@/lib/faq";
 import { checkBadges, checkToolWords } from "@/lib/catalog-tools";
+import { checkWidgetWords } from "@/lib/site-widgets";
 import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
 import { checkLayers, layerAllowed } from "@/lib/option-layers";
@@ -1159,6 +1160,9 @@ EXACT.siteAreaCardStyle = { mode: "edit", label: "Service Area: card style (toda
 EXACT.adminExportExcelOn = { mode: "edit", label: "Admin downloads: Download Excel button on All Orders", group: "Admin", type: "bool" };
 EXACT.adminExportSheetsOn = { mode: "edit", label: "Admin downloads: Google Sheets buttons on Reports", group: "Admin", type: "bool" };
 EXACT.optionLayers = { mode: "edit", label: "Extra options for the deep check settings (rules by channel, item, customer, order, dates, times, Shabbos and Yom Tov; who may change each). Edited on the Options page.", group: "Owner: extra options", type: "json", wording: true, rule: (v) => checkLayers(String(v), (key, value) => { const d = configDef(key); if (!d) return "unknown setting"; if (d.mode === "page") return typeof value === "boolean" ? null : "choose On or Off."; const r = validateConfig(d, typeof value === "boolean" ? String(value) : String(value ?? "")); return r.ok ? null : r.error; }, (key) => layerAllowed(key, configDef(key))) };
+EXACT.siteAnnouncementStyle = { mode: "edit", label: "Announcements: a banner at the top (today) or a popup window once per visit", group: "Website: pages", type: "choice", choices: ["banner", "popup"] };
+EXACT.siteContactButtonOn = { mode: "edit", label: "A Text Us and Call Us button in the corner of every page (opens the phone's own text or call screen)", group: "Website: pages", type: "bool" };
+EXACT.siteWidgetWords = { mode: "edit", label: "Popup and corner button: your words (close, text, call), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkWidgetWords(String(v)) };
 EXACT.siteIconColor = { mode: "edit", label: "Website icons: color (today) or black and white (the rental system document's version)", group: "Website: look", type: "choice", choices: ["color", "mono"] };
 EXACT.siteIconStyle = { mode: "edit", label: "Website icons: line weight (regular = today, bold, thin)", group: "Website: look", type: "choice", choices: ["regular", "bold", "thin"] };
 EXACT.siteLogoSizePct = { mode: "edit", label: "Website logo: size in percent (100 = today)", group: "Website: look", type: "int", min: 60, max: 160 };

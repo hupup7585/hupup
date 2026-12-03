@@ -26,6 +26,8 @@ export type SiteContent = {
   areaLine?: string;
   /** New plan CF-3: footer also shows hours and service area (off = contact only, today). */
   footerHoursAreaOn?: boolean;
+  /** New plan (switch siteContactButtonOn, Off): the corner Text Us / Call Us button's words; undefined = no button. */
+  contactButton?: { text: string; call: string } | null;
   /** The Our Hours list exactly as the home page shows it (W9: hidden lines left out, the Motzei line when on); audit Dec 3. */
   hoursShown?: string[];
   /** WB-38: the logo on light blue (header, footer, tab) and the Service Area card style */
@@ -148,6 +150,13 @@ export async function getSiteContent(): Promise<SiteContent> {
     hours: str(settings.get(SITE_KEYS.hours)),
     // Office hours from the business-hours settings (same source as the POS and hotline), plus Abraham's note.
     officeHours: await officeHours(),
+    contactButton: await (async () => {
+      try {
+        return (await import("@/lib/site-widgets")).contactButton((await getSettings()) as Record<string, unknown>);
+      } catch {
+        return null;
+      }
+    })(),
     hoursShown: await (async () => {
       try {
         const st = await getSettings();

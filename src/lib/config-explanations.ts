@@ -3757,6 +3757,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteAnnouncementStyle: {
+    what: "How the announcement shows on the home page. banner (now): a yellow line at the top, as today. popup: a small window with the same words and a close button, once per visit. On the live site the popup shows only once the popup words are yours; until then the banner shows.",
+    where: "The home page, while an announcement is showing.",
+    ifChanged: "The home page shows the new way at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteContactButtonOn: {
+    what: "A Text Us and a Call Us button that stays in the corner of every website page. They open the phone's own text or call screen with the business number; no chat service and nothing saved. Off (now): no button. On the live site it shows only once the button words are yours.",
+    where: "Every website page, bottom right.",
+    ifChanged: "The button shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteWidgetWords: {
+    what: "Your words for the popup's close button and the corner buttons, one per line as name: words (close, text, call). Empty (now): the draft words (Close, Text us, Call us), shown on the preview site only.",
+    where: "The announcement popup and the corner button.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteIconColor: {
     what: "The colors of the small icon tiles on the website (rentals, how it works and others). color (now): today's yellow and light blue tiles. mono: black icons on white tiles, as the rental system document suggests.",
     where: "Every icon tile on the website.",

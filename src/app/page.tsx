@@ -1,4 +1,6 @@
 import { afterHoursLine, announcementNow, closuresNow } from "@/lib/announcements";
+import * as siteWidgets from "@/lib/site-widgets";
+import AnnouncementPopup from "@/components/site/AnnouncementPopup";
 import { inquiryFormOn, inquiryWordsFor } from "@/lib/inquiries";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { Fragment } from "react";
@@ -474,6 +476,9 @@ export default async function Home() {
         {/* New plan P1-10: a seasonal announcement between its dates (off by default) */}
         {(() => {
           const note = announcementNow(settings as Record<string, unknown>);
+          // new plan (choice siteAnnouncementStyle): the same words in a popup, once per visit; banner = today
+          const sw = siteWidgets.widgetWords(settings as Record<string, unknown>);
+          if (note && sw && siteWidgets.announcementStyle(settings as Record<string, unknown>) === "popup") return <AnnouncementPopup text={note} close={titleCase(sw.close)} />;
           return note ? <p role="note" data-announcement className="bg-hu-yellow px-4 py-3 text-center text-lg font-bold text-hu-deep">{note}</p> : null;
         })()}
         {(() => {
