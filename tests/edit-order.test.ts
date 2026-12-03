@@ -426,3 +426,35 @@ describe("Long list item 2 (Dec 2, 2026): a save that changes nothing adds no hi
     expect(l[0].reason).not.toMatch(/no changes/);
   });
 });
+
+describe("Deep check A-10 (Dec 3, 2026): a phone that belongs to another customer", () => {
+  const otherPhone = "+18455559901";
+  let otherId = 0;
+  beforeAll(async () => {
+    [{ id: otherId }] = await db.insert(schema.customers).values({ name: "Other Family", phone: otherPhone }).returning();
+  });
+  it("Off (default): the booking moves to that customer, as today", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-07-27");
+    expect((await editOrderAction(id, await input(id, { phone: "(845) 555-9901" }))).ok).toBe(true);
+    expect((await get(id)).customerId).toBe(otherId);
+  });
+  it("On: asks first; Keep changes only the phone on the order; Move moves it", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    await saveSetting("askBeforeMoveCustomer", true as never);
+    // today the move above also renamed that customer to the typed name (one reason to ask first); name it back
+    await db.update(schema.customers).set({ name: "Other Family" }).where(eq(schema.customers.id, otherId));
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-03");
+    const was = (await get(id)).customerId;
+    const asked = await editOrderAction(id, await input(id, { phone: "(845) 555-9901" }));
+    expect(asked.ok).toBe(false);
+    expect(asked.message).toBe(`This phone belongs to Other Family (customer #${otherId}). Move this booking to Other Family, or keep it on Edit Test and only change the phone on the order?`);
+    expect(asked.customerQuestion).toEqual({ otherName: "Other Family", otherId, currentName: "Edit Test" });
+    expect((await get(id)).customerId).toBe(was); // nothing changed
+    expect((await editOrderAction(id, await input(id, { phone: "(845) 555-9901", customerChoice: "keep" }))).ok).toBe(true);
+    expect((await get(id)).customerId).toBe(was);
+    expect((await get(id)).textPhone).toBe(otherPhone);
+    expect((await editOrderAction(id, await input(id, { phone: "(845) 555-9901", customerChoice: "move" }))).ok).toBe(true);
+    expect((await get(id)).customerId).toBe(otherId);
+    await saveSetting("askBeforeMoveCustomer", false as never);
+  });
+});

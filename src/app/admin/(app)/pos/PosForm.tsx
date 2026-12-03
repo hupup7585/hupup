@@ -3,7 +3,7 @@
 import { categoryKind, isMazeRole, laserRole, parseItemTypes, missingRequiredAddOns } from "@/lib/item-types";
 import { POS_PAY_CHOICES } from "@/lib/pos-pay-choices";
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import TextConsentBoxes from "@/components/TextConsentBoxes";
 import { availabilityFor, createBookingAction, type PosResult , calendarFor, checkDateFor, type CalendarDay, type DateCheck, quoteAction, directorySuggestAction, type DirectoryHit, savedAddressAction } from "./actions";
 import type { BookingQuote } from "@/lib/order-pricing";
@@ -99,6 +99,8 @@ export default function PosForm(props: {
   const isThursday = Boolean(date) && new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
   const [form, setForm] = useState(edit ? { ...edit.form, termsVia: "", amountPaid: "" } : { name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
   const [editResult, setEditResult] = useState<EditResult | null>(null);
+  // deep check A-10: the answer to "this phone belongs to another customer" (sent with the next save)
+  const choiceRef = useRef<"move" | "keep" | null>(null);
   useEffect(() => {
     let live = true;
     const t = window.setTimeout(() => {
@@ -262,7 +264,8 @@ export default function PosForm(props: {
     start(async () => {
       if (edit) {
         setEditResult(null);
-        const r = await editOrderAction(edit.orderId, { date, items: qty, name: form.name, phone: form.phone, email: form.email, address: form.address, deliveryTime: form.deliveryTime, notes: form.notes, thuSun: thuSun && isThursday });
+        const r = await editOrderAction(edit.orderId, { date, items: qty, name: form.name, phone: form.phone, email: form.email, address: form.address, deliveryTime: form.deliveryTime, notes: form.notes, thuSun: thuSun && isThursday, ...(choiceRef.current ? { customerChoice: choiceRef.current } : {}) });
+        choiceRef.current = null;
         setEditResult(r);
         return;
       }
@@ -609,6 +612,12 @@ export default function PosForm(props: {
         {edit && editResult && (
           <div className={`rounded-xl p-3 text-sm font-semibold ${editResult.ok ? "bg-mint/15 text-[#13895C]" : "bg-coral/10 text-coral-dark"}`} data-edit-result>
             {editResult.message} <Link className="underline" href={orderPath(edit.orderId)}>Open Order</Link>
+            {editResult.customerQuestion && (
+              <span className="mt-2 flex flex-wrap gap-2" data-edit-customer-question>
+                <button type="button" className="btn-dark px-3 py-1 text-xs" onClick={() => { choiceRef.current = "move"; submit(); }}>Move to {editResult.customerQuestion.otherName}</button>
+                <button type="button" className="btn-ghost px-3 py-1 text-xs" onClick={() => { choiceRef.current = "keep"; submit(); }}>Keep on {editResult.customerQuestion.currentName}</button>
+              </span>
+            )}
             {editResult.ok && (
               <EditMoneyPanel
                 orderId={edit.orderId}

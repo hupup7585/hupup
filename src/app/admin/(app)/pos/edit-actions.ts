@@ -36,6 +36,8 @@ export type EditResult = {
   payLinkSent?: boolean;
   /** Q23: the Owner may charge the booking's saved card (option On, card saved): its last 4 */
   savedCardLast4?: string | null;
+  /** Deep check A-10: the new phone belongs to another customer; staff choose to move the booking or keep it */
+  customerQuestion?: { otherName: string; otherId: number; currentName: string };
 };
 
 /**
@@ -68,7 +70,7 @@ export async function availabilityForEdit(orderId: number, date: string, thuSun 
  */
 export async function editOrderAction(
   orderId: number,
-  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean },
+  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean; customerChoice?: "move" | "keep" },
 ): Promise<EditResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
   {
@@ -122,6 +124,20 @@ export async function editOrderAction(
 
   const before = { date: o.eventDate, pickup: o.pickupDate, items: qtyOf(beforeLines), name: cBefore?.name ?? "", phone: o.textPhone || cBefore?.phone || "", email: cBefore?.email ?? "", address: o.deliveryAddress ?? "", notes: o.notes ?? "", totalCents: o.totalCents };
 
+  // Deep check A-10 (Dec 3, 2026): with the Owner's switch on, a phone that belongs to another customer is asked about
+  // first (move the booking to that customer, or keep it and change only the phone on the order); Off = today (moves)
+  let keepCustomer = false;
+  if (!onlyAdd && phone && o.customerId && (s as Record<string, unknown>).askBeforeMoveCustomer !== undefined && ((s as Record<string, unknown>).askBeforeMoveCustomer === true || (s as Record<string, unknown>).askBeforeMoveCustomer === "true")) {
+    const [other] = await db.select({ id: schema.customers.id, name: schema.customers.name }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+    if (other && other.id !== o.customerId) {
+      if (input.customerChoice === "keep") keepCustomer = true;
+      else if (input.customerChoice !== "move") {
+        const cur = cBefore?.name || "this customer";
+        const on = other.name || "another customer";
+        return { ok: false, message: `This phone belongs to ${on} (customer #${other.id}). Move this booking to ${on}, or keep it on ${cur} and only change the phone on the order?`, customerQuestion: { otherName: on, otherId: other.id, currentName: cur } };
+      }
+    }
+  }
   const r = await editOrderItems(orderId, { items, eventDate: input.date, pickupDate });
   if (!r.ok) {
     if (r.reason === "unavailable") return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)} (only ${r.free} left of one item). The order was not changed.` };
@@ -130,13 +146,13 @@ export async function editOrderAction(
     return { ok: false, message: "Not saved. The order was not changed." };
   }
   // the customer: the same rule as a new booking (found by phone, else a new record); the order's text number follows
-  const customerId = await upsertCustomer(db, { name: input.name.trim(), phone, email: input.email.trim() || null, address: input.address.trim() || null });
+  const customerId = keepCustomer && o.customerId ? o.customerId : await upsertCustomer(db, { name: input.name.trim(), phone, email: input.email.trim() || null, address: input.address.trim() || null });
   const addressChanged = (o.deliveryAddress ?? "") !== input.address.trim();
   await db
     .update(schema.orders)
     .set({
       customerId,
-      ...(o.textPhone && phone && phone !== o.textPhone ? { textPhone: phone } : {}),
+      ...((o.textPhone || keepCustomer) && phone && phone !== o.textPhone ? { textPhone: phone } : {}),
       deliveryAddress: input.address.trim() || null,
       deliveryTime: deliveryTimeAfterEdit(onlyAdd, mutze?.ok ? mutze.deliveryLabel : null, input.deliveryTime || o.deliveryTime || null),
       notes: input.notes.trim() || null,
