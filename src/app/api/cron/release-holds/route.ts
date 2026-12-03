@@ -52,5 +52,7 @@ export async function GET(req: Request) {
   const backup = await runJob("Weekly backup by email", () => weeklyBackupEmail());
   // Gap review (Nov 26, 2026): texts and emails that failed in the last 24 hours, to the Owner when there are any
   const failedSends = await runJob("Failed texts and emails report", async () => (await import("@/lib/ops-alerts")).failedSendsReport());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends });
+  // Books deep check B-41 (Dec 3, 2026): the daily money summary for the day before (Off until turned on in Owner alerts)
+  const dailyMoney = await runJob("Daily money summary", async () => (await import("@/lib/books-daily-summary")).sendDailySummaries());
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney });
 }

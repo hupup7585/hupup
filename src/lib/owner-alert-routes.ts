@@ -15,7 +15,7 @@ import { getSettings } from "@/lib/settings";
 export const ALERTS_KEY = "ownerAlertRoutes";
 export const INFO_TEXT_PHONE_DEFAULT = "+18457777585";
 
-export type AlertDef = { id: string; label: string; today: string; money?: string; ownSwitch?: { page: string; label: string }; /** sent by text only (to the number set below) */ textOnly?: boolean };
+export type AlertDef = { id: string; label: string; today: string; money?: string; ownSwitch?: { page: string; label: string }; /** sent by text only (to the number set below) */ textOnly?: boolean; /** Off until the Owner turns it on (a new alert) */ defaultOff?: boolean };
 export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "missed_call", label: "Missed call", today: "Email (and text once texting is on) to the Voicemail box's alert addresses", ownSwitch: { page: "/admin/voicemail", label: "Voicemail page (Missed-call alerts and the box's alert addresses)" } },
   { id: "card_failed", label: "Card payment failed (second-to-last and last try)", today: "Email to the Owner", money: "it is about a customer's payment" },
@@ -29,6 +29,8 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "job_failed", label: "A scheduled job failed (at most once a day per job), and system warnings", today: "Email to the Owner" },
   // Books deep check B-04 (Dec 3, 2026)
   { id: "books_failed", label: "Books could not record a payment (once per order)", today: "Email to the Owner" },
+  // Books deep check B-41 (Dec 3, 2026): Off until the Owner turns it on
+  { id: "daily_money", label: "Daily money summary (money in by method, refunds, new bookings, balances due tomorrow, missing tax-exempt certificates)", today: "Off. When on: one email early each morning for the day before (the daily job runs once a day); held on Shabbos and Yom Tov, then sent together", defaultOff: true },
   { id: "photo_storage", label: "Photo storage at 8 GB", today: "Email to the Owner" },
   { id: "locked", label: "API keys or a voicemail box locked", today: "Email to the Owner" },
   { id: "info_email_text", label: "Every info@ email, texted (MORE sends the full email, up to 6 texts)", today: "Text to (845) 777-7585 (the number is set below)", textOnly: true },
@@ -85,7 +87,7 @@ export async function loadAlerts(): Promise<AlertState> {
 
 export function routeOf(state: AlertState, id: string): AlertRoute {
   const def = OWNER_ALERT_LIST.find((a) => a.id === id);
-  const r = state.routes[id] ?? DEFAULT_ROUTE;
+  const r = state.routes[id] ?? (def?.defaultOff ? { ...DEFAULT_ROUTE, on: false } : DEFAULT_ROUTE);
   // a broken or edited value can never switch a money alert off or take the Owner's email away
   return def?.money ? { on: true, via: r.via === "text" ? "both" : r.via, staff: r.staff } : r;
 }
@@ -101,7 +103,7 @@ export async function infoTextPhone(): Promise<string> {
  */
 export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string): Promise<{ sent: boolean }> {
   const { sendEmail, sendSms } = await import("@/lib/notify");
-  let route: AlertRoute = DEFAULT_ROUTE;
+  let route: AlertRoute = routeOf(EMPTY_ALERTS, id); // today's route (a new alert: off)
   try {
     route = routeOf(await loadAlerts(), id);
   } catch {
