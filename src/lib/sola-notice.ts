@@ -177,7 +177,30 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
     const { getSettings } = await import("@/lib/settings");
     const st = (await getSettings()) as Record<string, unknown>;
     const voidOn = st.linkPayVoidPhoneCharges === true || st.linkPayVoidPhoneCharges === "true";
-    for (const d of days) await voidUnclearAfterPaid(d.order.id, ref, mail, undefined, { voidOn }).catch((e) => console.error("[sola webhook] unclear phone charges", (e as Error).message));
+    // Payments deep check Dec 2 item 8: only days with a phone try are looked at, once per payment (a one-statement
+    // claim, so Sola resending the notice never repeats the Sola calls or the Owner's email), after Sola is answered
+    const tried = new Set((await db.select({ id: schema.phonepayAttempts.orderId }).from(schema.phonepayAttempts).where(inArray(schema.phonepayAttempts.orderId, days.map((d) => d.order.id)))).map((r) => r.id));
+    const job = async () => {
+      for (const d of days.filter((x) => tried.has(x.order.id))) {
+        const claim = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`lock:void-after-paid:${ref}:${d.order.id}`}, '"claimed"'::jsonb, now()) ON CONFLICT (key) DO NOTHING RETURNING key`);
+        if (!claim.rows.length) continue;
+        await voidUnclearAfterPaid(d.order.id, ref, mail, undefined, { voidOn }).catch((e) => console.error("[sola webhook] unclear phone charges", (e as Error).message));
+      }
+    };
+    await afterReply(job);
   }
   return new Response("ok");
+}
+
+/**
+ * Payments deep check Dec 2 item 8: work that should not keep Sola waiting runs after the reply (Next.js after()); where
+ * there is no request (the order checks, the sweep, tests) it simply runs now.
+ */
+async function afterReply(job: () => Promise<void>) {
+  try {
+    const { after } = await import("next/server");
+    after(job);
+  } catch {
+    await job();
+  }
 }

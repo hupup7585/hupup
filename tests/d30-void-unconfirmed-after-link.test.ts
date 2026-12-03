@@ -164,3 +164,30 @@ describe("Payments deep check Dec 2 item 6: a no-invoice sale in a declined try'
     }
   });
 });
+
+describe("Payments deep check Dec 2 item 8: the void step once per payment", () => {
+  beforeAll(async () => saveSetting("linkPayVoidPhoneCharges" as never, true as never));
+  it("the notice sent twice at the same moment: one void, one Owner email; a booking with no phone try: no Sola call", async () => {
+    await db.update(schema.phonepayAttempts).set({ startedAt: new Date(Date.now() - 3 * 3600_000), endedAt: new Date(Date.now() - 3 * 3600_000) });
+    const { o } = await booking("+18455550321");
+    h.report = [charge("PH-8A", "8455550321")];
+    await db.insert(schema.phonepayAttempts).values({ orderId: o.id, callSid: "CAd8a", amountCents: 15000, startedAt: new Date(Date.now() - 6 * 60_000), endedAt: new Date(Date.now() - 4 * 60_000), tryNumber: 1, callerPhone: "+18455550321", result: "unclear", unclearRefs: "PH-8A" });
+    const notice = { xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "LINK-8A", xAmount: "150.00", xInvoice: invoiceFor(o.id), xMaskedCardNumber: "4xxxxxxxxxxx1111" };
+    await Promise.all([post(notice), post(notice)]);
+    await post(notice);
+    expect(h.voids).toEqual(["PH-8A"]);
+    expect(h.emails.filter((x) => x.includes("unclear phone payment checked"))).toHaveLength(1);
+
+    const { o: plain } = await booking("+18455550322");
+    let reports = 0;
+    const was = globalThis.fetch;
+    globalThis.fetch = (async (u: string, init: { body: string }) => (reports++, was(u, init as never))) as unknown as typeof fetch;
+    try {
+      await post({ ...notice, xRefNum: "LINK-8B", xInvoice: invoiceFor(plain.id) });
+    } finally {
+      globalThis.fetch = was;
+    }
+    expect((await db.select().from(schema.orders).where(eq(schema.orders.id, plain.id)))[0].paidCents).toBe(15000);
+    expect(reports).toBeLessThanOrEqual(1); // at most the order check's own look, never the void step's
+  });
+});
