@@ -810,6 +810,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "stockViewOn": [
+  "app/admin/(app)/units/page.tsx",
+  "lib/stock-view.ts"
+ ],
  "taxConfirmOn": [
   "app/admin/(app)/settings/page.tsx",
   "lib/tax-confirm.ts"
@@ -843,18 +847,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "stockBufferOn": [
   "app/admin/(app)/units/page.tsx",
-  "lib/availability.ts"
+  "lib/availability.ts",
+  "lib/stock-view.ts"
  ],
  "stockBuffers": [
   "app/admin/(app)/units/actions.ts",
   "app/admin/(app)/units/page.tsx",
-  "lib/availability.ts"
+  "lib/availability.ts",
+  "lib/stock-view.ts"
  ],
  "stockBlocksOn": [
   "app/admin/(app)/units/page.tsx",
   "lib/availability.ts",
   "lib/db/schema.ts",
-  "lib/stock-blocks.ts"
+  "lib/stock-blocks.ts",
+  "lib/stock-view.ts"
  ],
  "dashboardCardsOptIn": [
   "app/admin/(app)/dashboard-cards-actions.ts",

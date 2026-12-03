@@ -36,6 +36,8 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
   ]);
   const blocks = owner ? await currentStockBlocks(todayISO()) : [];
   const buffers = parseStockBuffers(stl.stockBuffers);
+  // New plan WF-5-9: the stock view, read only, while the switch is on
+  const sv = stl.stockViewOn === true ? await (await import("@/lib/stock-view")).stockView(todayISO()).catch(() => null) : null;
   const open = unit ? rows.find((r) => r.unit.id === Number(unit)) : undefined;
   const hist = open ? await unitHistory(open.unit.id) : null;
   // Deep check A-17: the care log, shown only when the Owner turned Care reminders on
@@ -141,6 +143,31 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
             </div>
           )}
           {hist.orderIds.length > 0 && <p className="mt-3 text-sm">Orders: {hist.orderIds.map((id) => <a key={id} className="mr-2 underline" href={orderPath(id)}>Order Number {1000 + id}</a>)}</p>}
+        </section>
+      )}
+
+      {sv && (
+        <section className="card mt-5 overflow-x-auto p-5" data-stock-view>
+          <h2 className="text-lg font-black">Stock by Day</h2>
+          <p className="mt-1 text-sm text-muted">The next 14 days. Each box: free to book, then booked / held / blocked or spare, out of the units owned. The same count every booking uses.</p>
+          <table className="mt-3 text-xs">
+            <thead>
+              <tr><th className="th text-left">Item</th>{sv.days.map((d) => <th key={d} className="th whitespace-nowrap">{dualDate(d, "short")}</th>)}</tr>
+            </thead>
+            <tbody>
+              {sv.rows.map((r) => (
+                <tr key={r.productId} data-stock-row={r.productId}>
+                  <td className="td whitespace-nowrap font-semibold">{r.name}</td>
+                  {r.days.map((c, i) => (
+                    <td key={i} className={`td text-center ${c.free === 0 ? "bg-[#ffe6e4]" : ""}`} title={`${c.owned} owned · ${c.booked} booked · ${c.held} held · ${c.kept} blocked or spare · ${c.free} free`}>
+                      <b>{c.free}</b>
+                      <div className="text-[10px] text-muted">{c.booked}/{c.held}/{c.kept} of {c.owned}</div>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
 
