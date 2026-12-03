@@ -57,6 +57,38 @@ describe("WF-10-3 the copy", () => {
   });
 });
 
+describe("WF-10-4 changes after booking", () => {
+  it("lists every Edit Order change with when and who; a save without changes is left out", async () => {
+    const { amendmentLines, amendmentPdf, orderChanges } = await import("@/lib/signed-copy");
+    expect(await amendmentLines(orderId)).toContain("No changes were saved with Edit Order.");
+    const [u] = await db.insert(schema.adminUsers).values({ name: "Leah Changes", phone: "+18455550902", role: "secretary" }).returning();
+    await db.insert(schema.auditLog).values({ userId: u.id, action: "order.edited", entityType: "order", entityId: String(orderId), after: { changes: ["Event date 2027-07-19 to 2027-07-26", "Castle: 1 to 2"] } });
+    await db.insert(schema.auditLog).values({ userId: u.id, action: "order.edited", entityType: "order", entityId: String(orderId), after: { changes: [] } });
+    expect(await orderChanges(orderId)).toHaveLength(1);
+    const lines = (await amendmentLines(orderId)).join("\n");
+    expect(lines).toMatch(/Change 1: .* by Leah Changes/);
+    expect(lines).toContain("- Event date 2027-07-19 to 2027-07-26");
+    expect(lines).toContain("- Castle: 1 to 2");
+    expect((await amendmentPdf(orderId))?.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    expect(await amendmentPdf(999999)).toBeNull();
+  });
+  it("the download: Off = not found; On = staff with Orders only", async () => {
+    const { GET: changes } = await import("@/app/api/admin/order-changes/[id]/route");
+    const call = () => changes(new Request("https://x"), { params: Promise.resolve({ id: String(orderId) }) });
+    h.staff = { userId: null, role: "owner" };
+    expect((await call()).status).toBe(404);
+    await saveSetting("amendmentPdfOn" as never, true as never);
+    try {
+      expect((await call()).status).toBe(200);
+      h.staff = { userId: null, role: "delivery" };
+      expect((await call()).status).toBe(403);
+    } finally {
+      await saveSetting("amendmentPdfOn" as never, false as never);
+      h.staff = { userId: null, role: "owner" };
+    }
+  });
+});
+
 describe("WF-10-3 the download", () => {
   it("Off by default: not found", async () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).signedCopyPdfOn).toBe(false);

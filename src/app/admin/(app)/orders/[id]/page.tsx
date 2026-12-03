@@ -390,6 +390,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </div>
             );
           })())}
+          {/* New plan WF-10-4: the changes record (the Owner's switch, Off = not shown) */}
+          {(await getSettings()).amendmentPdfOn === true && (await (async () => {
+            const n = (await (await import("@/lib/signed-copy")).orderChanges(o.id)).length;
+            return (
+              <div className="card p-5" data-order-changes>
+                <h2 className="font-bold">Changes After Booking ({n})</h2>
+                {n ? <a className="text-sm text-navy underline" href={`/api/admin/order-changes/${o.id}`} target="_blank" rel="noopener noreferrer">Download PDF</a> : <p className="text-sm text-muted">No changes saved with Edit Order.</p>}
+              </div>
+            );
+          })())}
           {/* Order discounts (Abraham, Dec 2, 2026, URGENT): Owner; Secretary only when the Owner allows it; never Delivery */}
           {await (async () => {
             const props = await (await import("@/lib/order-discounts")).discountBoxProps(o.id, staff);

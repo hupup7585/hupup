@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { orderNumber } from "@/lib/orders";
 import { nyStamp } from "@/lib/reports";
@@ -82,4 +82,40 @@ export async function signedCopyPdf(id: number): Promise<{ pdf: Buffer; orderId:
   if (!r) return null;
   const { receiptPdf } = await import("@/lib/paid-extras");
   return { pdf: receiptPdf(await signedCopyLines(r)), orderId: r.orderId };
+}
+
+/**
+ * New plan WF-10-4 (Dec 3, 2026): the order's changes record, from every Edit Order save (the activity log keeps what
+ * changed: dates, items, quantities, amounts). Staff only, behind the Owner's switch amendmentPdfOn (default Off).
+ * Sending it to the customer would need words Abraham approves, so it is a download for staff.
+ */
+export async function orderChanges(orderId: number) {
+  const rows = await db
+    .select({ at: schema.auditLog.createdAt, userId: schema.auditLog.userId, after: schema.auditLog.after })
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)), eq(schema.auditLog.action, "order.edited")))
+    .orderBy(asc(schema.auditLog.createdAt), asc(schema.auditLog.id));
+  const users = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers)).map((u) => [u.id, u.name]));
+  return rows
+    .map((r) => ({ at: r.at, by: (r.userId && users.get(r.userId)) || "Staff", changes: (((r.after ?? {}) as { changes?: unknown }).changes as string[] | undefined) ?? [] }))
+    .filter((r) => Array.isArray(r.changes) && r.changes.length > 0);
+}
+
+export async function amendmentLines(orderId: number): Promise<string[]> {
+  const list = await orderChanges(orderId);
+  const out = [`Order ${orderNumber(orderId)}: changes after booking`, ""];
+  if (!list.length) return [...out, "No changes were saved with Edit Order."];
+  list.forEach((c, i) => {
+    out.push(`Change ${i + 1}: ${nyStamp(c.at)} (New York time), by ${c.by}`);
+    for (const line of c.changes) out.push(...wrap(`- ${String(line)}`));
+    out.push("");
+  });
+  return out;
+}
+
+export async function amendmentPdf(orderId: number): Promise<Buffer | null> {
+  const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) return null;
+  const { receiptPdf } = await import("@/lib/paid-extras");
+  return receiptPdf(await amendmentLines(orderId));
 }
