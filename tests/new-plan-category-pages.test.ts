@@ -53,4 +53,16 @@ describe("category pages", () => {
     expect(items.filter((i) => i.categoryId === b.id).map((i) => i.name)).toEqual(["Giant Chess"]);
     expect(readFileSync("src/app/categories/[category]/page.tsx", "utf8")).toContain("(i.categoryId ?? null) === cat.id");
   });
+  it("an item whose size or category names Middletown gets no page (never shown on the website)", async () => {
+    const [m] = await db.insert(schema.categories).values({ name: "Middletown Specials", ivrDigit: 6, sortOrder: 6, active: true }).returning();
+    const [g] = await db.insert(schema.categories).values({ name: "Tables", ivrDigit: 7, sortOrder: 7, active: true }).returning();
+    await db.insert(schema.products).values([
+      { categoryId: m.id, name: "Popcorn Machine", priceCents: 5000, quantity: 1, active: true, sortOrder: 1 },
+      { categoryId: g.id, name: "Long Table", priceCents: 1000, quantity: 1, active: true, sortOrder: 1, dimensions: "Stored in Middletown" },
+    ]);
+    const { landingItems } = await import("@/lib/seo-landing");
+    const names = (await landingItems()).map((i) => i.name);
+    expect(names).not.toContain("Popcorn Machine");
+    expect(names).not.toContain("Long Table");
+  });
 });
