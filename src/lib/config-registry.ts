@@ -445,8 +445,11 @@ EXACT.siteSchemaMapPinOn = { mode: "edit", label: "Google business details: incl
 // Deep check W-01 / WB-33 (Dec 2, 2026): the website promotions box words (no YES reply), Off until approved
 EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: the new words (no YES reply)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkWebPromoConsent(String(v)) };
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
-EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int" };
+EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// Deep check W-02 (Dec 2, 2026): a texting app's link preview no longer counts as opening the payment link (Off = today)
+EXACT.payLinkRealOpenOnly = { mode: "edit", label: "Payment link: count it as opened only when the customer really opens it", group: "Payments", type: "bool" };
+EXACT.payLinkPreviewBots = { mode: "edit", label: "Payment link: link-preview robots to ignore (one per line)", group: "Payments", type: "list", rule: (v) => (String(v).split(/[\n,]/).some((x) => x.trim().length === 1) ? "Each name needs at least two letters" : null) };
 EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 

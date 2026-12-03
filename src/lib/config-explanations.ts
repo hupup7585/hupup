@@ -1853,6 +1853,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  payLinkRealOpenOnly: {
+    what: "Texting apps (iPhone Messages, Android Messages, WhatsApp) open a payment link by themselves the moment the text arrives, to draw its little preview. Off (now): that counts as the customer opening the link, as today, so the hold is kept and a link refused for Shabbos gets its held hour even if the customer never looked. On: those preview robots get an empty page and change nothing, and the link counts as opened only once the page is really on the customer's screen and they touch, scroll or type (or, when the link goes straight on to the secure card page, as soon as it is on screen). Nothing new is shown to customers.",
+    where: "Customers who get a payment link by text or email, and the holds on their items.",
+    ifChanged: "The pay page follows the new setting within about a minute. Every change is in the history and Undo puts back the setting before.",
+  },
+  payLinkPreviewBots: {
+    what: "The names of link-preview robots whose visits to a payment link are ignored while Count it as opened only when the customer really opens it is on. One per line; a visit whose browser name contains any of them is ignored. A visit with no browser name at all is always ignored.",
+    where: "Only visits to payment links, and only while that switch is on.",
+    ifChanged: "Applies within about a minute. Every change is in the history and Undo puts back the list before.",
+  },
   siteA11yExtrasOn: {
     what: "Two helps for visitors who use a keyboard or a screen reader. A Skip to Main Content link is the first thing the Tab key reaches (hidden until then), so they do not have to go through the whole menu. And the light-grey sample number in the phone boxes is read aloud as Example: 845-415-7585, so it is not taken for a typed number. Off (now): neither. These are new words: turn on once you approve them.",
     where: "Website visitors who use a keyboard or a screen reader; nothing changes on screen for others.",

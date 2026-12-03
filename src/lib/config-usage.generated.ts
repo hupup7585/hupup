@@ -2264,6 +2264,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "payLinkRealOpenOnly": [
+  "app/pay/[orderId]/LinkSeen.tsx",
+  "app/pay/[orderId]/page.tsx",
+  "app/pay/[orderId]/seen/route.ts",
+  "lib/pay-link-open.ts"
+ ],
  "siteA11yExtrasOn": [
   "app/layout.tsx",
   "lib/site-a11y.ts",

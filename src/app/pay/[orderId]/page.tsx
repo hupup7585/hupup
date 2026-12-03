@@ -21,6 +21,8 @@ import { checkAgainAction, chooseOptionAction } from "./actions";
 import { orderIdFromParam } from "@/lib/order-path";
 import { BREAKDOWN_LABELS, DELIVERY_SENTENCE, payBreakdown, pickupSentenceFor } from "@/lib/pay-breakdown";
 import { titleCase } from "@/lib/title-case";
+import LinkSeen from "./LinkSeen";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Review and Pay | Hup Up Attractions", robots: { index: false }, description: null }; // deep check 08:58 D25 (S42): no description inherited from the home page (noindex); Title Case (Abraham, Nov 29, 2026)
@@ -51,6 +53,17 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const { t, held } = firstParams(await searchParams); // T23: a value given twice
   const id = orderIdFromParam(orderId); // the order number (1077) or an older id link (77)
   if (!Number.isInteger(id) || !verifyPayToken(id, t)) notFound();
+  // Deep check W-02 (Dec 2, 2026): Admin "payLinkRealOpenOnly" (Off = today). On: a texting app's preview robot gets a
+  // bare page and changes nothing, and opening the page changes nothing until the customer really has it on screen
+  const { realOpenOnly, previewBot } = await import("@/lib/pay-link-open");
+  const defer = await realOpenOnly();
+  if (defer && (await previewBot((await headers()).get("user-agent"))))
+    return (
+      <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep" data-preview-bot>
+        <h1 className="text-center text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
+      </main>
+    );
+  const seen = (mode: "page" | "card", go?: string) => (defer ? <LinkSeen orderId={id} token={t!} mode={mode} go={go} /> : null);
   // Every link charges items + delivery + tax: price any order not priced yet (made in Admin, or older ones)
   await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording) on this page at once
   let before = await getPaymentGroup(id);
@@ -62,8 +75,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const closed = before.due > 0 || (linkRulesActive() && (await linkExpired(before.orders))) ? await paymentsClosed() : null;
   if (closed) {
     // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for exactly one hour (its items held)
-    if (closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until);
-    await (await import("@/lib/payments-closed")).holdSentLinksOverShabbes(); // Q18: every link sent before the cut-off
+    if (!defer && closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until);
+    if (!defer) await (await import("@/lib/payments-closed")).holdSentLinksOverShabbes(); // Q18: every link sent before the cut-off
   return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payments-closed>
@@ -73,13 +86,14 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           ))}
           {/* Abraham, Nov 30, 2026, 12:39 AM ET: the blessing as a heading under the closed message */}
           <p className="mt-6 text-center text-2xl font-extrabold leading-snug" data-closed-blessing>{closedNoticeParts(closed).blessing}</p>
+          {seen("page")}
         </div>
       </main>
     );
   }
   // Decision D16 (Abraham, Nov 29, 2026, 3:03 PM): in the hour after Shabbes, a link refused for Shabbes whose hold had
   // ended (a Friday booking) is brought back while its items are still free; else the expired page below, as before
-  {
+  if (!defer) {
     const { reopenRefusedShabbesLink, holdSentLinksOverShabbes } = await import("@/lib/payments-closed");
     await holdSentLinksOverShabbes(); // Q18: a link sent before the cut-off and never opened over Shabbos
     if ((await reopenRefusedShabbesLink(before.orders.map((d) => d.order.id))).length) before = (await getPaymentGroup(id)) ?? before;
@@ -119,11 +133,12 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           <form action={checkAgainAction.bind(null, id, t!)} className="mt-5">
             <button className="btn-dark w-full py-3" data-check-again>{titleCase(LINK_TEXT.checkButton)}</button>
           </form>
+          {seen("page")}
         </div>
       </main>
     );
   }
-  if (rules) await keepHoldWhileActive(before.orders.map((d) => d.order.id)); // opening the page is activity
+  if (rules && !defer) await keepHoldWhileActive(before.orders.map((d) => d.order.id)); // opening the page is activity
   if (!(await ensureGroupPriced(before.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id)))) notFound();
   const group = await getPaymentGroup(id);
   if (!group) notFound();
@@ -143,8 +158,17 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // unchecked) and no Terms box; with no delivery address there is no box to show, so straight to the secure page as before
   const payDelivery = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
   if (!termsActive() && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {
-    if (rules) await holdForCardPage(group.orders.map((d) => d.order.id)); // straight to the card page: 10 minutes there
+    if (rules && !defer) await holdForCardPage(group.orders.map((d) => d.order.id)); // straight to the card page: 10 minutes there
     const link = paymentLink({ orderId: full.order.id, amountCents: due, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`) });
+    // W-02 On: the card-page minutes only once the page is really on screen, then straight on (no words added)
+    if (link && defer)
+      return (
+        <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep" data-to-card-page>
+          <h1 className="text-center text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
+          <noscript><meta httpEquiv="refresh" content={`0;url=${link}`} /></noscript>
+          {seen("card", link)}
+        </main>
+      );
     if (link) redirect(link);
   }
   // Same-day orders (Abraham, Nov 27, 2026, 12:47 AM): the same notice as the phone, by customer service hours
@@ -285,6 +309,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         })())}
         {/* Deep check Nov 30 17:58 D12: worked out once (it ran twice; a hold ending between the two showed an empty button) */}
         {addTime && <AddTimeButton orderId={id} token={t!} {...addTime} />}
+        {seen("page")}
         <div className="mt-6">
           {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: a link paid in full is closed and shows the paid confirmation (Abraham's
               approved /paid line, Settings > Wording), never the pay form or "not waiting for payment" */}
