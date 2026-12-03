@@ -276,6 +276,8 @@ export const SETTING_DEFAULTS = {
   solaPhonePayOwnerNumberOnly: false,
   latePayClaimHoldMinutes: "4",
   solaSweepLookbackDays: "45",
+  previewNoMoney: false,
+  refundReasonRequired: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)
