@@ -122,6 +122,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderWatchNumbers": [
   "lib/shared-phones.ts"
  ],
+ "quoteSendOn": [
+  "app/admin/(app)/quote-calc-actions.ts",
+  "lib/quote-send.ts"
+ ],
+ "quoteSubjectDraft": [
+  "lib/quote-send.ts"
+ ],
+ "quoteWordsDraft": [
+  "lib/quote-send.ts"
+ ],
+ "quoteWordsApproved": [
+  "lib/quote-send.ts"
+ ],
  "calendarMonthView": [
   "app/admin/(app)/pos/page.tsx",
   "lib/past-booking.ts"

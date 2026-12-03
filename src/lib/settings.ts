@@ -51,6 +51,10 @@ export const SETTING_DEFAULTS = {
   callbackCallerId: "",
   sharedNumbers: "[]",
   orderWatchNumbers: "",
+  quoteSendOn: false, // decided item A19: the Quote tab is read only (the decision); emailing it is the alternative
+  quoteSubjectDraft: "", // decided item A19: the quote email subject (customer words, draft until approved)
+  quoteWordsDraft: "", // decided item A19: the quote email words (customer words, draft until approved)
+  quoteWordsApproved: false, // decided item A19: the Owner approved the subject and words above
   calendarMonthView: false, // decided item A17: week rows (the decision); whole months is the alternative
   ownerPastDayBooking: false, // decided item A17: past days can't be booked (the decision); Owner only, logged, is the alternative
   dashboardPerUser: false, // decided item A13: one Dashboard for everyone (the decision); per-user layouts are the alternative

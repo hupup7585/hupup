@@ -684,6 +684,10 @@ const EXACT: Record<string, Spec> = {
   holidayMutzeDeliveryAfterMin: lock("Retired: the Mutze Shabbos delivery time is set by \"Mutze Shabbos delivery: minutes after Rabbeinu Tam\" (Bookings). This old field is no longer used.", "Bookings", { label: "Old Mutze Shabbos delivery minutes (retired)" }),
   infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
+  quoteSendOn: { mode: "edit", label: "Calculator Quote: Send Quotes to Customers by Email", group: "Bookings", type: "bool" }, // decided item A19
+  quoteSubjectDraft: { mode: "edit", label: "Quote email subject (draft words)", group: "Customer words", type: "text", rule: (v) => (v.length <= 150 && !/[<>]/.test(v) ? null : "Up to 150 characters, without < or >.") }, // decided item A19
+  quoteWordsDraft: { mode: "edit", label: "Quote email words above the items (draft words)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // decided item A19
+  quoteWordsApproved: { mode: "edit", label: "Quote email: subject and words approved (only then can it be sent)", group: "Customer words", type: "bool" }, // decided item A19
   calendarMonthView: { mode: "edit", label: "New Booking Calendar: Whole Months", group: "Bookings", type: "bool" }, // decided item A17
   ownerPastDayBooking: { mode: "edit", label: "New Booking: the Owner Can Book a Past Day (Logged)", group: "Bookings", type: "bool" }, // decided item A17
   dashboardPerUser: { mode: "edit", label: "Dashboard: Each Person Keeps Their Own Cards Shown", group: "System", type: "bool" }, // decided item A13

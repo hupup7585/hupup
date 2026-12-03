@@ -226,3 +226,24 @@ describe("A17: the New Booking calendar", () => {
     expect(gridStart("2026-12")).toBe("2026-11-29");
   });
 });
+
+describe("A19: the calculator's Quote tab", () => {
+  it("read only by default (the decision); emailing it (Off) needs the switch and the approved words", async () => {
+    expect([D.quoteSendOn, D.quoteSubjectDraft, D.quoteWordsDraft, D.quoteWordsApproved]).toEqual([false, "", "", false]);
+    const q = await import("@/lib/quote-send");
+    expect(q.quoteSendRefusal(D)).toContain("Sending quotes is off");
+    const draft = { quoteSendOn: true, quoteSubjectDraft: "Subject", quoteWordsDraft: "Words" };
+    expect(q.quoteSendRefusal(draft)).toContain("still a draft");
+    expect(q.quoteSendRefusal({ ...draft, quoteWordsApproved: true })).toBeNull();
+    expect(q.quoteSendRefusal({ ...draft, quoteSubjectDraft: " ", quoteWordsApproved: true })).toContain("still a draft");
+    const lines = [{ key: "i:1", name: "Castle", unitCents: 25000, qty: 2, taxable: true }, { key: "c:1", name: "Extra", unitCents: 1000, qty: 1, taxable: false, custom: true }];
+    expect(q.quoteEmailBody("Words", lines, "8.125", false)).toBe("Words\n\n2 x Castle: $500.00\n1 x Extra: $10.00\n\nSubtotal: $510.00\nSales tax (8.125%): $40.63\nTotal: $550.63");
+    expect(q.quoteEmailBody("Words", lines, "8.125", true)).toBe("Words\n\n2 x Castle: $500.00\n1 x Extra: $10.00\n\nTotal: $510.00");
+    const act = readFileSync("src/app/admin/(app)/quote-send-actions.ts", "utf8");
+    // checked on the server, priced again from the catalog, logged
+    expect(act).toContain("const no = qs.quoteSendRefusal(st);");
+    expect(act).toContain("if (it) lines.push({ key: l.key, name: it.name, unitCents: it.priceCents, qty, taxable: true });");
+    expect(act).toContain('action: "quote.emailed"');
+    expect(readFileSync("src/components/QuoteCalc.tsx", "utf8")).toContain("{cat.sendOn && lines.length > 0 && (");
+  });
+});
