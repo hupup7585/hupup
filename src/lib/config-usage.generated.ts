@@ -3624,6 +3624,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/inquiries.ts",
   "lib/website-preview.ts"
  ],
+ "signupCodesPerPhoneHour": [
+  "lib/signup-code.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupCodesPerIpHour": [
+  "lib/signup-code.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupCodeWrongTries": [
+  "lib/signup-code.ts",
+  "lib/website-preview.ts"
+ ],
  "siteInquiryPerPhoneHour": [
   "lib/inquiries.ts",
   "lib/website-preview.ts"

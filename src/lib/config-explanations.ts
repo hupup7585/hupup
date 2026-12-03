@@ -2888,6 +2888,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The inquiry forms on the website.",
     ifChanged: "The forms use the new words at once. Every change is in the history and Undo puts back the words before.",
   },
+  signupCodesPerPhoneHour: {
+    what: "The most sign-up codes texted to one phone number in an hour (website texting sign-up, catalog by text). The next request is refused. 3 (now). From 1 to 20.",
+    where: "The website's text sign-up and catalog by text.",
+    ifChanged: "The next request uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
+  signupCodesPerIpHour: {
+    what: "The most sign-up codes asked for from one internet address in an hour, so one computer cannot text many numbers. 10 (now). From 1 to 100.",
+    where: "The website's text sign-up and catalog by text.",
+    ifChanged: "The next request uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
+  signupCodeWrongTries: {
+    what: "How many wrong codes can be typed before the code stops working and a new one is needed. 5 (now). From 1 to 20. The code still expires after 10 minutes, as the approved text says.",
+    where: "The website's text sign-up and catalog by text.",
+    ifChanged: "The next typed code uses the new number. Every change is in the history and Undo puts back the number before.",
+  },
   siteInquiryPerPhoneHour: {
     what: "The most inquiry forms one phone number can send in an hour; the next one is refused. 3 (now). From 1 to 20.",
     where: "The website's contact and organizations forms.",
