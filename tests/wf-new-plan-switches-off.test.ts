@@ -29,6 +29,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   eventDetailsOn: "WF-4.4-3 event details",
   customerTimelineOn: "WF-4.2-5 one customer timeline",
   customerContactsOn: "WF-4.2-3/4 more contacts and a customer type",
+  editAddKeepDeliveryOn: "Open question Q3: items added to a paid order keep its delivery charge",
   vehiclesOn: "WF-8-2/8-6 vehicles and helpers",
   amendmentPdfOn: "WF-10-4 changes record for staff",
   signedCopyPdfOn: "WF-10-3 PDF copy of each terms acceptance",

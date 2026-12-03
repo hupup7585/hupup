@@ -109,7 +109,7 @@ describe("PH-15: added extensions", () => {
     h.open = false;
     // Main, Dec 3, 2026: key 6's after-hours ringing is on in this database, and its window covers the daytime, so this
     // test failed from about 8 AM New York time (the line correctly rang). Closed with no after-hours ringing = voicemail.
-    // Phone Line's audit: also pinned to 3 AM New York on a weekday.
+    // Phone Line audit, same day: also pinned to 3 AM New York on a weekday, so the real clock can never change it.
     await set("ringAfterHours6", false);
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-03T08:00:00Z"));
