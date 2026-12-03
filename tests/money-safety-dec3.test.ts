@@ -101,3 +101,37 @@ describe("item 6: declines-per-day block", () => {
     expect(await blockIfTooManyCalls(other, "CAms6b-new", 2, "test")).toBe(true);
   });
 });
+
+describe("Fix 4 (Abraham's OK, Dec 3): a 21-second Sola answer on a custom charge for an order", () => {
+  it("the call step answers before Twilio's 15 seconds; the later check records the charge on that order, once", async () => {
+    h.calls = [];
+    h.slowMs = 21_000;
+    const { paymentTiming } = await import("@/lib/payment-timing");
+    const budgetMs = paymentTiming("payCheckBudgetMs"); // the same time budget the call uses
+    expect(budgetMs).toBeLessThan(15_000);
+    const [o] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2027-08-10", pickupDate: "2027-08-11", subtotalCents: 7500, totalCents: 7500 }).returning();
+    // the earlier test's call ended long ago (it is not "another caller paying" now)
+    // the earlier tests' calls (item 4, the card-block callers) ended long ago: no other caller is paying now
+    await db.update(schema.phonepayAttempts).set({ startedAt: new Date(Date.now() - 3 * 3600_000), endedAt: new Date(Date.now() - 3 * 3600_000) });
+    h.rows = [{ xRefNum: "MSF4", xAmount: "75.00", xEnteredDate: eastern(new Date(Date.now() - 20_000)), xInvoice: "", xMaskedCardNumber: "4xxxxxxxxxxx4242" }];
+    const [a] = await db.insert(schema.phonepayAttempts).values({ orderId: o.id, callSid: "CAmsF4", amountCents: 0, startedAt: new Date(Date.now() - 60_000), tryNumber: 1, kind: "custom" }).returning();
+    let done!: (r: { found: boolean; orderId?: number | null }) => void;
+    const later = new Promise<{ found: boolean; orderId?: number | null }>((r) => (done = r));
+    const t0 = Date.now();
+    const r = await matchCustomCharge(a.id, null, o.id, { fetcher, budgetMs, waitMs: 0, onLater: async (x) => done(x) });
+    expect(Date.now() - t0).toBeLessThan(15_000); // the call is answered: no application error
+    expect(r).toMatchObject({ found: false, later: true });
+    expect((await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0].paidCents).toBe(0); // not yet
+    h.slowMs = 0;
+    const x = await later;
+    expect(x).toMatchObject({ found: true, orderId: o.id });
+    const paid = async () => (await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0];
+    expect((await paid()).paidCents).toBe(7500);
+    expect((await paid()).solaRefNum).toBe("MSF4");
+    // the same charge is never recorded twice: another check finds it already used
+    const again = await matchCustomCharge(a.id, null, o.id, { fetcher, waitMs: 0 });
+    expect(again.found).toBe(false);
+    expect((await paid()).paidCents).toBe(7500);
+    expect(h.calls.every((c) => c.startsWith("Report:"))).toBe(true); // never voided, never charged
+  }, 90_000);
+});
