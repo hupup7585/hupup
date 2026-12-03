@@ -156,6 +156,6 @@ describe("every choice shows (addenda 2 and 3)", () => {
   });
   it("the phone line and the website read their own channel's rules", () => {
     expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toMatch(/applyOptionRules\([^)]*channel: "phone"/);
-    for (const p of ["src/app/page.tsx", "src/app/pay/[orderId]/page.tsx", "src/app/p/[slug]/page.tsx", "src/app/account/page.tsx", "src/app/paid/page.tsx"]) expect(readFileSync(p, "utf8"), p).toMatch(/websiteSettings/);
+    for (const p of ["src/app/page.tsx", "src/app/pay/[orderId]/page.tsx", "src/app/p/[slug]/page.tsx", "src/app/paid/page.tsx"]) expect(readFileSync(p, "utf8"), p).toMatch(/websiteSettings/);
   });
 });

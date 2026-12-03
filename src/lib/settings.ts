@@ -364,9 +364,6 @@ export const SETTING_DEFAULTS = {
   reviewDaysAfter: "1", // A-20: days after pickup
   reviewEveryMonths: "6", // A-20: at most once per customer in this many months
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
-  customerAccountOn: false, // A-21: the customer account page (/account)
-  customerAccountCodeWords: "", // A-21: the sign-in code text, with {code} (draft until approved)
-  customerAccountWordsApproved: false, // A-21: the Owner approved the page and code words
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)

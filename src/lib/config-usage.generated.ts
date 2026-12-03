@@ -1023,15 +1023,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/review-requests.ts",
   "lib/setting-choices.ts"
  ],
- "customerAccountOn": [
-  "lib/customer-account.ts"
- ],
- "customerAccountCodeWords": [
-  "lib/customer-account.ts"
- ],
- "customerAccountWordsApproved": [
-  "lib/customer-account.ts"
- ],
  "privacyEraseOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-privacy.ts"
