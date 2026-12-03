@@ -496,6 +496,8 @@ export const adminSessions = pgTable("admin_sessions", {
   userAgent: text("user_agent"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** New plan WF-13-8: "verify" or "setup" while the sign-in still needs its second step; null = fully signed in. */
+  twoStepState: text("two_step_state"),
 });
 
 /* ------------------------------------------------------------- staff & permissions */
@@ -524,6 +526,12 @@ export const adminUsers = pgTable("admin_users", {
   roleId: integer("role_id"),
   /** The person's PIN (kept as a hash), set by the Owner. */
   pinHash: text("pin_hash"),
+  /** New plan WF-13-6: the moment this account's access ends (only while supportAccessOn is on); null = no end. */
+  accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }),
+  /** New plan WF-13-8: the authenticator-app secret (sealed), when it was turned on, and the recovery code hashes. */
+  totpSecret: text("totp_secret"),
+  totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
+  totpRecoveryHashes: jsonb("totp_recovery_hashes").$type<string[]>(),
 });
 
 /** Staff roles (Abraham, Dec 1, 2026): any name; perms = the sections and actions ticked. preset = secretary/delivery. */
@@ -1801,6 +1809,36 @@ export const equipmentUnits = pgTable(
   },
   (t) => [uniqueIndex("equipment_units_code_idx").on(t.code)],
 );
+
+/** New plan WF-6-1: every catalog price change (applied_at set), and prices scheduled for a later day (applied_at null
+ * until the daily job applies them, only while priceHistoryOn is on). Never deleted; a scheduled price is cancelled. */
+export const productPrices = pgTable("product_prices", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull(),
+  priceCents: integer("price_cents").notNull(),
+  effectiveFrom: date("effective_from").notNull(),
+  reason: text("reason"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  appliedAt: timestamp("applied_at", { withTimezone: true }),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  cancelledBy: integer("cancelled_by"),
+});
+
+/** New plan (Website-First p.6): an item's units blocked for a range of days (repair, maintenance, private use). Counted as
+ * booked only while the setting stockBlocksOn is on. Ended, never deleted (migration 0137). */
+export const stockBlocks = pgTable("stock_blocks", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull(),
+  qty: integer("qty").notNull(),
+  fromDate: date("from_date").notNull(),
+  toDate: date("to_date").notNull(),
+  reason: text("reason").notNull(),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  endedBy: integer("ended_by"),
+});
 
 export const unitStatusHistory = pgTable("unit_status_history", {
   id: serial("id").primaryKey(),

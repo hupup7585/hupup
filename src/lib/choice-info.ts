@@ -343,6 +343,17 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   deliveryPhotoStops: {
     both: { label: "Delivery and Pickup", note: "When photos are needed, both stops need one." },
     delivery: { label: "Delivery Only", note: "When photos are needed, only the delivery stop needs one." },
+    pickup: { label: "Pickup Only", note: "When photos are needed, only the pickup stop needs one." },
+  },
+  fullJobsEveryHours: {
+    "1": { label: "Every 1 Hour", note: "The full set of jobs runs every hour." },
+    "2": { label: "Every 2 Hours", note: "The full set of jobs runs every 2 hours." },
+    "3": { label: "Every 3 Hours", note: "The full set of jobs runs every 3 hours. (today)" },
+    "4": { label: "Every 4 Hours", note: "The full set of jobs runs every 4 hours." },
+    "6": { label: "Every 6 Hours", note: "The full set of jobs runs every 6 hours." },
+    "8": { label: "Every 8 Hours", note: "The full set of jobs runs every 8 hours." },
+    "12": { label: "Every 12 Hours", note: "The full set of jobs runs every 12 hours." },
+    "24": { label: "Every 24 Hours", note: "The full set of jobs runs every 24 hours." },
   },
   setupPriceMode: {
     tiered: { label: "Tiered", note: "A price for the first item, then a price for each additional item." },

@@ -120,12 +120,27 @@ const EXACT: Record<string, Spec> = {
   staffSchedules: { mode: "edit", label: "Staff: schedules, one line per person as Name: Sun, Mon, Tue | off 2026-12-10", group: "Bookings", type: "text", rule: (v) => (v.length <= 4000 && !/[<>]/.test(v) ? null : "One line per person, for example Moshe: Sun, Mon, Tue | off 2026-12-10.") }, // A-31
   officeDiscountsOn: { mode: "edit", label: "Secretary can add discounts", group: "Payments", type: "bool" }, // order discounts
   officeDiscountMax: { mode: "edit", label: "Secretary: biggest discount allowed (dollars; empty = no limit)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 50, or empty.") }, // order discounts
+  optionRules: page("/admin/config/options", "Bookings", { label: "Option rules: where and when another value applies (each setting's Options screen)", type: "json" }), // deep check addendum
+  settingChangeRoles: page("/admin/config/options", "Bookings", { label: "Who may change a setting besides the Owner (each setting's Options screen)", type: "json" }), // deep check addendum (6)
   closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
   websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
   websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12
   deliveryPhotoDrivers: { mode: "edit", label: "Deliveries: only these people need the photo (names as on the Staff page, comma separated; empty = everyone)", group: "Bookings", type: "text", rule: (v) => (v.length <= 500 && !/[<>{}]/.test(v) ? null : "Names separated by commas, for example Moshe, Yossi.") }, // AD-09 (d)
-  deliveryPhotoStops: { mode: "edit", label: "Deliveries: which stops need the photo (when photos are needed)", group: "Bookings", type: "choice", choices: ["both", "delivery"] }, // AD-09
+  deliveryPhotoStops: { mode: "edit", label: "Deliveries: which stops need the photo (when photos are needed)", group: "Bookings", type: "choice", choices: ["both", "delivery", "pickup"] }, // AD-09
   confirmUnpaidNeedsReason: { mode: "edit", label: "Reason needed to confirm an unpaid order", group: "Bookings", type: "bool" }, // deep check A-11
+  taxExemptRulesOn: { mode: "edit", label: "Tax exempt: needs the Mark Orders Tax-Exempt tick and a certificate number", group: "Payments", type: "bool" }, // new plan WF-6
+  ordersNoDeleteOn: { mode: "edit", label: "Orders can never be deleted (the database refuses; cancel instead)", group: "Bookings", type: "bool" }, // new plan, migration 0136
+  stockBlocksOn: { mode: "edit", label: "Blocked dates take units out of stock (Equipment Units, Blocked Dates)", group: "Bookings", type: "bool" }, // new plan, migration 0137
+  packingListOn: { mode: "edit", label: "Deliveries: the day's packing list (going out and coming back)", group: "Delivery", type: "bool" }, // new plan WF-8-4
+  stockViewOn: { mode: "edit", label: "Equipment Units: Stock by Day grid (read only)", group: "Bookings", type: "bool" }, // new plan WF-5-9
+  taxConfirmOn: { mode: "edit", label: "Sales tax rate: show who confirmed it, warn until confirmed", group: "Payments", type: "bool" }, // new plan WF-6-10
+  mfaRequiredOn: { mode: "edit", label: "Two-step sign-in with an authenticator app (Owner and ticked roles)", group: "System", type: "bool" }, // new plan WF-13-8
+  supportAccessOn: { mode: "edit", label: "Time-limited staff access (Staff, Time-Limited Access)", group: "System", type: "bool" }, // new plan WF-13-6
+  overrideReasonRequiredOn: { mode: "edit", label: "Every discount needs a reason", group: "Payments", type: "bool" }, // new plan WF-6-13
+  priceHistoryOn: { mode: "edit", label: "Scheduled price changes (Catalog, Price History)", group: "Payments", type: "bool" }, // new plan WF-6-1
+  inspectOnReturnOn: { mode: "edit", label: "Inspect every unit after pickup before it is booked again", group: "Bookings", type: "bool" }, // new plan WF-5-12
+  stockBufferOn: { mode: "edit", label: "Keep spare units back (Equipment Units, Spare Units Kept Back)", group: "Bookings", type: "bool" }, // new plan WF-5-4
+  orderEditConflictCheckOn: { mode: "edit", label: "Edit Order: refuse a save when someone else changed the order meanwhile", group: "Bookings", type: "bool" }, // new plan WF-4.4
   askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
   autoFeesOn: { mode: "edit", label: "Automatic added fees: add Every Order and Between Two Dates fees to new bookings", group: "Payments", type: "bool" }, // deep check A-22
   customServicePricesTick: { mode: "edit", label: "Custom service amounts on an order need the Change Prices tick", group: "Bookings", type: "bool" }, // deep check A-04
@@ -151,7 +166,7 @@ const EXACT: Record<string, Spec> = {
   extraNopromoWords: { mode: "edit", label: "Text rules: extra words that mean NOPROMO", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
   emailAutoReplyWho: { mode: "edit", label: "Email auto-replies: who gets them (real = today; signed, customers, list or off)", group: "Texts and emails", type: "choice", choices: ["real", "signed", "customers", "list", "off"] },
   ownerCodeEmail: { mode: "edit", label: "Sign-in: email for the Owner's sign-in codes (blank = today's address)", group: "Sign-in", type: "text", rule: (v) => (!v.trim() || /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v.trim()) ? null : "Write one email address, or leave it blank.") },
-  fullJobsEveryHours: page("/admin/status", "System", { label: "Full jobs every (hours)", type: "choice" }),
+  fullJobsEveryHours: page("/admin/status", "System", { label: "Full jobs every (hours)", type: "choice", choices: ["1", "2", "3", "4", "6", "8", "12", "24"] }),
   schedulerCron: { mode: "edit", label: "Scheduler (free Cloudflare): how often it calls the site (applied at the next live build)", group: "System", type: "choice", choices: ["*/5 * * * *", "0 */3 * * *"] },
   emailAutoReplyTrustCatalog: { mode: "edit", label: "Email auto-replies: the built-in Catalog reply follows the same who-gets-them choice (off = today)", group: "Texts and emails", type: "bool", rule: (v) => (["on", "off", "true", "false", ""].includes(v) ? null : "On or off.") },
   emailAutoReplyTrusted: { mode: "edit", label: "Email auto-replies: trusted addresses and domains (one per line; used when who = list)", group: "Texts and emails", type: "list", rule: (v) => checkTrustedList(v) },
@@ -329,6 +344,9 @@ const EXACT: Record<string, Spec> = {
   customersDirectoryMatchesOn: { mode: "edit", label: "Customers: show directory matches", group: "Bookings", type: "bool" },
   calendarSpansOff: page("/admin/calendar", "Orders", { label: "Calendar: week lengths switched off", type: "text" }),
   dashboardCardsOff: page("/admin/", "Orders", { label: "Dashboard: cards switched off", type: "text" }),
+  stockBuffers: page("/admin/units", "Bookings", { label: "Spare units kept back per item", type: "text" }),
+  taxConfirmed: page("/admin/settings", "Fees and tax", { label: "Sales tax rate: last confirmation (who, when, checked with)", type: "text" }),
+  dashboardCardsOptIn: page("/admin/", "Orders", { label: "Dashboard: extra cards switched on (Inventory Problems, Money Problems)", type: "text" }),
   searchKindsOff: page("/admin/search", "Orders", { label: "Search: kinds of results switched off", type: "text" }),
   ordersCsvColumnsOff: page("/admin/orders", "Orders", { label: "Orders CSV: columns switched off", type: "text" }),
   liveRefundsOn: page("/admin/bookkeeping?tab=settings", "Payments", { label: "Live refunds (real money back to cards)", type: "bool" }),

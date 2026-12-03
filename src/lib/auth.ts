@@ -345,7 +345,9 @@ async function startSession(staffIn: StaffUser, method: "sms_code" | "email_code
   const h = await headers();
   const ua = h.get("user-agent")?.slice(0, 300) ?? null;
   const location = kd.requestLocation(h);
-  await db.insert(adminSessions).values({ userId: staff.userId, method, tokenHash: hmac(token), expiresAt, userAgent: ua });
+  // New plan WF-13-8: with two-step sign-in on and required for this person, the session waits for its second step
+  const twoStepState = await (await import("@/lib/two-step")).stateForNewSession(staff).catch(() => null);
+  await db.insert(adminSessions).values({ userId: staff.userId, method, tokenHash: hmac(token), expiresAt, userAgent: ua, twoStepState });
   // Remembered device (Nov 29, 2026): every successful sign-in remembers its computer or phone
   const known = staff.userId ? await kd.rememberDevice(staff.userId, ua, location).catch((e) => (console.error("could not remember the device", e), null)) : null;
   // The sign-in log (Abraham, Nov 20, 2026): kept after sign-out, with the sign-out time; and (Nov 29) about where,
@@ -498,9 +500,15 @@ export async function getSession() {
 export async function currentStaff(): Promise<(StaffUser & { sessionId: number }) | null> {
   const s = await getSession();
   if (!s) return null;
+  if (s.twoStepState) return null; // new plan WF-13-8: not signed in until the second step is done (/admin/two-step)
   if (!s.userId) return { userId: null, role: "owner", name: OWNER_FULL_NAME, phone: toE164(config.adminPhone()) ?? "", sessionId: s.id };
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.id, s.userId)).limit(1);
   if (!u?.active) return null;
+  // New plan WF-13-6: an account whose access ended is signed out at once (only while the switch supportAccessOn is on)
+  if (u.accessExpiresAt && u.accessExpiresAt <= new Date() && (await (await import("@/lib/staff-access")).supportAccessOn())) {
+    await revokeSessions(u.id);
+    return null;
+  }
   return { userId: u.id, role: await workingRole(u.id, u.role), name: u.name, phone: u.phone, sessionId: s.id };
 }
 
@@ -552,10 +560,16 @@ export function homeFor(role: Role) {
   return role === "delivery" ? "/admin/deliveries" : role === "secretary" ? "/admin/calendar" : "/admin";
 }
 
+/** Where someone who is not fully signed in goes: the second step when their sign-in waits for it, else sign-in. */
+async function signInPage(): Promise<string> {
+  const s = await getSession().catch(() => null);
+  return s?.twoStepState ? "/admin/two-step" : "/admin/login";
+}
+
 /** Owner or Secretary (booking tools). Delivery accounts are sent to their delivery screen. */
 export async function requireAdmin() {
   const s = await currentStaff();
-  if (!s) redirect("/admin/login");
+  if (!s) redirect(await signInPage());
   if (s.role === "delivery") redirect("/admin/deliveries");
   await sectionGate(s, false);
   return s;
@@ -570,7 +584,7 @@ export async function requireAdmin() {
  */
 export async function requireOwner(at: string) {
   const s = await currentStaff();
-  if (!s) redirect("/admin/login");
+  if (!s) redirect(await signInPage());
   if (s.role === "owner") return s;
   if (s.role !== "delivery" && (await sectionGate(s, true, at)) === true) {
     // deep check A-01 (Dec 3, 2026): on an Owner screen the Owner ticked for them, a button that changes something live
@@ -594,7 +608,7 @@ async function isButtonPress(): Promise<boolean> {
 /** Any of the given roles. */
 export async function requireStaff(roles: Role[]) {
   const s = await currentStaff();
-  if (!s) redirect("/admin/login");
+  if (!s) redirect(await signInPage());
   if (!roles.includes(s.role)) redirect(homeFor(s.role));
   await sectionGate(s, false);
   return s;

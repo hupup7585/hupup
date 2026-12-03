@@ -483,6 +483,19 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  packingListOn: false, // new plan WF-8-4: Deliveries shows the day's packing list; Off = as today
+  stockViewOn: false, // new plan WF-5-9: Stock by Day grid on Equipment Units (read only); Off = as today
+  taxConfirmOn: false, // new plan WF-6-10: Sales Tax shows who confirmed the rate, warning until confirmed; Off = as today
+  taxConfirmed: "", // {"percent","by","day","checkedWith"} of the last confirmation
+  mfaRequiredOn: false, // new plan WF-13-8: two-step sign-in (authenticator app) for the Owner and ticked roles; Off = as today
+  supportAccessOn: false, // new plan WF-13-6: time-limited staff access (Staff); Off = as today
+  overrideReasonRequiredOn: false, // new plan WF-6-13: every discount needs a reason; Off = optional, as today
+  priceHistoryOn: false, // new plan WF-6-1: scheduled price changes in Catalog (history is always kept); Off = as today
+  inspectOnReturnOn: false, // new plan WF-5-12: a picked-up unit waits for Inspected before its next booking; Off = as today
+  stockBufferOn: false, // new plan WF-5-4: keep spare units back (Equipment Units); Off = as today
+  stockBuffers: "", // "item ID: units" per line
+  stockBlocksOn: false, // new plan: Blocked dates (Equipment Units) take units out of stock; Off = as today
+  dashboardCardsOptIn: "", // new plan WF-4.1: Inventory Problems and Money Problems cards, off until ticked
   /** Settings plan step 4: the Calendar week lengths switched off, in days, one per line (empty: all on). */
   calendarSpansOff: "",
   /** Settings plan step 4: the Customers list shows matching directory households when a number is searched (on: as today). */
@@ -502,6 +515,9 @@ export const SETTING_DEFAULTS = {
   customServicePricesTick: false,
   /** Deep check A-22 (Dec 2, 2026): fees marked Every Order or Between Two Dates are added to new bookings (Off = never) */
   autoFeesOn: false,
+  taxExemptRulesOn: false, // new plan WF-6 (Dec 3, 2026): On = marking an order tax-exempt needs the tick "Mark Orders Tax-Exempt" (not the Owner) and a certificate number; Off = as today
+  ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
+  orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened
   askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
   confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
@@ -541,6 +557,8 @@ export const SETTING_DEFAULTS = {
   staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
   officeDiscountsOn: false, // order discounts (Dec 2, 2026): Off = only the Owner adds or removes a discount
   officeDiscountMax: "", // order discounts: the biggest discount the Secretary may give, in dollars; empty = no limit
+  optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today
+  settingChangeRoles: "{}", // deep check addendum (6): who may change a setting besides the Owner; none = the Owner only
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
@@ -1176,6 +1194,17 @@ export async function getSettings(): Promise<Settings> {
   rememberPaymentTiming(out as Record<string, unknown>); // Payments deep check item 16
   rememberLocation(out); // Books item 55: one zmanim location everywhere
   rememberPaOptions(out as Record<string, unknown>); // Pricing audit PA items: the Owner's choices for pure helpers
+  // Deep check addendum (Dec 2, 2026): the Owner's option rules that depend only on the time (a date range, weekdays,
+  // Shabbos and Yom Tov). Rules for a channel, category, item, customer or order apply where that is known
+  // (settingsFor). Nothing saved (the default) = nothing changes.
+  if (typeof out.optionRules === "string" && out.optionRules.trim() && out.optionRules.trim() !== "[]") {
+    try {
+      const { applyOptionRules } = await import("@/lib/setting-options");
+      return applyOptionRules(out as unknown as Record<string, unknown>, {}, new Date(), true) as unknown as Settings;
+    } catch (e) {
+      console.error("option rules not applied", e);
+    }
+  }
   return out;
 }
 

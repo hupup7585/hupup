@@ -110,6 +110,10 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     // by clock time (as text, 10:00 AM came before 9:00 AM); an after-midnight Mutze Shabbos time is the Saturday's last run
     .sort((a, b) => (a.stop === b.stop ? 0 : a.stop === "pickup" ? -1 : 1) || (a.stop === "delivery" ? staffTimeSortKey(a.o.eventDate, a.o.deliveryTime, cutoff) - staffTimeSortKey(b.o.eventDate, b.o.deliveryTime, cutoff) : 0) || (a.o.deliveryTime || "99").localeCompare(b.o.deliveryTime || "99"));
 
+  // New plan WF-8-4: the packing list adds up the items of the stops shown (a driver sees only their own stops)
+  const packingOn = ((await getSettings()) as unknown as Record<string, unknown>).packingListOn === true;
+  const packing = packingOn ? (await import("@/lib/packing-list")).packingTotals(stops, items) : { out: [], back: [] };
+
   // Navigation (free Google Maps / Waze links): stops in the order shown, then back to stock
   // Deep check A-34: with two or more storage places, the route starts from the chosen one (else the stock address, as today)
   const places = await import("@/lib/storage-places");
@@ -169,6 +173,24 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
           }
         />
         <MyTasksCard staff={staff} />
+        {/* New plan WF-8-4 / WF-10-1 (Website-First p.8, Dec 3, 2026): the day's packing list, while the switch is on */}
+        {packingOn && packing.out.length + packing.back.length > 0 && (
+          <section className="card mb-5 p-4" data-packing-list aria-label="Packing list">
+            <h2 className="text-lg font-extrabold">Packing List</h2>
+            {packing.out.length > 0 && (
+              <>
+                <p className="mt-2 text-sm font-bold">Going Out ({packing.out.reduce((a, r) => a + r.qty, 0)})</p>
+                <ul className="text-sm" data-packing-out>{packing.out.map((r) => <li key={r.name}><span aria-hidden className="mr-1 inline-block h-3 w-3 border border-current align-middle" /> {r.qty} × {r.name}</li>)}</ul>
+              </>
+            )}
+            {packing.back.length > 0 && (
+              <>
+                <p className="mt-2 text-sm font-bold">Coming Back ({packing.back.reduce((a, r) => a + r.qty, 0)})</p>
+                <ul className="text-sm" data-packing-back>{packing.back.map((r) => <li key={r.name}><span aria-hidden className="mr-1 inline-block h-3 w-3 border border-current align-middle" /> {r.qty} × {r.name}</li>)}</ul>
+              </>
+            )}
+          </section>
+        )}
         {!stops.length && <p className="card p-6 text-muted">{staff.role === "delivery" ? "No deliveries or pickups assigned to you on this day." : "No deliveries or pickups on this day."}</p>}
         {stops.length > 0 && (
           <section data-route-card className="no-print card mb-5 p-4" aria-label="Today's route">

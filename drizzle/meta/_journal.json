@@ -932,6 +932,34 @@
       "when": 1796271416460,
       "tag": "0134_order_discounts",
       "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1796271418460,
+      "tag": "0136_orders_no_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796271419460,
+      "tag": "0137_stock_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1796271420460,
+      "tag": "0138_product_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796271421460,
+      "tag": "0139_staff_access_and_two_step",
+      "breakpoints": true
     }
   ]
 }
