@@ -606,27 +606,33 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/late-payment.ts"
  ],
  "phoneDiscountSay": [
+  "lib/choice-info.ts",
   "lib/pa-options.ts"
  ],
  "offerWordsOnNumberChange": [
   "app/admin/(app)/offers/page.tsx",
+  "lib/choice-info.ts",
   "lib/custom-offers.ts",
   "lib/pa-options.ts"
  ],
  "laserPackMultiDay": [
+  "lib/choice-info.ts",
   "lib/offers.ts",
   "lib/pa-options.ts"
  ],
  "phoneSaysWhichDiscount": [
+  "lib/choice-info.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts",
   "lib/pa-options.ts"
  ],
  "laserPackOldSwitch": [
+  "lib/choice-info.ts",
   "lib/orders.ts",
   "lib/pa-options.ts"
  ],
  "paddleBoatPriceMode": [
+  "lib/choice-info.ts",
   "lib/orders.ts",
   "lib/pa-options.ts"
  ],
@@ -635,17 +641,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pa-options.ts"
  ],
  "discountEndRule": [
+  "lib/choice-info.ts",
   "lib/customer-discounts.ts",
   "lib/pa-options.ts"
  ],
  "mutzeOverHundredScope": [
+  "lib/choice-info.ts",
   "lib/offers.ts",
   "lib/pa-options.ts"
  ],
  "holidayDeliveryPromo": [
+  "lib/choice-info.ts",
   "lib/pa-options.ts"
  ],
  "deliveryOtherPrice": [
+  "lib/choice-info.ts",
   "lib/delivery-flat.ts",
   "lib/pa-options.ts"
  ],
@@ -656,6 +666,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-flat.ts"
  ],
  "deliveryLaserPackExtra": [
+  "lib/choice-info.ts",
   "lib/delivery-flat.ts",
   "lib/pa-options.ts"
  ],
@@ -663,10 +674,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-flat.ts"
  ],
  "setupCountRule": [
+  "lib/choice-info.ts",
   "lib/pa-options.ts",
   "lib/setup-addon.ts"
  ],
  "setupDaysRule": [
+  "lib/choice-info.ts",
   "lib/pa-options.ts",
   "lib/setup-addon.ts"
  ],
@@ -677,15 +690,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/[id]/services-actions.ts",
   "app/admin/(app)/settings/FeesTaxSection.tsx",
+  "lib/choice-info.ts",
   "lib/pa-options.ts"
  ],
  "secondDayLineDate": [
+  "lib/choice-info.ts",
   "lib/pa-options.ts"
  ],
  "friMutzeFactorWords": [
+  "lib/choice-info.ts",
   "lib/pa-options.ts"
  ],
  "mutzeDeliveryLabel": [
+  "lib/choice-info.ts",
   "lib/pa-options.ts"
  ],
  "mutzeDeliveryLabelDraft": [
@@ -698,30 +715,39 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sola-phonepay.ts"
  ],
  "payWindowEndRule": [
+  "lib/choice-info.ts",
   "lib/late-payment.ts"
  ],
  "liveRefundsWho": [
+  "lib/choice-info.ts",
   "lib/refunds.ts"
  ],
  "oldSolaSalesMode": [
+  "lib/choice-info.ts",
   "lib/sola-sweep.ts"
  ],
  "cardApprovedShowPaidWho": [
+  "lib/choice-info.ts",
   "lib/pay-label.ts"
  ],
  "declinedLineStyle": [
+  "lib/choice-info.ts",
   "lib/pay-label.ts"
  ],
  "phonePaySameAmountRoute": [
+  "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
  "editOrderAddedCollect": [
-  "app/admin/(app)/pos/edit-actions.ts"
+  "app/admin/(app)/pos/edit-actions.ts",
+  "lib/choice-info.ts"
  ],
  "paymentReceivedTextOnShabbos": [
+  "lib/choice-info.ts",
   "lib/payment-result.ts"
  ],
  "payLinkCutoffMode": [
+  "lib/choice-info.ts",
   "lib/payments-closed.ts"
  ],
  "payLinkCloseBeforeCutoffMinutes": [
@@ -734,6 +760,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "pciReminderMonth": [
+  "lib/choice-info.ts",
   "lib/payments-daily.ts"
  ],
  "pciSaqNote": [
@@ -825,12 +852,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payment-timing.ts"
  ],
  "cardRetryNoKey": [
+  "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
  "afterLastTry": [
+  "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
  "taxRounding": [
+  "lib/choice-info.ts",
   "lib/ivr/flow.ts",
   "lib/order-pricing.ts",
   "lib/pricing.ts"
