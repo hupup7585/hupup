@@ -2882,6 +2882,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/dead-letters.ts"
  ],
+ "slowQueryWatchOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/slow-queries.ts"
+ ],
+ "slowQueryMs": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/slow-queries.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1378 keys.
+1380 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1170,6 +1170,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteWhyList | Home page: Why Choose list (one item per line) | Website: home page | All Settings |
 | siteWhyTitle | Why Choose: title | Website: home page | All Settings |
 | slotVoices | Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list | Phone: voice | All Settings |
+| slowQueryMs | Slow database queries: from how many milliseconds on average | System | All Settings |
+| slowQueryWatchOn | System Status: slow database queries | System | All Settings |
 | slowStepAlertSeconds | Keep Phone Steps Slower Than (Seconds, 0 = Off) | System | All Settings |
 | smsCatalogRepeatDays | Text auto-replies: do not send the catalog again for (days) | Texts and emails | All Settings |
 | smsConsentAsk | Order Texts Question (Box 49): Who Is Asked | Phone: checkout | All Settings |

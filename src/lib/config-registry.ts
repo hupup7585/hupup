@@ -324,6 +324,8 @@ const EXACT: Record<string, Spec> = {
   pauseCalendarSync: { mode: "edit", label: "Pause: Google Calendar sync", group: "System", type: "bool" }, // CR-B19
   pauseWeather: { mode: "edit", label: "Pause: weather and wind alerts", group: "System", type: "bool" }, // CR-B19
   deadLetterListOn: { mode: "edit", label: "System Status: list of messages and jobs that gave up (Try Again)", group: "System", type: "bool" }, // WF-34 / CR-B143
+  slowQueryWatchOn: { mode: "edit", label: "System Status: slow database queries", group: "System", type: "bool" }, // CR-B144
+  slowQueryMs: { mode: "edit", label: "Slow database queries: from how many milliseconds on average", group: "System", type: "text", rule: rules.wholeBetween(10, 60000, "a number of milliseconds") }, // CR-B144
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },

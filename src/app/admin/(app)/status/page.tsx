@@ -223,6 +223,33 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         );
       })()}
       {await (async () => {
+        // CR-B144: slow database queries, only while slowQueryWatchOn is on
+        const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+        if (st.slowQueryWatchOn !== true) return null;
+        const sq = await import("@/lib/slow-queries");
+        const ms = sq.slowMsOf(st.slowQueryMs);
+        const rows = await sq.slowQueries(ms);
+        return (
+          <section className="card mb-5 p-5" id="slow-queries" data-slow-queries>
+            <h2 className="mb-1 text-lg font-bold">Slow Database Queries</h2>
+            <p className="mb-2 text-sm text-muted">Queries taking {ms} ms or more on average, slowest first.</p>
+            {rows === null ? (
+              <p className="text-sm">The database statistics are not turned on yet. In the Neon SQL editor, run: <code>{sq.SLOW_ENABLE_SQL}</code> (free).</p>
+            ) : rows.length === 0 ? (
+              <p className="text-sm text-muted">None.</p>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {rows.map((r, i) => (
+                  <li key={i} data-slow-query>
+                    <b>{r.meanMs} ms</b> average · {r.calls} times · <code className="break-all text-xs">{r.query}</code>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
+      {await (async () => {
         // WF-34 / CR-B143: work that gave up after its retries, only while deadLetterListOn is on
         const on = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).deadLetterListOn === true;
         if (!on) return null;

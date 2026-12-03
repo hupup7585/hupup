@@ -911,6 +911,8 @@ export const SETTING_DEFAULTS = {
   pauseCalendarSync: false, // CR-B19: pause the Google Calendar sync
   pauseWeather: false, // CR-B19: pause the weather and wind alerts
   deadLetterListOn: false, // WF-34 / CR-B143: System Status list of work that gave up, with Try Again
+  slowQueryWatchOn: false, // CR-B144: slow database queries on System Status
+  slowQueryMs: "500", // CR-B144: average milliseconds from which a query counts as slow
   /** New plan A846 (Dec 3, 2026): Admin > Report a Problem for every staff member (Off = as today). */
   bugReportOn: false,
   /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */
