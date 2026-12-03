@@ -874,3 +874,12 @@ export async function addSolaDifferenceAction(f: FormData) {
     return `Saved: the difference as a Sola fee, entry number ${row.id}.`;
   });
 }
+
+/** BK-09: Owner only, one click per order: books the money missing on it (Orders Missing From the Books). */
+export async function addMissingOrderAction(f: FormData) {
+  return run("reports", async (userId) => {
+    const { currentStaff } = await import("@/lib/auth");
+    const cents = await (await import("@/lib/books-missing-orders")).addMissingOrderToBooks(Number(s(f, "orderId")), userId, (await currentStaff())?.role);
+    return `Added ${(cents / 100).toFixed(2)} to the books.`;
+  });
+}

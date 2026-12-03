@@ -724,6 +724,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "At once; the entries do not change, only the name shown.",
     askAccountant: true,
   },
+  booksMissingOrders: {
+    what: "Empty (today): no check. A read-only report, a weekly email to the Owner, an Owner-only Add to Books button, or the report with both.",
+    where: "Bookkeeping, Reports; the Owner's email. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; the report reads only. Add to Books books money only after the Owner's click.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

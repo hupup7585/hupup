@@ -22,7 +22,8 @@ export const JOB_LIST = [
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },
   { name: "Failed texts and emails report", locked: "" },
-  { name: "Daily money summary", locked: "" }, // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts) // audit Dec 2, 2026: it ran but could not be turned off
+  { name: "Daily money summary", locked: "" },
+  { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options) // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts) // audit Dec 2, 2026: it ran but could not be turned off
 ] as const;
 
 /** "Release ended holds (every 3 hours)" -> "Release ended holds". */

@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -304,6 +304,18 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     label: "The Accountant's Name for Overpayments",
     help: "Used when the choice above is the accountant's own account name. Up to 40 letters, like Customer deposits payable.",
     text: { rows: 1, placeholder: "Customer deposits payable", check: (v) => (v.trim().length <= 40 && !/[<>]/.test(v) ? null : "Up to 40 letters, no < or >.") },
+  },
+  {
+    key: "booksMissingOrders",
+    label: "Orders Missing From the Books",
+    help: "A check that every order's money is in the books (orders made in the dates whose money paid is not the money booked; cancelled orders and test customers left out).",
+    choices: [
+      { value: "", label: "No check (today)" },
+      { value: "report", label: "A report under Reports, read only", note: "Last 3 weeks, 5 weeks, since the opening date, or dates you choose." },
+      { value: "weekly", label: "The report, and by email to the Owner each week", note: "Sunday morning; held on Shabbos and Yom Tov." },
+      { value: "button", label: "The report, with an Add to Books button (Owner only)", note: "Nothing is booked without the Owner's click." },
+      { value: "weeklyButton", label: "The report, the weekly email and the button" },
+    ],
   },
   {
     key: "booksTrackDeposits",

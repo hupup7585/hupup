@@ -115,6 +115,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "people" && <People year={yearOf(sp.year)} />}
       {tab === "mileage" && <Mileage from={from} to={to} />}
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
+      {tab === "reports" && <MissingOrders sp={sp as Record<string, string | undefined>} />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
@@ -1190,6 +1191,56 @@ async function CardVsBank({ from, to }: { from: string; to: string }) {
 }
 
 /** Books deep check B-36 (Dec 3, 2026): Overview, money still to collect on bookings, by event date. */
+/** BK-09: Reports, Orders Missing From the Books (only when chosen in Books Options); read only, or with Add to Books. */
+async function MissingOrders({ sp }: { sp: Record<string, string | undefined> }) {
+  const M = await import("@/lib/books-missing-orders");
+  const mode = await M.missingOrdersMode();
+  if (!mode.report) return null;
+  const period = (sp.mperiod && sp.mperiod in M.MISSING_PERIODS ? sp.mperiod : "5w") as import("@/lib/books-missing-orders").MissingPeriod;
+  const { from, to } = await M.missingPeriodRange(period, todayISO(), { from: sp.mfrom, to: sp.mto });
+  const rows = await M.missingOrders(from, to);
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  return (
+    <Card title="Orders Missing From the Books" note={`Orders made from ${from} to ${to} whose money paid is not the money in the books. Cancelled orders and test customers are left out.${mode.weekly ? " The Owner also gets this list by email each week." : ""}`}>
+      <form className="mb-3 flex flex-wrap items-end gap-2" data-missing-orders-period>
+        <input type="hidden" name="tab" value="reports" />
+        <Field label="Period">
+          <select name="mperiod" defaultValue={period} className="input">
+            {Object.entries(M.MISSING_PERIODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </Field>
+        <Field label="From (Dates I Choose)"><input type="date" name="mfrom" defaultValue={sp.mfrom ?? ""} className="input" /></Field>
+        <Field label="To (Dates I Choose)"><input type="date" name="mto" defaultValue={sp.mto ?? ""} className="input" /></Field>
+        <button className="btn-dark">Show</button>
+      </form>
+      <div data-missing-orders>
+        <Table
+          head={["Made", "Booking", "Customer", "Paid", "In the Books", "Missing", ...(mode.button && owner ? ["Add to Books"] : [])]}
+          empty="Every order in these dates is in the books."
+          minWidth={620}
+          rows={rows.map((r) => [
+            r.made,
+            <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>,
+            r.customer ?? "",
+            money(r.paidCents),
+            money(r.bookedCents),
+            money(r.missingCents),
+            ...(mode.button && owner
+              ? [r.missingCents > 0 ? (
+                  <form key="a" action={A.addMissingOrderAction}>
+                    <input type="hidden" name="orderId" value={r.orderId} />
+                    <button className="text-sm font-bold text-navy underline">Add {money(r.missingCents)}</button>
+                  </form>
+                ) : "Check by hand"]
+              : []),
+          ])}
+        />
+      </div>
+    </Card>
+  );
+}
+
 async function ToCollect() {
   const { moneyToCollect } = await import("@/lib/books-reports");
   const { STATUS_LABEL } = await import("@/lib/status-history");
