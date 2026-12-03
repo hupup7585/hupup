@@ -66,6 +66,7 @@ export async function GET(req: Request) {
   }
   const addressChecks = await runJob("Address re-checks (every 3 hours, and when due)", () => runAddressChecks());
   const released = await runJob("Release ended holds (every 3 hours)", () => releaseExpired());
+  await runJob("Unmatched phone charges (every 3 hours)", async () => (await import("@/lib/unmatched-phone-charges")).runUnmatchedPhoneChargeReport());
   // Staff holds (Nov 26, 2026): the items are free at the end time anyway; this shows the order as Hold expired
   const staffHolds = await runJob("Staff holds whose time is up (every 3 hours)", async () => (await import("@/lib/staff-hold")).expireStaffHolds());
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded

@@ -70,7 +70,7 @@ import { ensureSession, getSession, updateSession, type CallSession } from "./se
 import { stripePhonePayMode, keypadPayFor, keypadPayOn, paySipUri } from "@/lib/phone-pay";
 import { failEmailOnNow } from "@/lib/phonepay-safety";
 import { blockIfTooManyCalls, isPhonePayBlocked, phonePayLimits, startPayWatch, startSolaListen } from "@/lib/phonepay-watch";
-import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
+import { CHECK_BUDGET_MS, PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
 import { pauseRecording, resumeRecording } from "@/lib/call-recording";
 
 /** Pay prompts that must all be approved before keypad payment goes live for every caller. */
@@ -2534,7 +2534,7 @@ export async function renewPaymentHold(ids: number[], minutes: number): Promise<
     // S45 gap (Hark's hand-off, Dec 2026): held means truly held. The renewal only touches orders still Payment pending,
     // and they are read back: an order the 3-hourly run released between the read above and this renewal, or one
     // "claimed back" without being put back to Payment pending, counts as taken (never "your items have been reserved")
-    // Long list A audit (Dec 3, 2026): a renewal never shortens a hold (as keepCartHeld): a closing-line hold kept to
+    // Long list A audit (Dec 3, 2026), also Payments deep check Dec 2 item 2: a renewal never shortens a hold (as keepCartHeld): a closing-line hold kept to
     // Mutze Shabbos stayed only the link minutes when the text failed or the card was declined, and was released over Shabbos
     const until = minutesFromNow(minutes).toISOString();
     await db.update(orders).set({ holdExpiresAt: sql`GREATEST(COALESCE(${orders.holdExpiresAt}, ${until}::timestamptz), ${until}::timestamptz)`, updatedAt: new Date() }).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")));
@@ -8019,7 +8019,22 @@ const handlers: Record<string, Handler> = {
     if (ctx.session?.data.recording) await resumeRecording(ctx.callSid).catch(() => null);
     const a = Number(ctx.query.get("a"));
     const o = Number(ctx.query.get("o")) || null;
-    if (a) await matchCustomCharge(a, null, o, { madeBy: await customChargeMadeBy(ctx.session?.fromNumber ?? ctx.from) });
+    // Payments deep check Dec 2 item 4: the check stays inside Twilio's 15 seconds; a slow Sola is finished after the
+    // reply and the Owner is emailed the result (the caller hears the same line as today)
+    if (a)
+      await matchCustomCharge(a, null, o, {
+        madeBy: await customChargeMadeBy(ctx.session?.fromNumber ?? ctx.from),
+        budgetMs: CHECK_BUDGET_MS,
+        onLater: async (r) => {
+          const { config } = await import("@/lib/config");
+          const to = config.adminEmail();
+          if (!to) return;
+          const { orderNumber } = await import("@/lib/orders");
+          const subject = r.found ? `Hup Up Attractions: hotline custom charge found in Sola${r.orderId ? `, order #${orderNumber(r.orderId)}` : ""}` : "Hup Up Attractions: hotline custom charge NOT found in Sola";
+          const text = r.found ? `A custom charge made on the hotline was found in Sola after the call and recorded${r.orderId ? ` on order #${orderNumber(r.orderId)} (${config.baseUrl()}/admin/orders/${r.orderId})` : ""}.` : `A custom charge made on the hotline could not be found in Sola (${r.reason}). Please check Sola and record it by hand if the card was charged.`;
+          await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("phone_payment_check", to, subject, text).catch(() => null);
+        },
+      });
     sp(vr, ctx, "vma_charge_back", undefined, { draftOk: true });
     if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
     return vmHome(vr, ctx);
