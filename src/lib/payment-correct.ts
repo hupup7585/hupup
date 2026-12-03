@@ -64,5 +64,6 @@ async function correctBooks(orderId: number, old: number, now: number, why: stri
     await addEntry({ entryDate: await firstOpenDate(todayISO()), kind: "income", category: "Bookings", amountCents: delta, rentalCents: delta, method: "other", orderId, notes: `Payment correction on order #${orderNumber(orderId)}: ${why}`, source: "manual", correctsId: last.id }, userId);
   } catch (e) {
     console.error("books: payment correction not booked", orderId, e);
+    await (await import("@/lib/books")).booksFailed({ what: "payment correction", orderId, cents: now - old, method: "other" }, e);
   }
 }

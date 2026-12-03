@@ -333,6 +333,31 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     });
   } catch (e) {
     console.error("books: could not record booking payment", orderId, e);
+    await booksFailed({ what: "payment", orderId, cents, method, ref: ref ?? null }, e);
+  }
+}
+
+/**
+ * Books deep check B-04 (Dec 3, 2026): when the books could not record money (a database hiccup), it was only written
+ * to the server log: the payment stayed on the order but not in the books (and the sales tax return). Now an activity
+ * log line, and one email to the Owner per order or reference (Owner alerts: "Books could not record a payment").
+ * Bookkeeping, Overview lists every order whose payments differ from the books, with a button to record the rest.
+ */
+export async function booksFailed(x: { what: string; orderId?: number | null; cents: number; method?: string | null; ref?: string | null }, e: unknown) {
+  try {
+    const error = ((e as Error)?.message ?? String(e)).slice(0, 300);
+    const key = x.orderId ? `order:${x.orderId}` : `ref:${x.ref ?? "none"}`;
+    const [seen] = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, "books.record_failed"), eq(schema.auditLog.entityId, key))).limit(1);
+    await db.insert(schema.auditLog).values({ action: "books.record_failed", entityType: "books", entityId: key, after: { ...x, error } });
+    if (seen) return;
+    const { config } = await import("@/lib/config");
+    const to = config.adminEmail();
+    if (!to) return;
+    const { orderNumber } = await import("@/lib/order-number");
+    const what = x.orderId ? `order number ${orderNumber(x.orderId)}` : `reference ${x.ref ?? "unknown"}`;
+    await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("books_failed", to, `Hup Up Attractions: the books could not record a ${x.what}`, `The books could not record a ${x.what} of $${(x.cents / 100).toFixed(2)} for ${what}. The money is on the order, but not in the books yet.\n\nError: ${error}\n\nOpen Bookkeeping, Overview, Order Totals Check, and press Record It in the Books Now.\n${config.baseUrl()}/admin/bookkeeping`);
+  } catch (err) {
+    console.error("books: could not report a books failure", err);
   }
 }
 const nextOpenDate = (d: string) => `${addDays(`${d.slice(0, 7)}-28`, 5).slice(0, 7)}-01`;
@@ -700,5 +725,6 @@ export async function recordAutoMoneyOut(input: { kind: "refund" | "processor_fe
     );
   } catch (e) {
     console.error("books: could not record", input.kind, input.ref, e);
+    await booksFailed({ what: input.kind === "refund" ? "refund" : "card fee", orderId: input.orderId ?? null, cents: input.amountCents, method: input.method, ref: input.ref }, e);
   }
 }

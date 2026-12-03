@@ -45,6 +45,7 @@ import { saveCustomBookReportsAction, undoCustomBookReportsAction } from "./cust
 import { orderPath } from "@/lib/order-path";
 import Segmented from "@/components/Segmented";
 import CardStatuses from "./CardStatuses";
+import OrderTotalsCheck from "./OrderTotalsCheck";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +88,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {sp.msg && <p className="mb-4 rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
+      {tab === "overview" && <OrderTotalsCheck />}
       {tab === "income" && <Income cats={activeCats} />}
       {tab === "invoices" && <Invoices today={today} />}
       {tab === "expenses" && <Expenses cats={activeCats} />}

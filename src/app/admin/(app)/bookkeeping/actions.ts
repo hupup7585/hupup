@@ -715,3 +715,23 @@ export async function syncStripeAction() {
     }
   });
 }
+
+/**
+ * Books deep check B-04 (Dec 3, 2026): the money on a booking that is not in the books (the books could not record it)
+ * is recorded after the Owner's (or an allowed person's) click, split like any booking payment. A second click books
+ * nothing: the difference is then $0.
+ */
+export async function recordMissingInBooksAction(f: FormData) {
+  return run("overview", async () => {
+    const id = Number(s(f, "orderId"));
+    if (!Number.isInteger(id) || id <= 0) throw new BooksError("Booking not found.");
+    const { reconcileOrders } = await import("@/lib/order-reconcile");
+    const m = (await reconcileOrders()).find((x) => x.id === id && x.check === "books");
+    const diff = m ? m.expectedCents - m.actualCents : 0;
+    if (diff <= 0) throw new BooksError("Nothing to record: the books already have this booking's payments.");
+    const [o] = await db.select({ method: schema.orders.paymentMethod }).from(schema.orders).where(eq(schema.orders.id, id));
+    const { recordBookingPayment } = await import("@/lib/books");
+    await recordBookingPayment(id, diff, o?.method ?? "other", null, undefined, { notes: "Recorded from the Order Totals Check (the books had missed it)." });
+    return `Recorded ${formatMoney(diff)} in the books for this booking.`;
+  });
+}
