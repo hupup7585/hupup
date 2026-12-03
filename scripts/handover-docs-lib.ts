@@ -182,6 +182,12 @@ export const GUIDE_FILES = [
   ["incident-plan", "docs/handover/incident-plan.md"],
   ["outage-guide", "docs/handover/outage-guide.md"],
   ["safety-switches", "docs/handover/guide-safety-switches.md"],
+  ["owner-guide", "docs/handover/owner-guide.md"],
+  ["office-staff-guide", "docs/handover/office-staff-guide.md"],
+  ["driver-guide", "docs/handover/driver-guide.md"],
+  ["admin-setup-guide", "docs/handover/admin-setup-guide.md"],
+  ["training-walkthrough", "docs/handover/training-walkthrough.md"],
+  ["releases-and-branches", "docs/handover/releases-and-branches.md"],
 ] as const;
 export function guidesModule(root = "."): string {
   const guides = Object.fromEntries(GUIDE_FILES.map(([id, path]) => [id, readFileSync(join(root, path), "utf8")]));
