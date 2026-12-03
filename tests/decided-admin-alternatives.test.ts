@@ -181,3 +181,19 @@ describe("A12: the side menu", () => {
     expect([validateConfig(def, "Staff").ok, validateConfig(def, "<b>").ok]).toEqual([true, false]);
   });
 });
+
+describe("A13: Dashboard layouts", () => {
+  it("one shared Cards Shown by default (the decision); per-user layouts (Off) keep each person's own", async () => {
+    expect(D.dashboardPerUser).toBe(false);
+    const { cardsFor } = await import("@/lib/dashboard-cards");
+    const st = { dashboardCardsOff: "inbox", dashboardCardsOptIn: "", dashboardCardsByUser: JSON.stringify({ 7: { off: "calls", optIn: "moneyProblems" } }) };
+    // Off: everyone sees the shared choice, whatever was saved per person
+    expect(cardsFor(st, 7)).toEqual({ off: "inbox", optIn: "", own: false });
+    // On: their own, or the shared one until they save theirs
+    expect(cardsFor({ ...st, dashboardPerUser: true }, 7)).toEqual({ off: "calls", optIn: "moneyProblems", own: true });
+    expect(cardsFor({ ...st, dashboardPerUser: true }, 8)).toEqual({ off: "inbox", optIn: "", own: false });
+    expect(cardsFor({ ...st, dashboardPerUser: true, dashboardCardsByUser: "not json" }, 7).own).toBe(false);
+    const act = readFileSync("src/app/admin/(app)/dashboard-cards-actions.ts", "utf8");
+    expect(act).toContain('if (dashboardPerUser(st) && owner.userId !== null) {');
+  });
+});

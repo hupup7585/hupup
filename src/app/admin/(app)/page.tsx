@@ -51,7 +51,7 @@ function delta(cur: number, prev: number) {
 import { word } from "@/lib/customer-words";
 import { titleCase } from "@/lib/title-case";
 import { getSettings } from "@/lib/settings";
-import { DASHBOARD_CARDS, OPT_IN_CARDS, dashboardCardsOff, dashboardCardsOptIn, type DashboardCard, type OptInCard } from "@/lib/dashboard-cards";
+import { DASHBOARD_CARDS, OPT_IN_CARDS, cardsFor, dashboardCardsOff, dashboardCardsOptIn, dashboardPerUser, type DashboardCard, type OptInCard } from "@/lib/dashboard-cards";
 import { InventoryProblemsCard, MoneyProblemsCard, OfficeQueueCard, QuotesWaitingCard } from "./ProblemCards";
 import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
@@ -94,11 +94,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { can } = await import("@/lib/staff-perms");
   const moneyOk = staff.role === "owner" || (await can(staff, "action:dashboardMoney"));
   const csvOk = staff.role === "owner" || (await (await import("@/lib/books")).canUseBooks(staff));
-  const off = dashboardCardsOff((await getSettings()).dashboardCardsOff);
+  // decided item A13 (Off): with per-user layouts on, each person's own Cards Shown
+  const mine = cardsFor((await getSettings()) as unknown as Record<string, unknown>, staff.userId);
+  const off = dashboardCardsOff(mine.off);
   if (!moneyOk) for (const c of ["numbers", "charts"] as DashboardCard[]) off.add(c);
   const cap = (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role); // Card statuses and PA-13: Admin settings, as today by default // the cards the Owner switched off
   const on = (c: DashboardCard) => !off.has(c);
-  const optIn = dashboardCardsOptIn((await getSettings()).dashboardCardsOptIn); // new plan WF-4.1: off until ticked
+  const optIn = dashboardCardsOptIn(mine.optIn); // new plan WF-4.1: off until ticked
   const onOpt = (c: OptInCard) => optIn.has(c) && (c !== "moneyProblems" || moneyOk);
   const staffCalls = ((await getSettings()) as { callStatsMore?: unknown }).callStatsMore === true ? await safeSection("staff calls", (await import("@/lib/call-analytics")).staffCallStats(range === "week" ? 7 : range === "year" ? 365 : 30)) : null;
   const thisWeek = startOfWeek(today);
@@ -299,7 +301,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {/* Settings plan step 4 (the Dashboard is Owner only): a tick per card */}
       <details className="card mt-6 p-4" data-dashboard-cards open={sp.cardsSaved === "1" || undefined}>
         <summary className="cursor-pointer font-bold">Cards Shown{off.size ? ` (${off.size} Hidden)` : ""}</summary>
-        <p className="mt-1 text-sm text-muted">Tick the cards you want on the Dashboard. An unticked card is hidden (nothing is deleted). Warnings always show.{sp.cardsSaved === "1" && <b className="ml-1 text-navy" data-cards-saved>Saved.</b>}</p>
+        <p className="mt-1 text-sm text-muted">Tick the cards you want on the Dashboard. An unticked card is hidden (nothing is deleted). Warnings always show.{dashboardPerUser((await getSettings()) as unknown as Record<string, unknown>) && <span data-dashboard-own> These are your own cards; everyone else keeps theirs.</span>}{sp.cardsSaved === "1" && <b className="ml-1 text-navy" data-cards-saved>Saved.</b>}</p>
         <form action={saveDashboardCardsAction} className="mt-3">
           <div className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
             {(Object.entries(DASHBOARD_CARDS) as [DashboardCard, string][]).map(([c, label]) => (

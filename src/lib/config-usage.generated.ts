@@ -122,6 +122,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderWatchNumbers": [
   "lib/shared-phones.ts"
  ],
+ "dashboardPerUser": [
+  "app/admin/(app)/dashboard-cards-actions.ts",
+  "app/admin/(app)/page.tsx",
+  "lib/dashboard-cards.ts"
+ ],
+ "dashboardCardsByUser": [
+  "app/admin/(app)/dashboard-cards-actions.ts",
+  "lib/dashboard-cards.ts"
+ ],
  "menuOrder": [
   "app/admin/(app)/layout.tsx",
   "app/admin/(app)/phone/menu-order/actions.ts",

@@ -51,6 +51,8 @@ export const SETTING_DEFAULTS = {
   callbackCallerId: "",
   sharedNumbers: "[]",
   orderWatchNumbers: "",
+  dashboardPerUser: false, // decided item A13: one Dashboard for everyone (the decision); per-user layouts are the alternative
+  dashboardCardsByUser: "", // decided item A13: each person's own Cards Shown (JSON by user id), used only while dashboardPerUser is on
   menuOrder: "", // decided item A12: empty = the decided menu order
   menuHideSecretary: "", // decided item A12: menu entries hidden for the Secretary (empty = none)
   menuHideDelivery: "", // decided item A12: menu entries hidden for Delivery staff (empty = none)
