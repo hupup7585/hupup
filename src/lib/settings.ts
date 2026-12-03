@@ -500,6 +500,7 @@ export const SETTING_DEFAULTS = {
   paymentRemindersOn: false,
   paymentReminderDays: "3,1",
   paymentReminderMax: "2",
+  paymentReminderBeforeDeposit: "balance", // question (b), Dec 3, 2026: before the deposit is paid, {balance} is the whole balance (today) or the deposit still missing
   paymentReminderSubjectDraft: "",
   paymentReminderSubject: "",
   paymentReminderWordsDraft: "",

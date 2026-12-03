@@ -423,6 +423,7 @@ const EXACT: Record<string, Spec> = {
   paymentRemindersOn: { mode: "edit", label: "Payment Reminder Emails", group: "Payments", type: "bool" },
   paymentReminderDays: { mode: "edit", label: "Payment Reminder Emails: Days Before the Due Day", group: "Payments", type: "text", rule: (v) => reminderDaysProblem(v) },
   paymentReminderMax: { mode: "edit", label: "Payment Reminder Emails: Most Sends per Order", group: "Payments", type: "text", rule: (v) => (/^[1-5]$/.test(v.trim()) ? null : "Enter a whole number from 1 to 5.") },
+  paymentReminderBeforeDeposit: { mode: "edit", label: "Payment Reminder Emails: Amount Before the Deposit Is Paid", group: "Payments", type: "choice", choices: ["balance", "deposit"] },
   paymentReminderSubjectDraft: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email subject (draft)" }),
   paymentReminderSubject: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email subject (approved)" }),
   paymentReminderWordsDraft: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email words (draft)" }),

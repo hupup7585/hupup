@@ -1582,6 +1582,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payment-reminder-rules.ts",
   "lib/payment-reminders.ts"
  ],
+ "paymentReminderBeforeDeposit": [
+  "lib/choice-info.ts",
+  "lib/payment-reminders.ts"
+ ],
  "paymentReminderSubjectDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"

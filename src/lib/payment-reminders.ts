@@ -53,6 +53,13 @@ type CustomerRow = typeof schema.customers.$inferSelect | null;
 async function dueFor(o: OrderRow, st: St): Promise<{ dueDay: string; cents: number; perPart: boolean }> {
   const plan = await (await import("@/lib/payment-plan")).planDue(st, o);
   if (plan) return { dueDay: plan.dueDay, cents: Math.min(plan.cents, balanceDueCents(o)), perPart: true };
+  // Question (b) for Abraham (Dec 3, 2026), built with today as the default: "deposit" names the deposit still missing
+  // (what the payment link asks for) on an order still waiting for payment while deposits are active
+  if (String(st?.paymentReminderBeforeDeposit ?? "balance") === "deposit" && o.status === "PENDING_PAYMENT") {
+    const DR = await import("@/lib/deposit-rules");
+    const plan2 = DR.depositPlan([DR.planDay(o)], st);
+    if (plan2) return { dueDay: reminderDueDay(o.eventDate, st), cents: Math.min(plan2.needCents, balanceDueCents(o)), perPart: false };
+  }
   return { dueDay: reminderDueDay(o.eventDate, st), cents: balanceDueCents(o), perPart: false };
 }
 const countedSends = (s: ReminderState, due: { dueDay: string; perPart: boolean }) => (due.perPart ? s.sent.filter((x) => x.dueDay === due.dueDay) : s.sent).length;
