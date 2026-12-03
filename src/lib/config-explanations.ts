@@ -1468,6 +1468,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "The next QuickBooks download uses it; the books do not change.",
     askAccountant: true,
   },
+  booksAlertsEmail: {
+    what: "Empty (today): the alerts are shown on Bookkeeping, Overview only. Daily: the new ones are also emailed to the Owner once a day, never on Shabbos or Yom Tov.",
+    where: "The Owner's Admin email, from the daily job. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next daily run sends the alerts that are new.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
