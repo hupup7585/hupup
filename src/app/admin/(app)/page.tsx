@@ -1,4 +1,5 @@
 import InboxCard from "./InboxCard";
+import TodayOpsCard from "./TodayOpsCard";
 import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
 import PaymentExceptionsCard from "./PaymentExceptionsCard";
@@ -183,6 +184,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <InboundQuietWarning />
       {onOpt("officeQueue") && <OfficeQueueCard staff={staff} today={today} />}
       {onOpt("quotesWaiting") && csvOk && <QuotesWaitingCard today={today} />}
+      {onOpt("todayOps") && <TodayOpsCard today={today} />}
       <NotActive k="sms" />
       <NotActive k="payments" />
 
