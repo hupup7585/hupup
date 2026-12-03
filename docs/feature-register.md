@@ -68,7 +68,7 @@ Status words:
 | A42 | Phone Line | Emoji in texts (IO) | Needs section check |  |  | Owner: Phone Line |
 | A43 | Phone Line | Text more than one number per customer (IO) | Needs section check |  |  | Owner: Phone Line |
 | A44 | Phone Line | Text notifications to staff (IO) | Included | `smsForwardEnabled`; `incomingTextEmail` |  | copies and emails of incoming texts |
-| A45 | Phone Line | Payment-due reminder texts (IO) | Needs section check |  |  | Owner: Phone Line |
+| A45 | Phone Line | Payment-due reminder texts (IO) | Behind switch | `paymentReminderTextsOn`; `paymentReminderTextWords`; `src/lib/payment-reminders.ts` | `tests/payments-26-more-tools.test.ts` | Payments: reminder as a text too; words wait for Abraham; about $0.0083 per segment |
 | A46 | Phone Line | Delivery time / on-the-way texts (IO, GS, ERS) | Needs section check |  |  | Owner: Phone Line |
 | A47 | Phone Line | Staff shift reminder texts (IO) | Needs section check |  |  | Owner: Phone Line |
 | A48 | Phone Line | Weather and wind alert texts (IO) | Behind switch | `weatherAlertsOn`; `weatherWordsDraft` |  | emails the Owner a serious weather alert for a booked day; the customer message waits for approved words |
@@ -80,56 +80,56 @@ Status words:
 | A54 | Phone Line | Telecom taxes and fees view (IO) | Behind switch | `booksRptTelecom` |  | Books N61 (A54, A785): typed-in phone and text bills |
 | A55 | Payments | Deposit as a percent of the order (ERS, IO, GS, BQ) | Behind switch | `depositOn`; `depositKind`; `depositValue` |  | deposit as a percent |
 | A56 | Payments | Flat-rate deposit (GS, IO) | Behind switch | `depositOn`; `depositKind`; `depositValue` |  | deposit as an amount |
-| A57 | Payments | Deposit per item (each product has its own deposit value) (BQ) | Needs section check |  |  | Owner: Payments |
-| A58 | Payments | Refundable security deposit (separate from rental price) (BQ) | Needs section check |  |  | Owner: Payments |
-| A59 | Payments | Security deposit by fixed amount, percent of order, or percent of item value (BQ) | Needs section check |  |  | Owner: Payments |
-| A60 | Payments | Waive deposit for regular customers (BQ) | Needs section check |  |  | Owner: Payments |
+| A57 | Payments | Deposit per item (each product has its own deposit value) (BQ) | Behind switch | `depositPerItemOn`; `depositKind` perItem; `src/lib/deposit-rules.ts` | `tests/payments-26-more-tools.test.ts` | Payments: each item's own deposit |
+| A58 | Payments | Refundable security deposit (separate from rental price) (BQ) | Behind switch | `securityDepositOn`; `src/lib/security-deposits.ts` | `tests/payments-26-more-tools.test.ts` | Payments: security deposit recorded, returned or kept (records only) |
+| A59 | Payments | Security deposit by fixed amount, percent of order, or percent of item value (BQ) | Behind switch | `securityDepositMethod`; `securityDepositValue`; `src/lib/security-deposits.ts` | `tests/payments-26-more-tools.test.ts` | Payments: suggested security deposit |
+| A60 | Payments | Waive deposit for regular customers (BQ) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: waived deposit on a customer's policy (Confirm on Payment Policy) |
 | A61 | Payments | Change the deposit on one order (GS) | Needs section check |  |  | Owner: Payments |
 | A62 | Payments | Minimum deposit before booking is confirmed (ERS, IO) | Behind switch | `depositOn` |  | Deposit confirms the order |
-| A63 | Payments | Named payment policies (e.g. "50% now, rest 7 days before") (GS) | Needs section check |  |  | Owner: Payments |
+| A63 | Payments | Named payment policies (e.g. "50% now, rest 7 days before") (GS) | Behind switch | `paymentPoliciesOn`; `paymentPolicies`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments > More Payment Tools: named policies |
 | A64 | Payments | Default payment policy (GS) | Needs section check |  |  | Owner: Payments |
 | A65 | Payments | Change payment policy on one order (GS) | Needs section check |  |  | Owner: Payments |
 | A66 | Payments | Create a payment policy from inside an order (GS) | Needs section check |  |  | Owner: Payments |
-| A67 | Payments | Permanent payment policy per customer (GS) | Needs section check |  |  | Owner: Payments |
-| A68 | Payments | Rename / delete payment policies (GS) | Needs section check |  |  | Owner: Payments |
+| A67 | Payments | Permanent payment policy per customer (GS) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: a standing policy per customer |
+| A68 | Payments | Rename / delete payment policies (GS) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: net terms (pay after the event) |
 | A69 | Payments | Monthly payment schedule (installments) (GS, BQ) | Behind switch | `paymentPlanOn`; `src/lib/payment-plan.ts` |  | payment plans in parts, Owner only |
 | A70 | Payments | Partial payments allowed (BQ, IO, ERS, GS) | Needs section check |  |  | Owner: Payments |
 | A71 | Payments | Client changes how much they pay after signing (GS) | Needs section check |  |  | Owner: Payments |
 | A72 | Payments | Invoice payment terms (COD, Net 5, 10, 15, 20, 30, 45, 60, 90) (ERS, GS) | Included | `invoiceTermsDays` |  | Books invoices: payment terms in days |
-| A73 | Payments | Net payment policy per customer (GS) | Needs section check |  |  | Owner: Payments |
-| A74 | Payments | Purchase order (PO) number on orders (GS) | Needs section check |  |  | Owner: Payments |
+| A73 | Payments | Net payment policy per customer (GS) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: no-deposit policy |
+| A74 | Payments | Purchase order (PO) number on orders (GS) | Behind switch | `poNumberOn`; `invoicePoLabel`; `src/lib/po-number.ts` | `tests/payments-26-more-tools.test.ts` | Payments: PO number on the order and invoice; invoice words wait for Abraham |
 | A75 | Payments | Automatic payment-due reminder emails (GS, ERS, IO, BQ) | Behind switch | `paymentRemindersOn`; `src/lib/payment-reminders.ts` |  | payment reminder emails |
 | A76 | Payments | Choose how many times due reminders are sent (GS) | Behind switch | `paymentReminderMax` |  | most sends per order (used while paymentRemindersOn is on) |
 | A77 | Payments | Turn off automatic reminders (all or one order) (GS) | Behind switch | `paymentRemindersOn`; `src/lib/payment-reminders.ts` |  | payment reminder emails |
 | A78 | Payments | Manual "send payment reminder" button (GS) | Needs section check |  |  | Owner: Payments |
 | A79 | Payments | See when due reminders will send (GS) | Needs section check |  |  | Owner: Payments |
 | A80 | Payments | Send a payment link by email/text (BQ, GS) | Included | `phoneLinkHoldMinutes`; `adminLinkHoldMinutes` |  | payment links by text and email from the phone and Admin |
-| A81 | Payments | Payment request QR code (BQ) | Behind switch | `payLinkQrOn` |  | QR code on the Admin order page |
+| A81 | Payments | Payment request QR code (BQ) | Behind switch | `payLinkQrOn`; `src/lib/pay-link-qr.ts` | `tests/pay-link-qr.test.ts` | QR code on the Admin order page |
 | A82 | Payments | Billing statements to share (GS) | Included | `src/app/admin/(app)/bookkeeping/statement` |  | customer statement in Bookkeeping |
 | A83 | Payments | Record cash, check, bank or other offline payments (BQ, IO, GS, ERS) | Included | `src/lib/offline-payments.ts`; `offlineBankTransferOn` |  | cash and check today; bank transfer behind its switch |
 | A84 | Payments | Notify client when an offline payment is recorded (GS) | Needs section check |  |  | Owner: Payments |
 | A85 | Payments | Turn off cash or check option on one order (GS) | Needs section check |  |  | Owner: Payments |
-| A86 | Payments | Hide cash-payment instructions (GS) | Needs section check |  |  | Owner: Payments |
+| A86 | Payments | Hide cash-payment instructions (GS) | Behind switch | `hideCashInstructions`; `src/lib/payment-methods.ts` | `tests/payments-26-more-tools.test.ts` | Payments: hide cash methods on the pay page |
 | A87 | Payments | Edit or remove offline payments (GS) | Included | `src/lib/payment-correct.ts`; `correctPaymentAskOwner` |  |  |
 | A88 | Payments | Record an offline refund (GS) | Needs section check |  |  | Owner: Payments |
 | A89 | Payments | Payment status on every order (paid / partly paid / due / overpaid) (BQ, GS) | Needs section check |  |  | Owner: Payments |
 | A90 | Payments | Payments matched to the right invoice automatically (BQ) | Needs section check |  |  | Owner: Payments |
 | A91 | Payments | Client printable payment receipts (GS) | Behind switch | `paidReceiptPdfOn` |  | receipt PDF on the paid page and receipt email |
-| A92 | Payments | Split one payment across several orders (GS) | Needs section check |  |  | Owner: Payments |
+| A92 | Payments | Split one payment across several orders (GS) | Behind switch | `splitPaymentOn`; `src/lib/combined-billing.ts` | `tests/payments-26-more-tools.test.ts` | Payments: one payment in 2 to 4 parts, each a usual Record Payment |
 | A93 | Payments | Account credit instead of refund (GS, ERS) | Behind switch | `storeCreditOn` |  | store credit per customer, given by the Owner |
 | A94 | Payments | Cancel with raincheck (keep payment as credit) (ERS) | Behind switch | `storeCreditOn` |  | store credit per customer, given by the Owner |
 | A95 | Payments | Issue credit or gift card for canceled/postponed event (IO) | Behind switch | `storeCreditOn`; `weatherToolsOn` |  | credit for a weather day; gift cards not built |
 | A96 | Payments | Sell gift cards online (ERS, IO) | Owner decision |  |  | Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval (gift card sales, #718) |
 | A97 | Payments | Redeem gift card at checkout (ERS, IO) | Needs section check |  |  | Owner: Payments |
-| A98 | Payments | Issue gift cards manually from Admin (IO, ERS) | Needs section check |  |  | Owner: Payments |
-| A99 | Payments | Gift card balance lookup and history (ERS) | Needs section check |  |  | Owner: Payments |
+| A98 | Payments | Issue gift cards manually from Admin (IO, ERS) | Behind switch | `giftCardsOn`; `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments > More Payment Tools: issue gift cards (Owner) |
+| A99 | Payments | Gift card balance lookup and history (ERS) | Behind switch | `giftCardsOn`; `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments: gift card balance and history |
 | A100 | Payments | Gift cards not taxed at sale (ERS) | Needs section check |  |  | Owner: Payments |
-| A101 | Payments | Loyalty points (ERS) | Needs section check |  |  | Owner: Payments |
-| A102 | Payments | Combined billing (pay several orders at once) (ERS) | Needs section check |  |  | Owner: Payments |
-| A103 | Payments | Multi-invoice summary document (ERS) | Needs section check |  |  | Owner: Payments |
-| A104 | Payments | Monthly billing for repeat customers (GS) | Needs section check |  |  | Owner: Payments |
+| A101 | Payments | Loyalty points (ERS) | Behind switch | `loyaltyOn`; `src/lib/loyalty.ts` | `tests/payments-26-more-tools.test.ts` | Payments: loyalty points ledger |
+| A102 | Payments | Combined billing (pay several orders at once) (ERS) | Behind switch | `combinedBillingOn`; `src/lib/combined-billing.ts`; `src/app/api/admin/statement/route.ts` | `tests/payments-26-more-tools.test.ts` | Payments: customer statement of open balances |
+| A103 | Payments | Multi-invoice summary document (ERS) | Behind switch | `combinedBillingOn`; `src/lib/combined-billing.ts` | `tests/payments-26-more-tools.test.ts` | Payments: several invoices on one statement |
+| A104 | Payments | Monthly billing for repeat customers (GS) | Behind switch | `monthlyBillingOn`; `src/lib/combined-billing.ts` | `tests/payments-26-more-tools.test.ts` | Payments: a statement for one month |
 | A105 | Payments | Organization statements, invoices and payments (IO) | Needs section check |  |  | Owner: Payments |
-| A106 | Payments | Charge client for a damaged item (GS, ERS) | Needs section check |  |  | Owner: Payments |
+| A106 | Payments | Charge client for a damaged item (GS, ERS) | Behind switch | `postEventChargesOn`; `src/lib/post-event-charges.ts` | `tests/payments-26-more-tools.test.ts` | Payments: charges after the event, Owner review |
 | A107 | Payments | Late return / overtime charge (ERS, GS) | Needs section check |  |  | Owner: Payments |
 | A108 | Payments | Refund a damage waiver using a discount line (GS) | Needs section check |  |  | Owner: Payments |
 | A109 | Payments | Tips line on the order (amount only) (IO, GS) | Needs section check |  |  | Owner: Payments |
@@ -238,7 +238,7 @@ Status words:
 | A212 | Admin | Sales items / consumables (sell, not rent) (IO, BQ) | Needs section check |  |  | Owner: Main |
 | A213 | Admin | Track consumable stock (IO, GS) | Needs section check |  |  | Owner: Main |
 | A214 | Admin | Staff as a service item (GS) | Needs section check |  |  | Owner: Admin |
-| A215 | Admin | Gift card items (ERS) | Needs section check |  |  | Owner: Admin |
+| A215 | Admin | Gift card items (ERS) | Behind switch | `giftCardsOn`; `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments: use a gift card on an order (Owner) |
 | A216 | Admin | Sales-only items with no date (ERS) | Needs section check |  |  | Owner: Admin |
 | A217 | Admin | Unlimited images per item (IO) | Included | `src/app/admin/(app)/catalog` |  | item photos (website plan A); no limit was checked |
 | A218 | Admin | Videos per item (IO, ERS) | Needs section check |  |  | Owner: Admin |
@@ -879,21 +879,21 @@ Status words:
 | Status | Items |
 |---|---|
 | Included | 122 |
-| Behind switch | 150 |
+| Behind switch | 170 |
 | NA | 1 |
 | Deferred (future phase) | 84 |
 | Owner decision | 34 |
 | Rejected | 50 |
-| Needs section check | 408 |
+| Needs section check | 388 |
 | **Total** | **849** |
 
 ## Counts per Section
 
 | Section | Included | Behind switch | NA | Deferred (future phase) | Owner decision | Rejected | Needs section check | Total |
 |---|---|---|---|---|---|---|---|---|
-| Phone Line | 13 | 17 | 0 | 1 | 0 | 0 | 23 | 54 |
-| Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
-| Admin | 77 | 86 | 0 | 38 | 7 | 1 | 317 | 526 |
+| Phone Line | 13 | 18 | 0 | 1 | 0 | 0 | 22 | 54 |
+| Payments | 5 | 30 | 0 | 0 | 1 | 0 | 19 | 55 |
+| Admin | 77 | 87 | 0 | 38 | 7 | 1 | 316 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
 | Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |
