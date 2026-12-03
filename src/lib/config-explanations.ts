@@ -790,6 +790,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "At once in the reports; no entry changes.",
     askAccountant: true,
   },
+  booksMoneyExceptions: {
+    what: "Empty (today): not shown. On: Overview lists refunds with no clear answer or failed, refund requests waiting, open chargebacks and disputes, payouts not in the bank, bank deposits not in the books and orders whose money is not all in the books, and a day-by-day reconciliation. Read only.",
+    where: "Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

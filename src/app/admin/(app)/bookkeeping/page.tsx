@@ -98,6 +98,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {sp.msg && <p className="mb-4 rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
+      {tab === "overview" && <MoneyExceptions today={today} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
       {tab === "overview" && <ToCollect />}
@@ -1270,6 +1271,39 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
         />
       </div>
     </Card>
+  );
+}
+
+/** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
+async function MoneyExceptions({ today }: { today: string }) {
+  const X = await import("@/lib/money-exceptions");
+  if (!(await X.exceptionsOn())) return null;
+  const list = await X.moneyExceptions(today);
+  const { addDaysISO } = await import("@/lib/jewish-calendar");
+  const days = await X.dailyReconciliation(addDaysISO(today, -13), today);
+  return (
+    <>
+      <Card title={`Money Exceptions (${list.length})`} note="Money a person must look at. Read only: nothing here is retried, refunded or charged. Open each one to decide.">
+        <div data-money-exceptions>
+          <Table
+            head={["Date", "What", "Amount", "Booking", "Open"]}
+            empty="Nothing needs a look."
+            minWidth={620}
+            rows={list.map((x) => [x.date, x.label, x.cents == null ? "" : money(x.cents), x.orderId ? orderNumber(x.orderId) : "", <Link key="o" className="text-navy underline" href={x.href}>Open</Link>])}
+          />
+        </div>
+      </Card>
+      <Card title="Daily Reconciliation" note="The last 14 days: payments in the books (less refunds), card payouts expected, and bank deposits uploaded. A payout not found in the bank is listed under Money Exceptions.">
+        <div data-daily-reconciliation>
+          <Table
+            head={["Day", "In the Books", "Card Payouts", "Payouts Not Matched", "Bank Deposits"]}
+            empty="No money in these days."
+            minWidth={560}
+            rows={days.map((d) => [d.day, money(d.bookedCents), money(d.payoutsCents), d.payoutsUnmatched ? String(d.payoutsUnmatched) : "", money(d.bankDepositsCents)])}
+          />
+        </div>
+      </Card>
+    </>
   );
 }
 
