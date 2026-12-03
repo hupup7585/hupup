@@ -8602,7 +8602,9 @@ async function messageRecordingOnCall(callSid: string): Promise<boolean> {
  *  Shabbes cut-off saved), as the hang-up step does. */
 async function releaseIfCallEnded(callSid: string) {
   const s = await getSession(callSid);
-  if (!s || s.status !== "completed" || s.data?.shabbesSaved) return;
+  // Deep check Dec 2 item 1: "ending" is written first thing by the hang-up handling, so a step that finishes while it
+  // runs (before "completed" is written at its end) still releases its new hold
+  if (!s || !(s.status === "completed" || s.data?.ending) || s.data?.shabbesSaved || s.data?.closingLine) return;
   // item 11: a hung-up cart kept held by the Owner's setting is not released here either
   if (timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup > 0) {
     const ids = [...new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])];
@@ -8616,15 +8618,20 @@ async function releaseIfCallEnded(callSid: string) {
 export async function handleCallStatus(callSid: string, status: string) {
   const ended = ["completed", "busy", "failed", "no-answer", "canceled"].includes(status);
   if (!ended) return;
-  const s = await getSession(callSid);
-  if (!s) return;
+  const s0 = await getSession(callSid);
+  if (!s0) return;
+  // Deep check Dec 2 item 1 (hang-up race): mark the call as ending before anything slow, so a cart-add step that
+  // finishes meanwhile releases its own hold (releaseIfCallEnded)
+  await updateSession(callSid, { data: { ending: true } }).catch(() => null);
   // Hotline deep check B item 9 (Dec 1, 2026): a card try of this call still open (the caller hung up on Sola's line) is
   // checked in Sola now, so an approved charge is recorded and its order is never released unpaid
   // Q24 (Abraham, Dec 2, 2026): the tries still unfinished when the caller hung up get their checks (5, 10 and 60 minutes)
   const unfinished = await (await import("@/lib/hangup-checks")).unfinishedTries(callSid).catch(() => [] as number[]);
   await (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ callSid }).catch(() => []);
   if (unfinished.length) await (await import("@/lib/hangup-checks")).startHangupChecks(unfinished).catch((e) => console.error("[hang-up checks]", (e as Error).message));
-  // Every day's held order on this call (cancelHold only affects orders still in HOLD)
+  // Every day's held order on this call (cancelHold only affects orders still in HOLD); read again now, so a day a step
+  // added during the checks above is in the list
+  const s = (await getSession(callSid)) ?? s0;
   const dayIds = [...new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])];
   // Welcome back (Abraham, Nov 23, 2026): remember which carts this call ended with, still holding at least one item
   const left = dayIds.length
