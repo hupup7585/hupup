@@ -15,7 +15,8 @@ vi.mock("@/lib/sms-inbound", () => ({
 }));
 vi.mock("@/lib/ops-alerts", () => ({ alertOwner: async (s: string) => void h.alerts.push(s) }));
 
-import { POST, _resetSmsAlertForTests } from "@/app/api/sms/incoming/route";
+import { POST } from "@/app/api/sms/incoming/route";
+import { _resetSmsAlertForTests } from "@/lib/sms-incoming-alert";
 
 const post = () => POST(new Request("https://hupup.example/api/sms/incoming", { method: "POST" }));
 
