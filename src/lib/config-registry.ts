@@ -1,4 +1,5 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
+import { checkIpList } from "@/lib/ip-allow";
 import { PA_CHOICES } from "@/lib/pa-options";
 import { checkOwnCodeWords } from "@/lib/signup-code-mode";
 import { checkAreaLine } from "@/lib/area-line";
@@ -29,11 +30,18 @@ import { checkMessageDatesSetting } from "@/lib/message-dates";
 import { checkEmailLookSetting } from "@/lib/email-look";
 import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 import { checkTrustedList } from "@/lib/email-auto-reply-trust";
+import { checkIdleDays } from "@/lib/kept-idle";
+import { checkQuietDays } from "@/lib/inbound-quiet";
+import { checkKeepWeeks } from "@/lib/backup-store";
+import { checkOverrides } from "@/lib/code-switches";
+import { checkCodeWords } from "@/lib/sign-in-code-words";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { checkSlotVoices } from "@/lib/slot-voices";
 import { checkMenuPauses } from "@/lib/ivr/menu-pauses";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
+import { checkScopes } from "@/lib/setting-scope";
+import { checkJobEveryHours } from "@/lib/job-settings";
 import { checkSectionBreaks } from "@/lib/section-breaks";
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
@@ -162,13 +170,61 @@ const EXACT: Record<string, Spec> = {
   messageTriggers: { mode: "edit", label: "Messages and triggers: your own triggers", group: "Texts and emails", type: "json", rule: (v) => checkTriggersSetting(v) },
   // New plan item 35 (Dec 2, 2026): Messages and triggers > Text rules
   orderStopGapDays: { mode: "edit", label: "Text rules: \"Reply STOP to opt out.\" again after (days without an order text)", group: "Texts and emails", type: "int", min: 1, max: 90 },
+  zoneSameChargeEmail: { mode: "edit", label: "Address re-check: email the Owner about another zone when the delivery charge is the same (send = today, skip)", group: "Delivery", type: "choice", choices: ["send", "skip"] },
+  payBreakdownPickupLine: { mode: "edit", label: "Payment link email and receipt: the pickup date after each day (kept = today, removed, custom = your words below)", group: "Texts and emails", type: "choice", choices: ["kept", "removed", "custom"] },
+  catalogTextMode: { mode: "edit", label: "Catalog by text: how it is sent (series = today, one_message, first_two, first_text_only, pictures_only, link)", group: "Texts and emails", type: "choice", choices: ["series", "one_message", "first_two", "first_text_only", "pictures_only", "link"] },
+  catalogJoinInvite: { mode: "edit", label: "Catalog by text: the JOIN invite (none = today, appended, separate, appended_and_order, separate_and_order, after_order)", group: "Texts and emails", type: "choice", choices: ["none", "appended", "separate", "appended_and_order", "separate_and_order", "after_order"] },
+  catalogTextMaxPictures: { mode: "edit", label: "Catalog by text: the most pictures sent (blank = all, as today; 1 to 10)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 10) ? null : "Write a whole number from 1 to 10, or leave it blank.") },
+  catalogJoinInviteWords: { mode: "edit", label: "Catalog by text: the JOIN invite words (blank = the approved invite)", group: "Texts and emails", type: "text", wording: true, rule: (v) => (!v.trim() ? null : v.length > 320 ? "Keep the invite to 320 characters or fewer." : !/\bJOIN\b/.test(v) ? "The invite must say JOIN." : null) },
+  payBreakdownPickupWords: { mode: "edit", label: "Payment list: your words for the pickup date (used with custom; must have {date})", group: "Texts and emails", type: "text", wording: true, rule: (v) => (!v.trim() ? null : !v.includes("{date}") ? "Keep {date} in the words." : /\{(?!date\})[^}]*\}/.test(v) ? "Only {date} can be filled in." : v.length > 80 ? "Keep it to 80 characters or fewer." : null) },
+  storageOldPhotoDays: { mode: "edit", label: "Storage list: catalog photos replaced more than this many days ago", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
+  storageRawCopyDays: { mode: "edit", label: "Storage list: raw info@ copies older than this many days", group: "System", type: "text", rule: (v) => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 3650 ? null : "Write a whole number of days from 1 to 3650.") },
+  settingScopes: page("/admin/config", "System", { label: "Where, when and who for the Other switches (dates, channels, Shabbos, roles)", type: "json", rule: (v) => checkScopes(v) }),
+  promoSecondNumber: { mode: "edit", label: "Promotions: a second Twilio number (used only when its Owner switch is on; costs money)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^\+?1?\D*\d{3}\D*\d{3}\D*\d{4}$/.test(v.trim()) ? null : "Write a US phone number, or leave it blank.") },
+  startJoinMode: { mode: "edit", label: "START and JOIN texts: sign up right away (instant = today) or ask YES first (yes_confirm)", group: "Texts and emails", type: "choice", choices: ["instant", "yes_confirm"] },
+  joinConfirmWhen: { mode: "edit", label: "Sign-up confirmation text: the first time ever only (first_time = today) or on each new join (every_join)", group: "Texts and emails", type: "choice", choices: ["first_time", "every_join"] },
+  restTextHold: { mode: "edit", label: "Shabbos and Yom Tov: hold promotions only (promos_only = today) or every text except codes (all)", group: "Texts and emails", type: "choice", choices: ["promos_only", "all"] },
+  stopFooterEvery: { mode: "edit", label: "STOP and HELP line: on the first text to a number (first_text = today) or on every catalog, order and payment link text (every_text)", group: "Texts and emails", type: "choice", choices: ["first_text", "every_text"] },
+  emailTagline: { mode: "edit", label: "Email signature tagline (when you have not written your own signature): slogan = today, invoice, none", group: "Texts and emails", type: "choice", choices: ["slogan", "invoice", "none"] },
+  geoOrder: { mode: "edit", label: "Address checks: the order the map services are asked (google_census_osm = today)", group: "Delivery", type: "choice", choices: ["google_census_osm", "google_osm_census", "census_osm_google", "osm_census_google"] },
+  jobEveryHours: { mode: "edit", label: "Jobs that run less often: {\"job name\": hours} (blank = every run, as today)", group: "System", type: "json", rule: (v) => checkJobEveryHours(v) },
+  autoReplyTestWindow: { mode: "edit", label: "Text auto-replies while texts go to test numbers only: test numbers only (today) or send to everyone who asked", group: "Texts and emails", type: "choice", choices: ["test", "send"] },
+  geoGoogleOn: { mode: "edit", label: "Addresses: ask Google Maps first (needs GOOGLE_MAPS_API_KEY; can cost money)", group: "Delivery", type: "bool" },
+  codeSwitchOverrides: page("/admin/config", "System", { label: "Switches that were in the code (Features page)", rule: (v) => checkOverrides(v) }),
+  backupKeepWeeks: { mode: "edit", label: "Backups: keep the weekly backup in storage for this many weeks (blank = email only)", group: "Backups", type: "text", rule: (v) => checkKeepWeeks(v) },
+  backupFilesOn: { mode: "edit", label: "Backups: back up the files too (receipts, certificates, catalog files, pictures, inbox attachments; kept in storage)", group: "Backups", type: "bool" },
+  backupLockOn: { mode: "edit", label: "Backups: lock backups with a password (BACKUP_PASSWORD on the API Keys page)", group: "Backups", type: "bool" },
+  inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },
+  helpReplyByApp: { mode: "edit", label: "Text rules: the app answers HELP with the words above (turn off Twilio's own HELP reply first)", group: "Texts and emails", type: "bool" },
   helpReplyText: { mode: "edit", label: "Text rules: HELP reply words (empty = today's)", group: "Texts and emails", type: "text", wording: true, rule: (v) => checkHelpText(v, HELP_EMAIL) },
   extraStopWords: { mode: "edit", label: "Text rules: extra words that mean STOP", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
   extraHelpWords: { mode: "edit", label: "Text rules: extra words that mean HELP", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
   extraNopromoWords: { mode: "edit", label: "Text rules: extra words that mean NOPROMO", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
   emailAutoReplyWho: { mode: "edit", label: "Email auto-replies: who gets them (real = today; signed, customers, list or off)", group: "Texts and emails", type: "choice", choices: ["real", "signed", "customers", "list", "off"] },
+  signInCodeTextWords: { mode: "edit", label: "Sign-in: words of the texted code (blank = today's; keep {code} and {minutes})", group: "Sign-in", type: "text", rule: (v) => checkCodeWords("signInCodeTextWords", v) },
+  signInCodeEmailSubject: { mode: "edit", label: "Sign-in: subject of the emailed code (blank = today's; keep {code})", group: "Sign-in", type: "text", rule: (v) => checkCodeWords("signInCodeEmailSubject", v) },
+  signInCodeEmailWords: { mode: "edit", label: "Sign-in: words of the emailed code (blank = today's; keep {code} and {minutes})", group: "Sign-in", type: "text", rule: (v) => checkCodeWords("signInCodeEmailWords", v) },
+  keptDeviceIdleDays: { mode: "edit", label: "Sign-in: sign out a kept device after this many days unused (blank = never)", group: "Sign-in", type: "text", rule: (v) => checkIdleDays(v) },
   ownerCodeEmail: { mode: "edit", label: "Sign-in: email for the Owner's sign-in codes (blank = today's address)", group: "Sign-in", type: "text", rule: (v) => (!v.trim() || /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v.trim()) ? null : "Write one email address, or leave it blank.") },
   fullJobsEveryHours: page("/admin/status", "System", { label: "Full jobs every (hours)", type: "choice", choices: ["1", "2", "3", "4", "6", "8", "12", "24"] }),
+  staffLastActiveOn: { mode: "edit", label: "Staff page: show when each person last used Admin", group: "System", type: "bool" },
+  newDeviceEmailToStaff: { mode: "edit", label: "Sign-in: also email staff when their account signs in on a new device", group: "System", type: "bool" },
+  backupCheckOn: { mode: "edit", label: "Backups: check each backup right after it is made", group: "System", type: "bool" },
+  backupHowOften: { mode: "edit", label: "Backups: how often (weekly = today, daily)", group: "System", type: "choice", choices: ["weekly", "daily"] },
+  emailSkipBadAddresses: { mode: "edit", label: "Emails: skip addresses that bounced or marked us as spam", group: "Texts and emails", type: "bool" },
+  uptimeAlertsOn: { mode: "edit", label: "Email me when the website stops answering (and when it is back)", group: "System", type: "bool" },
+  duplicateGuardMinutes: { mode: "edit", label: "Texts and emails: do not send the same message to the same person again within (minutes; 0 = today)", group: "Texts and emails", type: "int", min: 0, max: 1440 },
+  weatherAlertsOn: { mode: "edit", label: "Email me a serious weather alert that covers a booked day (next 3 days)", group: "System", type: "bool" },
+  adminIpAllowList: { mode: "edit", label: "Admin: the Secretary may use Admin only from these internet addresses (one per line; blank = anywhere)", group: "System", type: "list", rule: (v) => checkIpList(v) },
+  consentEvidenceExport: { mode: "edit", label: "Texting consent: the Owner can download one number's consent records as a file", group: "Texts and emails", type: "bool" },
+  connectionsPanelOn: { mode: "edit", label: "System Status: show which outside services are connected", group: "System", type: "bool" },
+  usageDisplayOn: { mode: "edit", label: "System Status: show the database size and the largest tables", group: "System", type: "bool" },
+  emailDnsCheckOn: { mode: "edit", label: "System Status: check the email domain (SPF, DKIM and DMARC)", group: "System", type: "bool" },
+  jobRerunButtons: { mode: "edit", label: "System Status: a Run Again button on a failed timed job", group: "System", type: "bool" },
+  emergencyPauseSends: { mode: "edit", label: "Emergency pause: stop all texts and emails now (sign-in codes still go)", group: "Texts and emails", type: "bool" },
+  emailTestOnlyTo: { mode: "edit", label: "Emails: send every email only to this test address (blank = today)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? null : "An email address, or blank.") },
+  previewNoRealSends: { mode: "edit", label: "Preview site: never send real texts or emails", group: "System", type: "bool" },
+  dashboardJobHealth: { mode: "edit", label: "Dashboard: show the Scheduled Jobs card (each job's last run, failures first)", group: "System", type: "bool" },
   schedulerCron: { mode: "edit", label: "Scheduler (free Cloudflare): how often it calls the site (applied at the next live build)", group: "System", type: "choice", choices: ["*/5 * * * *", "0 */3 * * *"] },
   emailAutoReplyTrustCatalog: { mode: "edit", label: "Email auto-replies: the built-in Catalog reply follows the same who-gets-them choice (off = today)", group: "Texts and emails", type: "bool", rule: (v) => (["on", "off", "true", "false", ""].includes(v) ? null : "On or off.") },
   emailAutoReplyTrusted: { mode: "edit", label: "Email auto-replies: trusted addresses and domains (one per line; used when who = list)", group: "Texts and emails", type: "list", rule: (v) => checkTrustedList(v) },

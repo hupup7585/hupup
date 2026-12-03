@@ -1,3 +1,4 @@
+import { rememberCodeSwitches } from "@/lib/code-switches";
 import { and, eq } from "drizzle-orm";
 import { SCHEMA_DEFAULTS } from "@/lib/site-schema";
 import { db, schema } from "@/lib/db";
@@ -588,10 +589,32 @@ export const SETTING_DEFAULTS = {
   emailAutoReplyTrustCatalog: false,
   // O-01 / OT-07 (Dec 2, 2026): the Cloudflare scheduler's timing, applied by the next live build; today every 5 minutes
   schedulerCron: "*/5 * * * *",
+  // O-03 (deep check, Dec 2, 2026): a Dashboard card with each scheduled job's last run; off by default
+  dashboardJobHealth: false,
+  /** O15: a preview or development build never sends a real text or email (off = today: its keys decide). */
+  previewNoRealSends: false,
+  /** O20: an email to the Owner when the website stops answering, and when it is back (the free Cloudflare scheduler). */
+  uptimeAlertsOn: false,
+  /** O47: no email to an address that bounced or marked us as spam (until cleared); sign-in codes always go. */
+  emailSkipBadAddresses: false,
+  /** O23: how often the backup runs: weekly on the backup day (Abraham's decision, item 70) or daily. */
+  backupHowOften: "weekly",
+  /** O24: read each backup back right after it is made and check every table's rows (off = today). */
+  backupCheckOn: false,
+  /** O6: the new-device email also goes to the staff member who signed in (off = only the Owner's alert, as today). */
+  newDeviceEmailToStaff: false,
+  /** O3: keep when each staff member last used Admin and show it on the Staff page (off = not kept, as today). */
+  staffLastActiveOn: false,
   // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
   fullJobsEveryHours: "3",
   // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address
   ownerCodeEmail: "",
+  // O-06 (Dec 2, 2026): a kept-signed-in device is signed out after this many unused days; blank = never (today)
+  keptDeviceIdleDays: "",
+  // O-07 (Dec 2, 2026): the staff sign-in code words; blank = today's words (must keep {code} and {minutes})
+  signInCodeTextWords: "",
+  signInCodeEmailSubject: "",
+  signInCodeEmailWords: "",
   /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
    *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
   messageTemplates: "",
@@ -606,6 +629,42 @@ export const SETTING_DEFAULTS = {
   /** New plan item 35 (Dec 2, 2026), Messages and triggers > Text rules (src/lib/text-rules.ts): today's values */
   orderStopGapDays: "30",
   helpReplyText: "",
+  // O-10 (Dec 2, 2026): Twilio has no API for its HELP reply; on = the app answers HELP itself with the words above
+  // (turn Twilio's HELP reply off in the Console first, or the customer gets two). Off = today: Twilio answers HELP.
+  helpReplyByApp: false,
+  // O-13 (Dec 2, 2026): days without an info@ email before the Owner's "no email received" alert (alert off by default)
+  inboundQuietDays: "3",
+  // O-15 / O-16 (Dec 2, 2026): backups. Blank / off = today (the weekly email with the data backup attached)
+  backupKeepWeeks: "",
+  backupFilesOn: false,
+  backupLockOn: false,
+  // O-20 (Dec 2, 2026): switches that were in the code; blank = today's values (src/lib/code-switches.ts)
+  codeSwitchOverrides: "",
+  // OT-15 (Dec 2, 2026): Google Maps first for addresses, only when on (needs a key with a card: costs past the free credit)
+  geoGoogleOn: false,
+  // OT-05 (Dec 2, 2026): text auto-replies while "texts to test numbers only" is on: "test" (today) or "send"
+  autoReplyTestWindow: "test",
+  // OT-06 (Dec 2, 2026): address re-check found another zone with the same delivery charge: "send" (today) or "skip"
+  zoneSameChargeEmail: "send",
+  payBreakdownPickupLine: "kept",
+  catalogTextMode: "series",
+  catalogJoinInvite: "none",
+  // Deep check addendum (Dec 2, 2026, 10:45 PM): more choices and custom values, all blank or off = today
+  catalogTextMaxPictures: "",
+  catalogJoinInviteWords: "",
+  payBreakdownPickupWords: "",
+  storageOldPhotoDays: "30",
+  storageRawCopyDays: "90",
+  settingScopes: "",
+  // Decided items, Other (Dec 2, 2026): Abraham's decision stays the default; the alternatives are choices, off
+  promoSecondNumber: "",
+  startJoinMode: "instant",
+  joinConfirmWhen: "first_time",
+  restTextHold: "promos_only",
+  stopFooterEvery: "first_text",
+  emailTagline: "slogan",
+  geoOrder: "google_census_osm",
+  jobEveryHours: "",
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",
@@ -772,6 +831,26 @@ export const SETTING_DEFAULTS = {
   /** Texting test window (Abraham, Nov 16, 2026). Off since Nov 25, 2026 ("You can turn on the text messages."): every
    * customer gets texts (consent rules unchanged). The Owner can switch it in Admin > Phone settings. */
   smsTestOnly: false,
+  /** O41: a test address; when set, every email (except sign-in codes) goes only there. Blank = today. */
+  emailTestOnlyTo: "",
+  /** O40: emergency pause: stop every text and email at once, sign-in codes excepted (off = today). */
+  emergencyPauseSends: false,
+  /** O18: a "Run Again" button on a failed timed job in System Status (off = today). */
+  jobRerunButtons: false,
+  /** O46: System Status checks the email domain's SPF, DKIM and DMARC records (off = today). */
+  emailDnsCheckOn: false,
+  /** O22: System Status shows the database size and the largest tables (off = today). */
+  usageDisplayOn: false,
+  /** O21: System Status lists which outside services have their keys set (names only; off = today). */
+  connectionsPanelOn: false,
+  /** O38: the Owner can download every texting consent record for a number as one file (off = today). */
+  consentEvidenceExport: false,
+  /** O8: internet addresses staff may use Admin from, one per line (blank = anywhere, today; the Owner is never blocked). */
+  adminIpAllowList: "",
+  /** O52: email the Owner when a serious weather alert covers a booked day in the next 3 days (off = today). */
+  weatherAlertsOn: false,
+  /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
+  duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",
   deliveryAreasLoadedAt: "",
   /** The $10 streets (Hark's Kiryas Joel list, Nov 15, 2026), one per line. Every other address in the delivery areas
@@ -1201,6 +1280,7 @@ export async function getSettings(): Promise<Settings> {
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
   rememberPaymentTiming(out as Record<string, unknown>); // Payments deep check item 16
   rememberLocation(out); // Books item 55: one zmanim location everywhere
+  rememberCodeSwitches(out as unknown as Record<string, unknown>); // O-20: the switches that were in the code
   rememberPaOptions(out as Record<string, unknown>); // Pricing audit PA items: the Owner's choices for pure helpers
   // Deep check addendum (Dec 2, 2026): the Owner's option rules that depend only on the time (a date range, weekdays,
   // Shabbos and Yom Tov). Rules for a channel, category, item, customer or order apply where that is known

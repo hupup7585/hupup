@@ -189,6 +189,8 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
   }
 
   const settings = await getSettings();
+  // read before the locked transaction (a second database call inside it would wait on the lock)
+  const helpByApp = (await (await import("@/lib/setting-scope")).scopedValue("helpReplyByApp", { channel: "text" })) === true;
   const helpTo = await helpContact(settings as Record<string, unknown>); // W-13 (null = today's reply)
   let reply: string | null = null;
 
@@ -218,8 +220,14 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
       } else if (keyword === "start") {
         // Decision U26 (Abraham, Nov 30, 2026, 12:30 AM ET, final): START signs the number up right away, order texts and
         // promotions both, no YES step (as JOIN); the confirmation only the first time the number ever signs up
-        const { startKeyword } = await import("@/lib/sms-reenroll");
-        effects.sendCatalogJoined = (await startKeyword(tx, c, from, text)).joined;
+        // Decided item O4 alternative (off by default): "yes_confirm" = START asks YES first (the Nov 29 way)
+        if ((settings as unknown as Record<string, unknown>).startJoinMode === "yes_confirm") {
+          const { handleStart } = await import("@/lib/sms-reenroll");
+          await handleStart(tx, c, from, text);
+        } else {
+          const { startKeyword } = await import("@/lib/sms-reenroll");
+          effects.sendCatalogJoined = (await startKeyword(tx, c, from, text)).joined;
+        }
       } else if (keyword === "yes") {
         // YES restores order/service consent only as a reply to an active START confirmation; otherwise nothing.
         // SMS Terms v2: YES also confirms a pending promotional confirmation text (written promotional consent).
@@ -232,8 +240,13 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
         }
       } else if (keyword === "join") {
         // Abraham, Nov 29, 2026, 12:13 AM: JOIN signs up for promotions right away, no YES step (also after a STOP)
-        const { catalogJoin } = await import("@/lib/catalog-join");
-        effects.sendCatalogJoined = (await catalogJoin(tx, c, from, text)).sendConfirmation;
+        // Decided item O4 alternative (off by default): "yes_confirm" = JOIN asks YES first (the promo confirmation text)
+        if ((settings as unknown as Record<string, unknown>).startJoinMode === "yes_confirm") {
+          if (!c.marketingOptIn || c.smsOptOut) effects.sendPromoConfirm = (await requestPromoConfirmation(tx, c, from, `texted "${text.trim().slice(0, 60)}"`)).sendConfirmation;
+        } else {
+          const { catalogJoin } = await import("@/lib/catalog-join");
+          effects.sendCatalogJoined = (await catalogJoin(tx, c, from, text)).sendConfirmation;
+        }
       } else if (keyword === "nopromo") {
         // Internal keyword: promotions only. It never clears or weakens a STOP (smsOptOut stays as it is).
         await tx.update(schema.customers).set({ marketingOptIn: false }).where(eq(schema.customers.phone, from)); // every record (J1)
@@ -244,7 +257,8 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
         // Always answered (SMS Terms): identifies Hup Up Attractions and gives the support phone and email.
         // Twilio Advanced Opt-Out answers HELP with the approved text (Abraham, Nov 16, 2026): one reply only.
         // New plan item 35: one of the Owner's extra HELP words (not exact) is answered by the app (Twilio does not know it)
-        reply = exact ? null : helpReply(settings.helpReplyText, helpTo);
+        // O-10: Twilio has no API for its HELP words; with helpReplyByApp on (off by default) the app answers exact HELP too
+        reply = exact && !helpByApp ? null : helpReply(settings.helpReplyText, helpTo);
       }
     });
   }
@@ -257,6 +271,9 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     } catch (e) {
       console.error("[sms reply log] failed:", (e as Error).message); // the reply still goes out
     }
+  // O-09: CANCEL from a number with an upcoming booking: the Owner's alert (off by default); the opt-out stays as it is
+  if (keyword === "stop" && !resume && customer)
+    await import("@/lib/cancel-text-alert").then((m) => m.cancelTextAlert(from, text, customer.id)).catch((e) => console.error("[cancel alert] failed:", (e as Error).message));
   // Immediately after the opt-out is saved: no promotion that was queued, held or scheduled may still go out.
   if (effects.cancelAll) await cancelQueuedMessages(from);
   else if (effects.cancelPromos) await cancelQueuedPromotions(from);

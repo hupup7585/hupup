@@ -794,7 +794,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "catalogTextPicture1": [
   "app/admin/(app)/catalog/actions.ts",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/storage-cleanup.ts"
  ],
  "musicStaffWait": [
   "app/admin/(app)/phone/music/actions.ts",
@@ -829,7 +830,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "catalogTextItems": [
   "app/admin/(app)/catalog-send/actions.ts",
   "app/admin/(app)/catalog-send/page.tsx",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/storage-cleanup.ts"
  ],
  "catalogTextMissingAt": [
   "app/admin/(app)/catalog-send/page.tsx",
@@ -1733,6 +1735,40 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/scheduler-cron.ts"
  ],
+ "dashboardJobHealth": [
+  "app/admin/(app)/JobHealthCard.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/job-health.ts",
+  "lib/setting-scope.ts"
+ ],
+ "previewNoRealSends": [
+  "lib/preview-guard.ts",
+  "lib/sms.ts"
+ ],
+ "uptimeAlertsOn": [
+  "app/api/health/route.ts"
+ ],
+ "emailSkipBadAddresses": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/email-events.ts",
+  "lib/notify.ts"
+ ],
+ "backupHowOften": [
+  "app/api/cron/release-holds/route.ts",
+  "lib/choice-info.ts"
+ ],
+ "backupCheckOn": [
+  "lib/backup-check.ts"
+ ],
+ "newDeviceEmailToStaff": [
+  "lib/known-devices.ts"
+ ],
+ "staffLastActiveOn": [
+  "app/admin/(app)/staff/page.tsx",
+  "lib/auth.ts",
+  "lib/db/schema.ts",
+  "lib/last-active.ts"
+ ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",
@@ -1742,6 +1778,23 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "ownerCodeEmail": [
   "lib/auth.ts"
+ ],
+ "keptDeviceIdleDays": [
+  "lib/auth.ts",
+  "lib/kept-idle.ts",
+  "lib/setting-scope.ts"
+ ],
+ "signInCodeTextWords": [
+  "lib/auth.ts",
+  "lib/sign-in-code-words.ts"
+ ],
+ "signInCodeEmailSubject": [
+  "lib/auth.ts",
+  "lib/sign-in-code-words.ts"
+ ],
+ "signInCodeEmailWords": [
+  "lib/auth.ts",
+  "lib/sign-in-code-words.ts"
  ],
  "messageTemplates": [
   "lib/message-templates.ts"
@@ -1775,6 +1828,119 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms-inbound.ts",
   "lib/text-rules.ts"
  ],
+ "helpReplyByApp": [
+  "lib/setting-scope.ts",
+  "lib/sms-inbound.ts"
+ ],
+ "inboundQuietDays": [
+  "lib/inbound-quiet.ts",
+  "lib/owner-alert-routes.ts",
+  "lib/setting-scope.ts"
+ ],
+ "backupKeepWeeks": [
+  "lib/backup-store.ts"
+ ],
+ "backupFilesOn": [
+  "lib/backup-store.ts"
+ ],
+ "backupLockOn": [
+  "lib/backup-store.ts"
+ ],
+ "codeSwitchOverrides": [
+  "app/admin/(app)/config/code-switch-actions.ts",
+  "lib/code-switches.ts"
+ ],
+ "geoGoogleOn": [
+  "lib/address-checks.ts",
+  "lib/delivery-areas.ts",
+  "lib/setting-scope.ts"
+ ],
+ "autoReplyTestWindow": [
+  "lib/choice-info.ts",
+  "lib/setting-scope.ts",
+  "lib/sms.ts"
+ ],
+ "zoneSameChargeEmail": [
+  "lib/address-checks.ts",
+  "lib/choice-info.ts",
+  "lib/setting-scope.ts"
+ ],
+ "payBreakdownPickupLine": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/pay-breakdown.ts",
+  "lib/phone-receipt.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogTextMode": [
+  "app/catalog-actions.ts",
+  "lib/catalog-send.ts",
+  "lib/catalog-text-mode.ts",
+  "lib/choice-info.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogJoinInvite": [
+  "lib/catalog-join-invite.ts",
+  "lib/catalog-send.ts",
+  "lib/choice-info.ts",
+  "lib/join-invite.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogTextMaxPictures": [
+  "lib/catalog-send.ts",
+  "lib/setting-scope.ts"
+ ],
+ "catalogJoinInviteWords": [
+  "lib/catalog-join-invite.ts"
+ ],
+ "payBreakdownPickupWords": [
+  "lib/ivr/flow.ts",
+  "lib/phone-receipt.ts"
+ ],
+ "storageOldPhotoDays": [
+  "app/admin/(app)/status/page.tsx"
+ ],
+ "storageRawCopyDays": [
+  "app/admin/(app)/status/page.tsx"
+ ],
+ "settingScopes": [
+  "app/admin/(app)/config/scope-actions.ts",
+  "lib/setting-scope-save.ts",
+  "lib/setting-scope.ts"
+ ],
+ "promoSecondNumber": [
+  "lib/code-switches.ts",
+  "lib/sms.ts"
+ ],
+ "startJoinMode": [
+  "lib/choice-info.ts",
+  "lib/sms-inbound.ts"
+ ],
+ "joinConfirmWhen": [
+  "lib/choice-info.ts",
+  "lib/seasonal-confirm.ts"
+ ],
+ "restTextHold": [
+  "lib/choice-info.ts",
+  "lib/sms.ts"
+ ],
+ "stopFooterEvery": [
+  "lib/choice-info.ts",
+  "lib/sms.ts"
+ ],
+ "emailTagline": [
+  "lib/choice-info.ts",
+  "lib/notify.ts"
+ ],
+ "geoOrder": [
+  "lib/address-checks.ts",
+  "lib/choice-info.ts",
+  "lib/delivery-areas.ts"
+ ],
+ "jobEveryHours": [
+  "lib/job-settings.ts",
+  "lib/jobs.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
@@ -1796,6 +1962,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "joinInviteOn": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/catalog-join-invite.ts",
+  "lib/code-switches.ts",
   "lib/feature-switches.ts",
   "lib/join-invite.ts"
  ],
@@ -1835,7 +2003,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "catalogTextPicture2": [
   "app/admin/(app)/catalog/actions.ts",
-  "lib/catalog-send.ts"
+  "lib/catalog-send.ts",
+  "lib/storage-cleanup.ts"
  ],
  "deliveryPromoStart": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -2344,6 +2513,50 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts",
   "lib/sms.ts"
  ],
+ "emailTestOnlyTo": [
+  "lib/notify.ts"
+ ],
+ "emergencyPauseSends": [
+  "lib/emergency-pause.ts",
+  "lib/notify.ts",
+  "lib/sms.ts"
+ ],
+ "jobRerunButtons": [
+  "app/admin/(app)/status/page.tsx",
+  "app/admin/(app)/status/rerun-actions.ts",
+  "lib/job-rerun.ts"
+ ],
+ "emailDnsCheckOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/email-dns.ts"
+ ],
+ "usageDisplayOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/usage-display.ts"
+ ],
+ "connectionsPanelOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/connections.ts"
+ ],
+ "consentEvidenceExport": [
+  "app/api/admin/consent-evidence/route.ts",
+  "lib/consent-evidence.ts"
+ ],
+ "adminIpAllowList": [
+  "app/admin/login/page.tsx",
+  "lib/auth.ts",
+  "lib/ip-allow.ts"
+ ],
+ "weatherAlertsOn": [
+  "app/api/cron/frequent/route.ts",
+  "lib/job-settings.ts",
+  "lib/weather-alerts.ts"
+ ],
+ "duplicateGuardMinutes": [
+  "lib/duplicate-guard.ts",
+  "lib/notify.ts",
+  "lib/sms.ts"
+ ],
  "smsTestNumbers": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/texting-actions.ts",
@@ -2425,6 +2638,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/closing-line.ts",
+  "lib/holy-times.ts",
   "lib/jewish-calendar.ts",
   "lib/payments-closed.ts"
  ],
@@ -3289,6 +3503,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "joinInviteText": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/catalog-join-invite.ts",
   "lib/join-invite.ts"
  ],
  "mutzePriceChanukah": [
@@ -3404,6 +3619,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteCatalogCardOn": [
   "app/page.tsx",
   "lib/catalog-request.ts",
+  "lib/code-switches.ts",
   "lib/feature-switches.ts",
   "lib/message-triggers.ts",
   "lib/website-preview.ts"

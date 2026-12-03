@@ -1,6 +1,8 @@
 import InboxCard from "./InboxCard";
 import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
+import JobHealthCard from "./JobHealthCard";
+import InboundQuietWarning from "./InboundQuietWarning";
 import SearchBar from "@/components/SearchBar";
 import { Download, Trophy } from "lucide-react";
 import { requireOwner } from "@/lib/auth";
@@ -127,6 +129,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("failedTexts") && <FailedTextsCard />}
       {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
       {onOpt("moneyProblems") && <MoneyProblemsCard today={today} />}
+      {(await (await import("@/lib/setting-scope")).scopedValue("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}
+      <InboundQuietWarning />
       <NotActive k="sms" />
       <NotActive k="payments" />
 
