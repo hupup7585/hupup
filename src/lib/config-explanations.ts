@@ -1051,6 +1051,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Invoices. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; only openings after the change are shown.",
   },
+  booksExemptReview: {
+    what: "Empty (today): no reminder. A number of years: Overview reminds about tax exempt bookings in the next 30 days whose certificate is missing or older than that.",
+    where: "Bookkeeping, Overview, reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; ask the accountant how long a certificate counts.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

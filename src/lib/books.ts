@@ -623,6 +623,8 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
   for (const r of await (await import("@/lib/books-records")).recordReminders(today, until)) out.push({ kind: "record", ...r });
   // Books Spec P4-17: supplies at or below their reorder point (only while Supplies Stock is shown)
   for (const r of await (await import("@/lib/books-supplies")).lowStockReminders(today)) out.push({ kind: "record", ...r });
+  // Books Spec P2-27: tax exempt bookings soon with a missing or old certificate (only while the check is set)
+  for (const r of await (await import("@/lib/books-exempt-review")).exemptReminders(today)) out.push({ kind: "record", ...r });
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 
