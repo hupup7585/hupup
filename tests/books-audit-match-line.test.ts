@@ -197,3 +197,15 @@ describe("voiding an invoice with payments on it", () => {
     expect(await call(voidInvoiceAction, { id: String(unpaid), reason: "Typo" })).toContain(`Invoice number ${unpaid} voided`);
   });
 });
+
+describe("paying a bill", () => {
+  it("more than is still owed is refused; the rest, then nothing more", async () => {
+    const { addBillAction, payBillAction } = await import("@/app/admin/(app)/bookkeeping/actions");
+    const id = Number((await call(addBillAction, { vendor: "Over Vendor", billDate: "2027-11-01", dueDate: "2027-11-10", amount: "100" })).match(/Bill number (\d+)/)![1]);
+    expect(await call(payBillAction, { billId: String(id), amount: "1000", date: "2027-11-02", method: "cash" })).toContain("That is more than the $100 still owed on this bill.");
+    expect(await call(payBillAction, { billId: String(id), amount: "60", date: "2027-11-02", method: "cash" })).toContain(`recorded on bill number ${id}`);
+    expect(await call(payBillAction, { billId: String(id), amount: "50", date: "2027-11-03", method: "cash" })).toContain("That is more than the $40 still owed on this bill.");
+    expect(await call(payBillAction, { billId: String(id), amount: "40", date: "2027-11-03", method: "cash" })).toContain(`recorded on bill number ${id}`);
+    expect(await call(payBillAction, { billId: String(id), amount: "1", date: "2027-11-04", method: "cash" })).toContain("This bill is already paid in full.");
+  });
+});
