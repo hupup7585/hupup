@@ -1303,6 +1303,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "posQuotesOn": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "app/admin/(app)/pos/quote-actions.ts",
+  "lib/pos-quotes.ts"
+ ],
+ "customerContactsOn": [
+  "lib/customer-contacts.ts"
+ ],
+ "customerTypes": [
+  "app/admin/(app)/customers/[id]/contact-actions.ts",
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/customer-contacts.ts",
+  "lib/db/schema.ts"
+ ],
  "vehiclesOn": [
   "app/admin/(app)/delivery-settings/page.tsx",
   "app/admin/(app)/orders/[id]/driver-actions.ts",
