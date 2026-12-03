@@ -703,6 +703,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/cron/frequent/route.ts",
   "lib/cron-schedule.ts"
  ],
+ "ownerCodeEmail": [
+  "lib/auth.ts"
+ ],
  "messageTemplates": [
   "lib/message-templates.ts"
  ],
