@@ -1396,6 +1396,35 @@ async function MoreReports({ from, to, today }: { from: string; to: string; toda
       </Card>,
     );
   }
+  if (await R.moreReport2On("booksRptOverdue")) {
+    const rows = await R.overdueReport(today);
+    out.push(
+      <Card key="od" title="Overdue Balances" note={`Event day passed and money still due. Total: ${money(rows.reduce((t, r) => t + r.dueCents, 0))}.`}>
+        <PlanDownloads report="overdue" from="" to="" />
+        <div data-rpt-overdue><Table head={["Booking", "Customer", "Event Date", "Days Since", "Still Due"]} empty="Nothing overdue." minWidth={520} rows={rows.map((r) => [<Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.customer ?? "", r.eventDate, String(r.daysLate), money(r.dueCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await R.moreReport2On("booksRptFeesTips")) {
+    const rows = await R.feesTipsReport(from, to);
+    out.push(
+      <Card key="ft" title="Delivery Fees and Tips" note={`From ${from} to ${to}, by month, less refunds.`}>
+        <PlanDownloads report="fees-tips" from={from} to={to} />
+        <div data-rpt-fees-tips><Table head={["Month", "Delivery Fees", "Tips"]} empty="None in these dates." minWidth={360} rows={rows.map((r) => [r.month, money(r.deliveryCents), money(r.tipCents)])} /></div>
+      </Card>,
+    );
+  }
+  if (await R.moreReport2On("booksRptYearCompare")) {
+    const y = await R.yearCompare(Number(to.slice(0, 4)));
+    const top = Math.max(1, ...y.rows.flatMap((r) => [r.thisYearCents, r.lastYearCents]));
+    const bar = (c: number, cls: string) => <div className={`h-2 rounded ${cls}`} style={{ width: `${Math.max(0, Math.round((c / top) * 100))}%` }} />;
+    out.push(
+      <Card key="yc" title={`Year Against Year: ${y.year} and ${y.year - 1}`} note={`Income before sales tax, less refunds. ${y.year}: ${money(y.thisYearCents)}; ${y.year - 1}: ${money(y.lastYearCents)}.`}>
+        <PlanDownloads report="year-compare" from={`${y.year}-01-01`} to={`${y.year}-12-31`} />
+        <div data-rpt-year-compare><Table head={["Month", String(y.year), String(y.year - 1), "Change", "Chart"]} empty="" minWidth={560} rows={y.rows.map((r) => [r.month, money(r.thisYearCents), money(r.lastYearCents), money(r.changeCents), <div key="b" className="w-40 space-y-1">{bar(r.thisYearCents, "bg-navy")}{bar(r.lastYearCents, "bg-gray-300")}</div>])} /></div>
+      </Card>,
+    );
+  }
   return out.length ? <>{out}</> : null;
 }
 

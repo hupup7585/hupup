@@ -21,7 +21,7 @@ describe("Books plan B10: plan report downloads", () => {
     for (const r of PLAN_REPORTS) expect((await get(`report=${r}&format=csv`)).status).toBe(404);
   });
   it("turned on: Excel and CSV for each; never a QuickBooks file", async () => {
-    for (const k of ["booksMoneyExceptions", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid"] as const) await saveSetting(k, "on");
+    for (const k of ["booksMoneyExceptions", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare"] as const) await saveSetting(k, "on");
     for (const r of PLAN_REPORTS) {
       const csv = await get(`report=${r}&from=2026-11-01&to=2026-11-30&format=csv`);
       expect(csv.status, r).toBe(200);

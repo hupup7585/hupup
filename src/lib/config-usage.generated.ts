@@ -198,35 +198,68 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksRptOverdue": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptFeesTips": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptYearCompare": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
  "booksRptCustomers": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-more-reports.ts",
-  "lib/books-options.ts"
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
  ],
  "booksRptTowns": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-more-reports.ts",
-  "lib/books-options.ts"
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
  ],
  "booksRptStaff": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-more-reports.ts",
-  "lib/books-options.ts"
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
  ],
  "booksRptItems": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-more-reports.ts",
-  "lib/books-options.ts"
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
  ],
  "booksRptExpected": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-more-reports.ts",
-  "lib/books-options.ts"
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
  ],
  "booksRptOverpaid": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-more-reports.ts",
-  "lib/books-options.ts"
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
  ],
  "booksBusinessReports": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",

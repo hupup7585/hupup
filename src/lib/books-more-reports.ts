@@ -144,3 +144,64 @@ export async function overpaidReport() {
     .filter((o) => o.overCents > 0)
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.orderId - b.orderId);
 }
+
+/* ---- second batch (Dec 3, 2026): overdue balances (A743), delivery fees and tips (A758), year against year (A745) ---- */
+export const MORE_REPORTS_2 = {
+  booksRptOverdue: "Overdue Balances",
+  booksRptFeesTips: "Delivery Fees and Tips",
+  booksRptYearCompare: "Year Against Year",
+} as const;
+export type MoreReport2Key = keyof typeof MORE_REPORTS_2;
+export async function moreReport2On(key: MoreReport2Key): Promise<boolean> {
+  return (await (await import("@/lib/books-options")).booksOptionNow(key)) === "on";
+}
+
+const DAY_MS = 86_400_000;
+
+/** Booked orders whose event day has passed with money still due, oldest first, with the days since the event. */
+export async function overdueReport(today: string) {
+  const { moneyToCollect } = await import("@/lib/books-reports");
+  return (await moneyToCollect()).rows
+    .filter((r) => !r.onHold && r.eventDate && String(r.eventDate) < today)
+    .map((r) => ({ orderId: r.orderId, customer: r.customer, eventDate: String(r.eventDate), status: r.status, dueCents: r.dueCents, daysLate: Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${r.eventDate}T12:00:00Z`)) / DAY_MS) }))
+    .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.orderId - b.orderId);
+}
+
+const IN_KINDS = ["income", "deposit", "cancellation_fee"];
+
+/** Delivery fees and tips in the books per month (money in less refunds). */
+export async function feesTipsReport(from: string, to: string) {
+  const { entriesBetween } = await import("@/lib/books-reports");
+  const m = new Map<string, { month: string; deliveryCents: number; tipCents: number }>();
+  for (const e of await entriesBetween(from, to)) {
+    const sign = IN_KINDS.includes(e.kind) ? 1 : e.kind === "refund" ? -1 : 0;
+    if (!sign) continue;
+    const k = e.entryDate.slice(0, 7);
+    const r = m.get(k) ?? { month: k, deliveryCents: 0, tipCents: 0 };
+    r.deliveryCents += sign * (e.deliveryCents ?? 0);
+    r.tipCents += sign * (e.tipCents ?? 0);
+    m.set(k, r);
+  }
+  return [...m.values()].filter((r) => r.deliveryCents || r.tipCents).sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/** Income before sales tax per month, this year against last year (money in less refunds). */
+export async function yearCompare(year: number) {
+  const { entriesBetween } = await import("@/lib/books-reports");
+  const sum = async (y: number) => {
+    const out = Array.from({ length: 12 }, () => 0);
+    for (const e of await entriesBetween(`${y}-01-01`, `${y}-12-31`)) {
+      const sign = IN_KINDS.includes(e.kind) ? 1 : e.kind === "refund" ? -1 : 0;
+      if (sign) out[Number(e.entryDate.slice(5, 7)) - 1] += sign * (e.amountCents - e.taxCents);
+    }
+    return out;
+  };
+  const [now, before] = await Promise.all([sum(year), sum(year - 1)]);
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  return {
+    year,
+    rows: MONTHS.map((month, i) => ({ month, thisYearCents: now[i], lastYearCents: before[i], changeCents: now[i] - before[i] })),
+    thisYearCents: now.reduce((a, b) => a + b, 0),
+    lastYearCents: before.reduce((a, b) => a + b, 0),
+  };
+}

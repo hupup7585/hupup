@@ -850,6 +850,22 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing changes.",
   },
+  booksRptOverdue: {
+    what: "Empty (today): not shown. On: Bookings whose event day has passed with money still due, oldest first, with the days since the event. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptFeesTips: {
+    what: "Empty (today): not shown. On: Delivery fees and tips in the books per month (less refunds), for the dates chosen. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptYearCompare: {
+    what: "Empty (today): not shown. On: Income before sales tax each month this year next to the same month last year, with the change. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

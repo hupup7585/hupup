@@ -5,7 +5,7 @@ import type { Sheet } from "@/lib/xlsx";
  * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
  * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
  */
-export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid"] as const;
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare"] as const;
 export type PlanReport = (typeof PLAN_REPORTS)[number];
 export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
 
@@ -41,6 +41,14 @@ export async function planReport(report: PlanReport, from: string, to: string, t
       ];
     }
     return [{ name: "Overpaid", header: ["Booking", "Event Date", "Status", "Total", "Kept", "Over"], rows: (await M.overpaidReport()).map((r) => [r.orderId, r.eventDate, r.status, $(r.totalCents), $(r.keptCents), $(r.overCents)]) }];
+  }
+  const more2: Partial<Record<PlanReport, keyof typeof M.MORE_REPORTS_2>> = { overdue: "booksRptOverdue", "fees-tips": "booksRptFeesTips", "year-compare": "booksRptYearCompare" };
+  if (more2[report]) {
+    if (!(await M.moreReport2On(more2[report]!))) return null;
+    if (report === "overdue") return [{ name: "Overdue", header: ["Booking", "Customer", "Event Date", "Days Since", "Still Due"], rows: (await M.overdueReport(today)).map((r) => [r.orderId, r.customer, r.eventDate, r.daysLate, $(r.dueCents)]) }];
+    if (report === "fees-tips") return [{ name: "Delivery Fees and Tips", header: ["Month", "Delivery Fees", "Tips"], rows: (await M.feesTipsReport(from, to)).map((r) => [r.month, $(r.deliveryCents), $(r.tipCents)]) }];
+    const y = await M.yearCompare(Number(to.slice(0, 4)));
+    return [{ name: "Year Against Year", header: ["Month", String(y.year), String(y.year - 1), "Change"], rows: y.rows.map((r) => [r.month, $(r.thisYearCents), $(r.lastYearCents), $(r.changeCents)]) }];
   }
   const R = await import("@/lib/books-business-reports");
   if (!(await R.businessReportsOn())) return null;
