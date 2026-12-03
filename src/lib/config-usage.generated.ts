@@ -2905,6 +2905,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/inbox.ts",
   "lib/upload-screen.ts"
  ],
+ "emailCardCheckOn": [
+  "lib/notify.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

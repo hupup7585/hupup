@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1383 keys.
+1384 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -346,6 +346,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | emailAutoReplyTrustCatalog | Email auto-replies: the built-in Catalog reply follows the same who-gets-them choice (off = today) | Texts and emails | All Settings |
 | emailAutoReplyTrusted | Email auto-replies: trusted addresses and domains (one per line; used when who = list) | Texts and emails | All Settings |
 | emailAutoReplyWho | Email auto-replies: who gets them (real = today; signed, customers, list or off) | Texts and emails | All Settings |
+| emailCardCheckOn | Emails: do not send one that looks like it holds a card number | System | All Settings |
 | emailCcOn | Inbox: CC and BCC on a new email | Texts and emails | All Settings |
 | emailDnsCheckOn | System Status: check the email domain (SPF, DKIM and DMARC) | System | All Settings |
 | emailHoldRestKinds | Hold order emails: which emails (one per line) | Texts and emails | All Settings |

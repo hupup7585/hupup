@@ -63,6 +63,15 @@ export async function sendEmail(to: string, subject: string, text: string, attac
   if (bad) return { sent: false, error: `Not sent: this address ${bad}. Clear it in System Status to send again.` };
   // O40 (emergencyPauseSends, off = today): every email stops except sign-in codes
   if (await (await import("@/lib/emergency-pause")).sendsPaused({ kind: opts.kind }).catch(() => false)) return { sent: false, error: (await import("@/lib/emergency-pause")).PAUSED_NOTE };
+  // CR-B97 (emailCardCheckOn, Off = today): an email whose words look like a card number (13-19 digits passing the
+  // card check) is not sent, like texts; backups are not checked
+  if (opts.kind !== "backup") {
+    const { getSettings } = await import("@/lib/settings");
+    if (((await getSettings().catch(() => null)) as Record<string, unknown> | null)?.emailCardCheckOn === true) {
+      const { containsCardNumber } = await import("@/lib/sms");
+      if (containsCardNumber(`${subject}\n${text}\n${(opts.bodyHtml ?? "").replace(/<[^>]*>/g, " ")}`)) return { sent: false, error: "Not sent: the email looks like it contains a card number." };
+    }
+  }
   // CR-B151 / CR-B19 (pausesOn, pauseEmails; Off = today): one customer or all emails paused (staff-typed emails go)
   {
     const why = await (await import("@/lib/automation-pause")).emailPaused({ to, kind: opts.kind, staffTyped: opts.record === false }).catch(() => null);
