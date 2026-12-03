@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { msgQuery } from "@/lib/url-message";
+import { isDbId } from "@/lib/db-id";
 import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
 
 /** Deep check A-18: the Weather Day page's buttons. Off unless the Owner turned Weather day tools on. */
@@ -29,7 +30,9 @@ export async function weatherMoveAction(fd: FormData) {
   const { staff, w, on } = await gate();
   const day = String(fd.get("day") ?? "");
   if (!on) return back(day, "Weather day tools are off in All Settings.");
-  const r = await w.moveForWeather(Number(fd.get("orderId")), String(fd.get("newDay") ?? ""), who(staff));
+  const orderId = Number(fd.get("orderId"));
+  if (!isDbId(orderId)) return back(day, "Order not found.");
+  const r = await w.moveForWeather(orderId, String(fd.get("newDay") ?? ""), who(staff));
   back(day, r.message);
 }
 
@@ -38,7 +41,9 @@ export async function weatherCreditAction(fd: FormData) {
   const day = String(fd.get("day") ?? "");
   if (!on || !w.creditOn(st)) return back(day, "Store credit is off in All Settings.");
   if (staff.role !== "owner") return back(day, "Only the Owner can give store credit.");
-  const r = await w.giveCredit(Number(fd.get("orderId")), String(fd.get("amount") ?? ""), who(staff));
+  const orderId = Number(fd.get("orderId"));
+  if (!isDbId(orderId)) return back(day, "Order not found.");
+  const r = await w.giveCredit(orderId, String(fd.get("amount") ?? ""), who(staff));
   back(day, r.message);
 }
 
@@ -46,7 +51,9 @@ export async function weatherMessageAction(fd: FormData) {
   const { staff, st, w, on } = await gate();
   const day = String(fd.get("day") ?? "");
   if (!on) return back(day, "Weather day tools are off in All Settings.");
-  const r = await w.weatherMessage(Number(fd.get("orderId")), st, staff.userId ?? null);
+  const orderId = Number(fd.get("orderId"));
+  if (!isDbId(orderId)) return back(day, "Order not found.");
+  const r = await w.weatherMessage(orderId, st, staff.userId ?? null);
   back(day, r.message);
 }
 
@@ -55,6 +62,7 @@ export async function useCreditAction(fd: FormData) {
   const st = (await getSettings()) as never;
   const w = await import("@/lib/weather-day");
   const customerId = Number(fd.get("customerId"));
+  if (!isDbId(customerId)) redirect("/admin/customers");
   const m = !w.creditOn(st) ? "Store credit is off in All Settings." : (await w.useCredit(customerId, String(fd.get("amount") ?? ""), orderIdOf(String(fd.get("orderNumber") ?? "")), { userId: staff.userId ?? null })).message;
   revalidatePath(`/admin/customers/${customerId}`);
   redirect(`/admin/customers/${customerId}?${msgQuery(m)}`);

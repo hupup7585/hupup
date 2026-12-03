@@ -65,6 +65,7 @@ export async function recordCareAction(fd: FormData) {
   const staff = await requireAdmin();
   const unitId = Number(fd.get("unitId"));
   let m: string;
+  if (!Number.isInteger(unitId) || unitId <= 0) redirect(`/admin/units?${msgQuery("Unit not found.")}`);
   try {
     const { recordCare } = await import("@/lib/unit-care");
     await recordCare(unitId, String(fd.get("kind")) as never, String(fd.get("note") ?? ""), staff.userId ?? null, String(fd.get("day") ?? ""));

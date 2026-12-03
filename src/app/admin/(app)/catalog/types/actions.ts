@@ -7,8 +7,7 @@ import { defsToSave, itemTypesToSave, newTypeId, parseItemTypes, typeDefs, type 
 
 export type TypesResult = { ok: boolean; message: string };
 
-/** Deep check AD-11 (b): the Owner can lock Item types editing until every section reads them (default unlocked). */
-export const TYPES_LOCKED = "Item types are locked in All Settings (until the phone line and prices read them). Unlock them there to make changes.";
+import { TYPES_LOCKED } from "@/lib/item-types-lock";
 async function typesLocked() {
   return Boolean(((await getSettings()) as unknown as Record<string, unknown>).itemTypesLocked);
 }

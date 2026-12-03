@@ -12,7 +12,8 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<Record<string, unknown>>()), requireOwner: async () => ({ userId: null, role: "owner", name: "Owner", phone: "" }) }));
 
 import { saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
-import { saveTypeListAction, saveItemTypesAction, undoItemTypesAction, TYPES_LOCKED } from "@/app/admin/(app)/catalog/types/actions";
+import { saveTypeListAction, saveItemTypesAction, undoItemTypesAction } from "@/app/admin/(app)/catalog/types/actions";
+import { TYPES_LOCKED } from "@/lib/item-types-lock";
 
 describe("AD-11: Item types lock", () => {
   it("(a) default unlocked: saving works, the by-name note is on the page", async () => {

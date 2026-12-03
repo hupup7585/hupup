@@ -286,6 +286,9 @@ export const SETTING_DEFAULTS = {
   reviewDaysAfter: "1", // A-20: days after pickup
   reviewEveryMonths: "6", // A-20: at most once per customer in this many months
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
+  customerAccountOn: false, // A-21: the customer account page (/account)
+  customerAccountCodeWords: "", // A-21: the sign-in code text, with {code} (draft until approved)
+  customerAccountWordsApproved: false, // A-21: the Owner approved the page and code words
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"

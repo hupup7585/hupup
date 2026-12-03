@@ -794,6 +794,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "reviewChannel": [
   "lib/review-requests.ts"
  ],
+ "customerAccountOn": [
+  "lib/customer-account.ts"
+ ],
+ "customerAccountCodeWords": [
+  "lib/customer-account.ts"
+ ],
+ "customerAccountWordsApproved": [
+  "lib/customer-account.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],

@@ -106,7 +106,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               <ul className="mt-1 list-disc pl-5">
                 {legalCopy.map((r) => (
                   <li key={`${r.kind}-${r.id}`}>
-                    {r.kind}: {r.detail}{r.phone ? `, phone ${r.phone}` : ""}, {new Date(r.at).toLocaleString("en-US", { timeZone: "America/New_York" })} (customer number {r.customerId})
+                    {r.kind}: {r.detail}{r.phone ? `, phone ${r.phone}` : ""}, {dualDateTime(new Date(r.at))} (customer number {r.customerId})
                   </li>
                 ))}
               </ul>
@@ -117,7 +117,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       {credit && credit.entries.length > 0 && (
         <div className="card mt-3 p-3 text-sm" data-store-credit>
           <div className="font-bold">Store Credit: ${(credit.balanceCents / 100).toFixed(2)}</div>
-          <ul className="mt-1 list-disc pl-5">{credit.entries.map((e, i) => <li key={i}>{e.used ? "Used" : "Given"} ${(e.cents / 100).toFixed(2)}{e.orderId ? ` (order number ${creditOrderNo(e.orderId)})` : ""}, {new Date(e.at).toLocaleDateString("en-US", { timeZone: "America/New_York" })}</li>)}</ul>
+          <ul className="mt-1 list-disc pl-5">{credit.entries.map((e, i) => <li key={i}>{e.used ? "Used" : "Given"} ${(e.cents / 100).toFixed(2)}{e.orderId ? ` (order number ${creditOrderNo(e.orderId)})` : ""}, {dualDateTime(new Date(e.at))}</li>)}</ul>
           {credit.balanceCents > 0 && (
             <form action={useCreditAction} className="mt-2 flex flex-wrap items-end gap-2">
               <input type="hidden" name="customerId" value={c.id} />
