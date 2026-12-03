@@ -165,7 +165,10 @@ export async function getSiteContent(): Promise<SiteContent> {
       const extra = sitePages((s as Record<string, unknown>).sitePages).filter((p) => p.on && p.inMenu && pageShownNow(s as Record<string, unknown>, p.slug)).map((p) => [p.title, `/p/${p.slug}`] as [string, string]);
       const nav = extra.length ? (await import("@/lib/site-nav")).withOwnerPages(w.nav, extra) : w.nav;
       // links to home sections that are switched off are left out of the menu (audit Dec 3, 2026)
-      return { ...w, nav: (await import("@/lib/home-sections")).navWithoutHidden(nav, (s as Record<string, unknown>).siteHomeSections) };
+      const shownNav = (await import("@/lib/home-sections")).navWithoutHidden(nav, (s as Record<string, unknown>).siteHomeSections);
+      // and without links to pages that are off, e.g. /faq while the questions page is off (audit Dec 3, 2026)
+      const off = await import("@/lib/nav-off-pages");
+      return { ...w, nav: off.navWithoutOffPages(shownNav, await off.pageShownFor(s as Record<string, unknown>)) };
     })(),
     deliveryCharges: await (async () => {
       try {
