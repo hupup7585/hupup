@@ -79,6 +79,15 @@ import { checkSectionBreaks } from "@/lib/section-breaks";
 import { checkCoupons } from "@/lib/coupons";
 import { checkCustomerPrices, checkDurationRules } from "@/lib/rule-types/line-prices";
 import { checkWaiverPercent } from "@/lib/rule-types/damage-waiver";
+import { checkRateRules } from "@/lib/rule-types/rate-rules";
+import { checkFeeRules } from "@/lib/rule-types/fee-rules";
+import { checkExtraCategories } from "@/lib/extra-categories";
+import { checkMinOrderAreas } from "@/lib/order-thresholds";
+import { checkExemptReasons } from "@/lib/tax-exempt-reasons";
+import { nestedPackageContentsRule } from "@/lib/package-contents";
+import { checkPackageChoices, checkPackageExtras } from "@/lib/package-options";
+import { checkVariations } from "@/lib/item-variations";
+import { warehouseSpot } from "@/lib/delivery-miles";
 import { checkApprovals } from "@/lib/feature-approvals";
 
 /** PH-09: slot names from the retirable list, separated by commas or spaces. */
@@ -251,6 +260,40 @@ const EXACT: Record<string, Spec> = {
   damageWaiverPercent: { mode: "edit", label: "Damage Waiver: Percent of the Item Prices (Empty = None)", group: "Payments", type: "text", rule: (v) => checkWaiverPercent(v) },
   damageWaiverLineName: { mode: "edit", label: "Damage Waiver: Line Name Customers See (Draft Until Approved; Empty = No Line)", group: "Payments", type: "text", wording: true, rule: (v) => (v.length <= 80 && !/[<>]/.test(v) ? null : "Up to 80 characters, without < or >.") },
   damageWaiverTaxed: { mode: "edit", label: "Damage Waiver: Taxed", group: "Payments", type: "bool" },
+  // Main proof 3 (Dec 3, 2026): checklist rows built behind switches, each Off (or at today's choice)
+  rateRulesOn: { mode: "edit", label: "More Item Price Rules (Hourly, Weekly, Fixed, Area, Customer Type, Package)", group: "Payments", type: "bool" },
+  rateRules: { mode: "edit", label: "More Item Price Rules, One a Line (Castle Bounce House: hour = $40)", group: "Payments", type: "list", rule: (v) => checkRateRules(v) },
+  extraCategoriesOn: { mode: "edit", label: "Items in More Than One Category", group: "Bookings", type: "bool" },
+  extraCategories: { mode: "edit", label: "Other Categories of an Item, One Item a Line (Castle Bounce House: Water Rides)", group: "Bookings", type: "list", rule: (v) => checkExtraCategories(v) },
+  feeRulesOn: { mode: "edit", label: "Automatic Surface, Sandbag, Guest, Item and Category Fees (Charges the Customer)", group: "Payments", type: "bool" },
+  feeRules: { mode: "edit", label: "Automatic Fees, One a Line (Draft Until Approved; surface concrete: Hard Surface Fee = $25)", group: "Payments", type: "list", wording: true, rule: (v) => checkFeeRules(v) },
+  couponRulesOn: { mode: "edit", label: "Coupon Conditions (Start Date, Uses, Minimum, Items, Weekdays)", group: "Payments", type: "bool" },
+  discountAfterTaxOn: { mode: "edit", label: "Discounts Come Off After the Sales Tax", group: "Payments", type: "bool" },
+  damageWaiverOptional: { mode: "edit", label: "Damage Waiver: the Customer Chooses (Staff Add It on a Yes)", group: "Payments", type: "bool" },
+  damageWaiverExcludedItems: { mode: "edit", label: "Damage Waiver: Items Left Out, One a Line", group: "Payments", type: "list", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "Item names or # and the item number, one a line, without < or >.") },
+  waiverRefundByDiscountOn: { mode: "edit", label: "Damage Waiver: Give It Back as a Discount", group: "Payments", type: "bool" },
+  minOrderByArea: { mode: "edit", label: "Minimum Order by ZIP or Town, One a Line (ZIP 10950: $300)", group: "Payments", type: "list", rule: (v) => checkMinOrderAreas(v) },
+  minOrderMeasure: { mode: "edit", label: "Minimum Order Is Measured on the rentals or total", group: "Payments", type: "choice", choices: ["rentals", "total"] },
+  deliveryMilesOn: { mode: "edit", label: "Delivery Rules by Miles From the Warehouse (Straight Line, Free Map Services)", group: "Delivery", type: "bool" },
+  warehouseLatLng: { mode: "edit", label: "Warehouse Spot for Distance Rules (41.34, -74.17)", group: "Delivery", type: "text", rule: (v) => (!v.trim() || warehouseSpot(v) ? null : "Two numbers with a comma, for example 41.34, -74.17, or empty.") },
+  deliveryRuleOrder: { mode: "edit", label: "Delivery Rule Order: written or zip-distance-state-mile", group: "Delivery", type: "choice", choices: ["written", "zip-distance-state-mile"] },
+  taxBasis: { mode: "edit", label: "Sales Tax Rate by the destination or origin", group: "Payments", type: "choice", choices: ["destination", "origin"] },
+  taxPerLineOn: { mode: "edit", label: "Why This Price Shows the Sales Tax on Each Line", group: "Payments", type: "bool" },
+  priceTaxDisplay: { mode: "edit", label: "Staff Price Checks Show Prices with Tax added or included", group: "Payments", type: "choice", choices: ["added", "included"] },
+  taxExemptReasonsOn: { mode: "edit", label: "Tax Exempt Reasons (Resale, Exempt Organization)", group: "Payments", type: "bool" },
+  taxExemptReasons: { mode: "edit", label: "Tax Exempt Reasons, One a Line", group: "Payments", type: "list", rule: (v) => checkExemptReasons(v) },
+  nestedAccessoriesOn: { mode: "edit", label: "Accessories Can Have Their Own Accessories", group: "Bookings", type: "bool" },
+  nestedPackagesOn: { mode: "edit", label: "Packages Can Contain Other Packages", group: "Bookings", type: "bool" },
+  nestedPackageContents: { mode: "edit", label: "Packages That Contain Other Packages (Package Item Number: Item Numbers and How Many)", group: "Bookings", type: "text", rule: (v) => nestedPackageContentsRule(v) },
+  packageExtrasOn: { mode: "edit", label: "New Booking Reminds Staff of a Package's Add-Ons and Service", group: "Bookings", type: "bool" },
+  packageExtras: { mode: "edit", label: "Package Add-Ons and Services, One a Line (Party Pack: offer Ball Pit; remind Setup)", group: "Bookings", type: "list", rule: (v) => checkPackageExtras(v) },
+  packageUnpackOn: { mode: "edit", label: "Change a Package on One Order Only", group: "Bookings", type: "bool" },
+  packageChoices: { mode: "edit", label: "Package Choices, One a Line (Party Pack: Castle Bounce House | Princess Bounce House)", group: "Bookings", type: "list", rule: (v) => checkPackageChoices(v) },
+  packingListPartsOn: { mode: "edit", label: "Packing List Shows Accessories and Package Contents", group: "Delivery", type: "bool" },
+  variationsOn: { mode: "edit", label: "Versions of One Product (Sizes and Models)", group: "Bookings", type: "bool" },
+  itemVariations: { mode: "edit", label: "Product Versions, One Product a Line (Castle Bounce House: Small = #12, Large = #13)", group: "Bookings", type: "list", rule: (v) => checkVariations(v) },
+  priceFormulaOn: { mode: "edit", label: "Price by Hand Box Works Out a Short Sum (3 * 85 - 10%)", group: "Payments", type: "bool" },
+  textSecondNumberOn: { mode: "edit", label: "Order and Payment Texts Also Go to a Customer's Other Phones", group: "Texts and emails", type: "bool" },
   identityCheckOn: { mode: "edit", label: "Calls: an order opened from a call shows nothing private until staff tick Identity Confirmed", group: "Bookings", type: "bool" }, // new plan WF-4.2-8
   moreDriverStagesOn: { mode: "edit", label: "Deliveries: more driver steps (accepted, loaded, arrived, back at the warehouse, checked)", group: "Delivery", type: "bool" }, // new plan WF-8-7
   posAlternativesOn: { mode: "edit", label: "New Booking: show the nearest other sizes and days when an item has none free", group: "Bookings", type: "bool" }, // new plan WF-4.4-5

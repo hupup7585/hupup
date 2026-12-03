@@ -121,6 +121,13 @@ export async function addFeeServiceAction(orderId: number, feeId: string): Promi
   const { getSettings } = await import("@/lib/settings");
   const { parseFees, staffFees } = await import("@/lib/fees-tax");
   const set = (await getSettings()) as unknown as Record<string, unknown>;
+  // Main proof 3 (damageWaiverOptional, Off = never listed): the optional damage waiver, added when the customer says yes
+  if (String(feeId ?? "") === "damage-waiver") {
+    const w = await (await import("@/lib/rule-types/damage-waiver")).waiverOfferFor(orderId);
+    if (!w) return { ok: false, message: "The damage waiver is not offered on this order." };
+    if (await alreadyHasService(orderId, w.name)) return { ok: false, message: `${w.name} is already on this order.` };
+    return run(orderId, s.userId ?? null, () => addService(orderId, { name: w.name, amount: (w.amountCents / 100).toFixed(2), taxable: w.taxed }, s.userId ?? null), `${w.name} added. The total and sales tax are updated.`);
+  }
   // Pricing audit PA-23 (c): with "off" the automatic fees are added by hand too ("waiting" = today: staff fees only)
   const f = staffFees(parseFees(set.addedFees), String(set.addedFeesAutomatic)).find((x) => x.id === String(feeId ?? ""));
   if (!f) return { ok: false, message: "That fee is not on the Added Fees list for staff (or is turned off)." };

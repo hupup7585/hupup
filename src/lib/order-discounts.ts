@@ -23,8 +23,8 @@ import { taxOn } from "@/lib/pricing";
  * percent, which line, before or after delivery) is kept in the activity log row that records who added it and when.
  */
 export type DiscountType = "amount" | "percent";
-export type DiscountSpec = { type: DiscountType; amountCents?: number; percent?: number; lineId?: number | null; /** the line's item (audit Dec 3, 2026: lines get new ids when an order is edited) */ productId?: number; afterDelivery: boolean; reason: string | null; coupon?: string };
-export type DiscountInput = { type: string; value: string; lineId?: string | number | null; afterDelivery?: boolean; reason?: string; coupon?: string };
+export type DiscountSpec = { type: DiscountType; amountCents?: number; percent?: number; lineId?: number | null; /** the line's item (audit Dec 3, 2026: lines get new ids when an order is edited) */ productId?: number; afterDelivery: boolean; reason: string | null; coupon?: string; /** Main proof 3 (discountAfterTaxOn): taken off after the sales tax */ afterTax?: boolean };
+export type DiscountInput = { type: string; value: string; lineId?: string | number | null; afterDelivery?: boolean; reason?: string; coupon?: string; afterTax?: boolean };
 
 export const DISCOUNT_NAME = "Discount";
 export const DISCOUNT_REASON_MAX = 120;
@@ -157,16 +157,19 @@ export async function addDiscount(orderId: number, input: DiscountInput, userId:
   const settings = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
   // New plan WF-6-8: a coupon code sets the type and amount from the Owner's list
   let couponCode: string | undefined;
+  let couponFound: import("@/lib/coupons").Coupon | undefined;
+  const { couponRuleRefusal, couponLines, couponRulesOn } = await import("@/lib/coupons");
   if (String(input.coupon ?? "").trim()) {
     const { findCoupon } = await import("@/lib/coupons");
     const f = findCoupon(settings, String(input.coupon), new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
     if (!f.ok) throw new DiscountError(f.message);
     couponCode = f.coupon.code;
+    couponFound = f.coupon;
     input = { ...input, type: f.coupon.type, value: f.coupon.value };
   }
   const p = parseDiscount(input);
   if (!p.ok) throw new DiscountError(p.message);
-  const spec: DiscountSpec = couponCode ? { ...p.spec, coupon: couponCode } : p.spec;
+  const spec: DiscountSpec = { ...(couponCode ? { ...p.spec, coupon: couponCode } : p.spec), ...(input.afterTax ? { afterTax: true } : {}) };
   const needReason = discountReasonRefusal(settings, spec.reason);
   if (needReason) throw new DiscountError(needReason);
   const { syncServiceTotals } = await import("@/lib/order-services");
@@ -181,7 +184,27 @@ export async function addDiscount(orderId: number, input: DiscountInput, userId:
       const specs = await discountSpecs(orderId, tx as never);
       const live = await tx.select({ id: schema.orderServices.id }).from(schema.orderServices).where(and(eq(schema.orderServices.orderId, orderId), sql`${schema.orderServices.amountCents} < 0`));
       if (live.some((d) => specs.get(d.id)?.coupon === spec.coupon)) throw new DiscountError(`The coupon ${spec.coupon} is already on this order.`);
+      // Main proof 3 (couponRulesOn, Off = today): start date, use limits, minimum spend, items and weekdays
+      if (couponFound?.rules && couponRulesOn(settings)) {
+        const lr = await tx.execute(sql`SELECT oi.product_id, p.name, oi.qty * oi.unit_price_cents AS cents FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId} ORDER BY oi.id`);
+        const ls = (lr.rows as { product_id: number; name: string; cents: number | string }[]).map((x) => ({ productId: Number(x.product_id), name: String(x.name), cents: Number(x.cents) }));
+        const od = (await tx.execute(sql`SELECT event_date::text AS d, customer_id FROM orders WHERE id = ${orderId}`)).rows[0] as { d: string; customer_id: number | null };
+        const used = (await tx.execute(sql`SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE o.customer_id IS NOT NULL AND o.customer_id = ${od.customer_id})::int AS mine FROM audit_log a LEFT JOIN orders o ON o.id::text = a.entity_id WHERE a.action = 'order.discount_added' AND a.entity_type = 'order' AND a.after->'spec'->>'coupon' = ${spec.coupon}`)).rows[0] as { n: number; mine: number };
+        const co = { eventDate: String(od.d).slice(0, 10), rentalsCents: ls.reduce((n, l) => n + l.cents, 0), lines: ls, usedInAll: Number(used.n), usedByCustomer: Number(used.mine) };
+        const no = couponRuleRefusal(settings, couponFound, co, new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
+        if (no) throw new DiscountError(no);
+        if (couponFound.rules.items.length && spec.type === "percent" && !spec.lineId) {
+          const base = couponLines(couponFound, co).reduce((n, l) => n + l.cents, 0);
+          spec.type = "amount";
+          spec.amountCents = Math.round((base * (spec.percent ?? 0)) / 100);
+          delete spec.percent;
+        }
+      }
     }
+    // Main proof 3 (discountAfterTaxOn, Off = today: every discount lowers the taxed amount): with the switch on, a new
+    // discount is saved as a non-taxed line, so it lowers the total but not the sales tax (checklist A131)
+    const afterTax = settings.discountAfterTaxOn === true || settings.discountAfterTaxOn === "true";
+    if (afterTax) spec.afterTax = true;
     if (spec.lineId) {
       const [l] = await tx.select({ orderId: schema.orderItems.orderId, productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.id, spec.lineId)).limit(1);
       if (!l || l.orderId !== orderId) throw new DiscountError("That line is not on this order.");
@@ -199,7 +222,7 @@ export async function addDiscount(orderId: number, input: DiscountInput, userId:
     if (cents <= 0) throw new DiscountError(left <= 0 ? "The order is already at $0.00, so no more discount can be added." : "This discount comes to $0.00. Check the amount or percent.");
     const [row] = await tx
       .insert(schema.orderServices)
-      .values({ orderId, name: DISCOUNT_NAME, amountCents: -cents, note: spec.reason, showNoteOnReceipt: Boolean(spec.reason), taxable: true, createdBy: userId })
+      .values({ orderId, name: DISCOUNT_NAME, amountCents: -cents, note: spec.reason, showNoteOnReceipt: Boolean(spec.reason), taxable: !afterTax, createdBy: userId })
       .returning();
     await syncServiceTotals(tx, orderId);
     const who = await whoName(tx, userId);

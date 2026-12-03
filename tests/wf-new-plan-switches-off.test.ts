@@ -64,6 +64,25 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   equipmentDetailsPublicOn: "WF-26 equipment details marked public show on the website",
   featureRegisterPageOn: "WF-215 / CR-B112 / CR-B157 the Owner's read-only Feature Register page",
   surfaceAccessoriesOn: "A458 setup surface adds free stakes or sandbags (staff only)",
+  // Main proof 3 (Dec 3, 2026)
+  rateRulesOn: "A110/A112/A114-A117/A121/A122/A124/A193/A241/A242 more item price rules",
+  extraCategoriesOn: "A192 items in more than one category",
+  feeRulesOn: "A150-A152/A164/A165/A189 automatic surface, sandbag, guest, item and category fees",
+  couponRulesOn: "A170-A174 coupon conditions",
+  discountAfterTaxOn: "A131 discounts after the sales tax",
+  damageWaiverOptional: "A158 the customer chooses the damage waiver",
+  waiverRefundByDiscountOn: "A108 damage waiver given back as a discount",
+  deliveryMilesOn: "A141/A142/A146 delivery rules by straight-line miles",
+  taxPerLineOn: "A186 sales tax on each line in Why This Price",
+  taxExemptReasonsOn: "A181 tax exempt reasons",
+  nestedAccessoriesOn: "A209 accessories of accessories",
+  nestedPackagesOn: "A243 packages inside packages",
+  packageExtrasOn: "A244/A249 package add-on and service reminders",
+  packageUnpackOn: "A245/A246 a package changed on one order only",
+  packingListPartsOn: "A208/A247 packing list shows accessories and package contents",
+  variationsOn: "A199 versions of one product",
+  priceFormulaOn: "A135 a short sum in the Price by Hand box",
+  textSecondNumberOn: "A43 texts also go to a customer's other phones",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {

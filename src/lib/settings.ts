@@ -794,6 +794,40 @@ export const SETTING_DEFAULTS = {
   damageWaiverPercent: "", // the waiver, a percent of the item prices (empty = none)
   damageWaiverLineName: "", // customer-facing line name: draft until the Owner approves it (empty = no line)
   damageWaiverTaxed: true, // whether the waiver line is taxed (ask the accountant)
+  // Main proof 3 (Dec 3, 2026): checklist rows built behind switches, each Off (or at today's choice) by default
+  rateRulesOn: false, // A110, A112, A114-A117, A121, A122, A124, A193, A241, A242: more item price rules; Off = today's prices
+  rateRules: "", // one a line: Castle Bounce House: hour = $40, week = $500, fixed = $200, type School = 90%, Party Pack: contents = 90%
+  extraCategoriesOn: false, // A192: an item also listed under other categories; Off = its one category
+  extraCategories: "", // one item a line: Castle Bounce House: Water Rides, Party Packages
+  feeRulesOn: false, // A150-A152, A164, A165, A189: automatic surface, sandbag, guest, item and category fees; Off = none
+  feeRules: "", // customer wording (line names): surface concrete: Hard Surface Fee = $25
+  couponRulesOn: false, // A170-A174: coupon start date, use limits, minimum, items and weekdays; Off = today
+  discountAfterTaxOn: false, // A131: new discounts come off after the sales tax; Off = before it, as today
+  damageWaiverOptional: false, // A158: the waiver is offered (staff add it on the customer's yes); Off = added by itself while the waiver is on
+  damageWaiverExcludedItems: "", // A159: items left out of the waiver, one a line (empty = none)
+  waiverRefundByDiscountOn: false, // A108: give the waiver back as a discount line; Off = refused
+  minOrderByArea: "", // A162: minimums by ZIP or town, one a line (empty = one minimum, as today)
+  minOrderMeasure: "rentals", // A163: rentals (today) or total
+  deliveryMilesOn: false, // A141, A142, A146: straight-line distance rules from the warehouse (free map services); Off = never
+  warehouseLatLng: "", // the warehouse spot for the distance rules, "41.34, -74.17"
+  deliveryRuleOrder: "written", // A143: written (today) or zip-distance-state-mile
+  taxBasis: "destination", // A179: destination (today: the event address's rate) or origin (the business's own rate)
+  taxPerLineOn: false, // A186: Why This Price shows each line's part of the sales tax; Off = not shown
+  priceTaxDisplay: "added", // A187: added (today) or included (staff price checks with the tax in)
+  taxExemptReasonsOn: false, // A181: why an order is tax exempt (resale, exempt organization); Off = no reason
+  taxExemptReasons: "Exempt Organization\nResale\nGovernment Agency", // the reasons, one a line
+  nestedAccessoriesOn: false, // A209: an accessory's own accessories count too; Off = one level, as today
+  nestedPackagesOn: false, // A243: packages inside packages (nestedPackageContents); Off = one level, as today
+  nestedPackageContents: "", // the packages that may contain other packages, the same format as packageContents
+  packageExtrasOn: false, // A244, A249: New Booking reminds staff of a package's add-ons and service; Off = nothing
+  packageExtras: "", // one a line: Party Pack: offer Ball Pit, Popcorn Machine; remind Setup
+  packageUnpackOn: false, // A245, A246: a package's contents changed on one order only; Off = refused
+  packageChoices: "", // one a line: Party Pack: Castle Bounce House | Princess Bounce House
+  packingListPartsOn: false, // A208, A247: the packing list also shows accessories and package contents; Off = items only
+  variationsOn: false, // A199: versions of one product (sizes, models); Off = each item on its own
+  itemVariations: "", // one a line: Castle Bounce House: Small = #12, Large = #13
+  priceFormulaOn: false, // A135: a short sum in the Price by Hand box; Off = a plain amount only
+  textSecondNumberOn: false, // A43: order and payment texts also go to a customer's other phones; Off = one number
   identityCheckOn: false, // new plan WF-4.2-8: an order opened from a call hides private details until Identity Confirmed; Off = as today
   moreDriverStagesOn: false, // new plan WF-8-7: more driver steps (accepted, loaded, arrived, back, checked); Off = today's six
   posAlternativesOn: false, // new plan WF-4.4-5: New Booking shows the nearest options when an item has none free; Off = as today

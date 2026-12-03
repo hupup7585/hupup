@@ -331,7 +331,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   });
   // Main plan row 24 (WF-28 / WF-29): the same day and season prices and customer price lists a saved order gets
   // (orders.ts recalcSubtotal). Both switches Off (default): the lines above, untouched (src/lib/rule-types/line-prices.ts)
-  const lines = await (await import("@/lib/rule-types/line-prices")).quoteLineRules(todayLines, (pid) => byId.get(pid)!.name, { eventDate: input.eventDate, phone: input.phone }, s as unknown as Record<string, unknown>);
+  const lines = await (await import("@/lib/rule-types/line-prices")).quoteLineRules(todayLines, (pid) => byId.get(pid)!.name, { eventDate: input.eventDate, phone: input.phone, address: input.address }, s as unknown as Record<string, unknown>);
   const itemsCents = lines.reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
   const { addDays, todayISO } = await import("@/lib/dates");
   const { pickupDateFor } = await import("@/lib/availability");
