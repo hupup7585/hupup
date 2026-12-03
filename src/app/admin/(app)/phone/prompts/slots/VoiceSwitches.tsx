@@ -6,7 +6,7 @@ import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
 import Segmented from "@/components/Segmented";
 
 /** The two Owner-only voice switches (Abraham, Nov 15, 2026). Both start off. */
-export default function VoiceSwitches(p: { achird: boolean; allUploaded: boolean; missing: number; google: boolean; googleKey: boolean; guard?: boolean }) {
+export default function VoiceSwitches(p: { achird: boolean; allUploaded: boolean; missing: number; google: boolean; googleKey: boolean; guard?: boolean; phrase?: string }) {
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<{ ok: boolean; message: string }>) => start(async () => setMsg(await fn()));
@@ -48,7 +48,7 @@ export default function VoiceSwitches(p: { achird: boolean; allUploaded: boolean
           data-switch="googleLiveVoice"
         />
       </div>
-      {p.guard && !p.google && p.googleKey && <SwitchConfirm sw="googleLiveVoice" label="the paid Google voice" phrase="TURN ON GOOGLE VOICE" />}
+      {p.guard && !p.google && p.googleKey && <SwitchConfirm sw="googleLiveVoice" label="the paid Google voice" phrase={p.phrase ?? "TURN ON GOOGLE VOICE"} />}
       {msg && <p className={`text-xs font-semibold ${msg.ok ? "text-navy" : "text-[#b3261e]"}`}>{msg.message}</p>}
     </section>
   );

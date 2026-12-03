@@ -1853,6 +1853,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  guardPhraseStyle: {
+    what: "How the words you type to turn on a sensitive switch (call recording, the paid Google voice, PhonePay, Stripe, live refunds) are shown. caps (now): TURN ON CALL RECORDING. title: Turn on Call Recording, as the capitals style guide asks. You can type them in any case either way.",
+    where: "Admin, on the pages with those switches.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteFormDownLine: {
     what: "What the text sign-up and catalog forms say if our system fails while a visitor sends them. today (now): the website's error page, as today. draft: Sorry, we could not finish that right now. Please try again in a few minutes or call us at our number. own: your own line from the box below. errorpage: the approved error-page sentence (Please try again in a few minutes. For reservations or any questions, please call us at our number). The visitor stays on the form either way except today.",
     where: "Website visitors using the text sign-up or the catalog card, only when something fails.",

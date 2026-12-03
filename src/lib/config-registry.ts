@@ -452,6 +452,8 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// WB-42 (Dec 2, 2026): how the typed safety words are shown (caps = today); any case is accepted
+EXACT.guardPhraseStyle = { mode: "edit", label: "Safety words for sensitive switches: shown in capitals (today) or Title Case", group: "Sign-in", type: "choice", choices: ["caps", "title"] };
 // WB-46 (Dec 2, 2026): what the sign-up and catalog forms say when something fails (today = the error page)
 EXACT.siteFormDownLine = { mode: "edit", label: "Sign-up and catalog forms: the line when something fails (today, draft, own, errorpage)", group: "Website: switches", type: "choice", choices: ["today", "draft", "own", "errorpage"] };
 EXACT.siteFormDownLineOwn = { mode: "edit", label: "Sign-up and catalog forms: your own line when something fails ({phone} = our number)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 200 ? "Keep it to 200 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };

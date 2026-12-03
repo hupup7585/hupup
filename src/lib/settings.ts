@@ -733,6 +733,7 @@ export const SETTING_DEFAULTS = {
   webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
   webConsentMarketingWebOn: false,
   siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  guardPhraseStyle: "caps", // WB-42: TURN ON CALL RECORDING (today)
   siteFormDownLine: "today", // WB-46: as today (the error page)
   siteFormDownLineOwn: "", // WB-46: none yet
   siteGoogleFriday: "out", // WB-53: Friday left out of Google's hours (today)

@@ -598,7 +598,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       </section>
       <section className="card mb-6 p-5" id="recording">
         <h2 className="mb-3 text-lg font-extrabold">Call Recording</h2>
-        <RecordingForm on={settings.callRecording} notice={PROMPTS.recording_notice.text} guard={settings.sensitiveSwitchGuard} />
+        <RecordingForm on={settings.callRecording} notice={PROMPTS.recording_notice.text} guard={settings.sensitiveSwitchGuard} phrase={(await import("@/lib/switch-phrase")).shownPhrase("TURN ON CALL RECORDING", (settings as Record<string, unknown>).guardPhraseStyle)} />
       </section>
 
       <section className="card mb-6 p-5" id="blocking">

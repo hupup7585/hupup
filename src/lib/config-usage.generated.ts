@@ -2266,6 +2266,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "guardPhraseStyle": [
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/switch-guard.ts"
+ ],
  "siteFormDownLine": [
   "lib/form-down-line.ts",
   "lib/website-preview.ts"
