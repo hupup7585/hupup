@@ -141,4 +141,3 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 134 | 0134_order_discounts |
 | 141 | 0141_email_bounces |
 | 142 | 0142_staff_devices |
-| 143 | 0143_two_step_sign_in |

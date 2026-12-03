@@ -1557,13 +1557,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/last-active.ts"
  ],
- "signInSecondStep": [
-  "app/admin/(app)/account/page.tsx",
-  "app/admin/login/SecondStepForm.tsx",
-  "lib/auth.ts",
-  "lib/choice-info.ts",
-  "lib/second-step.ts"
- ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",

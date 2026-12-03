@@ -41,8 +41,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | user_id | integer |  |  |  |
 | method | text |  |  |  |
-| second_step_pending | boolean | yes | false |  |
-| second_step_tries | integer | yes | 0 |  |
 
 ## admin_users
 
@@ -65,9 +63,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | role_id | integer |  |  |  |
 | pin_hash | text |  |  |  |
 | last_active_at | timestamp with time zone |  |  |  |
-| totp_secret_enc | text |  |  |  |
-| totp_on_at | timestamp with time zone |  |  |  |
-| recovery_hashes | jsonb |  |  |  |
 
 ## api_keys
 

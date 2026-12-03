@@ -14,7 +14,7 @@ import { SETTING_DEFAULTS, clearSettingsCache, getSettings, saveSetting } from "
 import { SCOPABLE, checkScopes, mayChange, parseScopes, scoped, scopedValue } from "@/lib/setting-scope";
 import { saveScopedSwitch, saveScopes } from "@/lib/setting-scope-save";
 import { CHOICE_INFO } from "@/lib/choice-info";
-const OTHER_KEYS = ["catalogTextMode", "catalogJoinInvite", "payBreakdownPickupLine", "startJoinMode", "joinConfirmWhen", "restTextHold", "stopFooterEvery", "emailTagline", "geoOrder", "backupHowOften", "autoReplyTestWindow", "zoneSameChargeEmail", "signInSecondStep"];
+const OTHER_KEYS = ["catalogTextMode", "catalogJoinInvite", "payBreakdownPickupLine", "startJoinMode", "joinConfirmWhen", "restTextHold", "stopFooterEvery", "emailTagline", "geoOrder", "backupHowOften", "autoReplyTestWindow", "zoneSameChargeEmail"];
 import { configDef, configDefs, validateConfig } from "@/lib/config-registry";
 import { catalogTextMessages, sendCatalogMessages } from "@/lib/catalog-send";
 import { payBreakdownText, type PayBreakdown } from "@/lib/pay-breakdown";

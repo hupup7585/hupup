@@ -499,9 +499,6 @@ export const adminSessions = pgTable("admin_sessions", {
   userAgent: text("user_agent"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  // O4: signed in with the first step, waiting for the authenticator code (the session works only once it is cleared)
-  secondStepPending: boolean("second_step_pending").notNull().default(false),
-  secondStepTries: integer("second_step_tries").notNull().default(0),
 });
 
 /* ------------------------------------------------------------- staff & permissions */
@@ -520,10 +517,6 @@ export const adminUsers = pgTable("admin_users", {
   googleEmail: text("google_email"),
   /** O3: when this staff member last used Admin (only while staffLastActiveOn is on; at most one write per 5 minutes). */
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
-  // O4: the authenticator-app secret (encrypted), when it was set up, and the hashes of unused recovery codes
-  totpSecretEnc: text("totp_secret_enc"),
-  totpOnAt: timestamp("totp_on_at", { withTimezone: true }),
-  recoveryHashes: jsonb("recovery_hashes").$type<string[]>(),
   role: text("role").$type<Role>().notNull(),
   active: boolean("active").notNull().default(true),
   passwordHash: text("password_hash"),

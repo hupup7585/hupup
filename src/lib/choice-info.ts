@@ -498,12 +498,6 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     send: { label: "Send the Email", note: "Email the Owner about another delivery zone even when the charge is the same (today)." },
     skip: { label: "Skip the Email", note: "No email when the right charge is the same; the order is still marked for staff." },
   },
-  signInSecondStep: {
-    off: { label: "Off", note: "Password or texted code only (today)." },
-    owner: { label: "Owner", note: "The Owner is also asked for the authenticator-app code, once set up." },
-    owner_admin: { label: "Owner and Secretary", note: "The Owner and the Secretary are asked for the app code, once set up." },
-    everyone: { label: "Everyone", note: "Everyone, drivers too, is asked for the app code, once set up." },
-  },
 };
 
 /** The label and note for one choice; a choice with no entry shows its saved value (the test keeps this from happening). */

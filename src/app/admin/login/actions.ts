@@ -56,22 +56,3 @@ export async function logoutAction() {
   await safely("sign out", () => logout(), undefined);
   redirect("/admin/login");
 }
-
-/** O4: the authenticator-app code (or a recovery code) after the password or texted code. */
-export async function secondStepAction(code: string) {
-  const r = await safely(
-    "second step",
-    async () => {
-      const { hmac, currentStaff } = await import("@/lib/auth");
-      const ss = await import("@/lib/second-step");
-      const s = await ss.pendingSession(hmac);
-      if (!s?.userId) return { ok: false, error: "This sign-in has ended. Sign in again.", role: undefined };
-      const v = await ss.verifySecondStep(s.id, s.userId, code);
-      if (!v.ok) return { ok: false, error: v.error, role: undefined };
-      return { ok: true, error: undefined, role: (await currentStaff())?.role };
-    },
-    { ok: false, error: SIGNIN_UNAVAILABLE, role: undefined },
-  );
-  if (!r.ok || !r.role) return { ok: false, error: r.error };
-  redirect(homeFor(r.role));
-}

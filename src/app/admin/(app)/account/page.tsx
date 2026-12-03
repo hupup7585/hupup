@@ -3,9 +3,6 @@ import { db, schema } from "@/lib/db";
 import { requireStaff, smsLoginActive } from "@/lib/auth";
 import { formatPhone } from "@/lib/phone";
 import PasswordForm from "./PasswordForm";
-import AppCodeSection from "./AppCodeSection";
-import { getSettings } from "@/lib/settings";
-import { stepWantedFor } from "@/lib/second-step";
 import { cookies } from "next/headers";
 import { setSignInWayAction, signOutOtherDevicesAction } from "./actions";
 import { and, gt } from "drizzle-orm";
@@ -20,9 +17,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const way = (await cookies()).get("hup_signin_way")?.value ?? "password";
   const sessions = me.userId ? await db.select({ id: schema.adminSessions.id }).from(schema.adminSessions).where(and(eq(schema.adminSessions.userId, me.userId), gt(schema.adminSessions.expiresAt, new Date()))) : [];
   const [u] = me.userId ? await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, me.userId)).limit(1) : [];
-  // O4: shown only when the Owner's setting asks this role for an app code, or the person already has one (off = today)
-  const appWanted = stepWantedFor(me.role, String((await getSettings()).signInSecondStep ?? "off"));
-  const appSince = u?.totpOnAt ? u.totpOnAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" }) : null;
   return (
     <div className="w-full" data-account>
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">My Account</h1>
@@ -52,7 +46,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </p>
         <PasswordForm hasPassword={Boolean(u?.passwordHash)} />
       </section>
-      {me.userId && (appWanted || u?.totpOnAt) && <AppCodeSection on={Boolean(u?.totpOnAt)} since={appSince} recoveryLeft={u?.recoveryHashes?.length ?? 0} required={appWanted} />}
       <section className="card mt-5 p-5" id="devices" data-devices>
         <h2 className="mb-1 text-lg font-bold">Signed-in Devices</h2>
         <p className="mb-3 text-sm text-muted">
