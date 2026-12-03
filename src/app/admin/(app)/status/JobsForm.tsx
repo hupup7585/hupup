@@ -39,7 +39,7 @@ export default function JobsForm({ jobs, initial, weekdays }: { jobs: readonly J
           <select className="input" value={v.backupWeekday} onChange={(e) => setV({ ...v, backupWeekday: e.target.value })}>
             {weekdays.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
-          <span className="mt-1 block text-xs text-muted">Sent with the daily run at 9:00 AM UTC (4:00 or 5:00 AM New York). The time is set by the free hosting plan.</span>
+          <span className="mt-1 block text-xs text-muted">Sent with the daily run at 9:00 AM UTC (4:00 or 5:00 AM New York). The time is set by the free hosting plan. On Shabbos or Yom Tov it waits for the next open day.</span>
         </label>
         <label className="block">
           <span className="label">Keep Deleted Voicemails (Days)</span>

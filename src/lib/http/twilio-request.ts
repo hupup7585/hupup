@@ -25,7 +25,14 @@ export async function readTwilioRequest(
   authToken: string | undefined = process.env.TWILIO_AUTH_TOKEN,
 ): Promise<{ ok: boolean; body: Record<string, string>; query: URLSearchParams }> {
   const u = new URL(req.url);
-  const form = await req.formData();
+  // Twilio always posts a form; anything else (a wrong Content-Type, a broken body) is not Twilio and is refused
+  // cleanly instead of throwing (runtime error on /api/sms/status, Nov 27, 2026, relayed by Main on Dec 2)
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    return { ok: false, body: {}, query: u.searchParams };
+  }
   const body: Record<string, string> = {};
   form.forEach((v, k) => {
     body[k] = String(v);

@@ -77,3 +77,17 @@ describe("Phone screens: settings links for Hotline 44 and items 22 and 26", () 
     }
   });
 });
+
+describe("Phone screens list: Phone Line item 22's new screens are listed", () => {
+  it("cats-more and qty-ask are screens with their key steps, lines and explanations", async () => {
+    const { SCREENS, SCREEN_BY_CHOICE } = await import("@/lib/ivr/screens");
+    const { SCREEN_EXPLANATIONS } = await import("@/lib/ivr/screen-explanations");
+    const { PROMPTS } = await import("@/lib/ivr/prompts");
+    expect(SCREEN_BY_CHOICE["cats-more-choice"]).toBe("cats-more");
+    expect(SCREEN_BY_CHOICE["qty-choice"]).toBe("qty-ask");
+    for (const id of ["cats-more", "qty-ask"]) {
+      for (const l of SCREENS[id].lines) expect(l in PROMPTS).toBe(true);
+      expect(SCREEN_EXPLANATIONS[id]?.what).toBeTruthy();
+    }
+  });
+});

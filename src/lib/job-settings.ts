@@ -46,6 +46,22 @@ export const isJobOff = (name: string, st: St) => jobsOff(st).includes(jobBase(n
 export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 export const backupDay = (st: St) => (WEEKDAY_NAMES as readonly string[]).includes(String(st?.backupWeekday ?? "")) ? String(st?.backupWeekday) : "Sunday";
 
+/**
+ * Audit Dec 2, 2026: the weekly backup is due today when today is the Owner's backup day, or when the backup day (up to
+ * 3 days back: Yom Tov next to Shabbos) and every day since fell on Shabbos or Yom Tov at run time. Never during one:
+ * the daily run is at 4:00 or 5:00 AM New York, so a Saturday (or Yom Tov) backup day used to email during it.
+ */
+export function backupDue(now: Date, want: string, isRest: (d: Date) => boolean): boolean {
+  if (isRest(now)) return false;
+  const weekday = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long" });
+  for (let i = 0; i <= 3; i++) {
+    const d = new Date(now.getTime() - i * 86_400_000);
+    if (i > 0 && !isRest(d)) return false;
+    if (weekday(d) === want) return true;
+  }
+  return false;
+}
+
 export function voicemailKeepDays(st: St): number {
   const n = Number(String(st?.voicemailKeepDays ?? "").trim());
   return Number.isInteger(n) && n >= 7 && n <= 365 ? n : 30;
