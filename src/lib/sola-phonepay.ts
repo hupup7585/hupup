@@ -955,6 +955,7 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
     const c = getTwilio();
     const from = process.env.TWILIO_PHONE_NUMBER;
     if (!c || !from) return false;
+    if ((await import("@/lib/preview-write-guard")).previewRefuses("outgoing PhonePay call")) return false; // WF-4
     const leg = await c.calls.create({
       to: toE164(input.number) ?? input.number,
       from,

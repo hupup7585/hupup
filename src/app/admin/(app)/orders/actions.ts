@@ -221,6 +221,11 @@ export async function markOfflineCheckedAction(orderId: number, recordedId: numb
 export async function sendPayLinkAction(orderId: number): Promise<ActionResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 03:00 Z24: a crafted id never reaches the database
   const session = await requireAdmin();
+  // WF-4 (PREVIEW_WRITE_GUARD "on", off by default): no payment link from the preview site
+  {
+    const g = await import("@/lib/preview-write-guard");
+    if (g.previewRefuses(`sendPayLink #${orderId}`)) return { ok: false, message: g.PREVIEW_WRITE_MESSAGE };
+  }
   // Hark's Admin list 7 (Nov 26, 2026): no payment link for a cancelled order
   const [st] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (st?.status === "CANCELLED") return { ok: false, message: "This order is cancelled, so no payment link can be sent. Book it again first if the customer still wants it." };
