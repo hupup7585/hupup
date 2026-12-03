@@ -1230,6 +1230,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "paymentExceptionsDays": [
   "lib/payment-exceptions.ts"
  ],
+ "paymentExceptionsStuckMinutes": [
+  "lib/payment-exceptions.ts"
+ ],
  "depositBalanceByLink": [
   "app/pay/[orderId]/actions.ts",
   "app/pay/[orderId]/page.tsx",

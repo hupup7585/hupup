@@ -94,6 +94,13 @@ describe("On: each kind from stored rows", () => {
     const k = (await mine(o.id)).map((r) => r.kind);
     expect(k.filter((x) => x === "refundUnknown")).toHaveLength(2);
     expect(k.filter((x) => x === "refundFailed")).toHaveLength(2);
+    // audit (Dec 3, 2026): the minutes before a sending refund counts as stuck are editable (10 = as before)
+    expect((await mine(o.id)).find((r) => r.note.includes("sending for over"))?.note).toContain("over 10 minutes");
+    h.s = { ...h.s, paymentExceptionsStuckMinutes: "15" };
+    expect((await mine(o.id)).filter((r) => r.kind === "refundUnknown")).toHaveLength(1);
+    h.s = { ...h.s, paymentExceptionsStuckMinutes: "5" };
+    expect((await mine(o.id)).find((r) => r.note.includes("sending for over"))?.note).toContain("over 5 minutes");
+    h.s = { ...h.s, paymentExceptionsStuckMinutes: "10" };
     // a refund that went through at the card company but was not fully saved
     const o2 = await order({ paidCents: 5000, refundedCents: 0 });
     await book(o2.id, 5000);

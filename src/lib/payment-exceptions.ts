@@ -25,7 +25,12 @@ async function lookBackDays(): Promise<number> {
     return WINDOW_DAYS;
   }
 }
-const STUCK_MS = 10 * 60_000;
+const STUCK_MINUTES = 10;
+/** Admin "Minutes Before a Refund Counts as Stuck" (paymentExceptionsStuckMinutes, 10 = as before; 1 to 1440). */
+export function stuckMinutes(st: Record<string, unknown> | null | undefined): number {
+  const n = Number(String(st?.paymentExceptionsStuckMinutes ?? "").trim());
+  return Number.isInteger(n) && n >= 1 && n <= 1440 ? n : STUCK_MINUTES;
+}
 
 export const EXCEPTION_KINDS = {
   refundUnknown: "Refund With No Answer",
@@ -80,6 +85,14 @@ export async function listPaymentExceptions(now = new Date()): Promise<PaymentEx
 }
 
 async function buildExceptions(now: Date): Promise<PaymentException[]> {
+  const stuckMin = await (async () => {
+    try {
+      return stuckMinutes((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    } catch {
+      return STUCK_MINUTES;
+    }
+  })();
+  const STUCK_MS = stuckMin * 60_000;
   const since = new Date(now.getTime() - (await lookBackDays()) * 86_400_000);
   const out: PaymentException[] = [];
 
@@ -89,7 +102,7 @@ async function buildExceptions(now: Date): Promise<PaymentException[]> {
   for (const r of refunds) {
     const base = { orderId: r.orderId, amountCents: r.amountCents, ref: r.stripeRefundId, at: r.createdAt };
     if (r.status === "unknown") out.push({ ...base, kind: "refundUnknown", note: r.error ?? `The ${r.provider} refund got no answer: check it there before refunding again.` });
-    else if (r.status === "sending" && now.getTime() - r.createdAt.getTime() > STUCK_MS) out.push({ ...base, kind: "refundUnknown", note: `The ${r.provider} refund has been sending for over 10 minutes: check it there before refunding again.` });
+    else if (r.status === "sending" && now.getTime() - r.createdAt.getTime() > STUCK_MS) out.push({ ...base, kind: "refundUnknown", note: `The ${r.provider} refund has been sending for over ${stuckMin} minute${stuckMin === 1 ? "" : "s"}: check it there before refunding again.` });
     else if (r.status === "failed" && r.createdAt >= since) out.push({ ...base, kind: "refundFailed", note: r.error ?? "The refund failed." });
     else if ((r.status === "succeeded" || r.status === "pending") && (r.error ?? "").startsWith("Refunded at the card company, but not fully saved")) out.push({ ...base, kind: "refundNotSaved", note: r.error ?? "" });
   }

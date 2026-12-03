@@ -341,6 +341,7 @@ const EXACT: Record<string, Spec> = {
   refundReasonRequired: { mode: "edit", label: "Refund Needs a Reason", group: "Payments", type: "bool" },
   paymentExceptionsOn: { mode: "edit", label: "Payment Exceptions List", group: "Payments", type: "bool" },
   paymentExceptionsDays: { mode: "edit", label: "Payment Exceptions List: Days to Look Back", group: "Payments", type: "text", rule: (v) => (/^\d{1,3}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 365 ? null : "Enter a whole number of days from 1 to 365.") },
+  paymentExceptionsStuckMinutes: { mode: "edit", label: "Payment Exceptions List: Minutes Before a Refund Counts as Stuck", group: "Payments", type: "text", rule: (v) => (/^\d{1,4}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 1440 ? null : "Enter a whole number of minutes from 1 to 1440.") },
   depositBalanceByLink: { mode: "edit", label: "Balance After a Deposit Paid by the Payment Link", group: "Payments", type: "bool" },
   depositSplitRule: { mode: "edit", label: "Set-Dollar Deposit Over Several Days: Leftover Cent", group: "Payments", type: "choice", choices: ["firstDay", "largestRemainder"] },
   receiptRefLineOn: { mode: "edit", label: "Receipt Shows the Transaction Number and Balance", group: "Payments", type: "bool" },
