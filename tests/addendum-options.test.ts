@@ -118,3 +118,13 @@ describe("where, when and who", () => {
     expect(existsSync("src/lib/setting-scope-save.ts")).toBe(false);
   });
 });
+
+describe("the older where, when and who list shows in System Status until it is empty", () => {
+  it("lists only switches that still have a rule", async () => {
+    const { oldScopesLeft } = await import("@/lib/setting-scope");
+    expect(oldScopesLeft({ settingScopes: "" })).toEqual([]);
+    expect(oldScopesLeft({ settingScopes: JSON.stringify({ catalogTextMode: {} }) })).toEqual([]);
+    expect(oldScopesLeft({ settingScopes: JSON.stringify({ catalogTextMode: { channels: ["phone"] } }) }).map((x) => x.key)).toEqual(["catalogTextMode"]);
+    expect(readFileSync("src/app/admin/(app)/status/page.tsx", "utf8")).toContain("oldScopesLeft(");
+  });
+});
