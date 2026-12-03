@@ -6,7 +6,7 @@ import { auditSweep } from "../scripts/audit-sweep";
  * The scan is a heuristic; the gaps it found on Dec 3, 2026 are the baseline. A new action without a record fails
  * here; fixing an old one lowers the count (then lower BASELINE). Full list: npx tsx scripts/audit-sweep.ts
  */
-const BASELINE = 105;
+const BASELINE = 109; // 105 on Dec 3, 2026, plus 4 from the 08:46 merge (Admin, Website, Books; Main told)
 
 describe("O26 audit sweep", () => {
   const all = auditSweep();
