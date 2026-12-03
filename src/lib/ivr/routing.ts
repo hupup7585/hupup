@@ -147,6 +147,13 @@ export function parseExtraLines(text: unknown): { lines: { number: string; name:
  * and name come from Admin): "Call from Hup Up Attractions, extension 3, Customer Service. Press 1 to accept, or
  * press 2 to reject."
  */
+/** PH-25 (d): does this line use the hold music (when it is on)? "all" (today) or a list of line keys. */
+export function holdMusicLine(s: Record<string, unknown>, k: RingKey): boolean {
+  const t = String(s.staffHoldMusicLines ?? "all").trim().toLowerCase();
+  if (!t || t === "all") return true;
+  return t.split(/[\s,]+/).includes(k);
+}
+
 export function staffAnnouncement(
   k: RingKey,
   name: string,

@@ -32,6 +32,16 @@ function checkRetiredSlots(v: string): string | null {
   return bad.length ? `Not a line that can be retired here: ${bad.join(", ")}. Use: ${RETIRABLE_SLOTS.join(", ")}.` : null;
 }
 
+/** PH-25: "all", or ring line keys (2, 4, 5, 6, 8, 0) separated by commas. */
+function checkRingLines(v: string): string | null {
+  const t = v.trim().toLowerCase();
+  if (t === "all") return null;
+  const keys = t.split(/[\s,]+/).filter(Boolean);
+  if (!keys.length) return "Type all, or the line keys separated by commas (for example 4, 0).";
+  const bad = keys.filter((k) => !["2", "4", "5", "6", "8", "0"].includes(k));
+  return bad.length ? `${bad.join(", ")} is not a ring line. The lines are 2, 4, 5, 6, 8 and 0.` : null;
+}
+
 /** PH-15: a main menu key no other choice uses (keys 0 to 9 and star all have a job today). */
 function checkExtMainKey(v: string): string | null {
   const k = v.trim();
@@ -379,6 +389,8 @@ const EXACT: Record<string, Spec> = {
   vmAfterHoursLine: { mode: "edit", label: "Voicemail After Hours: Which Greeting", group: "Phone: voicemail", type: "choice", choices: ["today", "after_hours", "closed"] }, // PH-21
   zeroDeliveryWords: { mode: "edit", label: "Address Saved With No Delivery Charge: Words", group: "Phone: checkout", type: "choice", choices: ["today", "free", "skip"] }, // PH-22
   oceanTakenThen: { mode: "edit", label: "Ocean Balls Taken a Moment Ago: Then", group: "Phone: offers", type: "choice", choices: ["next", "offer"] }, // PH-24
+  staffHoldMusicLines: { mode: "edit", label: "Hold Music: Which Lines Use It", group: "Phone: ringing", type: "text", rule: (v) => checkRingLines(v) }, // PH-25
+  staffWhisperCaller: { mode: "edit", label: "Staff Hear Who Is Calling", group: "Phone: ringing", type: "choice", choices: ["off", "number", "name_number"] }, // PH-25
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

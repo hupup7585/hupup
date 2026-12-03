@@ -168,6 +168,11 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     next: { label: "Go On", note: "After the just booked line, the call goes on to the next step, as today." },
     offer: { label: "Offer the Other Sizes", note: "The ocean balls menu plays again with the sizes still free that day." },
   },
+  staffWhisperCaller: {
+    off: { label: "Off", note: "Staff hear only the extension, as today." },
+    number: { label: "The Caller's Number", note: "Staff hear the caller's number first, once the words are approved." },
+    name_number: { label: "The Caller's Name and Number", note: "Staff hear the name the caller gave and the number, once the words are approved." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

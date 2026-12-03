@@ -1971,6 +1971,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
+ "staffHoldMusicLines": [
+  "lib/ivr/routing.ts"
+ ],
+ "staffWhisperCaller": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

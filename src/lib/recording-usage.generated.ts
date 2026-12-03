@@ -1302,6 +1302,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/actions.ts",
   "lib/ivr/flow.ts"
  ],
+ "staff_whisper_caller": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/ivr/flow.ts"
+ ],
  "staff_whisper_no_number": [
   "app/admin/(app)/pos/actions.ts",
   "lib/ivr/flow.ts"

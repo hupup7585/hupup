@@ -97,7 +97,7 @@ import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
-import { extKeyLive, extraRoute, parseExtraLines, RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, RING_AT_ONCE_MAX, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -942,6 +942,18 @@ async function setOrderTextPhone(orderId: number, phone: string) {
 }
 
 /** A +1 number read in three groups, the same way as the phone read-back ("eight four five, ..."). */
+/** PH-25 (b): "Caller ..." for staff before the extension: the caller's number, or name and number (draft words). */
+async function callerForStaff(ctx: Ctx, settings: Record<string, unknown>, c: string): Promise<string | null> {
+  const how = String(settings.staffWhisperCaller ?? "off");
+  if ((how !== "number" && how !== "name_number") || promptWaiting(ctx.prompts, "staff_whisper_caller") || !c) return null;
+  const caller = await getSession(c).catch(() => null);
+  const from = caller?.fromNumber ?? "";
+  if (!/^\+1\d{10}$/.test(from)) return null;
+  const name = how === "name_number" ? String((caller?.data as { callerName?: string } | null)?.callerName ?? "").trim() : "";
+  const words = name ? `${name}, ${spokenPhone(from)}` : spokenPhone(from);
+  return promptText(ctx.prompts, "staff_whisper_caller").replace(/\{caller\}/g, words);
+}
+
 function spokenPhone(e164: string) {
   const d = e164.replace(/\D/g, "").slice(-10);
   return `${spokenDigits(d.slice(0, 3))}, ${spokenDigits(d.slice(3, 6))}, ${spokenDigits(d.slice(6))}`;
@@ -8059,7 +8071,7 @@ const handlers: Record<string, Handler> = {
     sp(vr, ctx, k === "4" ? "transfer_connecting_cs" : "transfer_connecting");
     // Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM; Owner switch): the caller waits in a private
     // queue with the "Waiting for staff" songs; staff phones are called from the hotline number
-    if (settings.staffHoldMusicOn && (await staffHoldReady())) {
+    if (settings.staffHoldMusicOn && holdMusicLine(settings, k) && (await staffHoldReady())) {
       if (await startStaffLegs(ctx.callSid, k, 0, settings)) {
         vr.enqueue({ waitUrl: url("staff-hold", { k }), waitUrlMethod: "POST", action: url("staff-queue-exit", { k }), method: "POST" }, staffQueueName(ctx.callSid));
         return vr;
@@ -8165,10 +8177,12 @@ const handlers: Record<string, Handler> = {
     const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "0";
     const c = ctx.query.get("c") ?? "";
     if (!ringListFor(settings, k).accept) return bridgeStaff(vr, c, ctx.body.CallSid ?? "");
-    const text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
+    let text = staffAnnouncement(k, extensionName(settings, k), settings[`ringAnnounce${k}`], {
       withNumber: promptText(ctx.prompts, "staff_whisper"),
       noNumber: promptText(ctx.prompts, "staff_whisper_no_number"),
     }, extensionNumber(settings, k));
+    const who = await callerForStaff(ctx, settings, c); // PH-25 (b)
+    if (who) text = `${who} ${text}`;
     // New plan 9A item 9: how many times the announcement plays (2 today): the first wait, then the repeat wait
     const plays = T(vr, "timerStaffAcceptPlays");
     for (const t of Array.from({ length: plays }, (_, j) => (j === 0 ? T(vr, "timerStaffAccept") : T(vr, "timerStaffAcceptAgain")))) {

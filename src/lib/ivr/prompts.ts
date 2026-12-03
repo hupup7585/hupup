@@ -1148,6 +1148,7 @@ export const PROMPTS = {
 
   // Staff announcement when a staff phone answers (Abraham). Each extension can still have its own in Phone settings.
   staff_whisper: { group: "Ringing staff", label: "Staff hear when they answer (extensions with a number)", text: "Call from Hup Up Attractions, extension {number}, {name}. Press 1 to accept, or press 2 to reject.", vars: ["number", "name"] },
+  staff_whisper_caller: { group: "Ringing staff", pending: true, label: "Staff hear who is calling, before the extension (draft, waiting for Abraham)", text: "Caller {caller}.", vars: ["caller"] }, // PH-25 (b)
   staff_whisper_no_number: { group: "Ringing staff", label: "Staff hear when they answer (Schools and Corporate, no extension number)", text: "Call from Hup Up Attractions, {name} extension. Press 1 to accept, or press 2 to reject.", vars: ["name"] },
 
   // Texts and emails the phone system sends (Abraham, Nov 13, 2026: every word on this page)

@@ -616,6 +616,8 @@ export const SETTING_DEFAULTS = {
   vmAfterHoursLine: "today", // PH-21: after-hours greeting: "today", "after_hours" (vm_after_hours) or "closed" (vm_closed)
   zeroDeliveryWords: "today", // PH-22: delivery of 0 dollars: "today" ("0 dollars"), "free" (draft) or "skip" (address saved line)
   oceanTakenThen: "next", // PH-24: an ocean balls set taken a moment ago: "next" (today: just booked line, go on) or "offer"
+  staffHoldMusicLines: "all", // PH-25 (d): with hold music on, the lines that use it: "all" (today) or ring line keys, e.g. "4, 0"
+  staffWhisperCaller: "off", // PH-25 (b): staff hear who is calling before press 1: "off" (today), "number" or "name_number"
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)
