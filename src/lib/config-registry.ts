@@ -434,6 +434,7 @@ EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email
 EXACT.siteCatalogSendsPerAddressPerDay = { mode: "edit", label: "Catalog card: most sends from one internet address in 24 hours", group: "Website: switches", type: "int", min: 1, max: 100 };
 
 /** Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, order and on/off (Owner; not words) */
+EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 
 /** Website plan item 69 (Abraham, Dec 2, 2026): the legal pages' text and effective date (customer words), Terms on/off */

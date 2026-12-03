@@ -2252,6 +2252,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/catalog-request.ts",
   "lib/website-preview.ts"
  ],
+ "siteBookPathTarget": [
+  "app/book/page.tsx",
+  "lib/website-preview.ts"
+ ],
  "sitePages": [
   "app/p/[slug]/page.tsx",
   "app/sitemap.ts",

@@ -725,6 +725,7 @@ export const SETTING_DEFAULTS = {
    *  order, the Owner's own pages (none), the logo (today's) and brand colors (today's), the legal pages' own text and
    *  effective date (empty = today's) and Terms on the live website (off, as today). */
   siteHomeSections: HOME_SECTIONS_DEFAULT,
+  siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
   sitePages: "",
   siteLogoUrl: "",
   siteColors: COLORS_DEFAULT_TEXT,
