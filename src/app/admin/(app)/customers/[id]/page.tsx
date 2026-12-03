@@ -69,8 +69,16 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
     })),
     ...calls.map((k) => ({ at: new Date(k.started_at), kind: "Call", text: callOutcomeName(k.outcome) })),
     ...vms.map((v) => ({ at: v.at, kind: "Voicemail", text: v.transcription || `${v.durationSec}s message`, href: "/admin/voicemail" })),
-  ].sort((a, b) => b.at.getTime() - a.at.getTime());
+  ];
   const showMoney = staff.role === "owner";
+  // New plan WF-4.2-5: orders, Bookkeeping documents, emails and website inquiries in the same timeline (customerTimelineOn)
+  const tl = await import("@/lib/customer-timeline");
+  const timelineAll = tl.customerTimelineOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  if (timelineAll) {
+    const { STATUS_LABEL } = await import("@/lib/status-history");
+    timeline.push(...(await tl.moreTimeline(c, { showMoney, statusName: (s) => STATUS_LABEL[s] ?? s, orderPath, orderNumber }).catch(() => [])));
+  }
+  timeline.sort((a, b) => b.at.getTime() - a.at.getTime());
   const payOpts = (await import("@/lib/pay-label")).payStateOpts((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, staff.role); // PA-13
   const { mergeLinks } = await import("@/lib/duplicate-customers");
   const merges = await mergeLinks(c.id).catch(() => ({ mergedIn: [] as number[], mergedInto: null as number | null }));
@@ -337,7 +345,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
       <div className="card mt-4 p-5">
         <h2 className="mb-3 text-lg font-black">Timeline</h2>
-        {!timeline.length && <p className="text-muted">No texts, calls or voicemails yet.</p>}
+        {!timeline.length && <p className="text-muted">{timelineAll ? "Nothing yet." : "No texts, calls or voicemails yet."}</p>}
         <ol className="space-y-2">
           {timeline.map((e, i) => (
             <li key={i} className="flex gap-3 text-[15px]">
