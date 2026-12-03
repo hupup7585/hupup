@@ -294,6 +294,10 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     delivery_key: { label: "Delivery Key Only (Key 5)", note: "On the delivery or pickup day, the driver rings first on key 5." },
     all_keys: { label: "Every Line", note: "On the delivery or pickup day, the driver rings first on every line." },
   },
+  phonePayLinkMode: {
+    send: { label: "Payment Link", note: "The caller gets a payment link by text or email, as today." },
+    staff_confirm: { label: "Staff Call Back First", note: "No link on the call; staff are alerted to call back." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

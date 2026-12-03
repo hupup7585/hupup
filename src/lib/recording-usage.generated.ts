@@ -1143,6 +1143,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],
+ "paylink_staff_call": [
+  "lib/ivr/flow.ts"
+ ],
  "phone_bad": [
   "lib/ivr/flow.ts"
  ],

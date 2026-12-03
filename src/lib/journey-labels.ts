@@ -118,6 +118,7 @@ export const SHORT_STEP: Record<string, string> = {
   "site-power": "Site question: power",
   "site-power-choice": "Site question: power answer",
   "site-done": "Site questions: saved on the order",
+  "paylink-staff": "Order waits for a staff call back",
   "email-failed-pay": "Pay now after email failed",
   "directions-setup-choice": "After setup: instructions",
   "directions-record": "Recording delivery instructions",

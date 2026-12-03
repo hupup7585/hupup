@@ -2772,6 +2772,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneSiteQuestions": [
   "lib/ivr/flow.ts"
  ],
+ "phonePayLinkMode": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
  "staffDndPhones": [
   "app/admin/(app)/phone/dnd/actions.ts",
   "lib/ivr/routing.ts"

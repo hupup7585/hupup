@@ -867,6 +867,7 @@ export const SETTING_DEFAULTS = {
   eventDayDriverRoute: "off", // New plan F10 (RS #3): on the delivery or pickup day, that stop's driver rings first: "off" (today), "delivery_key" (key 5) or "all_keys"
   assignedRingSeconds: "20", // New plan F9/F10: seconds the assigned phone rings before the line's own list (when not already on it)
   phoneSiteQuestions: false, // New plan F12 (RS 10.3): the surface and power questions before the total; off, and silent until Abraham approves the words
+  phonePayLinkMode: "send", // New plan F6 (WF p.1, RS p.3): "send" = the payment link (today); "staff_confirm" = staff call back first (draft line)
   staffDndPhones: "", // New plan (RS #9): Do Not Disturb, staff phones never rung (one per line); empty = today
   staffDndWho: "owner", // New plan (RS #9): who may turn Do Not Disturb on: "owner" (Owner only) or "staff" (each staff member for their own phone)
   /** Disconnect ending (Abraham, Nov 26, 2026): minutes of silence with items in the cart before the disconnect check, and seconds to wait for a key. */

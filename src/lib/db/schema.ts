@@ -331,6 +331,8 @@ export type CallData = {
   /** New plan F12 (RS 10.3): the site questions were asked on this call, and the surface answer */
   siteAsked?: boolean;
   siteSurface?: string;
+  /** New plan F6: staff were alerted to call back before a payment link (once a call) */
+  staffConfirmAlerted?: boolean;
   /** Key 1 booking: the rental day being shopped for now (date first, then items) */
   day?: string;
   /** Key 1 booking: every held order on this call, one per rental day (paid together with one charge) */

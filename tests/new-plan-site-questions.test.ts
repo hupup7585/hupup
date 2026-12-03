@@ -19,7 +19,7 @@ import { reserveItem } from "@/lib/orders";
 import { SETTING_DEFAULTS, saveSetting } from "@/lib/settings";
 import { ensureSession } from "@/lib/ivr/session";
 
-const call = (sid: string, action: string, body: Record<string, string> = {}) => handleVoice({ action, query: new URLSearchParams(), body: { CallSid: sid, ...body }, callSid: sid, from: "+18455550177" });
+const call = (sid: string, action: string, body: Record<string, string> = {}, q = "") => handleVoice({ action, query: new URLSearchParams(q), body: { CallSid: sid, ...body }, callSid: sid, from: "+18455550177" });
 const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].map((m) => m[1].replace(/&apos;/g, "'")).join(" ");
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace(/^.*\/api\/voice\//, "").replace(/&amp;/g, "&");
 let pid = 0;
@@ -67,5 +67,20 @@ describe("site questions before the total", () => {
     expect(redirect(await call("CAsite4", "site-surface-choice", { Digits: "3" }))).toBe("site-power");
     expect(redirect(await call("CAsite4", "site-done"))).toBe("finalize");
     expect(await notes(id)).toBe("Site (phone): surface indoors; power nearby no answer.");
+  });
+});
+
+describe("new plan F6: staff call back before a payment link (off; draft line)", () => {
+  it("payment link by default; the staff call-back step alerts once, says the line and ends the call", async () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).phonePayLinkMode).toBe("send");
+    expect(PROMPTS.paylink_staff_call.pending).toBe(true);
+    h.ov = { ...h.ov, paylink_staff_call: { approvedAt: "2027-01-01" } };
+    const id = await cart("CApls1");
+    const xml = await call("CApls1", "paylink-staff", {}, `o=${id}`);
+    expect(said(xml)).toContain(PROMPTS.paylink_staff_call.text);
+    expect(redirect(xml)).toBe("goodbye");
+    await call("CApls1", "paylink-staff", {}, `o=${id}`);
+    const alerts = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, String(id)));
+    expect(alerts.filter((a) => a.action === "ops.alert")).toHaveLength(1);
   });
 });

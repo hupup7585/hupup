@@ -7556,7 +7556,25 @@ const handlers: Record<string, Handler> = {
     if (route === "phonepay-go") return back(vr, "phonepay-go", { o: primary.id, n: 1 });
     // Card on the phone not offered to this caller: the payment link, by text or email (box 141)
     await cardCutoffLine(ctx, vr);
+    // New plan F6 (WF p.1, RS p.3): Admin "phonePayLinkMode" "send" (today) = the payment link; "staff_confirm" = the
+    // order stays held and staff are alerted to call back before any link (only once its draft line is approved)
+    const plm = String(((await getSettings()) as Record<string, unknown>).phonePayLinkMode ?? "send");
+    if (plm === "staff_confirm" && (!promptWaiting(ctx.prompts, "paylink_staff_call") || DRAFT_TTS.has(ctx.prompts))) return back(vr, "paylink-staff", { o: primary.id });
     return back(vr, "paylink", { o: primary.id });
+  },
+
+  /** New plan F6: staff confirm before a payment link. The order stays held (its usual hold time); staff are alerted. */
+  async "paylink-staff"(ctx, vr) {
+    const o = Number(ctx.query.get("o"));
+    if (o && !ctx.session?.data.staffConfirmAlerted) {
+      await updateSession(ctx.callSid, { data: { staffConfirmAlerted: true } }, ctx.session);
+      const from = usPhone(ctx.session?.fromNumber ?? ctx.from);
+      const { alertOwner } = await import("@/lib/ops-alerts");
+      await alertOwner(`Phone order #${orderNumber(o)}: call back to confirm`, `A caller finished a phone order and is waiting for a call back before a payment link is sent (Admin setting: staff confirm first). Order #${orderNumber(o)}, caller ${from ? formatPhone(from) : "with a hidden number"}. The order stays held for its usual hold time.`, { type: "order", id: String(o) }).catch((e) => console.error("[paylink staff alert]", (e as Error).message));
+      await track(ctx.callSid, "step", `Order #${orderNumber(o)} waits for staff to call back (no payment link sent)`, { orderId: o });
+    }
+    sp(vr, ctx, "paylink_staff_call");
+    return back(vr, "goodbye");
   },
 
   /** Box 141: "To receive the payment link by text, press 1. To receive by email, press 2." */

@@ -346,6 +346,8 @@ exports[`baseline: every phone step as it plays today > paylink 1`] = `"<?xml ve
 
 exports[`baseline: every phone step as it plays today > paylink-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/goodbye</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > paylink-staff 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/goodbye</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > phone 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/phone-choice" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">We will text your secure payment link to the number you are calling from, ending in 0, 1, 0, 0. Press 1 to use this number, or 2 to enter a different one.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=phone</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > phone-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=phone</Redirect></Response>"`;
@@ -639,6 +641,7 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "pay-unconfirmed-key",
   "paylink",
   "paylink-choice",
+  "paylink-staff",
   "phone",
   "phone-choice",
   "phone-confirm",
