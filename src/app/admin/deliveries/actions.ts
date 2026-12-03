@@ -165,19 +165,25 @@ export async function uploadPhotoAction(form: FormData): Promise<DeliveryResult>
 }
 
 /** Out for delivery, Out for pickup, or Problem reported (with a note; the office is emailed). Audited. */
-export async function stageAction(orderId: number, stop: "delivery" | "pickup", stage: Stage, note?: string, actionId?: string): Promise<DeliveryResult> {
+export async function stageAction(orderId: number, stop: "delivery" | "pickup", stage: Stage, note?: string, actionId?: string, problemKind?: string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep check 0600 M56
   {
     // new plan EA-13 (driverActionIdsOn, Off): the same button press sent twice is done once
     const AI = await import("@/lib/driver-action-ids");
     const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
-    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `stage:${stop}:${String(stage)}`, () => stageAction(orderId, stop, stage, note));
+    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `stage:${stop}:${String(stage)}`, () => stageAction(orderId, stop, stage, note, undefined, problemKind));
   }
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found." };
   if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
   if (stage === "delivered" || stage === "picked_up") return markDoneAction(orderId, stop);
+  // new plan CR-2-9 + EA-12 (problemTypesOn, Off): the kind of problem goes at the start of the note
+  if (stage === "problem" && problemKind !== undefined) {
+    const PK = await import("@/lib/problem-kinds");
+    const kind = PK.problemKindOf(problemKind);
+    if (kind && PK.problemTypesOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) && (note ?? "").trim()) note = PK.withKind(kind, (note ?? "").trim());
+  }
   // New plan WF-8-7: the extra driver steps, only while the Owner's switch is on; a record only, the status stays
   {
     const { isExtraStage, EXTRA_STAGES, STAGE_LABEL } = await import("@/lib/delivery-stages");

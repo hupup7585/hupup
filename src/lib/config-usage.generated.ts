@@ -184,6 +184,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/delivery-photos.ts"
  ],
+ "problemTypesOn": [
+  "app/admin/deliveries/StopActions.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/problem-kinds.ts"
+ ],
  "unitConflictsOn": [
   "app/admin/(app)/units/page.tsx",
   "lib/unit-conflicts.ts"

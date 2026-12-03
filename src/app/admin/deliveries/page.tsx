@@ -1,4 +1,5 @@
 import CalculatorButton from "@/components/Calculator";
+import { PROBLEM_KINDS } from "@/lib/problem-kinds";
 import { PHOTO_TYPES as PHOTO_TYPE_LABEL } from "@/lib/delivery-photos";
 import { driverNotes, toDeliver } from "@/lib/delivery-stops";
 import Link from "next/link";
@@ -23,6 +24,7 @@ import { decideFreeTextAction } from "./actions";
 import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
 import DualDate from "@/components/DualDate";
+import { dualDateTime } from "@/lib/dual-date";
 import { rentalTimes } from "@/lib/rental-days";
 import { driverOf, isMyStop } from "@/lib/drivers";
 import { EXTRA_STAGES, STAGE_LABEL, stagesFor } from "@/lib/delivery-stages";
@@ -45,6 +47,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const ftLib = await import("@/lib/delivery-free-text");
   const freeTextOn = ftLib.deliveryFreeTextOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   const photoTypesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).photoTypesOn === true; // new plan CR-12-9
+  const problemTypesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).problemTypesOn === true; // new plan CR-2-9
   const freeWaiting = freeTextOn && staff.role === "owner" ? await ftLib.waitingFreeTexts() : [];
   const sp = await searchParams;
   // A real date only (Deliveries bug 2, Nov 24, 2026: 2026-13-45 used to crash the page); anything else is today
@@ -206,6 +209,27 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
         />
         {startsAt && <p className="mb-3 text-base font-bold text-navy" data-route-start>Route Starts at {startsAt}</p>}
         <MyTasksCard staff={staff} />
+        {/* new plan CR-2-9 + EA-12 (problemTypesOn, Off): problems the drivers reported (office only; injury words Owner only) */}
+        {problemTypesOn && staff.role !== "delivery" && (await (async () => {
+          const PK = await import("@/lib/problem-kinds");
+          const list = await PK.openProblems(staff.role).catch(() => []);
+          if (!list.length) return null;
+          return (
+            <section className="card mb-5 p-4" data-open-problems aria-label="Problems reported">
+              <h2 className="text-lg font-extrabold">Problems Reported ({list.length})</h2>
+              <p className="text-sm text-muted">Stops whose last update is a problem, from the last 7 days. Nothing is charged by itself; any charge is your choice on the order.</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {list.map((p) => (
+                  <li key={`${p.orderId}-${p.stop}`} data-open-problem={p.kind ?? "other"}>
+                    <a className="font-semibold underline" href={`/admin/orders/${p.orderId}`}>Order number {orderNumber(p.orderId)}</a> · {p.stop === "delivery" ? "delivery" : "pickup"} · {dualDateTime(p.at)}
+                    {" · "}
+                    {p.note ?? "Injury report (the Owner sees the details)"}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })())}
         {/* decided item A42 (Off): drivers' own messages waiting for the Owner's OK */}
         {staff.role === "owner" && freeWaiting.length > 0 && (
           <section className="card mb-5 p-4" data-free-text-waiting aria-label="Messages waiting for your OK">
@@ -373,7 +397,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   ) : (
                     <>
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
-                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} />
+                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} />
                     </>
                   )}
                   {(() => {

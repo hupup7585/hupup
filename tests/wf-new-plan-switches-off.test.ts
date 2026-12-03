@@ -34,6 +34,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   jobGuardOn: "CR-3.2-4 timed jobs one at a time, Stopped after repeated failures",
   messagePauseOn: "CR-20-2 Pause Automatic Messages on an order",
   photoTypesOn: "CR-12-9 a type on each delivery photo",
+  problemTypesOn: "CR-2-9 kinds of driver problems, injury Owner only",
   reauthOn: "EA-3 password again before refunds, role changes and downloads",
   customerTimelineOn: "WF-4.2-5 one customer timeline",
   customerContactsOn: "WF-4.2-3/4 more contacts and a customer type",

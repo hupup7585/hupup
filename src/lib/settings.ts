@@ -61,6 +61,7 @@ export const SETTING_DEFAULTS = {
   deliveryFreeTextOn: false, // decided item A42: template texts only (the decision); a driver's own words after the Owner's OK is the alternative
   driverActionIdsOn: false, // new plan EA-13: a driver button press sent twice is done once; Off = as today
   photoTypesOn: false, // new plan CR-12-9: each delivery photo gets a type (Setup, Condition, Damage, Other); Off = not asked
+  problemTypesOn: false, // new plan CR-2-9 + EA-12: drivers pick the kind of problem; office list; injury words Owner only; Off = free text only
   unitConflictsOn: false, // new plan CR-A-253: a Conflicts list on Equipment Units (bookings short of a unit); Off = not shown
   quoteSendOn: false, // decided item A19: the Quote tab is read only (the decision); emailing it is the alternative
   quoteSubjectDraft: "", // decided item A19: the quote email subject (customer words, draft until approved)

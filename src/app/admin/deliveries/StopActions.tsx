@@ -24,7 +24,7 @@ async function shrink(file: File): Promise<Blob> {
 /** New plan EA-13: a fresh id for each button press, so the server does a press sent twice only once (driverActionIdsOn). */
 const pressId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`);
 
-export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone, freeText, photoTypes }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[]; freeText?: boolean; photoTypes?: Record<string, string> }) {
+export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone, freeText, photoTypes, problemKinds }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[]; freeText?: boolean; photoTypes?: Record<string, string>; problemKinds?: Record<string, string> }) {
   const [own, setOwn] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const list = choices ?? Object.entries(DELIVERY_TEMPLATES).map(([key, t]) => ({ key, label: t.label }));
@@ -32,6 +32,7 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
   const [tpl, setTpl] = useState<string>(list.some((c) => c.key === first) ? first : (list[0]?.key ?? ""));
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [photoType, setPhotoType] = useState<string>("setup"); // new plan CR-12-9 (photoTypesOn, Off)
+  const [problemKind, setProblemKind] = useState<string>("other"); // new plan CR-2-9 (problemTypesOn, Off)
   const [pending, start] = useTransition();
   return (
     <div className="no-print mt-3 space-y-2">
@@ -113,8 +114,13 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
         </button>
       ) : (
         <div className="space-y-2">
+          {problemKinds && (
+            <select aria-label="Kind of Problem" className="input" value={problemKind} onChange={(e) => setProblemKind(e.target.value)} data-problem-kind>
+              {Object.entries(problemKinds).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          )}
           <textarea aria-label="What is the problem" className="input" rows={2} value={problem} onChange={(e) => setProblem(e.target.value)} placeholder={labels?.problemHint ?? "What happened? For example: no one home, wrong address, item damaged"} />
-          <button type="button" className="btn-dark w-full" disabled={pending} onClick={() => (!problem.trim() ? setMsg({ ok: false, message: "Type what went wrong first." }) : start(async () => { const r = await stageAction(orderId, stop, "problem", problem, pressId()); setMsg(r); if (r.ok) setProblem(null); }))}>
+          <button type="button" className="btn-dark w-full" disabled={pending} onClick={() => (!problem.trim() ? setMsg({ ok: false, message: "Type what went wrong first." }) : start(async () => { const r = await stageAction(orderId, stop, "problem", problem, pressId(), problemKinds ? problemKind : undefined); setMsg(r); if (r.ok) setProblem(null); }))}>
             {labels?.sendToOffice ?? "Send to the office"}
           </button>
         </div>
