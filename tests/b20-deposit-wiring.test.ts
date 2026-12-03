@@ -272,7 +272,11 @@ describe("B-20: depositOn \"yes\" with approved words", () => {
 describe("B-20 audit: a set-amount deposit split over several days adds up to exactly the deposit", () => {
   it("largest remainder, never more than a day's total, at least 1 cent per day with a total", async () => {
     const { splitSetDeposit } = await import("@/lib/deposit-rules");
-    expect(splitSetDeposit(10000, [10000, 10000, 10000])).toEqual([3334, 3333, 3333]);
+    expect(splitSetDeposit(10000, [10000, 10000, 10000])).toEqual([3334, 3333, 3333]); // the leftover cent on the first day
+    expect(splitSetDeposit(10000, [10000, 20000, 20000])).toEqual([2000, 4000, 4000]);
+    expect(splitSetDeposit(100, [3001, 2000, 1000])).toEqual([51, 33, 16]); // first day (Books' default)
+    expect(splitSetDeposit(100, [3001, 2000, 1000], "largestRemainder")).toEqual([50, 33, 17]);
+    expect(splitSetDeposit(9000, [1000, 20000])).toEqual([429, 8571]);
     expect(splitSetDeposit(100, [1, 99999])).toEqual([1, 99]);
     expect(splitSetDeposit(5000, [0, 3000, 3000])).toEqual([0, 2500, 2500]);
     expect(splitSetDeposit(9000, [2000, 3000])).toEqual([2000, 3000]); // more than the total: the whole total
@@ -281,7 +285,7 @@ describe("B-20 audit: a set-amount deposit split over several days adds up to ex
     for (let k = 0; k < 500; k++) {
       const totals = Array.from({ length: 1 + rnd(5) }, () => 1 + rnd(60000));
       const D = 1 + rnd(totals.reduce((n, t) => n + t, 0));
-      const s = splitSetDeposit(D, totals);
+      const s = splitSetDeposit(D, totals, k % 2 ? "largestRemainder" : "firstDay");
       expect(s.reduce((n, x) => n + x, 0)).toBe(D);
       s.forEach((x, i) => expect(x).toBeLessThanOrEqual(totals[i]));
       if (D >= totals.length) s.forEach((x) => expect(x).toBeGreaterThanOrEqual(1));

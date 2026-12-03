@@ -1113,6 +1113,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/deposit-balance-link.ts",
   "lib/orders.ts"
  ],
+ "depositSplitRule": [
+  "lib/choice-info.ts",
+  "lib/deposit-rules.ts"
+ ],
  "receiptRefLineOn": [
   "app/admin/(app)/owner-settings/receipt-line/page.tsx",
   "lib/phone-receipt.ts"

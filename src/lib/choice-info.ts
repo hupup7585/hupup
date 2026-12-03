@@ -15,6 +15,10 @@ const END = {
 
 export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   // Payments decided items Y1-Y49 and Website-First offline payments (Payments session, Dec 3, 2026)
+  depositSplitRule: {
+    firstDay: { label: "On the First Day", note: "A leftover cent goes on the first day (Books' recommendation)." },
+    largestRemainder: { label: "On the Closest Day", note: "A leftover cent goes on the day closest to the next cent." },
+  },
   deliveryPriceBase: {
     flat: { label: "Flat by Item Kind", note: "One delivery charge by the kind of item (today)." },
     map: { label: "Map Zone Price", note: "The zone price from the delivery map." },

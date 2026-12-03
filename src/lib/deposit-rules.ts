@@ -70,7 +70,8 @@ type PlanDay = { total: number; paid: number; due: number };
  * than a day's total). Each day with a total gets at least 1 cent while D allows it, so every paid day is confirmed
  * at its own deposit. Audit fix (Dec 3, 2026): the earlier rounding could add up to one cent more or less than D.
  */
-export function splitSetDeposit(D: number, totals: number[]): number[] {
+export const DEPOSIT_SPLIT_RULES = ["firstDay", "largestRemainder"] as const;
+export function splitSetDeposit(D: number, totals: number[], rule: string = "firstDay"): number[] {
   const live = totals.map((t) => Math.max(0, t));
   const T = live.reduce((n, t) => n + t, 0);
   if (T <= 0 || D <= 0) return live.map(() => 0);
@@ -78,7 +79,17 @@ export function splitSetDeposit(D: number, totals: number[]): number[] {
   const raw = live.map((t) => (want * t) / T);
   const out = raw.map((r) => Math.floor(r));
   let left = want - out.reduce((n, x) => n + x, 0);
-  const order = raw.map((r, i) => ({ i, f: r - Math.floor(r) })).sort((a, b) => b.f - a.f || a.i - b.i);
+  // Books' recommendation (Dec 3, 2026), the default: the leftover cents go on the first day (as booking tax rounding);
+  // "largestRemainder" (Admin choice): to the days with the largest parts of a cent. Either way never above a day's total.
+  const order = rule === "largestRemainder" ? raw.map((r, i) => ({ i, f: r - Math.floor(r) })).sort((a, b) => b.f - a.f || a.i - b.i) : live.map((_, i) => ({ i, f: 0 }));
+  if (rule !== "largestRemainder") {
+    for (const { i } of order) {
+      if (left <= 0) break;
+      const add = Math.min(left, live[i] - out[i]);
+      out[i] += add;
+      left -= add;
+    }
+  }
   for (const { i } of order) {
     if (left <= 0) break;
     if (out[i] < live[i]) (out[i]++, left--);
@@ -101,7 +112,7 @@ export function depositPlan(days: PlanDay[], st: St): { thresholds: number[]; ne
   let thresholds: number[];
   if (r.kind === "percent") thresholds = days.map((d) => (d.total > 0 ? depositFor(d.total, st)! : 0));
   else {
-    thresholds = splitSetDeposit(depositFor(T, st)!, days.map((d) => d.total));
+    thresholds = splitSetDeposit(depositFor(T, st)!, days.map((d) => d.total), String(st?.depositSplitRule ?? "firstDay"));
   }
   const needs = days.map((d, i) => Math.max(0, Math.min(d.due, thresholds[i] - d.paid)));
   const needCents = needs.reduce((n, x) => n + x, 0);
