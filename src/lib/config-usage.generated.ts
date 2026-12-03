@@ -5589,6 +5589,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-groups.ts",
   "lib/website-preview.ts"
  ],
+ "catalogPhotoBgRemoveOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/photo-bg-remove.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

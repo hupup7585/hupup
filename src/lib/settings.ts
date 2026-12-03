@@ -1611,6 +1611,7 @@ export const SETTING_DEFAULTS = {
   siteSubCategories: "", // Parent: Child, Child lines
   siteCollectionsOn: false, // coverage A194: no collection pages (today)
   siteCollections: "", // name | slug | items lines
+  catalogPhotoBgRemoveOn: false, // coverage A219: photos kept as uploaded (today); remove.bg is paid, waiting on Abraham's yes
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

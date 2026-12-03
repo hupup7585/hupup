@@ -3806,6 +3806,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The collection pages, while collections are on.",
     ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
   },
+  catalogPhotoBgRemoveOn: {
+    what: "Sends each item or category photo you upload in the Catalog to remove.bg and keeps the photo without its background. remove.bg is a paid service you would sign up for yourself: about $9 a month for 40 photos (one credit per photo). Its key goes in Vercel only (REMOVE_BG_API_KEY), never here. If remove.bg cannot do a photo, the original is kept and you are told. Off (now): photos are kept as uploaded, as today.",
+    where: "Catalog photo uploads (items and categories), and so the website and catalog pictures.",
+    ifChanged: "The next uploaded photo follows it. Photos already saved do not change. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",
