@@ -310,6 +310,8 @@ export const SETTING_DEFAULTS = {
   posPayChoicesOff: "",
   /** Settings plan step 4: the longest hold staff can set on New booking or an order (days; was a fixed 90). */
   staffHoldMaxDays: "90",
+  /** Amsterdam fix (Abraham, Dec 2, 2026): how many directory suggestions New Booking shows (5 to 50; 12 as before). */
+  directorySuggestMax: "12",
   /** Settings plan step 4: item photos in New booking's item picker (on: as today). */
   posItemPhotosOn: true,
   /** Settings plan "Not editable yet" (Dec 1, 2026): the size of New booking's "N available" number (large: as today). */
@@ -661,6 +663,8 @@ export const SETTING_DEFAULTS = {
   phoneAddressLookupOn: true,
   /** Deep audit (item 25): an address with units in the directory must type a unit (today); off = asks 1 unit, 2 none */
   phoneUnitRequiredOn: true,
+  /** Audit (item 25): the order texts question (Box 49) before the delivery instructions (Box 34); off = Box 34 first (today) */
+  phoneCheckoutSmsFirst: false,
   /** 9C item 28 (Dec 2, 2026): welcome back (src/lib/welcome-back.ts); defaults are today's */
   phoneWelcomeBackOn: true,
   phoneWelcomeBackCalls: "1",

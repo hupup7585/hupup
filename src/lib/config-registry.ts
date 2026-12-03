@@ -73,6 +73,7 @@ const EXACT: Record<string, Spec> = {
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
   posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },
   posAvailableSize: { mode: "edit", label: "New booking: size of the \"available\" number", group: "Bookings", type: "choice", choices: ["large", "medium", "small"] },
+  directorySuggestMax: { mode: "edit", label: "New Booking: directory suggestions shown", group: "Bookings", type: "int", min: 5, max: 50 },
   staffHoldMaxDays: { mode: "edit", label: "Put on hold: longest hold staff can set (days)", group: "Bookings", type: "int", min: 1, max: 365 },
   smsRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the same reply again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   // New plan item 33 (Dec 2, 2026): edited on Messages and triggers > Templates (checked there and here the same way)
@@ -382,6 +383,7 @@ const EXACT: Record<string, Spec> = {
   phoneCheckoutBreakdownOn: page("/admin/phone/settings", "Phone: checkout", { label: "Checkout: what the total includes (box 56)", type: "bool" }),
   phoneAddressLookupOn: page("/admin/phone/settings", "Phone: checkout", { label: "Checkout: address lookup by phone number", type: "bool" }),
   phoneUnitRequiredOn: page("/admin/phone/settings", "Phone: checkout", { label: "Unit required when the directory lists units", type: "bool" }),
+  phoneCheckoutSmsFirst: page("/admin/phone/settings", "Phone: checkout", { label: "Order texts question before the delivery instructions", type: "bool" }),
   phoneErrorLine: page("/admin/phone/settings", "Phone: errors", { label: "Line on a system error", type: "text" }),
   phoneErrorAction: page("/admin/phone/settings", "Phone: errors", { label: "After a system error", type: "text" }),
   phoneUnknownStepLine: page("/admin/phone/settings", "Phone: errors", { label: "Line on an unknown step", type: "text" }),

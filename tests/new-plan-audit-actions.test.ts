@@ -21,7 +21,7 @@ import { db, schema } from "@/lib/db";
 import { clearSettingsCache, getSettings, saveSetting } from "@/lib/settings";
 import { parseZoneList } from "@/lib/delivery-zone-list";
 import { routeOf, loadAlerts } from "@/lib/owner-alert-routes";
-import { emailLookOf } from "@/lib/email-look";
+import { EMAIL_LOOK_DEFAULT, emailLookOf } from "@/lib/email-look";
 import { moveZoneAction, saveAreasAction, saveZoneMapAction, undoZoneAction } from "@/app/admin/(app)/delivery-settings/area-actions";
 import { resetEmailLookAction, saveEmailLookAction, undoEmailLookAction } from "@/app/admin/(app)/settings/look-actions";
 import { saveAlertAction, saveInfoPhoneAction, undoAlertsAction } from "@/app/admin/(app)/message-triggers/actions";
@@ -87,6 +87,17 @@ describe("item 57: delivery zones", () => {
     await publishNow("deliveryZoneList", oneOff, null, "All settings");
     clearSettingsCache();
     expect((await getSettings()).deliveryZoneList).toBe(oneOff);
+  });
+  it("a too-light email color is refused through All Settings too (same publish step); a good one is saved", async () => {
+    const { publishNow } = await import("@/lib/setting-publish");
+    const bad = JSON.stringify({ ...EMAIL_LOOK_DEFAULT, navy: "#FFFFFF" });
+    await expect(publishNow("emailLook", bad, null, "All settings")).rejects.toThrow(/too light/);
+    clearSettingsCache();
+    expect((await getSettings()).emailLook).not.toBe(bad);
+    const good = JSON.stringify({ ...EMAIL_LOOK_DEFAULT, navy: "#0A3355" });
+    await publishNow("emailLook", good, null, "All settings");
+    clearSettingsCache();
+    expect(emailLookOf(String((await getSettings()).emailLook)).navy).toBe("#0A3355");
   });
   it("move up and down; the first one cannot move up", async () => {
     await call(() => moveZoneAction(fd({ move: "Chester#0|-1" })));
