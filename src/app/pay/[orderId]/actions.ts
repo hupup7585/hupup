@@ -203,6 +203,7 @@ export async function setSetupAction(orderId: number, token: string, wanted: boo
   if (linkRulesActive() && (await linkExpired(group.orders))) return { ok: false };
   const { applySetupChoice, setupService, setupTargets } = await import("@/lib/setup-addon");
   if (wanted && !(await setupService())) return { ok: false }; // no Setup service with a price in Admin: not offered
+  if (wanted && !(await (await import("@/lib/money-alternatives")).setupOfferedOn("website"))) return { ok: false }; // Y47: Setup off on the website
   // Pricing audit PA-22: the Owner's days rule ("firstUnpaidDay" = today: one line on the first day waiting for payment)
   const waiting = group.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id);
   const targets = await setupTargets(waiting);

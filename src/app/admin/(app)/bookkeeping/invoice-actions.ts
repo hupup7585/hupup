@@ -3,7 +3,7 @@ import { orderIdFromParam } from "@/lib/order-path";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { BooksError, parseMoney, requireBooks } from "@/lib/books";
+import { BooksError, parseMoney, requireBooks, requireInvoices } from "@/lib/books";
 import { createDoc, docFromBooking, issueDoc, makeOnce, quoteToInvoice, setManualStatus, MANUAL_STATUSES, type DocKind, type LineInput } from "@/lib/invoices";
 import { todayISO } from "@/lib/dates";
 
@@ -12,8 +12,9 @@ import { todayISO } from "@/lib/dates";
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const go = (msg: string, err = false, to = "/admin/bookkeeping?tab=invoices"): never => redirect(`${to}${to.includes("?") ? "&" : "?"}${err ? "err" : "msg"}=${encodeURIComponent(msg)}`);
 
-async function run(fn: (userId: number | null) => Promise<string | { msg: string; to: string }>) {
-  const staff = await requireBooks();
+/** `invoices`: also open to a Secretary while "Secretary May Send Books Invoices" is on (Y48; Off = Books only, today). */
+async function run(fn: (userId: number | null) => Promise<string | { msg: string; to: string }>, invoices = false) {
+  const staff = invoices ? await requireInvoices() : await requireBooks();
   let out: string | { msg: string; to: string };
   try {
     out = await fn(staff.userId);
@@ -69,7 +70,7 @@ export async function createDocAction(f: FormData) {
       userId,
     );
     return { msg: `${doc.number} saved${doc.status === "open" ? " and issued" : " as a draft"}.`, to: `/admin/bookkeeping/invoice/${doc.id}` };
-  });
+  }, s(f, "kind") !== "credit_note"); // Y48: a credit note stays Books only
 }
 
 export async function fromBookingAction(f: FormData) {
@@ -87,14 +88,14 @@ export async function fromBookingAction(f: FormData) {
     // A24: pressed twice made two drafts from the same booking
     const doc = await makeOnce(`from-booking:${orderId}:${kind}`, 15, userId, () => docFromBooking(orderId, kind, userId, Number(s(f, "termsDays") || 0)));
     return { msg: `${doc.number} drafted from booking number ${s(f, "orderId")}. Check it, then issue it.`, to: `/admin/bookkeeping/invoice/${doc.id}` };
-  });
+  }, true);
 }
 
 export async function issueDocAction(f: FormData) {
   return run(async (userId) => {
     await issueDoc(Number(s(f, "id")), userId);
     return { msg: "Issued.", to: `/admin/bookkeeping/invoice/${s(f, "id")}` };
-  });
+  }, true);
 }
 
 export async function manualStatusAction(f: FormData) {
@@ -109,7 +110,7 @@ export async function quoteToInvoiceAction(f: FormData) {
   return run(async (userId) => {
     const inv = await quoteToInvoice(Number(s(f, "id")), userId);
     return { msg: `${inv.number} drafted from the quote.`, to: `/admin/bookkeeping/invoice/${inv.id}` };
-  });
+  }, true);
 }
 
 /** Email the customer a link to their own printable invoice page (off until Abraham approves the wording). */
@@ -132,5 +133,5 @@ export async function emailDocAction(f: FormData) {
     await db.insert(schema.auditLog).values({ userId, action: "invoice.emailed", entityType: "book_invoice", entityId: String(id), after: { to: d.doc.customerEmail, sent: r.sent, held: r.held?.toISOString() ?? null } });
     const when = r.held?.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit" });
     return { msg: r.held ? `It is Shabbos or Yom Tov: invoice ${num} goes to ${d.doc.customerEmail} by itself ${when}.` : `Emailed to ${d.doc.customerEmail}.`, to: `/admin/bookkeeping/invoice/${id}` };
-  });
+  }, true);
 }

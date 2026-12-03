@@ -58,6 +58,12 @@ export async function pathAllowed(s: StaffLike, path: string | null, ownerPage: 
   const sec = sectionFor(path);
   if (!sec) return null;
   const ok = await can(s, sec);
+  // Payments decision Y48 (Off to start = today): "Secretary may send invoices" opens Books > Invoices and an invoice's
+  // own page to the Secretary (the Books pages themselves still check what she may do there)
+  if (!ok && !ownerPage && s.role === "secretary" && sec === "/admin/bookkeeping" && /^\/admin\/bookkeeping(\/invoice\/\d+)?\/?(\?.*)?$/.test(path)) {
+    const { getSettings } = await import("@/lib/settings");
+    if ((await import("@/lib/money-alternatives")).secretaryMaySendInvoices((await getSettings()) as unknown as Record<string, unknown>, s.role)) return true;
+  }
   // an Owner-only page (requireOwner) opens for someone else only in a section that was the Owner's alone and that the
   // Owner ticked for them; Owner-only buttons inside shared sections (like editing Equipment units) stay the Owner's
   if (ownerPage) return ok && ownerOnlyBefore(sec);

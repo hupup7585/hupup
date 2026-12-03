@@ -22,7 +22,7 @@ export default async function CustomerInvoicePage({ params, searchParams }: { pa
         <div className="mb-4 flex justify-end print:hidden">
           <PrintButton />
         </div>
-        <InvoiceDocument d={d} h1 />
+        <InvoiceDocument d={d} h1 {...await (await import("@/lib/money-alternatives")).invoiceViewOptions()} />
       </div>
     </main>
   );

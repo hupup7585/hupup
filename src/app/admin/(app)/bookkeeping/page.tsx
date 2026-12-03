@@ -7,7 +7,7 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { isDbId } from "@/lib/db-id";
 import { getSettings } from "@/lib/settings";
-import { KIND_LABEL, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
+import { KIND_LABEL, canUseBooks, openBills, openInvoices, reminders, requireInvoices, salesTaxPeriods, type EntryKind } from "@/lib/books";
 import {
   BOOK_REPORTS,
   BOOK_REPORT_LABEL,
@@ -58,10 +58,12 @@ const agingName = (b: string) => (b === "current" ? "Not due yet" : `${b} days l
 
 /** Bookkeeping (Abraham T): Owner only. */
 export default async function BookkeepingPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const staff = await requireBooks();
+  // Payments decision Y48 (Off to start = Books only, today): a Secretary sending invoices sees the Invoices page only
+  const staff = await requireInvoices();
+  const books = await canUseBooks(staff);
   await (await import("@/lib/customer-words")).loadWords(); // the tab names in the Owner's words (Settings > Wording)
   const sp = await searchParams;
-  const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
+  const tab = !books ? "invoices" : TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
   const today = todayISO();
   // Deep check 03:00 T24: an impossible date (2026-02-31), a huge account id or a wild year in the link is ignored (it gave a 500)
   const from = isValidISO(sp.from ?? "") ? sp.from! : `${today.slice(0, 4)}-01-01`;
@@ -77,13 +79,13 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       <h1 className="mb-1 text-2xl font-black sm:text-3xl" data-book-title>{(await import("@/lib/bookkeeping-tab-names")).bookTabNames()[tab] ?? bookTabLabel(tab)}</h1>
       <p className="mb-4 text-muted">Owner only. Nothing here is ever deleted: a mistake is fixed with a correction entry (the Fix a mistake column), and closed months can be locked. Every amount is in dollars; type it like 125.50, without the $ sign.</p>
       {/* On big screens the side menu lists every Bookkeeping page; this row shows only on phones */}
-      <nav className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections">
+      {books && <nav className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections">
         {TABS.map(([k, label]) => (
           <Link key={k} href={`/admin/bookkeeping?tab=${k}`} className={`pill rounded-full text-sm font-bold ${k === tab ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-line hover:bg-bg"}`}>
             {label}
           </Link>
         ))}
-      </nav>
+      </nav>}
       {sp.msg && <p className="mb-4 rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}

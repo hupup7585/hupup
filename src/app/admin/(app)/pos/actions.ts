@@ -99,7 +99,8 @@ export async function quoteAction(input: { date: string; items: Record<string, n
   // tax on rentals + delivery + Setup when the service is taxable)
   if (!input.setup) return q;
   const { setupService, quoteWithSetup } = await import("@/lib/setup-addon");
-  const svc = await setupService();
+  // Payments decision Y47 (On to start = today): Setup offered in Admin New booking
+  const svc = (await (await import("@/lib/money-alternatives")).setupOfferedOn("admin")) ? await setupService() : null;
   const count = Object.values(input.items).reduce((n, v) => n + Math.max(0, Number(v) || 0), 0);
   // inside or outside Kiryas Joel (Abraham, Dec 1, 2026, 3:53 PM ET): the delivery check for the address typed; none yet = KJ
   return svc ? quoteWithSetup(q, svc, count, await (await import("@/lib/setup-addon")).setupInKj(input.address)) : q;
@@ -187,6 +188,7 @@ export async function createBookingAction(input: {
   }
   const paidCents = input.payment === "cash" || input.payment === "check" ? parseMoneyToCents(input.amountPaid) ?? 0 : 0;
   // Setup (Abraham, Dec 1, 2026): only with the Owner's Setup service (a price in Admin > Services); checked before saving
+  if (input.setup && !(await (await import("@/lib/money-alternatives")).setupOfferedOn("admin"))) return { ok: false, message: "Not booked. Setup is turned off for Admin bookings (Admin setting: Setup Offered in Admin New Booking). Take Setup off and book again." };
   const setupSvc = input.setup ? await (await import("@/lib/setup-addon")).setupService() : null;
   if (input.setup && !setupSvc) return { ok: false, message: "Not booked. Setup has no price yet: the Owner adds a Setup service with its price in Admin > Services." };
   // Put on hold: the end is checked before anything is saved

@@ -84,6 +84,24 @@ export async function canUseBooks(s: { role: string; userId: number | null }) {
   return !!o?.allowed;
 }
 
+/**
+ * Payments decision Y48 alternative (Off to start = today): "Secretary may send invoices". With the switch on, a Secretary
+ * without Books access may still open Books > Invoices and an invoice's page, make an invoice or quote and email it.
+ */
+export async function canSendBooksInvoices(s: { role: string; userId: number | null }) {
+  if (await canUseBooks(s)) return true;
+  const { getSettings } = await import("@/lib/settings");
+  return (await import("@/lib/money-alternatives")).secretaryMaySendInvoices((await getSettings()) as unknown as Record<string, unknown>, s.role);
+}
+
+/** Books, or (Y48, switch on) a Secretary sending invoices. */
+export async function requireInvoices() {
+  const s = await currentStaff();
+  if (!s) redirect("/admin/login");
+  if (await canSendBooksInvoices(s)) return s;
+  redirect("/admin");
+}
+
 export async function bookAudit(userId: number | null, action: string, entityType: string, entityId: string | number | null, after: Record<string, unknown>, exec: Pick<typeof db, "insert"> = db) {
   await exec.insert(schema.auditLog).values({ userId, action: `books.${action}`, entityType, entityId: entityId === null ? null : String(entityId), after });
 }

@@ -3152,6 +3152,8 @@ const DATE_KEYS = (vr: VR) => ({ numDigits: 4, timeout: T(vr, "timerDateDigits")
  */
 async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: number } | null> {
   const { setupService, setupPriceFor, setupInKj, orderItemCount } = await import("@/lib/setup-addon");
+  // Payments decision Y47 (On to start = today): with Setup off on the phone it is simply not offered (no new words)
+  if (!(await (await import("@/lib/money-alternatives")).setupOfferedOn("phone"))) return null;
   const s = await setupService();
   const first = (await callOrders(ctx))[0]?.order;
   if (!s || !first) return null;
