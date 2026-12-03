@@ -2252,6 +2252,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/catalog-request.ts",
   "lib/website-preview.ts"
  ],
+ "webConsentMarketingWeb": [
+  "lib/website-preview.ts",
+  "lib/website-promo-consent.ts"
+ ],
+ "webConsentMarketingWebOn": [
+  "lib/website-preview.ts",
+  "lib/website-promo-consent.ts"
+ ],
  "siteBookPathTarget": [
   "app/book/page.tsx",
   "lib/website-preview.ts"

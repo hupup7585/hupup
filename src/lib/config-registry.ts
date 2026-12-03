@@ -9,6 +9,7 @@ import { checkHomeSections } from "@/lib/home-sections";
 import { checkSitePages } from "@/lib/site-pages";
 import { checkColors, checkLogoUrl } from "@/lib/site-colors";
 import { checkLegalDate, checkLegalText } from "@/lib/legal-pages";
+import { checkWebPromoConsent } from "@/lib/website-promo-consent";
 import { checkPriceRange, checkProfileLinks, checkSchemaDescription, checkSchemaTown } from "@/lib/site-schema";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
@@ -441,6 +442,9 @@ EXACT.siteSchemaTown = { mode: "edit", label: "Google business details: the town
 EXACT.siteSchemaPriceRange = { mode: "edit", label: "Google business details: the price range (empty = left out)", group: "Website: Google business details", type: "text", rule: (v) => checkPriceRange(String(v)) };
 EXACT.siteSchemaProfileLinks = { mode: "edit", label: "Google business details: profile links, one per line (empty = none)", group: "Website: Google business details", type: "list", rule: (v) => checkProfileLinks(String(v)) };
 EXACT.siteSchemaMapPinOn = { mode: "edit", label: "Google business details: include the map pin", group: "Website: Google business details", type: "bool" };
+// Deep check W-01 / WB-33 (Dec 2, 2026): the website promotions box words (no YES reply), Off until approved
+EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: the new words (no YES reply)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkWebPromoConsent(String(v)) };
+EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 

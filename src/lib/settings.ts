@@ -727,6 +727,8 @@ export const SETTING_DEFAULTS = {
    *  effective date (empty = today's) and Terms on the live website (off, as today). */
   siteHomeSections: HOME_SECTIONS_DEFAULT,
   ...SCHEMA_DEFAULTS, // deep check W-05: Google business details (today's structured data)
+  webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
+  webConsentMarketingWebOn: false,
   siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
   sitePages: "",
   siteLogoUrl: "",

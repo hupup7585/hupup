@@ -1838,6 +1838,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Google: the business details it reads from the home page (not shown on the page itself).",
     ifChanged: "Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
   },
+  webConsentMarketingWeb: {
+    what: "The words next to the promotions box on the Text Updates page and in Stay Informed on the home page. Today's words still say a person is signed up only after replying YES, but the website box signs people up right away (decision 17), so new words are needed. They must keep STOP, HELP, message and data rates, and that consent is not a condition of purchase, and must not mention a YES reply. A suggested start: Yes, sign me up for Hup Up Attractions text offers: seasonal offers, discount codes, and rental deals, up to 5 per calendar year. Consent is not a condition of purchase. Message and data rates may apply. Reply STOP to cancel, or HELP for help. See our text message terms and Privacy Policy. Empty (now): today's words.",
+    where: "Website visitors who sign up for text offers (Text Updates page and the home page). Each sign-up records the exact words and their version.",
+    ifChanged: "Customer words: publishing needs the Owner's \"I approve these exact words\". The box changes only when \"use the new words\" is also on. The texting approval (A2P registration) may need the new words too.",
+  },
+  webConsentMarketingWebOn: {
+    what: "Shows the new promotions box words (above) instead of today's. Off (now): today's words. Turn on only after the new words are approved and published.",
+    where: "Website visitors who sign up for text offers.",
+    ifChanged: "The box changes within about a minute. Every change is in the history and Undo puts back the setting before.",
+  },
   siteBookPathTarget: {
     what: "Where the booking addresses people may type go: /book, /booking, /reserve and /order. The website has no online booking (reservations are by phone). unavailable (now): the page that says it is temporarily unavailable, with the phone number. home: the top of the home page, with Call to Book. contact: the Contact Us section. rentals: the Our Rentals section.",
     where: "Website visitors who type one of those addresses.",

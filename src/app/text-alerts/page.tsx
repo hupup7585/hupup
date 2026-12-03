@@ -21,6 +21,7 @@ export const dynamic = "force-dynamic";
 export default async function TextAlerts() {
   const c = await getSiteContent();
   const copy = webConsentCopy();
+  const promoWords = (await (await import("@/lib/website-promo-consent")).websitePromoConsent()).marketing; // deep check W-01
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
@@ -30,7 +31,7 @@ export default async function TextAlerts() {
         <div className="mt-8">
           <SignUpForm
             transactionalText={copy.transactional}
-            marketingText={copy.marketing}
+            marketingText={promoWords}
             smsNumber={smsNumberDisplay()}
             disabledReason={await signUpsDisabledReason()}
             v3={smsTermsV2Active()}

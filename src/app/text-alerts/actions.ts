@@ -196,6 +196,8 @@ async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: st
   const promoNew = promo && !alreadyPromo;
 
   const copy = webConsentCopy();
+  // Deep check W-01: the promotions box's words and version as shown now (the Owner's approved words once switched on)
+  const webPromo = await (await import("@/lib/website-promo-consent")).websitePromoConsent();
   // Phone check (Nov 30, 2026): the record says the number was proven by the code texted to it
   const base = { phone, source: "web" as const, method: "checkbox" as const, wordingVersion: copy.version, response: verified ? "checked; verified by code" : "checked", ip, userAgent, pageUrl };
   let customerId = customer?.id;
@@ -213,7 +215,7 @@ async function finishSignUp(firstNameIn: string, claimId: number, x: { phone: st
     customerId = await db.transaction(async (tx) => {
       let id = customerId;
       if (orders) id = await recordConsent({ ...base, scope: "transactional", action: "opt_in", wording: copy.transactional }, tx);
-      if (promoNew) id = await recordConsent({ ...base, scope: "marketing", action: "opt_in", wording: copy.marketing }, tx);
+      if (promoNew) id = await recordConsent({ ...base, wordingVersion: webPromo.version, scope: "marketing", action: "opt_in", wording: webPromo.marketing }, tx);
       await tx.update(schema.auditLog).set({ after: { pending: false, boxes: (orders ? 1 : 0) + (promo ? 1 : 0) } }).where(eq(schema.auditLog.id, claimId));
       return id;
     });
