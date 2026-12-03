@@ -58,14 +58,26 @@ async function dueFor(o: OrderRow, st: St): Promise<{ dueDay: string; cents: num
 const countedSends = (s: ReminderState, due: { dueDay: string; perPart: boolean }) => (due.perPart ? s.sent.filter((x) => x.dueDay === due.dueDay) : s.sent).length;
 
 /** Why this order cannot get a reminder now (null = it can). Never touches money. */
-function refusal(o: OrderRow, c: CustomerRow, st: St): string | null {
+async function refusal(o: OrderRow, c: CustomerRow, st: St): Promise<string | null> {
   if (!(REMINDER_STATUSES as readonly string[]).includes(o.status)) return "Reminders go only for an order waiting for payment or confirmed.";
   if (balanceDueCents(o) <= 0) return "Nothing is due on this order.";
   const email = c?.email?.trim() ?? "";
   if (!EMAIL_RE.test(email)) return "This customer has no email address.";
   // the payment link opens the pay form only for an order waiting for payment: never send a link that cannot be used
-  if (approvedReminder(st).words.includes("{link}") && o.status !== "PENDING_PAYMENT") return "The approved words have the payment link, and the link only takes payment for an order waiting for payment. Record the payment when it comes in, or use Charge Card Now.";
+  // audit (Dec 3, 2026): with Balance by Link on (B-20, Off to start), a confirmed day whose deposit was paid can pay its
+  // balance on the link, so that link is usable and the reminder may carry it
+  if (approvedReminder(st).words.includes("{link}") && o.status !== "PENDING_PAYMENT" && !(await balanceLinkWorks(o, st))) return "The approved words have the payment link, and the link only takes payment for an order waiting for payment. Record the payment when it comes in, or use Charge Card Now.";
   return null;
+}
+
+/** True when the payment link takes this confirmed order's balance now (Balance by Link, Off to start). */
+async function balanceLinkWorks(o: OrderRow, st: St): Promise<boolean> {
+  if (o.status !== "CONFIRMED") return false;
+  const BL = await import("@/lib/deposit-balance-link");
+  if (!BL.balanceByLinkOn(st)) return false;
+  const g = await (await import("@/lib/orders")).getPaymentGroup(o.id);
+  const bal = g ? await BL.linkBalance(g.orders, st) : null;
+  return Boolean(bal?.orderIds.includes(o.id));
 }
 
 async function deliver(o: OrderRow, c: NonNullable<CustomerRow>, st: St, opts: { manual: boolean; userId: number | null; now: Date }) {
@@ -98,7 +110,7 @@ export async function paymentReminders(now = new Date()): Promise<{ sent: number
   let sent = 0;
   let failed = 0;
   for (const { o, c } of rows) {
-    if (refusal(o, c, st)) continue;
+    if (await refusal(o, c, st)) continue;
     const due = await dueFor(o, st);
     if (!reminderSchedule(due.dueDay, st).includes(today)) continue;
     const s = await reminderState(o.id);
@@ -122,7 +134,7 @@ export async function sendPaymentReminderNow(orderId: number, userId: number | n
   if (!remindersReady(st)) return { ok: false, message: "Payment reminder emails are off or their words are not approved. Nothing was sent." };
   const [row] = await db.select({ o: schema.orders, c: schema.customers }).from(schema.orders).leftJoin(schema.customers, eq(schema.customers.id, schema.orders.customerId)).where(eq(schema.orders.id, orderId)).limit(1);
   if (!row) return { ok: false, message: "Order not found." };
-  const why = refusal(row.o, row.c, st);
+  const why = await refusal(row.o, row.c, st);
   if (why) return { ok: false, message: `Not sent. ${why}` };
   const s = await reminderState(orderId);
   if (s.sent.some((x) => x.day === easternDay(now))) return { ok: false, message: "A payment reminder was already sent today. Nothing was sent again." };

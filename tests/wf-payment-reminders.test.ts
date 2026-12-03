@@ -167,6 +167,22 @@ describe("payment reminder emails", () => {
     expect(h.emails[0].text).toBe("Test words: $100.00 due Friday, July 9, 2027.");
   });
 
+  it("audit: with Balance by Link on, a confirmed day paid at its deposit gets the link (the link takes that balance)", async () => {
+    const BAL = { ...APPROVED, depositOn: "yes", depositWords: "Approved deposit words.", depositBalanceByLink: true };
+    const conf = await mkOrder("2027-08-13", { status: "CONFIRMED", total: 20000, paid: 10000 });
+    // no deposit recorded on it: the link cannot take its balance, so no link is sent (as before)
+    h.s = BAL;
+    expect((await sendPaymentReminderNow(conf.id, null, at("2027-08-10"))).message).toContain("waiting for payment");
+    await db.insert(schema.auditLog).values({ action: "order.deposit_confirmed", entityType: "order", entityId: String(conf.id), after: {} });
+    // switch Off: as before
+    h.s = { ...BAL, depositBalanceByLink: false };
+    expect((await sendPaymentReminderNow(conf.id, null, at("2027-08-10"))).message).toContain("waiting for payment");
+    h.s = BAL;
+    const r = await sendPaymentReminderNow(conf.id, null, at("2027-08-10"));
+    expect(r.ok).toBe(true);
+    expect(h.emails.at(-1)!.text).toMatch(new RegExp(`^Test words: order \\d+, \\$100\\.00 due Friday, August 13, 2027\\. \\S*/pay/\\d+\\?t=\\S+$`));
+  });
+
   it("Send Payment Reminder by hand: ignores the most sends, is logged, and never twice the same day", async () => {
     h.s = { ...APPROVED, paymentReminderMax: "1" };
     const o = await mkOrder("2027-08-13");
