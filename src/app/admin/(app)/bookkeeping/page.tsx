@@ -922,6 +922,18 @@ async function FilingExtras({ period }: { period: string }) {
   );
 }
 
+/** Books Spec P2-33: purchases with no sales tax paid and the estimated use tax (only when set up). */
+async function UseTax({ from, to }: { from: string; to: string }) {
+  const u = await (await import("@/lib/books-use-tax")).useTaxFor(from, to);
+  if (!u) return null;
+  return (
+    <div className="mt-3" data-use-tax>
+      <p className="text-sm font-bold">Use Tax: {money(u.useTaxCents)} estimated on {money(u.totalCents)} of purchases with no sales tax ({u.ratePct}%). The accountant decides what goes on the return.</p>
+      {u.rows.length > 0 && <Table head={["Date", "Vendor", "Category", "Amount", "Use Tax"]} empty="" minWidth={520} rows={u.rows.map((r) => [r.date, r.vendor, r.category, money(r.cents), money(r.useTaxCents)])} />}
+    </div>
+  );
+}
+
 /** Books Spec P2-30, P2-35: what to check before filing a period (read only). */
 async function TaxChecklist({ from, to, note }: { from: string; to: string; note: string | null }) {
   const items = await (await import("@/lib/books-tax-checklist")).preFilingChecklist(from, to);
@@ -1004,6 +1016,7 @@ async function Tax({ year }: { year: number }) {
           <Table head={["County", "Taxable Sales", "Tax-Exempt Sales", "Non-Taxable Sales", "Tax Collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.nonTaxableCents), money(r.taxCents)])} />
           {sums[i].nonTaxable.length > 0 && <p className="mt-2 text-sm text-muted" data-non-taxable>Non-taxable sales are bookings with no sales tax that are not tax exempt: {[...new Set(sums[i].nonTaxable.map((n) => n.reason))].join("; ")}.</p>}
           <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/admin/bookkeeping/print?report=sales-tax&from=${p.from}&to=${p.to}`} target="_blank">Printable Filing Summary</a>
+          <UseTax from={p.from} to={p.to} />
         </Card>
       ))}
     </>
