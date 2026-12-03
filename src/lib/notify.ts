@@ -56,6 +56,9 @@ export async function sendEmail(to: string, subject: string, text: string, attac
   // O47: with "emailSkipBadAddresses" on, an address that bounced or marked us as spam is skipped (not sign-in codes)
   const bad = await (await import("@/lib/email-events")).skipBadAddress(to, opts.kind).catch(() => null);
   if (bad) return { sent: false, error: `Not sent: this address ${bad}. Clear it in System Status to send again.` };
+  // O42 (duplicateGuardMinutes, 0 = off): the same email to this address a few minutes ago is not sent again
+  const dup = await (await import("@/lib/duplicate-guard")).duplicateEmail(to, subject, text, opts.kind).catch(() => null);
+  if (dup) return { sent: false, error: (await import("@/lib/duplicate-guard")).DUPLICATE_NOTE };
   const previewStop = await (await import("@/lib/preview-guard")).previewStopsSends(); // O15
   if (previewStop || !config.resendConfigured()) {
     if (config.isProd() && !previewStop) return { sent: false, error: "Email (Resend) is not configured" };

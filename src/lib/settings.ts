@@ -564,6 +564,8 @@ export const SETTING_DEFAULTS = {
   smsTestOnly: false,
   /** O41: a test address; when set, every email (except sign-in codes) goes only there. Blank = today. */
   emailTestOnlyTo: "",
+  /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
+  duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",
   deliveryAreasLoadedAt: "",
   /** The $10 streets (Hark's Kiryas Joel list, Nov 15, 2026), one per line. Every other address in the delivery areas

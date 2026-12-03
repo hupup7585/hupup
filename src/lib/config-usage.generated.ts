@@ -1603,6 +1603,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "emailTestOnlyTo": [
   "lib/notify.ts"
  ],
+ "duplicateGuardMinutes": [
+  "lib/duplicate-guard.ts",
+  "lib/notify.ts",
+  "lib/sms.ts"
+ ],
  "smsTestNumbers": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/texting-actions.ts",

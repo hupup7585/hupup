@@ -460,6 +460,15 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   const a2pOff = process.env.VERCEL_ENV === "production" && !process.env.TWILIO_MESSAGING_SERVICE_SID;
   const testOnly = !a2pOff && (await testWindowBlocks(to, input.event));
 
+  // O42 (duplicateGuardMinutes, 0 = off): the same words to this number a few minutes ago are not sent again
+  if (!input.mmsResend) {
+    const dup = await (await import("@/lib/duplicate-guard")).duplicateText(to, input.body, input.event, input.now).catch(() => null);
+    if (dup) {
+      await db.insert(schema.auditLog).values({ action: "sms.duplicate_stopped", entityType: "order", entityId: input.orderId ? String(input.orderId) : null, after: { phoneLast4: to.slice(-4), event: input.event ?? null, firstAt: dup.toISOString() } }).catch(() => null);
+      return { sent: false, error: (await import("@/lib/duplicate-guard")).DUPLICATE_NOTE };
+    }
+  }
+
   // Promotions: the count and the save happen under a lock on this number, so campaigns running at the same time can
   // never push a customer past the yearly limit.
   const decideAndSave = async (exec: typeof db) => {
