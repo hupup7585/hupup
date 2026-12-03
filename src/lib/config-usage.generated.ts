@@ -1336,6 +1336,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-flat.ts"
  ],
  "deliveryTwoZoneOnly": [
+  "app/admin/(app)/delivery-settings/page.tsx",
   "lib/delivery-flat.ts",
   "lib/site-content.ts"
  ],
