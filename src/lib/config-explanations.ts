@@ -2385,6 +2385,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  sitePhase1Lock: {
+    what: "The Website-First plan keeps the website to information and inquiries in Phase 1: no online booking, cart or checkout. On: online booking (today only a try-out page for the Owner in Admin) and its pickup option are off, whatever their own switches say. Off (now): each switch works as it is set.",
+    where: "Admin, Website (the online booking preview) and the website's booking addresses.",
+    ifChanged: "The lock applies at once. Nothing saved is lost; turning it off puts every switch back as it was set. Every change is in the history and Undo puts back the setting before.",
+  },
   siteInquiryFormOn: {
     what: "A contact inquiry form on its own page (/contact): name, phone, email, event date, town, the rental they are asking about, a message and the best time to call back, with two text boxes that are never ticked in advance. Each form makes a lead in Admin, Website Inquiries, and the Owner gets an alert. It never books, holds an item or takes a payment. Off (now): no form. On: the form shows on the preview site with the draft words; the live site shows it only once your own words below are saved and approved.",
     where: "The website (/contact) and Admin, Website Inquiries.",

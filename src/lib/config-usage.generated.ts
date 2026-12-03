@@ -2735,6 +2735,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/signup-yes.ts",
   "lib/website-preview.ts"
  ],
+ "sitePhase1Lock": [
+  "lib/choice-notes.ts",
+  "lib/decided-alternatives.ts",
+  "lib/online-booking.ts",
+  "lib/website-preview.ts"
+ ],
  "siteInquiryFormOn": [
   "app/admin/(app)/inquiries/page.tsx",
   "lib/choice-notes.ts",

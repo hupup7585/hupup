@@ -55,7 +55,8 @@ async function categoryItems(name: string) {
     const { and, asc, eq, isNull, sql } = await import("drizzle-orm");
     const [cat] = await db.select().from(schema.categories).where(and(sql`lower(${schema.categories.name}) = ${name.toLowerCase()}`, eq(schema.categories.active, true))).limit(1);
     if (!cat) return [];
-    return db.select().from(schema.products).where(and(eq(schema.products.categoryId, cat.id), eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.name));
+    const { publicItemColumns } = await import("@/lib/public-catalog"); // NP-W23: public columns only
+    return db.select(publicItemColumns).from(schema.products).where(and(eq(schema.products.categoryId, cat.id), eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.name));
   } catch {
     return [];
   }

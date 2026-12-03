@@ -15,7 +15,15 @@ import { isValidISO } from "@/lib/dates";
 export const ONLINE_BOOKING_MODES = ["off", "preview"] as const;
 export type OnlineBookingMode = (typeof ONLINE_BOOKING_MODES)[number];
 
+/**
+ * New plan NP-W09 / P1-2 (Website-First p1 and 19, Dec 3, 2026): the Phase 1 lock. When the Owner turns it on, the
+ * website stays information and inquiry only: online booking (even the Owner preview) and its pickup option are off,
+ * whatever their own switches say. Off (the default): every switch works as today.
+ */
+export const phase1Locked = (s: Record<string, unknown>) => s.sitePhase1Lock === true || s.sitePhase1Lock === "on" || s.sitePhase1Lock === "true";
+
 export function onlineBookingMode(s: Record<string, unknown>): OnlineBookingMode {
+  if (phase1Locked(s)) return "off";
   const v = String(s.siteOnlineBooking ?? "off").trim().toLowerCase();
   return (ONLINE_BOOKING_MODES as readonly string[]).includes(v) ? (v as OnlineBookingMode) : "off";
 }

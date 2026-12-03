@@ -72,6 +72,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   siteItemPagesOn: onOff("Each rental has its own page.", "No item pages (today)."),
   siteTownPagesOn: onOff("Each town has its own page.", "No town pages (today)."),
   siteItemPageSizeOn: onOff("Item pages show the size.", "No sizes on the website (today)."),
+  sitePhase1Lock: onOff("Online booking and its pickup option are forced off: information and inquiries only.", "Each switch works as it is set (today)."),
   siteInquiryFormOn: onOff("The contact inquiry form shows (preview site with the draft words; live site only with your approved words). Each form is a lead only.", "No contact inquiry form (today)."),
   siteInquiryOrgFormOn: onOff("The schools, corporate and organizations form shows (as the contact form). Each form is a lead only.", "No organizations form (today)."),
   // Notes for the settings other sections added on live (Dec 3, 2026), from each setting's own explanation

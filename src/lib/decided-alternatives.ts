@@ -131,8 +131,9 @@ export const confirmEveryJoin = (s: Record<string, unknown>) => on(s.signupConfi
 
 /** W25: customer pickup in website checkout (off = today). */
 export function pickupOptions(s: Record<string, unknown>): { on: boolean; address: string; times: string; offItems: number[] } {
+  const locked = s.sitePhase1Lock === true || s.sitePhase1Lock === "on" || s.sitePhase1Lock === "true"; // NP-W09: the Phase 1 lock
   return {
-    on: on(s.sitePickupOn),
+    on: on(s.sitePickupOn) && !locked,
     address: String(s.sitePickupAddress ?? "").trim(),
     times: String(s.sitePickupTimes ?? "").trim(),
     offItems: String(s.sitePickupOffItems ?? "").split(/[\s,]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0),
