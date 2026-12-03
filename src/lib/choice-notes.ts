@@ -12,8 +12,8 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   siteOnlineBooking: { off: { label: "Off", note: "No online booking anywhere (today)." }, preview: { label: "Owner Preview", note: "Only the Owner can try booking in Admin; nothing is saved and customers see nothing." } },
   signupCodeMode: {
     today: { label: "As Today", note: "Live site: open sign-up with no code until the code box words are approved; the preview checks with a code." },
-    draft: { label: "Code With Draft Words", note: "Live site checks the phone with a 6-digit code, using the draft words." },
-    own: { label: "Code With Your Words", note: "Live site checks with a code, using your own words for the box." },
+    draft: { label: "Code with Draft Words", note: "Live site checks the phone with a 6-digit code, using the draft words." },
+    own: { label: "Code with Your Words", note: "Live site checks with a code, using your own words for the box." },
     off: { label: "Homepage Box Off", note: "The homepage sign-up box is hidden on the live site until the words are approved." },
     yes: { label: "Reply YES", note: "The sign-up finishes only when the customer replies YES within 24 hours (needs the two approved lines)." },
   },
