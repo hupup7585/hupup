@@ -13,7 +13,7 @@ vi.mock("@/lib/notify", () => ({ sendSms: async (to: string, body: string) => (h
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS, clearSettingsCache, saveSetting } from "@/lib/settings";
 import { configDef, validateConfig } from "@/lib/config-registry";
-import { hourOf, runShiftReminders, shiftText, shiftsOn } from "@/lib/shift-reminders";
+import { hourOf, minutesOf, runShiftReminders, shiftText, shiftsOn } from "@/lib/shift-reminders";
 
 const evening = new Date("2026-12-08T23:30:00Z"); // 6:30 PM New York, Tue Dec 8
 const afternoon = new Date("2026-12-08T20:00:00Z"); // 3 PM New York
@@ -52,6 +52,17 @@ describe("A47 staff shift reminders", () => {
     expect(s.find((x) => x.userId === driver)).toEqual({ userId: driver, deliveries: 2, pickups: 1, firstTime: "09:00" });
     expect(s.find((x) => x.userId === helper)).toEqual({ userId: helper, deliveries: 1, pickups: 0, firstTime: "10:00" });
     expect(shiftText("Yossi Klein", "2026-12-09", s.find((x) => x.userId === driver)!)).toBe("Hup Up Attractions: hi Yossi, reminder for tomorrow, Wednesday, December 9: 2 deliveries and 1 pickup. First delivery 09:00. Your stops are in Admin > Deliveries.");
+  });
+
+  it("typed delivery times are compared as clock times, not as text (audit Dec 3)", () => {
+    expect(minutesOf("9:00 AM")).toBeLessThan(minutesOf("10:00 AM"));
+    expect(minutesOf("2pm")).toBe(14 * 60);
+    expect(minutesOf("12:30 pm")).toBe(12 * 60 + 30);
+    expect(minutesOf("12 am")).toBe(0);
+    expect(minutesOf("09:00")).toBe(9 * 60);
+    expect(minutesOf("morning")).toBe(24 * 60);
+    expect(minutesOf("")).toBe(24 * 60);
+    expect(minutesOf("13 pm")).toBe(24 * 60);
   });
 
   it("Off = nothing; before the hour = nothing; then once per person; a failed text is tried again", async () => {

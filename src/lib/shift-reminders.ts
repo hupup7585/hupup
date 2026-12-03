@@ -20,6 +20,20 @@ export function hourOf(v: unknown): number {
 
 const nyHour = (now: Date) => Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(now));
 
+/** Audit (Dec 3, 2026): delivery time is typed by staff ("10:00", "9:00 AM", "2pm"), so it is compared as minutes of
+ * the day, not as text ("10:00 AM" sorted before "9:00 AM"). A time that cannot be read sorts last. */
+export function minutesOf(t: string | null | undefined): number {
+  const m = /^\s*(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?\s*$/i.exec(String(t ?? ""));
+  if (!m) return 24 * 60;
+  let h = Number(m[1]);
+  const min = Number(m[2] ?? 0);
+  const ap = m[3]?.toLowerCase();
+  if (h > 23 || min > 59 || (ap && (h < 1 || h > 12))) return 24 * 60;
+  if (ap === "p" && h < 12) h += 12;
+  if (ap === "a" && h === 12) h = 0;
+  return h * 60 + min;
+}
+
 /** Who works on this day: drivers and helpers of the deliveries and pickups, with counts and the first delivery time. */
 export async function shiftsOn(day: string): Promise<Shift[]> {
   const o = schema.orders;
@@ -32,7 +46,7 @@ export async function shiftsOn(day: string): Promise<Shift[]> {
     if (!id) return;
     const s = m.get(id) ?? { userId: id, deliveries: 0, pickups: 0, firstTime: null };
     s[kind]++;
-    if (kind === "deliveries" && time && (!s.firstTime || time < s.firstTime)) s.firstTime = time;
+    if (kind === "deliveries" && time?.trim() && (!s.firstTime || minutesOf(time) < minutesOf(s.firstTime))) s.firstTime = time.trim();
     m.set(id, s);
   };
   for (const r of rows) {
