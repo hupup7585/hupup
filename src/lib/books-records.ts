@@ -112,7 +112,7 @@ export async function recordsOn(): Promise<boolean> {
 const iso = (v: string | null | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
 export async function addRecord(input: { kind: string; title: string; details: Record<string, string>; orderId?: number | null; customerId?: number | null; amountCents?: number | null; startsOn?: string | null; endsOn?: string | null; followUpOn?: string | null; fileId?: number | null; userId: number | null }) {
-  if (!(input.kind in RECORD_KINDS)) throw new BooksError("Choose what kind of record this is.");
+  if (!Object.prototype.hasOwnProperty.call(RECORD_KINDS, input.kind)) throw new BooksError("Choose what kind of record this is.");
   const title = input.title.trim();
   if (!title) throw new BooksError("Give the record a name.");
   const { assertNoCardNumber } = await import("@/lib/books");
