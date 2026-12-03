@@ -47,11 +47,14 @@ export async function emailReplyFor(subject: string | null): Promise<AutoReply |
   return live.find((r) => r.emailMatch !== "any" && keywordsOf(r).some((k) => subjectHas(s, k))) ?? live.find((r) => r.emailMatch === "any") ?? null;
 }
 
-export async function handleEmailAutoReply(input: { from: string; subject: string | null; headers?: Record<string, string | undefined>; now?: Date }): Promise<{ replied: boolean; reason: string; replyId?: number }> {
+export async function handleEmailAutoReply(input: { from: string; subject: string | null; headers?: Record<string, string | undefined>; now?: Date; signed?: boolean }): Promise<{ replied: boolean; reason: string; replyId?: number }> {
   const now = input.now ?? new Date();
   const sender = input.from.trim().toLowerCase();
   if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(sender)) return { replied: false, reason: "bad_sender" };
   if (automaticSender(sender, input.headers)) return { replied: false, reason: "automatic_sender" };
+  // Q64 (Dec 2, 2026): only the senders the Owner trusts (Settings > Automatic Replies; "real" = today)
+  const { senderTrusted } = await import("@/lib/email-auto-reply-trust");
+  if (!(await senderTrusted(sender, Boolean(input.signed)))) return { replied: false, reason: "not_trusted" };
   if (isCatalogSubject(input.subject)) return { replied: false, reason: "catalog_builtin" };
   const r = await emailReplyFor(input.subject);
   if (!r) return { replied: false, reason: "no_reply" };

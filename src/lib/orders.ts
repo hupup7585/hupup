@@ -669,6 +669,18 @@ export async function releaseExpired(): Promise<number> {
   const { settleBeforeRelease } = await import("@/lib/sola-confirm");
   const settled = await settleBeforeRelease(candidates, "before the hold was released");
   const skip = [...settled.recorded, ...settled.kept];
+  // Payments deep check Dec 2 item 1: a phone cart (On hold) whose card try was recorded declined, unclear or never
+  // checked in the last 48 hours is looked at in Sola before it is released (a late approval is recorded instead; the
+  // order then has money on it and is never cancelled here)
+  const carts = (await db.select({ id: orders.id, status: orders.status }).from(orders).where(due())).filter((o) => o.status === "HOLD").map((o) => o.id);
+  if (carts.length) {
+    const tries = await db
+      .select({ id: schema.phonepayAttempts.id, result: schema.phonepayAttempts.result })
+      .from(schema.phonepayAttempts)
+      .where(and(inArray(schema.phonepayAttempts.orderId, carts), sql`${schema.phonepayAttempts.startedAt} > ${new Date(now.getTime() - 48 * 3600_000)}`));
+    const open = tries.filter((a) => a.result !== "paid" && a.result !== "not_connected").map((a) => a.id);
+    if (open.length) await (await import("@/lib/sola-phonepay")).recheckUnconfirmedPhoneTries(carts, { alsoTryIds: open }).catch((e) => console.error("[release: phone tries]", (e as Error).message));
+  }
   const res = await db
     .update(orders)
     .set({ status: "CANCELLED", updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Expired hold released. '` })
@@ -968,10 +980,14 @@ async function underpaidAlert(orderId: number, paidCents: number, owedCents: num
   if (!to) return;
   const { sendEmail } = await import("@/lib/notify");
   const n = orderNumber(orderId);
-  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("paid_wrong", 
+  // Payments deep check Dec 2 item 9 (Admin payLinkAmountCheck, Off = today): a Sola card page payment for less than the
+  // link asked: the amount was probably changed on the card page (it can be made read only in Sola's PaymentSITE)
+  const st9 = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+  const changed = method === "sola" && (st9.payLinkAmountCheck === true || st9.payLinkAmountCheck === "true") ? [`The amount was probably changed on Sola's card page: the payment link asked for $${(owedCents / 100).toFixed(2)}. In Sola's PaymentSITE settings the amount can be made read only.`] : [];
+  await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("paid_wrong",
     to,
     `${BUSINESS_NAME}: order #${n} paid less than the total`,
-    [`Order #${n} received a payment, but the total paid is $${(paidCents / 100).toFixed(2)} of $${(owedCents / 100).toFixed(2)}.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, "", "The order was NOT confirmed. It is marked Needs attention.", `${config.baseUrl()}${orderPath(orderId)}`].join("\n"),
+    [`Order #${n} received a payment, but the total paid is $${(paidCents / 100).toFixed(2)} of $${(owedCents / 100).toFixed(2)}.`, `Method: ${method}${ref ? `, reference ${ref}` : ""}.`, ...changed, "", "The order was NOT confirmed. It is marked Needs attention.", `${config.baseUrl()}${orderPath(orderId)}`].join("\n"),
   );
 }
 

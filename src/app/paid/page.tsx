@@ -55,7 +55,9 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   // confirms it. What the customer sees here is unchanged.
   if (signed && orderId && group && !group.paid && sp.xResult === "A" && ref) {
     const { parseMoneyToCents } = await import("@/lib/money");
-    const marked = await (await import("@/lib/card-status")).markCardApproved(orderId, { ref, cents: parseMoneyToCents(sp.xAuthAmount || sp.xAmount || ""), source: "back from Sola's card page" }).catch(() => []);
+    const hd = await (async () => (await import("next/headers")).headers())().catch(() => new Headers());
+    const ip = (hd.get("x-forwarded-for") ?? "").split(",")[0].trim() || hd.get("x-real-ip") || null;
+    const marked = await (await import("@/lib/card-status")).markCardApproved(orderId, { ref, cents: parseMoneyToCents(sp.xAuthAmount || sp.xAmount || ""), source: "back from Sola's card page", ip, userAgent: hd.get("user-agent") }).catch(() => []);
     if (marked.length) group = await getPaymentGroup(orderId).catch(() => group);
   }
   // "Confirmed" only when the Sola approval is recorded on the order (Sola's notice or Sola's own report): paid, with

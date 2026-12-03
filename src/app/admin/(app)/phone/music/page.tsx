@@ -10,6 +10,7 @@ import { addPlaceAction, removePlaceAction, savePlaceListAction, savePlacesActio
 import { placeTracks } from "@/lib/music";
 import { BETWEEN_EVERY_MAX, BETWEEN_EVERY_MIN, PLACE_NAME_MAX, START_AFTER_MAX, STOP_AFTER_MAX, STOP_PLACES, VOLUME_MAX, VOLUME_MIN, parsePlaceRules, songVolume } from "@/lib/music-places";
 import { trustedMsg } from "@/lib/url-message";
+import Segmented from "@/components/Segmented";
 
 export const metadata = { title: "Music · Hup Up Attractions", robots: { index: false } };
 
@@ -78,7 +79,7 @@ export default async function MusicPage({ searchParams }: { searchParams?: Promi
           {places.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-3" data-music-place={p.id}>
               <input name={`name-${p.id}`} defaultValue={p.name} maxLength={PLACE_NAME_MAX} className="input w-72 px-2 py-1" aria-label={`Name of ${p.name}`} />
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name={`on-${p.id}`} value="1" defaultChecked={p.on} /> On</label>
+              <Segmented name={`on-${p.id}`} value="1" defaultOn={p.on} ariaLabel={`${p.name} on or off`} />
               <span className={`text-sm font-semibold ${p.hooked ? "text-[#13895C]" : "text-coral"}`} data-music-place-status={p.hooked ? "connected" : "needs-claude"}>{p.hooked ? "Connected" : "Needs Claude to Connect"}</span>
             </div>
           ))}

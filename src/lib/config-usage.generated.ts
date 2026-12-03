@@ -766,6 +766,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "payLinkAmountCheck": [
+  "lib/orders.ts"
+ ],
+ "phonePayDeclinesBlockOn": [
+  "lib/sola-phonepay.ts"
+ ],
+ "voidNoInvoiceAfterDecline": [
+  "lib/sola-phonepay.ts"
+ ],
+ "unmatchedPhoneChargeReport": [
+  "lib/unmatched-phone-charges.ts"
+ ],
+ "cardApprovedVerifyRef": [
+  "lib/card-status.ts"
+ ],
+ "cardApprovedMaxPerOrder": [
+  "lib/card-status.ts"
+ ],
+ "linkPayVoidPhoneCharges": [
+  "lib/sola-notice.ts",
+  "lib/sola-phonepay.ts"
+ ],
  "payReopenWindowMinutes": [
   "lib/closing-line.ts",
   "lib/payments-closed.ts"
@@ -838,6 +860,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/closing-line.ts",
   "lib/payments-closed.ts"
  ],
+ "payYomTovIntoShabbosNotice": [
+  "lib/payments-closed.ts"
+ ],
  "closingLinkOpenAfterMinutes": [
   "lib/closing-line.ts"
  ],
@@ -855,7 +880,54 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneScreensEditorOn": [
   "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
+ ],
+ "payLinkReopenRule": [
+  "lib/config-versions.ts",
+  "lib/pay-link-reopen-guard.ts",
+  "lib/payments-closed.ts"
+ ],
+ "phoneScreensEditorScope": [
+  "lib/editor-switches.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "phoneScreensOldChangesOn": [
+  "lib/editor-switches.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "key7HoursSource": [
+  "lib/ivr/flow.ts"
+ ],
+ "key7CsIntro": [
+  "lib/ivr/flow.ts"
+ ],
+ "key7OfficeIntro": [
+  "lib/ivr/flow.ts"
+ ],
+ "combinedUploadApproval": [
+  "app/admin/(app)/phone/screens/combined/page.tsx",
+  "lib/combined-ready.ts"
+ ],
+ "attractionMenuWordsMode": [
+  "lib/attraction-lines.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "takenOldSlots": [
+  "app/admin/(app)/phone/library/page.tsx",
+  "lib/config-versions.ts",
+  "lib/ivr/flow.ts",
+  "lib/taken-old-slots.ts"
+ ],
+ "screenSafetyMode": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/screen-drafts.ts",
+  "lib/screen-stuck.ts"
+ ],
+ "voiceSwitchMode": [
+  "lib/config-versions.ts",
+  "lib/ivr/flow.ts",
+  "lib/voice-mode.ts"
  ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
@@ -923,6 +995,29 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/message-triggers/actions.ts",
   "lib/sms-auto-replies.ts",
   "lib/text-rules.ts"
+ ],
+ "emailAutoReplyWho": [
+  "lib/email-auto-reply-trust.ts"
+ ],
+ "emailAutoReplyTrusted": [
+  "lib/email-auto-reply-trust.ts"
+ ],
+ "emailAutoReplyTrustCatalog": [
+  "app/admin/(app)/owner-settings/auto-replies/actions.ts",
+  "app/admin/(app)/owner-settings/auto-replies/page.tsx",
+  "lib/inbox.ts"
+ ],
+ "schedulerCron": [
+  "lib/scheduler-cron.ts"
+ ],
+ "fullJobsEveryHours": [
+  "app/admin/(app)/status/job-actions.ts",
+  "app/admin/(app)/status/page.tsx",
+  "app/api/cron/frequent/route.ts",
+  "lib/cron-schedule.ts"
+ ],
+ "ownerCodeEmail": [
+  "lib/auth.ts"
  ],
  "messageTemplates": [
   "lib/message-templates.ts"
@@ -1084,7 +1179,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/phonepay-watch.ts"
  ],
  "phonePayDeclinesPerDay": [
-  "lib/phonepay-watch.ts"
+  "lib/phonepay-watch.ts",
+  "lib/sola-phonepay.ts"
  ],
  "phonePayCallsPerDay": [
   "app/admin/(app)/phone/phonepay/actions.ts",
@@ -1468,13 +1564,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/actions.ts",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "lib/feature-switches.ts",
-  "lib/ivr/prompts.ts"
+  "lib/ivr/prompts.ts",
+  "lib/voice-mode.ts"
  ],
  "googleLiveVoice": [
   "app/admin/(app)/phone/prompts/slots/VoiceSwitches.tsx",
   "app/admin/(app)/phone/prompts/slots/actions.ts",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/api/voice-audio/live/route.ts",
+  "lib/config-versions.ts",
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
   "lib/switch-guard.ts"
