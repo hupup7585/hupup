@@ -96,6 +96,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
         )}
         {tools && all.length > 0 && (
           <form method="get" className="mt-8 flex flex-wrap items-end gap-3" data-catalog-tools role="search">
+            {picked.tag && <input type="hidden" name="f" value={picked.tag} />}
             <label className="flex flex-col text-sm font-bold">
               {titleCase(tools.search)}
               <input type="search" name="q" defaultValue={q} maxLength={60} className="mt-1 rounded-xl border border-hu-deep/20 px-3 py-2 font-normal" />
