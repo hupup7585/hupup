@@ -1505,6 +1505,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Owner only: Bookkeeping, Reports, Pay by Person. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing in the books changes.",
   },
+  booksAccountingSync: {
+    what: "Empty (today): the books go to the accountant as downloaded files. QuickBooks Online or Xero: Reports shows a preview of what a sync would send. Nothing is connected or sent; a sync is a paid subscription and waits for Abraham's yes.",
+    where: "Staff only: Bookkeeping, Reports, Sync Preview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is sent anywhere.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

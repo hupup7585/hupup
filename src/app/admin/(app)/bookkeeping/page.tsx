@@ -1504,6 +1504,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           ]}
         />
       </Card>
+      <AccountingSyncPreview from={from} to={to} />
       <BalanceSheetCard to={to} />
       <Card title="Profit and Loss">
         <Table
@@ -2250,6 +2251,18 @@ async function UnitValues() {
           <Save />
         </form>
       )}
+    </Card>
+  );
+}
+
+/** D1 (built as far as it is free): what an accounting sync would send; nothing is connected or sent. */
+async function AccountingSyncPreview({ from, to }: { from: string; to: string }) {
+  const p = await (await import("@/lib/books-accounting-sync")).syncPreview(from, to);
+  if (!p) return null;
+  const label = p.target === "qbo" ? "QuickBooks Online" : "Xero";
+  return (
+    <Card title={`${label} Sync Preview`} note={`What would be sent for ${from} to ${to}: ${p.count} ${p.count === 1 ? "entry" : "entries"} (the first ${Math.min(p.count, p.items.length)} shown). Nothing is connected or sent. Connecting needs a paid subscription and Abraham's yes. ${p.cost}`}>
+      <pre className="max-h-96 overflow-auto rounded bg-gray-50 p-3 text-xs" data-sync-preview>{JSON.stringify(p.items, null, 2)}</pre>
     </Card>
   );
 }

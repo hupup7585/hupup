@@ -250,6 +250,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksAccountingSync": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-accounting-sync.ts",
+  "lib/books-options.ts"
+ ],
  "booksRptPay": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-more-reports.ts",
@@ -895,6 +900,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "booksQuickbooksAccounts": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "app/api/admin/books/export/route.ts",
+  "lib/books-accounting-sync.ts",
   "lib/books-options.ts",
   "lib/books-year-end.ts"
  ],

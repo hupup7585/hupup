@@ -103,6 +103,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksTaxIds: true,
   booksRetentionRemove: true,
   booksRptPay: true,
+  booksAccountingSync: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
