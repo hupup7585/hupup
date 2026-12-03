@@ -211,6 +211,11 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     ask: { label: "Ask", note: "The receipt question plays, as decided." },
     send: { label: "Send to the Email on File", note: "A customer with an email gets the receipt with no question." },
   },
+  smsConsentAsk: {
+    not_opted: { label: "Callers Not Signed Up", note: "Callers already signed up skip it, as decided." },
+    always: { label: "Every Caller", note: "Everyone is asked, also those already signed up." },
+    never: { label: "Never on the Phone", note: "The question is not asked on the phone." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

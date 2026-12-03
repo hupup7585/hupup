@@ -401,6 +401,10 @@ const EXACT: Record<string, Spec> = {
   threeDigitDate: { mode: "edit", label: "Typed Dates: Three Digits", group: "Phone: dates", type: "choice", choices: ["mdd", "reject"] }, // P17
   someoneHomeLineOn: { mode: "edit", label: "Someone Home Line After a Paid Delivery Call", group: "Phone: after payment", type: "bool" }, // P62
   receiptKnownEmail: { mode: "edit", label: "Receipt by Email: Customer With an Email on File", group: "Phone: after payment", type: "choice", choices: ["ask", "send"] }, // P80
+  lookupSayName: { mode: "edit", label: "Address Lookup: Say the Name Found", group: "Phone: address", type: "bool" }, // P64
+  phoneSetupOfferOn: { mode: "edit", label: "Setup Offer on the Phone (Box 34, Key 2)", group: "Phone: checkout", type: "bool" }, // P67
+  phoneSetupCats: { mode: "edit", label: "Setup Offer on the Phone: Only for These Categories (Category Numbers)", group: "Phone: checkout", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => /^\d+$/.test(x)) ? null : "Type category numbers separated by commas, or leave it empty.") }, // P67
+  smsConsentAsk: { mode: "edit", label: "Order Texts Question (Box 49): Who Is Asked", group: "Phone: checkout", type: "choice", choices: ["not_opted", "always", "never"] }, // P70
   twilioFallbackCheck: { mode: "edit", label: "Twilio Fallback Check on System Status", group: "System", type: "bool" }, // deep check Dec 2 item 26
   ttsHealthCheck: { mode: "edit", label: "Google Voice Check", group: "System", type: "bool" }, // deep check Dec 2 item 27
   ttsHealthLast: lock("Filled in by the Google voice check.", "System", { label: "Last Google Voice Check" }), // item 27

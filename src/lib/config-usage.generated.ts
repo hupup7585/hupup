@@ -2018,6 +2018,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
+ "lookupSayName": [
+  "lib/ivr/flow.ts"
+ ],
+ "phoneSetupOfferOn": [
+  "lib/ivr/flow.ts"
+ ],
+ "phoneSetupCats": [
+  "lib/ivr/flow.ts"
+ ],
+ "smsConsentAsk": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

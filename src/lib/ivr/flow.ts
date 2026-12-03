@@ -3512,8 +3512,17 @@ const DATE_KEYS = (vr: VR) => ({ numDigits: 4, timeout: T(vr, "timerDateDigits")
 async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: number } | null> {
   const { setupService, setupPriceFor, setupInKj, orderItemCount } = await import("@/lib/setup-addon");
   const s = await setupService();
-  const first = (await callOrders(ctx))[0]?.order;
+  const orders = await callOrders(ctx);
+  const first = orders[0]?.order;
   if (!s || !first) return null;
+  // P67 (Admin, decided: on for every category): the setup offer off on the phone, or only for some categories
+  const st = (await getSettings()) as Record<string, unknown>;
+  if (st.phoneSetupOfferOn === false) return null;
+  const cats = String(st.phoneSetupCats ?? "").split(/[\s,]+/).filter((x) => /^\d+$/.test(x)).map(Number);
+  if (cats.length) {
+    const rows = await db.select({ cat: schema.products.categoryId }).from(schema.orderItems).innerJoin(schema.products, eq(schema.orderItems.productId, schema.products.id)).where(inArray(schema.orderItems.orderId, orders.map((o) => o.order.id)));
+    if (!rows.some((r) => cats.includes(r.cat))) return null;
+  }
   const cents = setupPriceFor(s, await orderItemCount(first.id), await setupInKj(ctx.session?.data.address ?? null));
   return cents > 0 ? { orderId: first.id, cents } : null;
 }
@@ -6460,13 +6469,14 @@ const handlers: Record<string, Handler> = {
       }
     };
     const name = (e: (typeof list)[number]) => [e.lastName, e.firstName].filter(Boolean).join(", ");
+    const sayFound = ((await getSettings()) as Record<string, unknown>).lookupSayName !== false; // P64 (on, decided)
     if (m === "none") {
       sp(g, ctx, "lookup_none");
       sp(g, ctx, "lookup_try", { key: 1 });
       sp(g, ctx, "lookup_manual", { key: 2 });
     } else if (m === "one") {
       sp(g, ctx, "lookup_one");
-      await sayName(g, `${name(list[0])}.`); // the name at the names speed (Nov 25, 2026, 12:36)
+      if (sayFound) await sayName(g, `${name(list[0])}.`); // the name at the names speed (Nov 25, 2026, 12:36); P64: Owner can leave it out
       read(list[0]);
       sp(g, ctx, "addr_rb_correct");
       sp(g, ctx, "lookup_try", { key: 2 });
@@ -6479,7 +6489,7 @@ const handlers: Record<string, Handler> = {
         const forUrls = clipUrls(ctx.prompts, ["lookup_for#1"]);
         if (forUrls) forUrls.forEach((u) => g.play(u));
         else if (before.trim()) say(g, before);
-        await sayName(g, `${name(e)},`);
+        if (sayFound) await sayName(g, `${name(e)},`);
         read(e);
         sp(g, ctx, "lookup_press", { key: i + 1 });
       }
@@ -7148,6 +7158,7 @@ const handlers: Record<string, Handler> = {
     const phone = ctx.session?.data.phone ?? usPhone(ctx.session?.fromNumber ?? ctx.from) ?? undefined;
     if (!phone) return afterSms(vr, ctx);
     if (!ctx.session?.data.phone) await updateSession(ctx.callSid, { data: { phone } }, ctx.session);
+    const ask = String(((await getSettings()) as Record<string, unknown>).smsConsentAsk ?? "not_opted"); // P70
     if (!ctx.query.get("n")) {
       if (await numberStopped(phone)) {
         // HU3: a STOP on any record with this number
@@ -7155,10 +7166,11 @@ const handlers: Record<string, Handler> = {
         await updateSession(ctx.callSid, { data: { smsConsent: "stopped" } }, ctx.session);
         return afterSms(vr, ctx);
       }
-      if ((await consentState(phone)).transactional?.action === "opt_in") {
+      if (ask !== "always" && (await consentState(phone)).transactional?.action === "opt_in") {
         await updateSession(ctx.callSid, { data: { smsConsent: "existing" } }, ctx.session);
         return afterSms(vr, ctx);
       }
+      if (ask === "never") return afterSms(vr, ctx); // P70: not asked on the phone (no texts unless signed up another way)
     }
     const g = keypad(vr, url("sms-consent-answer", { n: ctx.query.get("n") ?? undefined, w: ctx.query.get("w") ?? undefined, nc: ctx.query.get("nc") ?? undefined }), { timeout: TC(vr, "timerSmsConsentWait") });
     sp(g, ctx, "consent_transactional");

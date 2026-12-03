@@ -628,6 +628,10 @@ export const SETTING_DEFAULTS = {
   threeDigitDate: "mdd", // P17 (decided Nov 26: 105 = January 5th): "mdd" (decided) or "reject" (3 digits not taken; the caller tries again)
   someoneHomeLineOn: true, // P62 (decided Nov 30): "Please make sure someone is home to receive it." at the end of a paid delivery call
   receiptKnownEmail: "ask", // P80 (decided Nov 25: receipt by email offered): "ask" (decided) or "send" (an email on file gets it with no question)
+  lookupSayName: true, // P64 (decided Nov 23): the lookup reads the name it found with the address; off = the address only
+  phoneSetupOfferOn: true, // P67 (decided Dec 1): Box 34 offers setup (key 2) when a Setup service is priced
+  phoneSetupCats: "", // P67: the category numbers whose items get the setup offer (empty = every category, as decided)
+  smsConsentAsk: "not_opted", // P70 (decided Nov 25): Box 49 asks only callers not yet signed up: "not_opted", "always" or "never"
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)
