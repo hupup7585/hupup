@@ -914,3 +914,46 @@ export async function declineRefundRequestAction(f: FormData) {
     }
   });
 }
+
+/** Books Spec Phase 0 (Dec 3, 2026): the paid services register (Owner only; checked again in the library). */
+export async function savePaidServiceAction(f: FormData) {
+  return run("settings", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const P = await import("@/lib/paid-services");
+    const cents = (k: string) => {
+      const v = s(f, k);
+      if (!v) return null;
+      const n = parseMoney(v);
+      if (n === null) throw new BooksError("Enter the cost as an amount like 12.50.");
+      return n;
+    };
+    const id = s(f, "id") ? Number(s(f, "id")) : null;
+    try {
+      await P.savePaidService(
+        id,
+        { name: s(f, "name"), purpose: s(f, "purpose"), plan: s(f, "plan"), accounts: s(f, "accounts"), billing: s(f, "billing"), price: s(f, "price"), overage: s(f, "overage"), renewal: s(f, "renewal"), cancellation: s(f, "cancellation"), usage: s(f, "usage"), monthlyCents: cents("monthly"), annualCents: cents("annual"), trialEnds: s(f, "trialEnds") || null, renewsOn: s(f, "renewsOn") || null },
+        { role: st?.role ?? "", userId: st?.userId ?? null },
+      );
+    } catch (e) {
+      if (e instanceof P.PaidServiceError) throw new BooksError(e.message);
+      throw e;
+    }
+    return id ? "Service saved." : "Service added.";
+  });
+}
+
+export async function decidePaidServiceAction(f: FormData) {
+  return run("settings", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const P = await import("@/lib/paid-services");
+    try {
+      const r = await P.decidePaidService(Number(s(f, "id")), s(f, "status") as never, { role: st?.role ?? "", userId: st?.userId ?? null });
+      return `${r.name}: ${P.SERVICE_STATUS[r.status as keyof typeof P.SERVICE_STATUS]}. Nothing was signed up for or turned on.`;
+    } catch (e) {
+      if (e instanceof P.PaidServiceError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}

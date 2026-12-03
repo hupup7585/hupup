@@ -124,6 +124,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
+      {tab === "settings" && <PaidServices />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
   );
@@ -1242,6 +1243,87 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
           ])}
         />
       </div>
+    </Card>
+  );
+}
+
+/** Books Spec Phase 0 (Dec 3, 2026): the paid services register (only while Books Options shows it). */
+async function PaidServices() {
+  const P = await import("@/lib/paid-services");
+  if (!(await P.paidServicesShown())) return null;
+  const list = await P.listPaidServices();
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  const cost = (c: number | null) => (c == null ? "" : money(c));
+  const fields = (v?: (typeof list)[number]) => (
+    <Grid>
+      <Field label="Service"><input name="name" defaultValue={v?.name ?? ""} className="input" required /></Field>
+      <Field label="What For"><input name="purpose" defaultValue={v?.purpose ?? ""} className="input" /></Field>
+      <Field label="Plan"><input name="plan" defaultValue={v?.plan ?? ""} className="input" /></Field>
+      <Field label="Connected Accounts"><input name="accounts" defaultValue={v?.accounts ?? ""} className="input" /></Field>
+      <Field label="Billing"><input name="billing" defaultValue={v?.billing ?? ""} className="input" /></Field>
+      <Field label="Price"><input name="price" defaultValue={v?.price ?? ""} className="input" /></Field>
+      <Field label="About per Month ($)"><input name="monthly" inputMode="decimal" defaultValue={v?.monthlyCents != null ? (v.monthlyCents / 100).toFixed(2) : ""} className="input" /></Field>
+      <Field label="About per Year ($)"><input name="annual" inputMode="decimal" defaultValue={v?.annualCents != null ? (v.annualCents / 100).toFixed(2) : ""} className="input" /></Field>
+      <Field label="Overage or Usage Fees"><input name="overage" defaultValue={v?.overage ?? ""} className="input" /></Field>
+      <Field label="Free Trial Ends"><input type="date" name="trialEnds" defaultValue={v?.trialEnds ?? ""} className="input" /></Field>
+      <Field label="Renews On"><input type="date" name="renewsOn" defaultValue={v?.renewsOn ?? ""} className="input" /></Field>
+      <Field label="Renewal Terms"><input name="renewal" defaultValue={v?.renewal ?? ""} className="input" /></Field>
+      <Field label="How to Cancel"><input name="cancellation" defaultValue={v?.cancellation ?? ""} className="input" /></Field>
+      <Field label="Usage"><input name="usage" defaultValue={v?.usage ?? ""} className="input" /></Field>
+    </Grid>
+  );
+  return (
+    <Card title="Paid Services" note="Owner only. Every paid or possibly paid service, with its price and terms. Approve only records your yes with the price you saw; nothing here signs up, buys, renews or turns a service on. A changed price needs your yes again.">
+      <div data-paid-services>
+        <Table
+          head={["Service", "What For", "Price", "Per Month", "Per Year", "Trial Ends", "Renews", "Status", ...(owner ? ["Decide"] : [])]}
+          empty="No services listed."
+          minWidth={760}
+          rows={list.map((v) => [
+            v.name,
+            v.purpose,
+            v.price,
+            cost(v.monthlyCents),
+            cost(v.annualCents),
+            v.trialEnds ?? "",
+            v.renewsOn ?? "",
+            P.SERVICE_STATUS[v.status as keyof typeof P.SERVICE_STATUS] ?? v.status,
+            ...(owner
+              ? [
+                  <form key="d" action={A.decidePaidServiceAction} className="flex gap-1">
+                    <input type="hidden" name="id" value={v.id} />
+                    <select name="status" defaultValue={v.status} aria-label={`Decision for ${v.name}`} className="input py-1 text-xs">
+                      {Object.entries(P.SERVICE_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                    <ConfirmSubmit message={`Record this decision for ${v.name}? Price: ${v.price || "not entered"}. Nothing is signed up for or turned on.`} className="text-xs font-bold text-navy underline">Save</ConfirmSubmit>
+                  </form>,
+                ]
+              : []),
+          ])}
+        />
+      </div>
+      {owner && (
+        <>
+          {list.map((v) => (
+            <details key={v.id} className="mt-2">
+              <summary className="cursor-pointer text-sm font-bold text-navy">Change {v.name}</summary>
+              <form action={A.savePaidServiceAction} className="mt-2 space-y-3">
+                <input type="hidden" name="id" value={v.id} />
+                {fields(v)}
+                <Save />
+              </form>
+            </details>
+          ))}
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-bold text-navy">Add a Service</summary>
+            <form action={A.savePaidServiceAction} className="mt-2 space-y-3" data-paid-service-add>
+              {fields()}
+              <Save />
+            </form>
+          </details>
+        </>
+      )}
     </Card>
   );
 }

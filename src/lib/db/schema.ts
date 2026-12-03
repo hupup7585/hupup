@@ -1535,6 +1535,34 @@ export const knownDevices = pgTable(
 
 /* Stripe refunds, disputes, fees and payouts (Abraham, Nov 12, 2026). Nothing is ever deleted. */
 /**
+ * Books Spec (Dec 3, 2026), Phase 0 (D18 and the Owner authorization page): the paid services register. Each service
+ * the business uses or might use, with its price and terms. "Approve" only records the Owner's yes with the price seen;
+ * nothing here ever signs up, buys or turns a service on. status: listed | approved | declined | cancelled.
+ */
+export const paidServices = pgTable("paid_services", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  purpose: text("purpose").notNull().default(""),
+  plan: text("plan").notNull().default(""),
+  accounts: text("accounts").notNull().default(""),
+  billing: text("billing").notNull().default(""),
+  price: text("price").notNull().default(""),
+  monthlyCents: integer("monthly_cents"),
+  annualCents: integer("annual_cents"),
+  overage: text("overage").notNull().default(""),
+  trialEnds: date("trial_ends"),
+  renewsOn: date("renews_on"),
+  renewal: text("renewal").notNull().default(""),
+  cancellation: text("cancellation").notNull().default(""),
+  usage: text("usage").notNull().default(""),
+  status: text("status").notNull().default("listed"),
+  decidedBy: integer("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  priceSeen: text("price_seen"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * Books Spec (Dec 3, 2026), rule 4 and the Additional Requirements, part 2: a refund someone other than the Owner
  * prepares. Nothing is refunded until the Owner approves that exact refund (amount, payment, order); each request is
  * used once. pending | approving | done | failed | declined.

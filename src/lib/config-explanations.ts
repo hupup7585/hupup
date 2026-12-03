@@ -759,6 +759,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Orders, the Refund box and the cancel refund question; Bookkeeping, Refunds, Refund Requests. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once for new refunds; refunds already given do not change.",
   },
+  booksPaidServices: {
+    what: "Empty (today): not shown. Shown: every paid or possibly paid service with its price, terms and the Owner's decision under Bookkeeping, Settings, with trial and renewal reminders. Approving only records the Owner's yes.",
+    where: "Bookkeeping, Settings and Overview reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing is signed up for or turned on.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
