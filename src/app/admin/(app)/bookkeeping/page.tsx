@@ -1126,6 +1126,10 @@ async function Equipment({ year }: { year: number }) {
   const nowDep = Number(today.slice(0, 4)) === year ? new Map((await depreciation(year, Number(today.slice(5, 7)))).map((q) => [q.id, q])) : null;
   const detailsOn = (await (await import("@/lib/books-options")).booksOptionNow("booksEquipmentDetails")) === "on"; // Books Spec P4-1, P4-19
   const { CONDITIONS } = await import("@/lib/books-equipment");
+  const PB = await import("@/lib/books-payback"); // Books Spec P4-5
+  const firstBought = new Map<number, string>();
+  for (const q of dep) if (q.productId && (!firstBought.has(q.productId) || q.purchaseDate < firstBought.get(q.productId)!)) firstBought.set(q.productId, q.purchaseDate);
+  const paybackRows = (await PB.paybackOn()) ? PB.payback(profit, firstBought, today) : null;
   return (
     <>
       <Steps steps={["When you buy a rental item or other equipment (trailer, blower), add it under Add equipment.", "Choose the rental item from the list, or type a name for other equipment.", "Repairs are not entered here: enter them as an expense and choose the item.", "Profit per item and the Depreciation list update by themselves; give the list to the accountant."]} />
@@ -1176,6 +1180,18 @@ async function Equipment({ year }: { year: number }) {
                   <Save />
                 </form>
               ))}
+          </div>
+        </Card>
+      )}
+      {paybackRows && (
+        <Card title="Item Payback" note={PB.PAYBACK_ASSUMPTIONS}>
+          <div data-payback>
+            <Table
+              head={["Item", "Purchase Cost", "Income Less Repairs", "Months Since Bought", "Average per Month", "Paid Back", "Months to Go"]}
+              empty="No rental items with a purchase cost yet."
+              minWidth={860}
+              rows={paybackRows.map((r) => [r.name, money(r.costCents), money(r.netCents), r.months, money(r.perMonthCents), `${r.paidBackPct}%`, r.monthsToGo === null ? "Not at this rate" : r.monthsToGo === 0 ? "Paid back" : r.monthsToGo])}
+            />
           </div>
         </Card>
       )}

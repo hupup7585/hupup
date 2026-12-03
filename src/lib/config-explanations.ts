@@ -1100,6 +1100,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once for every year shown; the accountant decides the tax method.",
     askAccountant: true,
   },
+  booksPayback: {
+    what: "Empty (today): not shown. On: each rental item's cost paid back so far and the months to go at the average so far, with the assumptions.",
+    where: "Bookkeeping, Equipment. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it is a report and changes nothing.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
