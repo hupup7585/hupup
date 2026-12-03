@@ -22,9 +22,10 @@ import CatalogRequest from "@/components/site/CatalogRequest";
 const RENTAL_TILES_LIVE_APPROVED = true; // Abraham approved, Nov 19, 2026
 const rentalTilesOneColor = () => RENTAL_TILES_LIVE_APPROVED || process.env.VERCEL_ENV !== "production";
 import { websiteCatalogFormShown } from "@/lib/catalog-request";
-import { CallButton, ICON_STROKE, IconTile, SectionTitle, Wave, categoryIcon } from "@/components/site/parts";
+import { CallButton, ICON_STROKE, IconTile, SectionBreak, SectionTitle, Wave, categoryIcon } from "@/components/site/parts";
 import { titleCase } from "@/lib/title-case";
 import { writtenShabbos } from "@/lib/written-shabbos";
+import { breakAfter, parseSectionBreaks } from "@/lib/section-breaks";
 
 export const revalidate = 60; // hours and catalog come from Admin; saves also refresh right away
 
@@ -105,6 +106,7 @@ export default async function Home() {
 
   // Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, in the Owner's order, each on or off
   const sectionList = (await import("@/lib/home-sections")).homeSections((await getSettings())["siteHomeSections" as never]);
+  const breakSpots = parseSectionBreaks((await getSettings())["siteSectionBreaks" as never]).spots; // WB-37
   const SECTIONS: Record<string, React.ReactNode> = {
     top: (
       <>
@@ -459,8 +461,12 @@ export default async function Home() {
       <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
 
       <main id="main-content">
-        {sectionList.filter((x) => x.on && x.key !== "stay").map((x) => (
-          <Fragment key={x.key}>{SECTIONS[x.key]}</Fragment>
+        {sectionList.filter((x) => x.on && x.key !== "stay").map((x, i, shown) => (
+          <Fragment key={x.key}>
+            {SECTIONS[x.key]}
+            {/* WB-37: a section break with the logo at the spots the Owner chose (none today) */}
+            {breakAfter(breakSpots, i, shown.length) && <SectionBreak logoUrl={c.logoUrl} />}
+          </Fragment>
         ))}
       </main>
 

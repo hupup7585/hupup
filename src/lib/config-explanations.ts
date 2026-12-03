@@ -2130,6 +2130,11 @@ const OTHER: Record<string, Explanation> = {
     where: "People who text START or JOIN to our texting number.",
     ifChanged: "Nothing changes for customers until the console is changed by hand. Every change is in the history and Undo puts back the choice before.",
   },
+  siteSectionBreaks: {
+    what: "A thin break with the logo between home page sections. Empty (now): none. Otherwise the spots, comma separated, 1 to 9: spot 1 is right after the first section shown, spot 2 after the second, and so on (Stay Informed, always last, is not counted). With today's order, 2 is between Our Rentals and Why Choose Hup Up Attractions (the suggested spot). Several spots are fine, for example 2, 5.",
+    where: "Website visitors, on the home page (phones and computers).",
+    ifChanged: "The home page changes within about a minute of publishing. Not customer words; every change is in the history and Undo puts back the spots before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",

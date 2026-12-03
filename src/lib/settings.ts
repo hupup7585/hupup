@@ -735,6 +735,7 @@ export const SETTING_DEFAULTS = {
    *  catalog sends from one internet address in 24 hours (10, as today). */
   siteCatalogCardOn: true,
   siteCatalogSendsPerAddressPerDay: "10",
+  siteSectionBreaks: "", // WB-37: no section break (today); 2 = between Our Rentals and Why Choose
   siteCatalogTextMode: "today", // WB-36: the ticked box, then the catalog texts (today)
   siteCatalogReplyAskText: "", // WB-36 reply way: the Owner's approved words (empty = off on the live site)
   siteCatalogReplyAskedLine: "",

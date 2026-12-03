@@ -106,3 +106,17 @@ export function SectionTitle({
 }
 
 export type Content = SiteContent;
+
+/** WB-37: a thin break between home page sections with the logo in the middle (decorative, so no alt text). */
+export function SectionBreak({ logoUrl }: { logoUrl: string | null }) {
+  return (
+    <div className="bg-white py-6 sm:py-8" aria-hidden data-section-break>
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 sm:px-6">
+        <span className="h-0.5 flex-1 bg-hu-deep/10" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logoUrl || HEADER_LOGO.src} srcSet={logoUrl ? undefined : HEADER_LOGO.srcSet} alt="" width={46} height={48} loading="lazy" className="h-10 w-auto sm:h-12" />
+        <span className="h-0.5 flex-1 bg-hu-deep/10" />
+      </div>
+    </div>
+  );
+}

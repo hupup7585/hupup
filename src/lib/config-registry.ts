@@ -27,6 +27,7 @@ import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
+import { checkSectionBreaks } from "@/lib/section-breaks";
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
 const slotOrNone: Rule = (v) => (v.trim() === "none" || v.trim() in PROMPTS ? null : "Enter a recording slot name from Hotline prompts (for example no_choice), or none.");
@@ -506,6 +507,7 @@ EXACT.emailHoldRestKinds = { mode: "edit", label: "Hold order emails: which emai
 EXACT.payLinkRealOpenOnly = { mode: "edit", label: "Payment link: count it as opened only when the customer really opens it", group: "Payments", type: "bool" };
 EXACT.payLinkPreviewBots = { mode: "edit", label: "Payment link: link-preview robots to ignore (one per line)", group: "Payments", type: "list", rule: (v) => (String(v).split(/[\n,]/).some((x) => x.trim().length === 1) ? "Each name needs at least two letters" : null) };
 EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
+EXACT.siteSectionBreaks = { mode: "edit", label: "Home page: section breaks with the logo (spots 1 to 9, comma separated; empty = none)", group: "Website: switches", type: "text", rule: (v) => checkSectionBreaks(v) };
 EXACT.siteCatalogTextMode = { mode: "edit", label: "Catalog card: how Text Me the Catalog checks the number (today, code, email only, reply)", group: "Website: switches", type: "choice", choices: ["today", "code", "email", "reply"] };
 EXACT.siteCatalogReplyAskText = { mode: "edit", label: "Catalog card, reply way: the text asking to reply CATALOG (empty = not approved yet)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 320 ? "Keep it to 320 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };
 EXACT.siteCatalogReplyAskedLine = { mode: "edit", label: "Catalog card, reply way: the line on the page after that text is sent (empty = not approved yet)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 200 ? "Keep it to 200 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };

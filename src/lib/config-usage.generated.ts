@@ -2286,6 +2286,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/catalog-request.ts",
   "lib/website-preview.ts"
  ],
+ "siteSectionBreaks": [
+  "app/page.tsx",
+  "lib/section-breaks.ts",
+  "lib/website-preview.ts"
+ ],
  "siteCatalogTextMode": [
   "lib/catalog-text-mode.ts",
   "lib/website-preview.ts"
