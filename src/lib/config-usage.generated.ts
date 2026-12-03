@@ -2448,6 +2448,32 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
+ "timerAddressLookup": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerPhonePayDialRing": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts",
+  "lib/stripe-pay-voice.ts"
+ ],
+ "timerPhonePayMaxCall": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts",
+  "lib/stripe-pay-voice.ts"
+ ],
+ "timerPhonePayWatchStop": [
+  "lib/ivr/timers.ts",
+  "lib/phonepay-watch.ts"
+ ],
+ "timerStripeKeypad": [
+  "lib/ivr/timers.ts",
+  "lib/stripe-pay-voice.ts"
+ ],
+ "timerStripeKeypadAgain": [
+  "lib/ivr/timers.ts",
+  "lib/stripe-pay-voice.ts"
+ ],
  "timerOutsideAreaTries": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"

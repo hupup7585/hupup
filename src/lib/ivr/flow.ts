@@ -2528,7 +2528,8 @@ async function callQuote(ctx: Ctx, address: string, settings: Awaited<ReturnType
   if (saved && saved.a === address && saved.d === d) return saved.q as unknown as DeliveryQuote;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<DeliveryQuote>((resolve) => {
-    timer = setTimeout(() => resolve(fallbackQuote(address, settings, day) ?? { ok: false, reason: "not_found" }), QUOTE_DEADLINE_MS);
+    // deep check Dec 2 item 25: the wait from Admin (default QUOTE_DEADLINE_MS, 8 seconds)
+    timer = setTimeout(() => resolve(fallbackQuote(address, settings, day) ?? { ok: false, reason: "not_found" }), timerValues(settings as Record<string, unknown>).timerAddressLookup * 1000);
   });
   const q = await Promise.race([deliveryQuote(address, settings, fetch, day), late]).finally(() => clearTimeout(timer));
   // a quote that found a price is kept; "not found" is not (the caller may try the same address again)
@@ -2840,6 +2841,11 @@ const numIn = (v: unknown, lo: number, hi: number, def: number) => {
   return Number.isInteger(n) && n >= lo && n <= hi ? n : def;
 };
 /** Item 17: the longest the call to Sola waits for the hold line (seconds, 10-120, default 60). */
+/** Deep check Dec 2 item 25: the Sola line's ring time and longest call, from Admin (defaults 30 and 900 seconds). */
+const payDialTimes = (s: Record<string, unknown>) => {
+  const tv = timerValues(s);
+  return { ringSeconds: tv.timerPhonePayDialRing, maxSeconds: tv.timerPhonePayMaxCall };
+};
 const payHoldMaxWait = (s: Awaited<ReturnType<typeof getSettings>>) => numIn(s.phonePayHoldMaxWait, 10, 120, 60);
 /** Deep check Dec 2 item 12: how often the call to Sola still checks in "push" mode, in seconds. */
 const PUSH_CHECK_SECONDS = 5;
@@ -6992,7 +6998,7 @@ const handlers: Record<string, Handler> = {
       vr.enqueue({ waitUrl: url("music", { place: "pay", a: attempt.id }), waitUrlMethod: "POST", action: url("phonepay-done", { o, a: attempt.id }), method: "POST" }, payQueueName(ctx.callSid));
       return vr;
     };
-    const legInput = { callerSid: ctx.callSid, number: s.solaPhonePayNumber, attemptId: attempt.id, baseUrl: config.baseUrl() };
+    const legInput = { callerSid: ctx.callSid, number: s.solaPhonePayNumber, attemptId: attempt.id, baseUrl: config.baseUrl(), ...payDialTimes(s) };
     if (musicPath && !earlier.length && (await startPayLegWithMusic({ ...legInput, waitMs: 0 }))) {
       await track(ctx.callSid, "step", `Card payment try ${n}: call to Sola started before the hold line`, { attempt: attempt.id });
       return enqueue();
@@ -7017,7 +7023,7 @@ const handlers: Record<string, Handler> = {
     // to the caller on this call
     if (s.solaListenOn) startSolaListen(vr, attempt.id, "outbound", s);
     await track(ctx.callSid, "step", `Card payment try ${n}: dialing the Sola line (no music: no songs set for the payment line)`, { attempt: attempt.id });
-    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("phonepay-done", { o, a: attempt.id, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true });
+    phonePayDirectDial(vr, { ...payDialTimes(s), number: s.solaPhonePayNumber, digits, action: url("phonepay-done", { o, a: attempt.id, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true });
     return vr;
   },
 
@@ -7309,7 +7315,7 @@ const handlers: Record<string, Handler> = {
       if (s.solaListenOn) startSolaListen(vr, a, "outbound", s); // a new stream for the backup number
       // never dial Sola while the call is being recorded (the recording is paused for card tones)
       if (ctx.session?.data.recording) await pauseRecording(ctx.callSid).catch(() => null);
-      phonePayDirectDial(vr, { number: s.solaPhonePayBackup, digits, action: url("phonepay-done", { o, a, b: 1, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true });
+      phonePayDirectDial(vr, { ...payDialTimes(s), number: s.solaPhonePayBackup, digits, action: url("phonepay-done", { o, a, b: 1, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true });
       return vr;
     }
     // Phone pass 2 #4: the backup number did not answer either: no card was typed, so nothing is recorded as declined
@@ -8071,7 +8077,7 @@ const handlers: Record<string, Handler> = {
     await track(ctx.callSid, "vm_access", `Owner custom charge started${order ? ` for order #${orderNumber(order.id)}` : ""} (the amount is typed on Sola's line)`, { attempt: attempt.id });
     const s = await getSettings();
     const digits = buildSendDigits(s.solaPhonePayCustomDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: 0, orderNumber: order ? orderNumber(order.id) : "" });
-    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("vma-charge-done", { a: attempt.id, o: order?.id ?? 0 }) });
+    phonePayDirectDial(vr, { ...payDialTimes(s), number: s.solaPhonePayNumber, digits, action: url("vma-charge-done", { a: attempt.id, o: order?.id ?? 0 }) });
     return vr;
   },
 

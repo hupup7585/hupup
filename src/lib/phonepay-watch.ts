@@ -93,7 +93,7 @@ export type WatchAttempt = { startedAt: Date; endedAt: Date | null; amountCents:
  * Sola cannot still be up), "approved" / "declined" (a charge of this try's amount since the try started), or "wait".
  * Never a time limit on the call itself (Abraham, Nov 18, 2026).
  */
-export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used: Set<string> = new Set(), sameAmountElsewhere = false, silenceMs = SOLA_NO_RESULT_MS): "stop" | "approved" | "declined" | "silence" | "wait" {
+export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used: Set<string> = new Set(), sameAmountElsewhere = false, silenceMs = SOLA_NO_RESULT_MS, stopMs = WATCH_STOP_MS): "stop" | "approved" | "declined" | "silence" | "wait" {
   if (a.endedAt || a.result || a.solaSeen === "silence") return "stop";
   // Deep check 06:00 M38 (Nov 27, 2026): another caller's charge of the same amount must not cut this call short. Like the
   // payment check (classifyTry): when a charge carries this caller's phone in Sola's Invoice field, only those count;
@@ -112,7 +112,7 @@ export function watchDecision(a: WatchAttempt, txns: SolaTxn[], now: Date, used:
   else if (sameAmountElsewhere) mine = [];
   if (mine.some((t) => t.approved)) return "approved";
   if (mine.length) return "declined";
-  if (now.getTime() - a.startedAt.getTime() >= WATCH_STOP_MS) return "stop";
+  if (now.getTime() - a.startedAt.getTime() >= stopMs) return "stop";
   // item 7: no result for about 3 minutes since the Sola line joined the caller (or since the try started)
   if (now.getTime() - (a.bridgedAt ?? a.startedAt).getTime() >= silenceMs) return "silence";
   return "wait";
@@ -190,6 +190,8 @@ export async function runWatchChunk(
   const declineWait = deps.declineWaitMs ?? declineHangupMs(settings);
   const helperOn = deps.helperOn ?? settings.solaListenOn === true;
   const silenceMs = solaNoResultMs(settings as never);
+  const { timerValues } = await import("@/lib/ivr/timers");
+  const stopMs = timerValues(settings as Record<string, unknown>).timerPhonePayWatchStop * 60_000; // deep check Dec 2 item 25
   // Phone pass 4 #4: stop looking 10 seconds before the chunk's budget ends, so acting on a result (the helper's
   // grace time, the decline wait, the hang-up) still fits in the one-minute function; the next chunk goes on looking
   const lookUntil = budgetMs > 20_000 ? until - 10_000 : until;
@@ -211,7 +213,7 @@ export async function runWatchChunk(
       } catch {
         /* Sola could not be checked this time: look again */
       }
-      d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now(), await usedSolaRefs(), await sameAmountElsewhere(a), silenceMs); // HS1
+      d = watchDecision({ ...a, notBefore: await previousTryEnd(a) }, txns, now(), await usedSolaRefs(), await sameAmountElsewhere(a), silenceMs, stopMs); // HS1
     } catch (e) {
       console.error("[phonepay watch] one look failed; looking again", (e as Error).message);
       await sleep(WATCH_INTERVAL_MS);

@@ -728,9 +728,10 @@ export async function triesSoFar(callSid: string, orderId: number) {
  */
 export function phonePayDirectDial(
   vr: { dial: (attrs: Record<string, unknown>) => DialTarget },
-  input: { number: string; digits: string; action: string; hangupOnStar?: boolean },
+  input: { number: string; digits: string; action: string; hangupOnStar?: boolean; ringSeconds?: number; maxSeconds?: number },
 ) {
-  const dial = vr.dial({ action: input.action, method: "POST", timeout: 30, timeLimit: 900, answerOnBridge: true, record: "do-not-record", ...(input.hangupOnStar ? { hangupOnStar: true } : {}) });
+  // deep check Dec 2 item 25: ring time and longest call from Admin (defaults 30 and 900)
+  const dial = vr.dial({ action: input.action, method: "POST", timeout: input.ringSeconds ?? 30, timeLimit: input.maxSeconds ?? 900, answerOnBridge: true, record: "do-not-record", ...(input.hangupOnStar ? { hangupOnStar: true } : {}) });
   dial.number({ sendDigits: input.digits }, toE164(input.number) ?? input.number);
   return vr;
 }
@@ -770,8 +771,8 @@ type DialHost = { dial: (attrs: Record<string, unknown>) => DialTarget };
  * In the payment subaccount: dial PhonePay and send the digits once it answers. Never recorded. With an action URL,
  * an unanswered or failed call goes on to the backup number.
  */
-export function phonePayDialTwiml(vr: DialHost, phone: string, digits: string, action: string | null) {
-  const dial = vr.dial({ timeout: 30, timeLimit: 900, record: "do-not-record", ...(action ? { action, method: "POST" } : {}) });
+export function phonePayDialTwiml(vr: DialHost, phone: string, digits: string, action: string | null, times: { ringSeconds?: number; maxSeconds?: number } = {}) {
+  const dial = vr.dial({ timeout: times.ringSeconds ?? 30, timeLimit: times.maxSeconds ?? 900, record: "do-not-record", ...(action ? { action, method: "POST" } : {}) });
   dial.number({ sendDigits: digits }, toE164(phone) ?? phone);
   return vr;
 }
@@ -889,7 +890,7 @@ export async function customChargeMadeBy(fromNumber: string | null | undefined, 
  * Returns false when the call to Sola could not be started (the caller then gets the direct way, as before).
  */
 export const payQueueName = (callerSid: string) => `pay-${callerSid}`;
-export async function startPayLegWithMusic(input: { callerSid: string; number: string; attemptId: number; baseUrl: string; redial?: boolean; waitMs?: number }): Promise<boolean> {
+export async function startPayLegWithMusic(input: { callerSid: string; number: string; attemptId: number; baseUrl: string; redial?: boolean; waitMs?: number; ringSeconds?: number; maxSeconds?: number }): Promise<boolean> {
   try {
     // A second call right after the first one can be dropped by Sola (Nov 23, 2026): a short wait first
     if (input.waitMs) await new Promise((r) => setTimeout(r, input.waitMs));
@@ -905,8 +906,8 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
       statusCallback: `${input.baseUrl}/api/voice/pay-leg-status?a=${input.attemptId}${input.redial ? "&r=1" : ""}`,
       statusCallbackMethod: "POST",
       statusCallbackEvent: ["completed"],
-      timeout: 30,
-      timeLimit: 900,
+      timeout: input.ringSeconds ?? 30,
+      timeLimit: input.maxSeconds ?? 900,
     });
     await db.update(schema.phonepayAttempts).set({ payLegSid: leg.sid }).where(eq(schema.phonepayAttempts.id, input.attemptId));
     return true;
