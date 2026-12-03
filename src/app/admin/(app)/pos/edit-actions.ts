@@ -145,35 +145,46 @@ export async function editOrderAction(
     if (r.reason === "inactive") return { ok: false, message: "Not saved. One of the items is no longer in the Catalog." };
     return { ok: false, message: "Not saved. The order was not changed." };
   }
-  // the customer: the same rule as a new booking (found by phone, else a new record); the order's text number follows
-  const customerId = keepCustomer && o.customerId ? o.customerId : await upsertCustomer(db, { name: input.name.trim(), phone, email: input.email.trim() || null, address: input.address.trim() || null });
-  const addressChanged = (o.deliveryAddress ?? "") !== input.address.trim();
-  await db
-    .update(schema.orders)
-    .set({
-      customerId,
-      ...((o.textPhone || keepCustomer) && phone && phone !== o.textPhone ? { textPhone: phone } : {}),
-      deliveryAddress: input.address.trim() || null,
-      deliveryTime: deliveryTimeAfterEdit(onlyAdd, mutze?.ok ? mutze.deliveryLabel : null, input.deliveryTime || o.deliveryTime || null),
-      notes: input.notes.trim() || null,
-      // repriced with the same rules as a new booking (items, offer, delivery, tax, services)
-      totalCents: null,
-      ...(addressChanged ? { deliveryZone: null, deliveryFeeCents: 0, taxCents: 0 } : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.orders.id, orderId));
+  // Deep check A-09 (Dec 3, 2026): customer, order fields, pricing and units are one change. If any step fails, the
+  // order, its items, its customer and its units are put back as they were ("Not saved. Nothing was changed.")
   const { ensurePriced, pricingProblem } = await import("@/lib/order-pricing");
-  const priced = await ensurePriced(orderId);
-  // units: a booking that holds units gets them again for the new items and days
-  const { assignUnits, holdsUnits, releaseUnits } = await import("@/lib/units");
-  // a full edit of a Delivered order (A-01 full-edit right) books its units again like a confirmed one
-  if (["CONFIRMED", "NEEDS_ATTENTION"].includes(o.status) || (addOnly(o.status) && !onlyAdd && holdsUnits(o))) {
-    await releaseUnits(orderId);
-    await assignUnits(orderId);
-  } else if (holdsUnits(o)) {
-    // deep check A-08 (Dec 3, 2026): items added to a Delivered or partly paid order get units; the units already out
-    // with the customer are never moved
-    await assignUnits(orderId);
+  let customerId: number | null = o.customerId;
+  let addressChanged = false;
+  let priced = false;
+  try {
+    // the customer: the same rule as a new booking (found by phone, else a new record); the order's text number follows
+    customerId = keepCustomer && o.customerId ? o.customerId : await upsertCustomer(db, { name: input.name.trim(), phone, email: input.email.trim() || null, address: input.address.trim() || null });
+    addressChanged = (o.deliveryAddress ?? "") !== input.address.trim();
+    await db
+      .update(schema.orders)
+      .set({
+        customerId,
+        ...((o.textPhone || keepCustomer) && phone && phone !== o.textPhone ? { textPhone: phone } : {}),
+        deliveryAddress: input.address.trim() || null,
+        deliveryTime: deliveryTimeAfterEdit(onlyAdd, mutze?.ok ? mutze.deliveryLabel : null, input.deliveryTime || o.deliveryTime || null),
+        notes: input.notes.trim() || null,
+        // repriced with the same rules as a new booking (items, offer, delivery, tax, services)
+        totalCents: null,
+        ...(addressChanged ? { deliveryZone: null, deliveryFeeCents: 0, taxCents: 0 } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.orders.id, orderId));
+    priced = await ensurePriced(orderId);
+    // units: a booking that holds units gets them again for the new items and days
+    const { assignUnits, holdsUnits, releaseUnits } = await import("@/lib/units");
+    // a full edit of a Delivered order (A-01 full-edit right) books its units again like a confirmed one
+    if (["CONFIRMED", "NEEDS_ATTENTION"].includes(o.status) || (addOnly(o.status) && !onlyAdd && holdsUnits(o))) {
+      await releaseUnits(orderId);
+      await assignUnits(orderId);
+    } else if (holdsUnits(o)) {
+      // deep check A-08 (Dec 3, 2026): items added to a Delivered or partly paid order get units; the units already out
+      // with the customer are never moved
+      await assignUnits(orderId);
+    }
+  } catch (e) {
+    console.error("[edit order] failed, putting the order back", e);
+    await restoreEdit(o, beforeLines, cBefore ?? null).catch((x) => console.error("[edit order] restore failed", x));
+    return { ok: false, message: "Not saved. Nothing was changed." };
   }
   const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   const afterLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
@@ -240,3 +251,21 @@ function deliveryTimeAfterEdit(onlyAdd: boolean, mutzeLabel: string | null, curr
   return /^Mutze Shabbos\b/i.test(current ?? "") ? null : current;
 }
 
+/** Deep check A-09: the order, its items, its customer and its units exactly as they were before a failed edit. */
+async function restoreEdit(o: typeof schema.orders.$inferSelect, lines: (typeof schema.orderItems.$inferSelect)[], c: typeof schema.customers.$inferSelect | null) {
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
+    if (lines.length) await tx.insert(schema.orderItems).values(lines);
+    const order: Partial<typeof o> = { ...o };
+    delete order.id;
+    await tx.update(schema.orders).set(order).where(eq(schema.orders.id, o.id));
+    if (c) {
+      const cust: Partial<typeof c> = { ...c };
+      delete cust.id;
+      await tx.update(schema.customers).set(cust).where(eq(schema.customers.id, c.id));
+    }
+  });
+  const u = await import("@/lib/units");
+  await u.releaseUnits(o.id);
+  if (u.holdsUnits(o)) await u.assignUnits(o.id, { quiet: true });
+}

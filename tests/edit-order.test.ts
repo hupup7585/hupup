@@ -458,3 +458,20 @@ describe("Deep check A-10 (Dec 3, 2026): a phone that belongs to another custome
     await saveSetting("askBeforeMoveCustomer", false as never);
   });
 });
+
+describe("Deep check A-09 (Dec 3, 2026): a failure in the middle of an edit changes nothing", () => {
+  it("pricing throws: the order, its items and its customer are exactly as before", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-23"); // a day nothing else uses
+    const before = await get(id);
+    const lines = async () => (await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, id))).map((l) => [l.productId, l.qty, l.unitPriceCents]).sort();
+    const linesBefore = await lines();
+    const pricing = await import("@/lib/order-pricing");
+    const spy = vi.spyOn(pricing, "ensurePriced").mockRejectedValueOnce(new Error("pricing down"));
+    const r = await editOrderAction(id, await input(id, { items: { [slide]: 2 }, notes: "changed", address: "99 Other Road, Monroe, NY 10950" }));
+    spy.mockRestore();
+    expect(r).toEqual({ ok: false, message: "Not saved. Nothing was changed." });
+    const after = await get(id);
+    expect(await lines()).toEqual(linesBefore);
+    for (const k of ["totalCents", "notes", "deliveryAddress", "customerId", "deliveryFeeCents", "taxCents", "eventDate", "status"] as const) expect(after[k], k).toEqual(before[k]);
+  });
+});
