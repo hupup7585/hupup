@@ -15,7 +15,7 @@ const KEYS = ["hotlineVoice", "hotlineVoiceRate"] as const;
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "vm")}#hotline-voice`);
 
 export async function saveHotlineVoiceAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const v = String(form.get("hotlineVoice") ?? "").trim();
   if (v && !TWILIO_CHIRP3_HD.some((n) => v === `Google.en-US-Chirp3-HD-${n}`)) back("Not saved: choose one of the voices on the list.");
   const rateRaw = String(form.get("hotlineVoiceRate") ?? "1").trim() || "1";
@@ -30,7 +30,7 @@ export async function saveHotlineVoiceAction(form: FormData) {
 }
 
 export async function undoHotlineVoiceAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(KEYS, owner.userId, "Phone settings: hotline voice");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

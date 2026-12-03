@@ -21,6 +21,8 @@ export const JOB_LIST = [
   { name: "Order emails held for Shabbos", locked: "" }, // deep check W-03 (only while order emails are held)
   { name: "New-device alerts held for Shabbos", locked: "" },
   { name: "Scheduled emails", locked: "" },
+  { name: "Your own triggers", locked: "" }, // deep check A-23
+  { name: "Review requests", locked: "" }, // deep check A-20
   { name: "Address re-checks", locked: "" },
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },

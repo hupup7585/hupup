@@ -869,6 +869,13 @@
       "when": 1796080000000,
       "tag": "0123_site_visit_days",
       "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1796271416460,
+      "tag": "0134_order_discounts",
+      "breakpoints": true
     }
   ]
 }

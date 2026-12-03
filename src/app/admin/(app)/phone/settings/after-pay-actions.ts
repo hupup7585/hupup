@@ -11,7 +11,7 @@ import { getSettings, saveSetting } from "@/lib/settings";
  * server, saved, and written to the activity log. Saved or Not saved, with the reason.
  */
 export async function saveAfterPayAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const minutes = Number(form.get("disconnectSilenceMinutes"));
   const seconds = Number(form.get("disconnectCheckSeconds"));
   let msg = "Saved. It is live from the next call.";

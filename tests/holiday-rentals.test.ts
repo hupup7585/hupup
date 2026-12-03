@@ -28,7 +28,7 @@ describe("holiday rentals", () => {
   });
   it("Admin settings on the Offers page, Owner only", () => {
     const a = readFileSync("src/app/admin/(app)/offers/actions.ts", "utf8");
-    expect(a.slice(a.indexOf("saveHolidayRentalsAction"))).toContain("await requireOwner()");
+    expect(a.slice(a.indexOf("saveHolidayRentalsAction"))).toContain("await requireOwner(");
     expect(readFileSync("src/app/admin/(app)/offers/page.tsx", "utf8")).toContain("data-holiday-rentals");
   });
 });

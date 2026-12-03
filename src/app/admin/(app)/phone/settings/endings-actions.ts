@@ -15,7 +15,7 @@ const KEYS = ["phoneEmailEndings"] as const;
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "xm")}#email-endings`);
 
 export async function saveEmailEndingsAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const list = [...new Set(String(form.get("phoneEmailEndings") ?? "").split(/[\n,]+/).map((d) => d.trim().toLowerCase().replace(/^@/, "")).filter(Boolean))];
   if (!list.length) back("Not saved: add at least one ending.");
   if (list.length > ENDINGS_MAX) back(`Not saved: at most ${ENDINGS_MAX} endings (keys 1 to ${ENDINGS_MAX}; the next key types another ending).`);
@@ -28,7 +28,7 @@ export async function saveEmailEndingsAction(form: FormData) {
 }
 
 export async function undoEmailEndingsAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(KEYS, owner.userId, "Phone settings: email endings");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

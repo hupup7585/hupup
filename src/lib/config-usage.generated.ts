@@ -27,17 +27,25 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "keepSignedInOwner": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
-  "lib/auth.ts"
+  "lib/keep-signed-in.ts"
  ],
  "keepSignedInOffice": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
-  "lib/auth.ts"
+  "lib/auth.ts",
+  "lib/keep-signed-in.ts"
  ],
  "keepSignedInDriver": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
-  "lib/auth.ts"
+  "lib/auth.ts",
+  "lib/keep-signed-in.ts"
+ ],
+ "keepSignedInRoles": [
+  "app/admin/(app)/staff/DevicesSection.tsx",
+  "app/admin/(app)/staff/actions.ts",
+  "lib/auth.ts",
+  "lib/keep-signed-in.ts"
  ],
  "signInPassTries": [
   "app/admin/(app)/staff/sign-in-actions.ts",
@@ -50,7 +58,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderNumberPrefix": [
   "app/admin/(app)/owner-settings/order-number/actions.ts",
   "app/admin/(app)/owner-settings/order-number/page.tsx",
-  "lib/feature-switches.ts"
+  "lib/feature-switches.ts",
+  "lib/order-number.ts"
  ],
  "jobsOff": [
   "app/admin/(app)/status/job-actions.ts",
@@ -91,7 +100,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/business-numbers/NumbersForm.tsx",
   "app/admin/(app)/owner-settings/business-numbers/actions.ts",
   "app/admin/(app)/owner-settings/business-numbers/page.tsx",
-  "lib/business-numbers.ts"
+  "lib/business-numbers.ts",
+  "lib/ivr/flow.ts"
  ],
  "sharedNumbers": [
   "app/admin/(app)/owner-settings/business-numbers/actions.ts",
@@ -113,6 +123,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "signInSessionHours": [
   "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/sign-in-rules.ts"
+ ],
+ "signInMinChars": [
+  "app/admin/(app)/staff/sign-in-actions.ts",
+  "lib/sign-in-rules.ts"
+ ],
+ "keysUnlockMinutes": [
+  "lib/api-keys.ts"
+ ],
+ "keysTries": [
+  "lib/api-keys.ts"
+ ],
+ "keysLockMinutes": [
+  "lib/api-keys.ts"
  ],
  "signInCodeSends": [
   "app/admin/(app)/staff/sign-in-actions.ts",
@@ -136,6 +159,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "customReports": [
   "app/admin/(app)/reports/actions.ts",
   "app/admin/(app)/reports/page.tsx",
+  "app/api/admin/export/[report]/route.ts",
   "lib/custom-reports.ts"
  ],
  "customBookReports": [
@@ -316,7 +340,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneBookAheadMonths": [
   "app/admin/(app)/catalog/types/actions.ts",
   "app/admin/(app)/catalog/types/page.tsx",
-  "lib/feature-switches.ts",
   "lib/phone-booking-window.ts"
  ],
  "phoneBookAheadDays": [
@@ -692,6 +715,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/services-actions.ts",
   "app/admin/(app)/settings/FeesTaxSection.tsx",
   "lib/choice-info.ts",
+  "lib/fees-tax.ts",
   "lib/pa-options.ts"
  ],
  "secondDayLineDate": [
@@ -1139,6 +1163,164 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryPhotoRequired": [
   "app/admin/deliveries/actions.ts"
  ],
+ "customServicePricesTick": [
+  "app/admin/(app)/orders/[id]/services-actions.ts"
+ ],
+ "autoFeesOn": [
+  "lib/fees-tax.ts",
+  "lib/orders.ts"
+ ],
+ "askBeforeMoveCustomer": [
+  "app/admin/(app)/pos/edit-actions.ts"
+ ],
+ "confirmUnpaidNeedsReason": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/actions.ts"
+ ],
+ "deliveryBalanceDueOk": [
+  "app/admin/deliveries/actions.ts",
+  "lib/choice-info.ts"
+ ],
+ "deliveryMarkDaysAhead": [
+  "app/admin/deliveries/actions.ts"
+ ],
+ "deliveryPhotoStops": [
+  "app/admin/deliveries/actions.ts",
+  "lib/choice-info.ts"
+ ],
+ "setupTempPrice": [
+  "lib/setup-addon.ts"
+ ],
+ "setupTempUntil": [
+  "lib/setup-addon.ts"
+ ],
+ "setupPriceMode": [
+  "lib/choice-info.ts",
+  "lib/setup-addon.ts"
+ ],
+ "mergeConsentRecords": [
+  "lib/choice-info.ts",
+  "lib/duplicate-customers.ts"
+ ],
+ "staffPageVersion": [
+  "lib/choice-info.ts",
+  "lib/staff-page-choice.ts"
+ ],
+ "staffPageSimpleFor": [
+  "lib/staff-page-choice.ts"
+ ],
+ "itemTypesLocked": [
+  "app/admin/(app)/catalog/types/actions.ts",
+  "app/admin/(app)/catalog/types/page.tsx"
+ ],
+ "careRemindersOn": [
+  "lib/unit-care.ts"
+ ],
+ "careInspectEveryRentals": [
+  "lib/unit-care.ts"
+ ],
+ "careInspectEveryDays": [
+  "lib/unit-care.ts"
+ ],
+ "careBlockOverdue": [
+  "lib/unit-care.ts"
+ ],
+ "weatherToolsOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/weather-day.ts"
+ ],
+ "storeCreditOn": [
+  "lib/weather-day.ts"
+ ],
+ "weatherWordsDraft": [
+  "lib/weather-day.ts"
+ ],
+ "weatherWordsApproved": [
+  "lib/weather-day.ts"
+ ],
+ "signatureAtDelivery": [
+  "lib/choice-info.ts",
+  "lib/delivery-signature.ts"
+ ],
+ "signatureWordsDraft": [
+  "lib/delivery-signature.ts"
+ ],
+ "signatureWordsApproved": [
+  "lib/delivery-signature.ts"
+ ],
+ "reviewAskOn": [
+  "lib/review-requests.ts"
+ ],
+ "reviewLink": [
+  "lib/review-requests.ts"
+ ],
+ "reviewWordsDraft": [
+  "lib/review-requests.ts"
+ ],
+ "reviewWordsApproved": [
+  "lib/review-requests.ts"
+ ],
+ "reviewDaysAfter": [
+  "lib/review-requests.ts"
+ ],
+ "reviewEveryMonths": [
+  "lib/review-requests.ts"
+ ],
+ "reviewChannel": [
+  "lib/choice-info.ts",
+  "lib/review-requests.ts"
+ ],
+ "customerAccountOn": [
+  "lib/customer-account.ts"
+ ],
+ "customerAccountCodeWords": [
+  "lib/customer-account.ts"
+ ],
+ "customerAccountWordsApproved": [
+  "lib/customer-account.ts"
+ ],
+ "privacyEraseOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/customer-privacy.ts"
+ ],
+ "storagePlaces": [
+  "app/admin/(app)/units/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/storage-places.ts"
+ ],
+ "staffSchedulesOn": [
+  "lib/staff-schedules.ts"
+ ],
+ "staffSchedules": [
+  "app/admin/(app)/calendar/page.tsx",
+  "app/admin/(app)/orders/[id]/driver-actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/staff-schedules.ts"
+ ],
+ "officeDiscountsOn": [
+  "lib/order-discounts.ts"
+ ],
+ "officeDiscountMax": [
+  "app/admin/(app)/orders/[id]/discount-actions.ts",
+  "app/admin/(app)/pos/actions.ts",
+  "lib/order-discounts.ts"
+ ],
+ "closeAreasField": [
+  "app/admin/(app)/holidays/page.tsx",
+  "lib/choice-info.ts"
+ ],
+ "websiteHoldFrom": [
+  "lib/choice-info.ts"
+ ],
+ "websiteHoldMinutes": [
+  "lib/website-hold.ts"
+ ],
+ "deliveryPhotoDrivers": [
+  "app/admin/deliveries/actions.ts"
+ ],
+ "latePaymentClaimMinutes": [
+  "lib/late-payment.ts"
+ ],
  "cardApprovedShowPaid": [
   "lib/pay-label.ts"
  ],
@@ -1185,6 +1367,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "messageTriggers": [
   "lib/message-triggers.ts"
+ ],
+ "ownTriggersSendOn": [
+  "lib/own-triggers.ts"
+ ],
+ "phoneWindowFromAdmin": [
+  "lib/feature-switches.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/parse.ts",
+  "lib/phone-booking-window.ts"
+ ],
+ "orderPrefixShow": [
+  "lib/choice-info.ts",
+  "lib/order-number.ts"
  ],
  "orderStopGapDays": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
@@ -1426,6 +1621,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/holiday-rentals.ts"
  ],
  "editDeliveredOrders": [
+  "app/admin/(app)/pos/edit-actions.ts",
   "lib/choice-info.ts",
   "lib/edit-order.ts"
  ],
@@ -1520,7 +1716,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/services-actions.ts",
   "app/admin/(app)/settings/FeesTaxSection.tsx",
   "app/admin/(app)/settings/fees-actions.ts",
-  "lib/fees-tax.ts"
+  "lib/fees-tax.ts",
+  "lib/settings-not-editable.ts"
  ],
  "laserAddonsMazeOnly": [
   "app/admin/(app)/catalog/LaserAddonsBlock.tsx",
@@ -2770,7 +2967,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/StockAddressForm.tsx",
   "app/admin/(app)/settings/stock-actions.ts",
   "app/admin/deliveries/page.tsx",
-  "lib/delivery-route.ts"
+  "lib/delivery-route.ts",
+  "lib/storage-places.ts"
  ],
  "hoursWebsiteNote": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
@@ -3002,9 +3200,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "websiteHoldMode": [
   "lib/choice-info.ts",
-  "lib/website-hold.ts"
- ],
- "websiteHoldMinutes": [
   "lib/website-hold.ts"
  ],
  "sitePages": [

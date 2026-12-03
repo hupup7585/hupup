@@ -16,7 +16,7 @@ function done(msg: string, good: boolean): never {
 }
 
 export async function saveKeyAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/stripe-backup");
   const field = String(f.get("field") ?? "") as KeyField;
   if (!FIELDS.includes(field)) done("Not saved: unknown field.", false);
   const { saveBackupKey, KEY_LABELS } = await import("@/lib/stripe-backup");
@@ -26,7 +26,7 @@ export async function saveKeyAction(f: FormData) {
 }
 
 export async function removeKeyAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/stripe-backup");
   const field = String(f.get("field") ?? "") as KeyField;
   if (!FIELDS.includes(field)) done("Not removed: unknown field.", false);
   const { removeBackupKey, KEY_LABELS } = await import("@/lib/stripe-backup");
@@ -35,7 +35,7 @@ export async function removeKeyAction(f: FormData) {
 }
 
 export async function switchAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/stripe-backup");
   const on = f.get("on") === "1";
   const { setBackupOn } = await import("@/lib/stripe-backup");
   const r = await setBackupOn(on, owner.userId);
@@ -44,7 +44,7 @@ export async function switchAction(f: FormData) {
 }
 
 export async function optionsAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/stripe-backup");
   const { saveBackupOptions } = await import("@/lib/stripe-backup");
   const r = await saveBackupOptions(
     { timeoutSec: Number(f.get("timeoutSec")), onDown: f.get("onDown") === "on", onTimeout: f.get("onTimeout") === "on", onServerError: f.get("onServerError") === "on", connector: String(f.get("connector") ?? "") },
@@ -55,7 +55,7 @@ export async function optionsAction(f: FormData) {
 }
 
 export async function testAction(f: FormData) {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/stripe-backup");
   const which = f.get("which") === "twilio" ? "twilio" : "stripe";
   const sb = await import("@/lib/stripe-backup");
   const r = which === "stripe" ? await sb.testStripeConnection() : await sb.testTwilioConnector();

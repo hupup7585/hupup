@@ -13,7 +13,7 @@ import { orderPath } from "@/lib/order-path";
 
 /* Stripe refunds, fees and payouts, disputes (Abraham, Nov 12, 2026). Nothing is ever deleted. */
 
-const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+const money = (c: number) => `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toFixed(2)}`;
 const nyDate = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 type Ord = typeof schema.orders.$inferSelect;

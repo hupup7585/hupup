@@ -11,7 +11,7 @@ export type JobsResult = { ok: boolean; message: string };
 
 /** Item 70 (new plan, Abraham, Dec 2, 2026): System status > Jobs. Owner only, checked, logged; undo below. */
 export async function saveJobSettingsAction(v: { off: string[]; backupWeekday: string; voicemailKeepDays: string; emails: string; fullHours?: string }): Promise<JobsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/status");
   const allowed = new Set<string>(JOB_LIST.filter((j) => !j.locked).map((j) => j.name));
   const off = [...new Set((v.off ?? []).map(String))];
   if (off.some((n) => !allowed.has(n))) return { ok: false, message: "That job protects money or bookings and always runs." };
@@ -38,7 +38,7 @@ export async function saveJobSettingsAction(v: { off: string[]; backupWeekday: s
 
 /** Payments deep check item 23: System status > Sola notices: "Process Again" on a notice that failed. Owner only. */
 export async function reprocessSolaNoticeAction(auditId: number): Promise<JobsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/status");
   if (!Number.isInteger(auditId) || auditId <= 0) return { ok: false, message: "That notice is not in the log." };
   const r = await (await import("@/lib/sola-webhook-log")).reprocessSolaNotice(auditId, me.userId ?? null);
   revalidatePath("/admin/status");
@@ -47,7 +47,7 @@ export async function reprocessSolaNoticeAction(auditId: number): Promise<JobsRe
 
 /** PA-14 (c): Owner only, one listed Sola sale from before Nov 29, 7:15 PM recorded on its order. Never a charge. */
 export async function recordOldSolaSaleAction(orderId: number, refNum: string): Promise<JobsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/status");
   if (!Number.isInteger(orderId) || orderId <= 0 || !/^[A-Za-z0-9-]{1,40}$/.test(String(refNum))) return { ok: false, message: "That sale is not in the list." };
   const r = await (await import("@/lib/sola-sweep")).recordOldSolaSale(orderId, refNum, me.userId ?? null);
   revalidatePath("/admin/status");
@@ -55,7 +55,7 @@ export async function recordOldSolaSaleAction(orderId: number, refNum: string): 
 }
 
 export async function undoJobSettingsAction(): Promise<JobsResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/status");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "System status: Jobs");
   revalidatePath("/admin/status");

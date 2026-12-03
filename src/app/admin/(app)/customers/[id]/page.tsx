@@ -74,6 +74,17 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const payOpts = (await import("@/lib/pay-label")).payStateOpts((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, staff.role); // PA-13
   const { mergeLinks } = await import("@/lib/duplicate-customers");
   const merges = await mergeLinks(c.id).catch(() => ({ mergedIn: [] as number[], mergedInto: null as number | null }));
+  // Deep check A-33: the Owner's customer data box (download always; erase only while the switch is on)
+  const privacy = await import("@/lib/customer-privacy");
+  const eraseOn = privacy.privacyEraseOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  const { erasePersonalAction } = await import("./privacy-actions");
+  // Deep check A-18: store credit (only when the Owner turned it on)
+  const wd = await import("@/lib/weather-day");
+  const credit = wd.creditOn((await (await import("@/lib/settings")).getSettings()) as never) ? await wd.creditOf(c.id).catch(() => null) : null;
+  const { useCreditAction } = await import("@/app/admin/(app)/calendar/weather/actions");
+  const creditOrderNo = (await import("@/lib/order-number")).orderNumber;
+  // Deep check AD-06 (b): a read-only copy of the merged records' consent and Terms records, when the Owner turned it on
+  const legalCopy = merges.mergedIn.length && (await (await import("@/lib/duplicate-customers")).mergeConsentChoice()) === "show" ? await (await import("@/lib/duplicate-customers")).mergedLegalRecords(merges.mergedIn).catch(() => []) : [];
 
   return (
     <div className="w-full">
@@ -93,6 +104,46 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               ))}{" "}
               (their consent and terms records stay on those pages as written).
             </div>
+          )}
+          {legalCopy.length > 0 && (
+            <div className="mt-2" data-legal-copy>
+              <div className="font-semibold">Consent and Terms Records on the Merged Records (Read Only)</div>
+              <ul className="mt-1 list-disc pl-5">
+                {legalCopy.map((r) => (
+                  <li key={`${r.kind}-${r.id}`}>
+                    {r.kind}: {r.detail}{r.phone ? `, phone ${r.phone}` : ""}, {dualDateTime(new Date(r.at))} (customer number {r.customerId})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+      {staff.role === "owner" && (
+        <details className="card mt-3 p-3 text-sm" data-customer-privacy>
+          <summary className="cursor-pointer font-bold">Customer Data (Owner)</summary>
+          <a className="mt-2 inline-block font-semibold text-navy underline" href={`/api/admin/customers/${c.id}/export`} data-customer-export>Download Everything About This Customer (Excel)</a>
+          {eraseOn && (
+            <form action={erasePersonalAction} className="mt-3 space-y-2" data-customer-erase>
+              <input type="hidden" name="customerId" value={c.id} />
+              <p>Erase personal details: the name, phone, email, address and notes, and the orders&rsquo; text number and delivery address. Orders, payments, invoices and the consent history are kept. To confirm, type: <b>{privacy.eraseConfirmWords(c.id)}</b></p>
+              <input name="confirm" className="input" autoComplete="off" aria-label="Type to confirm" />
+              <button className="btn-ghost text-coral">Erase Personal Details</button>
+            </form>
+          )}
+        </details>
+      )}
+      {credit && credit.entries.length > 0 && (
+        <div className="card mt-3 p-3 text-sm" data-store-credit>
+          <div className="font-bold">Store Credit: ${(credit.balanceCents / 100).toFixed(2)}</div>
+          <ul className="mt-1 list-disc pl-5">{credit.entries.map((e, i) => <li key={i}>{e.used ? "Used" : "Given"} ${(e.cents / 100).toFixed(2)}{e.orderId ? ` (order number ${creditOrderNo(e.orderId)})` : ""}, {dualDateTime(new Date(e.at))}</li>)}</ul>
+          {credit.balanceCents > 0 && (
+            <form action={useCreditAction} className="mt-2 flex flex-wrap items-end gap-2">
+              <input type="hidden" name="customerId" value={c.id} />
+              <label className="block"><span className="label">Amount Used</span><input name="amount" inputMode="decimal" className="input" /></label>
+              <label className="block"><span className="label">On Order Number</span><input name="orderNumber" inputMode="numeric" className="input" /></label>
+              <button className="btn-ghost">Mark Credit Used</button>
+            </form>
           )}
         </div>
       )}

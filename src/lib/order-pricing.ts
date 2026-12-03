@@ -106,6 +106,8 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   const t = first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s, o.deliveryAddress);
   // Custom-amount services staff added (Nov 26, 2026) count in the total and the sales tax
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
+  // order discounts (Dec 2, 2026): worked out again on the rentals and delivery as priced now
+  await (await import("@/lib/order-discounts")).refreshDiscounts(db as never, orderId, { subtotalCents: t.subtotalCents, deliveryFeeCents: t.deliveryFeeCents });
   const w = withServices(t, await serviceSumsFor(orderId));
   await db
     .update(schema.orders)

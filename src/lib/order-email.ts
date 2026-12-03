@@ -5,7 +5,7 @@ import { orderNumber, type getOrderWithItems } from "@/lib/orders";
 import { orderPath } from "@/lib/order-path";
 
 type Full = NonNullable<Awaited<ReturnType<typeof getOrderWithItems>>>;
-const money = (c: number | null | undefined) => `$${((c ?? 0) / 100).toFixed(2)}`;
+const money = (c: number | null | undefined) => `${(c ?? 0) < 0 ? "-" : ""}$${(Math.abs(c ?? 0) / 100).toFixed(2)}`;
 
 /**
  * The order details emailed to the business when an order is paid (Abraham's checklist: "email the business the
@@ -31,7 +31,9 @@ export function businessOrderEmail(full: Full, paidCents: number, hebrew = true)
     "Items:",
     ...full.items.map((i) => `  ${i.qty} x ${i.name} at ${money(i.unitPriceCents)}`),
     // Custom-amount services (Nov 26, 2026), numbered in the order added; this email goes to the business only
-    ...(full.services ?? []).map((s, n) => `  Service ${n + 1}: ${s.name} ${money(s.amountCents)}${s.taxable ? "" : " (not taxed)"}${s.note ? `. Note: ${s.note}` : ""}`),
+    ...(full.services ?? []).filter((s) => s.amountCents >= 0).map((s, n) => `  Service ${n + 1}: ${s.name} ${money(s.amountCents)}${s.taxable ? "" : " (not taxed)"}${s.note ? `. Note: ${s.note}` : ""}`),
+    // order discounts (Dec 2, 2026): each discount its own line, with the reason
+    ...(full.services ?? []).filter((s) => s.amountCents < 0).map((s) => `  Discount: ${money(s.amountCents)}${s.note ? ` (${s.note})` : ""}`),
     "",
     `Rentals: ${money(o.subtotalCents)}`,
     `Delivery: ${money(o.deliveryFeeCents)}`,

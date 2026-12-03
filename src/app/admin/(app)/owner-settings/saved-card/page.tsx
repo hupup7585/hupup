@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * default. Off: items added in Edit Order get a new payment link for the added amount only.
  */
 export default async function SavedCardPage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string; err?: string; errs?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/saved-card");
   const sp = await searchParams;
   const s = await savedCardSetting();
   const ok = trustedMsg(sp.ok, sp.oks);

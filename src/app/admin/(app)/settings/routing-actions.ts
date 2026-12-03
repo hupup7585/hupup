@@ -15,7 +15,7 @@ function names(k: RingKey) {
 
 /** Owner only: who rings for a main-menu key (2, 4, 5, 6, 8 or 0). Validated and audited. */
 export async function saveRoutingAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const k = String(form.get("ringKey") || "0") as RingKey;
   if (!(RING_KEYS as readonly string[]).includes(k)) return { ok: false, message: "Unknown menu key." };
   const n = names(k);
@@ -86,7 +86,7 @@ export async function saveRoutingAction(_prev: { ok?: boolean; message?: string 
 
 /** Owner only: the name of key 9 (feedback and comments voicemail), shown in voicemail alerts. Audited. */
 export async function saveFeedbackNameAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const name = String(form.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   const announce = String(form.get("announce") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
   if (announce && !/press 1/i.test(announce)) return { ok: false, message: 'The announcement must tell staff to "press 1" to accept.' };
@@ -104,7 +104,7 @@ export async function saveFeedbackNameAction(_prev: { ok?: boolean; message?: st
  * the undo is itself a change in the history.
  */
 export async function undoRoutingAction(form: FormData): Promise<void> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const k = String(form.get("ringKey") || "0") as RingKey;
   if (!(RING_KEYS as readonly string[]).includes(k)) return;
   const n = names(k);
@@ -116,7 +116,7 @@ export async function undoRoutingAction(form: FormData): Promise<void> {
 
 /** Item 21: extensions the Owner adds (number | name). Shown as "Needs Claude to Connect" until code rings them. */
 export async function saveExtraLinesAction(form: FormData): Promise<void> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { redirect } = await import("next/navigation");
   const { msgQuery } = await import("@/lib/url-message");
   const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m)}#extra-lines`);

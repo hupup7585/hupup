@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * its settings with today's values (changed on Phone timing), and the screens that use it.
  */
 export default async function BuildingBlocksPage() {
-  await requireOwner();
+  await requireOwner("/admin/phone/screens/building-blocks");
   const values = timerValues((await getSettings()) as Record<string, unknown>);
   const all = Object.keys(SCREENS);
   return (

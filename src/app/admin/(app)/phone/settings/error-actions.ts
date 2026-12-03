@@ -15,7 +15,7 @@ const KEYS = ["phoneErrorLine", "phoneErrorAction", "phoneUnknownStepLine", "pho
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "em")}#errors`);
 
 export async function saveErrorStepsAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const next: Record<string, string> = {};
   for (const k of KEYS) {
     const v = String(form.get(k) ?? "").trim();
@@ -32,7 +32,7 @@ export async function saveErrorStepsAction(form: FormData) {
 }
 
 export async function undoErrorStepsAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(KEYS, owner.userId, "Phone settings: errors");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change." : r.skipped.length ? "Not undone: it was changed again since." : "Nothing to undo yet.");

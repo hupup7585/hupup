@@ -87,7 +87,7 @@ describe("M1: Secretary may draft prompt wording (not publish)", () => {
     const acts = readFileSync("src/app/admin/(app)/phone/prompts/actions.ts", "utf8");
     for (const fn of ["approveDraftAction", "discardDraftAction", "restoreVersionAction", "approvePromptAction", "startRecordingAction", "selectRecordingAction"]) {
       const body = acts.slice(acts.indexOf(`export async function ${fn}`));
-      expect(body.slice(0, 200), fn).toContain("requireOwner()");
+      expect(body.slice(0, 200), fn).toContain("requireOwner(\"/admin/phone/prompts\")");
     }
   });
 });

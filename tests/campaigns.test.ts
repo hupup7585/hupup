@@ -99,7 +99,7 @@ describe("campaigns", () => {
 
   it("screens: Secretary may send approved campaigns only; Owner writes and approves; 'Not active yet' note", () => {
     const actions = readFileSync("src/app/admin/(app)/campaigns/actions.ts", "utf8");
-    expect(actions.match(/await requireOwner\(\)/g)).toHaveLength(8); // + WB-54 keep-offers asks (Owner), create, approve, cancel, the JOIN invite text (Q60), + 3 promo rules (new plan item 36)
+    expect(actions.match(/await requireOwner\("[^"]+"\)/g)).toHaveLength(8); // create, approve, cancel, the JOIN invite text (Q60), + 3 promo rules (new plan item 36), + WB-54 keep-offers asks (Owner)
     expect(actions).toContain('const s = await requireStaff(["owner", "secretary"]);'); // send
     const page = readFileSync("src/app/admin/(app)/campaigns/page.tsx", "utf8");
     expect(page).toContain('data-not-active="campaigns"');

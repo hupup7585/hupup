@@ -16,7 +16,7 @@ export const metadata = { title: "Music · Hup Up Attractions", robots: { index:
 
 /** Music (Abraham, Nov 17, 2026): upload songs, and choose the songs for each place. Owner only. */
 export default async function MusicPage({ searchParams }: { searchParams?: Promise<{ m?: string; ms?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/phone/music");
   const sp = (await searchParams) ?? {};
   const saved = trustedMsg(sp.m, sp.ms);
   const tracks = await db.select().from(schema.musicTracks).where(isNull(schema.musicTracks.trashedAt)).orderBy(asc(schema.musicTracks.createdAt));

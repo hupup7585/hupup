@@ -5,7 +5,7 @@ import { requireOwner } from "@/lib/auth";
 
 /** WB-51: the Owner uploads the website logo (PNG, JPG or WebP, at most 1 MB); every change is in the history. */
 export async function uploadLogoAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/website");
   if (owner.role !== "owner") redirect("/admin");
   const file = form.get("logo");
   const back = (m: string, ok: boolean) => redirect(`/admin/website?${ok ? "logoOk" : "logoErr"}=${encodeURIComponent(m)}#logo-upload`);

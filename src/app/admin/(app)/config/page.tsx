@@ -28,7 +28,7 @@ const show = (v: unknown) => (v === true ? "On" : v === false ? "Off" : String(v
  * (history and Undo). Structured values link to their own pages. Feature switches show what is still set in code.
  */
 export default async function ConfigPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; errs?: string; q?: string; k?: string; v?: string; r?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/config");
   const sp0 = await searchParams;
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };

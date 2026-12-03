@@ -74,6 +74,7 @@ type Spec = Partial<Omit<ConfigDef, "key" | "default" | "usedBy" | "explain" | "
 
 const PROTECTED = "Shabbos and Yom Tov closures are protected and cannot be switched off from Admin.";
 const NOT_IN_USE = "Not in use: nothing reads this setting now (Needs Claude to connect before it can be changed).";
+export const CONFIG_LOCK_NOT_IN_USE = NOT_IN_USE;
 const SYSTEM = "Filled in by the system; nothing to change by hand.";
 
 const page = (path: string, group: string, extra: Partial<Spec> = {}): Spec => ({ mode: "page", page: path, group, ...extra });
@@ -82,6 +83,52 @@ const lock = (why: string, group: string, extra: Partial<Spec> = {}): Spec => ({
 /** Exact settings first; families (by pattern) after. Every key in SETTING_DEFAULTS must match one (tested). */
 const EXACT: Record<string, Spec> = {
   // Editable here (fully checked, same limits as the code)
+  latePaymentClaimMinutes: { mode: "edit", label: "Late payment: hold while its items are checked (minutes)", group: "Payments", type: "int", min: 1, max: 30 }, // deep check A-14
+  deliveryBalanceDueOk: { mode: "edit", label: "Deliveries: drivers may mark Delivered while a balance is due", group: "Bookings", type: "choice", choices: ["yes", "no"] }, // deep check A-16
+  deliveryMarkDaysAhead: { mode: "edit", label: "Deliveries: a stop can be marked done this many days before it (0 = that day only, 999 = any time)", group: "Bookings", type: "int", min: 0, max: 999 }, // AD-08
+  setupTempPrice: { mode: "edit", label: "Setup: price for everyone for now, in dollars (empty = the Services price)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // AD-01
+  setupTempUntil: { mode: "edit", label: "Setup: that price until (Eastern, e.g. 2026-12-10 or 2026-12-10T18:00; empty = until changed back)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?$/.test(v.trim()) ? null : "A date like 2026-12-10, or a date and time like 2026-12-10T18:00, or empty.") }, // AD-01
+  setupPriceMode: { mode: "edit", label: "Setup: tiered (first item + each additional) or flat (one price whatever the item count)", group: "Payments", type: "choice", choices: ["tiered", "flat"] }, // AD-01
+  mergeConsentRecords: { mode: "edit", label: "Merging customers: records with consent or Terms (keep = stay where written, show = also a read-only copy on the kept record, refuse = not merged)", group: "Customers", type: "choice", choices: ["keep", "show", "refuse"] }, // AD-06
+  staffPageVersion: { mode: "edit", label: "Staff page: full (today), simple (the simpler page with Lift Sign-In Lock and Can Refund) or per_person", group: "Bookings", type: "choice", choices: ["full", "simple", "per_person"] }, // AD-10
+  staffPageSimpleFor: { mode: "edit", label: "Staff page: who gets the simpler page when per_person (names, staff ids or owner, comma separated)", group: "Bookings", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // AD-10
+  itemTypesLocked: { mode: "edit", label: "Catalog > Item types: locked (no changes until the phone line and prices read them)", group: "Bookings", type: "bool" }, // AD-11
+  careRemindersOn: { mode: "edit", label: "Equipment Units: care reminders (last cleaned, inspected, inspection due)", group: "Delivery", type: "bool" }, // A-17
+  careInspectEveryRentals: { mode: "edit", label: "Equipment Units: inspection due after this many rentals (0 = off)", group: "Delivery", type: "int", min: 0, max: 1000 }, // A-17
+  careInspectEveryDays: { mode: "edit", label: "Equipment Units: inspection due every this many days (0 = off)", group: "Delivery", type: "int", min: 0, max: 3650 }, // A-17
+  careBlockOverdue: { mode: "edit", label: "Equipment Units: block booking a unit when its inspection is overdue", group: "Delivery", type: "bool" }, // A-17
+  weatherToolsOn: { mode: "edit", label: "Calendar: Weather Day tools (move a day's bookings, credit for later, refund link)", group: "Bookings", type: "bool" }, // A-18
+  storeCreditOn: { mode: "edit", label: "Store credit (Owner gives it on a weather day; shown on the customer until marked used)", group: "Bookings", type: "bool" }, // A-18
+  weatherWordsDraft: { mode: "edit", label: "Weather day message to customers (draft words)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-18
+  weatherWordsApproved: { mode: "edit", label: "Weather day message: words approved (only then can it be sent)", group: "Customer words", type: "bool" }, // A-18
+  signatureAtDelivery: { mode: "edit", label: "Deliveries: customer signature on the driver's phone (off, optional, required before Delivered)", group: "Delivery", type: "choice", choices: ["off", "optional", "required"] }, // A-19
+  signatureWordsDraft: { mode: "edit", label: "Deliveries: the words the customer signs under (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-19
+  signatureWordsApproved: { mode: "edit", label: "Deliveries: signature words approved (only then is the signature box shown)", group: "Customer words", type: "bool" }, // A-19
+  reviewAskOn: { mode: "edit", label: "Messages and Triggers: ask for a review after pickup", group: "Texts and emails", type: "bool" }, // A-20
+  reviewLink: { mode: "edit", label: "Review request: the Google review link (put {link} in the words)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^https:\/\/\S{4,300}$/.test(v.trim()) ? null : "A full link starting with https://, or empty.") }, // A-20
+  reviewWordsDraft: { mode: "edit", label: "Review request: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-20
+  reviewWordsApproved: { mode: "edit", label: "Review request: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A-20
+  reviewDaysAfter: { mode: "edit", label: "Review request: days after pickup", group: "Texts and emails", type: "int", min: 0, max: 30 }, // A-20
+  reviewEveryMonths: { mode: "edit", label: "Review request: at most once per customer in this many months", group: "Texts and emails", type: "int", min: 1, max: 60 }, // A-20
+  reviewChannel: { mode: "edit", label: "Review request: by text, email or both", group: "Texts and emails", type: "choice", choices: ["text", "email", "both"] }, // A-20
+  customerAccountOn: { mode: "edit", label: "Website: customer account page (My Bookings, sign in by a texted code)", group: "Website: switches", type: "bool" }, // A-21
+  customerAccountCodeWords: { mode: "edit", label: "Customer account: the sign-in code text, with {code} (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A-21
+  customerAccountWordsApproved: { mode: "edit", label: "Customer account: page and code words approved (only then does the page open)", group: "Customer words", type: "bool" }, // A-21
+  privacyEraseOn: { mode: "edit", label: "Customers: Erase Personal Details button (Owner, typed confirmation)", group: "Customers", type: "bool" }, // A-33
+  storagePlaces: { mode: "edit", label: "Deliveries: storage places, one per line as Name: address (two or more = Start From on Deliveries)", group: "Delivery", type: "text", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "One place per line, for example Garage: 1 Main St, Monroe NY.") }, // A-34
+  staffSchedulesOn: { mode: "edit", label: "Staff: schedules (Calendar shows who works; a note when a stop goes to someone off)", group: "Bookings", type: "bool" }, // A-31
+  staffSchedules: { mode: "edit", label: "Staff: schedules, one line per person as Name: Sun, Mon, Tue | off 2026-12-10", group: "Bookings", type: "text", rule: (v) => (v.length <= 4000 && !/[<>]/.test(v) ? null : "One line per person, for example Moshe: Sun, Mon, Tue | off 2026-12-10.") }, // A-31
+  officeDiscountsOn: { mode: "edit", label: "Secretary can add discounts", group: "Payments", type: "bool" }, // order discounts
+  officeDiscountMax: { mode: "edit", label: "Secretary: biggest discount allowed (dollars; empty = no limit)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 50, or empty.") }, // order discounts
+  closeAreasField: { mode: "edit", label: "Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide)", group: "Delivery", type: "choice", choices: ["show", "hide"] }, // AD-07
+  websiteHoldFrom: { mode: "edit", label: "Website orders (if a website checkout is built): hold like the phone, like New Booking, or its own minutes", group: "Payments", type: "choice", choices: ["phone", "admin", "own"] }, // AD-12
+  websiteHoldMinutes: { mode: "edit", label: "Website orders: own hold minutes (when the choice above is own)", group: "Payments", type: "int", min: 2, max: 240 }, // AD-12
+  deliveryPhotoDrivers: { mode: "edit", label: "Deliveries: only these people need the photo (names as on the Staff page, comma separated; empty = everyone)", group: "Bookings", type: "text", rule: (v) => (v.length <= 500 && !/[<>{}]/.test(v) ? null : "Names separated by commas, for example Moshe, Yossi.") }, // AD-09 (d)
+  deliveryPhotoStops: { mode: "edit", label: "Deliveries: which stops need the photo (when photos are needed)", group: "Bookings", type: "choice", choices: ["both", "delivery"] }, // AD-09
+  confirmUnpaidNeedsReason: { mode: "edit", label: "Reason needed to confirm an unpaid order", group: "Bookings", type: "bool" }, // deep check A-11
+  askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
+  autoFeesOn: { mode: "edit", label: "Automatic added fees: add Every Order and Between Two Dates fees to new bookings", group: "Payments", type: "bool" }, // deep check A-22
+  customServicePricesTick: { mode: "edit", label: "Custom service amounts on an order need the Change Prices tick", group: "Bookings", type: "bool" }, // deep check A-04
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
   posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },
   posAvailableSize: { mode: "edit", label: "New booking: size of the \"available\" number", group: "Bookings", type: "choice", choices: ["large", "medium", "small"] },
@@ -92,6 +139,9 @@ const EXACT: Record<string, Spec> = {
   messageTemplates: { mode: "edit", label: "Messages and triggers: template list (driver texts and your own templates)", group: "Texts and emails", type: "json", wording: true, rule: (v) => checkTemplatesSetting(v) },
   messageDates: { mode: "edit", label: "Messages and triggers: dates in texts and emails (English, or English and Hebrew, per message)", group: "Texts and emails", type: "json", rule: (v) => checkMessageDatesSetting(v) },
   ownerAlertRoutes: { mode: "edit", label: "Messages and triggers: Owner alerts (on or off, email or text, who gets them, the info@ texts number)", group: "Texts and emails", type: "json", rule: (v) => checkAlertsSetting(v) },
+  orderPrefixShow: { mode: "edit", label: "Order number prefix: where it shows", group: "Bookings", type: "choice", choices: ["none", "admin"] }, // deep check AD-02
+  phoneWindowFromAdmin: { mode: "edit", label: "Phone booking window: the phone uses the months or days set in Admin", group: "Phone: booking", type: "bool" }, // deep check A-25
+  ownTriggersSendOn: { mode: "edit", label: "Messages and triggers: your own triggers send", group: "Texts and emails", type: "bool" }, // deep check A-23
   messageTriggers: { mode: "edit", label: "Messages and triggers: your own triggers", group: "Texts and emails", type: "json", rule: (v) => checkTriggersSetting(v) },
   // New plan item 35 (Dec 2, 2026): Messages and triggers > Text rules
   orderStopGapDays: { mode: "edit", label: "Text rules: \"Reply STOP to opt out.\" again after (days without an order text)", group: "Texts and emails", type: "int", min: 1, max: 90 },
@@ -240,7 +290,7 @@ const EXACT: Record<string, Spec> = {
   nameSpeakingRate: { mode: "edit", label: "Speaking rate for names", group: "Phone: voice", type: "number", min: 0.5, max: 2 },
   paidPromoSkipOptedIn: { mode: "edit", label: "After payment, Line 8: skip it for callers who already get promotions", group: "Phone: after payment", type: "bool" },
   closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47
-  editDeliveredOrders: { mode: "edit", label: "Edit Order on Delivered and Picked-up orders (add items only)", group: "Bookings", type: "choice", choices: ["yes", "no"] }, // open question for Abraham, Message 82
+  editDeliveredOrders: { mode: "edit", label: "Edit Order on Delivered and Picked-up orders (yes = add items only, full = the Owner may also take items off and change the date and customer)", group: "Bookings", type: "choice", choices: ["yes", "no", "full", "owner"] }, // open question for Abraham, Message 82; "owner" = deep check AD-05 (c)
   closedDayHolidayTimes: { mode: "edit", label: "Closed day on Chanukah and Chol Hamoed: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 }, // item 47
   closedDayPriceTimes: { mode: "edit", label: "Closed day kept from the day before to the day after: times each item's day price", group: "Offers and discounts", type: "number", min: 1, max: 3 },
   paddleBoatPriceCents: { mode: "edit", label: "Paddle boats: price of each of the first boats on an order (cents; empty = the item's catalog price)", group: "Offers and discounts", type: "int", min: 0, max: 1000000 },
@@ -335,6 +385,7 @@ const EXACT: Record<string, Spec> = {
   jobFailureEmails: page("/admin/status", "System", { label: "Who is emailed when a job fails" }),
   businessHotline: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: the hotline" }), // item 65
   // item 65 + item 37 (Dec 2, 2026): the info@ texts number moved to Owner Alerts (ownerAlertRoutes); nothing reads this one
+  holidayMutzeDeliveryAfterMin: lock("Retired: the Mutze Shabbos delivery time is set by \"Mutze Shabbos delivery: minutes after Rabbeinu Tam\" (Bookings). This old field is no longer used.", "Bookings", { label: "Old Mutze Shabbos delivery minutes (retired)" }),
   infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
   sharedNumbers: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: shared numbers" }),
@@ -384,10 +435,15 @@ const EXACT: Record<string, Spec> = {
   signInLockMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes locked after too many wrong passwords", type: "int" }),
   signInCodeMinutes: page("/admin/staff", "Sign-in", { label: "Sign-in: minutes a code works", type: "int" }),
   signInCodeTries: page("/admin/staff", "Sign-in", { label: "Sign-in: wrong tries for one code", type: "int" }),
+  keysUnlockMinutes: { mode: "edit", label: "API Keys page: minutes it stays open with no activity", group: "Sign-in", type: "int", min: 5, max: 30 }, // deep check A-29
+  keysTries: { mode: "edit", label: "API Keys page: wrong passwords or codes before it locks", group: "Sign-in", type: "int", min: 3, max: 10 }, // deep check A-29
+  keysLockMinutes: { mode: "edit", label: "API Keys page: minutes it stays locked", group: "Sign-in", type: "int", min: 15, max: 240 }, // deep check A-29
+  signInMinChars: page("/admin/staff", "Sign-in", { label: "Sign-in: shortest password (characters)", type: "int" }),
   signInSessionHours: page("/admin/staff", "Sign-in", { label: "Sign-in: hours a normal sign-in lasts", type: "int" }),
   signInCodeSends: page("/admin/staff", "Sign-in", { label: "Sign-in: codes one person can ask for in 10 minutes", type: "int" }),
   signInWays: page("/admin/staff", "Sign-in", { label: "Sign-in: the ways each role may sign in" }),
   keepSignedInDriver: page("/admin/staff", "Sign-in", { label: "Delivery drivers may keep a device signed in", type: "bool" }),
+  keepSignedInRoles: page("/admin/staff", "Sign-in", { label: "Keep a device signed in: own choice per role made in Staff > Roles" }),
   newDeviceAlertOn: page("/admin/staff", "Sign-in", { label: "Alert when a new device signs in", type: "bool" }),
   stockAddress: page("/admin/settings", "Delivery", { label: "Warehouse address (delivery routes)" }),
   salesTaxPercent: page("/admin/settings", "Fees and tax", { label: "Sales tax (percent)", type: "number" }),

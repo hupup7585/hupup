@@ -66,8 +66,19 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
   }
   // Settings plan step 5: when the Owner's switch "photo required" is on, a stop needs its photo before Delivered / Picked up
   const { getSettings } = await import("@/lib/settings");
-  const need = (await getSettings()).deliveryPhotoRequired;
-  if (need === true || String(need) === "true") {
+  const dst = (await getSettings()) as unknown as Record<string, unknown>;
+  const need = dst.deliveryPhotoRequired;
+  // AD-09 (Dec 3, 2026): which stops need the photo: both (default, as today) or the delivery only
+  const photoStop = dst.deliveryPhotoStops === "delivery" ? stop === "delivery" : true;
+  // AD-09 (d): only the drivers listed (names as on the Staff page, comma separated) need it; empty = everyone, as today
+  const onlyFor = String(dst.deliveryPhotoDrivers ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const photoPerson = !onlyFor.length || onlyFor.includes(String(staff.name ?? "").trim().toLowerCase()) || (staff.userId !== null && onlyFor.includes(String(staff.userId)));
+  // Deep check A-19: the customer's signature before Delivered, when the Owner set it to required (words approved)
+  if (stop === "delivery") {
+    const block = await (await import("@/lib/delivery-signature")).signatureBlock(orderId, dst);
+    if (block) return { ok: false, message: block };
+  }
+  if ((need === true || String(need) === "true") && photoStop && photoPerson) {
     const { and: andP, eq: eqP } = await import("drizzle-orm");
     const [photo] = await db.select({ id: schema.deliveryPhotos.id }).from(schema.deliveryPhotos).where(andP(eqP(schema.deliveryPhotos.orderId, orderId), eqP(schema.deliveryPhotos.stop, stop))).limit(1);
     if (!photo) return { ok: false, message: `Add a photo of this ${stop} first (Add photo). A photo is needed before it is marked ${stop === "delivery" ? "delivered" : "picked up"}.` };
@@ -75,16 +86,28 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
   const from = full.order.status;
   const ok = stop === "delivery" ? toDeliver(full.order) : from === "DELIVERED"; // deep audit Dec 1: or partly paid, waiting for the rest
   if (!ok) return { ok: false, message: stop === "delivery" ? "Only confirmed (paid) orders can be marked delivered." : "Mark it delivered first." };
+  // Deep check A-16 (Dec 3, 2026): the Owner's choice "Drivers may mark Delivered while a balance is due" (yes = today).
+  // No: a stop with money still owed says to collect it first (the Owner can still mark it).
+  if (stop === "delivery" && staff.role !== "owner" && dst.deliveryBalanceDueOk === "no") {
+    const due = (await import("@/lib/balance-due")).balanceDueCents(full.order);
+    if (due > 0) return { ok: false, message: `Collect $${(due / 100).toFixed(2)} first. This order still has a balance due, so it can be marked delivered once it is paid (or by the Owner).` };
+  }
   const to = stop === "delivery" ? "DELIVERED" : "PICKED_UP";
   // Deep check 0600 M55 (Nov 27, 2026): not a stop more than a day ahead (the evening before is fine), and a double
   // click records it once (the status changes only if it is still what it was)
   const { todayISO, addDays } = await import("@/lib/dates");
   const day = stop === "delivery" ? full.order.eventDate : full.order.pickupDate;
-  if (day > addDays(todayISO(), 1)) return { ok: false, message: `This ${stop} is for ${day}. It can be marked ${stop === "delivery" ? "delivered" : "picked up"} from the day before.` };
+  // AD-08 (Dec 3, 2026): how many days before the stop it can be marked done, from Admin (1 = the day before, as today;
+  // 0 = the same day only)
+  // AD-08 (c): 999 = any time
+  const ahead = Number.isInteger(Number(dst.deliveryMarkDaysAhead)) ? Math.min(999, Math.max(0, Number(dst.deliveryMarkDaysAhead))) : 1;
+  if (ahead < 999 && day > addDays(todayISO(), ahead)) return { ok: false, message: `This ${stop} is for ${day}. It can be marked ${stop === "delivery" ? "delivered" : "picked up"} ${ahead === 0 ? "on that day" : ahead === 1 ? "from the day before" : `from ${ahead} days before`}.` };
   const { and, eq } = await import("drizzle-orm");
   const [changed] = await db.update(schema.orders).set({ status: to, updatedAt: new Date() }).where(and(eq(schema.orders.id, orderId), eq(schema.orders.status, from))).returning({ id: schema.orders.id });
   if (!changed) return { ok: false, message: `Already marked ${stop === "delivery" ? "delivered" : "picked up"}.` };
   await recordStage(orderId, stop, stop === "delivery" ? "delivered" : "picked_up", staff.userId, null, staff.name);
+  // deep check A-15 (Dec 3, 2026): a partly paid order delivered now holds its units like a confirmed one
+  if (to === "DELIVERED") await (await import("@/lib/units")).assignUnits(orderId, { quiet: true }).catch((e) => console.error("[units on delivery]", e));
   await db.insert(schema.auditLog).values({ userId: staff.userId, action: `delivery.${to.toLowerCase()}`, entityType: "order", entityId: String(orderId), before: { status: from }, after: { status: to } });
   revalidatePath("/admin/deliveries");
   return { ok: true, message: to === "DELIVERED" ? "Marked delivered." : "Marked picked up." };
@@ -148,4 +171,27 @@ export async function stageAction(orderId: number, stop: "delivery" | "pickup", 
   await db.insert(schema.auditLog).values({ userId: staff.userId, action: `delivery.${stage}`, entityType: "order", entityId: String(orderId), after: { stop, stage, note: note ?? null } });
   revalidatePath("/admin/deliveries");
   return { ok: true, message: stage === "problem" ? "Problem reported. The office was told." : stage === "out_for_delivery" ? "Out for delivery." : "Out for pickup." };
+}
+
+/** Deep check A-19: the customer's signature on a delivery stop (only when the Owner turned it on and approved the words). */
+export async function signatureAction(form: FormData): Promise<DeliveryResult> {
+  const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  const orderId = Number(form.get("orderId"));
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
+  const full = await getOrderWithItems(orderId);
+  if (!full) return { ok: false, message: "Order not found." };
+  if (staff.role === "delivery" && !isMyStop(full.order, "delivery", staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const sig = await import("@/lib/delivery-signature");
+  const words = sig.signatureWords(st);
+  if (sig.signatureMode(st) === "off" || !words) return { ok: false, message: "Signatures are off (or their words are not approved yet)." };
+  const file = form.get("signature") as Blob | null;
+  if (!file) return { ok: false, message: "Ask the customer to sign in the box." };
+  try {
+    await sig.saveSignature(orderId, String(form.get("name") ?? ""), new Uint8Array(await file.arrayBuffer()), words, { userId: staff.userId, name: staff.name ?? null });
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+  revalidatePath("/admin/deliveries");
+  return { ok: true, message: "Signature saved." };
 }

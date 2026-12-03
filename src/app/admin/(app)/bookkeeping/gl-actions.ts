@@ -16,7 +16,7 @@ const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const back = (msg: string, err = false): never => redirect(`/admin/bookkeeping?tab=gl&${err ? "err" : "msg"}=${encodeURIComponent(msg)}`);
 
 async function run(fn: (userId: number | null) => Promise<string>, ownerOnly = false) {
-  const staff = ownerOnly ? await requireOwner() : await requireBooks();
+  const staff = ownerOnly ? await requireOwner("/admin/bookkeeping") : await requireBooks();
   if (!(await canWriteBooks(staff))) return back(BOOKS_READ_ONLY, true); // Books deep check B-01
   let msg: string;
   try {

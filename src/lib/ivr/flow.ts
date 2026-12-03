@@ -86,7 +86,7 @@ async function connectedTries(callSid: string, orderId: number): Promise<number>
 const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", "phonepay_retry_last", "phonepay_failed", "phonepay_unclear"] as const;
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
 import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
-import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
+import { lastPhoneDate, setPhoneWindow, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
 import { parseMenuPauses } from "@/lib/ivr/menu-pauses";
 import { PUCK_VOICE, parseSlotVoices, slotVoiceNow } from "@/lib/slot-voices";
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
@@ -118,6 +118,7 @@ import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
 import { zipMenuHeard, zipMenuKeys } from "@/lib/zip-menu";
 import { QTY_MAX, qtyMax } from "@/lib/qty-ask";
 import { checkoutSteps } from "@/lib/checkout-steps";
+import { DEFAULT_PRONUNCIATIONS, applyPronunciations, pronunciationList, type Pronunciation } from "@/lib/pronunciation";
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
@@ -168,7 +169,10 @@ export function url(action: string, params: Record<string, string | number | und
 }
 
 /** Google's spoken spelling (Abraham, Nov 22, 2026): written "Chanukah" / "Chol Hamoed" stay; the voice says these. */
-export const spokenSpelling = (text: string) => text.replace(/Chanukah/g, "Hanukkah").replace(/Chol Hamoed/g, "Hola moed");
+/** Deep check A-25 (Dec 3, 2026): the pronunciation list from Admin (Hotline prompts > Pronunciation), read once per
+ *  call; with nothing saved it is today's two words (Chanukah said "Hanukkah", Chol Hamoed said "Hola moed"). */
+let PRONOUNCE_NOW: Pronunciation[] = DEFAULT_PRONUNCIATIONS;
+export const spokenSpelling = (text: string) => applyPronunciations(text, PRONOUNCE_NOW);
 
 function say(target: VR | Gather, text: string) {
   const t = text.replace(/[ \t]{2,}/g, " ").trim(); // an empty part (box 155 with no description, an add-on with no count) leaves no gap
@@ -8202,8 +8206,17 @@ const handlers: Record<string, Handler> = {
       return back(vr, "vma-out");
     }
     await track(ctx.callSid, "vm_access", `Called out to ${to} from voicemail by phone`, { to });
-    // Shows (845) 777-7585; after the call, back to the box menu
-    vr.dial({ callerId: CALLBACK_CALLER_ID, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
+    // Shows (845) 777-7585, or the call-back number set in Admin (deep check A-24: Business Numbers, checked on the
+    // Twilio account when saved); after the call, back to the box menu
+    const shown = await (async () => {
+      try {
+        const { businessNumber } = await import("@/lib/business-numbers");
+        return businessNumber((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "callbackCallerId");
+      } catch {
+        return CALLBACK_CALLER_ID;
+      }
+    })();
+    vr.dial({ callerId: shown, action: ctx.session?.data.vmMine ? url("vm-main", { s: 1 }) : url("vm-start"), method: "POST", timeout: T(vr, "timerCallbackRing") }, to);
     return vr;
   },
 
@@ -8626,6 +8639,13 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
+  PRONOUNCE_NOW = pronunciationList(allSettings as Record<string, unknown>);
+  // deep check A-25: the phone booking window from Admin, only while its switch is on (Off = three months, as today)
+  {
+    const on = allSettings.phoneWindowFromAdmin === true || allSettings.phoneWindowFromAdmin === "true";
+    const r = on ? (await import("@/lib/phone-booking-window")).phoneWindowRule(allSettings) : null;
+    setPhoneWindow(r ? { months: r.months, days: r.days } : null);
+  }
   const prompts = await loadPromptOverrides();
   VOICE_MODE.set(prompts, voiceModeOf(allSettings.voiceSwitchMode)); // MN-08
   SLOT_VOICE.set(prompts, parseSlotVoices(allSettings.slotVoices)); // M4 alternative: blank = today

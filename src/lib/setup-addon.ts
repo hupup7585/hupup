@@ -99,12 +99,62 @@ export async function setupTargets(dayIds: number[], exec: Pick<typeof db, "sele
 export async function setupService(exec: Pick<typeof db, "select"> = db): Promise<SetupService | null> {
   const rows = await exec.select().from(schema.serviceCatalog).where(eq(schema.serviceCatalog.active, true));
   const match = rows
-    .filter((r) => /\bset\s*-?\s*up\b/i.test(r.name) && r.priceCents > 0)
+    .filter((r) => isSetupName(r.name) && r.priceCents > 0)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)[0];
-  return match ? { id: match.id, name: match.name.trim(), priceCents: match.priceCents, additionalCents: match.additionalPriceCents && match.additionalPriceCents > 0 ? match.additionalPriceCents : null, outsideKjExtraCents: match.outsideKjExtraCents && match.outsideKjExtraCents > 0 ? match.outsideKjExtraCents : null, taxable: match.taxable } : null;
+  if (!match) return null;
+  const base = { id: match.id, name: match.name.trim(), priceCents: match.priceCents, additionalCents: match.additionalPriceCents && match.additionalPriceCents > 0 ? match.additionalPriceCents : null, outsideKjExtraCents: match.outsideKjExtraCents && match.outsideKjExtraCents > 0 ? match.outsideKjExtraCents : null, taxable: match.taxable };
+  return withSetupOptions(base, await setupSettings()); // AD-01
 }
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+
+/**
+ * Deep check AD-01 (Abraham, Dec 2, 2026, 6:55 PM ET: "Make for now setup $150"). Admin options, all off by default
+ * (today's $90 first item, $35 each additional, $15 more outside Kiryas Joel, from Admin > Services):
+ * - setupTempPrice: a Setup price for everyone (e.g. "150"); empty = the Services price as today.
+ * - setupTempUntil: until when ("2026-12-10" through that day, or "2026-12-10T18:00", Eastern); empty = until changed back.
+ *   After it, the Services price comes back by itself.
+ * - setupPriceMode: "tiered" (first item + each additional, as today) or "flat" (one price whatever the item count).
+ * A line already on an order keeps its amount (as today); only new Setup lines use the price.
+ */
+export type SetupPriceSettings = { setupTempPrice?: unknown; setupTempUntil?: unknown; setupPriceMode?: unknown };
+export const isSetupName = (name: string) => /\bset\s*-?\s*up\b/i.test(name);
+
+function easternNow(now: Date): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** Is the temporary Setup price on now? (a price is set, and its end, if any, has not passed) */
+export function setupTempActive(st: SetupPriceSettings, now = new Date()): number | null {
+  const dollars = Number(String(st.setupTempPrice ?? "").replace(/[$,\s]/g, ""));
+  if (!String(st.setupTempPrice ?? "").trim() || !Number.isFinite(dollars) || dollars <= 0 || dollars > 100000) return null;
+  const until = String(st.setupTempUntil ?? "").trim();
+  if (until) {
+    const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?$/.exec(until);
+    if (!m) return null; // an end that is not a real date: not used (the Services price stays)
+    const end = m[2] ? `${m[1]}T${m[2]}` : `${m[1]}T23:59`;
+    if (easternNow(now) > end) return null;
+  }
+  return Math.round(dollars * 100);
+}
+
+/** The Setup service's numbers after the Admin options above (a service not named Setup is returned as it is). */
+export function withSetupOptions<T extends { name: string; priceCents: number; additionalCents?: number | null; outsideKjExtraCents?: number | null }>(s: T, st: SetupPriceSettings, now = new Date()): T {
+  if (!isSetupName(s.name)) return s;
+  const temp = setupTempActive(st, now);
+  const out = { ...s, priceCents: temp ?? s.priceCents };
+  if (st.setupPriceMode === "flat") out.additionalCents = null;
+  return out;
+}
+
+async function setupSettings(): Promise<SetupPriceSettings> {
+  try {
+    return (await (await import("@/lib/settings")).getSettings()) as SetupPriceSettings;
+  } catch {
+    return {};
+  }
+}
 
 /** The checkbox's words: the service name exactly as set in Admin, and its price for this many items (no other words). */
 export const setupLabel = (s: Pick<SetupService, "name" | "priceCents" | "additionalCents" | "outsideKjExtraCents">, items = 1, inKj = true) => `${s.name} ${money(setupPriceFor(s, items, inKj))}`;

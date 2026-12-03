@@ -33,6 +33,6 @@ describe("own payment methods on the payment link", () => {
     expect(admin).toContain("data-pay-link-methods");
     const actions = readFileSync("src/app/admin/(app)/settings/payment-methods-actions.ts", "utf8");
     expect(actions).toContain('undoLastPageChange(["paymentMethodList", "payLinkOwnMethodsOn", "payLinkOwnMethodsTitle"]');
-    expect(actions.match(/requireOwner\(\)/g)?.length).toBe(actions.match(/export async function/g)?.length);
+    expect(actions.match(/requireOwner\("[^"]+"\)/g)?.length).toBe(actions.match(/export async function/g)?.length);
   });
 });

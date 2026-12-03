@@ -316,6 +316,13 @@ export async function paddleTierRule(tx: { execute: typeof db.execute }): Promis
 
 /** A paddle boat (its category is Paddle Boats). */
 export const isPaddleCat = (cat: string) => /paddle/i.test(cat);
+/**
+ * Deep check A-13 (Dec 3, 2026): pricing, the phone and stock find laser tag and paddle boats by the word in the
+ * category's name. Until each section reads a Kind field, the Catalog warns before a new or renamed category changes
+ * which rules it gets (renaming "Laser Tag" to "Laser Games" keeps them; "Pedal Boats" would lose the paddle tiers).
+ */
+export const categoryRuleKind = (name: string): "laser" | "paddle" | "other" => (/laser/i.test(name) ? "laser" : isPaddleCat(name) ? "paddle" : "other");
+export const RULE_KIND_LABEL = { laser: "laser tag rules (every third set half price, set pools)", paddle: "paddle boat rules (tier prices)", other: "no special price rules" } as const;
 
 /**
  * The paddle boats of a booking split into the two prices: in the order added, boats before `from` at the first price,
@@ -466,6 +473,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
   const sub = Number(o.subtotal_cents);
   const fee = Number(o.delivery_fee_cents);
   const tax = taxOn(sub + fee, String(o.tax_percent));
+  // order discounts (Dec 2, 2026): worked out again on the new rentals amount ($0 floor)
+  await (await import("@/lib/order-discounts")).refreshDiscounts(tx as never, orderId, { subtotalCents: sub, deliveryFeeCents: fee });
   // Custom-amount services (Nov 26, 2026) stay in the total and the sales tax
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: String(o.tax_percent), taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId, tx as typeof db));
   await tx.execute(sql`UPDATE orders SET tax_cents = ${w.taxCents}, total_cents = ${w.totalCents}, services_cents = ${w.servicesCents}, services_tax_cents = ${w.servicesTaxCents} WHERE id = ${orderId}`);
@@ -514,6 +523,7 @@ export async function createOrderWithItems(opts: {
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
     if (addon && !(await productsHaveMaze(db, items.map((it) => it.productId))) && (await (await import("@/lib/laser-addon-rules")).addonsNeedMaze(db))) return { ok: false, reason: "needs_maze" };
   }
+  const autoFees = await (await import("@/lib/fees-tax")).autoFeesForBooking((await getSettings()) as unknown as Record<string, unknown>, opts.eventDate);
   try {
     return await db.transaction(async (tx) => {
       // K2 (deep check 06:00 M48): every item of the booking locked up front, in one id-ordered statement, so a later
@@ -553,6 +563,11 @@ export async function createOrderWithItems(opts: {
           paidCents: opts.paidCents ?? 0,
         })
         .where(eq(orders.id, orderId!));
+      // deep check A-22: the Owner's automatic added fees (switch autoFeesOn, default Off = none, as today)
+      if (autoFees.length) {
+        await tx.insert(schema.orderServices).values(autoFees.map((f) => ({ orderId: orderId!, name: f.name, amountCents: f.amountCents, taxable: f.taxed })));
+        await tx.update(orders).set({ servicesCents: autoFees.reduce((n, f) => n + f.amountCents, 0) }).where(eq(orders.id, orderId!));
+      }
       return { ok: true as const, orderId: orderId! };
     });
   } catch (e) {
@@ -672,6 +687,13 @@ export async function setOrderStatus(orderId: number, status: OrderStatus, extra
   if (why) await (await import("@/lib/status-history")).explainStatus(orderId, status, why.reason, why.userId ?? null);
   // Equipment units (Abraham, Nov 15, 2026): a confirmed booking gets its units; a cancelled one gives them back
   if (status === "CONFIRMED") await (await import("@/lib/units")).assignUnits(orderId);
+  // deep check A-08 / A-15 (Dec 3, 2026): Delivered, Needs attention and a partly paid booking still to deliver hold
+  // units too; the ones still missing are booked (the units already given are never moved)
+  else if (status === "DELIVERED" || status === "NEEDS_ATTENTION" || status === "PENDING_PAYMENT") {
+    const u = await import("@/lib/units");
+    const [o] = await db.select({ status: orders.status, paidCents: orders.paidCents, holdExpiresAt: orders.holdExpiresAt }).from(orders).where(eq(orders.id, orderId)).limit(1);
+    if (o && u.holdsUnits(o)) await u.assignUnits(orderId, { quiet: true });
+  }
   if (status === "CANCELLED") await (await import("@/lib/units")).releaseUnits(orderId);
 }
 

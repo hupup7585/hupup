@@ -52,7 +52,7 @@ export async function deleteVoicemailAction(id: number) {
 /** Owner: show a hidden message again. */
 export async function restoreVoicemailAction(id: number) {
   if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/voicemail");
   await restoreVoicemail(id);
   await audit(s.userId, "voicemail.restored", id);
   revalidatePath("/admin/voicemail");
@@ -61,7 +61,7 @@ export async function restoreVoicemailAction(id: number) {
 /** Owner only, after the confirm step: remove the recording for good. */
 export async function purgeVoicemailAction(id: number) {
   if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/voicemail");
   const ok = await purgeVoicemail(id);
   await audit(s.userId, ok ? "voicemail.deleted_for_good" : "voicemail.delete_for_good_failed", id);
   revalidatePath("/admin/voicemail");
@@ -69,7 +69,7 @@ export async function purgeVoicemailAction(id: number) {
 
 /** Box settings (Owner): greeting, transcription, length, who gets alerted. */
 export async function saveBoxAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/voicemail");
   const id = Number(form.get("id"));
   if (!isDbId(id)) return; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const list = (k: string) => String(form.get(k) || "").split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
@@ -93,7 +93,7 @@ export async function saveBoxAction(form: FormData) {
 
 /** Owner: set or change the voicemail PIN for staff access by phone (stored hashed only). */
 export async function setVmPinAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/voicemail");
   const pin = String(form.get("pin") || "").trim();
   const again = String(form.get("pinAgain") || "").trim();
   if (!validPin(pin) || pin !== again) {
@@ -112,7 +112,7 @@ export async function setVmPinAction(form: FormData) {
  * the box's wrong-try lock is cleared). The password itself is never logged.
  */
 export async function setBoxPasswordAction(boxId: number, form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/voicemail");
   const pin = String(form.get("pin") || "").trim();
   if (!Number.isInteger(boxId) || boxId <= 0 || !validPin(pin)) {
     revalidatePath("/admin/voicemail");

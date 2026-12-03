@@ -54,9 +54,9 @@ describe("blocked callers on the hotline", () => {
 describe("Owner-only controls", () => {
   it("block list, Block button and Activity are Owner-only", () => {
     const a = readFileSync("src/app/admin/(app)/settings/blocking-actions.ts", "utf8");
-    expect((a.match(/await requireOwner\(\)/g) || []).length).toBe(3);
+    expect((a.match(/await requireOwner\("[^"]+"\)/g) || []).length).toBe(3);
     expect(readFileSync("src/app/admin/(app)/calls/page.tsx", "utf8")).toContain('staff.role === "owner" && c.from_number');
-    expect(readFileSync("src/app/admin/(app)/activity/page.tsx", "utf8")).toContain("await requireOwner()");
+    expect(readFileSync("src/app/admin/(app)/activity/page.tsx", "utf8")).toContain("await requireOwner(");
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/activity", History, "Activity", O]');
   });
 });

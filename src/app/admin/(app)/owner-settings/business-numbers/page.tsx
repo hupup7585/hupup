@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** Item 65 (new plan, Abraham, Dec 2, 2026): the business's numbers, each from a field, and the shared numbers. Owner only. */
 export default async function BusinessNumbersPage() {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/business-numbers");
   const st = (await getSettings()) as unknown as Record<string, unknown>;
   const show = (k: string) => {
     const n = usNumber(st[k]);

@@ -48,7 +48,7 @@ describe("website preview (W5)", () => {
   });
   it("the page is Owner only, has one H1, reads only, and is in the Settings menu", () => {
     const src = readFileSync("src/app/admin/(app)/website/page.tsx", "utf8");
-    expect(src).toContain("await requireOwner();");
+    expect(src).toContain("await requireOwner(");
     expect(src.match(/<h1/g)).toHaveLength(1);
     expect(src).not.toMatch(/"use server"|publishDraft|saveDraft|db\.(insert|update|delete)/);
     // Abraham, Nov 28, 2026, 11:49 PM: every settings page is on the one Settings page (tiles), not in the menu

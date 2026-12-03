@@ -9,7 +9,7 @@ import { MENU_RECORDINGS, menuOrder, setMenuOrder, type MenuId } from "@/lib/ivr
 
 /** Owner only: move one recording of a menu up or down, or put the menu back in its first order. */
 export async function moveMenuPartAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/menu-order");
   const menu = String(form.get("menu") ?? "") as MenuId;
   if (!(menu in MENU_RECORDINGS)) return redirect("/admin/phone/menu-order");
   const s = await getSettings();

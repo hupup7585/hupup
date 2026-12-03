@@ -27,6 +27,8 @@ export const SETTING_DEFAULTS = {
   keepSignedInOwner: true,
   keepSignedInOffice: true,
   keepSignedInDriver: true,
+  /** Deep check A-07 (Dec 2, 2026): own choice per role made in Staff > Roles ("5:yes,7:no"); empty = base switch */
+  keepSignedInRoles: "",
   /** Q55 (Abraham, Dec 1, 2026): wrong passwords in a row before the password sign-in locks (15 minutes) */
   signInPassTries: "5",
   /** Q55 (Abraham, Dec 1, 2026): wrong texted or emailed codes in 24 hours before the code sign-in locks (24 hours) */
@@ -50,6 +52,12 @@ export const SETTING_DEFAULTS = {
   signInCodeMinutes: "10",
   signInCodeTries: "5",
   signInSessionHours: "12",
+  /** Deep check A-29 (Dec 2, 2026): the shortest staff password (10 to start; never fewer) */
+  signInMinChars: "10",
+  /** Deep check A-29 (Dec 2, 2026): the API Keys page: minutes open with no activity, wrong tries, minutes locked */
+  keysUnlockMinutes: "10",
+  keysTries: "5",
+  keysLockMinutes: "30",
   signInCodeSends: "5",
   signInWays: "{}",
   /** Item 44 (Abraham, Dec 2, 2026): statuses, stages and conditions: order, off, added (src/lib/status-lists.ts) */
@@ -402,6 +410,53 @@ export const SETTING_DEFAULTS = {
   posAvailableSize: "large",
   /** Settings plan step 5: a stop needs its photo before Delivered / Picked up (off: as today). */
   deliveryPhotoRequired: false,
+  customServicePricesTick: false,
+  /** Deep check A-22 (Dec 2, 2026): fees marked Every Order or Between Two Dates are added to new bookings (Off = never) */
+  autoFeesOn: false,
+  askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
+  confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
+  deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
+  deliveryMarkDaysAhead: "1", // AD-08: a stop can be marked done from the day before (today)
+  deliveryPhotoStops: "both", // AD-09: when a photo is needed, for both stops (today)
+  setupTempPrice: "", // AD-01: a Setup price for everyone (e.g. "150"); empty = the Services price (today)
+  setupTempUntil: "", // AD-01: until when (Eastern date or date and time); empty = until changed back
+  setupPriceMode: "tiered", // AD-01: "tiered" first + each additional (today) or "flat" one price whatever the item count
+  mergeConsentRecords: "keep", // AD-06: keep (today), show (read-only copy on the kept record) or refuse the merge
+  staffPageVersion: "full", // AD-10: full (today), simple, or per_person
+  staffPageSimpleFor: "", // AD-10: names or staff ids (or "owner") who get the simpler Staff page, when per_person
+  itemTypesLocked: false, // AD-11 (b): lock Catalog > Item types editing until every section reads them
+  careRemindersOn: false, // A-17: Equipment Units care reminders (off = nothing shown or blocked)
+  careInspectEveryRentals: "0", // A-17: inspection due after this many rentals (0 = off)
+  careInspectEveryDays: "0", // A-17: inspection due this many days after the last (0 = off)
+  careBlockOverdue: false, // A-17: skip a unit with an overdue inspection when assigning units
+  weatherToolsOn: false, // A-18: Calendar > Weather Day (move, credit, refund link)
+  storeCreditOn: false, // A-18: store credit per customer (Owner gives; staff mark used)
+  weatherWordsDraft: "", // A-18: the customer message, draft until approved
+  weatherWordsApproved: false, // A-18: the Owner approved the words above
+  signatureAtDelivery: "off", // A-19: off (today), optional, or required before Delivered
+  signatureWordsDraft: "", // A-19: the words the customer signs under (draft until approved)
+  signatureWordsApproved: false, // A-19: the Owner approved those words
+  reviewAskOn: false, // A-20: ask for a review after pickup (off = never)
+  reviewLink: "", // A-20: the Google review link, put where the words say {link}
+  reviewWordsDraft: "", // A-20: the request's words (draft until approved)
+  reviewWordsApproved: false, // A-20: the Owner approved those words
+  reviewDaysAfter: "1", // A-20: days after pickup
+  reviewEveryMonths: "6", // A-20: at most once per customer in this many months
+  reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
+  customerAccountOn: false, // A-21: the customer account page (/account)
+  customerAccountCodeWords: "", // A-21: the sign-in code text, with {code} (draft until approved)
+  customerAccountWordsApproved: false, // A-21: the Owner approved the page and code words
+  privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
+  storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
+  staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
+  staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
+  officeDiscountsOn: false, // order discounts (Dec 2, 2026): Off = only the Owner adds or removes a discount
+  officeDiscountMax: "", // order discounts: the biggest discount the Secretary may give, in dollars; empty = no limit
+  closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
+  websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
+  websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
+  deliveryPhotoDrivers: "", // AD-09 (d): names of the staff who need the photo; empty = everyone (today)
+  latePaymentClaimMinutes: "4", // deep check A-14 (Dec 3, 2026): the short hold while a late payment is checked // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
   cardApprovedShowPaid: false,
   savedCardWaitsForSola: false,
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
@@ -427,6 +482,12 @@ export const SETTING_DEFAULTS = {
   messageTemplates: "",
   /** New plan item 34 (Dec 2, 2026): the Owner's own triggers (JSON, src/lib/message-triggers.ts). Empty = none. */
   messageTriggers: "",
+  /** Deep check A-23 (Dec 2, 2026): the Owner's own triggers send by themselves (Off = nothing is sent, as before) */
+  ownTriggersSendOn: false,
+  /** Deep check A-25 (Dec 3, 2026): the phone books up to the Admin booking window (Off = three months, as today) */
+  phoneWindowFromAdmin: false,
+  /** Deep check AD-02 (Dec 3, 2026): where the order number prefix shows: "none" (today) or "admin" (Admin only) */
+  orderPrefixShow: "none",
   /** New plan item 35 (Dec 2, 2026), Messages and triggers > Text rules (src/lib/text-rules.ts): today's values */
   orderStopGapDays: "30",
   helpReplyText: "",
@@ -956,7 +1017,6 @@ export const SETTING_DEFAULTS = {
   siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
   siteOnlineBooking: "off", // W-07: today no online booking; preview = Owner-only try-out page, never saves an order
   websiteHoldMode: "phone", // WB-41: as a phone-line link (10 minutes) until a website checkout exists
-  websiteHoldMinutes: "10", // WB-41: used only when websiteHoldMode is "own"
   sitePages: "",
   siteLogoUrl: "",
   siteColors: COLORS_DEFAULT_TEXT,
@@ -1096,4 +1156,20 @@ export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> 
   if (raw === null || raw === undefined || String(raw).trim() === "" || !Number.isFinite(n) || n > 240) return kind === "phone" ? 10 : 25;
   // a stored value below 2 (0, 1, or less) is treated as 2 (Abraham, Dec 1, 2026)
   return Math.max(MIN_LINK_HOLD_MINUTES, n);
+}
+
+/**
+ * Deep check AD-12 (Abraham, Dec 2, 2026, 8:40 PM ET): how long a website order would hold the rentals, if a website
+ * checkout is built (none today, so nothing uses it yet). websiteHoldFrom: "phone" (default, what the code would give
+ * today: the phone link hold), "admin" (New booking's hold) or "own" (websiteHoldMinutes, 2 to 240).
+ */
+export async function websiteHoldMinutes(): Promise<number> {
+  const s = (await getSettings()) as Record<string, unknown>;
+  const from = String(s.websiteHoldFrom ?? "phone");
+  if (from === "admin") return linkHoldMinutes("admin");
+  if (from === "own") {
+    const n = Math.floor(Number(s.websiteHoldMinutes));
+    if (Number.isFinite(n) && n >= MIN_LINK_HOLD_MINUTES && n <= 240) return n;
+  }
+  return linkHoldMinutes("phone");
 }

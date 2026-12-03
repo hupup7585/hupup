@@ -35,5 +35,5 @@ export async function promptsAccess(): Promise<{ s: { userId: number | null; rol
     const ticked = (await pathAllowed(s, PROMPTS_PATH, true)) === true;
     return { s, draftOnly: !ticked };
   }
-  return { s: await requireOwner(), draftOnly: false };
+  return { s: await requireOwner("/admin/phone/prompts"), draftOnly: false };
 }

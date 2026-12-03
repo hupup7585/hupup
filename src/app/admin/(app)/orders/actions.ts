@@ -51,6 +51,17 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
   if (status === "CANCELLED" && !why) return { ok: false, message: "Please write the reason for cancelling." };
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found" };
+  // Deep check A-01 (Dec 3, 2026): confirming an order that was waiting (a hold, payment pending, on hold or needs
+  // attention) is approving it: the "Approve orders" tick on Staff > Roles (the Secretary preset has it, as today)
+  if (status === "CONFIRMED" && ["HOLD", "PENDING_PAYMENT", "ON_HOLD", "NEEDS_ATTENTION"].includes(full.order.status)) {
+    const no = await (await import("@/lib/staff-perms")).actionRefusal(staff, "action:approveOrders");
+    if (no) return { ok: false, message: no };
+    // Deep check A-11 (Dec 3, 2026): with the Owner's switch on, confirming while money is still owed needs a reason,
+    // kept in Status History (Off by default, as today)
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const due = (await import("@/lib/balance-due")).balanceDueCents(full.order);
+    if ((st.confirmUnpaidNeedsReason === true || st.confirmUnpaidNeedsReason === "true") && due > 0 && !why) return { ok: false, message: "Why is it confirmed without payment? Write the reason first." };
+  }
   // Hark's Admin list 5 (Nov 26, 2026): a delivered order is out with the customer; it can't be cancelled
   // Deep check A2 (Nov 27, 2026): also after the pickup, and never by moving it back to Confirmed first (any order that
   // was ever delivered, from its status history, can't be cancelled)
@@ -135,7 +146,10 @@ const RECORD_METHODS = ["cash", "check", "zelle", "sola", "other"] as const;
 
 export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string): Promise<ActionResult> {
   const staff = await requireAdmin();
-  if (!(await (await import("@/lib/staff-perms")).can(staff, "action:charge"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can record a payment." };
+  // deep check AD-04 (b): "Record cash, check and other payments" records anything but a card (Sola) payment
+  const perms = await import("@/lib/staff-perms");
+  const charge = await perms.can(staff, "action:charge");
+  if (!charge && !(await perms.can(staff, "action:recordPayments"))) return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can record a payment." };
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // S36: a crafted id never reaches the database
   const cents = parseMoneyToCents(amount);
   if (!cents) return { ok: false, message: "Enter an amount" };
@@ -146,6 +160,7 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
   if (!as || !RECORD_METHODS.includes(as.method as (typeof RECORD_METHODS)[number])) return { ok: false, message: "Choose how it was paid from the list." };
   const methodName = as.method === method ? null : as.name;
   method = as.method;
+  if (!charge && method === "sola") return { ok: false, message: "Only the Owner, or someone the Owner allowed (Staff > Roles: Money and charges), can record a card payment." };
   // U5 (05:58 deep check, Nov 29, 2026): a card payment recorded by hand had no Sola reference, so Sola's own notice for
   // the same charge was counted again. Card (Sola) now needs the Sola reference number (the transaction's "Ref #" in
   // Sola), so the notice is recognised as the same payment.

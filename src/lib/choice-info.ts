@@ -335,6 +335,52 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     "locked": { label: "Locked", note: "No draft, publish, Undo or Reset on the texting terms." },
     "confirm": { label: "Typed Confirmation", note: "Changes need the typed phrase Change the texting terms." },
   },
+  // Admin deep check (Dec 3, 2026): written from Admin's setting labels
+  deliveryBalanceDueOk: {
+    yes: { label: "Allowed", note: "Drivers may mark Delivered while a balance is still due." },
+    no: { label: "Not Allowed", note: "Drivers cannot mark Delivered until the balance is paid." },
+  },
+  deliveryPhotoStops: {
+    both: { label: "Delivery and Pickup", note: "When photos are needed, both stops need one." },
+    delivery: { label: "Delivery Only", note: "When photos are needed, only the delivery stop needs one." },
+  },
+  setupPriceMode: {
+    tiered: { label: "Tiered", note: "A price for the first item, then a price for each additional item." },
+    flat: { label: "Flat", note: "One setup price whatever the item count." },
+  },
+  mergeConsentRecords: {
+    keep: { label: "Keep Where Written", note: "Consent and Terms records stay on the record they were written on." },
+    show: { label: "Also Show a Copy", note: "They stay, and a read-only copy shows on the kept record." },
+    refuse: { label: "Do Not Merge", note: "Customers with such records are not merged." },
+  },
+  staffPageVersion: {
+    full: { label: "Full Page", note: "The full Staff page." },
+    simple: { label: "Simple Page", note: "The simpler page with Lift Sign-In Lock and Can Refund." },
+    per_person: { label: "Per Person", note: "Each staff member's own page." },
+  },
+  signatureAtDelivery: {
+    off: { label: "Off", note: "No customer signature on the driver's phone." },
+    optional: { label: "Optional", note: "The driver may ask for a signature." },
+    required: { label: "Required", note: "A signature is needed before Delivered." },
+  },
+  reviewChannel: {
+    text: { label: "Text", note: "The review request goes by text." },
+    email: { label: "Email", note: "The review request goes by email." },
+    both: { label: "Both", note: "The review request goes by text and email." },
+  },
+  closeAreasField: {
+    show: { label: "Show", note: "The unused Close-by Areas box shows, labelled Not used now." },
+    hide: { label: "Hide", note: "The unused box is hidden." },
+  },
+  websiteHoldFrom: {
+    phone: { label: "Like the Phone", note: "A website order holds items like a phone-line link." },
+    admin: { label: "Like New Booking", note: "A website order holds items like a New Booking link." },
+    own: { label: "Own Minutes", note: "A website order holds items for the minutes set below." },
+  },
+  orderPrefixShow: {
+    none: { label: "Nowhere", note: "The order number prefix is not shown." },
+    admin: { label: "Admin Only", note: "The prefix shows on Admin screens only." },
+  },
   closingLinkZman: {
     rabbeinu_tam: { label: "Rabbeinu Tam", note: "The link opens after the Rabbeinu Tam time, 72 minutes after shkiah (today)." },
     tzeis: { label: "Tzeis", note: "The link opens after nightfall, the regular Mutze Shabbos time." },
@@ -371,6 +417,8 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   editDeliveredOrders: {
     yes: { label: "Show Edit Order", note: "Owner and Secretary can add items to Delivered or Picked-up orders (today)." },
     no: { label: "Hide Edit Order", note: "Delivered and Picked-up orders cannot be edited." },
+    full: { label: "Full Edit for the Owner", note: "Add items; the Owner may also take items off and change the date and customer." },
+    owner: { label: "Owner Only Adds Items", note: "Only the Owner may add items to Delivered and Picked-up orders." },
   },
   offersStacking: {
     best: { label: "Biggest Saving Only", note: "Only the biggest saving applies (today)." },

@@ -12,7 +12,7 @@ export type BooksNumbers = { agingDays: string; matchDays: string; amount1099: s
 
 /** Item 72 (new plan, Abraham, Dec 2, 2026): Bookkeeping numbers. Owner only, checked, logged; undo below. */
 export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumbersResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   // a blank box means today's 30, 60, 90 (R5)
   const edges = String(v.agingDays ?? "").trim() ? parseAgingDays(v.agingDays) : DEFAULT_AGING_DAYS;
   if (!edges) return { ok: false, message: "Aging days: up to 6 whole numbers from 1 to 365, each bigger than the one before, for example 30, 60, 90." };
@@ -48,7 +48,7 @@ export async function saveBooksNumbersAction(v: BooksNumbers): Promise<BooksNumb
 }
 
 export async function undoBooksNumbersAction(): Promise<BooksNumbersResult> {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/bookkeeping");
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
   const r = await undoLastSettingsChange(KEYS as never, me.userId ?? null, "Bookkeeping: Numbers");
   revalidatePath("/admin/bookkeeping");

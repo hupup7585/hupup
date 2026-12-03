@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const staff = await currentStaff();
   if (!staff) return new Response("Unauthorized", { status: 401 });
-  if (staff.role !== "owner") return new Response("Forbidden: finances are owner-only", { status: 403 });
+  // deep check A-03 (Dec 3, 2026): the Owner, or someone the Owner ticked for Books
+  if (!(await (await import("@/lib/books")).canUseBooks(staff))) return new Response("Forbidden: finances are owner-only", { status: 403 });
   const u = new URL(req.url);
   const list = await listOrders({
     q: u.searchParams.get("q") || undefined,

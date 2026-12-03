@@ -33,7 +33,7 @@ describe("Sola PhonePay main form: Undo", () => {
     const a = readFileSync("src/app/admin/(app)/phone/phonepay/actions.ts", "utf8");
     const body = a.slice(a.indexOf("export async function savePhonePayAction"), a.indexOf("settings.phonepay_updated"));
     expect(body.match(/await saveSetting\(/g)?.length).toBe(body.match(/owner\.userId, tag\);/g)?.length);
-    expect(a.match(/requireOwner\(\)/g)?.length).toBe(a.match(/export async function/g)?.length);
+    expect(a.match(/requireOwner\("[^"]+"\)/g)?.length).toBe(a.match(/export async function/g)?.length);
     expect(readFileSync("src/app/admin/(app)/phone/phonepay/page.tsx", "utf8")).toContain("data-phonepay-undo");
   });
 });
