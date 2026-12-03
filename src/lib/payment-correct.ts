@@ -34,6 +34,36 @@ export async function correctPaidAmount(orderId: number, newCents: number, reaso
 }
 
 /**
+ * The parts of a correction that lowers what was paid (delta < 0): each of tax, delivery and services is brought to the
+ * order's share of the new amount paid, less what the books already hold for it; the rest is rental.
+ */
+export async function correctionParts(orderId: number, now: number, delta: number) {
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
+  if (!o) return { rentalCents: delta, taxCents: 0, deliveryCents: 0, servicesCents: 0, taxExempt: false };
+  const total = o.totalCents ?? o.subtotalCents;
+  const booked = (
+    await db.execute(sql`SELECT
+        coalesce(sum(CASE WHEN kind = 'refund' THEN -tax_cents ELSE tax_cents END), 0)::int AS tax,
+        coalesce(sum(CASE WHEN kind = 'refund' THEN 0 ELSE delivery_cents END), 0)::int AS delivery,
+        coalesce(sum(CASE WHEN kind = 'refund' THEN 0 ELSE services_cents END), 0)::int AS services
+      FROM book_entries WHERE order_id = ${orderId} AND kind IN ('income', 'refund')`)
+  ).rows[0] as { tax: number; delivery: number; services: number } | undefined;
+  const paid = Math.max(0, Math.min(now, total));
+  let room = -delta;
+  const off = (x: number, already: number) => {
+    const target = total > 0 ? Math.round((x * paid) / total) : 0;
+    const p = Math.max(0, Math.min(room, Number(already ?? 0) - target));
+    room -= p;
+    return -p;
+  };
+  const exempt = Boolean(o.taxExempt);
+  const taxCents = exempt ? 0 : off(o.taxCents, booked?.tax ?? 0);
+  const deliveryCents = off(o.deliveryFeeCents, booked?.delivery ?? 0);
+  const servicesCents = off(o.servicesCents, booked?.services ?? 0);
+  return { rentalCents: delta - taxCents - deliveryCents - servicesCents, taxCents, deliveryCents, servicesCents, taxExempt: exempt };
+}
+
+/**
  * Books follows the record: money taken off reverses a booking payment of exactly that amount when there is one (its
  * tax and delivery parts come off with it); otherwise a correction line of the difference. Money added is booked like a
  * payment (split into rental, delivery and tax). Never throws into the correction.
@@ -61,7 +91,10 @@ async function correctBooks(orderId: number, old: number, now: number, why: stri
     if (!last) return; // nothing was booked for this order, so there is nothing to take off
     const { todayISO } = await import("@/lib/dates");
     const { firstOpenDate } = await import("@/lib/books");
-    await addEntry({ entryDate: await firstOpenDate(todayISO()), kind: "income", category: "Bookings", amountCents: delta, rentalCents: delta, method: "other", orderId, notes: `Payment correction on order #${orderNumber(orderId)}: ${why}`, source: "manual", correctsId: last.id }, userId);
+    // Books deep check B-02 (Dec 3, 2026): the difference comes off each part by the order's own shares (as a payment is
+    // split), so the sales tax collected drops with it; before, all of it came off rental and none off the tax
+    const parts = await correctionParts(orderId, now, delta);
+    await addEntry({ entryDate: await firstOpenDate(todayISO()), kind: "income", category: "Bookings", amountCents: delta, ...parts, method: "other", orderId, notes: `Payment correction on order #${orderNumber(orderId)}: ${why}`, source: "manual", correctsId: last.id }, userId);
   } catch (e) {
     console.error("books: payment correction not booked", orderId, e);
     await (await import("@/lib/books")).booksFailed({ what: "payment correction", orderId, cents: now - old, method: "other" }, e);

@@ -265,7 +265,9 @@ export async function salesTaxSummary(from: string, to: string) {
     const r = by.get(county) ?? { county, taxableCents: 0, taxCents: 0, exemptCents: 0 };
     const sign = e.kind === "refund" ? -1 : 1;
     const sale = (e.amountCents - e.taxCents - e.tipCents) * sign;
-    if (e.taxExempt || (e.taxCents === 0 && e.source === "manual")) r.exemptCents += sale;
+    // Books deep check B-02: a hand line with no tax counts as exempt only when it is not for a booking (a booking's
+    // own correction line follows the booking's Tax exempt tick)
+    if (e.taxExempt || (e.taxCents === 0 && e.source === "manual" && !e.orderId)) r.exemptCents += sale;
     else r.taxableCents += sale;
     r.taxCents += e.taxCents * sign;
     by.set(county, r);
