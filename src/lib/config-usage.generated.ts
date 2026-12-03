@@ -2264,6 +2264,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "invoiceLinkDays": [
+  "lib/invoice-link.ts"
+ ],
+ "invoiceLinkExpiredOn": [
+  "lib/invoice-link.ts"
+ ],
+ "invoiceLinkExpiredText": [
+  "lib/invoice-link.ts"
+ ],
  "emailHoldRestOn": [
   "lib/held-emails.ts"
  ],

@@ -959,6 +959,8 @@ export const bookCategories = pgTable("book_categories", {
 /** Invoices for schools and institutions (often paid by check). Payments are income entries with invoiceId. */
 export const bookInvoices = pgTable("book_invoices", {
   id: serial("id").primaryKey(),
+  /** Deep check W-04: raised by "Make a New Customer Link"; links made before stop working (0 = today's link) */
+  linkVersion: integer("link_version").notNull().default(0),
   customerName: text("customer_name").notNull(),
   customerId: integer("customer_id"),
   orderId: integer("order_id"),

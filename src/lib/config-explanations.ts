@@ -1853,6 +1853,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  invoiceLinkDays: {
+    what: "How long the link to a customer's invoice page keeps working, counted from when it is sent or copied. 0 (now): it never stops, as today. A forwarded old link can also be stopped at any time with Make a New Customer Link on the invoice. Links sent before you set a number keep working.",
+    where: "Customers who open their invoice from the link we send.",
+    ifChanged: "Applies to links sent or copied after the change. Every change is in the history and Undo puts back the number before.",
+  },
+  invoiceLinkExpiredOn: {
+    what: "What a customer sees when their invoice link has stopped working. Off (now): the usual page not found. On: the expired-link words below. These are new words: turn on once you approve them.",
+    where: "Customers who open an invoice link that has stopped working.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  invoiceLinkExpiredText: {
+    what: "The words shown when an invoice link has stopped working, only while the switch above is on. {phone} becomes our phone number. Draft until you approve it.",
+    where: "Customers who open an invoice link that has stopped working.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
   emailHoldRestOn: {
     what: "Order emails that would go out during Shabbos or Yom Tov wait and go out by themselves right after it ends, at the time the phone and the payment links open again. On (now), as you decided on November 30. The sign-in codes, the catalog people ask for and the automatic replies are never held. Off: they go out at once, as before.",
     where: "Customers and the Owner, for the emails ticked under Which emails.",

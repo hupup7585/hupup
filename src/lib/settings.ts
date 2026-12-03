@@ -732,6 +732,9 @@ export const SETTING_DEFAULTS = {
   webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
   webConsentMarketingWebOn: false,
   siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  invoiceLinkDays: "0", // deep check W-04: never (today)
+  invoiceLinkExpiredOn: false, // deep check W-04: the not-found page until Abraham approves the words
+  invoiceLinkExpiredText: "This invoice link has expired. Please call us at {phone}.", // draft (W-04), needs approval
   emailHoldRestOn: true, // deep check W-03: Abraham decided On (Nov 30, 2026, 4:09 PM ET)
   emailHoldRestKinds: HOLD_KINDS_DEFAULT, // deep check W-03: every order email kind ticked
   payLinkRealOpenOnly: false, // deep check W-02: any open counts, as today

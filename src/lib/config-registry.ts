@@ -448,6 +448,10 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// Deep check W-04 (Dec 2, 2026): invoice links can stop working after a number of days (0 = never, today)
+EXACT.invoiceLinkDays = { mode: "edit", label: "Invoice links stop working after (days, 0 = never)", group: "Payments", type: "int", min: 0, max: 3650 };
+EXACT.invoiceLinkExpiredOn = { mode: "edit", label: "Invoice links: show the expired-link words (instead of the not-found page)", group: "Payments", type: "bool" };
+EXACT.invoiceLinkExpiredText = { mode: "edit", label: "Invoice links: the expired-link words", group: "Payments", type: "text", wording: true, rule: (v) => (String(v).trim().length < 5 ? "Write the words" : null) };
 // Deep check W-03 (Dec 2, 2026; Abraham's decision Nov 30, 4:09 PM ET): order emails held over Shabbos and Yom Tov (On)
 EXACT.emailHoldRestOn = { mode: "edit", label: "Hold order emails over Shabbos and Yom Tov", group: "Texts and emails", type: "bool" };
 EXACT.emailHoldRestKinds = { mode: "edit", label: "Hold order emails: which emails (one per line)", group: "Texts and emails", type: "list", rule: (v) => checkHoldKinds(v) };
