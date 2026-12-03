@@ -921,6 +921,7 @@ export const SETTING_DEFAULTS = {
   emailBlastAudience: "promo_consent", // A527: promo_consent or all_with_email
   emailBlastPerDay: "90", // A527: at most this many a day (Resend free plan: 100 a day)
   automationListOn: false, // CR-B33 / CR-B148: Admin > Automations list
+  adminAutosaveOn: false, // A610: autosave long Admin forms in this browser
   /** New plan A846 (Dec 3, 2026): Admin > Report a Problem for every staff member (Off = as today). */
   bugReportOn: false,
   /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */

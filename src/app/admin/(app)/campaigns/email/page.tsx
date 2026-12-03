@@ -33,7 +33,7 @@ export default async function EmailBlastPage({ searchParams }: { searchParams: P
         </form>
       )}
       {on && (
-        <form action={emailBlastAction} className="card grid gap-3 p-4" data-blast-form>
+        <form action={emailBlastAction} className="card grid gap-3 p-4" data-blast-form data-autosave="newsletter">
           <p className="text-sm font-semibold" data-blast-count>{count} customers ({st.emailBlastAudience === "all_with_email" ? "every customer with an email" : "customers who said yes to promotions"}).</p>
           <label className="text-sm font-semibold">Subject<input name="subject" maxLength={150} className="input mt-1 w-full" required /></label>
           <label className="text-sm font-semibold">Email<textarea name="body" maxLength={5000} rows={10} className="input mt-1 w-full" required /></label>

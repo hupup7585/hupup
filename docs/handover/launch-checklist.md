@@ -24,11 +24,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] upsellWordsApproved: A530: the Owner approved the words above.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (256; money or costs: 7)
+## Switches That Start Off (257; money or costs: 7)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
 - [ ] addOfferSaysPrice: Whether the offers to add one more (another laser set, a second paddle boat, ocean balls) say the price, for example "To add another for seventy five dollars, press 1." Off (today) plays the lines without a price.
+- [ ] adminAutosaveOn: A610: in long Admin forms marked for it (Text a Group of Orders, Email Newsletter) what is typed is kept in that browser while typing and put back after a reload or a lost connection; sending the form clears it. Never pa
 - [ ] adminExportExcelOn: Adds a Download Excel button on All Orders, beside Download CSV: the same list, with the same columns, as an Excel file. Off (now): CSV only, as today.
 - [ ] adminExportSheetsOn: Adds Google Sheets buttons to every report on Reports: a file made for Google Sheets and a link that opens a new Google Sheet (then File, Import, Upload). No Google account link or key is needed. Off (now): Excel and CSV
 - [ ] amendmentPdfOn: Whether the order page shows Changes After Booking: a printable file listing every change saved with Edit Order (dates, items, quantities and amounts), with when and who.

@@ -2927,6 +2927,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/automations/page.tsx",
   "lib/automations.ts"
  ],
+ "adminAutosaveOn": [
+  "app/admin/(app)/layout.tsx",
+  "components/admin/FormAutosave.tsx"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1388 keys.
+1389 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | addressRecheckEarlyMinutes | Address re-check every (minutes) at first | Delivery | its own page |
 | addressRecheckLaterMinutes | Address re-check every (minutes) after that | Delivery | its own page |
 | addressTriesBeforeMenu | Address tries before going back to the address menu | Phone: menus | All Settings |
+| adminAutosaveOn | Admin: keep what is typed in long forms if the page reloads (autosave) | System | All Settings |
 | adminExportExcelOn | Admin downloads: Download Excel button on All Orders | Admin | All Settings |
 | adminExportSheetsOn | Admin downloads: Google Sheets buttons on Reports | Admin | All Settings |
 | adminIpAllowList | Admin: the Secretary may use Admin only from these internet addresses (one per line; blank = anywhere) | System | All Settings |

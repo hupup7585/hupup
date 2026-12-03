@@ -334,6 +334,7 @@ const EXACT: Record<string, Spec> = {
   emailBlastAudience: { mode: "edit", label: "Email newsletters go to: promo_consent (said yes to promotions) or all_with_email", group: "Texts and emails", type: "text", rule: rules.oneOf(["promo_consent", "all_with_email"]) }, // A527
   emailBlastPerDay: { mode: "edit", label: "Email newsletters: at most this many a day", group: "Texts and emails", type: "text", rule: rules.wholeBetween(1, 3000, "a number of emails") }, // A527
   automationListOn: { mode: "edit", label: "Automations list (every job: schedule, on or off, last run, failures)", group: "System", type: "bool" }, // CR-B33 / CR-B148
+  adminAutosaveOn: { mode: "edit", label: "Admin: keep what is typed in long forms if the page reloads (autosave)", group: "System", type: "bool" }, // A610
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },

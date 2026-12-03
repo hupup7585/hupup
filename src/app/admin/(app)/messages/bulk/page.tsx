@@ -44,7 +44,7 @@ export default async function BulkOrderTextPage({ searchParams }: { searchParams
             <button className="btn-ghost">Show How Many</button>
           </form>
           {count !== null && (
-            <form action={bulkOrderTextAction} className="card grid gap-3 p-4" data-bulk-send>
+            <form action={bulkOrderTextAction} className="card grid gap-3 p-4" data-bulk-send data-autosave="bulk-text">
               <p className="text-sm font-semibold" data-bulk-count>{count} phone numbers.</p>
               <input type="hidden" name="from" value={f.from} />
               <input type="hidden" name="to" value={f.to} />
