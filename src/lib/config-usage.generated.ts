@@ -623,6 +623,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/screens/[id]/page.tsx",
   "lib/ivr/flow.ts"
  ],
+ "phoneScreensEditorScope": [
+  "lib/ivr/flow.ts"
+ ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
   "app/admin/(app)/orders/page.tsx",

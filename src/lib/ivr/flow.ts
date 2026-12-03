@@ -392,14 +392,16 @@ const editorOf = (ctx: { prompts: PromptOverrides }) => EDITOR.get(ctx.prompts) 
 
 async function loadEditor(): Promise<{ e: Editor; texts: Record<string, string>; on?: boolean }> {
   try {
-    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn"]));
+    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn", "phoneScreensEditorScope"]));
     const get = (k: string) => rows.find((r) => r.key === k)?.value;
     const custom = Array.isArray(get("customRecordingSlots")) ? (get("customRecordingSlots") as { key: string; text: string }[]) : [];
     // New plan 3J item 2: the editor's new controls (a pause after a line) reach callers only with the Owner's switch on
     const sw = unwrapValue(get("phoneScreensEditorOn"));
     const on = sw === true || sw === "true";
     const e = parseEditor(get("screenEditor"));
-    return { on, e: on ? e : stripPauses(e), texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
+    // Open question built both ways (Dec 2, 2026): scope "all" + switch off = the phone exactly as built
+    const scopeAll = unwrapValue(get("phoneScreensEditorScope")) === "all";
+    return { on, e: on ? e : scopeAll ? EMPTY_EDITOR : stripPauses(e), texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
   } catch {
     return { e: EMPTY_EDITOR, texts: {} };
   }
