@@ -1131,6 +1131,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | delivery_helper_id | integer |  |  | admin_users.id |
 | pickup_helper_id | integer |  |  | admin_users.id |
 | event_details | jsonb | yes | '{}' |  |
+| archived_at | timestamp with time zone |  |  |  |
+| archived_by | text |  |  |  |
+| span_days_exact | numeric |  |  |  |
 
 ## paid_services
 
@@ -1246,6 +1249,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stock_group | text |  |  |  |
 | dimensions | text | yes | '' |  |
 | details | jsonb | yes | '{}' |  |
+| details_public | jsonb | yes | '[]' |  |
 
 ## promo_picture_chunks
 

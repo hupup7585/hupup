@@ -47,6 +47,10 @@ Column keys:
 | CR-7 | Built, Off (`rentalBuffersOn`) | `src/lib/rental-buffers.ts`; live |
 | CR-15 | Already existed | `phoneLinkHoldMinutes` 10, `adminLinkHoldMinutes` 25 (Nov 25), `timerCartHoldMinutes` 15 (Dec 2); the +4 on first open was replaced Nov 30 by the start-paying timer (`late-payment.ts`) |
 | WF-6 (part) | Built | The deploy stops before migrating when a pending migration is dated too early (`scripts/migration-order-guard.ts`, Dec 3) |
+| WF-6 (second half) | Built, not set (env `MIGRATE_AFTER_BUILD`, only `on` switches it) | `scripts/vercel-build.mjs`; trade-off in `docs/handover/deploy-order.md` |
+| CR-4 | Built, Off (`orderArchiveOn`); delete lock already existed, Off (`ordersNoDeleteOn`, 0136) | `src/lib/order-archive.ts`, migration 0174; RESTRICT plan (not built) in `docs/cr4-restrict-plan.md` |
+| CR-5 | Built, Off (`fractionalSpanOn`) | `src/lib/span-days.ts`, migration 0175 (`span_days_exact` beside `span_days`); fractional spans exist today (closed day 1.5) |
+| WF-26 | Built, Off (`equipmentDetailsPublicOn`) | `src/lib/equipment-details-public.ts`, migration 0176 (`products.details_public`); details had no internal/public flag |
 
 ## 1. Counts
 

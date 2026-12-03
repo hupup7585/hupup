@@ -61,9 +61,9 @@ export default async function ItemPage({ params }: { params: Promise<{ item: str
             </dl>
           )}
           {equip.length > 0 && (
-            <dl data-item-equipment-details className="grid gap-x-6 gap-y-3 rounded-2xl border border-hu-deep/10 bg-white p-5 sm:grid-cols-2">
+            <dl data-item-equipment className="grid gap-x-6 gap-y-3 rounded-2xl border border-hu-deep/10 bg-white p-5 sm:grid-cols-2">
               {equip.map((d) => (
-                <div key={d.label} data-item-equipment-detail={d.label}>
+                <div key={d.label} data-item-equipment-row={d.label}>
                   <dt className="text-sm font-bold opacity-70">{titleCase(d.label)}</dt>
                   <dd className="font-semibold">{d.text}</dd>
                 </div>
