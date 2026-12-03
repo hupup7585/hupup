@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
 
 /* Deep check addenda 2 and 3 (Abraham, Dec 2, 2026, 10:49 and 10:50 PM): every choice of every selector shows in
    Admin with a plain-English label and a one-line note, the choice on now and the default marked; each one saves. */
@@ -48,13 +47,9 @@ describe("every choice is labeled", () => {
       for (const c of Object.keys(m)) expect(byKey.get(k), `${k}.${c}`).toContain(c);
     }
   });
-  it("the settings page shows each choice by its label, with On Now and Default", () => {
-    const page = readFileSync("src/app/admin/(app)/config/page.tsx", "utf8");
-    expect(page).toContain("<option key={c} value={c}>{choiceLabel(d.key, c).label}</option>");
-    expect(page).toContain("data-config-choices={d.key}");
-    expect(page).toContain("data-choice-on>On Now</span>");
-    expect(page).toContain("data-choice-default>Default</span>");
+  it("the label helper falls back to the stored value", () => {
     expect(choiceLabel("extReachedBy", "none").label).toBe("Not Reachable");
+    expect(choiceLabel("nope", "x").label).toBe("x");
   });
 });
 

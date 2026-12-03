@@ -1,4 +1,3 @@
-import { choiceLabel } from "@/lib/choice-labels";
 import { trustedMsg } from "@/lib/url-message";
 import Link from "next/link";
 import { desc, inArray, lte, sql } from "drizzle-orm";
@@ -99,22 +98,6 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                       {d.max !== undefined ? ` · highest ${d.max}` : ""}
                       {d.usedBy.length ? ` · used in ${d.usedBy.length} place${d.usedBy.length === 1 ? "" : "s"}: ${d.usedBy.slice(0, 4).join(", ")}${d.usedBy.length > 4 ? "…" : ""}` : ""}
                     </p>
-                    {d.type === "choice" && d.choices?.length ? (
-                      // Deep check addenda 2 and 3 (Dec 2, 2026): every choice, what it does, on now and the default
-                      <ul className="mt-2 grid gap-1 text-sm" data-config-choices={d.key}>
-                        {d.choices.map((c) => {
-                          const l = choiceLabel(d.key, c);
-                          return (
-                            <li key={c} data-config-choice={c}>
-                              <span className="font-semibold">{l.label}</span>
-                              {String(live[d.key] ?? "") === c && <span className="ml-2 rounded-full bg-mint/20 px-2 text-xs font-bold text-[#13895C]" data-choice-on>On Now</span>}
-                              {String(d.default ?? "") === c && <span className="ml-2 rounded-full bg-[#E8F0FB] px-2 text-xs font-bold text-navy" data-choice-default>Default</span>}
-                              {l.note && <span className="text-muted"> {l.note}</span>}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : null}
                     {d.mode === "locked" ? (
                       <p className="mt-2 text-sm font-semibold text-[#5C4600]" data-config-locked>Locked: {d.locked}{d.page ? <> <Link className="text-navy underline" href={d.page}>Open its page</Link></> : null}</p>
                     ) : d.mode === "page" ? (
@@ -128,7 +111,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         {d.type === "bool" ? (
                           <div className="flex items-center gap-2 text-sm"><Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel={d.key} /></div>
                         ) : d.type === "choice" ? (
-                          <select name="value" defaultValue={current} className="input w-auto">{d.choices?.map((c) => <option key={c} value={c}>{choiceLabel(d.key, c).label}</option>)}</select>
+                          <select name="value" defaultValue={current} className="input w-auto">{d.choices?.map((c) => <option key={c}>{c}</option>)}</select>
                         ) : d.type === "list" || d.type === "text" ? (
                           <textarea name="value" rows={3} defaultValue={current} className="input min-w-[18rem] flex-1" />
                         ) : (

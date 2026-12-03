@@ -46,10 +46,18 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "catalog",
    "catalog-final",
    "catalog-final-choice",
+   "pay-approved",
+   "pay-choice",
    "pay-confirm-how",
    "pay-consent",
    "pay-unconfirmed",
    "paylink",
+   "phonepay-go",
+   "promo-consent",
+   "promo-enter",
+   "promo-heard",
+   "promo-which",
+   "terms",
    "tx-enter",
    "tx-heard-again"
   ],
@@ -883,7 +891,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "pay-approved",
    "paylink",
    "phonepay-go",
-   "sms-consent"
+   "sms-consent",
+   "tx-which"
   ]
  },
  "phone": {
@@ -955,7 +964,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "next": [
    "pay-approved",
    "paylink",
-   "phonepay-go"
+   "phonepay-go",
+   "tx-which"
   ]
  },
  "phonepay-go": {
@@ -971,7 +981,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "pay-unconfirmed",
    "paylink",
    "phonepay-retry",
-   "promo-consent"
+   "promo-consent",
+   "tx-which"
   ]
  },
  "pay-approved": {
@@ -985,7 +996,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   ],
   "next": [
    "pay-approved-text",
-   "promo-consent"
+   "promo-consent",
+   "tx-which"
   ]
  },
  "pay-approved-text": {
@@ -1043,12 +1055,15 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "receipt-email",
    "tx-which"
   ],
-  "next": []
+  "next": [
+   "tx-which"
+  ]
  },
  "promo-which": {
   "from": [],
   "next": [
-   "promo-enter"
+   "promo-enter",
+   "tx-which"
   ]
  },
  "promo-enter": {
@@ -1057,7 +1072,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "promo-which"
   ],
   "next": [
-   "promo-heard"
+   "promo-heard",
+   "tx-which"
   ]
  },
  "promo-heard": {
@@ -1065,7 +1081,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "promo-enter"
   ],
   "next": [
-   "promo-enter"
+   "promo-enter",
+   "tx-which"
   ]
  },
  "vma-charge": {

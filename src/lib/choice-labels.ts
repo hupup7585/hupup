@@ -2,6 +2,7 @@
  * Deep check addenda 2 and 3 (Abraham, Dec 2, 2026, 10:49 and 10:50 PM): every choice of every selector shows in Admin
  * with a plain-English label and a one-line note of what it does; the page marks the choice on now and the default.
  * One entry per choice setting in the settings registry (tests/choice-labels.test.ts checks none is missing).
+ * Main shows these on All settings through its shared choice-info list; the phone entries move there when it is live.
  * Labels are Title Case; notes are plain sentences with no code words.
  */
 export type ChoiceLabel = { label: string; note: string };
@@ -138,9 +139,9 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     full: { label: "Those Two and the Terms Can Move", note: "The Terms move too; they always stay before payment." },
   },
   unpaidExitGoodbye: {
-    thanks_bye: { label: "Thank You and Bye for Now", note: "\"Thank you for calling Hup Up Attractions\", a short pause and \"Bye for now!\", as today." },
+    thanks_bye: { label: "Thank You and Bye for Now", note: "The thank you for calling line, a short pause and the shared bye for now line, as today." },
     silent: { label: "Silent", note: "The call ends with no line." },
-    disconnect: { label: "The Paid Goodbye", note: "The approved \"We look forward to serving you again\" line." },
+    disconnect: { label: "The Paid Goodbye", note: "The approved line that ends a paid call (we look forward to serving you again)." },
     offer_link: { label: "Offer the Payment Link First", note: "The approved payment link steps once, then today's goodbye." },
   },
   ttsFallbackVoice: {
