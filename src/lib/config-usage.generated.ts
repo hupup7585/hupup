@@ -1991,6 +1991,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "lookupHallIds": [
   "lib/ivr/flow.ts"
  ],
+ "dirSameAddress": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "dirUnitAsk": [
+  "lib/choice-labels.ts",
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

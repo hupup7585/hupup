@@ -185,6 +185,8 @@ export const SHORT_STEP: Record<string, string> = {
   "hall-find": "Hall lookup (key 4)",
   "hall-heard": "Hall lookup: name heard",
   "hall-pick": "Hall lookup: the hall found",
+  "dir-same": "Two households at one address",
+  "dir-same-choice": "Two households choice",
   "hall-pick-choice": "Hall lookup choice",
   "balloon-extra-info": "Added balloon screen",
   "balloon-extra-choice": "Added balloon choice",

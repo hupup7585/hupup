@@ -737,7 +737,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "addr-unit-ask": {
   "from": [
-   "addr-street-rb"
+   "addr-street-rb",
+   "addr-unit"
   ],
   "next": [
    "addr-house",
@@ -753,7 +754,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "next": [
    "addr-house",
    "addr-readback",
-   "addr-street"
+   "addr-street",
+   "addr-unit-ask"
   ]
  },
  "addr-zip": {

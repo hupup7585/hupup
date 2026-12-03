@@ -184,6 +184,16 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     letters: { label: "Type the First Letters", note: "The caller types the start of the name, like the street search, once the words are approved." },
     cs: { label: "Customer Service", note: "Key 4 rings customer service. No new words." },
   },
+  dirSameAddress: {
+    none: { label: "No Match", note: "The caller's own name is used, as today." },
+    ask: { label: "Ask the Caller", note: "Each household is read with its own key, once the last line is approved." },
+    newest: { label: "The Newest Entry", note: "The household added last is used." },
+  },
+  dirUnitAsk: {
+    today: { label: "As Today", note: "One-family houses are not asked; the unit question otherwise." },
+    never: { label: "Not Where an Entry Has No Unit", note: "Only houses where every entry has a unit ask for one." },
+    multi: { label: "Only Buildings with Two or More Units", note: "A house with some entries without a unit is asked only with two or more units listed." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

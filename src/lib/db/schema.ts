@@ -352,6 +352,8 @@ export type CallData = {
   /** PH-28: the halls found for key 4 (Directory entry numbers), and the hall picked */
   hallMatches?: number[];
   hallName?: string;
+  /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
+  dirSame?: number[];
   /** The address lookup ran before the name (Nov 23, 2026): the name step then goes straight to the house number */
   lookupDone?: boolean;
   /** The order name came from the directory (no name question) */

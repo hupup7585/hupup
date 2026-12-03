@@ -214,6 +214,10 @@ exports[`baseline: every phone step as it plays today > date-confirm 1`] = `"<?x
 
 exports[`baseline: every phone step as it plays today > date-heard 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=date</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > dir-same 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/addr-readback</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > dir-same-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Sorry, that is not a valid selection.</Say><Redirect method="POST">https://hupup.example/api/voice/dir-same</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > directions 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/directions-choice" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To add any special delivery instructions, press 1. To skip, press pound. To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/sms-consent</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > directions-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/sms-consent</Redirect></Response>"`;
@@ -555,6 +559,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "date-ask",
   "date-confirm",
   "date-heard",
+  "dir-same",
+  "dir-same-choice",
   "directions",
   "directions-choice",
   "directions-rec-status",

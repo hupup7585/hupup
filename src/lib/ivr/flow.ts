@@ -855,11 +855,30 @@ function box48(g: Gather, ctx: Ctx, e164: string) {
  * Name rules (Abraham, Nov 25, 2026): an address found in the directory uses that household's name (even when another
  * family member calls); not found = the name the caller gave. The caller's own answer is kept to fall back to.
  */
-async function applyDirectoryMatch(ctx: Ctx, a: { house: string; street: string; unit: string | null; zip: string }) {
-  const { matchDirectoryAddress, householdName } = await import("@/lib/directory");
+/** PH-29: the Owner's unit rule for a house in the Directory skips the unit question here (never today). */
+async function unitAskSkipped(a: { house?: string; street?: string; zip?: string }, units: "units" | "none" | "mixed" | null): Promise<boolean> {
+  if (units === null || units === "units" || !a.house || !a.street) return false;
+  const how = String(((await getSettings()) as Record<string, unknown>).dirUnitAsk ?? "today");
+  if (how === "never") return true; // an entry here has no unit
+  if (how === "multi") return (await (await import("@/lib/directory")).directoryUnitCount({ house: a.house, street: a.street, zip: a.zip })) < 2;
+  return false;
+}
+
+async function applyDirectoryMatch(ctx: Ctx, a: { house: string; street: string; unit: string | null; zip: string }): Promise<"ask" | null> {
+  const { matchDirectoryAddress, householdName, directoryHouseholdsAt } = await import("@/lib/directory");
   const data = ctx.session?.data ?? {};
   const callerName = data.dirMatchId ? data.callerName : data.name;
-  const hit = await matchDirectoryAddress(a);
+  // PH-29: two households at this very address and unit: the Owner's choice (no match today, ask, or the newest)
+  let same = String(((await getSettings()) as Record<string, unknown>).dirSameAddress ?? "none");
+  if (same === "ask" && promptWaiting(ctx.prompts, "dir_same_none")) same = "none";
+  if (same === "ask") {
+    const all = await directoryHouseholdsAt(a);
+    if (all.length > 1) {
+      await updateSession(ctx.callSid, { data: { dirSame: all.map((e) => e.id), ...(data.dirMatchId ? { name: callerName ?? undefined, nameFromDirectory: undefined, dirMatchId: undefined, callerName: undefined } : {}) } }, ctx.session);
+      return "ask";
+    }
+  }
+  const hit = await matchDirectoryAddress({ ...a, same });
   const name = hit ? householdName(hit) : "";
   if (hit && name) {
     await updateSession(ctx.callSid, { data: { name, nameFromDirectory: true, dirMatchId: hit.id, callerName: callerName ?? undefined } }, ctx.session);
@@ -868,6 +887,7 @@ async function applyDirectoryMatch(ctx: Ctx, a: { house: string; street: string;
     // The address changed and no longer matches: back to the caller's own name
     await updateSession(ctx.callSid, { data: { name: callerName ?? undefined, nameFromDirectory: undefined, dirMatchId: undefined, callerName: undefined } }, ctx.session);
   }
+  return null;
 }
 
 /**
@@ -6515,7 +6535,7 @@ const handlers: Record<string, Handler> = {
     const { directoryHouseUnits } = await import("@/lib/directory");
     const units = await directoryHouseUnits({ house: d.house, street: d.street, zip: d.zip });
     // Hark's 2nd phone check, B7: a one-family house in the directory (no units there) never asks for a unit
-    if (units === "none") {
+    if (units === "none" || (await unitAskSkipped(d, units))) {
       // Hark's phone check (Nov 27, 2026, bug 8): a corrected address (a one-family house) drops an earlier
       // "Unit not verified" flag, so staff are never asked to confirm a unit for a house that has none
       await updateSession(ctx.callSid, { data: { unit: undefined, unitUnverified: undefined } }, ctx.session);
@@ -6768,10 +6788,54 @@ const handlers: Record<string, Handler> = {
     await updateSession(ctx.callSid, { data: { address: placeAddress, town: placeTown, zip } }, ctx.session);
     // Directory address match for an address entered by hand (Abraham, Nov 25, 2026): house number, street, unit and
     // zip all equal. A match uses that household's name; no new spoken line (the match-found wording is pending).
-    if (ctx.query.get("dir") !== "1") await applyDirectoryMatch(ctx, { house: data.house, street: data.street, unit: data.unit ?? null, zip });
+    const sameAsk = ctx.query.get("dir") !== "1" ? await applyDirectoryMatch(ctx, { house: data.house, street: data.street, unit: data.unit ?? null, zip }) : null;
     // From the lookup (Nov 23, 2026): the caller confirmed it; Menu 2 (one line) right away
     if (ctx.query.get("dir") === "1") return back(vr, "addr-price");
     await track(ctx.callSid, "said", `Address: ${placeAddress} (${quote.zone}, ${money(quote.feeCents)})`, { field: "address", value: placeAddress });
+    if (sameAsk) return back(vr, "dir-same"); // PH-29: which household (the Owner's choice, off today)
+    return back(vr, "addr-readback");
+  },
+
+  /** PH-29: two households at the same address and unit: "For {name}, press {key}." each, then none of these. */
+  async "dir-same"(ctx, vr) {
+    const ids = ctx.session?.data.dirSame ?? [];
+    const rows = ids.length ? await db.select().from(schema.directoryEntries) : [];
+    const list = ids.map((id) => rows.find((r) => r.id === id)).filter((r): r is (typeof rows)[number] => Boolean(r));
+    if (list.length < 2) return back(vr, "addr-readback");
+    const { householdName } = await import("@/lib/directory");
+    const g = keypad(vr, url("dir-same-choice", { n: list.length }));
+    for (const [i, e] of list.entries()) {
+      const [before] = promptText(ctx.prompts, "lookup_for", { name: "\u0000" }).split("\u0000");
+      const forUrls = clipUrls(ctx.prompts, ["lookup_for#1"]);
+      if (forUrls) forUrls.forEach((u) => g.play(u));
+      else if (before.trim()) say(g, before);
+      await sayName(g, `${householdName(e)},`);
+      sp(g, ctx, "lookup_press", { key: i + 1 });
+    }
+    sp(g, ctx, "dir_same_none", { key: list.length + 1 });
+    backLine(g, ctx);
+    return repeatMenu(vr, ctx, "dir-same");
+  },
+
+  async "dir-same-choice"(ctx, vr) {
+    const d = ctx.body.Digits ?? "";
+    const n = Number(ctx.query.get("n") || 0);
+    if (d === "*") return back(vr, "addr-unit-ask");
+    const ids = ctx.session?.data.dirSame ?? [];
+    if (d === String(n + 1)) {
+      await updateSession(ctx.callSid, { data: { dirSame: undefined } }, ctx.session);
+      return back(vr, "addr-readback"); // none of these: the caller's own name
+    }
+    const id = /^\d$/.test(d) && Number(d) >= 1 && Number(d) <= n ? ids[Number(d) - 1] : undefined;
+    const [hit] = id ? await db.select().from(schema.directoryEntries).where(eq(schema.directoryEntries.id, id)) : [];
+    if (!hit) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "dir-same");
+    }
+    const { householdName } = await import("@/lib/directory");
+    const data = ctx.session?.data ?? {};
+    await updateSession(ctx.callSid, { data: { name: householdName(hit), nameFromDirectory: true, dirMatchId: hit.id, callerName: data.name ?? undefined, dirSame: undefined } }, ctx.session);
+    await track(ctx.callSid, "step", `Directory address match: the caller picked household ${householdName(hit)}`);
     return back(vr, "addr-readback");
   },
 
@@ -6828,7 +6892,7 @@ const handlers: Record<string, Handler> = {
       const a = ctx.session?.data ?? {};
       const { directoryHouseUnits } = await import("@/lib/directory");
       const units = a.house && a.street ? await directoryHouseUnits({ house: a.house, street: a.street, zip: a.zip }) : "none";
-      return back(vr, units === "none" ? "addr-street" : "addr-unit-ask");
+      return back(vr, units === "none" || (await unitAskSkipped(a, units)) ? "addr-street" : "addr-unit-ask");
     }
     if (d === "2") {
       // A18: the directory pick's area and address go too (the new address was read back with the old pick's area)

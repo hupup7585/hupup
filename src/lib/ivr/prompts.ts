@@ -820,6 +820,7 @@ export const PROMPTS = {
   hall_got: { group: "Checkout", pending: true, label: "Hall lookup: the hall found, before its address (draft, waiting for Abraham)", text: "We found {hall}.", vars: ["hall"] }, // PH-28
   hall_press: { group: "Checkout", pending: true, label: "Hall lookup: each hall and its key (draft, waiting for Abraham)", text: "For {hall}, press {key}.", vars: ["hall", "key"] }, // PH-28 (c)
   hall_none: { group: "Checkout", pending: true, label: "Hall lookup: no hall found (draft, waiting for Abraham)", text: "Sorry, we could not find that hall." }, // PH-28
+  dir_same_none: { group: "Checkout", pending: true, label: "Two households at one address: none of these (draft, waiting for Abraham)", text: "If none of these is you, press {key}.", vars: ["key"] }, // PH-29
   consent_marketing_yes: { group: "Text message consent", label: "Signed up for promotional texts", text: "Thank you, you are signed up for promotional texts. We just texted you a confirmation." },
   consent_marketing_no: { group: "Text message consent", label: "Said no to promotional texts", text: "No problem, you will not get promotional texts." },
   // No booking on Shabbes or Yom Tov (Abraham, Nov 14, 2026): the day and time booking opens again
