@@ -56,8 +56,10 @@ describe("WF-13: the second save says who changed the order and when, and nothin
     try {
       const id = await paidBooking("2027-06-29");
       const opened = (await editPrefill(id))!;
-      const iOpened = "2026-12-03T19:00:00.000Z"; // 2:00 PM New York time
-      const leahSaved = new Date("2026-12-03T20:04:00.000Z"); // 3:04 PM New York time
+      // Main, Dec 3, 2026: times relative to now. The booking's own first history row is stamped with the real time, so
+      // fixed times (2:00 PM / 3:04 PM) made this fail after 3:04 PM New York time, when that row was newer than Leah's.
+      const iOpened = new Date(Date.now() + 60_000).toISOString();
+      const leahSaved = new Date(Date.now() + 120_000);
       await db.update(schema.orders).set({ notes: "Leah's change", updatedAt: leahSaved }).where(eq(schema.orders.id, id));
       await db.insert(schema.orderStatusHistory).values({ orderId: id, toStatus: "CONFIRMED", reason: "Order edited by Leah", userId: leah, at: leahSaved });
       const before = await get(id);
@@ -65,7 +67,7 @@ describe("WF-13: the second save says who changed the order and when, and nothin
 
       const r = await editOrderAction(id, { date: opened.date, items: { [castle]: 1, [slide]: 2 }, ...opened.form, notes: "Mine", thuSun: opened.thuSun, loadedAt: iOpened });
       expect(r.ok).toBe(false);
-      expect(r.message).toContain("Leah changed this order at Thu, Dec 3, 2026, 3:04 PM");
+      expect(r.message).toContain(`Leah changed this order at ${(await import("@/lib/dual-date")).dualDateTime(leahSaved)}`);
       expect(r.message).toContain("Nothing was changed.");
 
       const after = await get(id);
