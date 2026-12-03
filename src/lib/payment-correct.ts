@@ -24,7 +24,7 @@ export async function correctPaidAmount(orderId: number, newCents: number, reaso
     // Audit (Admin, Dec 3, 2026): an approved request is applied only while the amount paid is still what it was when it
     // was asked (checked under the row lock); a payment that came in since would otherwise be wiped off the order
     if (expectOldCents !== undefined && old !== expectOldCents)
-      return { ok: false, message: `Not changed: the amount paid is now ${usd(old)}, not the ${usd(expectOldCents)} it was when the correction was asked. Decline this request and ask again with the right amount.` } as const;
+      return { ok: false, message: `Not changed: the amount paid is now ${usd(old)}, not the ${usd(expectOldCents)} it was. Check the amount and correct it again.` } as const;
     if (old === newCents) return { ok: false, message: `The amount paid is already ${usd(newCents)}.` } as const;
     const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
     const note = `Payment amount corrected from ${usd(old)} to ${usd(newCents)} by ${by.name} on ${when} ET: ${why}. No card was charged or refunded. `;

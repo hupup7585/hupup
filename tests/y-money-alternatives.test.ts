@@ -141,7 +141,13 @@ describe("Y46 Secretary correction with the Owner's approval", () => {
     const r = await alt.decideCorrection(orderId, pend[0].id, true, owner);
     expect(r.ok).toBe(false);
     expect(r.message).toContain("Not changed");
+    expect(r.message).toContain("Decline this request");
     expect((await orderRow(orderId)).paidCents).toBe(20000);
+    // the Secretary's own request is not sent when the page showed an older amount
+    expect((await alt.requestCorrection(orderId, 9000, "Typed wrong", sec, 15000)).message).toMatch(/^Not sent: .*Reload the page/);
+    expect((await alt.requestCorrection(orderId, 9000, "Typed wrong", sec, 20000)).ok).toBe(true);
+    const extra = (await alt.pendingCorrections(orderId)).find((p) => p.cents === 9000)!;
+    expect((await alt.decideCorrection(orderId, extra.id, false, owner)).ok).toBe(true);
     // declined, then asked again with the right amount: applies
     expect((await alt.decideCorrection(orderId, pend[0].id, false, owner)).ok).toBe(true);
     await alt.requestCorrection(orderId, 18000, "Typed wrong", sec);
