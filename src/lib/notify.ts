@@ -59,7 +59,7 @@ export async function sendEmail(to: string, subject: string, text: string, attac
   // O40 (emergencyPauseSends, off = today): every email stops except sign-in codes
   if (await (await import("@/lib/emergency-pause")).sendsPaused({ kind: opts.kind }).catch(() => false)) return { sent: false, error: (await import("@/lib/emergency-pause")).PAUSED_NOTE };
   // O42 (duplicateGuardMinutes, 0 = off): the same email to this address a few minutes ago is not sent again
-  const dup = await (await import("@/lib/duplicate-guard")).duplicateEmail(to, subject, text, opts.kind).catch(() => null);
+  const dup = await (await import("@/lib/duplicate-guard")).duplicateEmail(to, subject, text, opts.kind, undefined, attachments.length).catch(() => null);
   if (dup) return { sent: false, error: (await import("@/lib/duplicate-guard")).DUPLICATE_NOTE };
   // Deep check W-03 (Abraham, Nov 30, 2026, 4:09 PM ET): an order email asked for during Shabbos or Yom Tov is kept
   // whole and goes out right after it ends (Messages and triggers > Hold order emails, On as decided). It counts as
