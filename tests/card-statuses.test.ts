@@ -286,3 +286,20 @@ describe("card statuses: open question 1, 'Card Approved means Paid' (Admin sett
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("payState(o, { cardApprovedShowPaid:");
   });
 });
+
+describe("card statuses: Bookkeeping keeps delivered card sales", () => {
+  it("a confirmed card order later Delivered or Picked up still lists as Order Confirmed; cancelled ones do not", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { default: CardStatuses } = await import("@/app/admin/(app)/bookkeeping/CardStatuses");
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const del = await pendingOrder(nextDate(), "BK-D");
+    await approvedNotice(del, "900201");
+    await db.update(schema.orders).set({ status: "DELIVERED" }).where(eq(schema.orders.id, del));
+    const can = await pendingOrder(nextDate(), "BK-C");
+    await approvedNotice(can, "900202");
+    await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, can));
+    const html = renderToStaticMarkup(await CardStatuses({ from: today, to: today }));
+    expect(html).toContain(`Order Number ${orderNumber(del)}`);
+    expect(html).not.toContain(`Order Number ${orderNumber(can)}`);
+  });
+});

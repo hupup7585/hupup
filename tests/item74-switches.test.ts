@@ -15,3 +15,14 @@ describe("Item 74: the switches list", () => {
     expect(new Set(list.map((s) => s.id)).size).toBe(list.length);
   });
 });
+
+describe("item 74 audit (Dec 2, 2026): a switch saved as text shows its real state", async () => {
+  const { featureSwitches } = await import("@/lib/feature-switches");
+  const state = (s: Record<string, unknown>, id: string) => featureSwitches(s).find((x) => x.id === id)!.state;
+  it("\"false\" is Off and \"true\" is On, like the features read them", () => {
+    expect(state({ offerThuSunOn: "false" }, "offer_thu_sun")).toBe("Off");
+    expect(state({ offerThuSunOn: "true" }, "offer_thu_sun")).toBe("On");
+    expect(state({ offerThuSunOn: true }, "offer_thu_sun")).toBe("On");
+    expect(state({ liveRefundsOn: "no" }, "live_refunds")).toBe("Off");
+  });
+});

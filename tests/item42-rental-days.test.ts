@@ -55,3 +55,15 @@ describe("Item 42: rental days", () => {
     expect(readFileSync("src/app/admin/(app)/delivery-settings/RentalDaysForm.tsx", "utf8")).toContain("Undo the Last Change");
   });
 });
+
+describe("item 42 audit (Dec 2, 2026): the delivery window runs forward", async () => {
+  const { validWindow, rentalTimes } = await import("@/lib/rental-days");
+  it("refuses a window that ends before it starts", () => {
+    expect(validWindow("9:00 AM – 12:00 PM")).toBe(true);
+    expect(validWindow("11:30 AM - 12:15 PM")).toBe(true);
+    expect(validWindow("12:00 PM – 9:00 AM")).toBe(false);
+    expect(validWindow("9:00 AM – 9:00 AM")).toBe(false);
+    expect(validWindow("12:00 AM – 1:00 AM")).toBe(true);
+    expect(rentalTimes({ rentalDeliveryWindow: "12:00 PM – 9:00 AM" }).window).toBe("9:00 AM – 12:00 PM");
+  });
+});
