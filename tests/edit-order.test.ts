@@ -24,6 +24,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { createOrderWithItems, markPaid, orderNumber } from "@/lib/orders";
 import { ensurePriced } from "@/lib/order-pricing";
+import { saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
 import { canEditOrder, editPrefill } from "@/lib/edit-order";
 import { balanceDueCents } from "@/lib/balance-due";
 import { recordPaymentAction, sendPayLinkAction } from "@/app/admin/(app)/orders/actions";
@@ -439,7 +440,7 @@ describe("Deep check A-10 (Dec 3, 2026): a phone that belongs to another custome
     expect((await get(id)).customerId).toBe(otherId);
   });
   it("On: asks first; Keep changes only the phone on the order; Move moves it", async () => {
-    const { saveSetting } = await import("@/lib/settings");
+
     await saveSetting("askBeforeMoveCustomer", true as never);
     // today the move above also renamed that customer to the typed name (one reason to ask first); name it back
     await db.update(schema.customers).set({ name: "Other Family" }).where(eq(schema.customers.id, otherId));
@@ -534,5 +535,37 @@ describe("audit (Dec 3, 2026): a save that changes no item, day or address", () 
     expect(src).toContain("for (const k of PAYMENT_FIELDS) delete order[k];");
     expect(src).toContain("SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE");
     expect(src).toMatch(/PAYMENT_FIELDS = \["status", "paidCents", "refundedCents", "refundDueAgainCents"/);
+  });
+});
+
+describe("open question Q3 (editAddKeepDeliveryOn, Off = today): items added to a paid order keep its delivery charge", () => {
+  it("Off by default; Off reprices the delivery, On keeps what was paid; a new day is always priced again", async () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).editAddKeepDeliveryOn).toBe(false);
+    const older = async (day: string) => {
+      const id = await paidBooking([{ productId: slide, qty: 1 }], day);
+      const o = await get(id);
+      // priced under older rules: $5 less delivery than today, paid in full
+      await db.update(schema.orders).set({ deliveryFeeCents: o.deliveryFeeCents - 500, totalCents: o.totalCents! - 500, paidCents: o.totalCents! - 500 }).where(eq(schema.orders.id, id));
+      return get(id);
+    };
+    const off = await older("2028-01-04");
+    expect((await editOrderAction(off.id, await input(off.id, { items: { [slide]: 2 } }))).ok).toBe(true);
+    expect((await get(off.id)).deliveryFeeCents).toBe(off.deliveryFeeCents + 500);
+
+    await saveSetting("editAddKeepDeliveryOn" as never, true as never);
+    try {
+      const on = await older("2028-01-11");
+      const r = await editOrderAction(on.id, await input(on.id, { items: { [slide]: 2 } }));
+      expect(r.ok, r.message).toBe(true);
+      const after = await get(on.id);
+      expect(after.deliveryFeeCents).toBe(on.deliveryFeeCents);
+      expect(after.totalCents! - on.totalCents!).toBe(r.chargeCents);
+      // taking an item off, or a new day: priced again as today
+      const moved = await older("2028-01-18");
+      expect((await editOrderAction(moved.id, await input(moved.id, { items: { [slide]: 2 }, date: "2028-01-25" }))).ok).toBe(true);
+      expect((await get(moved.id)).deliveryFeeCents).toBe(moved.deliveryFeeCents + 500);
+    } finally {
+      await saveSetting("editAddKeepDeliveryOn" as never, false as never);
+    }
   });
 });

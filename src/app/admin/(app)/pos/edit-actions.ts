@@ -182,7 +182,13 @@ export async function editOrderAction(
         updatedAt: new Date(),
       })
       .where(eq(schema.orders.id, orderId));
-    priced = await ensurePriced(orderId);
+    // open question Q3 (editAddKeepDeliveryOn, Off = priced again as today): only items added to a paid booking, on the
+    // same days and address: the delivery charge the customer paid stays
+    const was = qtyOf(beforeLines);
+    const now = qtyOf(items);
+    const onlyAdded = Object.entries(was).every(([id, q]) => (now[id] ?? 0) >= q) && Object.entries(now).some(([id, q]) => q > (was[id] ?? 0));
+    const keepDelivery = (s as unknown as Record<string, unknown>).editAddKeepDeliveryOn === true && reprice && o.paidCents > 0 && o.totalCents !== null && onlyAdded && input.date === o.eventDate && pickupDate === o.pickupDate && !addressChanged;
+    priced = await ensurePriced(orderId, keepDelivery ? { keepDeliveryCents: o.deliveryFeeCents } : {});
     // units: a booking that holds units gets them again for the new items and days
     const { assignUnits, holdsUnits, releaseUnits } = await import("@/lib/units");
     // a full edit of a Delivered order (A-01 full-edit right) books its units again like a confirmed one
