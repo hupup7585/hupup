@@ -963,6 +963,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Bills. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once for every open bill at or above the amount.",
   },
+  booksRecords: {
+    what: "Empty (today): not shown. On: Settings lists collection notes, staff reimbursement requests (the Owner approves; never paid from here), insurance policies and claims, permits and registrations, with reminders 30 days before one ends.",
+    where: "Bookkeeping, Settings, and Overview reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing pays, renews or claims by itself.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

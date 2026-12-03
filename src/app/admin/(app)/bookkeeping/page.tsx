@@ -135,6 +135,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "settings" && <PaidServices />}
       {tab === "settings" && <BookkeeperRole />}
       {tab === "settings" && <BooksSetup today={today} />}
+      {tab === "settings" && <BooksRecords />}
       {tab === "settings" && <CloseChecklist month={(sp as Record<string, string | undefined>).closeMonth} />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
@@ -1365,6 +1366,65 @@ async function MoneyDashboard({ today }: { today: string }) {
 }
 
 /** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
+/** Books Spec P2-22, P2-45, P2-57 to P2-60: the Books Records register (only with "Books Records" on). */
+async function BooksRecords() {
+  const R = await import("@/lib/books-records");
+  if (!(await R.recordsOn())) return null;
+  const list = await R.listRecords();
+  const { currentStaff } = await import("@/lib/auth");
+  const owner = (await currentStaff())?.role === "owner";
+  const kinds = Object.entries(R.RECORD_KINDS) as [keyof typeof R.RECORD_KINDS, (typeof R.RECORD_KINDS)[keyof typeof R.RECORD_KINDS]][];
+  return (
+    <Card title={`Books Records (${list.length})`} note="Collection notes, staff reimbursement requests, insurance policies and claims, permits and registrations. Kept for good (closed, never deleted). Nothing here pays, renews or claims anything.">
+      <details className="mb-3">
+        <summary className="cursor-pointer text-sm font-bold text-navy">Add a Record</summary>
+        <form action={A.addRecordAction} className="mt-2 space-y-3" data-record-form>
+          <Grid>
+            <Field label="Kind"><select name="kind" className="input" required defaultValue="">{[<option key="" value="">Choose</option>, ...kinds.map(([k, v]) => <option key={k} value={k}>{v.label}</option>)]}</select></Field>
+            <Field label="Name" hint="For example the customer, the policy or the permit."><input name="title" className="input" required /></Field>
+            <Field label="Booking Number" hint="If it belongs to a booking."><input name="orderId" className="input" /></Field>
+            <Field label="Amount ($)" hint="Reimbursement, premium or claim amount."><input name="amount" inputMode="decimal" className="input" /></Field>
+            <Field label="Starts On"><input type="date" name="startsOn" className="input" /></Field>
+            <Field label="Ends On" hint="Policies and permits: a reminder shows 30 days before."><input type="date" name="endsOn" className="input" /></Field>
+            <Field label="Check Back On"><input type="date" name="followUpOn" className="input" /></Field>
+            <Field label="File (PDF or Photo)"><FileInput /></Field>
+            {Object.entries(R.FIELD_LABEL).map(([k, label]) => (
+              <Field key={k} label={label}><input name={`d_${k}`} className="input" /></Field>
+            ))}
+          </Grid>
+          <Save label="Save Record" />
+        </form>
+      </details>
+      <div data-records>
+        <Table
+          head={["Number", "Kind", "Name", "Details", "Dates", "Amount", "Status", "Decide"]}
+          empty="No records yet."
+          minWidth={980}
+          rows={list.map((r) => [
+            r.id,
+            R.RECORD_KINDS[r.kind as keyof typeof R.RECORD_KINDS]?.label ?? r.kind,
+            <>{r.title}{r.orderId ? <span className="block text-xs text-muted">{orderNumber(r.orderId)}</span> : null}{r.fileId ? <a className="block text-xs text-navy underline" href={`/admin/bookkeeping/files/${r.fileId}`} target="_blank">File</a> : null}</>,
+            <span key="d" className="text-xs">{Object.entries(r.details).map(([k, v]) => `${R.FIELD_LABEL[k] ?? "Note"}: ${v}`).join("; ")}</span>,
+            <span key="t" className="text-xs">{[r.startsOn && `from ${r.startsOn}`, r.endsOn && `ends ${r.endsOn}`, r.followUpOn && `follow up ${r.followUpOn}`].filter(Boolean).join(", ")}</span>,
+            r.amountCents == null ? "" : money(r.amountCents),
+            r.status === "requested" ? "Waiting for the Owner" : r.status === "approved" ? "Approved" : r.status === "declined" ? "Declined" : r.status === "closed" ? "Closed" : "Open",
+            r.kind === "reimbursement" ? (
+              r.status === "requested" && owner ? (
+                <div key="x" className="flex gap-2">
+                  <form action={A.decideRecordAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="approved" /><ConfirmSubmit message={`Approve paying back ${money(r.amountCents ?? 0)}? Nothing is paid from here; record the payment in Expenses.`} className="text-xs font-bold text-navy">Approve</ConfirmSubmit></form>
+                  <form action={A.decideRecordAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="declined" /><button className="text-xs font-bold text-muted">Decline</button></form>
+                </div>
+              ) : ""
+            ) : r.status !== "closed" ? (
+              <form key="c" action={A.decideRecordAction} className="flex gap-1"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="closed" /><input name="note" placeholder="Note" aria-label="Note" className="input w-24 py-1 text-xs" /><button className="text-xs font-bold text-navy">Close</button></form>
+            ) : "",
+          ])}
+        />
+      </div>
+    </Card>
+  );
+}
+
 /** Books Spec P1-16 to P1-19: setup progress and the opening balances form (only with "Books Setup Helper" on). */
 async function BooksSetup({ today }: { today: string }) {
   const S = await import("@/lib/books-setup");

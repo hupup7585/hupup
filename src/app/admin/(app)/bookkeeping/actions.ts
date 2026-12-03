@@ -364,6 +364,36 @@ export async function payBillAction(f: FormData) {
   });
 }
 
+/** Books Spec P2-22, P2-45, P2-57 to P2-60: Books Records (Books Options, off to start). */
+export async function addRecordAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const R = await import("@/lib/books-records");
+    if (!(await R.recordsOn())) throw new BooksError("Turn on Books Records in Books Options first.");
+    const kind = s(f, "kind");
+    const details: Record<string, string> = {};
+    for (const k of Object.keys(R.FIELD_LABEL)) if (s(f, `d_${k}`)) details[k] = s(f, `d_${k}`);
+    const amount = s(f, "amount");
+    const cents = amount ? (await import("@/lib/books")).parseMoney(amount) : null;
+    if (amount && cents === null) throw new BooksError("Check the amount.");
+    const fileId = await saveFile(f, "file", userId);
+    const r = await R.addRecord({ kind, title: s(f, "title"), details, orderId: bookingId(f), amountCents: cents, startsOn: s(f, "startsOn") || null, endsOn: s(f, "endsOn") || null, followUpOn: s(f, "followUpOn") || null, fileId, userId });
+    return `${R.RECORD_KINDS[r.kind as keyof typeof R.RECORD_KINDS].label} number ${r.id} saved.`;
+  });
+}
+
+export async function decideRecordAction(f: FormData) {
+  return run("settings", async () => {
+    const R = await import("@/lib/books-records");
+    if (!(await R.recordsOn())) throw new BooksError("Turn on Books Records in Books Options first.");
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const d = s(f, "decision");
+    if (d !== "approved" && d !== "declined" && d !== "closed") throw new BooksError("Choose a decision.");
+    await R.decideRecord(Number(s(f, "id")), d, { role: st?.role ?? "", userId: st?.userId ?? null }, s(f, "note"));
+    return d === "approved" ? "Approved. Record the payment in Expenses when it is paid; nothing is paid from here." : d === "declined" ? "Declined." : "Closed (kept on record).";
+  });
+}
+
 /** Books Spec P2-39, P2-40: the Owner approves a bill at or above the amount in Books Options. */
 export async function approveBillAction(f: FormData) {
   return run("bills", async () => {

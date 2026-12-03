@@ -570,7 +570,7 @@ export function estimatedTaxDates(year: number, schedule: string = "") {
   ];
 }
 
-export type Reminder = { kind: "bill" | "sales_tax" | "estimated_tax" | "invoice" | "recurring" | "service" | "backup"; due: string; label: string; overdue: boolean; cents?: number };
+export type Reminder = { kind: "bill" | "sales_tax" | "estimated_tax" | "invoice" | "recurring" | "service" | "backup" | "record"; due: string; label: string; overdue: boolean; cents?: number };
 
 /** What's due soon (or overdue): bills, sales tax returns, estimated tax, overdue invoices, recurring expenses. */
 export async function reminders(days: number, today = todayISO()): Promise<Reminder[]> {
@@ -619,6 +619,8 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
   }
   // Books Spec Phase 0: paid service trials ending and renewals (only while the register is shown)
   for (const s of await (await import("@/lib/paid-services")).serviceReminders(today)) out.push({ kind: "service", ...s });
+  // Books Spec P2-60: policies and permits ending, and follow-ups (only while Books Records is shown)
+  for (const r of await (await import("@/lib/books-records")).recordReminders(today, until)) out.push({ kind: "record", ...r });
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 

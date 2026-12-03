@@ -1,0 +1,103 @@
+import { and, desc, eq, inArray, isNotNull, lte } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { BooksError, bookAudit } from "@/lib/books";
+
+/**
+ * Books Spec (Abraham, Dec 3, 2026), one register (Books Options "Books Records", "" (today) not shown, "on" shown on
+ * Bookkeeping, Records), kept for good (closed, never deleted); nothing here pays, renews, buys or claims anything:
+ *  - P2-22 collection notes: customer or booking, how contacted, what was said, promised date, follow-up date, staff.
+ *  - P2-45 staff reimbursement requests: who, what, amount, receipt; the Owner approves or declines. Approval does not
+ *    pay: a person records the payment in Expenses as usual.
+ *  - P2-57 insurance policies (company, agent, policy number, coverage, limits, deductible, dates, premium).
+ *  - P2-58 insurance claims (incident, booking, claim number, amounts, status).
+ *  - P2-59 permits, inspections, certifications, vehicle registrations and certificates, with renewal dates.
+ *  - P2-60 reminders before a policy, permit or registration ends (Overview reminders, 30 days ahead) and follow-ups.
+ */
+export const RECORD_KINDS = {
+  collection: { label: "Collection Note", fields: ["how", "said", "promised"] },
+  reimbursement: { label: "Staff Reimbursement Request", fields: ["who", "what"] },
+  insurance: { label: "Insurance Policy", fields: ["company", "agent", "number", "coverage", "limits", "deductible", "premium"] },
+  claim: { label: "Insurance Claim", fields: ["incident", "number", "policy"] },
+  permit: { label: "Permit, Inspection, Certificate or Registration", fields: ["type", "number", "issuer"] },
+} as const;
+export type RecordKind = keyof typeof RECORD_KINDS;
+export const FIELD_LABEL: Record<string, string> = {
+  how: "How Contacted",
+  said: "What Was Said",
+  promised: "Promised Payment Date",
+  who: "Staff Member",
+  what: "What It Was For",
+  company: "Insurance Company",
+  agent: "Agent",
+  number: "Number",
+  coverage: "Coverage",
+  limits: "Limits",
+  deductible: "Deductible",
+  premium: "Premium",
+  incident: "What Happened",
+  policy: "Policy",
+  type: "Type",
+  issuer: "Issued By",
+};
+
+export async function recordsOn(): Promise<boolean> {
+  return (await (await import("@/lib/books-options")).booksOptionNow("booksRecords")) === "on";
+}
+
+const iso = (v: string | null | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+
+export async function addRecord(input: { kind: string; title: string; details: Record<string, string>; orderId?: number | null; customerId?: number | null; amountCents?: number | null; startsOn?: string | null; endsOn?: string | null; followUpOn?: string | null; fileId?: number | null; userId: number | null }) {
+  if (!(input.kind in RECORD_KINDS)) throw new BooksError("Choose what kind of record this is.");
+  const title = input.title.trim();
+  if (!title) throw new BooksError("Give the record a name.");
+  const { assertNoCardNumber } = await import("@/lib/books");
+  const fields = RECORD_KINDS[input.kind as RecordKind].fields as readonly string[];
+  const details: Record<string, string> = {};
+  for (const k of fields) if (input.details[k]?.trim()) details[k] = input.details[k].trim().slice(0, 500);
+  assertNoCardNumber(title, ...Object.values(details));
+  if (input.kind === "reimbursement" && !(input.amountCents && input.amountCents > 0)) throw new BooksError("Enter the amount to pay back.");
+  const s = iso(input.startsOn), e = iso(input.endsOn);
+  if (s && e && e < s) throw new BooksError("The end date can't be before the start date.");
+  const [r] = await db
+    .insert(schema.bookRecords)
+    .values({ kind: input.kind, title: title.slice(0, 200), details, orderId: input.orderId ?? null, customerId: input.customerId ?? null, amountCents: input.amountCents ?? null, startsOn: s, endsOn: e, followUpOn: iso(input.followUpOn), fileId: input.fileId ?? null, createdBy: input.userId, status: input.kind === "reimbursement" ? "requested" : "open" })
+    .returning();
+  await bookAudit(input.userId, "record_added", "book_record", r.id, { kind: r.kind, title: r.title });
+  return r;
+}
+
+/** Reimbursement: the Owner approves or declines (once). Other records: closed with a note. Never deleted. */
+export async function decideRecord(id: number, decision: "approved" | "declined" | "closed", staff: { role: string; userId: number | null }, note = "") {
+  const [r] = await db.select().from(schema.bookRecords).where(eq(schema.bookRecords.id, id));
+  if (!r) throw new BooksError("Record not found.");
+  if (r.kind === "reimbursement") {
+    if (decision === "closed") throw new BooksError("A reimbursement request is approved or declined.");
+    if (staff.role !== "owner") throw new BooksError("Only the Owner approves or declines a reimbursement.");
+    if (r.status !== "requested") throw new BooksError("That request was already decided.");
+  } else {
+    if (decision !== "closed") throw new BooksError("This record is closed, not approved.");
+    if (r.status === "closed") throw new BooksError("That record is already closed.");
+  }
+  const details = note.trim() ? { ...r.details, decisionNote: note.trim().slice(0, 300) } : r.details;
+  const done = await db.update(schema.bookRecords).set({ status: decision, decidedBy: staff.userId, decidedAt: new Date(), details }).where(and(eq(schema.bookRecords.id, id), eq(schema.bookRecords.status, r.status))).returning();
+  if (!done.length) throw new BooksError("That record changed meanwhile. Look again.");
+  await bookAudit(staff.userId, `record_${decision}`, "book_record", id, { kind: r.kind, note: note.trim() || null });
+  return done[0];
+}
+
+export async function listRecords(kinds?: string[]) {
+  const q = db.select().from(schema.bookRecords);
+  return (kinds?.length ? q.where(inArray(schema.bookRecords.kind, kinds)) : q).orderBy(desc(schema.bookRecords.createdAt), desc(schema.bookRecords.id));
+}
+
+/** P2-60: ends within 30 days (policies, permits) and follow-ups due, for Overview reminders. */
+export async function recordReminders(today: string, until: string) {
+  if (!(await recordsOn())) return [];
+  const out: { due: string; label: string; overdue: boolean; cents?: number }[] = [];
+  const { addDaysISO } = await import("@/lib/jewish-calendar");
+  for (const r of await db.select().from(schema.bookRecords).where(and(eq(schema.bookRecords.status, "open"), isNotNull(schema.bookRecords.endsOn), lte(schema.bookRecords.endsOn, addDaysISO(until, 30)))))
+    if (r.kind === "insurance" || r.kind === "permit") out.push({ due: addDaysISO(r.endsOn!, -30) < today ? today : addDaysISO(r.endsOn!, -30), label: `${RECORD_KINDS[r.kind as RecordKind].label} ends ${r.endsOn}: ${r.title} (renew it yourself; nothing renews here)`, overdue: r.endsOn! < today });
+  for (const r of await db.select().from(schema.bookRecords).where(and(inArray(schema.bookRecords.status, ["open", "requested"]), isNotNull(schema.bookRecords.followUpOn), lte(schema.bookRecords.followUpOn, until))))
+    out.push({ due: r.followUpOn!, label: `Follow up: ${r.title}`, overdue: r.followUpOn! < today });
+  return out;
+}

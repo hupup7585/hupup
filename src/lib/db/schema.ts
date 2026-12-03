@@ -2133,3 +2133,31 @@ export const bookChargebacks = pgTable(
   },
   (t) => [uniqueIndex("book_chargebacks_stripe_idx").on(t.stripeDisputeId)],
 );
+
+/**
+ * Books Spec (Dec 3, 2026) P2-22, P2-45, P2-57 to P2-60: collection notes, staff reimbursement requests, insurance
+ * policies and claims, permits, inspections, certifications, vehicle registrations, certificates. Never deleted.
+ * kind: collection | reimbursement | insurance | claim | permit; status: open | approved | declined | closed.
+ */
+export const bookRecords = pgTable(
+  "book_records",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    details: jsonb("details").$type<Record<string, string>>().notNull().default({}),
+    orderId: integer("order_id"),
+    customerId: integer("customer_id"),
+    amountCents: integer("amount_cents"),
+    startsOn: date("starts_on", { mode: "string" }),
+    endsOn: date("ends_on", { mode: "string" }),
+    followUpOn: date("follow_up_on", { mode: "string" }),
+    status: text("status").notNull().default("open"),
+    fileId: integer("file_id"),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedBy: integer("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("book_records_kind_idx").on(t.kind, t.status)],
+);
