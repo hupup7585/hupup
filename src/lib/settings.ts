@@ -10,6 +10,7 @@ import { HOME_SECTIONS_DEFAULT } from "@/lib/home-sections";
 import { COLORS_DEFAULT_TEXT } from "@/lib/site-colors";
 import { PREVIEW_BOTS_DEFAULT } from "@/lib/pay-link-bots";
 import { HOLD_KINDS_DEFAULT } from "@/lib/held-email-kinds";
+import { LANDING_DEFAULTS } from "@/lib/seo-landing-defaults";
 
 /** Admin-editable settings with defaults. Stored in app_settings (key -> jsonb). */
 export const SETTING_DEFAULTS = {
@@ -732,6 +733,10 @@ export const SETTING_DEFAULTS = {
   webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
   webConsentMarketingWebOn: false,
   siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  siteItemPagesOn: false, // deep check W-08: no item pages (today)
+  siteTownPagesOn: false, // deep check W-08: no town pages (today)
+  siteItemPageSizeOn: false, // deep check W-08: sizes are not on the website yet
+  ...LANDING_DEFAULTS, // deep check W-08: draft titles and descriptions
   sitePageItemPricesOn: false, // deep check W-06: no prices on the website, as today
   helpReplyUsesSiteContact: false, // deep check W-13: today's fixed HELP reply
   invoiceLinkDays: "0", // deep check W-04: never (today)

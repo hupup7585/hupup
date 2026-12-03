@@ -15,9 +15,10 @@ const pageFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
     // the Owner's own pages (website plan item 67, /p/name) take their titles from Admin: checked below
+    // deep check W-08: item and town pages take their titles from Admin templates (tests/website-w08-landing-pages)
     // long list item 8: /book, /booking, /reserve and /order never show a page of their own (they send the visitor on,
     // or show the not-found page, which has its own title)
-    if (statSync(p).isDirectory()) return n === "admin" || n === "api" || n === "p" || BOOK_PATHS.includes(n) ? [] : pageFiles(p);
+    if (statSync(p).isDirectory()) return n === "admin" || n === "api" || n === "p" || n === "rentals" || n === "areas" || BOOK_PATHS.includes(n) ? [] : pageFiles(p);
     return n === "page.tsx" || n === "not-found.tsx" ? [p] : [];
   });
 

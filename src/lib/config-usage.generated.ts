@@ -2264,8 +2264,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "siteItemPagesOn": [
+  "lib/seo-landing.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteTownPagesOn": [
+  "lib/seo-landing.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemPageSizeOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/website-preview.ts"
+ ],
  "sitePageItemPricesOn": [
   "app/p/[slug]/page.tsx",
+  "app/rentals/[item]/page.tsx",
   "lib/website-preview.ts"
  ],
  "helpReplyUsesSiteContact": [

@@ -1853,6 +1853,41 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  siteItemPagesOn: {
+    what: "A page of its own for each catalog item, at /rentals/ and the item's name, with its picture, its description, and a Call to Book button, so people who search for that item can find it. Off (now): no item pages. On: the pages show and are listed for Google. The titles and descriptions below are drafts: turn on once you approve them.",
+    where: "Website visitors and Google.",
+    ifChanged: "The pages appear or go within a minute; Google sees the change within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteTownPagesOn: {
+    what: "A page of its own for each town we serve (Kiryas Joel and the Service Area towns), at /areas/ and the town's name, with a short line, links to our rentals and a Call to Book button. Middletown never gets a page. Off (now): no town pages. On: the pages show and are listed for Google. The words below are drafts: turn on once you approve them.",
+    where: "Website visitors and Google.",
+    ifChanged: "The pages appear or go within a minute; Google sees the change within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemPageSizeOn: {
+    what: "Whether the item pages show the item's size (from the catalog). Off (now): no size, as sizes are not on the website yet.",
+    where: "Visitors to the item pages.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemPageTitle: {
+    what: "The title of each item page (shown on the page and on Google). {item} becomes the item's name. Draft until you approve it.",
+    where: "Item pages, while they are on.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the words before.",
+  },
+  siteItemPageDescription: {
+    what: "The short description Google shows for each item page. {item} becomes the item's name. Also shown on the page when the item has no description of its own. Draft until you approve it.",
+    where: "Item pages, while they are on.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the words before.",
+  },
+  siteTownPageTitle: {
+    what: "The title of each town page (shown on the page and on Google). {town} becomes the town's name. Draft until you approve it.",
+    where: "Town pages, while they are on.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the words before.",
+  },
+  siteTownPageDescription: {
+    what: "The line on each town page, also the short description Google shows. {town} becomes the town's name. Draft until you approve it.",
+    where: "Town pages, while they are on.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the words before.",
+  },
   sitePageItemPricesOn: {
     what: "Your own website pages can list the items of a category with [Items: Category name]. Off (now): each item with its picture and name, no price, as the website shows no prices today. On: the price under each item.",
     where: "Visitors to your own pages that use the Items block.",

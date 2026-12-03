@@ -1,4 +1,5 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
+import { checkLandingTemplate } from "@/lib/seo-landing";
 import { checkHoldKinds } from "@/lib/held-email-kinds";
 import { checkCountiesSetting, checkMapUrlSetting, checkZoneListSetting } from "@/lib/delivery-zone-list";
 import { CONFIG_USAGE } from "@/lib/config-usage.generated";
@@ -448,6 +449,14 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// Deep check W-08 (Dec 2, 2026): item pages and town pages, Off; their titles and descriptions are drafts
+EXACT.siteItemPagesOn = { mode: "edit", label: "Item pages: a page for each catalog item (/rentals/name)", group: "Website: pages", type: "bool" };
+EXACT.siteTownPagesOn = { mode: "edit", label: "Town pages: a page for each served town (/areas/name)", group: "Website: pages", type: "bool" };
+EXACT.siteItemPageSizeOn = { mode: "edit", label: "Item pages: show the item's size", group: "Website: pages", type: "bool" };
+EXACT.siteItemPageTitle = { mode: "edit", label: "Item pages: the title ({item} = the item)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{item}", 60) };
+EXACT.siteItemPageDescription = { mode: "edit", label: "Item pages: the description for Google ({item} = the item)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{item}", 170) };
+EXACT.siteTownPageTitle = { mode: "edit", label: "Town pages: the title ({town} = the town)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{town}", 60) };
+EXACT.siteTownPageDescription = { mode: "edit", label: "Town pages: the description for Google ({town} = the town)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{town}", 170) };
 // Deep check W-06 (Dec 2, 2026): the Items block on the Owner's pages shows prices only when this is on (Off = no prices)
 EXACT.sitePageItemPricesOn = { mode: "edit", label: "Your pages: show prices in the Items block", group: "Website: pages", type: "bool" };
 // Deep check W-13 (Dec 2, 2026): the HELP reply's phone and email from Website > Business details (Off = today)
