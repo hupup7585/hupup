@@ -2385,6 +2385,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who sign up for texts on the website, by text.",
     ifChanged: "Used after you approve the exact words. Undo puts back the words before.",
   },
+  siteAnnouncementsOn: {
+    what: "A short announcement at the top of the home page, such as a holiday reminder, that shows only between its start and end dates and goes away by itself. Off (now): no announcement. On: the first announcement whose dates include today shows.",
+    where: "The top of the home page.",
+    ifChanged: "Shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAnnouncements: {
+    what: "The announcements, one per line: start date | end date | words, for example 2026-12-20 | 2027-01-02 | Book early for Chanukah parties. Dates are New York days and both are included. Empty (now): none.",
+    where: "The top of the home page, while announcements are on.",
+    ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
+  },
   sitePriceDisplay: {
     what: "How prices show on the item pages and in the Items block of your pages. As the switch (now): the Your pages show prices switch decides (off = no price, on = the exact price). None: never a price. Call for pricing: those words instead of a price. From: the word From and the item's price. Exact: the exact price. The price always comes from the catalog.",
     where: "The website's item pages and the Items block on your own pages.",

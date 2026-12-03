@@ -1,3 +1,4 @@
+import { announcementNow } from "@/lib/announcements";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { Fragment } from "react";
 import { seoMetadata } from "@/lib/site-seo";
@@ -464,6 +465,11 @@ export default async function Home() {
       <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
 
       <main id="main-content">
+        {/* New plan P1-10: a seasonal announcement between its dates (off by default) */}
+        {(() => {
+          const note = announcementNow(settings as Record<string, unknown>);
+          return note ? <p role="note" data-announcement className="bg-hu-yellow px-4 py-3 text-center text-lg font-bold text-hu-deep">{note}</p> : null;
+        })()}
         {sectionList.filter((x) => x.on && x.key !== "stay").map((x, i, shown) => (
           <Fragment key={x.key}>
             {SECTIONS[x.key]}

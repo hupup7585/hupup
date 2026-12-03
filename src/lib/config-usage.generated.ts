@@ -2735,6 +2735,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/signup-yes.ts",
   "lib/website-preview.ts"
  ],
+ "siteAnnouncementsOn": [
+  "lib/announcements.ts",
+  "lib/choice-notes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAnnouncements": [
+  "lib/announcements.ts",
+  "lib/website-preview.ts"
+ ],
  "sitePriceDisplay": [
   "lib/choice-notes.ts",
   "lib/option-layers.ts",

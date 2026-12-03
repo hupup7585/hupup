@@ -2,6 +2,7 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { checkOwnCodeWords } from "@/lib/signup-code-mode";
 import { checkSitePhotos } from "@/lib/logo-upload";
 import { checkYesAsk } from "@/lib/signup-yes";
+import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
 import { checkLayers, layerAllowed } from "@/lib/option-layers";
 import { checkAreaLine } from "@/lib/area-line";
@@ -590,6 +591,8 @@ EXACT.sitePhase1Lock = { mode: "edit", label: "Phase 1 lock: the website stays i
 EXACT.sitePriceDisplay = { mode: "edit", label: "Prices on item pages and the Items block: as the prices switch (today), none, Call for pricing, From and the price, or the exact price", group: "Website: pages", type: "choice", choices: ["switch", "none", "call", "from", "exact"] };
 EXACT.sitePriceCallWords = { mode: "edit", label: "Prices: your words for Call for pricing (empty = the draft, shown on the preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => (String(v).length > 60 ? "Keep it under 60 letters." : /[<>]|\n/.test(String(v)) ? "One line of plain words." : null) };
 EXACT.sitePriceFromWord = { mode: "edit", label: "Prices: your word before a starting price, such as From (empty = the draft, shown on the preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => (String(v).length > 30 ? "Keep it under 30 letters." : /[<>]|\n/.test(String(v)) ? "One line of plain words." : null) };
+EXACT.siteAnnouncementsOn = { mode: "edit", label: "Seasonal announcements on the home page (each shows only between its dates)", group: "Website: pages", type: "bool" };
+EXACT.siteAnnouncements = { mode: "edit", label: "Seasonal announcements: one per line, start date | end date | words", group: "Website: pages", type: "text", wording: true, rule: (v) => checkAnnouncements(String(v)) };
 EXACT.siteInquiryFormOn = { mode: "edit", label: "Contact inquiry form (/contact): a lead only, never a booking", group: "Website: inquiry forms", type: "bool" };
 EXACT.siteInquiryOrgFormOn = { mode: "edit", label: "Schools, corporate and organizations inquiry form (/contact/organizations)", group: "Website: inquiry forms", type: "bool" };
 EXACT.siteInquiryWords = { mode: "edit", label: "Inquiry forms: your words, one per line as name: words (empty = the draft, shown on the preview site only)", group: "Website: inquiry forms", type: "text", wording: true, rule: (v) => checkInquiryWords(String(v)) };

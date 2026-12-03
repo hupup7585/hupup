@@ -72,6 +72,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   siteItemPagesOn: onOff("Each rental has its own page.", "No item pages (today)."),
   siteTownPagesOn: onOff("Each town has its own page.", "No town pages (today)."),
   siteItemPageSizeOn: onOff("Item pages show the size.", "No sizes on the website (today)."),
+  siteAnnouncementsOn: onOff("The announcement whose dates include today shows at the top of the home page.", "No announcement (today)."),
   sitePriceDisplay: {
     switch: { label: "As the Prices Switch", note: "The Your pages show prices switch decides: no price or the exact price (today)." },
     none: { label: "None", note: "Never a price on the website." },
