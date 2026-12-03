@@ -15,6 +15,7 @@ import OrderActions from "./OrderActions";
 import OrderPaidRefresh from "@/components/staff/OrderPaidRefresh";
 import TaxExemptPanel from "./TaxExemptPanel";
 import HandPricePanel from "./HandPricePanel";
+import TaxOverridePanel from "./TaxOverridePanel";
 import DeliveryOverridePanel from "./DeliveryOverridePanel";
 import DiscountPanel from "./DiscountPanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
@@ -828,6 +829,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           if (!on && o.handPriceCents === null) return null;
           const hand = o.handPriceCents === null ? null : { cents: o.handPriceCents, reason: o.handPriceReason ?? "", by: o.handPriceBy, at: o.handPriceAt ? (await import("@/lib/dual-date")).dualDateTime(o.handPriceAt) : null };
           return <HandPricePanel orderId={o.id} rentalsCents={o.subtotalCents} hand={hand} blocked={HP.handPriceBlocked(o, items.length > 0)} switchOn={on} />;
+        })())}
+        {staff.role !== "delivery" && o.status !== "CANCELLED" && (await (async () => {
+          // New plan WF-37 (Dec 3, 2026): sales tax by hand, with a reason, while taxOverrideOn is on (or one is set, to take
+          // it back); the Owner, or someone with the tick "Change an Order's Sales Tax by Hand"
+          const TO = await import("@/lib/tax-override");
+          const on = await TO.taxOverrideOn();
+          const set = await TO.getTaxOverride(o.id);
+          if (!on && !set) return null;
+          if (await TO.taxOverrideRefusal(staff as never, false)) return null;
+          return <TaxOverridePanel orderId={o.id} taxCents={o.taxCents} set={set} switchOn={on} priced={o.totalCents !== null} />;
         })())}
         {staff.role !== "delivery" && (await (async () => {
           // New plan WF-4.4-3 (Dec 3, 2026): event details, staff only, while eventDetailsOn is on
