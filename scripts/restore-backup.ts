@@ -25,7 +25,7 @@ async function main() {
     const { compareWithBackup } = await import("../src/lib/backup-compare");
     const add = process.argv.includes("--add-missing");
     for (const c of await compareWithBackup(readFileSync(file), full, { password: process.env.BACKUP_PASSWORD, addMissing: add }))
-      console.log(`compare ${c.table}: ${c.onlyInBackup} only in the backup${add ? ` (${c.added} added)` : ""}, ${c.onlyHere} only here, ${c.different} different`);
+      console.log(c.note ? `compare ${c.table}: ${c.note}` : `compare ${c.table}: ${c.onlyInBackup} only in the backup${add ? ` (${c.added} added)` : ""}, ${c.onlyHere} only here, ${c.different} different`);
   }
   process.exit(Object.keys(r.skipped).some((t) => !/already has|no such table/.test(r.skipped[t])) ? 1 : 0);
 }
