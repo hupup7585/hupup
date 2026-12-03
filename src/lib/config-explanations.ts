@@ -1135,6 +1135,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, an invoice's page (Admin only). Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; the customer's invoice, payments and the books are not changed.",
   },
+  booksReceiptText: {
+    what: "Off (today): not shown. On: Expenses has a box to paste a receipt's text; the store, date, total and sales tax found are filled into Record an Expense for a person to check and save.",
+    where: "Bookkeeping, Expenses. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is saved until a person presses Save Entry.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

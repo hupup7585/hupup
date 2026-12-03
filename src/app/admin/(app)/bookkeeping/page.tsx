@@ -1,4 +1,5 @@
 import ConfirmSubmit from "@/components/ConfirmSubmit";
+import ReceiptTextBox from "./ReceiptTextBox";
 import { shownPhrase } from "@/lib/switch-phrase";
 import Link from "next/link";
 import DualDate from "@/components/DualDate";
@@ -216,12 +217,12 @@ async function Overview({ today, days }: { today: string; days: number }) {
   );
 }
 
-async function EntryForm({ tab, kinds, cats, children }: { tab: string; kinds: EntryKind[]; cats: string[]; children?: React.ReactNode }) {
+async function EntryForm({ tab, kinds, cats, children, id }: { tab: string; kinds: EntryKind[]; cats: string[]; children?: React.ReactNode; id?: string }) {
   // BK-05: the Owner's own types (when allowed) that go this way
   const dir = kinds.some((k) => (["income", "deposit", "cancellation_fee"] as string[]).includes(k)) ? "in" : "out";
   const extra = (await (await import("@/lib/books-options")).extraKindsNow()).filter((k) => k.dir === dir);
   return (
-    <form action={A.addEntryAction} className="space-y-3">
+    <form action={A.addEntryAction} className="space-y-3" id={id}>
       <input type="hidden" name="tab" value={tab} />
       <Grid>
         <Field label="Type" hint="What kind of money this is.">
@@ -439,11 +440,18 @@ async function Expenses({ cats }: { cats: string[] }) {
   const rec = await db.select().from(schema.bookRecurring).orderBy(asc(schema.bookRecurring.nextDate));
   const projects = await db.select({ id: schema.taskProjects.id, name: schema.taskProjects.name }).from(schema.taskProjects).where(eq(schema.taskProjects.status, "open"));
   const products = await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products).orderBy(asc(schema.products.name));
+  // Books Spec P2-47: paste a receipt's text, read in the browser as a suggestion (Books Options, Off to start)
+  const rtOn = await (await import("@/lib/books-receipt-text")).receiptTextOn();
   return (
     <>
       <Steps steps={["For anything the business paid for, fill in Record an expense and press Save entry.", "Attach a photo of the receipt so the accountant can see it.", "Repairs on a rental item: choose the item, so it shows against that item's profit.", "For things paid every month (phone, insurance, software), add them once under Recurring expenses; on each date press Paid now or Add as a bill."]} />
+      {rtOn && (
+        <Card title="Paste Receipt Text" note="Paste the words of a receipt (from an emailed receipt, a PDF, or your phone's copy text from a photo). The store, date, total and sales tax found are filled into Record an Expense below. Check each one before you press Save Entry; nothing is saved until then, and the text never leaves this page.">
+          <ReceiptTextBox />
+        </Card>
+      )}
       <Card title="Record an Expense" note="Repairs on a rental item: choose the item so it counts against that item's profit.">
-        <EntryForm tab="expenses" kinds={["expense"]} cats={cats}>
+        <EntryForm tab="expenses" kinds={["expense"]} cats={cats} id="expense-entry">
           <Field label="Project (Tasks)" hint="Optional: link the cost to a project in Tasks.">
             <select name="projectId" className="input" defaultValue="">
               <option value="">No Project</option>

@@ -79,6 +79,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksAlertsOver: true,
   booksGoals: true,
   booksMilestones: true,
+  booksReceiptText: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
