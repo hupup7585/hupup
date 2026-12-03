@@ -48,6 +48,7 @@ describe("Books Spec P1-4: entry status", () => {
     const { readFileSync } = await import("node:fs");
     const page = readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8");
     expect(page).toMatch(/\.\.\.\(status \? \["Status"\] : \[\]\)/);
+    expect(page).toMatch(/data-posting-date>Recorded \{e\.createdAt/); // P1-6: posting date
     expect(page).toMatch(/entryStatusOn\(\)\) \? await ES\.entryStatuses\(entries\) : null/);
   });
 });

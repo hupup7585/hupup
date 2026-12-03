@@ -261,7 +261,7 @@ function EntryRows({ entries, tab, correction, status }: { entries: (typeof sche
       rows={entries.map((e) => [
         e.id,
         e.entryDate,
-        ...(status ? [<span key="s" className="text-xs" data-entry-status>{status.get(e.id) ?? "Posted"}</span>] : []),
+        ...(status ? [<span key="s" className="text-xs" data-entry-status>{status.get(e.id) ?? "Posted"}<span className="block text-muted" data-posting-date>Recorded {e.createdAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" })}</span></span>] : []),
         <>{bookKindName(e.kind)}{e.category ? <span className="text-muted"> · {categoryShown(e.category)}</span> : null}{e.source === "auto" ? <span className="ml-1 rounded bg-bg px-1 text-xs" title="Recorded automatically from a paid booking">automatic</span> : null}</>,
         e.party || e.personName || "—",
         <>{e.method ? methodName(e.method) : "—"}{e.checkNo ? `, check number ${e.checkNo}` : ""}</>,

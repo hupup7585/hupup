@@ -9,6 +9,8 @@ import { db, schema } from "@/lib/db";
  *  - Matched to Bank: a bank or card line is matched to it. Reconciled: that line is inside a reconciled statement.
  *  - Month Closed: its month is locked (shown with the others, e.g. "Reconciled, Month Closed").
  *  - Posted: none of these.
+ * Books Spec P1-6: the posting date is the day the entry was recorded (created_at, New York), shown under the status;
+ * the entry date stays the transaction date.
  * Draft, pending and approved stages belong to journal entries (General Ledger tab), which already show them.
  */
 export async function entryStatusOn(): Promise<boolean> {

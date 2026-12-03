@@ -608,7 +608,7 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   {
     key: "booksEntryStatus",
     label: "Entry Status Column",
-    help: "The Ledger shows each entry's stage: Posted, Correction, Corrected, Matched to Bank, Reconciled, Month Closed. Read only; nothing in the books changes.",
+    help: "The Ledger shows each entry's stage (Posted, Correction, Corrected, Matched to Bank, Reconciled, Month Closed) and the day it was recorded (its posting date) next to its own date. Read only; nothing in the books changes.",
     choices: [
       { value: "", label: "Not shown (today)" },
       { value: "on", label: "Shown on the Ledger" },
