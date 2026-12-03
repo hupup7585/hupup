@@ -238,3 +238,43 @@ export async function moveStopAction(form: FormData) {
   await saveSetting("deliveryStopOrder" as never, text as never, me.userId ?? null, "Moved a stop on Deliveries");
   revalidatePath("/admin/deliveries");
 }
+
+/**
+ * Decided item A42 (Off): a driver's own message to the stop's customer, waiting for the Owner's OK. The same stop rule
+ * as the template texts; nothing goes to the customer here.
+ */
+export async function requestFreeTextAction(orderId: number, text: string): Promise<DeliveryResult> {
+  const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  const ft = await import("@/lib/delivery-free-text");
+  if (!ft.deliveryFreeTextOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) return { ok: false, message: "Choose an approved message." };
+  const bad = ft.checkFreeText(text);
+  if (bad) return { ok: false, message: bad };
+  if (!isDbId(orderId)) return { ok: false, message: "No customer phone on this order." };
+  const full = await getOrderWithItems(orderId);
+  if (!full?.customer || !(full.order.textPhone || full.customer.phone)) return { ok: false, message: "No customer phone on this order." };
+  if (staff.role === "delivery" && (!isCurrentStop(full.order) || !hasAnyStop(full.order, staff.userId))) return { ok: false, message: "You can only text the customer of one of your own stops today." };
+  await ft.requestFreeText(orderId, text, { userId: staff.userId, name: staff.name });
+  revalidatePath("/admin/deliveries");
+  return { ok: true, message: "Sent to the Owner. The customer gets it once the Owner approves it." };
+}
+
+/** Decided item A42: the Owner approves (sends) or declines a driver's message. Owner only. */
+export async function decideFreeTextAction(form: FormData): Promise<void> {
+  const staff = await requireStaff(["owner"]);
+  const id = Number(form.get("id"));
+  const approve = form.get("decision") === "send";
+  const ft = await import("@/lib/delivery-free-text");
+  const req = (await ft.waitingFreeTexts()).find((r) => r.id === id);
+  if (!req) return;
+  if (!approve) {
+    await ft.closeFreeText(id, false, staff.userId);
+    revalidatePath("/admin/deliveries");
+    return;
+  }
+  const full = await getOrderWithItems(req.orderId);
+  const textTo = full ? full.order.textPhone || full.customer?.phone : null;
+  if (!full?.customer || !textTo) return;
+  const r = await sendOrderText({ phone: textTo, email: full.customer.email, subject: `${BUSINESS_NAME} order #${orderNumber(req.orderId)}`, body: req.text, orderId: req.orderId, customerId: full.customer.id, userId: staff.userId, event: "delivery_free_text" });
+  if (r.texted || r.emailed) await ft.closeFreeText(id, true, staff.userId, { orderId: req.orderId, texted: r.texted, emailed: r.emailed });
+  revalidatePath("/admin/deliveries");
+}

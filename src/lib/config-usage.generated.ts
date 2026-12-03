@@ -122,6 +122,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderWatchNumbers": [
   "lib/shared-phones.ts"
  ],
+ "deliveryFreeTextOn": [
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/delivery-free-text.ts"
+ ],
  "quoteSendOn": [
   "app/admin/(app)/quote-calc-actions.ts",
   "lib/quote-send.ts"

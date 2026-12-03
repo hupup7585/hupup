@@ -51,6 +51,7 @@ export const SETTING_DEFAULTS = {
   callbackCallerId: "",
   sharedNumbers: "[]",
   orderWatchNumbers: "",
+  deliveryFreeTextOn: false, // decided item A42: template texts only (the decision); a driver's own words after the Owner's OK is the alternative
   quoteSendOn: false, // decided item A19: the Quote tab is read only (the decision); emailing it is the alternative
   quoteSubjectDraft: "", // decided item A19: the quote email subject (customer words, draft until approved)
   quoteWordsDraft: "", // decided item A19: the quote email words (customer words, draft until approved)
