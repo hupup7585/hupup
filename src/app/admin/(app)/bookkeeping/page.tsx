@@ -1516,6 +1516,10 @@ async function PaidServices() {
               </form>
             </details>
           ))}
+          <form action={A.addCurrentVendorsAction} className="mt-3" data-paid-vendors-add>
+            <button className="btn-ghost text-sm">Add the Vendor Accounts in Use Today</button>
+            <span className="ml-2 text-xs text-muted">Vercel, Neon, Twilio, Resend, Sola, Cloudflare, Google Maps, the domain, and Xero and TaxCloud as choices not made. Each is added once, with no price.</span>
+          </form>
           <details className="mt-3">
             <summary className="cursor-pointer text-sm font-bold text-navy">Add a Service</summary>
             <form action={A.savePaidServiceAction} className="mt-2 space-y-3" data-paid-service-add>

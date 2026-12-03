@@ -967,6 +967,22 @@ export async function decidePaidServiceAction(f: FormData) {
   });
 }
 
+/** Books plan B5 (Website-First p9, p11): add the vendor accounts in use today to the paid services list (Owner only). */
+export async function addCurrentVendorsAction() {
+  return run("settings", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const P = await import("@/lib/paid-services");
+    try {
+      const added = await P.addCurrentVendors({ role: st?.role ?? "", userId: st?.userId ?? null });
+      return added.length ? `Added: ${added.join(", ")}. Enter each price from its billing page. Nothing was signed up for or changed.` : "They are all on the list already.";
+    } catch (e) {
+      if (e instanceof P.PaidServiceError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}
+
 /** Books Spec 4.3 (Dec 3, 2026): complete or reopen a statement reconciliation. */
 export async function completeReconciliationAction(f: FormData) {
   return run("bank", async () => {
