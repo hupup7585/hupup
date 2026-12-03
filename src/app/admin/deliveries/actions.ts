@@ -262,6 +262,7 @@ export async function requestFreeTextAction(orderId: number, text: string): Prom
 export async function decideFreeTextAction(form: FormData): Promise<void> {
   const staff = await requireStaff(["owner"]);
   const id = Number(form.get("id"));
+  if (!isDbId(id)) return;
   const approve = form.get("decision") === "send";
   const ft = await import("@/lib/delivery-free-text");
   const req = (await ft.waitingFreeTexts()).find((r) => r.id === id);

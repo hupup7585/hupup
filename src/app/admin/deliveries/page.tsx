@@ -211,7 +211,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
             <ul className="mt-2 space-y-3 text-sm">
               {freeWaiting.map((r) => (
                 <li key={r.id} className="rounded-lg border border-line p-3" data-free-text-request={r.id}>
-                  <p className="text-muted">{r.by} · Order <Link className="font-semibold underline" href={`/admin/orders/${r.orderId}`}>#{r.orderId}</Link></p>
+                  <p className="text-muted">{r.by} · Order number <Link className="font-semibold underline" href={`/admin/orders/${r.orderId}`}>{orderNumber(r.orderId)}</Link></p>
                   <p className="mt-1 whitespace-pre-wrap font-semibold">{r.text}</p>
                   <form action={decideFreeTextAction} className="mt-2 flex gap-2">
                     <input type="hidden" name="id" value={r.id} />
