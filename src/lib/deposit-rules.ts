@@ -12,11 +12,13 @@ import { balanceDueCents } from "@/lib/balance-due";
 
 export const DEPOSIT_CONNECTED = true;
 type St = Record<string, unknown> | null | undefined;
-export type DepositRule = { on: boolean; kind: "percent" | "amount"; value: number; balanceDaysBefore: number };
+export type DepositRule = { on: boolean; kind: "percent" | "amount" | "perItem"; value: number; balanceDaysBefore: number };
 
 export function depositRule(st: St): DepositRule {
   const on = String(st?.depositOn ?? "no") === "yes";
-  const kind = String(st?.depositKind ?? "percent") === "amount" ? "amount" : "percent";
+  // Payments A57 (Dec 3, 2026): "perItem" = each item's own deposit (Catalog item deposit), summed on the order
+  const k = String(st?.depositKind ?? "percent");
+  const kind = k === "amount" ? "amount" : k === "perItem" ? "perItem" : "percent";
   const raw = Number(String(st?.depositValue ?? "").trim());
   const value = Number.isInteger(raw) && raw > 0 ? (kind === "percent" ? Math.min(100, raw) : Math.min(100_000_00, raw)) : kind === "percent" ? 50 : 50_00;
   const d = Number(String(st?.depositBalanceDaysBefore ?? "0").trim());
@@ -27,6 +29,7 @@ export function depositRule(st: St): DepositRule {
 export function depositFor(totalCents: number, st: St): number | null {
   const r = depositRule(st);
   if (!r.on || totalCents <= 0) return null;
+  if (r.kind === "perItem") return null; // needs the order's items: perItemDeposit (the payment link asks the balance, as today)
   const cents = r.kind === "percent" ? Math.round((totalCents * r.value) / 100) : r.value;
   return Math.max(1, Math.min(totalCents, cents));
 }
@@ -109,6 +112,7 @@ export function depositPlan(days: PlanDay[], st: St): { thresholds: number[]; ne
   const T = days.reduce((n, d) => n + Math.max(0, d.total), 0);
   if (T <= 0) return null;
   const r = depositRule(st);
+  if (r.kind === "perItem") return null; // A57: a per-item deposit is reached by payments as markPaid counts them; the link asks the balance
   let thresholds: number[];
   if (r.kind === "percent") thresholds = days.map((d) => (d.total > 0 ? depositFor(d.total, st)! : 0));
   else {
@@ -157,4 +161,18 @@ export function depositWordsText(st: St, v: { depositCents: number; balanceCents
   if (!w) return null;
   const m = (c: number) => `$${(c / 100).toFixed(2)}`;
   return w.replace(/\{deposit\}/g, m(v.depositCents)).replace(/\{balance\}/g, m(v.balanceCents)).replace(/\{date\}/g, writtenDay(v.dueDate));
+}
+
+/**
+ * Payments A57 (Dec 3, 2026): the deposit for one order with depositKind "perItem": each line's quantity times its
+ * item's own deposit (Catalog, products.deposit_cents; an item with none adds nothing), never more than what is owed.
+ * Null when no item has a deposit (the order is paid as today).
+ */
+export async function perItemDeposit(orderId: number, owedCents: number): Promise<number | null> {
+  const { db } = await import("@/lib/db");
+  const { sql } = await import("drizzle-orm");
+  const r = (await db.execute(sql`SELECT COALESCE(SUM(oi.qty * p.deposit_cents), 0)::int AS c FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId} AND p.deposit_cents > 0`)).rows[0] as { c?: number } | undefined;
+  const c = Number(r?.c ?? 0);
+  if (c <= 0 || owedCents <= 0) return null;
+  return Math.max(1, Math.min(owedCents, c));
 }

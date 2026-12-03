@@ -1107,6 +1107,13 @@
       "when": 1796271476460,
       "tag": "0176_product_details_public",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1796271490460,
+      "tag": "0190_payments_more",
+      "breakpoints": true
     }
   ]
 }

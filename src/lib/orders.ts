@@ -1034,7 +1034,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
     const dr = await import("@/lib/deposit-rules");
     const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
     if (dr.depositActive(st)) {
-      const need = opts.depositCents ?? dr.depositFor(owed, st);
+      const need = opts.depositCents ?? (dr.depositRule(st).kind === "perItem" ? await dr.perItemDeposit(orderId, owed) : dr.depositFor(owed, st)); // A57
       if (need !== null && need > 0 && paid >= need) deposit = { cents: need, dueDate: dr.balanceDueDate(o.eventDate, st) };
     }
     // Question (c), built Off: with "Payment Link Takes the Next Part" on, a one-day order whose plan's first part is
