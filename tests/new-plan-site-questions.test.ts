@@ -82,5 +82,13 @@ describe("new plan F6: staff call back before a payment link (off; draft line)",
     await call("CApls1", "paylink-staff", {}, `o=${id}`);
     const alerts = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, String(id)));
     expect(alerts.filter((a) => a.action === "ops.alert")).toHaveLength(1);
+  });  it("audit: a hidden or blocked number gets the payment link as today (nobody could call it back)", async () => {
+    const { staffCallBackFirst } = await import("@/lib/ivr/flow");
+    expect(staffCallBackFirst("staff_confirm", true, "+18455550123")).toBe(true);
+    expect(staffCallBackFirst("staff_confirm", true, "anonymous")).toBe(false);
+    expect(staffCallBackFirst("staff_confirm", true, "")).toBe(false);
+    expect(staffCallBackFirst("staff_confirm", true, null)).toBe(false);
+    expect(staffCallBackFirst("staff_confirm", false, "+18455550123")).toBe(false); // line not approved yet
+    expect(staffCallBackFirst("send", true, "+18455550123")).toBe(false);
   });
 });

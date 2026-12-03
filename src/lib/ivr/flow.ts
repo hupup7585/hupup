@@ -728,6 +728,15 @@ export const withCallOpts = <T>(opts: CallOpts, fn: () => T): T => CALL_OPTS.run
 
 /** Booking steps (Abraham, Nov 11): no key pressed -> the same step again; 9 minutes idle the warning, 10 minutes end. */
 /** P22: the line numbers (one per line or comma) that ring with no "One moment, please" line first. */
+/**
+ * New plan F6: the order waits for a staff call back only with "staff_confirm" on, its line approved (or played by
+ * text-to-speech on preview), and a caller number staff can call (audit: a hidden or blocked number gets the payment
+ * link as today, or nobody could ever reach the caller).
+ */
+export function staffCallBackFirst(mode: string, lineOk: boolean, from: string | null | undefined): boolean {
+  return mode === "staff_confirm" && lineOk && Boolean(usPhone(from ?? ""));
+}
+
 export function silentTransferLine(s: Record<string, unknown>, k: string | number): boolean {
   return String(s.transferLineSilentLines ?? "").split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).includes(String(k));
 }
@@ -7676,7 +7685,7 @@ const handlers: Record<string, Handler> = {
     // New plan F6 (WF p.1, RS p.3): Admin "phonePayLinkMode" "send" (today) = the payment link; "staff_confirm" = the
     // order stays held and staff are alerted to call back before any link (only once its draft line is approved)
     const plm = String(((await getSettings()) as Record<string, unknown>).phonePayLinkMode ?? "send");
-    if (plm === "staff_confirm" && (!promptWaiting(ctx.prompts, "paylink_staff_call") || DRAFT_TTS.has(ctx.prompts))) return back(vr, "paylink-staff", { o: primary.id });
+    if (staffCallBackFirst(plm, !promptWaiting(ctx.prompts, "paylink_staff_call") || DRAFT_TTS.has(ctx.prompts), ctx.session?.fromNumber ?? ctx.from)) return back(vr, "paylink-staff", { o: primary.id });
     return back(vr, "paylink", { o: primary.id });
   },
 
