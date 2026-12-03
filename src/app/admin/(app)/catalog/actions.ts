@@ -26,6 +26,14 @@ function done(msg: string, isError = false): never {
   redirect(`/admin/catalog?${isError ? "error" : "ok"}=${encodeURIComponent(msg)}`);
 }
 
+/** Deep check Dec 2 item 21: words the phone speaks are checked for contractions (tick = an approved exception). */
+async function spokenWordsCheck(fd: FormData, texts: string[], entityType: string, id: number) {
+  const { contractionGate } = await import("@/lib/no-contractions");
+  const owner = await requireOwner();
+  const refused = await contractionGate(texts, { exception: fd.get("allowContraction") === "on", userId: owner.userId ?? null, entityType, entityId: String(id || "new") });
+  if (refused) done(refused, true);
+}
+
 export async function saveCategoryAction(fd: FormData) {
   await requireOwner();
   const id = Number(fd.get("id") || 0);
@@ -51,6 +59,7 @@ export async function saveCategoryAction(fd: FormData) {
     sortOrder: wholeSort(fd),
     active: fd.get("active") === "on",
   };
+  await spokenWordsCheck(fd, [values.spokenName], "category", id);
   // Extra check HQ7 (Nov 27, 2026): two saves at once with the same phone key: the second gets the usual message, not
   // an error page; a double "Add category" doesn't make the category twice
   try {
@@ -96,6 +105,7 @@ export async function saveProductAction(fd: FormData) {
     // Item 41 (Abraham, Dec 2, 2026): items that share one unit, chosen in Admin (blank = its own stock, as before)
     ...(fd.has("stockGroup") ? { stockGroup: s(fd, "stockGroup").replace(/\s+/g, " ").slice(0, 40) || null } : {}),
   };
+  await spokenWordsCheck(fd, [name, values.spokenDescription], "product", id);
   const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId, stockGroup: schema.products.stockGroup }).from(schema.products).where(eq(schema.products.id, id)) : [];
   // S22 (Nov 29, 2026): the jumping balloons phone menu finds each balloon by its name (each key has its own
   // recordings). Renaming a balloon that is on the phone menu takes it off the menu, so it needs a tick first.

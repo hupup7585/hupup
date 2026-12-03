@@ -25,6 +25,7 @@ function CategoryForm({ c }: { c?: Category }) {
       <div className="sm:col-span-3"><label className="label">Spoken on Phone As</label><input name="spokenName" defaultValue={c?.spokenName} className="input" placeholder="e.g. Laser Tag and Inflatable Mazes" /></div>
       <div className="sm:col-span-6"><label className="label">Description (Landing Page)</label><input name="description" defaultValue={c?.description} className="input" /></div>
       <div className="flex items-center gap-2 font-semibold sm:col-span-4"><Segmented name="active" defaultOn={c?.active ?? true} ariaLabel="Active (shown on website & phone)" /> Active (shown on website & phone)</div>
+      <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-6" data-allow-contraction><input type="checkbox" name="allowContraction" /> Approved Exception: Keep the Contraction (only for words Abraham approved exactly)</label>
       <button className="btn-dark sm:col-span-2">{c ? "Save Category" : "Add Category"}</button>
     </form>
   );
@@ -82,6 +83,7 @@ function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categor
           </ConfirmSubmit>
         )}
       </div>
+      <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-6" data-allow-contraction><input type="checkbox" name="allowContraction" /> Approved Exception: Keep the Contraction (only for words Abraham approved exactly)</label>
       <button className="btn-dark sm:col-span-6">{p ? "Save Item" : "Add Item"}</button>
     </form>
   );

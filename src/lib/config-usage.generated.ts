@@ -1823,6 +1823,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
  ],
+ "allowLetsInPrompts": [
+  "lib/no-contractions.ts"
+ ],
  "addOfferSaysPrice": [
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts"

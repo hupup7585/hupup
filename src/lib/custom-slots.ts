@@ -1,4 +1,4 @@
-import { NO_CONTRACTIONS_MESSAGE, hasContraction } from "@/lib/no-contractions";
+import { NO_CONTRACTIONS_MESSAGE, hasContraction, letsAllowed } from "@/lib/no-contractions";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { Slot } from "@/lib/recording-slots";
@@ -87,7 +87,7 @@ export type NewSlot = { name: string; group: string; text: string; lookup: strin
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
 /** Checks one new slot; a duplicate key in the same group warns and is not saved. */
-function check(input: NewSlot, existing: { key: string; group: string }[]): { ok: true; slot: CustomSlot } | { ok: false; message: string } {
+function check(input: NewSlot, existing: { key: string; group: string }[], allowLets = true): { ok: true; slot: CustomSlot } | { ok: false; message: string } {
   const name = clean(input.name);
   const group = clean(input.group);
   const text = clean(input.text);
@@ -95,7 +95,7 @@ function check(input: NewSlot, existing: { key: string; group: string }[]): { ok
   const plays = clean(input.plays ?? "");
   if (!name || !group || !text || !lookup) return { ok: false, message: "Fill in the slot name, the group, the exact text and the lookup key." };
   if (name.length > 120 || group.length > 60 || text.length > 1200 || lookup.length > 120 || plays.length > 200) return { ok: false, message: "Something is too long. Keep the name under 120 letters and the text under 1,200." };
-  if (hasContraction(text) && !input.allowContraction) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
+  if (hasContraction(text, allowLets) && !input.allowContraction) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
   const key = slotKeyFor(group, lookup);
   if (!key) return { ok: false, message: `The lookup key "${lookup}" does not fit the group ${group} (for example: a street's spoken name, zip 10930, unit 301, number 25, letter A).` };
   const dup = existing.find((e) => e.key === key);
@@ -105,7 +105,7 @@ function check(input: NewSlot, existing: { key: string; group: string }[]): { ok
 }
 
 export async function addCustomSlot(input: NewSlot, existing: { key: string; group: string }[], userId: number | null): Promise<{ ok: true; key: string } | { ok: false; message: string }> {
-  const r = check(input, existing);
+  const r = check(input, existing, await letsAllowed());
   if (!r.ok) return r;
   await writeList([...(await readList()), r.slot], userId);
   return { ok: true, key: r.slot.key };
@@ -117,8 +117,9 @@ export async function addCustomSlots(rows: NewSlot[], existing: { key: string; g
   const seen = [...existing];
   const problems: { line: number; message: string }[] = [];
   let added = 0;
+  const allowLets = await letsAllowed();
   rows.forEach((row, i) => {
-    const r = check(row, seen);
+    const r = check(row, seen, allowLets);
     if (!r.ok) return void problems.push({ line: i + 2, message: r.message });
     list.push(r.slot);
     seen.push({ key: r.slot.key, group: r.slot.group });
@@ -161,7 +162,7 @@ export async function deleteCustomSlot(key: string, userId: number | null): Prom
 export async function setCustomSlotText(key: string, text: string, userId: number | null): Promise<{ ok: boolean; message: string }> {
   const t = clean(text);
   if (!t || t.length > 1200) return { ok: false, message: "Type the exact words, under 1,200 letters." };
-  if (hasContraction(t)) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
+  if (hasContraction(t, await letsAllowed())) return { ok: false, message: NO_CONTRACTIONS_MESSAGE };
   const list = await readList();
   const s = list.find((x) => x.key === key);
   if (!s) return { ok: false, message: "Only slots added in Admin can have their words changed here." };

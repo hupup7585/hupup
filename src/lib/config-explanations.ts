@@ -211,6 +211,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",
     ifChanged: "With voicemail, callers leave a message instead of browsing the menus.",
   },
+  allowLetsInPrompts: {
+    what: "Whether the words \"Let's\" may be saved in a phone line. On (today): allowed, because an approved line uses it. Off: refused like every other shortened word (\"let us\" must be written in full).",
+    where: "Every Admin page that saves words the phone line speaks.",
+    ifChanged: "Saving a phone line with \"Let's\" is refused. Lines already saved keep playing.",
+  },
   addOfferSaysPrice: {
     what: "Whether the offers to add one more (another laser set, a second paddle boat, ocean balls) say the price, for example \"To add another for seventy five dollars, press 1.\" Off (today) plays the lines without a price.",
     where: "The phone line, after an item is added and in the cart.",
