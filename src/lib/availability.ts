@@ -45,6 +45,9 @@ export type Usage = {
   /** CR-7: units held for cleaning or turnaround after their pickup, already included in `between`; only while
    *  rentalBuffersOn is on */
   buffer?: number;
+  /** CR-2: units of this item taken by bookings of packages that contain it, already included in `event` / `between`;
+   *  only while packagesOn is on */
+  package?: number;
 };
 
 export type UsageMap = Map<number, Map<string, Usage>>; // productId -> day -> usage
@@ -140,6 +143,8 @@ export async function getUsage(
   }
   // WF-16 (accessoryStockCheck, Off = nothing read, the map is unchanged): accessories taken by the items that need them
   await (await import("@/lib/accessory-stock")).addAccessoryUse(map, fromISO, toISO, productIds, exec);
+  // CR-2 (packagesOn, Off = nothing read, the map is unchanged): the items inside the packages booked
+  await (await import("@/lib/packages")).addPackageUse(map, fromISO, toISO, productIds, exec);
   // CR-7 (rentalBuffersOn, Off = nothing read, the map is unchanged): cleaning or turnaround days after each pickup
   await (await import("@/lib/rental-buffers")).addRentalBuffers(map, fromISO, toISO, productIds, exec);
   return map;
@@ -289,6 +294,10 @@ export async function checkBookable(productId: number, quantity: number, eventDa
   const usage = await sharedUsage(productId, eventDate, bufferDays > 0 ? addDays(pickup, bufferDays) : pickup, exec);
   let free = bookableQty(quantity, usage, productId, eventDate, pickup);
   if (bufferDays > 0) for (let d = pickup > eventDate ? pickup : addDays(eventDate, 1); d <= addDays(pickup, bufferDays); d = addDays(d, 1)) free = Math.min(free, freeOnDay(quantity, usage, productId, d));
+  // CR-2 (packagesOn, Off = not a package): a package is limited by its contents on every day it is out; its own
+  // Catalog quantity caps it only when the Owner set it above 0
+  const pkg = await (await import("@/lib/packages")).packageCheck(exec, productId, Math.max(free, 1), eventDate, lastHeldDay(eventDate, pickup));
+  if (pkg) free = quantity > 0 ? Math.min(free, pkg.limit) : pkg.limit;
   // WF-16 (accessoryStockCheck, Off = no limit): no more units than its accessories allow on every day it is out
   const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(exec, productId, free, eventDate, lastHeldDay(eventDate, pickup));
   return acc ? Math.min(free, acc.limit) : free;

@@ -435,6 +435,10 @@ export const SETTING_DEFAULTS = {
   rentalBuffersOn: false,
   /** CR-7: JSON, product id (or "c:<category id>") -> days after pickup, e.g. {"12": 1, "c:3": 2}. An item's own entry wins. Empty = none. */
   rentalBufferDays: "",
+  /** New plan CR-2 (Complete Rental p5 §4, p8 §5.4, plan item 9): packages are counted by their contents (two packages sharing the only maze never both go out). Off = today. */
+  packagesOn: false,
+  /** CR-2: JSON, package product id -> { item product id: units per package } (e.g. {"40": {"12": 1, "13": 2}}). Empty = no packages. */
+  packageContents: "",
   /** New plan WF-12 (Website-First p6, plan item 13): one audit line per changed order field (who, from, to, how). Off = today (nothing new written). */
   orderFieldHistoryOn: false,
   /** New plan WF-17 (Website-First p6, plan item 14): status changes outside the allowed table (src/lib/order-status-rules.ts) are refused and logged. Off = today (any change accepted). */

@@ -155,6 +155,11 @@ async function reserveInTx(
   const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(tx, p.id, opts.qty, opts.eventDate, lastHeldDay(opts.eventDate, heldUntil));
   if (acc && acc.limit < opts.qty) return { ok: false, reason: "unavailable", free: Math.min(acc.limit, await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil)), ...(acc.message ? { message: acc.message } : {}) };
 
+  // CR-2 (packagesOn, Off = not a package): a package needs its contents free on every day it is out; they were locked
+  // with it (lockStock), so two packages sharing the only maze, or a package and the maze itself, never both take it
+  const pkg = await (await import("@/lib/packages")).packageCheck(tx, p.id, opts.qty, opts.eventDate, lastHeldDay(opts.eventDate, heldUntil));
+  if (pkg && pkg.limit < opts.qty) return { ok: false, reason: "unavailable", free: Math.min(pkg.limit, await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil)), ...(pkg.message ? { message: pkg.message } : {}) };
+
   const free = await checkBookable(p.id, p.quantity, opts.eventDate, tx, heldUntil);
   if (free < opts.qty) return { ok: false, reason: "unavailable", free };
 
