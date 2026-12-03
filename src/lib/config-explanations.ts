@@ -2038,6 +2038,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who type one of those addresses.",
     ifChanged: "Visitors go to the new place right after publishing. Not customer words (every choice uses pages already on the website); every change is in the history and Undo puts back the choice before.",
   },
+  siteOnlineBooking: {
+    what: "Online booking, first step. off (now): the website has no online booking (reservations are by phone). preview: only the Owner, signed in, can try it at Admin > Website > Online Booking Preview: pick a date, see every item with how many are free that day, choose items and an address, and see the same total the New Booking screen gives. The preview never saves an order, holds an item or takes a payment. Opening it to customers comes in a later step, after you approve its words.",
+    where: "Only the Owner's Admin screens; customers see nothing either way.",
+    ifChanged: "The preview page opens or closes right away. Every change is in the history and Undo puts back the choice before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",

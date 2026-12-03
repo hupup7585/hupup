@@ -36,6 +36,7 @@ function Side({ live, draft }: { live: string; draft: string }) {
 export default async function WebsitePreviewPage() {
   await requireOwner();
   const p: WebsitePreview = await websitePreview();
+  const bookingPreview = (await import("@/lib/online-booking")).onlineBookingMode((await (await import("@/lib/settings")).getSettings()) as never) === "preview";
   return (
     <div className="w-full" data-website-preview>
       <h1 className="text-2xl font-black sm:text-3xl">Website Preview</h1>
@@ -43,6 +44,11 @@ export default async function WebsitePreviewPage() {
         The website as it is now, beside how it will be once the drafts you saved in All settings are published. This page only shows: nothing here is saved,
         published or seen by visitors. To change words, choose Change; publishing customer words needs your &ldquo;I approve these exact words&rdquo;.
       </p>
+      {bookingPreview && (
+        <p className="mb-4" data-online-booking-link>
+          <Link href="/admin/website/online-booking" className="font-semibold underline">Try Online Booking (Only You See It)</Link>
+        </p>
+      )}
       <p className="mb-6 font-semibold" data-draft-count>
         {p.draftCount === 0 ? "No website drafts are waiting: both sides are the same." : `${p.draftCount} website ${p.draftCount === 1 ? "draft is" : "drafts are"} waiting to be published.`}
       </p>

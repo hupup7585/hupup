@@ -503,6 +503,7 @@ EXACT.emailHoldRestKinds = { mode: "edit", label: "Hold order emails: which emai
 EXACT.payLinkRealOpenOnly = { mode: "edit", label: "Payment link: count it as opened only when the customer really opens it", group: "Payments", type: "bool" };
 EXACT.payLinkPreviewBots = { mode: "edit", label: "Payment link: link-preview robots to ignore (one per line)", group: "Payments", type: "list", rule: (v) => (String(v).split(/[\n,]/).some((x) => x.trim().length === 1) ? "Each name needs at least two letters" : null) };
 EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
+EXACT.siteOnlineBooking = { mode: "edit", label: "Online booking (phase 1: off, or a preview only the Owner can try)", group: "Website: switches", type: "choice", choices: ["off", "preview"] };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 
 /** Website plan item 69 (Abraham, Dec 2, 2026): the legal pages' text and effective date (customer words), Terms on/off */

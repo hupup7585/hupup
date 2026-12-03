@@ -2384,6 +2384,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/book/page.tsx",
   "lib/website-preview.ts"
  ],
+ "siteOnlineBooking": [
+  "lib/online-booking.ts"
+ ],
  "sitePages": [
   "app/p/[slug]/page.tsx",
   "app/sitemap.ts",

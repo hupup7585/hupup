@@ -767,6 +767,7 @@ export const SETTING_DEFAULTS = {
   payLinkPreviewBots: PREVIEW_BOTS_DEFAULT, // deep check W-02: the robots ignored once the switch is on
   siteA11yExtrasOn: false, // deep check W-11: Off until Abraham approves the words
   siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
+  siteOnlineBooking: "off", // W-07: today no online booking; preview = Owner-only try-out page, never saves an order
   sitePages: "",
   siteLogoUrl: "",
   siteColors: COLORS_DEFAULT_TEXT,
