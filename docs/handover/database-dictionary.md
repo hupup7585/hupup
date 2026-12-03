@@ -1022,6 +1022,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | product_id | integer | yes |  | products.id |
 | qty | integer | yes |  |  |
 | unit_price_cents | integer | yes |  |  |
+| price_rule | jsonb |  |  |  |
 
 ## order_refunds
 

@@ -186,7 +186,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/config-versions.ts",
   "lib/deposit-rules.ts",
   "lib/draft-words.ts",
-  "lib/feature-switches.ts"
+  "lib/feature-switches.ts",
+  "lib/price-pipeline.ts"
  ],
  "depositBalanceWordsDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
@@ -813,6 +814,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
   "lib/order-pricing.ts",
+  "lib/price-pipeline.ts",
   "lib/price-trace.ts"
  ],
  "booksTaxBasis": [
@@ -912,15 +914,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/deposit-rules.ts",
   "lib/feature-switches.ts",
   "lib/orders.ts",
-  "lib/phone-deposit.ts"
+  "lib/phone-deposit.ts",
+  "lib/price-pipeline.ts",
+  "lib/total-breakdown.ts"
  ],
  "depositKind": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
-  "lib/deposit-rules.ts"
+  "lib/deposit-rules.ts",
+  "lib/price-pipeline.ts",
+  "lib/total-breakdown.ts"
  ],
  "depositValue": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
-  "lib/deposit-rules.ts"
+  "lib/deposit-rules.ts",
+  "lib/price-pipeline.ts",
+  "lib/total-breakdown.ts"
  ],
  "depositBalanceDaysBefore": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
@@ -1131,7 +1139,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/price-rules.ts"
  ],
  "offerThuSunOn": [
   "app/admin/(app)/offers/actions.ts",
@@ -1293,12 +1302,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "laserPackOldSwitch": [
   "lib/choice-info.ts",
   "lib/orders.ts",
-  "lib/pa-options.ts"
+  "lib/pa-options.ts",
+  "lib/price-rules.ts"
  ],
  "paddleBoatPriceMode": [
   "lib/choice-info.ts",
   "lib/orders.ts",
-  "lib/pa-options.ts"
+  "lib/pa-options.ts",
+  "lib/price-rules.ts"
  ],
  "paddlePriceMismatchWarn": [
   "app/admin/(app)/offers/page.tsx",
@@ -1448,13 +1459,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "laserPackCount": [
   "lib/choice-info.ts",
   "lib/orders.ts",
+  "lib/price-rules.ts",
   "lib/y-options.ts"
  ],
  "laserPackHolidayOff": [
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/price-rules.ts"
  ],
  "paddleTierTable": [
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/price-rules.ts"
  ],
  "oceanSecondDay": [
   "lib/choice-info.ts",
@@ -1492,6 +1506,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "deliveryTaxFree": [
   "lib/orders.ts",
+  "lib/price-pipeline.ts",
   "lib/y-options.ts"
  ],
  "untaxedItems": [
@@ -1847,6 +1862,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/ivr/flow.ts",
   "lib/order-pricing.ts",
+  "lib/price-pipeline.ts",
   "lib/pricing.ts"
  ],
  "payLinkAmountCheck": [
@@ -2019,7 +2035,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "lockLinePricesWhenConfirmed": [
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/price-pipeline.ts"
  ],
  "accessoryStockCheck": [
   "app/admin/(app)/calendar/page.tsx",
@@ -2086,6 +2103,24 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/invoice-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/price-trace.ts",
+  "lib/total-breakdown.ts"
+ ],
+ "pricingOrderSpec71": [
+  "lib/ivr/flow.ts",
+  "lib/order-discounts.ts",
+  "lib/order-pricing.ts",
+  "lib/order-services.ts",
+  "lib/orders.ts",
+  "lib/price-pipeline.ts",
+  "lib/tax-exempt.ts"
+ ],
+ "priceRuleVersionsOn": [
+  "app/admin/(app)/bookkeeping/invoice-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/db/schema.ts",
+  "lib/orders.ts",
+  "lib/price-rules.ts",
   "lib/price-trace.ts"
  ],
  "uniformTenMinutePaymentHold": [
@@ -3132,23 +3167,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "lib/custom-offers.ts",
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/price-rules.ts"
  ],
  "paddleBoatPriceCents": [
   "lib/orders.ts",
-  "lib/pa-options.ts"
+  "lib/pa-options.ts",
+  "lib/price-rules.ts"
  ],
  "paddleBoatLaterPriceCents": [
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/price-rules.ts"
  ],
  "paddleBoatLaterFrom": [
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/price-rules.ts"
  ],
  "laserPackPercent": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
   "lib/custom-offers.ts",
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/price-rules.ts"
  ],
  "discountCombine": [
   "app/admin/(app)/owner-settings/discount-combine/actions.ts",
@@ -3223,12 +3263,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/LaserAddonsBlock.tsx",
   "app/admin/(app)/catalog/actions.ts",
   "lib/choice-notes.ts",
-  "lib/laser-addon-rules.ts"
+  "lib/laser-addon-rules.ts",
+  "lib/price-rules.ts"
  ],
  "laserAddonPriceRules": [
   "app/admin/(app)/catalog/LaserAddonsBlock.tsx",
   "app/admin/(app)/catalog/actions.ts",
-  "lib/laser-addon-rules.ts"
+  "lib/laser-addon-rules.ts",
+  "lib/price-rules.ts"
  ],
  "paymentMethodList": [
   "app/admin/(app)/bookkeeping/actions.ts",
