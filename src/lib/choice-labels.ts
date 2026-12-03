@@ -211,6 +211,61 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     ask: { label: "Ask", note: "The receipt question plays, as decided." },
     send: { label: "Send to the Email on File", note: "A customer with an email gets the receipt with no question." },
   },
+  payYomTovIntoShabbosNotice: {
+    yomtov: { label: "Yom Tov", note: "The notice names Yom Tov, as today." },
+    shabbos: { label: "Shabbos", note: "The notice names Shabbos." },
+  },
+  payLinkReopenRule: {
+    q21: { label: "Right After the Closed Days End", note: "The link opens again right after Shabbos or Yom Tov, as today." },
+    next_working_day: { label: "Next Working Day", note: "The link opens at business hours on the first open day." },
+  },
+  phoneScreensEditorScope: {
+    new: { label: "Only the New Controls", note: "The switch covers only the new controls, as today." },
+    all: { label: "Every Phone Screens Change", note: "The switch covers every change on Phone screens." },
+    split: { label: "Two Switches", note: "The new controls and other changes each get their own switch." },
+  },
+  key7HoursSource: {
+    recording: { label: "Customer Service Hours Recording", note: "Key 7 plays the recording, as today." },
+    cs_read: { label: "Customer Service Hours From the Hours Page", note: "The hours are read from the Hours page." },
+    office: { label: "Office Hours", note: "Key 7 says the office hours." },
+    both: { label: "Customer Service Then Office Hours", note: "Both sets of hours are said." },
+  },
+  combinedUploadApproval: {
+    each: { label: "Each File", note: "One approval per file, as today." },
+    batch: { label: "One Batch", note: "One approval for a listed batch of files." },
+  },
+  attractionMenuWordsMode: {
+    as_today: { label: "Once the Menu Words Say It", note: "An added attraction is offered once the menu words say it, as today." },
+    none: { label: "Never Offered", note: "Added attractions are never offered in the menu." },
+    draft_voice: { label: "Suggested Words in the Computer Voice", note: "The suggested words play in the computer voice until recorded." },
+    approved_only: { label: "Only Once Recorded", note: "An added attraction is offered only once its words are recorded." },
+  },
+  takenOldSlots: {
+    as_today: { label: "Older Lines Play", note: "The older nearest-day lines play, as today." },
+    retire: { label: "Retire the Older Lines", note: "The older lines never play; the newer lines play." },
+    fallback: { label: "Newer Line Once Recorded", note: "The newer line plays when it has a recording." },
+  },
+  screenSafetyMode: {
+    block: { label: "Refuse Every Problem", note: "Make Live refuses any unsafe change, as today." },
+    block_critical: { label: "Refuse Only Critical Problems", note: "Only loops, no way out and keys to a missing screen are refused." },
+    warn: { label: "Warn Only", note: "Problems are shown as warnings; Make Live still works." },
+  },
+  voiceSwitchMode: {
+    puck_until_all: { label: "Puck Until All Are Recorded", note: "As today." },
+    achird_fixed_puck_live: { label: "Recordings for Fixed Lines, Puck for Changing Parts", note: "Fixed lines use recordings; changing parts use Puck." },
+    achird_everywhere: { label: "Achird Everywhere", note: "Needs the paid Google voice already on." },
+  },
+  emailAutoReplyWho: {
+    real: { label: "Real Senders", note: "As today." },
+    signed: { label: "Signed Senders", note: "Only senders whose email passes the sign-in checks." },
+    customers: { label: "Customers Only", note: "Only addresses of known customers." },
+    list: { label: "Trusted List", note: "Only the addresses and domains on the trusted list." },
+    off: { label: "Nobody", note: "No email auto-replies." },
+  },
+  schedulerCron: {
+    "*/5 * * * *": { label: "Every 5 Minutes", note: "As today." },
+    "0 */3 * * *": { label: "Every 3 Hours", note: "Applied at the next live build." },
+  },
   smsConsentAsk: {
     not_opted: { label: "Callers Not Signed Up", note: "Callers already signed up skip it, as decided." },
     always: { label: "Every Caller", note: "Everyone is asked, also those already signed up." },

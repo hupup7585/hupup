@@ -721,6 +721,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-closed.ts"
  ],
  "payYomTovIntoShabbosNotice": [
+  "lib/choice-labels.ts",
   "lib/payments-closed.ts"
  ],
  "closingLinkOpenAfterMinutes": [
@@ -744,6 +745,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "payLinkReopenRule": [
+  "lib/choice-labels.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts",
@@ -751,6 +753,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-closed.ts"
  ],
  "phoneScreensEditorScope": [
+  "lib/choice-labels.ts",
   "lib/editor-switches.ts",
   "lib/ivr/flow.ts"
  ],
@@ -759,6 +762,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "key7HoursSource": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "key7CsIntro": [
@@ -769,24 +773,29 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "combinedUploadApproval": [
   "app/admin/(app)/phone/screens/combined/page.tsx",
+  "lib/choice-labels.ts",
   "lib/combined-ready.ts"
  ],
  "attractionMenuWordsMode": [
   "lib/attraction-lines.ts",
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "takenOldSlots": [
   "app/admin/(app)/phone/library/page.tsx",
+  "lib/choice-labels.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/taken-old-slots.ts"
  ],
  "screenSafetyMode": [
   "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/choice-labels.ts",
   "lib/screen-drafts.ts",
   "lib/screen-stuck.ts"
  ],
  "voiceSwitchMode": [
+  "lib/choice-labels.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/voice-mode.ts"
@@ -860,6 +869,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/text-rules.ts"
  ],
  "emailAutoReplyWho": [
+  "lib/choice-labels.ts",
   "lib/email-auto-reply-trust.ts"
  ],
  "emailAutoReplyTrusted": [
@@ -871,6 +881,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/inbox.ts"
  ],
  "schedulerCron": [
+  "lib/choice-labels.ts",
   "lib/scheduler-cron.ts"
  ],
  "fullJobsEveryHours": [

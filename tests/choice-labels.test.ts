@@ -53,11 +53,18 @@ describe("every choice is labeled", () => {
   });
 });
 
+const LOCKED = new Set(["payLinkReopenRule.next_working_day", "takenOldSlots.retire", "voiceSwitchMode.achird_everywhere"]);
 describe("every choice saves", () => {
   for (const d of choiceDefs.filter((x) => x.mode === "edit")) {
     it(d.key, async () => {
       for (const c of [...(d.choices ?? []).filter((x) => x !== String(d.default)), String(d.default)]) {
+        if (c === String(d.default) && String(((await getSettings()) as Record<string, unknown>)[d.key]) === c) continue; // already live (its other choices were locked)
         const v = await saveDraft(d.key, c, 1, "test");
+        // Choices that stay locked until Abraham approves their words (or a paid voice is on): Admin refuses them
+        if (LOCKED.has(`${d.key}.${c}`)) {
+          await expect(publishDraft(d.key, (v as { id: number }).id, 1, { approveWords: true })).rejects.toThrow(/cannot be turned on/);
+          continue;
+        }
         await publishDraft(d.key, (v as { id: number }).id, 1, { approveWords: true });
         expect(String(((await getSettings()) as Record<string, unknown>)[d.key]), `${d.key} = ${c}`).toBe(c);
       }
