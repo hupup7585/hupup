@@ -756,11 +756,33 @@ let settingsCache: { at: number; rows: { key: string; value: unknown }[] } | nul
 export function clearSettingsCache() {
   settingsCache = null;
 }
+/** Deep check Dec 2 item 5 (H): the last rows read well, used when a read fails (never the factory values mid-call). */
+let lastGoodRows: { key: string; value: unknown }[] | null = null;
+let lastFailAlert = 0;
 async function settingRows(): Promise<{ key: string; value: unknown }[]> {
   if (!process.env.VITEST && settingsCache && Date.now() - settingsCache.at < SETTINGS_TTL_MS) return settingsCache.rows;
-  const rows = await db.select({ key: schema.appSettings.key, value: schema.appSettings.value }).from(schema.appSettings);
-  settingsCache = { at: Date.now(), rows };
-  return rows;
+  try {
+    const rows = await db.select({ key: schema.appSettings.key, value: schema.appSettings.value }).from(schema.appSettings);
+    settingsCache = { at: Date.now(), rows };
+    lastGoodRows = rows;
+    return rows;
+  } catch (e) {
+    console.error(lastGoodRows ? "settings load failed, using the last values read" : "settings load failed, using defaults", e);
+    // at most one Owner alert an hour from each server instance (the database may be the problem, so no shared count)
+    if (Date.now() - lastFailAlert > 3600_000) {
+      lastFailAlert = Date.now();
+      void import("@/lib/ops-alerts")
+        .then((m) => m.alertOwner("Settings could not be read", `The Admin settings could not be read from the database (${(e as Error)?.message ?? e}). ${lastGoodRows ? "The phone and website went on with the last values read." : "No values had been read yet, so the starting values were used."} If this keeps happening, check the database in System status.`))
+        .catch(() => undefined);
+    }
+    if (lastGoodRows) return lastGoodRows;
+    throw e;
+  }
+}
+/** For tests: forget the last values read and the alert time. */
+export function _resetSettingsFallbackForTests() {
+  lastGoodRows = null;
+  lastFailAlert = 0;
 }
 
 export async function getSettings(): Promise<Settings> {
