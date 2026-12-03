@@ -1,3 +1,4 @@
+import { isValidISO, todayISO } from "@/lib/dates";
 import { and, desc, eq, gt, inArray, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { toE164 } from "@/lib/phone";
@@ -77,7 +78,8 @@ export function checkInquiry(kind: InquiryKind, x: InquiryInput): { ok: true; va
   const email = clean(x.email, 120);
   if (email && (!EMAIL.test(email) || email.length > 120)) return { ok: false, field: "email", error: "Please check the email address." };
   const eventDate = clean(x.eventDate, 10);
-  if (eventDate && (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || Number.isNaN(Date.parse(`${eventDate}T12:00:00Z`)))) return { ok: false, field: "eventDate", error: "Please pick the event date from the calendar." };
+  // a real calendar day, today or later in New York (long list A, Dec 3, 2026)
+  if (eventDate && (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !isValidISO(eventDate) || eventDate < todayISO())) return { ok: false, field: "eventDate", error: "Please pick the event date from the calendar." };
   const limits: [keyof InquiryInput, number][] = [["town", 80], ["address", 200], ["interest", 200], ["message", 2000], ["callbackTime", 100], ["orgName", 120], ["location", 200]];
   const v: Record<string, string> = {};
   for (const [k, max] of limits) {
