@@ -912,6 +912,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Settings, Lock a Month, and Bank, Reconciliations. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing in the books changes.",
   },
+  booksEntryStatus: {
+    what: "Empty (today): not shown. On: the Ledger shows each entry's stage (Posted, Correction, Corrected, Matched to Bank, Reconciled, Month Closed). Read only.",
+    where: "Bookkeeping, Ledger. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

@@ -252,15 +252,16 @@ async function correctionChoice() {
   return { today: todayISO(), period: (d: string) => taxPeriodOf(d, freq) };
 }
 
-function EntryRows({ entries, tab, correction }: { entries: (typeof schema.bookEntries.$inferSelect)[]; tab: string; correction?: { today: string; period: (d: string) => string } | null }) {
+function EntryRows({ entries, tab, correction, status }: { entries: (typeof schema.bookEntries.$inferSelect)[]; tab: string; correction?: { today: string; period: (d: string) => string } | null; status?: Map<number, string> | null }) {
   return (
     <Table
-      head={["Entry Number", "Date", "Type and Category", "Paid by or Paid To", "How Paid", "Amount", "Breakdown", "Booking", "Receipt", "Fix a Mistake"]}
+      head={["Entry Number", "Date", ...(status ? ["Status"] : []), "Type and Category", "Paid by or Paid To", "How Paid", "Amount", "Breakdown", "Booking", "Receipt", "Fix a Mistake"]}
       empty="No entries yet."
       minWidth={980}
       rows={entries.map((e) => [
         e.id,
         e.entryDate,
+        ...(status ? [<span key="s" className="text-xs" data-entry-status>{status.get(e.id) ?? "Posted"}</span>] : []),
         <>{bookKindName(e.kind)}{e.category ? <span className="text-muted"> · {categoryShown(e.category)}</span> : null}{e.source === "auto" ? <span className="ml-1 rounded bg-bg px-1 text-xs" title="Recorded automatically from a paid booking">automatic</span> : null}</>,
         e.party || e.personName || "—",
         <>{e.method ? methodName(e.method) : "—"}{e.checkNo ? `, check number ${e.checkNo}` : ""}</>,
@@ -1963,12 +1964,14 @@ async function BalanceSheetCard({ to }: { to: string }) {
 
 async function Ledger({ from, to }: { from: string; to: string }) {
   const entries = (await entriesBetween(from, to)).reverse();
+  const ES = await import("@/lib/books-entry-status");
+  const status = (await ES.entryStatusOn()) ? await ES.entryStatuses(entries) : null;
   return (
     <>
       <Steps steps={["Pick the dates and press Show these dates.", "Every money movement in that period is listed, newest first.", "Open a receipt with View, or a booking with its booking number.", "To fix a mistake, type the reason and press Fix: an opposite entry is added and both stay on record."]} />
       <RangeForm tab="ledger" from={from} to={to} />
       <Card title={`All entries (${entries.length})`} note="Every money movement. To fix a mistake, press Correct: a new entry with the opposite amount is added and both stay on record.">
-        <EntryRows entries={entries} tab="ledger" correction={await correctionChoice()} />
+        <EntryRows entries={entries} tab="ledger" correction={await correctionChoice()} status={status} />
       </Card>
     </>
   );
