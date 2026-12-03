@@ -36,7 +36,7 @@ const reg = { eventDate: "2027-02-10", holiday: false };
 describe("CR-5: span days exact to the cent", () => {
   it("Off by default; a fractional span is possible today (the closed-day offer saves 1.5 days)", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).fractionalSpanOn).toBe(false);
-    const offer = closedDayOffer("2027-02-11", "2027-02-01", { ...(SETTING_DEFAULTS as never) }, () => false);
+    const offer = closedDayOffer("2027-02-11", "2027-02-01", { ...(SETTING_DEFAULTS as Record<string, unknown>) } as never, () => false);
     expect(offer?.spanDays).toBe(1.5);
     expect(offer?.spanDays && !Number.isInteger(offer.spanDays)).toBe(true);
   });

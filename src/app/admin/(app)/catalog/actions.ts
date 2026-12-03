@@ -169,6 +169,18 @@ export async function saveProductAction(fd: FormData) {
         await db.update(schema.products).set({ details: next }).where(eq(schema.products.id, id));
         await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.details_changed", entityType: "product", entityId: String(id), before: old, after: next });
       }
+      // New plan WF-26 (migration 0176): which details show on the website (only while equipmentDetailsPublicOn is on and
+      // the form had the ticks); every detail not ticked stays internal
+      const pubMod = await import("@/lib/equipment-details-public");
+      if (pubMod.equipmentDetailsPublicOn(st) && fd.get("detailsPublicBox") === "1") {
+        const [p0] = await db.select({ pub: schema.products.detailsPublic }).from(schema.products).where(eq(schema.products.id, id)).limit(1);
+        const oldPub = Array.isArray(p0?.pub) ? p0.pub : [];
+        const nextPub = [...oldPub.filter((f) => !fields.includes(f)), ...pubMod.publicFieldsFromForm(fd, fields)];
+        if (JSON.stringify([...oldPub].sort()) !== JSON.stringify([...nextPub].sort())) {
+          await db.update(schema.products).set({ detailsPublic: nextPub }).where(eq(schema.products.id, id));
+          await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.details_public_changed", entityType: "product", entityId: String(id), before: { public: oldPub }, after: { public: nextPub } });
+        }
+      }
     }
   }
   // New plan WF-6-1: the price history keeps every price change (audit only)
