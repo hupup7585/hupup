@@ -24,6 +24,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // M1 alternative (Dec 3, 2026): Hotline prompts in a Secretary's menu while the Owner's draft switch is on
   const pd = await import("@/lib/prompt-drafters");
   const extra = pd.secretaryMayDraft(staff.role, await pd.secretaryDraftsOn().catch(() => false)) ? [pd.PROMPTS_PATH] : [];
+  // decided item A3 (Off by default): All Settings, read only, in the Secretary's menu
+  if (staff.role === "secretary" && (await (await import("@/lib/auth")).configSecretaryView())) extra.push("/admin/config");
   // Staff are using Admin, so the database is awake anyway: the time-sensitive jobs get a chance to run, after the page
   after(() => runWhileAwake().catch((e) => console.error("[run while awake]", e)));
   return (

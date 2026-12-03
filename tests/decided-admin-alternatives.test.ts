@@ -92,3 +92,19 @@ describe("A6: All Settings explanations", () => {
     expect(page).toMatch(/\{detailed && \(\s*<>\s*<div data-config-detail-name>/);
   });
 });
+
+describe("A3: All Settings for the Secretary", () => {
+  it("the Owner's only by default; the switch (Off) lets the Secretary look, never change", () => {
+    expect(D.configSecretaryReadOnly).toBe(false);
+    const auth = readFileSync("src/lib/" + "auth.ts", "utf8");
+    // looking is allowed; any button press (a server action) is sent away, whatever ticks the Secretary has
+    expect(auth).toMatch(/if \(s\.role === "secretary" && at === "\/admin\/config" && \(await configSecretaryView\(\)\)\) \{\s*if \(!\(await isButtonPress\(\)\)\) return s;\s*redirect\(homeFor\(s\.role\)\);\s*\}/);
+    expect(auth.indexOf("configSecretaryView())) {")).toBeLessThan(auth.indexOf('if (s.role !== "delivery" && (await sectionGate(s, true, at)) === true) {'));
+    // only All Settings; the Secretary's menu link and the page's notice
+    expect(readFileSync("src/app/admin/(app)/layout.tsx", "utf8")).toContain('if (staff.role === "secretary" && (await (await import("@/lib/' + 'auth")).configSecretaryView())) extra.push("/admin/config");');
+    expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('link(["/admin/config", Settings, "All Settings (View Only)", ["secretary"]])');
+    expect(readFileSync("src/app/admin/(app)/config/page.tsx", "utf8")).toContain("View only: you can look at every setting here, but only the Owner can change them.");
+    // every All Settings button goes through requireOwner("/admin/config")
+    for (const f of ["actions.ts", "code-switch-actions.ts", "options-actions.ts"]) expect(readFileSync(`src/app/admin/(app)/config/${f}`, "utf8")).toContain('requireOwner("/admin/config")');
+  });
+});

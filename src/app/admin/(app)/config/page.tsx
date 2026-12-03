@@ -32,7 +32,7 @@ const show = (v: unknown) => (v === true ? "On" : v === false ? "Off" : String(v
  * (history and Undo). Structured values link to their own pages. Feature switches show what is still set in code.
  */
 export default async function ConfigPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; errs?: string; q?: string; k?: string; v?: string; r?: string }> }) {
-  await requireOwner("/admin/config");
+  const me = await requireOwner("/admin/config");
   const sp0 = await searchParams;
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };
@@ -64,6 +64,8 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   return (
     <div className="w-full" data-config-page>
       <h1 className="text-2xl font-black sm:text-3xl">All Settings</h1>
+      {/* decided item A3: the Secretary's read-only view (the Owner's switch); every button here is refused for them */}
+      {me.role !== "owner" && <p className="mt-2 rounded-xl bg-[#FFF8E1] p-3 text-sm font-semibold text-[#5C4600]" data-config-view-only>View only: you can look at every setting here, but only the Owner can change them.</p>}
       <p className="mb-4 mt-1 text-muted">Every setting in one place. A change is saved as a draft first; customers see nothing until you publish it. Every change is kept, with who changed it and when, and can be undone.</p>
       {toCopy > 0 && (
         <form action={copyWebsiteRulesAction} className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#FFF6D6] p-3" data-copy-website-rules>

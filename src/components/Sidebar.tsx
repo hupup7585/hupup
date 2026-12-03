@@ -294,6 +294,8 @@ export default function Sidebar({ logout, role = "owner", sections = null, name,
           {/* Plain calculator (Abraham, Dec 1, 2026, 4:07 PM ET): the menu button on a computer (the phone has it in the top bar) */}
           <div className="hidden lg:block" data-calculator-menu><CalculatorButton quote={role !== "delivery"} /></div>
           {NAV_BOTTOM.filter(([, , , roles]) => roles.includes(role)).map(link)}
+          {/* decided item A3: All Settings to look at (read only) for the Secretary, while the Owner's switch is on */}
+          {role === "secretary" && extra.includes("/admin/config") && link(["/admin/config", Settings, "All Settings (View Only)", ["secretary"]])}
         </div>
         <form action={logout} className="mt-1">
           <button className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white/70 hover:bg-white/5 hover:text-white">

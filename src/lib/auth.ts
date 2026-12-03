@@ -593,10 +593,25 @@ export async function requireAdmin() {
  * address, never by the page a post came from, so a tick for one Owner screen opens only that screen's buttons.
  * An address that is no ticked section (OWNER_ONLY) stays the Owner's alone.
  */
+/** Decided item A3: the Secretary may view All Settings (read only) while the Owner's switch is on. */
+export async function configSecretaryView(): Promise<boolean> {
+  try {
+    return ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).configSecretaryReadOnly === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function requireOwner(at: string) {
   const s = await currentStaff();
   if (!s) redirect(await signInPage());
   if (s.role === "owner") return s;
+  // decided item A3 (Nov 28, 2026): All Settings is the Owner's (the decision). The alternative, a read-only view for the
+  // Secretary (configSecretaryReadOnly, Off): they may open All Settings and look; every button there is refused.
+  if (s.role === "secretary" && at === "/admin/config" && (await configSecretaryView())) {
+    if (!(await isButtonPress())) return s;
+    redirect(homeFor(s.role));
+  }
   if (s.role !== "delivery" && (await sectionGate(s, true, at)) === true) {
     // deep check A-01 (Dec 3, 2026): on an Owner screen the Owner ticked for them, a button that changes something live
     // (a server action) also needs the "Approve settings" tick; without it the screen is view only
