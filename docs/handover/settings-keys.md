@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1336 keys.
+1337 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1325,6 +1325,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | weatherAlertDays | Weather alerts: how many days ahead to look for booked days | System | All Settings |
 | weatherAlertsOn | Email me a serious weather alert that covers a booked day | System | All Settings |
 | weatherToolsOn | Calendar: Weather Day tools (move a day's bookings, credit for later, refund link) | Bookings | All Settings |
+| weatherWindMph | Weather alerts: wind or gusts (mph) on a booked day that email me (blank = no wind alert) | System | All Settings |
 | weatherWordsApproved | Weather day message: words approved (only then can it be sent) | Customer words | All Settings |
 | weatherWordsDraft | Weather day message to customers (draft words) | Customer words | All Settings |
 | webConsentMarketingWeb | Website promotions box: the new words (no YES reply) | Website: text updates page | All Settings |

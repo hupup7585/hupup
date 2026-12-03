@@ -109,6 +109,7 @@ export async function GET(req: Request) {
   const joinInvites = await runJob("JOIN invitations (every 3 hours)", async () => (await import("@/lib/join-invite")).sendJoinInvites());
   // O52: serious weather alerts on booked days, emailed to the Owner (switch weatherAlertsOn, off = today)
   await runJob("Weather alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWeatherAlerts());
+  await runJob("Wind alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWindAlerts());
   // O-13: no info@ email for the days set: the Owner's alert (off by default; once a day at most)
   await runJob("No email received at info@ (every 3 hours)", async () => (await import("@/lib/inbound-quiet")).inboundQuietAlert());
   // O-02: the next full run is written only now, after the batch finished (a run cut off midway is tried again)

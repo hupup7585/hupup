@@ -3540,6 +3540,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/job-settings.ts",
   "lib/weather-alerts.ts"
  ],
+ "weatherWindMph": [
+  "lib/weather-alerts.ts"
+ ],
  "weatherAlertDays": [
   "lib/weather-alerts.ts"
  ],
