@@ -29,6 +29,8 @@ import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { accessoryNeedsRule } from "@/lib/accessory-needs";
 import { rentalBufferDaysRule } from "@/lib/rental-buffer-days";
 import { packageContentsRule } from "@/lib/package-contents";
+import { stopOrderRule } from "@/lib/stop-order";
+import { detailFieldsRule } from "@/lib/equipment-details";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
@@ -204,6 +206,13 @@ const EXACT: Record<string, Spec> = {
   dashboardFiltersOn: { mode: "edit", label: "Dashboard: filters for item category, placed by, how it came in, status and area", group: "Orders", type: "bool" }, // new plan WF-4.1-7
   catalogHistoryOn: { mode: "edit", label: "Catalog: change history with Put Back", group: "Catalog", type: "bool" }, // new plan WF-3.3-4
   catalogDraftsOn: { mode: "edit", label: "Catalog: Save as Draft and Publish Draft for items", group: "Catalog", type: "bool" }, // new plan WF-3.3-2
+  editPresenceOn: { mode: "edit", label: "Edit Order: warn when someone else opened the same order in the last 15 minutes", group: "Orders", type: "bool" }, // new plan WF-4.4-11
+  stopOrderOn: { mode: "edit", label: "Deliveries: set the stop order by hand (Up and Down)", group: "Delivery", type: "bool" }, // new plan WF-8-5
+  deliveryStopOrder: { mode: "edit", label: "Deliveries: the stop order set by hand, per day (set on Deliveries)", group: "Delivery", type: "text", rule: (v) => stopOrderRule(v) }, // new plan WF-8-5
+  equipmentDetailsOn: { mode: "edit", label: "Catalog: equipment details on items (shown to staff and on the driver's stop)", group: "Catalog", type: "bool" }, // new plan WF-5-13..16 / WF-12-2
+  equipmentDetailFields: { mode: "edit", label: "Catalog: equipment detail names per category (Category: Field, Field)", group: "Catalog", type: "text", rule: (v) => detailFieldsRule(v) }, // new plan WF-5-13..16
+  eventDetailsOn: { mode: "edit", label: "Orders: event details box (venue, on-site contact and phone, event type, surface, power, guests)", group: "Orders", type: "bool" }, // new plan WF-4.4-3
+  customerTimelineOn: { mode: "edit", label: "Customers: one timeline with orders, invoices and quotes, emails and website inquiries", group: "Customers", type: "bool" }, // new plan WF-4.2-5
   customerContactsOn: { mode: "edit", label: "Customers: more phones, emails, addresses and people, and a customer type", group: "Customers", type: "bool" }, // new plan WF-4.2-3 / WF-4.2-4
   customerTypes: { mode: "edit", label: "Customer types staff choose from, one a line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 40 || /[<>]/.test(t)) ? "One type a line, up to 40 letters each, without < or >." : null) }, // new plan WF-4.2-4
   vehiclesOn: { mode: "edit", label: "Vehicles and helpers on deliveries and pickups", group: "Delivery", type: "bool" }, // new plan WF-8-2 / WF-8-6
