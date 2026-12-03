@@ -46,3 +46,47 @@ export async function buildYearEndPackage(year: number, now = new Date()) {
   const zip = makeZip([{ name: "00 Contents.txt", data: Buffer.from(contents, "utf8"), date: now }, ...parts.map((p) => ({ ...p, date: now }))]);
   return { zip, fileName: `hupup-year-end-${year}.zip`, names: ["00 Contents.txt", ...parts.map((p) => p.name)], receipts: files.length };
 }
+
+/**
+ * Books Spec P5-5 (Dec 3, 2026): the month-end package for the accountant, one zip for a month: profit and loss, the
+ * balance sheet on the last day, sales tax, expenses by category, money owed to and by the business (aging), the
+ * ledger, refunds, payouts, the bank lines not matched yet, QuickBooks Desktop (IIF) and Online (CSV), and the
+ * month's receipts. Books Options, "Month-End Package": "" (today) not offered; "on": Reports offers it.
+ */
+export async function monthEndOn(): Promise<boolean> {
+  return (await (await import("@/lib/books-options")).booksOptionNow("booksMonthEndPackage")) === "on";
+}
+
+export async function buildMonthEndPackage(month: string, now = new Date()) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("Choose a month like 2026-11.");
+  const R = await import("@/lib/books-reports");
+  const [y, m] = month.split("-").map(Number);
+  const from = `${month}-01`;
+  const to = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const parts: { name: string; data: Uint8Array }[] = [];
+  const xlsx = async (name: string, report: Parameters<typeof R.buildBookReport>[0]) => parts.push({ name, data: buildXlsx(await R.buildBookReport(report, from, to, "month")) });
+  await xlsx(`01 Profit and loss ${month}.xlsx`, "pnl");
+  await xlsx(`02 Balance sheet ${to}.xlsx`, "balance-sheet");
+  await xlsx(`03 Sales tax ${month}.xlsx`, "sales-tax");
+  await xlsx(`04 Expenses by category ${month}.xlsx`, "expenses");
+  await xlsx(`05 Owed to and by the business ${to}.xlsx`, "aging");
+  await xlsx(`06 Refunds ${month}.xlsx`, "refunds");
+  await xlsx(`07 Card payouts ${month}.xlsx`, "payouts");
+  await xlsx(`08 Ledger ${month}.xlsx`, "ledger");
+  const { maskAccountNumbers } = await import("@/lib/books");
+  const lines = (await db.execute(sql`SELECT line_date, account, description, amount_cents FROM book_bank_lines WHERE status = 'unmatched' AND line_date BETWEEN ${from} AND ${to} ORDER BY line_date, id`)).rows as { line_date: string; account: string; description: string; amount_cents: number }[];
+  parts.push({ name: `09 Bank lines not matched ${month}.xlsx`, data: buildXlsx([{ name: "Not matched", header: ["Date", "Account", "Description", "Amount"], rows: lines.map((l) => [String(l.line_date).slice(0, 10), l.account, maskAccountNumbers(l.description), Number(l.amount_cents) / 100]) }]) });
+  const entries = await R.entriesBetween(from, to);
+  const qbNames = R.parseQbAccounts((await import("@/lib/books-options")).booksOption((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "booksQuickbooksAccounts")) ?? undefined;
+  parts.push({ name: `10 QuickBooks Desktop ${month}.iif`, data: Buffer.from(R.quickbooksIif(entries, qbNames), "utf8") });
+  parts.push({ name: `10 QuickBooks Online ${month}.csv`, data: Buffer.from(R.quickbooksCsv(entries).map((r) => r.map((c) => csvCell(c)).join(",")).join("\n"), "utf8") });
+  const files = (await db.execute(sql`
+    SELECT f.id, f.name, f.data FROM book_files f WHERE f.id IN (
+      SELECT file_id FROM book_entries WHERE file_id IS NOT NULL AND entry_date BETWEEN ${from} AND ${to}
+      UNION SELECT file_id FROM book_bills WHERE file_id IS NOT NULL AND bill_date BETWEEN ${from} AND ${to}
+    ) ORDER BY f.id`)).rows as { id: number; name: string; data: Uint8Array }[];
+  for (const f of files) parts.push({ name: `11 Receipts/${f.id}-${safe(f.name)}`, data: Buffer.from(f.data) });
+  const contents = ["Month-end package " + month + " (Hup Up Attractions)", "", ...parts.map((p) => p.name), "", `Made ${now.toISOString().slice(0, 10)}. Receipts: ${files.length}. Bank lines not matched: ${lines.length}.`].join("\r\n");
+  const zip = makeZip([{ name: "00 Contents.txt", data: Buffer.from(contents, "utf8"), date: now }, ...parts.map((p) => ({ ...p, date: now }))]);
+  return { zip, fileName: `hupup-month-end-${month}.zip`, names: ["00 Contents.txt", ...parts.map((p) => p.name)], receipts: files.length, unmatched: lines.length };
+}

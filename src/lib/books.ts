@@ -48,8 +48,11 @@ export function ownBookMethods(list: PayMethod[]): { value: string; label: strin
  * from a booking, which is the booking's own payment, so it follows "Record a payment" on the order page (a built-in
  * method turned off there is refused); a books method that page does not have (card, Stripe, bank) is "other", as before.
  */
-export function bookMethod(raw: string, list: PayMethod[], booking = false): { method: string; name: string | null } | null {
+// Website-First p7 (Dec 3, 2026): with the Admin switch offlineBankTransferOn (`bank`, Off = today) a booking's bank
+// transfer is booked as "bank", as Record a Payment on the order page then offers it; without it "other", as before
+export function bookMethod(raw: string, list: PayMethod[], booking = false, opts: { bank?: boolean } = {}): { method: string; name: string | null } | null {
   if (!raw) return { method: "", name: null };
+  if (booking && raw === "bank" && opts.bank) return { method: "bank", name: null };
   const own = list.find((m) => m.key === raw && !m.builtIn);
   if (own) {
     const r = recordAs(raw, list);
@@ -125,6 +128,23 @@ export async function requireBooksWrite() {
   return s;
 }
 
+/**
+ * Payments decision Y48 alternative (Off to start = today): "Secretary may send invoices". With the switch on, a Secretary
+ * without Books access may still open Books > Invoices and an invoice's page, make an invoice or quote and email it.
+ */
+export async function canSendBooksInvoices(s: { role: string; userId: number | null }) {
+  if (await canUseBooks(s)) return true;
+  const { getSettings } = await import("@/lib/settings");
+  return (await import("@/lib/money-alternatives")).secretaryMaySendInvoices((await getSettings()) as unknown as Record<string, unknown>, s.role);
+}
+
+/** Y48 (switch on): the signed-in Secretary allowed to send invoices without Books access, else null (then requireBooks). */
+export async function invoiceSender() {
+  const s = await currentStaff().catch(() => null);
+  if (!s || s.role !== "secretary" || (await canUseBooks(s))) return null;
+  return (await canSendBooksInvoices(s)) ? s : null;
+}
+
 export async function bookAudit(userId: number | null, action: string, entityType: string, entityId: string | number | null, after: Record<string, unknown>, exec: Pick<typeof db, "insert"> = db) {
   await exec.insert(schema.auditLog).values({ userId, action: `books.${action}`, entityType, entityId: entityId === null ? null : String(entityId), after });
 }
@@ -134,6 +154,18 @@ export function parseMoney(v: unknown): number | null {
   const s = String(v ?? "").replace(/[$,\s]/g, "");
   if (!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
   return Math.round(Number(s) * 100);
+}
+
+/**
+ * Books Spec P3-4 (Dec 3, 2026): a bank or card account number in a statement line is kept as its last four digits
+ * ("ACCT 123456789" becomes "ACCT ...6789"), when the file is read in and wherever a line is shown. Only digits after
+ * an account word are masked: check numbers, amounts and reference numbers stay as they are.
+ */
+export function maskAccountNumbers(text: string): string {
+  return text.replace(/\b(acct|account|acc|a\/c|chk|checking|sav|savings|card|ending in)\b([\s#:.\-x*]*)(\d[\d -]{4,}\d)/gi, (_m, word: string, sep: string, num: string) => {
+    const d = num.replace(/\D/g, "");
+    return d.length >= 6 ? `${word}${sep}...${d.slice(-4)}` : `${word}${sep}${num}`;
+  });
 }
 
 function luhn(d: string) {
@@ -571,7 +603,7 @@ export function estimatedTaxDates(year: number, schedule: string = "") {
   ];
 }
 
-export type Reminder = { kind: "bill" | "sales_tax" | "estimated_tax" | "invoice" | "recurring" | "service"; due: string; label: string; overdue: boolean; cents?: number };
+export type Reminder = { kind: "bill" | "sales_tax" | "estimated_tax" | "invoice" | "recurring" | "service" | "backup" | "record"; due: string; label: string; overdue: boolean; cents?: number };
 
 /** What's due soon (or overdue): bills, sales tax returns, estimated tax, overdue invoices, recurring expenses. */
 export async function reminders(days: number, today = todayISO()): Promise<Reminder[]> {
@@ -612,8 +644,23 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
   for (const r of await db.select().from(schema.bookRecurring).where(eq(schema.bookRecurring.active, true))) {
     if (r.nextDate <= until) out.push({ kind: "recurring", due: r.nextDate, label: `${r.vendor} (${r.frequency})`, overdue: r.nextDate < today, cents: r.amountCents });
   }
+  // Books Spec P0-11: the quarterly backup restore test (only while its reminder is on)
+  if (booksOption(st, "booksRestoreTest") === "quarterly") {
+    const last = String(booksOption(st, "booksRestoreTestedOn") ?? "").trim();
+    const next = /^\d{4}-\d{2}-\d{2}$/.test(last) ? addDays(last, 91) : today;
+    if (next <= until) out.push({ kind: "backup", due: next, label: last ? `Backup restore test (last one ${last})` : "Backup restore test (none recorded yet)", overdue: next < today });
+  }
   // Books Spec Phase 0: paid service trials ending and renewals (only while the register is shown)
   for (const s of await (await import("@/lib/paid-services")).serviceReminders(today)) out.push({ kind: "service", ...s });
+  // Books Spec P2-60: policies and permits ending, and follow-ups (only while Books Records is shown)
+  for (const r of await (await import("@/lib/books-records")).recordReminders(today, until)) out.push({ kind: "record", ...r });
+  // Books Spec P4-17: supplies at or below their reorder point (only while Supplies Stock is shown)
+  for (const r of await (await import("@/lib/books-supplies")).lowStockReminders(today)) out.push({ kind: "record", ...r });
+  // Books Spec P2-20: chargeback proof due within 7 days and not sent (only while Chargeback Cases is on)
+  for (const r of await (await import("@/lib/books-chargeback-cases")).caseReminders(today)) out.push({ kind: "record", ...r });
+  // Books Spec P2-27: tax exempt bookings soon with a missing or old certificate (only while the check is set)
+  for (const r of await (await import("@/lib/books-exempt-review")).exemptReminders(today)) out.push({ kind: "record", ...r });
+  for (const r of await (await import("@/lib/books-milestones")).milestoneReminders(today)) out.push({ kind: "record", ...r }); // P2-12
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 
@@ -741,13 +788,23 @@ export async function recurringAnchorDay(recurringId: number): Promise<number | 
  * Bank or card statement CSV -> lines. Finds the date, description and amount columns by their headers
  * (Amount, or Debit/Credit, or Withdrawal/Deposit). Dates as MM/DD/YYYY or YYYY-MM-DD.
  */
-export function parseStatementCsv(text: string): { lineDate: string; description: string; amountCents: number }[] {
+/**
+ * Books Spec P1-20 (Dec 3, 2026), with Books Options "Bank File Details" on (`details`): lines whose Status column says
+ * pending are left out (they come again once posted; counted in `pendingSkipped`), the posting date column is used when
+ * the file has one next to the transaction date, and the bank's own transaction ID (a Reference, Transaction ID or
+ * Check Number column) is kept at the end of the description, as OFX files already do.
+ */
+export function parseStatementCsv(text: string, details = false): { lineDate: string; description: string; amountCents: number }[] & { pendingSkipped?: number } {
   const rows = parseCsv(text).filter((r) => r.some((c) => c.trim()));
   const hi = rows.findIndex((r) => r.some((c) => /date/i.test(c)) && r.some((c) => /amount|debit|credit|withdrawal|deposit/i.test(c)));
   if (hi < 0) throw new BooksError("Couldn't find the Date and Amount columns in that file.");
   const h = rows[hi].map((c) => c.trim().toLowerCase());
   const col = (re: RegExp) => h.findIndex((c) => re.test(c));
-  const di = col(/date/);
+  const postCol = details ? col(/^post(ed|ing)? ?date$/) : -1;
+  const di = postCol >= 0 ? postCol : col(/date/);
+  const statusCol = details ? col(/^(status|transaction status|state)$/) : -1;
+  const idCol = details ? col(/^(reference( number| no\.?| #)?|transaction id|fitid|check( number| no\.?| #|num)?|check or slip #|bank id)$/) : -1;
+  let pendingSkipped = 0;
   // Deep check Nov 30 03:00 Z10: the description is looked for in this order and never a date column (a Chase card file's
   // "Transaction Date" was taken as the description); the single Amount column is never a Debit / Credit Amount column
   // (with "Debit Amount" and "Credit Amount" the debit was read as money in)
@@ -757,6 +814,10 @@ export function parseStatementCsv(text: string): { lineDate: string; description
   const credit = col(/credit|deposit/);
   const out: { lineDate: string; description: string; amountCents: number }[] = [];
   for (const r of rows.slice(hi + 1)) {
+    if (statusCol >= 0 && /pending/i.test(r[statusCol] ?? "") && toIso(r[col(/date/)])) {
+      pendingSkipped++;
+      continue;
+    }
     const date = toIso(r[di]);
     if (!date) continue;
     let cents: number | null = null;
@@ -767,11 +828,12 @@ export function parseStatementCsv(text: string): { lineDate: string; description
       cents = amt >= 0 && r[amt]?.trim() ? parseMoney(paren(r[amt])) : cr - Math.abs(dr);
     }
     if (cents === null || cents === 0) continue;
-    const description = (desc >= 0 ? r[desc] : r.filter((_, i) => i !== di && i !== amt).join(" ")).trim().slice(0, 300);
+    const ref = idCol >= 0 ? (r[idCol] ?? "").trim().slice(0, 60) : "";
+    const description = `${(desc >= 0 ? r[desc] : r.filter((_, i) => i !== di && i !== amt).join(" ")).trim().slice(0, 300 - (ref ? ref.length + 6 : 0))}${ref ? ` (ID ${ref})` : ""}`;
     assertNoCardNumber(description);
     out.push({ lineDate: date, description, amountCents: cents });
   }
-  return out;
+  return Object.assign(out, details ? { pendingSkipped } : {});
 }
 const paren = (s: string | undefined) => {
   const t = (s ?? "").trim();

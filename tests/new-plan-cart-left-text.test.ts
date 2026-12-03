@@ -7,7 +7,9 @@ vi.mock("@/lib/db", async () => {
   return { db: m.db, schema: m.schema };
 });
 const sent: { to: string; body: string; kind?: string }[] = [];
+const rest = { now: false };
 vi.mock("@/lib/sms", () => ({
+  restNow: () => rest.now,
   sendMessage: async (i: { to: string; body: string; kind?: string; event?: string }) => {
     sent.push(i);
     const { db, schema } = await import("@/lib/db");
@@ -49,6 +51,14 @@ describe("text after a hang-up with items in the cart", () => {
     expect(sent).toEqual([expect.objectContaining({ to: "+18455550123", body: "Approved words", kind: "transactional" })]);
     expect(await sendCartLeftText(call)).toBe("skipped");
     expect(sent).toHaveLength(1);
+  });
+  it("audit: never on Shabbes or Yom Tov (a call that started before candle lighting)", async () => {
+    st = { phoneCartLeftTemplate: "custom.c1", messageTemplates: tpl("Approved words") };
+    rest.now = true;
+    const before = sent.length;
+    expect(await sendCartLeftText({ ...call, callSid: "CA_cart_shabbes", from: "+18455550177" })).toBe("skipped");
+    expect(sent).toHaveLength(before);
+    rest.now = false;
   });
   it("Admin accepts empty or a template code only", () => {
     expect(validateConfig(configDef("phoneCartLeftTemplate")!, "").ok).toBe(true);

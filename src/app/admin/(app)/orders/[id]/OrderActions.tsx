@@ -11,6 +11,9 @@ import RefundQuestion from "@/components/staff/RefundQuestion";
 import { refundOfferAction } from "./cancel-refund-actions";
 import type { RefundOffer } from "@/lib/cancel-refund-words";
 
+/** What a method key is recorded as: the built-in keys as they are, the Owner's own methods (m...) as "other". */
+const recordedAs = (key: string, list?: { value: string }[]) => (/^m[a-z0-9]/.test(key) && (list ?? []).some((m) => m.value === key) ? "other" : key);
+
 const NEXT: { status: OrderStatus; label: string; cls: string }[] = [
   { status: "CONFIRMED", label: "Confirmed", cls: "btn-ghost" },
   { status: "DELIVERED", label: "Delivered", cls: "btn-ghost" },
@@ -32,6 +35,12 @@ export default function OrderActions(props: {
   unitNotVerified?: boolean;
   /** Charge card now: Owner and Secretary only (never Delivery) */
   canChargeCard?: boolean;
+  /** Books request B-20: the deposit Charge Card Now offers (deposits active and not reached yet); null = the balance due */
+  cardOffer?: { cents: number; dueDate: string } | null;
+  /** Y42 "Owner only" (Off = today): Charge card now itself; missing = canChargeCard */
+  canChargeCardNow?: boolean;
+  /** Y42 "any amount" (Off = today): the Owner may charge over the balance due after typing the amount again */
+  chargeAnyAmount?: boolean;
   /** deep check AD-04 (b): record cash, check and other payments, not card ones */
   canRecordPayments?: boolean;
   /** What was paid on the order when the page opened (the card page watcher shows the new payment) */
@@ -42,16 +51,22 @@ export default function OrderActions(props: {
   canRefund?: boolean;
   /** Item 59: "Record a payment" methods from General settings > Payment Methods (missing = today's five) */
   recordMethods?: { value: string; label: string }[];
+  /** Website-First p7 (offlineReferenceRequired, "never" = today): the methods whose payment needs a reference */
+  referenceMethods?: string[];
 }) {
   const [refundAsk, setRefundAsk] = useState<RefundOffer | null>(null);
-  const [cardAmount, setCardAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
+  // Books request B-20: the deposit is offered while deposits are active (cardOffer); else the balance due, as today
+  const [cardAmount, setCardAmount] = useState(props.cardOffer ? (props.cardOffer.cents / 100).toFixed(2) : props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [card, setCard] = useState<CardResult | null>(null);
+  const [cardConfirm, setCardConfirm] = useState("");
+  const overDue = Boolean(props.chargeAnyAmount) && Math.round(Number(cardAmount.replace(/[$,\s]/g, "")) * 100) > props.due;
   const [billing, setBilling] = useState<BillingInput | null>(null);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<ActionResult | null>(null);
   const [amount, setAmount] = useState(props.due > 0 ? (props.due / 100).toFixed(2) : "");
   const [method, setMethod] = useState(props.recordMethods?.find((m) => props.canChargeCard || m.value !== "sola")?.value ?? "cash");
   const [solaRef, setSolaRef] = useState("");
+  const [offRef, setOffRef] = useState("");
   const [reason, setReason] = useState("");
   const run = (fn: () => Promise<ActionResult>) => start(async () => setMsg(await fn()));
 
@@ -98,7 +113,7 @@ export default function OrderActions(props: {
         <button className="btn-dark mb-4 w-full" disabled={pending} onClick={() => (!props.hasPhone ? setMsg({ ok: false, message: "This customer has no mobile number. Add it on the customer, then send the link." }) : props.due <= 0 ? setMsg({ ok: false, message: "Nothing is left to pay on this order." }) : run(() => sendPayLinkAction(props.orderId)))}>
           Send Payment Link by Text
         </button>
-        {props.canChargeCard && (
+        {(props.canChargeCardNow ?? props.canChargeCard) && (
           <div className="mb-4 rounded-lg border border-black/10 p-3" data-charge-card>
             <div className="mb-2">
               <BillingAddressBoxes deliveryAddress={props.deliveryAddress || null} homeAddress={props.homeAddress ?? null} value={billing} onChange={setBilling} />
@@ -111,7 +126,7 @@ export default function OrderActions(props: {
                 onClick={() =>
                   start(async () => {
                     setCard(null);
-                    const r = await chargeCardNowAction(props.orderId, cardAmount, billing);
+                    const r = overDue ? await chargeCardNowAction(props.orderId, cardAmount, billing, cardConfirm) : await chargeCardNowAction(props.orderId, cardAmount, billing);
                     setMsg({ ok: r.ok, message: r.message });
                     if (r.ok && r.cardUrl) setCard(r);
                   })
@@ -120,6 +135,13 @@ export default function OrderActions(props: {
                 Charge Card Now
               </button>
             </div>
+            {props.cardOffer && <p className="mt-2 text-xs text-muted" data-card-deposit>The deposit is ${(props.cardOffer.cents / 100).toFixed(2)}. The rest, ${((props.due - props.cardOffer.cents) / 100).toFixed(2)}, is due by {props.cardOffer.dueDate}.</p>}
+            {overDue && (
+              <label className="mt-2 block" data-charge-any-amount>
+                <span className="text-xs font-semibold text-coral-dark">More than the balance due (Owner only): type the amount again to confirm.</span>
+                <input className="input mt-1" value={cardConfirm} onChange={(e) => setCardConfirm(e.target.value)} inputMode="decimal" aria-label="Type the Amount Again to Confirm" />
+              </label>
+            )}
             <p className="mt-2 text-xs text-slate-500">Opens Sola&apos;s secure card page for this order. Type the customer&apos;s card there. The order shows Paid as soon as Sola approves it.</p>
             {card?.cardUrl && (
               <a href={card.cardUrl} target="_blank" rel="noopener noreferrer" className="btn mt-3 block w-full py-3 text-center" data-order-card-page>
@@ -137,13 +159,20 @@ export default function OrderActions(props: {
           <select aria-label="Payment Method" className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
             {(props.recordMethods ?? [{ value: "cash", label: "Cash" }, { value: "check", label: "Check" }, { value: "zelle", label: "Zelle" }, { value: "sola", label: "Card (Sola)" }, { value: "other", label: "Other" }]).filter((m) => props.canChargeCard || m.value !== "sola").map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
-          <button className="btn-ghost" disabled={pending} onClick={() => run(() => recordPaymentAction(props.orderId, amount, method, solaRef))}>Record</button>
+          <button className="btn-ghost" disabled={pending} onClick={() => run(() => (props.referenceMethods?.length ? recordPaymentAction(props.orderId, amount, method, solaRef, offRef) : recordPaymentAction(props.orderId, amount, method, solaRef)))}>Record</button>
         </div>
         {/* U5 (Nov 29, 2026): a card payment needs its Sola reference, so Sola's own notice for it is not counted again */}
         {method === "sola" && (
           <label className="mt-2 block" data-sola-ref>
             <span className="label">Sola Reference Number (Ref # in Sola)</span>
             <input className="input" value={solaRef} onChange={(e) => setSolaRef(e.target.value)} inputMode="numeric" placeholder="For example 123456789" />
+          </label>
+        )}
+        {/* Website-First p7 (Dec 3, 2026): shown only when the Owner's switch asks a reference for this method */}
+        {props.referenceMethods?.includes(recordedAs(method, props.recordMethods)) && (
+          <label className="mt-2 block" data-offline-ref>
+            <span className="label">Reference Number (Check, Transfer or Receipt)</span>
+            <input className="input" value={offRef} onChange={(e) => setOffRef(e.target.value)} maxLength={60} />
           </label>
         )}
           </>

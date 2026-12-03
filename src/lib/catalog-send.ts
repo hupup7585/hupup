@@ -259,15 +259,15 @@ export async function catalogTextMessages(words: string, channel?: import("@/lib
   const all = await catalogPhotos(s);
   if (!all.length) return [];
   // Deep check addendum: the most pictures (blank = all, as today) and each choice's scope (dates, channels, Shabbos)
-  const { scopedValue } = await import("@/lib/setting-scope");
-  const max = Number(String((await scopedValue("catalogTextMaxPictures", { channel })) ?? "").trim());
+  const { settingHere } = await import("@/lib/setting-scope");
+  const max = Number(String((await settingHere("catalogTextMaxPictures", { channel })) ?? "").trim());
   const photos = Number.isInteger(max) && max >= 1 ? all.slice(0, max) : all;
   const first = { body: words.split(CATALOG_NAME_TAG).join(await catalogDisplayName(s)), mediaUrls: [] as string[] };
   // OT-03 (deep check, Dec 3, 2026): catalogTextMode. "series" (default) = today; "one_message" = the first text with
   // up to 10 pictures in the same message (no picture texts); "first_two" = the first text, then only 2 pictures.
   // Addendum: "first_text_only" = the first text alone, no pictures; "pictures_only" = the pictures with their words,
   // without the first text.
-  const mode = String((await scopedValue("catalogTextMode", { channel })) ?? "series");
+  const mode = String((await settingHere("catalogTextMode", { channel })) ?? "series");
   if (mode === "first_text_only") return [first];
   // Decided item O13 alternative: one text with the link to the catalog PDF, no pictures (no PDF yet: as today)
   if (mode === "link") {

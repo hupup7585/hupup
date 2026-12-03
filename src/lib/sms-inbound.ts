@@ -192,7 +192,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
 
   const settings = await getSettings();
   // read before the locked transaction (a second database call inside it would wait on the lock)
-  const helpByApp = (await (await import("@/lib/setting-scope")).scopedValue("helpReplyByApp", { channel: "text" })) === true;
+  const helpByApp = (await (await import("@/lib/setting-scope")).settingHere("helpReplyByApp", { channel: "text" })) === true;
   const helpTo = await helpContact(settings as Record<string, unknown>); // W-13 (null = today's reply)
   let reply: string | null = null;
 

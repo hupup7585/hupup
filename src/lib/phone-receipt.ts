@@ -29,7 +29,31 @@ export function phoneReceipt(input: { orderId: number; paidAt: Date; amountCents
 export async function sendPhoneReceipt(to: string | null | undefined, input: Parameters<typeof phoneReceipt>[0], approved = codeSwitch("phone_receipt", RECEIPT_APPROVED)) {
   if (!approved || !to) return { sent: false };
   const r = phoneReceipt({ ...input, grouped: input.grouped ?? (await receiptGrouping(input.orderId, input.amountCents).catch(() => null)) }, await loadPromptOverrides());
-  return sendEmail(to, r.subject, r.text, [], { hold: "receipt" });
+  const refLine = await receiptRefLine(input.orderId).catch(() => null);
+  return sendEmail(to, r.subject, refLine ? `${r.text.trimEnd()}\n\n${refLine}` : r.text, [], { hold: "receipt" });
+}
+
+/**
+ * Books P2-13 (Dec 3, 2026): the receipt shows the transaction number and the balance left. Customer words, so only
+ * with the Admin switch receiptRefLineOn (Off = today: no line) and Abraham's approved words (receiptRefWords, a draft
+ * to start). {ref} is the order's card payment reference (Sola, or Stripe for the backup); {balance} what is still due
+ * on the booking. Null = no line (today).
+ */
+export async function receiptRefLine(orderId: number): Promise<string | null> {
+  const { getSettings } = await import("@/lib/settings");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  if (!(st.receiptRefLineOn === true || st.receiptRefLineOn === "true")) return null;
+  const words = (await import("@/lib/draft-words")).cleanWords(st.receiptRefWords);
+  if (!words) return null;
+  const { getPaymentGroup } = await import("@/lib/orders");
+  const g = await getPaymentGroup(orderId);
+  if (!g) return null;
+  const { balanceDueCents } = await import("@/lib/balance-due");
+  const live = g.orders.filter((d) => d.order.status !== "CANCELLED");
+  const ref = String(g.primary.order.solaRefNum || g.primary.order.stripePaymentId || "").trim();
+  if (!ref && words.includes("{ref}")) return null;
+  const balance = live.reduce((n, d) => n + Math.max(0, balanceDueCents(d.order)), 0);
+  return words.replace(/\{ref\}/g, ref).replace(/\{balance\}/g, `$${(balance / 100).toFixed(2)}`);
 }
 
 /** The receipt's grouped lines: the days paid, Discount, Partial payment (paid before this payment) and Total due. */
@@ -41,7 +65,7 @@ export async function receiptGrouping(orderId: number, paidNowCents: number): Pr
   const { payBreakdown, payBreakdownText, pickupSentenceFor } = await import("@/lib/pay-breakdown");
   const { getSettings } = await import("@/lib/settings");
   const live = group.orders.filter((d) => d.order.status !== "CANCELLED");
-  const text0 = payBreakdownText(payBreakdown(group.orders, { paidNowCents }), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String((await (await import("@/lib/setting-scope")).scopedValue("payBreakdownPickupLine")) ?? "kept"), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupWords ?? ""));
+  const text0 = payBreakdownText(payBreakdown(group.orders, { paidNowCents }), await pickupSentenceFor(live.map((d) => d.order), (await getSettings()) as never), String((await (await import("@/lib/setting-scope")).settingHere("payBreakdownPickupLine")) ?? "kept"), String(((await getSettings()) as unknown as Record<string, unknown>).payBreakdownPickupWords ?? ""));
   // WB-48 (Dec 2, 2026): the receipt's last line, Admin "receiptLastLine" (due = today's "Total due")
   const fullyPaid = live.length > 0 && live.every((d) => d.order.paidCents >= (d.order.totalCents ?? d.order.subtotalCents));
   const text = receiptLastLine(text0, String(((await getSettings()) as Record<string, unknown>).receiptLastLine ?? "due"), fullyPaid, (await import("@/lib/pay-breakdown")).BREAKDOWN_LABELS.totalDue);

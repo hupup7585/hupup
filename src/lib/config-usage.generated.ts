@@ -181,9 +181,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts"
  ],
  "depositWords": [
+  "app/admin/(app)/owner-settings/deposit/actions.ts",
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/config-versions.ts",
+  "lib/deposit-rules.ts",
   "lib/draft-words.ts",
   "lib/feature-switches.ts"
+ ],
+ "depositBalanceWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "depositBalanceWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/deposit-balance-link.ts",
+  "lib/draft-words.ts"
+ ],
+ "receiptRefWordsDraft": [
+  "app/admin/(app)/owner-settings/receipt-line/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "receiptRefWords": [
+  "app/admin/(app)/owner-settings/receipt-line/page.tsx",
+  "lib/draft-words.ts",
+  "lib/phone-receipt.ts"
  ],
  "orderPrefixWordsDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
@@ -228,6 +249,312 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
+ ],
+ "booksYearCloseExtra": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-year-close.ts"
+ ],
+ "booksRenewRemindDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-records.ts"
+ ],
+ "booksAlertsDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-alerts.ts",
+  "lib/books-options.ts"
+ ],
+ "booksChargebackRemindDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-chargeback-cases.ts",
+  "lib/books-options.ts"
+ ],
+ "booksExemptRemindDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-exempt-review.ts",
+  "lib/books-options.ts"
+ ],
+ "booksChargebackEvidence": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-chargeback-cases.ts",
+  "lib/books-options.ts"
+ ],
+ "booksEquipmentConditions": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-equipment.ts",
+  "lib/books-options.ts"
+ ],
+ "booksProfitBy": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-profit-by.ts"
+ ],
+ "booksReportEmails": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-report-emails.ts"
+ ],
+ "booksReceiptText": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-receipt-text.ts"
+ ],
+ "booksMilestones": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-milestones.ts",
+  "lib/books-options.ts"
+ ],
+ "booksGoals": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-goals.ts",
+  "lib/books-options.ts"
+ ],
+ "booksAlertsOver": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-alerts.ts",
+  "lib/books-options.ts"
+ ],
+ "booksMonthEndPackage": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-year-end.ts"
+ ],
+ "booksVehicleCategories": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-vehicle-cost.ts"
+ ],
+ "booksSeasonReport": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-seasons.ts"
+ ],
+ "booksPayback": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-payback.ts"
+ ],
+ "booksEquipmentDetails": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-options.ts",
+  "lib/books-reports.ts"
+ ],
+ "booksImportUndo": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-import-undo.ts",
+  "lib/books-options.ts"
+ ],
+ "booksWorkerRecords": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-worker-records.ts"
+ ],
+ "booksReview1099": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-1099-review.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBillLines": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-bill-lines.ts",
+  "lib/books-options.ts"
+ ],
+ "booksAccountPanel": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-account-panel.ts",
+  "lib/books-options.ts"
+ ],
+ "booksChargebackCases": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-chargeback-cases.ts",
+  "lib/books-options.ts"
+ ],
+ "booksStatementStyles": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-statement-styles.ts"
+ ],
+ "booksExemptReview": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-exempt-review.ts",
+  "lib/books-options.ts"
+ ],
+ "booksInvoiceTracking": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/invoice-tracking.ts"
+ ],
+ "booksQuoteExpiry": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/invoices.ts"
+ ],
+ "booksCustomerGroups": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-customer-groups.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRetentionYears": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-retention.ts"
+ ],
+ "booksHealthCheck": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-health.ts",
+  "lib/books-options.ts"
+ ],
+ "booksUseTaxCategories": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-use-tax.ts"
+ ],
+ "booksUseTaxRate": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-use-tax.ts"
+ ],
+ "booksTaxFilingDetails": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-tax-amend.ts"
+ ],
+ "booksSupplies": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-supplies.ts"
+ ],
+ "booksCashCount": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-cash-count.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDisasterExport": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-disaster-export.ts",
+  "lib/books-options.ts"
+ ],
+ "booksPlanning": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-planning.ts"
+ ],
+ "booksBudget": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-planning.ts"
+ ],
+ "booksCashCushion": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-planning.ts"
+ ],
+ "booksTaxChecklist": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-tax-checklist.ts"
+ ],
+ "booksRecords": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-records.ts"
+ ],
+ "booksDuplicateBills": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-bill-checks.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBillApprovalOver": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-bill-checks.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBankLineTools": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/bank-line-tools.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBankFileDetails": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksSetupHelper": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-setup.ts"
+ ],
+ "booksProtectAccounts": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-setup.ts"
+ ],
+ "booksLegalName": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-basis.ts",
+  "lib/books-options.ts",
+  "lib/books-setup.ts"
+ ],
+ "booksDba": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-basis.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBusinessAddress": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-basis.ts",
+  "lib/books-options.ts"
+ ],
+ "booksEntryStatus": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-entry-status.ts",
+  "lib/books-options.ts"
+ ],
+ "booksConfirmAgain": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-confirm.ts",
+  "lib/books-options.ts"
+ ],
+ "booksCloseChecklist": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-close-checklist.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRestoreTest": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksRestoreTestedOn": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksBackupPlan": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptRouteCost": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptKpi": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksRptTelecom": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
  ],
  "booksRptJobCost": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
@@ -570,10 +897,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "app/pay/[orderId]/actions.ts",
   "lib/books.ts",
   "lib/choice-notes.ts",
+  "lib/config-versions.ts",
+  "lib/deposit-balance-link.ts",
+  "lib/deposit-balance.ts",
   "lib/deposit-rules.ts",
-  "lib/feature-switches.ts"
+  "lib/feature-switches.ts",
+  "lib/orders.ts",
+  "lib/phone-deposit.ts"
  ],
  "depositKind": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
@@ -800,7 +1133,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
-  "lib/offers.ts"
+  "lib/offers.ts",
+  "lib/thu-sun-reprice.ts"
  ],
  "offersIntro": [
   "app/admin/(app)/offers/actions.ts",
@@ -1028,11 +1362,267 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "mutzeDeliveryLabelDraft": [
   "lib/pa-options.ts"
  ],
+ "deliveryPriceBase": [
+  "lib/choice-info.ts",
+  "lib/order-pricing.ts",
+  "lib/y-options.ts"
+ ],
+ "deliveryChargeDays": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/order-pricing.ts",
+  "lib/y-options.ts"
+ ],
+ "deliveryFreeOverCents": [
+  "lib/y-options.ts"
+ ],
+ "deliveryCustomerCents": [
+  "lib/y-options.ts"
+ ],
+ "deliveryOwnerOverrideOn": [
+  "lib/delivery-override.ts"
+ ],
+ "zoneLinePrice": [
+  "lib/choice-info.ts",
+  "lib/delivery-areas.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayDeliveryTimes": [
+  "lib/y-options.ts"
+ ],
+ "fourthSundayFreeDelivery": [
+  "lib/y-options.ts"
+ ],
+ "fourthSundayReward": [
+  "lib/choice-info.ts",
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayPercent": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayFrom": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayTo": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "officeDiscountMaxPercent": [
+  "app/admin/(app)/customers/give-discount/actions.ts",
+  "app/admin/(app)/customers/give-discount/page.tsx",
+  "lib/y-options.ts"
+ ],
+ "promoCodesOn": [
+  "lib/y-options.ts"
+ ],
+ "dollarDiscountDays": [
+  "lib/choice-info.ts",
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "laserPackCount": [
+  "lib/choice-info.ts",
+  "lib/orders.ts",
+  "lib/y-options.ts"
+ ],
+ "laserPackHolidayOff": [
+  "lib/orders.ts"
+ ],
+ "paddleTierTable": [
+  "lib/orders.ts"
+ ],
+ "oceanSecondDay": [
+  "lib/choice-info.ts",
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "twoDayAddons": [
+  "lib/choice-info.ts",
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "shabbosTimesByCategory": [
+  "lib/offers.ts"
+ ],
+ "friMutzeDates": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "closedDayTimesByType": [
+  "lib/offers.ts"
+ ],
+ "thuSunRepriceOn": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/thu-sun-reprice.ts"
+ ],
+ "setupPriceByCategory": [
+  "lib/setup-addon.ts",
+  "lib/y-options.ts"
+ ],
+ "salesTaxNewPercent": [
+  "lib/y-options.ts"
+ ],
+ "salesTaxNewFrom": [
+  "lib/y-options.ts"
+ ],
+ "deliveryTaxFree": [
+  "lib/orders.ts",
+  "lib/y-options.ts"
+ ],
+ "untaxedItems": [
+  "lib/ivr/flow.ts",
+  "lib/order-pricing.ts",
+  "lib/orders.ts",
+  "lib/y-options.ts"
+ ],
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "websiteLinkHoldMinutes": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payReopenHolidayOverrides": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payRefusedShabbesOrder": [
+  "lib/choice-info.ts",
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkNumberAfterPayment": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkNoNumberTextDraft": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkNoNumberSubjectDraft": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkStarMainMenu": [
+  "lib/pay-alternatives.ts"
+ ],
+ "payLinkPrefillSkip": [
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/pay-alternatives.ts",
+  "lib/sola.ts"
+ ],
+ "payLinkBillingBox": [
+  "lib/choice-info.ts",
+  "lib/pay-alternatives.ts"
+ ],
+ "paidPendingPage": [
+  "lib/pay-alternatives.ts"
+ ],
+ "paidPendingWordsDraft": [
+  "lib/pay-alternatives.ts"
+ ],
+ "hangupAutoVoid": [
+  "lib/hangup-checks.ts",
+  "lib/pay-alternatives.ts"
+ ],
+ "cardApprovedCountsPaid": [
+  "lib/pay-label.ts"
+ ],
  "solaPhonePayOwnerNumberOnly": [
   "lib/sola-phonepay.ts"
+ ],
+ "solaSweepLookbackDays": [
+  "lib/sola-sweep.ts"
+ ],
+ "previewNoMoney": [
+  "lib/preview-money.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "paymentExceptionsOn": [
+  "app/admin/(app)/PaymentExceptionsCard.tsx",
+  "app/admin/(app)/payments/exceptions/page.tsx",
+  "lib/payment-exceptions.ts"
+ ],
+ "paymentExceptionsDays": [
+  "lib/payment-exceptions.ts"
+ ],
+ "paymentExceptionsStuckMinutes": [
+  "lib/payment-exceptions.ts"
+ ],
+ "depositBalanceByLink": [
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/deposit-balance-link.ts",
+  "lib/orders.ts"
+ ],
+ "depositSplitRule": [
+  "lib/choice-info.ts",
+  "lib/deposit-rules.ts"
+ ],
+ "receiptRefLineOn": [
+  "app/admin/(app)/owner-settings/receipt-line/page.tsx",
+  "lib/phone-receipt.ts"
+ ],
+ "phoneDepositOn": [
+  "lib/phone-deposit.ts"
+ ],
+ "paymentPlanOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/payment-plan.ts",
+  "lib/payment-reminders.ts"
+ ],
+ "paymentRemindersOn": [
+  "lib/payment-reminder-rules.ts"
+ ],
+ "paymentReminderDays": [
+  "lib/payment-reminder-rules.ts"
+ ],
+ "paymentReminderMax": [
+  "lib/payment-reminder-rules.ts",
+  "lib/payment-reminders.ts"
+ ],
+ "paymentReminderSubjectDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "paymentReminderSubject": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/owner-settings/payment-reminders/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payment-reminder-rules.ts"
+ ],
+ "paymentReminderWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "paymentReminderWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/payment-reminder-rules.ts"
+ ],
+ "offlineBankTransferOn": [
+  "app/admin/(app)/orders/actions.ts",
+  "lib/books.ts",
+  "lib/money-alternatives.ts",
+  "lib/offline-payments.ts",
+  "lib/payment-methods.ts"
+ ],
+ "offlineReferenceRequired": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/orders/[id]/OrderActions.tsx",
+  "app/admin/(app)/orders/actions.ts",
+  "lib/choice-info.ts",
+  "lib/offline-payments.ts"
+ ],
+ "offlineAwaitingReview": [
+  "app/admin/(app)/PaymentExceptionsCard.tsx",
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/actions.ts",
+  "lib/offline-payments.ts",
+  "lib/payment-exceptions.ts"
+ ],
+ "refundReasonRequired": [
+  "app/admin/(app)/orders/[id]/stripe-actions.ts"
  ],
  "payWindowEndRule": [
   "lib/choice-info.ts",
@@ -1041,6 +1631,43 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "liveRefundsWho": [
   "lib/choice-info.ts",
   "lib/refunds.ts"
+ ],
+ "chargeCardAnyAmountOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "chargeCardOwnerOnly": [
+  "lib/money-alternatives.ts"
+ ],
+ "payMethodChangeOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "payMethodChangeOwnerOnly": [
+  "lib/money-alternatives.ts"
+ ],
+ "correctPaymentAskOwner": [
+  "lib/money-alternatives.ts"
+ ],
+ "setupAdminOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "setupWebsiteOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "setupPhoneOn": [
+  "lib/money-alternatives.ts"
+ ],
+ "officeSendsInvoices": [
+  "lib/money-alternatives.ts"
+ ],
+ "invoiceAfterChangeStyle": [
+  "lib/choice-info.ts",
+  "lib/money-alternatives.ts"
+ ],
+ "invoiceCreditNoteWords": [
+  "lib/money-alternatives.ts"
+ ],
+ "invoiceBadgeOn": [
+  "lib/money-alternatives.ts"
  ],
  "oldSolaSalesMode": [
   "lib/choice-info.ts",
@@ -1088,7 +1715,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "solaHealthCheck": [
   "app/admin/(app)/status/page.tsx",
-  "lib/payments-daily.ts"
+  "lib/payments-daily.ts",
+  "lib/sola-phonepay.ts"
  ],
  "solaDownAutoLinkOnly": [
   "lib/payments-daily.ts",
@@ -1339,6 +1967,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts",
+  "lib/pay-alternatives.ts",
   "lib/pay-link-reopen-guard.ts",
   "lib/payments-closed.ts"
  ],
@@ -1398,6 +2027,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "orderFieldHistoryOn": [
   "app/admin/(app)/orders/[id]/customer-card-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/[id]/services-actions.ts",
   "app/admin/(app)/pos/edit-actions.ts",
   "lib/order-field-history.ts",
@@ -1517,6 +2147,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/page.tsx",
   "app/admin/(app)/pos/quote-actions.ts",
   "lib/pos-quotes.ts"
+ ],
+ "dashboardFiltersOn": [
+  "app/admin/(app)/page.tsx",
+  "lib/dashboard-filters.ts"
+ ],
+ "catalogHistoryOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/catalog-history.ts"
+ ],
+ "catalogDraftsOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/catalog-drafts.ts",
+  "lib/db/schema.ts"
  ],
  "customerContactsOn": [
   "lib/customer-contacts.ts"
@@ -2081,8 +2726,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx"
  ],
  "settingScopes": [
-  "app/admin/(app)/config/scope-actions.ts",
-  "lib/setting-scope-save.ts",
   "lib/setting-scope.ts"
  ],
  "promoSecondNumber": [
@@ -2204,7 +2847,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/tax-confirm-actions.ts",
   "lib/fees-tax.ts",
   "lib/order-pricing.ts",
-  "lib/pricing.ts"
+  "lib/pricing.ts",
+  "lib/y-options.ts"
  ],
  "zoneKjPlaces": [
   "app/admin/(app)/delivery-settings/page.tsx",
@@ -2730,9 +3374,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/emergency-pause.ts",
   "lib/notify.ts",
   "lib/sms.ts"
- ],
- "featureDetailsOn": [
-  "lib/feature-details.ts"
  ],
  "requestRefOn": [
   "lib/error-log.ts",
@@ -4095,13 +4736,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "bookOpeningDate": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-basis.ts",
   "lib/books-missing-orders.ts",
   "lib/books-reports.ts",
+  "lib/books-setup.ts",
   "lib/books-year-close.ts"
  ],
  "glChartApprovedBy": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glChartApprovedOn": [
@@ -4109,6 +4753,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/gl-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-chart-lock.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glFiscalYearStartMonth": [
@@ -4116,11 +4761,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/gl-actions.ts",
   "lib/books-reports.ts",
   "lib/books-settings.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glAccountingMethod": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-setup.ts",
   "lib/gl.ts"
  ],
  "glBaseCurrency": [
@@ -4171,6 +4818,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "callerPopup": [
   "app/admin/(app)/calls/page.tsx",
   "app/admin/(app)/phone/live/page.tsx"
+ ],
+ "callerPopupMinutes": [
+  "lib/caller-popup.ts"
  ],
  "callRecordingKeepDays": [
   "lib/call-recording.ts"

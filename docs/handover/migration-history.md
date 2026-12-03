@@ -149,3 +149,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 150 | 0150_vehicles_and_helpers |
 | 151 | 0151_customer_contacts |
 | 152 | 0152_pos_quote_versions |
+| 155 | 0155_book_equipment_details |
+| 156 | 0156_repair_skipped_0124_0125 |
+| 157 | 0157_book_records |
+| 158 | 0158_book_supplies |
+| 159 | 0159_catalog_drafts |

@@ -7,6 +7,7 @@ import { checkBookable, lastHeldDay, pickupDateFor } from "@/lib/availability";
 import { getSettings } from "@/lib/settings";
 import type { Channel, OrderStatus } from "@/lib/db/schema";
 import { orderPath } from "@/lib/order-path";
+import { paddleTableSplit } from "@/lib/y-options";
 
 const { orders, orderItems, products, customers } = schema;
 
@@ -288,6 +289,16 @@ export async function laserAddonPrices(tx: { execute: typeof db.execute }, rows:
   // phone, the third one). The set halved is the one added third, so the price the caller hears is the price charged
   // (this replaces the Nov 25, 5:06 PM "cheapest set" choice for gun sets).
   const sets = [...(hasMaze ? fullSets : []), ...addons, ...plainSets].sort((x, y) => x.key - y.key);
+  // Payments decision Y8: "wholeOrder" counts every set of the booking together, in the order added, and the Nth set
+  // (full sets too) gets the lower price ("perGroup" = gun sets and full sets each counted on their own, below, today)
+  const countRow = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'laserPackCount' LIMIT 1`)).rows[0] as { value?: unknown } | undefined;
+  const { yChoice } = await import("@/lib/y-options");
+  if (yChoice("laserPackCount", { laserPackCount: countRow?.value }) === "wholeOrder") {
+    sets.forEach((a, i) => {
+      if (i % rule.every === rule.every - 1) out.set(a.key, cut(out.get(a.key) ?? a.priceCents));
+    });
+    return out;
+  }
   // Q30: every Nth pack (Admin, 3 to start) at the Admin percent off (50 to start): with a maze, off the Additional
   // pack price ($37.50 for a 6-pack, $25 for a 4-pack); without one, off the guns-only price ($55, $37.50)
   sets.forEach((a, i) => {
@@ -367,6 +378,12 @@ async function repricePaddleBoats(tx: Tx | typeof db, orderId: number) {
     .filter((x) => isPaddleCat(String(x.cat)))
     .map((x) => ({ id: Number(x.id), productId: Number(x.product_id), qty: Number(x.qty), price: Number(x.unit_price_cents), catalog: Number(x.price_cents) }));
   if (!rows.length) return;
+  // Payments decision Y10: the Owner's paddle boat price table (blank = the two prices below, today)
+  const table = await paddleTableFor(tx, orderId);
+  if (table) {
+    for (const [productId, want] of paddleTableSplit(rows, table, (pid) => rows.find((x) => x.productId === pid)!.catalog)) await setPaddleLines(tx, orderId, productId, rows.filter((x) => x.productId === productId), want.map((w) => ({ qty: w.qty, price: w.cents })));
+    return;
+  }
   const rule = await paddleTierRule(tx);
   for (const [productId, t] of paddleSplit(rows, rule)) {
     const mine = rows.filter((x) => x.productId === productId);
@@ -385,14 +402,50 @@ async function repricePaddleBoats(tx: Tx | typeof db, orderId: number) {
   }
 }
 
+/**
+ * Payments decision Y8: with the Owner's switch laserPackHolidayOff (off to start), no every Nth pack price on a booking
+ * in a Chanukah or Chol Hamoed week. Returns false then (the pack price is off), else undefined (the usual switch).
+ */
+export async function laserPackHolidayHalf(tx: { execute: typeof db.execute }, eventDate: string | null | undefined): Promise<false | undefined> {
+  if (!eventDate) return undefined;
+  const r = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'laserPackHolidayOff' LIMIT 1`)).rows[0] as { value?: unknown } | undefined;
+  const { yOn } = await import("@/lib/y-options");
+  if (!yOn(r?.value)) return undefined;
+  const { holidayWeek } = await import("@/lib/holiday-rentals");
+  return holidayWeek(String(eventDate).slice(0, 10)) ? false : undefined;
+}
+
+/** Payments decision Y10: the price table's tiers for this order's date, or null (blank table = today's two prices). */
+export async function paddleTableFor(tx: { execute: typeof db.execute }, orderIdOrDate: number | string): Promise<import("@/lib/y-options").PaddleTier[] | null> {
+  const raw = ((await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'paddleTierTable' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
+  if (!String(raw ?? "").trim()) return null;
+  const date = typeof orderIdOrDate === "string" ? orderIdOrDate : String(((await tx.execute(sql`SELECT event_date::text AS d FROM orders WHERE id = ${orderIdOrDate}`)).rows[0] as { d?: string } | undefined)?.d ?? "");
+  const { paddleTiersFor } = await import("@/lib/y-options");
+  const tiers = paddleTiersFor(raw, date.slice(0, 10));
+  return tiers.length ? tiers : null;
+}
+
+/** One boat item's lines made to match `want` (ids kept; extra lines taken off, missing ones added). */
+async function setPaddleLines(tx: Tx | typeof db, orderId: number, productId: number, mine: { id: number; qty: number; price: number }[], want: { qty: number; price: number }[]) {
+  if (mine.length === want.length && mine.every((m, i) => m.qty === want[i].qty && m.price === want[i].price)) return;
+  for (let i = 0; i < Math.max(mine.length, want.length); i++) {
+    const m = mine[i];
+    const w = want[i];
+    if (m && w) await tx.execute(sql`UPDATE order_items SET qty = ${w.qty}, unit_price_cents = ${w.price} WHERE id = ${m.id}`);
+    else if (m) await tx.execute(sql`DELETE FROM order_items WHERE id = ${m.id}`);
+    else if (w) await tx.execute(sql`INSERT INTO order_items (order_id, product_id, qty, unit_price_cents) VALUES (${orderId}, ${productId}, ${w.qty}, ${w.price})`);
+  }
+}
+
 async function repriceLaserAddOns(tx: Tx | typeof db, orderId: number) {
   await repricePaddleBoats(tx, orderId);
+  const day = (await tx.execute(sql`SELECT event_date::text AS d FROM orders WHERE id = ${orderId}`)).rows[0] as { d?: string } | undefined;
   const r = await tx.execute(sql`
     SELECT oi.id, oi.unit_price_cents, p.id AS product_id, p.name, p.price_cents, c.name AS cat
     FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
     WHERE oi.order_id = ${orderId}`);
   const rows = r.rows as { id: number; unit_price_cents: number; product_id: number; name: string; price_cents: number; cat: string }[];
-  const targets = await laserAddonPrices(tx, rows.map((x) => ({ key: x.id, name: x.name, cat: x.cat, priceCents: x.price_cents, productId: Number(x.product_id) })));
+  const targets = await laserAddonPrices(tx, rows.map((x) => ({ key: x.id, name: x.name, cat: x.cat, priceCents: x.price_cents, productId: Number(x.product_id) })), await laserPackHolidayHalf(tx, day?.d));
   for (const a of rows) {
     const target = targets.get(a.id);
     if (target !== undefined && target !== a.unit_price_cents) await tx.execute(sql`UPDATE order_items SET unit_price_cents = ${target} WHERE id = ${a.id}`);
@@ -427,6 +480,18 @@ export async function addOnChargeCents(orderId: number, productId: number): Prom
     return p?.price ?? 0;
   }
   return out;
+}
+
+/**
+ * Books B4 (Dec 3, 2026): the part of this order's rentals that is not taxed (catalog items on the Owner's untaxedItems
+ * list, by product number or exact name). Blank list (today): 0, every item taxed.
+ */
+export async function orderUntaxedCents(tx: { execute: typeof db.execute }, orderId: number, capCents: number): Promise<number> {
+  const raw = ((await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'untaxedItems' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
+  if (!String(raw ?? "").trim()) return 0;
+  const r = await tx.execute(sql`SELECT oi.product_id, oi.qty, oi.unit_price_cents, p.name FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId}`);
+  const { untaxedCents } = await import("@/lib/y-options");
+  return untaxedCents((r.rows as { product_id: number; qty: number; unit_price_cents: number; name: string }[]).map((x) => ({ productId: Number(x.product_id), name: String(x.name ?? ""), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents) })), { untaxedItems: raw }, capCents);
 }
 
 /**
@@ -485,7 +550,10 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
   const sub = Number(o.subtotal_cents);
   const fee = Number(o.delivery_fee_cents);
-  const tax = taxOn(sub + fee, String(o.tax_percent));
+  // Payments decision Y20: delivery untaxed only with the Owner's switch (off = taxed, as today)
+  const free = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'deliveryTaxFree' LIMIT 1`)).rows[0] as { value?: unknown } | undefined;
+  const { taxedDelivery } = await import("@/lib/y-options");
+  const tax = taxOn(sub - (await orderUntaxedCents(tx, orderId, sub)) + taxedDelivery(fee, { deliveryTaxFree: free?.value }), String(o.tax_percent));
   // order discounts (Dec 2, 2026): worked out again on the new rentals amount ($0 floor)
   await (await import("@/lib/order-discounts")).refreshDiscounts(tx as never, orderId, { subtotalCents: sub, deliveryFeeCents: fee });
   // Custom-amount services (Nov 26, 2026) stay in the total and the sales tax
@@ -788,7 +856,7 @@ export async function releaseExpired(): Promise<number> {
 export const RESUME_AFTER_MS = 20_000;
 
 /** Mark an order paid (from Sola webhook or manual entry). Idempotent. */
-export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null; userId?: number | null } } = {}) {
+export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null; userId?: number | null }; /** B-20: this day's deposit (total paid that confirms it) when paid with a group */ depositCents?: number } = {}) {
   // Hark's backend list 1 (Nov 26, 2026): two payment callbacks at the same moment could both read the old amount (one
   // payment lost) or both count the same reference (counted twice). The amount is now added in one locked step: the
   // order row is locked, a reference already recorded on this order is ignored, and paid = paid + this payment.
@@ -856,9 +924,22 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   // Hark, Nov 29, 2026, 7:21 PM (order 1096): a partial amount staff chose on purpose with Charge card now is recorded
   // and the order keeps waiting for the rest (Awaiting payment, balance due): never Needs attention, no underpaid email
   const staffPartial = short && waiting && !staffCancelled && !(late && !stillFree) && method === "sola" && (await staffPartialCharge(orderId, cents));
-  const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
+  // Books request B-20 (Dec 3, 2026): with deposits active (depositOn "yes" and approved customer words), a payment that
+  // reaches the order's deposit confirms it, like staffPartial never Needs attention and no underpaid email; the rest
+  // stays due by the balance day. depositOn "no" (the default): nothing here runs, as today.
+  let deposit: { cents: number; dueDate: string } | null = null;
+  if (short && waiting && !staffCancelled && !(late && !stillFree)) {
+    const dr = await import("@/lib/deposit-rules");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (dr.depositActive(st)) {
+      const need = opts.depositCents ?? dr.depositFor(owed, st);
+      if (need !== null && need > 0 && paid >= need) deposit = { cents: need, dueDate: dr.balanceDueDate(o.eventDate, st) };
+    }
+  }
+  const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (deposit ? "CONFIRMED" : staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
   const dueLeft = staffPartial ? `; $${((owed - paid) / 100).toFixed(2)} still due (a partial card payment staff chose)` : "";
-  const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
+  const depositNote = deposit ? `Deposit $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} due by ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : "";
+  const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : deposit ? depositNote : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
   const [updated] = await db
     .update(orders)
     .set({
@@ -868,7 +949,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       updatedAt: new Date(),
       notes:
         late || shortNote
-          ? sql`COALESCE(${orders.notes}, '') || ${(late ? (stillFree && !short ? "Payment arrived after the hold ended; the items were still free, confirmed. " : stillFree ? "Payment arrived after the hold ended. " : "Payment arrived after the hold ended; the items were taken, needs staff attention. ") : "") + shortNote}`
+          ? sql`COALESCE(${orders.notes}, '') || ${(late ? (stillFree && (!short || deposit) ? "Payment arrived after the hold ended; the items were still free, confirmed. " : stillFree ? "Payment arrived after the hold ended. " : "Payment arrived after the hold ended; the items were taken, needs staff attention. ") : "") + shortNote}`
           : sql`${orders.notes}`,
     })
     // Deep check Nov 27 (A3): only while no later payment was added on top of this one; a later payment works the
@@ -910,7 +991,9 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   }
   if (staffCancelled) await cancelledPaidAlert(orderId, cents, method, ref ?? null).catch((e) => console.error("[cancelled paid alert]", e));
   // Less than the total (Audit C1): the Owner is emailed; the payment record is kept
-  else if (shortNote && !staffPartial) await underpaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[underpaid alert]", e));
+  else if (shortNote && !staffPartial && !deposit) await underpaidAlert(orderId, paid, owed, method, ref ?? null).catch((e) => console.error("[underpaid alert]", e));
+  // B-20: the deposit is kept for the balance reminder (staff and the Owner; nothing is sent to the customer)
+  if (deposit) await db.insert(schema.auditLog).values({ action: "order.deposit_confirmed", entityType: "order", entityId: String(orderId), after: { depositCents: deposit.cents, paidCents: paid, balanceCents: owed - paid, dueDate: deposit.dueDate, method, ref: ref ?? null } });
   if (updated?.status === "CONFIRMED") await (await import("@/lib/units")).assignUnits(orderId);
   // Bookkeeping (Abraham T): every paid booking is recorded as income automatically (rental, delivery, tax, tip).
   const { recordBookingPayment } = await import("@/lib/books");
@@ -1195,6 +1278,52 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
   const { holdEnded } = await import("@/lib/late-payment");
   for (const x of all) if (x.order.status === "CANCELLED" && holdEnded(x.order) && dueOf(x.order) > 0 && !(await cancelledByStaff(x.order.id))) released.push(x);
   const ordered = all.some(open) || released.length ? [...all.filter(open), ...released] : [group.primary];
+  // B-20 gap (Dec 3, 2026): the balance after a deposit paid by the link (Admin "depositBalanceByLink"): nothing waiting,
+  // and a balance card page for exactly this amount was built on this order. Each confirmed day gets its own balance
+  // (never all of it on the first day); the days stay confirmed. No such card page (always while the switch is Off): as today.
+  if (!all.some(open) && !released.length && (await (await import("@/lib/deposit-balance-link")).balanceLinkStarted(orderId, cents))) {
+    const owing = all.filter((x) => x.order.status === "CONFIRMED" && dueOf(x.order) > 0);
+    if (owing.length > 1) {
+      let rest = cents;
+      const out = [];
+      for (let i = 0; i < owing.length && rest > 0; i++) {
+        const pay = i === owing.length - 1 ? rest : Math.min(rest, dueOf(owing[i].order));
+        rest -= pay;
+        const u = await markPaid(owing[i].order.id, pay, method, ref, book);
+        if (u) out.push(u);
+      }
+      return out;
+    }
+    if (owing.length === 1) {
+      const one = await markPaid(owing[0].order.id, cents, method, ref, book);
+      return one ? [one] : [];
+    }
+  }
+  // Books request B-20 (Dec 3, 2026): deposits active and a payment that covers the deposit of the days it pays but not
+  // their full balance (the pay link asked the deposit): each day first gets the part that brings it to its own deposit,
+  // then the rest goes on day by day as a full payment does; each day is then confirmed at its deposit (markPaid). Less
+  // than the deposit, or depositOn "no" (the default): the allocation below, exactly as today.
+  {
+    const dr = await import("@/lib/deposit-rules");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const plan = dr.depositActive(st) && ordered.length > 1 ? dr.depositPlan(ordered.map((x) => dr.planDay(x.order)), st) : null;
+    if (plan && cents >= plan.needCents) {
+      const pays = [...plan.needs];
+      let rest = cents - plan.needCents;
+      for (let i = 0; i < ordered.length && rest > 0; i++) {
+        const more = i === ordered.length - 1 ? rest : Math.min(rest, dueOf(ordered[i].order) - pays[i]);
+        pays[i] += more;
+        rest -= more;
+      }
+      const out = [];
+      for (let i = 0; i < ordered.length; i++) {
+        if (pays[i] <= 0) continue;
+        const u = await markPaid(ordered[i].order.id, pays[i], method, ref, { ...book, depositCents: plan.thresholds[i] });
+        if (u) out.push(u);
+      }
+      return out;
+    }
+  }
   let remaining = cents;
   const out = [];
   const short: number[] = [];

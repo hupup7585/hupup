@@ -28,6 +28,12 @@ export const AUTO_FROM = new Date("2026-11-30T00:15:00Z"); // Nov 29, 2026, 7:15
 export const HAND_RECORDED_ORDERS = new Set([94, 97, 100, 101]); // order numbers 1094, 1097, 1100, 1101
 export const LOOK_BACK_DAYS = 14;
 export const CATCH_UP_DAYS = 45;
+/** Admin > All Settings: solaSweepLookbackDays (1 to 120; CATCH_UP_DAYS, 45, when blank or out of range). */
+export async function sweepLookbackDays(): Promise<number> {
+  const { getSettings } = await import("@/lib/settings");
+  const v = Math.floor(Number(((await getSettings()) as Record<string, unknown>).solaSweepLookbackDays));
+  return Number.isFinite(v) && v >= 1 && v <= 120 ? v : CATCH_UP_DAYS;
+}
 
 export type Unrecorded = { orderId: number; orderNumber: string; refNum: string; cents: number; at: Date; status: string | null; paidCents: number | null; totalCents: number | null; handRecorded: boolean; auto: boolean; givenBack?: boolean };
 
@@ -83,7 +89,7 @@ export async function recordOldSolaSale(orderId: number, refNum: string, userId:
   const { solaSalesSince, confirmFromSola, solaCheckReady } = await import("@/lib/sola-confirm");
   if (!deps.txns && !solaCheckReady(deps.env ?? process.env)) return { ok: false, message: "SOLA_API_KEY is not set." };
   const now = deps.now ?? new Date();
-  const txns = deps.txns ?? (await solaSalesSince(new Date(now.getTime() - CATCH_UP_DAYS * 86_400_000), { fetcher: deps.fetcher, env: deps.env, now }));
+  const txns = deps.txns ?? (await solaSalesSince(new Date(now.getTime() - (await sweepLookbackDays()) * 86_400_000), { fetcher: deps.fetcher, env: deps.env, now }));
   const u = (await unrecordedSales(txns)).find((x) => x.refNum === refNum && x.orderId === orderId);
   if (!u) return { ok: false, message: "That sale is already recorded, or Sola no longer lists it for this order." };
   if (u.givenBack) return { ok: false, message: "That sale was refunded or voided in Sola, so it is not recorded as paid." };

@@ -9,7 +9,6 @@ import { ACCOUNTANT_NOTE } from "@/lib/config-explanations";
 import { db, schema } from "@/lib/db";
 import { featureRows } from "@/lib/feature-switches";
 import { unwrap } from "@/lib/config-versions";
-import { featureDetails } from "@/lib/feature-details";
 import { discardAction, publishAction, resetAction, saveDraftAction, undoAction } from "./actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { SETTING_DEFAULTS } from "@/lib/settings";

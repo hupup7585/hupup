@@ -1173,6 +1173,15 @@ export const bookEquipment = pgTable("book_equipment", {
   disposedOn: date("disposed_on", { mode: "string" }),
   disposedCents: integer("disposed_cents"),
   disposalNote: text("disposal_note"),
+  /** Books Spec P4-1, P4-19 (migration 0137): details; in-service date and salvage are used only with Books Options
+   *  "Equipment Details" (the accountant's OK) */
+  assetTag: text("asset_tag"),
+  category: text("category"),
+  serial: text("serial"),
+  condition: text("condition"),
+  location: text("location"),
+  inServiceDate: date("in_service_date", { mode: "string" }),
+  salvageCents: integer("salvage_cents"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -2365,4 +2374,78 @@ export const posQuoteVersions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("pos_quote_versions_quote_version_idx").on(t.quoteId, t.version)],
+);
+
+/**
+ * Books Spec (Dec 3, 2026) P2-22, P2-45, P2-57 to P2-60: collection notes, staff reimbursement requests, insurance
+ * policies and claims, permits, inspections, certifications, vehicle registrations, certificates. Never deleted.
+ * kind: collection | reimbursement | insurance | claim | permit; status: open | approved | declined | closed.
+ */
+export const bookRecords = pgTable(
+  "book_records",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    details: jsonb("details").$type<Record<string, string>>().notNull().default({}),
+    orderId: integer("order_id"),
+    customerId: integer("customer_id"),
+    amountCents: integer("amount_cents"),
+    startsOn: date("starts_on", { mode: "string" }),
+    endsOn: date("ends_on", { mode: "string" }),
+    followUpOn: date("follow_up_on", { mode: "string" }),
+    status: text("status").notNull().default("open"),
+    fileId: integer("file_id"),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedBy: integer("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("book_records_kind_idx").on(t.kind, t.status)],
+);
+
+/** Books Spec (Dec 3, 2026) P4-16 to P4-18: consumable supplies, apart from rental equipment. */
+export const bookSupplies = pgTable("book_supplies", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  unit: text("unit").notNull().default("each"),
+  reorderAt: integer("reorder_at").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("book_supplies_name_idx").on(sql`lower(${t.name})`)]);
+
+/** Every stock movement; kind: received | used | reserved | released | damaged | counted. Never changed or deleted. */
+export const bookSupplyMoves = pgTable(
+  "book_supply_moves",
+  {
+    id: serial("id").primaryKey(),
+    supplyId: integer("supply_id").notNull(),
+    kind: text("kind").notNull(),
+    qty: integer("qty").notNull(),
+    reason: text("reason"),
+    orderId: integer("order_id"),
+    override: boolean("override").notNull().default(false),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("book_supply_moves_supply_idx").on(t.supplyId)],
+);
+
+/** New plan WF-3.3-2 (Dec 3, 2026), migration 0159: a draft of a live Catalog item's changes (catalogDraftsOn). */
+export const catalogDrafts = pgTable(
+  "catalog_drafts",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id").notNull(),
+    fields: jsonb("fields").$type<Record<string, string>>().notNull(),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    publishedBy: integer("published_by"),
+    discardedAt: timestamp("discarded_at", { withTimezone: true }),
+    discardedBy: integer("discarded_by"),
+  },
+  (t) => [uniqueIndex("catalog_drafts_open_idx").on(t.productId).where(sql`${t.publishedAt} IS NULL AND ${t.discardedAt} IS NULL`)],
 );

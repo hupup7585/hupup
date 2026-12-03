@@ -44,6 +44,7 @@ export async function saveAccountAction(f: FormData) {
     const parentId = s(f, "parentId") ? Number(s(f, "parentId")) : null;
     const id = s(f, "id") ? Number(s(f, "id")) : null;
     if (id) {
+      await (await import("@/lib/books-setup")).assertAccountChangeAllowed(id, { type, active: s(f, "active") !== "off" });
       const [before] = await db.select().from(schema.glAccounts).where(eq(schema.glAccounts.id, id));
       await db.update(schema.glAccounts).set({ code, name, type, parentId, active: s(f, "active") !== "off" }).where(eq(schema.glAccounts.id, id));
       await bookAudit(userId, "account_changed", "gl_account", id, { before, code, name, type, parentId, active: s(f, "active") !== "off" });
@@ -81,6 +82,18 @@ export async function saveGlSetupAction(f: FormData) {
     }
     await bookAudit(userId, "gl_setup_saved", "settings", null, { month, method, threshold: cents, approvedBy: s(f, "approve") === "on" ? approvedBy : undefined, unapproved: s(f, "unapprove") === "on" });
     return "Ledger setup saved.";
+  }, true);
+}
+
+/** Books deep audit (rule R6): undo the last Ledger Setup change (fiscal year start, method, second-approver amount).
+ * Owner only. The accountant's recorded approval is a fact, so it is not undone here (Withdraw Approval does that). */
+export async function undoGlSetupAction() {
+  return run(async (userId) => {
+    const { undoLastSettingsChange } = await import("@/lib/undo-settings");
+    const r = await undoLastSettingsChange(["glFiscalYearStartMonth", "glAccountingMethod", "glApprovalThresholdCents"] as never, userId, "Bookkeeping: Ledger Setup");
+    if (!r.restored.length && !r.skipped.length) return "Nothing to undo.";
+    if (!r.restored.length) throw new BooksError("Not undone: it was changed again since. Change it by hand.");
+    return "The last Ledger Setup change was undone.";
   }, true);
 }
 
@@ -127,6 +140,24 @@ export async function reverseJournalAction(f: FormData) {
   });
 }
 
+/** Books Spec P1-16, P1-17: the opening balances, saved as one draft journal entry (it must balance). */
+export async function createOpeningAction(f: FormData) {
+  return run(async (userId) => {
+    const S = await import("@/lib/books-setup");
+    if (!(await S.setupHelperOn())) throw new BooksError("Turn on Books Setup Helper in Books Options first.");
+    const balances: { accountId: number; cents: number }[] = [];
+    for (const [k, v] of f.entries()) {
+      if (!k.startsWith("bal_") || typeof v !== "string" || !v.trim()) continue;
+      const neg = v.trim().startsWith("-");
+      const cents = parseMoney(v.trim().replace(/^-/, ""));
+      if (cents === null) throw new BooksError(`Check the amount ${v}.`);
+      balances.push({ accountId: Number(k.slice(4)), cents: neg ? -cents : cents });
+    }
+    const e = await S.createOpeningEntry({ date: s(f, "date"), balances, userId });
+    return `Opening balances saved as journal entry number ${e.id} (a draft). Post it in General Ledger once the accountant checked it.`;
+  }, true);
+}
+
 /** Owner only: reopen a locked month (with a reason) or lock it again. */
 export async function reopenMonthAction(f: FormData) {
   return run(async (userId) => {
@@ -140,6 +171,7 @@ export async function reopenMonthAction(f: FormData) {
       return `${month} is locked again.`;
     }
     if (!reason) throw new BooksError("Say why the month is being reopened.");
+    await (await import("@/lib/books-confirm")).requireTypedConfirm(month, s(f, "typed"));
     await db.update(schema.bookLocks).set({ status: "reopened", reopenedBy: userId, reopenedAt: new Date(), reopenReason: reason }).where(eq(schema.bookLocks.month, month));
     await bookAudit(userId, "month_reopened", "book_lock", month, { reason });
     return `${month} is reopened. Lock it again when the fix is done.`;

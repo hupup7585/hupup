@@ -11,8 +11,7 @@ vi.mock("@/lib/db", async () => {
 vi.mock("@/lib/r2", async (orig) => ({ ...(await orig<typeof import("@/lib/r2")>()), r2Size: async () => 500_000 }));
 
 import { SETTING_DEFAULTS, clearSettingsCache, getSettings, saveSetting } from "@/lib/settings";
-import { SCOPABLE, checkScopes, mayChange, parseScopes, scoped, scopedValue } from "@/lib/setting-scope";
-import { saveScopedSwitch, saveScopes } from "@/lib/setting-scope-save";
+import { checkScopes, parseScopes, scoped, settingHere } from "@/lib/setting-scope";
 import { CHOICE_INFO } from "@/lib/choice-info";
 const OTHER_KEYS = ["catalogTextMode", "catalogJoinInvite", "payBreakdownPickupLine", "startJoinMode", "joinConfirmWhen", "restTextHold", "stopFooterEvery", "emailTagline", "geoOrder", "backupHowOften", "autoReplyTestWindow", "zoneSameChargeEmail"];
 import { configDef, configDefs, validateConfig } from "@/lib/config-registry";
@@ -100,28 +99,32 @@ describe("where, when and who", () => {
     expect(checkScopes(JSON.stringify({ liveRefundsOn: {} }))).toMatch(/does not take/);
     expect(parseScopes(JSON.stringify({ catalogTextMode: { roles: ["owner", "secretary", "hacker"] } })).catalogTextMode.roles).toEqual(["secretary"]);
   });
-  it("the Owner saves the scopes from All Settings (shows and saves)", async () => {
-    const f = new FormData();
-    f.set("sc_catalogTextMode_from", "2026-12-10");
-    f.set("sc_catalogTextMode_ch_phone", "on");
-    f.set("sc_catalogTextMode_rest", "on");
-    f.set("sc_dashboardJobHealth_role_secretary", "on");
-    expect(await saveScopes(1, f)).toEqual({ ok: true });
-    clearSettingsCache();
-    const sc = parseScopes((await getSettings()).settingScopes);
-    expect(sc.catalogTextMode).toEqual({ from: "2026-12-10", channels: ["phone"], notOnRest: true });
-    expect(sc.dashboardJobHealth).toEqual({ roles: ["secretary"] });
-    expect(await scopedValue("catalogTextMode", { channel: "text" })).toBe("series");
+  it("a scope saved before the move still works; Admin's option rules are the rules layer on top (Dec 3, 2026)", async () => {
+    await set("catalogTextMode", "one_message");
+    await set("settingScopes", JSON.stringify({ catalogTextMode: { channels: ["phone"] } }));
+    expect(await settingHere("catalogTextMode", { channel: "text" })).toBe("series");
+    expect(await settingHere("catalogTextMode", { channel: "phone" })).toBe("one_message");
+    await set("settingScopes", "");
+    expect(await settingHere("catalogTextMode", { channel: "text" })).toBe("one_message");
+    await set("optionRules", JSON.stringify([{ id: "r1", key: "catalogTextMode", value: "first_two", on: true, channels: ["text"] }]));
+    expect(await settingHere("catalogTextMode", { channel: "text" })).toBe("first_two");
+    expect(await settingHere("catalogTextMode", { channel: "phone" })).toBe("one_message");
+    await set("optionRules", "");
+    await set("catalogTextMode", "series");
   });
-  it("a role the Owner ticked may change that switch on My Switches; others may not; words stay the Owner's", async () => {
-    const s = (await getSettings()) as unknown as Record<string, unknown>;
-    expect(mayChange(s, "dashboardJobHealth", "secretary")).toBe(true);
-    expect(mayChange(s, "dashboardJobHealth", "delivery")).toBe(false);
-    expect(await saveScopedSwitch({ userId: 2, role: "delivery" }, "dashboardJobHealth", "on")).toMatchObject({ ok: false });
-    expect(await saveScopedSwitch({ userId: 2, role: "secretary" }, "dashboardJobHealth", "on")).toEqual({ ok: true });
-    clearSettingsCache();
-    expect((await getSettings()).dashboardJobHealth).toBe(true);
-    expect(await saveScopedSwitch({ userId: 1, role: "owner" }, "liveRefundsOn", "on")).toMatchObject({ ok: false });
-    expect(SCOPABLE.every((x) => configDef(x.key))).toBe(true);
+  it("the old My Switches screen and scope saving are gone (Admin's My Settings and Option Rules replace them)", () => {
+    const { existsSync } = require("node:fs") as typeof import("node:fs");
+    expect(existsSync("src/app/admin/(app)/my-switches/page.tsx")).toBe(false);
+    expect(existsSync("src/lib/setting-scope-save.ts")).toBe(false);
+  });
+});
+
+describe("the older where, when and who list shows in System Status until it is empty", () => {
+  it("lists only switches that still have a rule", async () => {
+    const { oldScopesLeft } = await import("@/lib/setting-scope");
+    expect(oldScopesLeft({ settingScopes: "" })).toEqual([]);
+    expect(oldScopesLeft({ settingScopes: JSON.stringify({ catalogTextMode: {} }) })).toEqual([]);
+    expect(oldScopesLeft({ settingScopes: JSON.stringify({ catalogTextMode: { channels: ["phone"] } }) }).map((x) => x.key)).toEqual(["catalogTextMode"]);
+    expect(readFileSync("src/app/admin/(app)/status/page.tsx", "utf8")).toContain("oldScopesLeft(");
   });
 });

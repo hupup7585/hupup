@@ -25,6 +25,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/customers/[id] | yes | yes |  |
 | /admin/customers/directory | yes |  |  |
 | /admin/customers/duplicates | yes |  |  |
+| /admin/customers/give-discount | yes | yes |  |
 | /admin/customers | yes | yes |  |
 | /admin/delivery-settings | yes |  |  |
 | /admin/design | yes | yes |  |
@@ -41,7 +42,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/keys | yes |  |  |
 | /admin/message-triggers | yes |  |  |
 | /admin/messages | yes | yes |  |
-| /admin/my-switches | yes | yes | yes |
 | /admin/offers | yes |  |  |
 | /admin/orders/[id] | yes | yes |  |
 | /admin/orders | yes | yes |  |
@@ -52,11 +52,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/order-number | yes |  |  |
 | /admin/owner-settings | yes |  |  |
 | /admin/owner-settings/payment-link | yes |  |  |
+| /admin/owner-settings/payment-reminders | yes |  |  |
+| /admin/owner-settings/receipt-line | yes |  |  |
 | /admin/owner-settings/saved-card | yes |  |  |
 | /admin/owner-settings/statuses | yes |  |  |
 | /admin/owner-settings/stripe-backup | yes |  |  |
 | /admin/owner-settings/words | yes |  |  |
 | /admin | yes |  |  |
+| /admin/payments/exceptions | yes |  |  |
 | /admin/phone/card-blocks | yes | yes |  |
 | /admin/phone/dnd | yes | yes |  |
 | /admin/phone/library | yes |  |  |

@@ -67,6 +67,9 @@ describe("site questions before the total", () => {
     expect(redirect(await call("CAsite4", "site-surface-choice", { Digits: "3" }))).toBe("site-power");
     expect(redirect(await call("CAsite4", "site-done"))).toBe("finalize");
     expect(await notes(id)).toBe("Site (phone): surface indoors; power nearby no answer.");
+    // audit: the same step again (a retried webhook) keeps one site line, never two
+    await call("CAsite4", "site-done");
+    expect(await notes(id)).toBe("Site (phone): surface indoors; power nearby no answer.");
   });
 });
 
@@ -82,5 +85,13 @@ describe("new plan F6: staff call back before a payment link (off; draft line)",
     await call("CApls1", "paylink-staff", {}, `o=${id}`);
     const alerts = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, String(id)));
     expect(alerts.filter((a) => a.action === "ops.alert")).toHaveLength(1);
+  });  it("audit: a hidden or blocked number gets the payment link as today (nobody could call it back)", async () => {
+    const { staffCallBackFirst } = await import("@/lib/ivr/flow");
+    expect(staffCallBackFirst("staff_confirm", true, "+18455550123")).toBe(true);
+    expect(staffCallBackFirst("staff_confirm", true, "anonymous")).toBe(false);
+    expect(staffCallBackFirst("staff_confirm", true, "")).toBe(false);
+    expect(staffCallBackFirst("staff_confirm", true, null)).toBe(false);
+    expect(staffCallBackFirst("staff_confirm", false, "+18455550123")).toBe(false); // line not approved yet
+    expect(staffCallBackFirst("send", true, "+18455550123")).toBe(false);
   });
 });

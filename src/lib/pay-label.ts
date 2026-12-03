@@ -5,9 +5,15 @@ import { formatMoney } from "@/lib/money";
  * The grand total (rentals, delivery and tax), then: "Paid in full", "Not paid · card declined", "Not paid", or
  * "Paid $X · $Y due".
  */
-export function payState(o: { totalCents?: number | null; subtotalCents: number; paidCents: number; paymentResult?: string | null }, opts: { cardApprovedShowPaid?: boolean; declinedZero?: boolean } = {}) {
+export function payState(o: { totalCents?: number | null; subtotalCents: number; paidCents: number; paymentResult?: string | null }, opts: { cardApprovedShowPaid?: boolean; declinedZero?: boolean; cardApprovedCountsPaid?: boolean } = {}) {
   const total = o.totalCents ?? o.subtotalCents;
   const paid = o.paidCents ?? 0;
+  // Y38 (Dec 3, 2026): the Owner's switch, Off by default: Card Approved counts as paid in the balance shown (display
+  // only; nothing is recorded or charged)
+  if (opts.cardApprovedCountsPaid && paid <= 0 && o.paymentResult === "card_approved" && total > 0) {
+    const state = "Paid (Card Approved)";
+    return { total, paid: total, due: 0, state, declined: false, label: `Total ${formatMoney(total)} · ${state}` };
+  }
   const due = Math.max(0, total - paid);
   let state: string;
   if (total > 0 && paid >= total) state = "Paid in full";
@@ -25,8 +31,10 @@ export function payState(o: { totalCents?: number | null; subtotalCents: number;
  * cardApprovedShowPaidWho "everyone" (default: every staff member who sees the line) or "owner" (the Owner only), and
  * declinedLineStyle "today" (default: "Not paid · card declined") or "zero" ("Paid $0 · card declined").
  */
-export function payStateOpts(s: Record<string, unknown>, role: string | null | undefined): { cardApprovedShowPaid: boolean; declinedZero: boolean } {
+export function payStateOpts(s: Record<string, unknown>, role: string | null | undefined): { cardApprovedShowPaid: boolean; declinedZero: boolean; cardApprovedCountsPaid?: boolean } {
   const show = s.cardApprovedShowPaid === true && (s.cardApprovedShowPaidWho !== "owner" || role === "owner");
-  return { cardApprovedShowPaid: show, declinedZero: s.declinedLineStyle === "zero" };
+  // Y38: Owner only, Off by default (the key is left out when Off, so the options are exactly today's)
+  const counts = s.cardApprovedCountsPaid === true && role === "owner";
+  return { cardApprovedShowPaid: show, declinedZero: s.declinedLineStyle === "zero", ...(counts ? { cardApprovedCountsPaid: true } : {}) };
 }
 

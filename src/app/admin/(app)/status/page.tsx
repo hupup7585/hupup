@@ -93,6 +93,23 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         );
       })()}
       {await (async () => {
+        // Move to Admin's option rules (Dec 3, 2026): is the older where, when and who list empty? Read-only.
+        const left = (await import("@/lib/setting-scope")).oldScopesLeft((await statusSettings()) as unknown as Record<string, unknown>);
+        return (
+          <section className="card mb-5 p-5" data-old-scopes>
+            <h2 className="mb-1 text-lg font-bold">Older Where, When and Who List</h2>
+            {left.length === 0 ? (
+              <p className="text-sm text-muted" data-old-scopes-empty>Empty. Every rule is in Option Rules now; the older list can be removed.</p>
+            ) : (
+              <>
+                <p className="mb-2 text-sm text-muted">Still used for these switches. Add each one in Option Rules, then clear the older list in All Settings.</p>
+                <ul className="space-y-1 text-sm">{left.map((x) => <li key={x.key}><b>{x.label}</b> <span className="text-muted">{JSON.stringify(x.scope)}</span></li>)}</ul>
+              </>
+            )}
+          </section>
+        );
+      })()}
+      {await (async () => {
         // O28: how much old data there is (a count only; retentionReviewYears 0 = off, the default)
         const years = Number(((await statusSettings()) as unknown as Record<string, unknown>).retentionReviewYears) || 0;
         if (years <= 0) return null;

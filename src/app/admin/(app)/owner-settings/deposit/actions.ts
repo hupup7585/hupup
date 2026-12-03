@@ -25,6 +25,9 @@ export async function saveDepositAction(v: { on: boolean; kind: string; value: s
   if (!/^\d{1,2}$/.test(days) || Number(days) > 60) return { ok: false, message: "Days before delivery: a whole number from 0 to 60." };
   const next: Record<(typeof KEYS)[number], string> = { depositOn: v.on ? "yes" : "no", depositKind: kind, depositValue: value, depositBalanceDaysBefore: String(Number(days)) };
   const before = (await getSettings()) as unknown as Record<string, unknown>;
+  // Books request B-20 (Dec 3, 2026): no deposit for customers without approved words (pay-link-reopen-guard's pattern)
+  const refusal = (await import("@/lib/deposit-rules")).depositOnRefusal(next.depositOn, before.depositWords);
+  if (refusal) return { ok: false, message: refusal };
   const changed: Record<string, [string, string]> = {};
   for (const k of KEYS) {
     if (String(before[k] ?? "") === next[k]) continue;
