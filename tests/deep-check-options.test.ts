@@ -172,6 +172,9 @@ describe("saving and using (whole system): the website rules move onto Admin's o
     expect(copied[0]).toMatchObject({ id: "web-siteVisitsOn-1", key: "siteVisitsOn", value: true, on: true, hours: { from: "00:00", to: "23:59" } });
     expect(copied[0].channels).toBeUndefined();
     expect(JSON.parse(String(await rawSetting("optionLayers")))).toEqual(layers); // nothing deleted
+    const { db, schema } = await import("@/lib/db");
+    const logged = (await db.select().from(schema.auditLog)).filter((x) => x.action === "settings.website_rules_copied");
+    expect(logged.at(-1)?.after).toMatchObject({ added: 1, roles: ["siteVisitsOn"] });
     expect(parseChangeRoles(await rawSetting("settingChangeRoles"))).toEqual({ siteVisitsOn: ["secretary"] }); // money stays Owner only
     // applied once, by the Options screen now: the website's own layer skips the copied rule
     expect((await getBaseSettings()).siteVisitsOn).toBe(true); // Admin's list applies its time-only rules in the saved values
