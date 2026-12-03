@@ -10,7 +10,7 @@ vi.mock("@/lib/settings", async (orig) => {
   const real = await orig<typeof import("@/lib/settings")>();
   return { ...real, getSettings: async () => ({ ...real.SETTING_DEFAULTS, ...h.s }) };
 });
-vi.mock("@/lib/auth", () => ({ requireOwner: async () => ({ userId: 7 }), requireAdmin: async () => ({ userId: 7 }) }));
+vi.mock("@/lib/auth", () => ({ requireOwner: async () => ({ userId: 7, role: "owner" }), requireAdmin: async () => ({ userId: 7, role: "owner" }) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/refunds", () => ({
   RefundError: class extends Error {},
