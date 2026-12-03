@@ -845,6 +845,9 @@ export const SETTING_DEFAULTS = {
   siteAreaUnsupported: "", // new plan P1-13: none
   siteAreaZips: "", // new plan P1-13: no ZIP line (today)
   siteAreaZipLabel: "",
+  siteItemDetailsOn: false, // new plan P1-8: no details on item pages (today)
+  siteItemDetails: "",
+  siteItemDetailLabels: "",
   siteFaqOn: false, // new plan P1-11: no FAQ page (today)
   siteFaq: "", // new plan P1-11: no questions yet
   siteFaqWords: "", // new plan P1-11: draft page words, preview only

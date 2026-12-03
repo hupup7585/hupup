@@ -2425,6 +2425,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The Service Area section, under the towns.",
     ifChanged: "Shows at once. Every change is in the history and Undo puts back the words before.",
   },
+  siteItemDetailsOn: {
+    what: "Public details on each item page, from the list below: capacity, ages, space needed, power, surface and anchoring, wet or dry, safety, what is included, add-ons, getting ready and rental conditions. A detail left empty shows nothing. Off (now): no details. On: the preview site shows them with draft field names; the live site only with your own field names below. Item pages themselves have their own switch.",
+    where: "The website's item pages.",
+    ifChanged: "Shows or goes away at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemDetails: {
+    what: "The details, one block per item. Each block starts with the item's name on its own line, then one line per detail, written as the field, a colon and the words, for example power: One outlet within 50 feet. Fields: capacity, age, space, power, surface, wetdry, safety, included, addons, prep, conditions. Put a line with only --- between items. Only words you approve are published. Empty (now): none.",
+    where: "The website's item pages.",
+    ifChanged: "The pages show the new details at once. Every change is in the history and Undo puts back the list before.",
+  },
+  siteItemDetailLabels: {
+    what: "Your own names for the detail fields on the page, one per line as field: name, for example space: Room Needed. A field you leave out keeps the draft name. Empty (now): the draft names, on the preview site only.",
+    where: "The website's item pages.",
+    ifChanged: "Shows at once. Every change is in the history and Undo puts back the names before.",
+  },
   siteFaqOn: {
     what: "A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; the live site also needs your own page words below (the drafts show on the preview site only).",
     where: "The website (/faq).",

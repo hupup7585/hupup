@@ -2769,6 +2769,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/decided-alternatives.ts",
   "lib/website-preview.ts"
  ],
+ "siteItemDetailsOn": [
+  "lib/choice-notes.ts",
+  "lib/item-details.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemDetails": [
+  "lib/item-details.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemDetailLabels": [
+  "lib/item-details.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",
