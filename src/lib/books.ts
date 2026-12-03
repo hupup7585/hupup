@@ -295,7 +295,9 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
       room -= p;
       return p;
     };
-    const taxCents = part(o.taxCents, booked?.tax ?? 0);
+    // LONG LIST item 2 (Dec 3, 2026): a tax exempt order's payment has no sales tax part, whatever tax the order still shows
+    const exempt = Boolean((o as { taxExempt?: boolean }).taxExempt);
+    const taxCents = exempt ? 0 : part(o.taxCents, booked?.tax ?? 0);
     const deliveryCents = part(o.deliveryFeeCents, booked?.delivery ?? 0);
     // Custom-amount services (Nov 26, 2026): their own part of the payment, never counted as rental income
     const servicesCents = part(o.servicesCents, booked?.services ?? 0);

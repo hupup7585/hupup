@@ -100,6 +100,8 @@ export async function addEntryAction(f: FormData) {
     const tipCents = optMoney(f, "tip");
     const deliveryCents = optMoney(f, "delivery");
     if (taxCents + tipCents + deliveryCents > amountCents) throw new BooksError("Tax, tip and delivery can't add up to more than the amount.");
+    // LONG LIST item 2 (Dec 3, 2026): a tax exempt sale has no sales tax
+    if (taxCents > 0 && s(f, "taxExempt") === "on") throw new BooksError("A tax exempt sale has no sales tax. Leave the tax empty, or untick Tax Exempt.");
     const fileId = await saveFile(f, "file", userId);
     const how = await chosenMethod(f, "");
     const row = await addEntry(

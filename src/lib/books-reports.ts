@@ -11,11 +11,25 @@ import { agingDays, booksSettings, fiscalStart, law1099Cents, threshold1099For }
 type Entry = typeof schema.bookEntries.$inferSelect;
 
 export async function entriesBetween(from: string, to: string): Promise<Entry[]> {
-  return db
+  const rows = await db
     .select()
     .from(schema.bookEntries)
     .where(and(gte(schema.bookEntries.entryDate, from), lte(schema.bookEntries.entryDate, to)))
     .orderBy(asc(schema.bookEntries.entryDate), asc(schema.bookEntries.id));
+  // an order marked tax exempt after a payment: that payment's entry is read as exempt too
+  const ids = [...new Set(rows.filter((e) => e.orderId && !e.taxExempt && e.taxCents).map((e) => e.orderId!))];
+  const exempt = ids.length ? new Set((await db.select({ id: schema.orders.id }).from(schema.orders).where(and(inArray(schema.orders.id, ids), eq(schema.orders.taxExempt, true)))).map((o) => o.id)) : new Set<number>();
+  return rows.map((e) => exemptNoTax(e.orderId && exempt.has(e.orderId) ? { ...e, taxExempt: true } : e));
+}
+
+/**
+ * LONG LIST item 2 (Dec 3, 2026): a tax exempt sale has $0 sales tax in every book and report. A payment taken before
+ * the order was marked exempt kept its tax part, which then counted as tax collected (P&L, sales tax by county, the
+ * balance sheet, QuickBooks). The books read that part as part of the sale; the saved entry is not changed.
+ */
+export function exemptNoTax<T extends Pick<Entry, "kind" | "taxExempt" | "taxCents" | "rentalCents">>(e: T): T {
+  if (!e.taxExempt || !e.taxCents || !["income", "deposit", "cancellation_fee", "refund"].includes(e.kind)) return e;
+  return { ...e, rentalCents: e.rentalCents + e.taxCents, taxCents: 0 };
 }
 
 /** Revenue part of a money-in row: the amount less the sales tax collected in it (tax is owed to the state). */
