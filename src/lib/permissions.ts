@@ -107,6 +107,20 @@ export const PRESET_PERMS: Record<"secretary" | "delivery", string[]> = {
   delivery: [...SECTIONS.filter((s) => s.before.includes("delivery")).map((s) => s.key), "action:driver"],
 };
 
+/**
+ * New plan WF-13-2 / WF-13-4 (Website-First p.9, Dec 3, 2026): ready-made starting ticks for two more kinds of role,
+ * offered under "Copy Ticks From" when the Owner adds a role. They are only a start: the Owner ticks or unticks
+ * anything after, and nothing changes for any existing role or person.
+ * - Manager: everything the Secretary preset has, plus Dashboard, Catalog, Services, Offers, Delivery Settings and
+ *   Activity. Money powers (charges, refunds, prices, payment corrections, dashboard money figures) are not ticked;
+ *   the Owner gives exactly the ones he wants.
+ * - Bookkeeping: Books with adding entries and downloading reports, plus Orders, Customers and Search to look things up.
+ */
+export const ROLE_TEMPLATES: Record<"manager" | "bookkeeping", { label: string; perms: string[] }> = {
+  manager: { label: "Manager (Starting Ticks)", perms: [...PRESET_PERMS.secretary, "/admin", "/admin/catalog", "/admin/services", "/admin/offers", "/admin/delivery-settings", "/admin/activity", "/admin/discounts"] },
+  bookkeeping: { label: "Bookkeeping (Starting Ticks)", perms: ["/admin/bookkeeping", "action:booksWrite", "action:booksExport", "/admin/orders", "/admin/customers", "/admin/search"] },
+};
+
 /** The section an Admin address belongs to (the longest matching one), or null (not a section: sign-in, account, API). */
 export function sectionFor(path: string): string | null {
   const p = (path.split("?")[0] || "/").replace(/\/+$/, "") || "/";
