@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /**
@@ -139,6 +139,12 @@ export async function pendingCorrections(orderId: number) {
   });
 }
 
+/** A decision already written for this request (read inside the caller's locked step). */
+async function decidedIn(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], orderId: number, requestId: number): Promise<boolean> {
+  const r = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'order.payment_correct_decided' AND entity_type = 'order' AND entity_id = ${String(orderId)} AND (after->>'requestId')::int = ${requestId} LIMIT 1`);
+  return r.rows.length > 0;
+}
+
 /** The Owner approves (the correction is made, as the Owner's own Correct) or declines (nothing changes). */
 export async function decideCorrection(orderId: number, requestId: number, approve: boolean, owner: { userId: number | null; name: string }): Promise<{ ok: boolean; message: string }> {
   const ask = (await pendingCorrections(orderId)).find((a) => a.id === requestId);
@@ -146,11 +152,22 @@ export async function decideCorrection(orderId: number, requestId: number, appro
   if (approve) {
     const { correctPaidAmount } = await import("@/lib/payment-correct");
     // audit (Admin, Dec 3, 2026): refused, nothing changed, when the amount paid moved since the request was made
-    const r = await correctPaidAmount(orderId, ask.cents, `${ask.reason} (asked by ${ask.by || "the Secretary"}, approved by ${owner.name})`, owner, ask.paidWhenAsked);
+    // Payments audit (Dec 3, 2026): still open, and marked approved, inside the correction's own locked step
+    const r = await correctPaidAmount(orderId, ask.cents, `${ask.reason} (asked by ${ask.by || "the Secretary"}, approved by ${owner.name})`, owner, ask.paidWhenAsked, async (tx) => {
+      if (await decidedIn(tx, orderId, requestId)) return "This request was already answered.";
+      await tx.insert(schema.auditLog).values({ userId: owner.userId, action: "order.payment_correct_decided", entityType: "order", entityId: String(orderId), after: { requestId, decision: "approved", by: owner.name } });
+      return null;
+    });
     if (!r.ok) return ask.paidWhenAsked !== undefined && r.message.startsWith("Not changed") ? { ok: false, message: r.message.replace("Check the amount and correct it again.", "Decline this request and ask again with the right amount.") } : r;
-    await db.insert(schema.auditLog).values({ userId: owner.userId, action: "order.payment_correct_decided", entityType: "order", entityId: String(orderId), after: { requestId, decision: "approved", by: owner.name } });
     return r;
   }
-  await db.insert(schema.auditLog).values({ userId: owner.userId, action: "order.payment_correct_decided", entityType: "order", entityId: String(orderId), after: { requestId, decision: "declined", by: owner.name } });
+  // a decline holds the same order row lock, so it waits for (and then sees) an approval made at the same moment
+  const declined = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
+    if (await decidedIn(tx, orderId, requestId)) return false;
+    await tx.insert(schema.auditLog).values({ userId: owner.userId, action: "order.payment_correct_decided", entityType: "order", entityId: String(orderId), after: { requestId, decision: "declined", by: owner.name } });
+    return true;
+  });
+  if (!declined) return { ok: false, message: "This request was already answered." };
   return { ok: true, message: "Declined. Nothing was changed." };
 }
