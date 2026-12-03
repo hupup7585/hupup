@@ -17,6 +17,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/calls | yes | yes |  |
 | /admin/campaigns | yes | yes |  |
 | /admin/catalog | yes |  |  |
+| /admin/catalog/stock-rules | yes |  |  |
 | /admin/catalog/types | yes |  |  |
 | /admin/catalog-send | yes |  |  |
 | /admin/compliance | yes | yes |  |

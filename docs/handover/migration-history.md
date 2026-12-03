@@ -146,3 +146,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 139 | 0139_staff_access_and_two_step |
 | 141 | 0141_email_bounces |
 | 142 | 0142_staff_devices |
+| 150 | 0150_vehicles_and_helpers |
+| 151 | 0151_customer_contacts |
+| 152 | 0152_pos_quote_versions |

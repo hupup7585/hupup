@@ -47,5 +47,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | TWILIO_PAY_SIP_PASSWORD | lib/ivr |
 | TWILIO_PAY_SIP_USERNAME | lib/ivr |
 | TWILIO_PHONE_NUMBER | app/admin, lib/ivr, lib/screen-keys.ts, lib/settings.ts, lib/sms-auto-replies.ts, lib/sms-inbound.ts, lib/sms.ts, lib/sola-phonepay.ts |
+| TWO_STEP_OFF | lib/auth.ts, lib/two-step.ts |
 | VERCEL_ENV | app/admin, app/api, app/catalog-actions.ts, app/page.tsx, app/text-alerts, lib/config.ts, lib/ivr, lib/sms.ts |
 | VITEST | lib/cron-schedule.ts, lib/delivery-areas.ts, lib/ivr, lib/phonepay-watch.ts, lib/saved-card.ts, lib/settings.ts, lib/voicemail.ts |
