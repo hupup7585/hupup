@@ -27,7 +27,7 @@ export default function ReceiptTextBox() {
   return (
     <div className="space-y-2" data-receipt-text>
       <textarea rows={4} maxLength={4000} className="input w-full text-sm" aria-label="Receipt Text" placeholder="Never paste a full card number" value={text} onChange={(e) => setText(e.target.value)} />
-      <button type="button" className="btn-secondary" onClick={fill} disabled={!text.trim()}>Fill In From the Text</button>
+      <button type="button" className="btn-secondary" onClick={fill} disabled={!text.trim()}>Fill in From the Text</button>
       {found && <p className="text-sm" role="status" data-receipt-suggestion>{found}</p>}
     </div>
   );
