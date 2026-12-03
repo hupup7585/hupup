@@ -1036,6 +1036,10 @@ export async function reopenReconciliationAction(f: FormData) {
   return run("bank", async () => {
     const { currentStaff } = await import("@/lib/auth");
     const st = await currentStaff();
+    if (st?.role === "owner") {
+      const rec = await (await import("@/lib/books-reconcile")).reconciliationById(Number(s(f, "id")));
+      if (rec) await (await import("@/lib/books-confirm")).requireTypedConfirm(rec.statementDate, s(f, "typed"));
+    }
     await (await import("@/lib/books-reconcile")).reopenReconciliation(Number(s(f, "id")), s(f, "reason"), { role: st?.role ?? "", userId: st?.userId ?? null });
     return "Reconciliation reopened. Its record stays.";
   });

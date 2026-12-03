@@ -140,6 +140,7 @@ export async function reopenMonthAction(f: FormData) {
       return `${month} is locked again.`;
     }
     if (!reason) throw new BooksError("Say why the month is being reopened.");
+    await (await import("@/lib/books-confirm")).requireTypedConfirm(month, s(f, "typed"));
     await db.update(schema.bookLocks).set({ status: "reopened", reopenedBy: userId, reopenedAt: new Date(), reopenReason: reason }).where(eq(schema.bookLocks.month, month));
     await bookAudit(userId, "month_reopened", "book_lock", month, { reason });
     return `${month} is reopened. Lock it again when the fix is done.`;

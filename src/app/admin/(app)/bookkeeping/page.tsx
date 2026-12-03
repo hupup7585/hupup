@@ -100,6 +100,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
       {tab === "overview" && <MoneyDashboard today={today} />}
       {tab === "overview" && <MoneyExceptions today={today} />}
+      {tab === "overview" && staff.role === "owner" && <ReopenedNotice />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
       {tab === "overview" && <ToCollect />}
@@ -1301,6 +1302,26 @@ async function MoneyDashboard({ today }: { today: string }) {
 }
 
 /** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
+/** Books Spec P1-11: the Owner's notice of months and statements reopened (only with "Confirm Again Before Reopening" on). */
+async function ReopenedNotice() {
+  const C = await import("@/lib/books-confirm");
+  if (!(await C.confirmAgainOn())) return null;
+  const list = await C.reopenedNotice();
+  if (!list.length) return null;
+  return (
+    <Card title={`Reopened and Not Closed Again (${list.length})`} note="Months and statements reopened in the last 60 days. Lock or reconcile each again when the fix is done.">
+      <div data-reopened-notice>
+        <Table
+          head={["What", "Reopened", "Reason"]}
+          empty="Nothing reopened."
+          minWidth={480}
+          rows={list.map((x) => [x.what, x.at.toLocaleDateString("en-US", { timeZone: "America/New_York" }), x.reason])}
+        />
+      </div>
+    </Card>
+  );
+}
+
 async function MoneyExceptions({ today }: { today: string }) {
   const X = await import("@/lib/money-exceptions");
   if (!(await X.exceptionsOn())) return null;
@@ -1570,6 +1591,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
   const { parseMoney } = await import("@/lib/books");
   const { currentStaff } = await import("@/lib/auth");
   const owner = (await currentStaff())?.role === "owner";
+  const confirmTyped = owner && (await (await import("@/lib/books-confirm")).confirmAgainOn());
   const account = sp.racct === "card" ? "card" : "bank";
   const begin = parseMoney(sp.rbegin ?? "");
   const end = parseMoney(sp.rend ?? "");
@@ -1637,6 +1659,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
                     <form key="r" action={A.reopenReconciliationAction} className="flex gap-1">
                       <input type="hidden" name="id" value={r.id} />
                       <input name="reason" placeholder="Reason" aria-label="Reason to reopen" className="input w-28 py-1 text-xs" required />
+                      {confirmTyped && <input name="typed" placeholder={r.statementDate} aria-label={`Type ${r.statementDate} to confirm`} className="input w-28 py-1 text-xs" required data-typed-confirm />}
                       <ConfirmSubmit message="Reopen this reconciliation? Its record stays." className="text-xs font-bold text-[#C83A2F]">Reopen</ConfirmSubmit>
                     </form>
                   ) : ""]
@@ -2008,6 +2031,7 @@ async function CancelledInvoice() {
 }
 
 async function SettingsTab({ categories, pct, fixed, days, openingCash, openingDate, termsDays }: { categories: (typeof schema.bookCategories.$inferSelect)[]; pct: string; fixed: string; days: string; openingCash: string; openingDate: string; termsDays: string }) {
+  const confirmTyped = await (await import("@/lib/books-confirm")).confirmAgainOn();
   const locks = await db.select().from(schema.bookLocks).orderBy(desc(schema.bookLocks.month));
   return (
     <>
@@ -2075,7 +2099,7 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
               l.month,
               l.status === "locked" ? "Locked" : <span key="r">Reopened {l.reopenedAt ? <DualDate at={l.reopenedAt} /> : null}: {l.reopenReason ?? ""}</span>,
               l.status === "locked" ? (
-                <form key="o" action={G.reopenMonthAction} className="flex gap-1"><input type="hidden" name="month" value={l.month} /><input name="reason" placeholder="Reason (Owner only)" aria-label="Reason to reopen" className="input w-44 py-1 text-xs" /><ConfirmSubmit message="Reopen this locked month? Entries dated in it can be added or changed again." className="text-xs font-bold text-[#C83A2F]">Reopen</ConfirmSubmit></form>
+                <form key="o" action={G.reopenMonthAction} className="flex gap-1"><input type="hidden" name="month" value={l.month} /><input name="reason" placeholder="Reason (Owner only)" aria-label="Reason to reopen" className="input w-44 py-1 text-xs" />{confirmTyped && <input name="typed" placeholder={l.month} aria-label={`Type ${l.month} to confirm`} className="input w-24 py-1 text-xs" data-typed-confirm />}<ConfirmSubmit message="Reopen this locked month? Entries dated in it can be added or changed again." className="text-xs font-bold text-[#C83A2F]">Reopen</ConfirmSubmit></form>
               ) : (
                 <form key="l" action={G.reopenMonthAction}><input type="hidden" name="month" value={l.month} /><input type="hidden" name="relock" value="1" /><button className="text-xs font-bold text-navy">Lock Again</button></form>
               ),
