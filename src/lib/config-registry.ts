@@ -1306,6 +1306,18 @@ function ruleFor(type: ConfigType, min?: number, max?: number, choices?: string[
   return undefined;
 }
 
+/**
+ * CLAUDE.md: Middletown is served but never shown on the public website (audit Dec 3, 2026). Every website words
+ * setting refuses it when saved, on top of its own check; the ones below are not shown words (addresses, dates, the
+ * list of towns not served, hidden hours names, the photo list's details), so they keep only their own check.
+ */
+const NOT_SHOWN_WEBSITE_TEXT = new Set(["siteAreaUnsupported", "siteHoursHidden", "siteMediaDetails", "siteLogoUploaded", "siteLogoUrl", "siteSectionBreaks", "siteSchemaPriceRange", "legalPrivacyDate", "legalTermsDate", "legalSmsTermsDate"]);
+export const MIDDLETOWN_REFUSED = "Middletown is served but never shown on the website: please leave it out.";
+function withNoMiddletown(key: string, group: string, type: ConfigType, def: unknown, rule: Rule | undefined): Rule | undefined {
+  if (!group.startsWith("Website") || type !== "text" || NOT_SHOWN_WEBSITE_TEXT.has(key) || /\bmiddletown\b/i.test(String(def ?? ""))) return rule;
+  return (v) => (/\bmiddletown\b/i.test(String(v)) ? MIDDLETOWN_REFUSED : rule ? rule(v) : null);
+}
+
 /** Every Admin setting with its explicit entry (secrets are never listed). */
 export function configDefs(): ConfigDef[] {
   return Object.entries(SETTING_DEFAULTS as Record<string, unknown>)
@@ -1328,7 +1340,7 @@ export function configDefs(): ConfigDef[] {
         mode: s.mode,
         page: s.page,
         locked: s.locked,
-        rule: s.mode === "edit" ? (s.rule ?? ruleFor(type, s.min, s.max, s.choices)) : undefined,
+        rule: s.mode === "edit" ? withNoMiddletown(key, s.group, type, def, s.rule ?? ruleFor(type, s.min, s.max, s.choices)) : undefined,
         usedBy: CONFIG_USAGE[key] ?? [],
         explain,
       } satisfies ConfigDef;
