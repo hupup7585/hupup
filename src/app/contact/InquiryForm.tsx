@@ -5,12 +5,13 @@ import type { InquiryKind, InquiryWords } from "@/lib/inquiry-copy";
 import type { ExtraWords } from "@/lib/inquiry-extra";
 import type { PhotoWords } from "@/lib/inquiry-photos";
 import { titleCase } from "@/lib/title-case";
+import LeadPagesField from "@/components/site/LeadPagesField";
 import { sendContactInquiry, sendOrgInquiry, type InquiryState } from "./actions";
 
 const box = "mt-1 w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none";
 
 /** New plan NP-W28..W33: the inquiry form. Both text boxes start empty and neither is needed to send. */
-export default function InquiryForm({ kind, words, today, extra, photos }: { kind: InquiryKind; words: InquiryWords; today?: string; extra?: ExtraWords | null; photos?: PhotoWords | null }) {
+export default function InquiryForm({ kind, words, today, extra, photos, pagesOn = false }: { kind: InquiryKind; words: InquiryWords; today?: string; extra?: ExtraWords | null; photos?: PhotoWords | null; pagesOn?: boolean }) {
   const [state, action, pending] = useActionState<InquiryState, FormData>(kind === "organization" ? sendOrgInquiry : sendContactInquiry, {});
   if (state.done) {
     return (
@@ -71,6 +72,7 @@ export default function InquiryForm({ kind, words, today, extra, photos }: { kin
           </label>
         </fieldset>
       )}
+      {pagesOn && <LeadPagesField />}
       {/* New plan (switch siteInquiryPhotosOn, Off): up to 3 photos, seen only by staff */}
       {photos && kind === "contact" && (
         <label className="block font-semibold" data-inquiry-photos>

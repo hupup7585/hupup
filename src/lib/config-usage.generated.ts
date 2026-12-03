@@ -5694,6 +5694,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-visits.ts",
   "lib/website-preview.ts"
  ],
+ "siteLeadPagesOn": [
+  "app/contact/actions.ts",
+  "app/layout.tsx",
+  "components/site/LeadPagesCounter.tsx",
+  "lib/choice-notes.ts",
+  "lib/lead-pages.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

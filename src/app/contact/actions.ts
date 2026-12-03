@@ -71,6 +71,8 @@ async function send(kind: InquiryKind, form: FormData): Promise<InquiryState> {
   );
   if (r.ok) {
     if (photos.length) await (await import("@/lib/inquiry-photos-save")).saveInquiryPhotos(r.id, photos);
+    // coverage A493 (switch siteLeadPagesOn, Off): how many pages the visitor saw, in the staff notes only
+    await (await import("@/lib/lead-pages-save")).saveLeadPages(r.id, form.get("xPagesSeen"));
     return { done: true };
   }
   if ("trap" in r) return { done: true }; // a bot: shown the same thank-you, nothing saved

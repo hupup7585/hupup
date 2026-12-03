@@ -3906,6 +3906,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Admin home, the Website Visits card.",
     ifChanged: "Counting starts or stops at once; counts already kept stay. Every change is in the history and Undo puts back the setting before.",
   },
+  siteLeadPagesOn: {
+    what: "While a visitor browses, their own browser tab counts the website pages they open (no cookie; it ends when the tab closes). When they send a contact or organizations form, staff see Pages seen on the website before asking in the inquiry's staff notes. Off (now): nothing is counted, as today. The Privacy Policy may need a line about it first.",
+    where: "The website, and Admin > Website Inquiries (staff notes).",
+    ifChanged: "Counting starts or stops at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

@@ -24,7 +24,7 @@ export default async function InquiryPage({ kind }: { kind: InquiryKind }) {
           <a href={`tel:${c.phoneE164}`} className="font-bold underline">{c.phoneDisplay}</a>
         </p>
         <div className="mt-8">
-          <InquiryForm kind={kind} words={words} today={todayISO()} extra={kind === "contact" ? (await import("@/lib/inquiry-extra")).inquiryExtra((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>) : null} photos={kind === "contact" ? (await import("@/lib/inquiry-photos")).inquiryPhotos((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>, process.env, (await import("@/lib/r2")).r2Ready()) : null} />
+          <InquiryForm kind={kind} words={words} today={todayISO()} extra={kind === "contact" ? (await import("@/lib/inquiry-extra")).inquiryExtra((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>) : null} photos={kind === "contact" ? (await import("@/lib/inquiry-photos")).inquiryPhotos((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>, process.env, (await import("@/lib/r2")).r2Ready()) : null} pagesOn={(await import("@/lib/lead-pages")).leadPagesOn((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>)} />
         </div>
       </main>
       <SiteFooter c={c} />
