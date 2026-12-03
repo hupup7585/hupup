@@ -75,6 +75,28 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         );
       })()}
       {await (async () => {
+        // O22: how full the free database is, and the largest tables (switch usageDisplayOn, off = today)
+        if (((await statusSettings()) as unknown as Record<string, unknown>).usageDisplayOn !== true) return null;
+        const { databaseBytes } = await import("@/lib/inbox");
+        const u = await import("@/lib/usage-display");
+        const [used, tables] = await Promise.all([databaseBytes(), u.largestTables(10).catch(() => [])]);
+        const line = u.usageLine(used);
+        return (
+          <section className="card mb-5 p-5" data-usage>
+            <h2 className="mb-1 text-lg font-bold">Database Size</h2>
+            <p className={`mb-3 text-sm ${line.warn ? "font-semibold text-[#C83A2F]" : "text-muted"}`}>{line.mb} MB used of the free plan&rsquo;s 1 GB ({line.pct}%). New email attachments stop at 800 MB so bookings always have room.</p>
+            <table className="w-full text-sm">
+              <thead><tr><th className="th">Table</th><th className="th">Size</th><th className="th">Rows (about)</th></tr></thead>
+              <tbody>
+                {tables.map((t) => (
+                  <tr key={t.table}><td className="td">{t.table}</td><td className="td">{(t.bytes / 1_048_576).toFixed(1)} MB</td><td className="td">{t.rows.toLocaleString("en-US")}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        );
+      })()}
+      {await (async () => {
         // O46: the email domain's SPF, DKIM and DMARC (switch emailDnsCheckOn, off = today)
         if (((await statusSettings()) as unknown as Record<string, unknown>).emailDnsCheckOn !== true) return null;
         const { checkEmailDns, emailDomain } = await import("@/lib/email-dns");

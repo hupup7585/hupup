@@ -1617,6 +1617,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/email-dns.ts"
  ],
+ "usageDisplayOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/usage-display.ts"
+ ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
   "lib/notify.ts",

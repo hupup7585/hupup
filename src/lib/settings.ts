@@ -570,6 +570,8 @@ export const SETTING_DEFAULTS = {
   jobRerunButtons: false,
   /** O46: System Status checks the email domain's SPF, DKIM and DMARC records (off = today). */
   emailDnsCheckOn: false,
+  /** O22: System Status shows the database size and the largest tables (off = today). */
+  usageDisplayOn: false,
   /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
   duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",
