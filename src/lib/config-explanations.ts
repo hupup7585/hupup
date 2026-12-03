@@ -610,6 +610,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: the QuickBooks downloads in Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The next QuickBooks download uses the new names.",
   },
+  booksCorrectionDate: {
+    what: "Off (today): a correction is always dated today. On: the Fix box offers the original date when its month is not locked, and shows whose sales tax each date changes.",
+    where: "Staff only: Bookkeeping, the Fix box on Income, Expenses and the ledger. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Only corrections made after the change.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

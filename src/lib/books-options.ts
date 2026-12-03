@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -153,6 +153,15 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     label: "QuickBooks Account Names",
     help: "Empty: the names the QuickBooks files always used (today). Write only the ones to change, one per line, like Delivery: Delivery Income. The names: Bank account, Rentals, Delivery, Services, Tips, Deposits, Cancellation fees, Refunds, Processor fees, Staff, Sales tax, Uncategorized expense.",
     text: { rows: 4, placeholder: "Delivery: Delivery Income", check: (v) => (qbAccountsOk(v) ? null : "Write each line as one of the names, a colon, then the QuickBooks account, like Delivery: Delivery Income.") },
+  },
+  {
+    key: "booksCorrectionDate",
+    label: "Corrections May Use the Original Date",
+    help: "Off: a correction (Fix) is always dated today, so it changes the sales tax of the return being made now (today). On: the Fix box also offers the original date when its month is not locked, and says whose sales tax each date changes.",
+    choices: [
+      { value: "", label: "Off: always today (today)" },
+      { value: "choose", label: "On: today or the original date" },
+    ],
   },
 ];
 

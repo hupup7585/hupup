@@ -433,6 +433,16 @@ export async function ownerCountyTowns(): Promise<Record<string, string[]>> {
  *  Mar 1 - Feb 28/29, due Mar 20. */
 export type TaxPeriod = { label: string; from: string; to: string; due: string; kind: "quarterly" | "annual" | "monthly" };
 
+/** Books deep check B-22: the sales tax return a date falls in, like "Sep - Nov 2027" (the quarter for monthly filers too). */
+export function taxPeriodOf(date: string, frequency: "quarterly" | "annual" | "monthly" = "quarterly") {
+  const y = Number(date.slice(0, 4));
+  for (const yr of [y, y + 1]) {
+    const p = salesTaxPeriods(yr, frequency === "annual" ? "annual" : "quarterly").find((x) => date >= x.from && date <= x.to);
+    if (p) return p.label;
+  }
+  return date.slice(0, 7);
+}
+
 export function salesTaxPeriods(year: number, frequency: "quarterly" | "annual" | "monthly" = "quarterly"): TaxPeriod[] {
   const febEnd = (y: number) => (new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29 ? `${y}-02-29` : `${y}-02-28`);
   if (frequency === "annual") return [{ label: `Mar ${year - 1} - Feb ${year}`, from: `${year - 1}-03-01`, to: febEnd(year), due: `${year}-03-20`, kind: "annual" }];

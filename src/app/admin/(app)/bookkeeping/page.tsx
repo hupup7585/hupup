@@ -205,7 +205,20 @@ async function recent(kinds: string[], limit = 30) {
   return all.filter((e) => kinds.includes(e.kind)).slice(0, limit);
 }
 
-function EntryRows({ entries, tab }: { entries: (typeof schema.bookEntries.$inferSelect)[]; tab: string }) {
+/**
+ * Books deep check B-22 (Dec 3, 2026): with "Corrections May Use the Original Date" on (Off to start), the Fix box asks
+ * which date; each choice says whose sales tax it changes. Off: always today (as before).
+ */
+async function correctionChoice() {
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const { booksOption } = await import("@/lib/books-options");
+  if (booksOption(st, "booksCorrectionDate") !== "choose") return null;
+  const { taxPeriodOf } = await import("@/lib/books");
+  const freq = salesTaxFrequency(st);
+  return { today: todayISO(), period: (d: string) => taxPeriodOf(d, freq) };
+}
+
+function EntryRows({ entries, tab, correction }: { entries: (typeof schema.bookEntries.$inferSelect)[]; tab: string; correction?: { today: string; period: (d: string) => string } | null }) {
   return (
     <Table
       head={["Entry Number", "Date", "Type and Category", "Paid by or Paid To", "How Paid", "Amount", "Breakdown", "Booking", "Receipt", "Fix a Mistake"]}
@@ -226,6 +239,12 @@ function EntryRows({ entries, tab }: { entries: (typeof schema.bookEntries.$infe
             <input type="hidden" name="id" value={e.id} />
             <input type="hidden" name="tab" value={tab} />
             <input name="reason" placeholder="Reason for the fix" aria-label="Reason for the fix" className="input w-36 py-1 text-xs" />
+            {correction && (
+              <select name="when" aria-label="Date of the correction" className="input w-44 py-1 text-xs" defaultValue="today" data-correction-date>
+                <option value="today">{`Today: changes the sales tax of ${correction.period(correction.today)}`}</option>
+                {e.entryDate !== correction.today && <option value="original">{`${e.entryDate}: changes the sales tax of ${correction.period(e.entryDate)}`}</option>}
+              </select>
+            )}
             <ConfirmSubmit message="Add a correction for this entry? The original entry is kept." className="text-xs font-bold text-[#C83A2F]">Fix</ConfirmSubmit>
           </form>
         ),
@@ -247,7 +266,7 @@ async function Income({ cats }: { cats: string[] }) {
         </EntryForm>
       </Card>
       <Card title="Recent Income, Deposits, Refunds and Cancellation Fees">
-        <EntryRows entries={await recent(["income", "deposit", "refund", "cancellation_fee"])} tab="income" />
+        <EntryRows entries={await recent(["income", "deposit", "refund", "cancellation_fee"])} tab="income" correction={await correctionChoice()} />
       </Card>
     </>
   );
@@ -415,7 +434,7 @@ async function Expenses({ cats }: { cats: string[] }) {
         />
       </Card>
       <Card title="Recent Expenses">
-        <EntryRows entries={await recent(["expense", "processor_fee"])} tab="expenses" />
+        <EntryRows entries={await recent(["expense", "processor_fee"])} tab="expenses" correction={await correctionChoice()} />
       </Card>
     </>
   );
@@ -932,7 +951,7 @@ async function Ledger({ from, to }: { from: string; to: string }) {
       <Steps steps={["Pick the dates and press Show these dates.", "Every money movement in that period is listed, newest first.", "Open a receipt with View, or a booking with its booking number.", "To fix a mistake, type the reason and press Fix: an opposite entry is added and both stay on record."]} />
       <RangeForm tab="ledger" from={from} to={to} />
       <Card title={`All entries (${entries.length})`} note="Every money movement. To fix a mistake, press Correct: a new entry with the opposite amount is added and both stay on record.">
-        <EntryRows entries={entries} tab="ledger" />
+        <EntryRows entries={entries} tab="ledger" correction={await correctionChoice()} />
       </Card>
     </>
   );

@@ -140,7 +140,16 @@ export async function addEntryAction(f: FormData) {
 
 export async function reverseEntryAction(f: FormData) {
   return run(s(f, "tab") || "ledger", async (userId) => {
-    const r = await reverseEntry(Number(s(f, "id")), s(f, "reason"), userId);
+    // Books deep check B-22: the original date, only with that option on (else today, as before); a locked month is refused
+    let when: string | undefined;
+    if (s(f, "when") === "original") {
+      const { booksOption } = await import("@/lib/books-options");
+      if (booksOption((await getSettings()) as unknown as Record<string, unknown>, "booksCorrectionDate") === "choose") {
+        const [o] = await db.select({ d: schema.bookEntries.entryDate }).from(schema.bookEntries).where(eq(schema.bookEntries.id, Number(s(f, "id"))));
+        if (o) when = o.d;
+      }
+    }
+    const r = await reverseEntry(Number(s(f, "id")), s(f, "reason"), userId, when);
     return `Correction number ${r.id} added. The original entry is kept.`;
   });
 }
