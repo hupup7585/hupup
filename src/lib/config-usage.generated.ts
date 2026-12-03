@@ -2685,6 +2685,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/email-events.ts",
   "lib/notify.ts"
  ],
+ "emailReadReceiptsOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/email-events.ts"
+ ],
  "backupHowOften": [
   "app/api/cron/release-holds/route.ts",
   "lib/choice-info.ts"

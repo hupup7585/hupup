@@ -834,6 +834,8 @@ export const SETTING_DEFAULTS = {
   uptimeAlertsOn: false,
   /** O47: no email to an address that bounced or marked us as spam (until cleared); sign-in codes always go. */
   emailSkipBadAddresses: false,
+  /** Plan O48 (Dec 3, 2026): keep Resend's "opened" and "clicked" notices and show them (Off = not kept, as today; Abraham: yes or no?). */
+  emailReadReceiptsOn: false,
   /** O23: how often the backup runs: weekly on the backup day (Abraham's decision, item 70) or daily. */
   backupHowOften: "weekly",
   /** O24: read each backup back right after it is made and check every table's rows (off = today). */

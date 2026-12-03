@@ -305,6 +305,7 @@ const EXACT: Record<string, Spec> = {
   newDeviceEmailToStaff: { mode: "edit", label: "Sign-in: also email staff when their account signs in on a new device", group: "System", type: "bool" },
   backupCheckOn: { mode: "edit", label: "Backups: check each backup right after it is made", group: "System", type: "bool" },
   backupHowOften: { mode: "edit", label: "Backups: how often (weekly = today, daily)", group: "System", type: "choice", choices: ["weekly", "daily"] },
+  emailReadReceiptsOn: { mode: "edit", label: "Emails: keep a note when an email is opened or a link in it is clicked", group: "Texts and emails", type: "bool" },
   emailSkipBadAddresses: { mode: "edit", label: "Emails: skip addresses that bounced or marked us as spam", group: "Texts and emails", type: "bool" },
   uptimeAlertsOn: { mode: "edit", label: "Email me when the website stops answering (and when it is back)", group: "System", type: "bool" },
   duplicateGuardMinutes: { mode: "edit", label: "Texts and emails: do not send the same message to the same person again within (minutes; 0 = today)", group: "Texts and emails", type: "int", min: 0, max: 1440 },

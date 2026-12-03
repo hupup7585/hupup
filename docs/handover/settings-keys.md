@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1335 keys.
+1336 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -337,6 +337,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | emailHoldRestOn | Hold order emails over Shabbos and Yom Tov | Texts and emails | All Settings |
 | emailLook | Email look (colors, logo and text size of every email) | Texts and emails | All Settings |
 | emailMailingAddress | Mailing address in promotional emails | Texts and emails | its own page |
+| emailReadReceiptsOn | Emails: keep a note when an email is opened or a link in it is clicked | Texts and emails | All Settings |
 | emailSignature | Email signature | Texts and emails | its own page |
 | emailSkipBadAddresses | Emails: skip addresses that bounced or marked us as spam | Texts and emails | All Settings |
 | emailTagline | Email signature tagline (when you have not written your own signature): slogan = today, invoice, none | Texts and emails | All Settings |
