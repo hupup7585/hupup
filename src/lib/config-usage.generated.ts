@@ -1848,6 +1848,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/page.tsx",
   "lib/edit-order.ts"
  ],
+ "stopOrderOn": [
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/stop-order.ts"
+ ],
+ "deliveryStopOrder": [
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/stop-order.ts"
+ ],
  "customerContactsOn": [
   "lib/customer-contacts.ts"
  ],

@@ -15,6 +15,7 @@ import { dayRunLinks, firstLeg, nextLeg, type NextLeg, type RouteStop } from "@/
 import { Badge, PageHeader } from "@/components/staff/ui";
 import PrintButton from "@/components/staff/PrintButton";
 import { logoutAction } from "../login/actions";
+import { moveStopAction } from "./actions";
 import StopActions from "./StopActions";
 import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
@@ -101,7 +102,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const crewOn = ((await getSettings()) as unknown as Record<string, unknown>).vehiclesOn === true;
   const helperOf = (o: (typeof rows)[number], stop: "delivery" | "pickup") => (stop === "delivery" ? o.deliveryHelperId : o.pickupHelperId);
   const helperOnly = (o: (typeof rows)[number], stop: "delivery" | "pickup") => staff.role === "delivery" && !isMyStop(o, stop, staff.userId) && crewOn && staff.userId !== null && helperOf(o, stop) === staff.userId;
-  const stops = rows
+  const stopsByTime = rows
     .flatMap((o) => {
       const out = [];
       if (staffDeliveryDay(o.eventDate, o.deliveryTime, cutoff) === day) out.push({ o, stop: "delivery" as const, done: !toDeliver(o) });
@@ -115,6 +116,14 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     // by clock time (as text, 10:00 AM came before 9:00 AM); an after-midnight Mutze Shabbos time is the Saturday's last run
     .sort((a, b) => (a.stop === b.stop ? 0 : a.stop === "pickup" ? -1 : 1) || (a.stop === "delivery" ? staffTimeSortKey(a.o.eventDate, a.o.deliveryTime, cutoff) - staffTimeSortKey(b.o.eventDate, b.o.deliveryTime, cutoff) : 0) || (a.o.deliveryTime || "99").localeCompare(b.o.deliveryTime || "99"));
 
+  // New plan WF-8-5: the order set by hand on this page, per day (only while stopOrderOn is on; Off = by time, as today)
+  const so = await import("@/lib/stop-order");
+  const soSt = (await getSettings()) as unknown as Record<string, unknown>;
+  const orderOn = so.stopOrderOn(soSt);
+  const stopKey = (x: { o: { id: number }; stop: string }) => `${x.o.id}-${x.stop}`;
+  const stops = orderOn ? so.applyStopOrder(stopsByTime, stopKey, so.parseStopOrder(soSt.deliveryStopOrder)[day]) : stopsByTime;
+  const canMove = orderOn && (staff.role === "owner" || staff.role === "secretary");
+  const shownKeys = stops.map(stopKey).join(",");
   // New plan WF-8-4: the packing list adds up the items of the stops shown (a driver sees only their own stops)
   const packingOn = ((await getSettings()) as unknown as Record<string, unknown>).packingListOn === true;
   const packing = packingOn ? (await import("@/lib/packing-list")).packingTotals(stops, items) : { out: [], back: [] };
@@ -251,6 +260,15 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                       {/* a Mutze Shabbos delivery shows its own time, also after midnight (Abraham, Dec 1, 2026, 4:54 PM ET) */}
                       <span data-stop-time>{stop === "delivery" ? (mutzeTimeLabel(o.eventDate, o.deliveryTime, cutoff) ?? DELIVERY_WINDOW) : `By ${PICKUP_BY}`}</span>
                       <span className="text-muted">· {stop === "delivery" ? "Delivery" : "Pickup"} · Order number {orderNumber(o.id)}</span>
+                      {canMove && (["up", "down"] as const).map((dir) => (
+                        <form key={dir} action={moveStopAction} className="inline" data-move-stop={dir}>
+                          <input type="hidden" name="day" value={day} />
+                          <input type="hidden" name="shown" value={shownKeys} />
+                          <input type="hidden" name="key" value={`${o.id}-${stop}`} />
+                          <input type="hidden" name="dir" value={dir} />
+                          <button className="btn-ghost px-2 py-0.5 text-xs" aria-label={`Move order ${orderNumber(o.id)} ${stop} ${dir === "up" ? "up" : "down"}`}>{dir === "up" ? "Up" : "Down"}</button>
+                        </form>
+                      ))}
                       {stop === "delivery" && <CertificateMissing o={o} />}
                       {careDue.get(o.id) && <span className="rounded bg-yellow-200 px-2 py-0.5 text-xs font-bold text-ink" data-stop-inspection-due>Inspection Due: {careDue.get(o.id)?.join(", ")}</span>}
                     </div>

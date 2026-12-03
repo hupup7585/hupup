@@ -612,6 +612,8 @@ export const SETTING_DEFAULTS = {
   catalogHistoryOn: false, // new plan WF-3.3-4: Catalog change history with Put Back; Off = no list
   catalogDraftsOn: false, // new plan WF-3.3-2: Save as Draft / Publish Draft for live Catalog items; Off = Save Item only
   editPresenceOn: false, // new plan WF-4.4-11: warn when another staff member opened the same order to edit; Off = no warning
+  stopOrderOn: false, // new plan WF-8-5: Up and Down on Deliveries to set the stop order by hand; Off = by time
+  deliveryStopOrder: "", // new plan WF-8-5: the order set by hand, per day (set on Deliveries)
   customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
   vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown
