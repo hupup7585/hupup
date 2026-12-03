@@ -50,7 +50,8 @@ export const SETTING_DEFAULTS = {
   infoAlertPhone: "",
   callbackCallerId: "",
   sharedNumbers: "[]",
-  orderWatchNumbers: "", // decided item A34: the Owner's watch list of numbers (empty = Off)
+  orderWatchNumbers: "",
+  infoTextMode: "each", // decided item A25: a text for each info@ email (the decision); digest / daily are the alternatives // decided item A34: the Owner's watch list of numbers (empty = Off)
   /** Item 64 (Abraham, Dec 2, 2026): sign-in numbers and ways for each role (src/lib/sign-in-rules.ts). Blank = today. */
   signInLockMinutes: "15",
   signInCodeMinutes: "10",

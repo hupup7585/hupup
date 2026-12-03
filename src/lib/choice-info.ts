@@ -180,6 +180,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     nextMorning: { label: "Next Morning", note: "Held until 9:00 AM the next morning that is not Shabbos or Yom Tov." },
     none: { label: "No Text", note: "No text; the email and the paid page only." },
   },
+  infoTextMode: {
+    each: { label: "Each Email", note: "A text right away for every info@ email (today)." },
+    digest: { label: "Digest Every 3 Hours", note: "One text every 3 hours listing the new emails (who from and the subject)." },
+    daily: { label: "Once a Day", note: "One text a day listing the new emails since the last one." },
+  },
   guardConfirmMode: {
     both: { label: "Code and Typed Words", note: "A code sent to your phone and the typed words (today)." },
     code: { label: "Code Only", note: "Only the code sent to your phone; no typed words. Money switches still ask for both." },

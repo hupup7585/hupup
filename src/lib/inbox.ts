@@ -502,6 +502,9 @@ async function textOwnerAboutEmail(e: { id?: number; fromName: string | null; fr
   // New plan item 37 (Dec 2, 2026): on or off, and the number, on Messages and triggers > Owner alerts
   const { infoTextPhone, loadAlerts, routeOf } = await import("@/lib/owner-alert-routes");
   if (!routeOf(await loadAlerts(), "info_email_text").on) return;
+  // decided item A25: with a digest chosen, this email goes in the next digest text instead (src/lib/info-digest.ts)
+  const { infoTextMode } = await import("@/lib/info-digest");
+  if (infoTextMode((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) !== "each") return;
   await sendSms(await infoTextPhone(), infoEmailText(e), { kind: "system", event: "info_email_alert" });
 }
 

@@ -683,6 +683,7 @@ const EXACT: Record<string, Spec> = {
   holidayMutzeDeliveryAfterMin: lock("Retired: the Mutze Shabbos delivery time is set by \"Mutze Shabbos delivery: minutes after Rabbeinu Tam\" (Bookings). This old field is no longer used.", "Bookings", { label: "Old Mutze Shabbos delivery minutes (retired)" }),
   infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
+  infoTextMode: { mode: "edit", label: "info@ Email Texts: Each Email, a Digest, or Once a Day", group: "Texts and emails", type: "choice", choices: ["each", "digest", "daily"] }, // decided item A25
   orderWatchNumbers: { mode: "edit", label: "Watch List: Alert Me on Any Order From These Numbers (one per line)", group: "Texts and emails", type: "text", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "One phone number per line.") }, // decided item A34
   sharedNumbers: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: shared numbers" }),
   orderNumberPrefix: page("/admin/owner-settings/order-number", "Bookings", { label: "Order number prefix" }), // item 45

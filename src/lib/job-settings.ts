@@ -17,6 +17,7 @@ export const JOB_LIST = [
   // Sola auto-match (Abraham, Dec 3, 2026): its own switch is in Payments (Sola Auto-Match, On)
   { name: "Sola auto-match", locked: "Matches a Card Approved order to its Sola sale; protects money. It has its own switch in Payments; never moves money." },
   { name: "Card Approved banners on orders paid in full", locked: "" },
+  { name: "info@ emails digest text", locked: "" }, // decided item A25 (does nothing unless a digest is chosen)
   { name: "Voicemail alerts safety net", locked: "" },
   { name: "Erase deleted voicemails after 30 days", locked: "" },
   { name: "Held promotional texts", locked: "" },

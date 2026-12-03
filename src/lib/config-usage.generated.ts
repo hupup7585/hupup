@@ -122,6 +122,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "orderWatchNumbers": [
   "lib/shared-phones.ts"
  ],
+ "infoTextMode": [
+  "lib/choice-info.ts",
+  "lib/inbox.ts",
+  "lib/info-digest.ts"
+ ],
  "signInLockMinutes": [
   "app/admin/(app)/staff/sign-in-actions.ts",
   "lib/sign-in-rules.ts"
