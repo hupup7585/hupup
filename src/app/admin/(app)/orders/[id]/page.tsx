@@ -216,7 +216,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   })())}
                 </>
               )}
-              <div className={`text-sm ${payState(o).declined ? "font-bold text-coral-dark" : "text-muted"}`} data-pay-state>{o.paidCents > 0 ? `Paid ${formatMoney(o.paidCents)}` : payState(o, { cardApprovedShowPaid: ((await getSettings()) as { cardApprovedShowPaid?: unknown }).cardApprovedShowPaid === true }).state}{o.paymentMethod ? ` (${paymentSourceLabel(o.paymentMethod)})` : ""}{o.solaRefNum ? ` · Sola ref ${o.solaRefNum}` : ""}</div>
+              <div className={`text-sm ${payState(o).declined ? "font-bold text-coral-dark" : "text-muted"}`} data-pay-state>{o.paidCents > 0 ? `Paid ${formatMoney(o.paidCents)}` : payState(o, (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role)).state}{o.paymentMethod ? ` (${paymentSourceLabel(o.paymentMethod)})` : ""}{o.solaRefNum ? ` · Sola ref ${o.solaRefNum}` : ""}</div>
               {/* Correct (Q57, Abraham, Dec 1, 2026): Owner only; fixes the recorded amount, never charges or refunds */}
               {(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment")) && <CorrectPaymentPanel orderId={o.id} paidCents={o.paidCents} />}
               {o.paymentResult && (

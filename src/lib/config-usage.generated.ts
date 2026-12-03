@@ -532,6 +532,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "cardApprovedShowPaidWho": [
+  "lib/pay-label.ts"
+ ],
+ "declinedLineStyle": [
+  "lib/pay-label.ts"
+ ],
  "phonePaySameAmountRoute": [
   "lib/ivr/flow.ts"
  ],
@@ -816,9 +822,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/actions.ts"
  ],
  "cardApprovedShowPaid": [
-  "app/admin/(app)/orders/[id]/page.tsx",
-  "app/admin/(app)/orders/page.tsx",
-  "app/admin/(app)/page.tsx",
   "lib/pay-label.ts"
  ],
  "savedCardWaitsForSola": [
