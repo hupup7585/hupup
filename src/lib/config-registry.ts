@@ -452,6 +452,8 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// WB-53 (Dec 2, 2026): Friday in Google's business hours (out = left out, today)
+EXACT.siteGoogleFriday = { mode: "edit", label: "Google business hours: Friday (out = today, earliest chatzos of the year, weekly = this week's chatzos)", group: "Website: Google business details", type: "choice", choices: ["out", "earliest", "weekly"] };
 // WB-39 (Dec 2, 2026): the line under the Service Area towns (kept = today)
 EXACT.siteAreaLineMode = { mode: "edit", label: "Service Area: the line under the towns (kept = today, removed, own)", group: "Website: switches", type: "choice", choices: ["kept", "removed", "own"] };
 EXACT.siteAreaLineOwn = { mode: "edit", label: "Service Area: your own line under the towns (used with own)", group: "Website: switches", type: "text", wording: true, rule: (v) => checkAreaLine(String(v)) };

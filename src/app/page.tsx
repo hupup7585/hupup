@@ -80,7 +80,15 @@ export default async function Home() {
     ],
     // Regular weekly hours from the Hours page, the same schedule as the Our Hours list (Friday closes at midday, so it is
     // listed in the Hours section; closed Shabbes, Yom Tov and the night after them).
-    openingHoursSpecification: websiteOpeningHoursSpec(settings),
+    // WB-53: Friday too when Admin chose so (out = left out, as today)
+    openingHoursSpecification: await (async () => {
+      const base = websiteOpeningHoursSpec(settings);
+      const st = settings as unknown as Record<string, unknown>;
+      const { fridaySpec } = await import("@/lib/google-friday");
+      const { chatzosOn } = await import("@/lib/jewish-calendar");
+      const fri = fridaySpec(String(st.siteGoogleFriday ?? "out"), st, (iso) => chatzosOn(iso, st as never));
+      return fri ? [...base, fri] : base;
+    })(),
     // Long list item 6 (Abraham, Dec 2, 2026, 8:20 PM ET): what the business rents, as shown in Our Rentals (the same
     // names and descriptions as the page, from the Admin catalog; no prices, as the page shows none)
     ...(c.categories.length

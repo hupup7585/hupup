@@ -1401,6 +1401,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/business-hours.ts",
+  "lib/google-friday.ts",
   "lib/hours-schedule.ts"
  ],
  "hoursSunday": [
@@ -2264,6 +2265,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteTextsPerDayMax": [
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
+ ],
+ "siteGoogleFriday": [
+  "app/page.tsx",
+  "lib/website-preview.ts"
  ],
  "siteAreaLineMode": [
   "lib/area-line.ts",

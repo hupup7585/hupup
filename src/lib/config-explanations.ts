@@ -1853,6 +1853,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  siteGoogleFriday: {
+    what: "Whether Friday is in the business hours Google reads from the website. out (now): Friday is left out, as it closes at chatzos, which moves every week. earliest: Friday from the office's Friday opening until the earliest chatzos of the coming year (never later than the real time). weekly: Friday until this week's chatzos, worked out again at least every hour. No Google key or paid service is needed.",
+    where: "Google's listing (business hours); visitors see no change on the page.",
+    ifChanged: "The website's data changes within about an hour; Google reads it on its next visit. Every change is in the history and Undo puts back the setting before.",
+  },
   siteAreaLineMode: {
     what: "The line under the towns in the Service Area section. kept (now): All in Orange County, NY. Delivery fee applies, call for pricing. removed: Delivery fee applies, call for pricing. own: your own line from the box below (until you write it, today's line stays).",
     where: "The home page's Service Area section.",

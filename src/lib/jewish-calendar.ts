@@ -74,6 +74,11 @@ function zmanim(iso: string, s: CalendarSettings) {
   return { sunset: z.sunset, chatzot: z.chatzos, tzeit: z.tzeis };
 }
 
+/** WB-53: chatzos (midday) on a date at the business's location. */
+export function chatzosOn(iso: string, s: CalendarSettings = calendarDefaults()): Date {
+  return zmanim(iso, s).chatzot();
+}
+
 function events(iso: string): Holiday[] {
   return holidaysOn(fixedFromISO(iso));
 }
