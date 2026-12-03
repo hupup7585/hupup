@@ -18,7 +18,7 @@ import { payToken } from "@/lib/rental-terms";
  * We verify the `ck-signature` header with SOLA_WEBHOOK_PIN.
  */
 
-import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
+import { MAX_ORDER_NUMBER, ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
 
 export function invoiceFor(orderId: number) {
   return `HU-${orderNumber(orderId)}`;
@@ -27,9 +27,13 @@ export function invoiceFor(orderId: number) {
 export function orderIdFromInvoice(invoice: string | null | undefined): number | null {
   // Payments deep check Dec 2 item 13: old HU- invoices always match, and so does a prefixed one (HUP-1438), so turning
   // the order prefix on later never loses a payment. The offset is the one in order-number-settings.ts.
-  const m = /^[A-Z0-9]{1,6}-(\d+)$/i.exec((invoice || "").trim());
+  // Review fix (Dec 3, 2026): only our own invoices: HU- or a prefix starting with HU (HUP-), never another sale's
+  // invoice (INV-1052, PO-1200) and never a number above the highest order number (it would break the hourly check).
+  const m = /^HU[A-Z0-9]{0,4}-(\d{1,9})$/i.exec((invoice || "").trim());
   if (!m) return null;
-  const id = Number(m[1]) - ORDER_NUMBER_OFFSET;
+  const n = Number(m[1]);
+  if (n > MAX_ORDER_NUMBER) return null;
+  const id = n - ORDER_NUMBER_OFFSET;
   return id > 0 ? id : null;
 }
 

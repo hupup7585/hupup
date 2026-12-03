@@ -11,6 +11,15 @@ export const STRIPE_EVENT_ACTION = "stripe.event";
 const STUCK_MS = 10 * 60_000;
 
 export async function claimStripeEvent(id: string, type: string, now = new Date()): Promise<boolean> {
+  return (await claimStripeEventState(id, type, now)) === "claimed";
+}
+
+/**
+ * Review fix (Dec 3, 2026): "busy" (another copy is being handled, under 10 minutes) is told apart from "done", so the
+ * webhook answers a busy repeat with 409 and Stripe keeps retrying: if the first copy crashed mid-way, a later retry
+ * (after 10 minutes) handles it, and the event is never lost.
+ */
+export async function claimStripeEventState(id: string, type: string, now = new Date()): Promise<"claimed" | "done" | "busy"> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`stripe-event:${id}`}))`);
     const [row] = await tx
@@ -20,10 +29,10 @@ export async function claimStripeEvent(id: string, type: string, now = new Date(
       .orderBy(desc(schema.auditLog.id))
       .limit(1);
     const status = (row?.after as { status?: string } | null)?.status;
-    if (status === "done") return false;
-    if (status === "processing" && row && now.getTime() - row.at.getTime() < STUCK_MS) return false;
+    if (status === "done") return "done" as const;
+    if (status === "processing" && row && now.getTime() - row.at.getTime() < STUCK_MS) return "busy" as const;
     await tx.insert(schema.auditLog).values({ action: STRIPE_EVENT_ACTION, entityType: "stripe_event", entityId: id, after: { status: "processing", type } });
-    return true;
+    return "claimed" as const;
   });
 }
 

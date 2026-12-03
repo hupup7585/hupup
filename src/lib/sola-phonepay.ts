@@ -49,7 +49,8 @@ export function paymentTestList(s: Partial<PhonePaySettings>, env: Record<string
 export function phonePayOffered(caller: string | null | undefined, s: Partial<PhonePaySettings>, env: Record<string, string | undefined> = process.env): boolean {
   if (!s.solaPhonePayOn) return false;
   // Payments deep check item 20 (Admin switch, Off): Sola marked down by the health check = the payment link instead
-  if (s.solaDownAutoLinkOnly === true && s.solaHealthDown === true) return false;
+  // (review fix, Dec 3, 2026: only while the health check is on; with it off nothing can clear the mark)
+  if (s.solaDownAutoLinkOnly === true && s.solaHealthDown === true && (s as Record<string, unknown>).solaHealthCheck === true) return false;
   // The hotline dials PhonePay itself (Abraham, Nov 17, 2026): only the PIN is needed, no payment subaccount
   if (!env.SOLA_PHONEPAY_PIN) return false;
   // Payments open question PA-28 (Dec 2, 2026), option (c): the Owner's own number only (not the test numbers). Off by
@@ -359,8 +360,10 @@ export function classifyTry(
 export function invoiceIsOrderNumber(invoice: string | null | undefined, orderNumber: string | null | undefined): boolean {
   const n = String(orderNumber ?? "").replace(/\D/g, "");
   const inv = String(invoice ?? "").trim();
-  // just the number (1438), or a short prefix and the number (HU-1438), never a phone number that ends in it
-  return Boolean(n) && (inv === n || new RegExp(`^[A-Z]{1,6}-?${n}$`, "i").test(inv));
+  // just the number (1438), as PhonePay's order digits send it. Review fix (Dec 3, 2026): never HU-1438, the invoice
+  // of the website payment link and the staff POS, so a link or POS sale is never taken for the caller's phone charge
+  // (and never voided as a wrong amount); never a phone number that ends in it
+  return Boolean(n) && inv === n;
 }
 
 export function isPhonePayInvoice(invoice: string | null | undefined): boolean {

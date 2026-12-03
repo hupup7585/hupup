@@ -675,6 +675,13 @@ function plainRetry(m: typeof schema.messages.$inferSelect, to: string, customer
   };
 }
 
+/**
+ * The texts the held sender handles: promotions and system texts, and the held staff replies and payment-received texts
+ * (review fix, Dec 3, 2026: the cut-off recovery now covers the same texts, so a held payment text whose run was cut off
+ * is never stuck in "sending" or "submitting").
+ */
+const heldKinds = () => or(inArray(schema.messages.kind, ["marketing", "system"]), inArray(schema.messages.event, ["staff_reply", "payment_confirmation"]));
+
 export async function processHeldPromotions(now = new Date()): Promise<{ sent: number; canceled: number; rescheduled: number }> {
   await refreshSmsCalendar(true);
   // Deep check 06:00 M58: cut off while being handed to Twilio: Twilio may have sent it, so it is never sent again
@@ -685,7 +692,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
       and(
         eq(schema.messages.status, "submitting"),
         isNull(schema.messages.twilioSid),
-        inArray(schema.messages.kind, ["marketing", "system"]),
+        heldKinds(),
         lte(schema.messages.sendAfter, new Date(now.getTime() - STUCK_SENDING_MS)),
       ),
     );
@@ -698,7 +705,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
       and(
         eq(schema.messages.status, "sending"),
         isNull(schema.messages.twilioSid),
-        inArray(schema.messages.kind, ["marketing", "system"]),
+        heldKinds(),
         lte(schema.messages.sendAfter, new Date(now.getTime() - STUCK_SENDING_MS)),
       ),
     );
@@ -714,7 +721,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
   const due = await db
     .select()
     .from(schema.messages)
-    .where(and(eq(schema.messages.status, "held"), or(inArray(schema.messages.kind, ["marketing", "system"]), inArray(schema.messages.event, ["staff_reply", "payment_confirmation"])), lte(schema.messages.sendAfter, now)))
+    .where(and(eq(schema.messages.status, "held"), heldKinds(), lte(schema.messages.sendAfter, now)))
     .orderBy(asc(schema.messages.sendAfter), asc(schema.messages.id)) // oldest first
     .limit(HELD_TEXTS_PER_RUN);
   const out = { sent: 0, canceled: 0, rescheduled: 0 };
