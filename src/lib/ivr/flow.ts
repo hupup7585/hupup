@@ -6862,7 +6862,14 @@ const handlers: Record<string, Handler> = {
     // Connect timing (Abraham, Nov 25, 2026): the call to Sola starts BEFORE the hold line; the caller is put in the pay
     // queue right away and hears the hold line there first (music route), then music until Sola joins (never cutting
     // the line). A retry keeps its 3-second wait before calling Sola again (Nov 23, 2026), overlapped with the line.
-    const musicPath = (await placeTracks("pay")).length > 0;
+    let musicPath = (await placeTracks("pay")).length > 0;
+    // Payments open question PA-05 (Dec 2, 2026): the music path shows our hotline number to Sola, so two tries of the
+    // same amount cannot be told apart; Admin can send such a try the direct way (the caller's own number). Default: today.
+    const sameAmountRoute = (s as unknown as Record<string, unknown>).phonePaySameAmountRoute;
+    if (musicPath && (await sameAmountGoesDirect(sameAmountRoute, { callSid: ctx.callSid, attemptId: attempt.id, amountCents: group.due, earlierAmounts: earlier.map((e) => e.amountCents) }))) {
+      musicPath = false;
+      await track(ctx.callSid, "step", `Card payment try ${n}: the direct way, because a try of the same amount is open (Admin setting)`, { attempt: attempt.id });
+    }
     const enqueue = () => {
       vr.enqueue({ waitUrl: url("music", { place: "pay", a: attempt.id }), waitUrlMethod: "POST", action: url("phonepay-done", { o, a: attempt.id }), method: "POST" }, payQueueName(ctx.callSid));
       return vr;
@@ -8744,3 +8751,21 @@ async function isGunsOnly(p: { id: number; name: string; categoryId: number }) {
   if (r) return (r === "six_guns" || r === "four_guns") && (await isLaserBase(p.categoryId));
   return (await isLaserBase(p.categoryId)) && !/maze/i.test(p.name) && /\d+\s+laser guns/i.test(p.name);
 }
+
+/**
+ * PA-05 (Dec 2, 2026), phonePaySameAmountRoute: "today" (the default): songs set = the music path, as today.
+ * "musicOnce": one music-path try per amount on a call; a later try of the same amount on the same call goes
+ * the direct way. "directOpen": the direct way while another caller's try of the same amount is open (last 15
+ * minutes, not ended), so Sola sees this caller's own number.
+ */
+export async function sameAmountGoesDirect(mode: unknown, t: { callSid: string; attemptId: number; amountCents: number; earlierAmounts: (number | null)[] }): Promise<boolean> {
+  if (mode === "musicOnce") return t.earlierAmounts.some((a) => a === t.amountCents);
+  if (mode !== "directOpen") return false;
+  const since = new Date(Date.now() - 15 * 60_000);
+  const open = await db
+    .select({ id: schema.phonepayAttempts.id, callSid: schema.phonepayAttempts.callSid, amountCents: schema.phonepayAttempts.amountCents, endedAt: schema.phonepayAttempts.endedAt })
+    .from(schema.phonepayAttempts)
+    .where(gte(schema.phonepayAttempts.startedAt, since));
+  return open.some((o) => o.id !== t.attemptId && o.callSid !== t.callSid && o.amountCents === t.amountCents && !o.endedAt);
+}
+

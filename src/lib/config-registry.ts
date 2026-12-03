@@ -133,6 +133,7 @@ const EXACT: Record<string, Spec> = {
   payLinkCloseBeforeCutoffMinutes: { mode: "edit", label: "Payment Link Closes Before the Cut-Off (Minutes)", group: "Payments", type: "int", min: 0, max: 60 },
   paymentReceivedTextOnShabbos: { mode: "edit", label: "Payment Received Text on Shabbos or Yom Tov", group: "Payments", type: "choice", choices: ["send", "afterShabbos", "nextMorning", "none"] },
   editOrderAddedCollect: { mode: "edit", label: "Edit Order: How Added Items Are Collected", group: "Payments", type: "choice", choices: ["link", "chargeNow", "savedCard", "balanceDue"] },
+  phonePaySameAmountRoute: { mode: "edit", label: "Phone Card Payment: Same Amount Tries", group: "Payments", type: "choice", choices: ["today", "musicOnce", "directOpen"] },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
   phoneHangupCheck1Minutes: { mode: "edit", label: "Caller hung up during a phone card payment: first Sola check (minutes after the hang-up)", group: "Payments", type: "int", min: 1, max: 60 },
