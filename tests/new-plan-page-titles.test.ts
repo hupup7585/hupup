@@ -10,7 +10,7 @@ import { generateMetadata as faqMeta } from "@/app/faq/page";
 
 describe("new pages' titles", () => {
   it("contact, organizations and questions pages: own titles and descriptions, unique, noindex while draft", async () => {
-    h.s = { siteFaqOn: true, siteFaq: "Q: a?\nA: b" };
+    h.s = { siteFaqOn: true, siteFaq: "Q: a?\nA: b", siteInquiryFormOn: true, siteInquiryOrgFormOn: true }; // forms on (preview, draft words); off = Page Unavailable (long-a-off-page-titles)
     const process_ = { ...process.env };
     process.env.VERCEL_ENV = "preview";
     const metas = [await inquiryMetadata("contact"), await inquiryMetadata("organization"), (await faqMeta()) as { title: string; description: string; robots?: unknown }];

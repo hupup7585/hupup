@@ -78,6 +78,8 @@ export async function repriceTax(orderId: number) {
   const tax = taxOn(sub + fee, rate);
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: rate, taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId));
   await db.update(schema.orders).set({ taxPercent: rate, taxCents: w.taxCents, totalCents: w.totalCents, servicesTaxCents: w.servicesTaxCents, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+  // New plan WF-37: a sales tax set by hand (taxOverrideOn) wins over the Tax Exempt box until it is taken back
+  await (await import("@/lib/tax-override")).reapplyTaxOverride(db, orderId);
 }
 
 /**

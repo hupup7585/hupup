@@ -14,6 +14,7 @@ vi.mock("@/lib/wake-flags", () => ({ wakeDue: async () => false, wakeAt: async (
 vi.mock("@/lib/known-devices", () => ({ sendPendingDeviceAlerts: async () => ({ sent: 0 }) })); // Nov 29, 2026: new-device alerts held for Shabbes
 vi.mock("@/lib/staff-hold", () => ({ expireStaffHolds: async () => 0 })); // staff holds (Nov 26, 2026)
 vi.mock("@/lib/held-emails", () => ({ sendHeldEmails: async () => ({ sent: 0 }) })); // deep check W-03
+vi.mock("@/lib/sola-automatch", () => ({ autoMatchWaiting: async () => ({ tried: 0 }), clearStaleCardBanners: async () => [] })); // Sola auto-match (Dec 3, 2026)
 
 describe("the short jobs", () => {
   it("refuses without the secret; runs the short jobs with it", async () => {

@@ -90,6 +90,9 @@ export async function markCardApproved(orderId: number, a: { ref: string; cents:
   const cents = a.cents !== null && Number.isInteger(a.cents) && a.cents > 0 && a.cents <= 10_000_000 ? a.cents : null;
   for (const id of ids)
     await db.insert(schema.auditLog).values({ action: "payment.card_approved", entityType: "order", entityId: String(id), after: { solaRef: ref, cents, source: a.source, keepMinutes: keep, ...who, note: "Sola returned approved; not found in Sola's records yet. Nothing counted as paid until it is." } });
+  // Sola auto-match (Abraham, Dec 3, 2026): the scheduler tries it again every 5 minutes while the order is Card Approved
+  const { armWake } = await import("@/lib/wake-flags");
+  await armWake("card-approved", new Date(now.getTime() + 5 * 60_000), { earliest: true }).catch(() => undefined);
   return ids;
 }
 
@@ -113,6 +116,12 @@ export async function cardApprovedInfo(orderId: number): Promise<CardApprovedInf
  */
 export async function holdUnverifiedApprovals(orderIds: number[]): Promise<number[]> {
   if (!orderIds.length) return [];
+  // Sola auto-match (Abraham, Dec 3, 2026): once more at the hold's end, by Sola's reference, before anything is flagged
+  {
+    const candidates = await db.select({ id: schema.orders.id }).from(schema.orders).where(and(inArray(schema.orders.id, orderIds), eq(schema.orders.paymentResult, CARD_APPROVED), sql`${schema.orders.paidCents} <= 0`));
+    const { autoMatchOrder } = await import("@/lib/sola-automatch");
+    for (const c of candidates) await autoMatchOrder(c.id, { source: "hold ending" });
+  }
   const rows = await db
     .select({ id: schema.orders.id })
     .from(schema.orders)

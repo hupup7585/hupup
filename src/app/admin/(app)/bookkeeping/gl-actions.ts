@@ -7,12 +7,17 @@ import { db, schema } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { todayISO } from "@/lib/dates";
 import { saveSetting } from "@/lib/settings";
-import { BOOKS_READ_ONLY, BooksError, bookAudit, canWriteBooks, parseMoney, requireBooks } from "@/lib/books";
+import { BOOKS_READ_ONLY, BooksError, assertNoCardNumber, bookAudit, canWriteBooks, parseMoney, requireBooks } from "@/lib/books";
 import { ACCOUNT_TYPES, createJournal, postJournal, reverseJournal, type JournalLineInput } from "@/lib/gl";
 
 /** General ledger actions (Bookkeeping spec step 1). Every change is in the audit log. */
 
-const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+// Books audit (Dec 3, 2026): every text a Books form sends is checked once here, so no field can store a full card number
+const s = (f: FormData, k: string) => {
+  const v = String(f.get(k) ?? "").trim();
+  assertNoCardNumber(v);
+  return v;
+};
 const back = (msg: string, err = false): never => redirect(`/admin/bookkeeping?tab=gl&${err ? "err" : "msg"}=${encodeURIComponent(msg)}`);
 
 async function run(fn: (userId: number | null) => Promise<string>, ownerOnly = false) {
