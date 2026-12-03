@@ -1500,6 +1500,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Owner only: Bookkeeping, Settings, Files Older Than. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing is removed by itself.",
   },
+  booksRptPay: {
+    what: "Empty (today): no pay report. On: the Owner sees contractor payments and wage expenses by person and month. A report only; it never pays anyone.",
+    where: "Owner only: Bookkeeping, Reports, Pay by Person. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

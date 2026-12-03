@@ -102,6 +102,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksTelecomTwilio: true,
   booksTaxIds: true,
   booksRetentionRemove: true,
+  booksRptPay: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

@@ -339,6 +339,34 @@ export async function twilioUsage(from: string, to: string, fetcher: typeof fetc
   return [...m.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
 
+/**
+ * Y3 (built, Abraham's choice): Books Options "Pay Report". Empty (today): no such report. "on": a report for the Owner
+ * only of what was paid to staff and contractors, by person and month, from the entries already in the books (contractor
+ * payments, and expenses in a payroll, wage or labor category). A report only: it never pays anyone, and time tracking
+ * never becomes pay by itself. Commissions are not counted (none are set anywhere).
+ */
+export async function payReportOn(): Promise<boolean> {
+  return (await (await import("@/lib/books-options")).booksOptionNow("booksRptPay")) === "on";
+}
+
+export async function payReport(from: string, to: string) {
+  const { entriesBetween } = await import("@/lib/books-reports");
+  const m = new Map<string, { person: string; month: string; contractorCents: number; wagesCents: number; payments: number }>();
+  for (const e of await entriesBetween(from, to)) {
+    const wage = e.kind === "expense" && /payroll|wage|labor/i.test(e.category ?? "");
+    if (e.kind !== "contractor" && !wage) continue;
+    const person = (e.personName || e.party || "").trim().replace(/\s+/g, " ") || "Unnamed";
+    const month = e.entryDate.slice(0, 7);
+    const k = `${person.toLowerCase()}|${month}`;
+    const r = m.get(k) ?? { person, month, contractorCents: 0, wagesCents: 0, payments: 0 };
+    if (wage) r.wagesCents += e.amountCents;
+    else r.contractorCents += e.amountCents;
+    r.payments++;
+    m.set(k, r);
+  }
+  return [...m.values()].map((r) => ({ ...r, totalCents: r.contractorCents + r.wagesCents })).sort((a, b) => a.month.localeCompare(b.month) || b.totalCents - a.totalCents);
+}
+
 /* ---- delivery day costs (A550; Books plan N62; Dec 3, 2026) ---- */
 export async function routeCostOn(): Promise<boolean> {
   return (await (await import("@/lib/books-options")).booksOptionNow("booksRptRouteCost")) === "on";

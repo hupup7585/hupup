@@ -2118,6 +2118,15 @@ async function MoreReports({ from, to, today }: { from: string; to: string; toda
       </Card>,
     );
   }
+  if ((await R.payReportOn()) && (await (await import("@/lib/auth")).currentStaff())?.role === "owner") {
+    const rows = await R.payReport(from, to); // Y3: Owner only, never pays anyone
+    out.push(
+      <Card key="pay" title="Pay by Person" note={`From ${from} to ${to}: contractor payments and expenses in a payroll, wage or labor category, by person and month. A report only; it never pays anyone.`}>
+        <PlanDownloads report="pay" from={from} to={to} />
+        <div data-rpt-pay><Table head={["Month", "Person", "Contractor Payments", "Wages", "Total", "Payments"]} empty="No pay entered in these dates." minWidth={560} rows={rows.map((r) => [r.month, r.person, money(r.contractorCents), money(r.wagesCents), money(r.totalCents), String(r.payments)])} /></div>
+      </Card>,
+    );
+  }
   if (await R.moreReport3On("booksRptKpi")) {
     const rows = await R.kpiByMonth(from, to);
     out.push(
