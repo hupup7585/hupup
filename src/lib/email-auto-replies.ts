@@ -65,7 +65,8 @@ export async function handleEmailAutoReply(input: { from: string; subject: strin
   const claim = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`email-auto-reply:${key}`}))`);
     if (win > 0) {
-      const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'email_auto_reply.sent' AND entity_id = ${key} AND created_at > ${new Date(now.getTime() - win)} LIMIT 1`);
+      // O-14: the activity log is never deleted from; a claim whose send failed has an "email_auto_reply.failed" row
+      const recent = await tx.execute(sql`SELECT 1 FROM audit_log s WHERE s.action = 'email_auto_reply.sent' AND s.entity_id = ${key} AND s.created_at > ${new Date(now.getTime() - win)} AND NOT EXISTS (SELECT 1 FROM audit_log f WHERE f.action = 'email_auto_reply.failed' AND f.entity_id = ${key} AND f.after->>'claimId' = s.id::text) LIMIT 1`);
       if (recent.rows.length) return null;
     }
     const [row] = await tx.insert(schema.auditLog).values({ action: "email_auto_reply.sent", entityType: "email_auto_reply", entityId: key, after: { subject: (input.subject ?? "").slice(0, 200) }, createdAt: now }).returning({ id: schema.auditLog.id });
@@ -93,7 +94,8 @@ export async function handleEmailAutoReply(input: { from: string; subject: strin
   const subject = r.emailSubject.trim() || `Re: ${(input.subject ?? "").trim() || "your email"}`;
   const res = await sendEmail(sender, subject, r.reply, attachments, { kind: "auto", headers: { "Auto-Submitted": "auto-replied" } });
   if (!res.sent) {
-    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claim.id)); // a failed send does not count as sent
+    // a failed send does not count as sent (O-14: recorded next to the claim, never deleted)
+    await db.insert(schema.auditLog).values({ action: "email_auto_reply.failed", entityType: "email_auto_reply", entityId: key, after: { claimId: String(claim.id), error: (res.error ?? "").slice(0, 200) } });
     console.error(`[email auto-reply] ${r.id}: the send failed`);
     const owner = process.env.ADMIN_EMAIL;
     if (owner) await sendEmail(owner, "Automatic email reply failed to send", `The automatic reply "${keywordsOf(r)[0] ?? "Any email"}" could not be sent to ${sender}.${res.error ? ` ${res.error}` : ""}`).catch(() => null);
