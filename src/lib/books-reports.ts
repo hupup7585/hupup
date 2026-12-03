@@ -511,7 +511,11 @@ export async function taxBasis(): Promise<keyof typeof TAX_BASIS_LABEL> {
 export async function salesEntries(from: string, to: string, basis?: keyof typeof TAX_BASIS_LABEL) {
   const b = basis ?? (await taxBasis());
   // Deep check A13: a second charge on a paid order (refund due) is not a sale
-  const isSale = (e: Entry) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)";
+  // BK-06: bank interest and owner money left out when the Owner chose "Not sales at all" (with the accountant's OK)
+  const O = await import("@/lib/books-options");
+  const io = await O.booksOptionNow("booksInterestOwnerMoney");
+  const own = await O.booksOptionNow("booksNotSalesCategories");
+  const isSale = (e: Entry) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)" && !(io === "notSales" && !e.orderId && O.isInterestOrOwnerMoney(e.category, own));
   if (b === "paid") return (await entriesBetween(from, to)).filter(isSale);
   const inRange = new Set((await db.select({ id: schema.orders.id }).from(schema.orders).where(and(gte(schema.orders.eventDate, from), lte(schema.orders.eventDate, to)))).map((o) => o.id));
   const wideFrom = new Date(Date.parse(`${from}T12:00:00Z`) - 3 * 366 * 86_400_000).toISOString().slice(0, 10);
@@ -549,7 +553,17 @@ export async function salesTaxSummary(from: string, to: string, basis?: keyof ty
       if (!o.taxExempt && o.taxCents === 0 && o.subtotalCents > 0) zeroTax.set(o.id, nonTaxableReason(o.taxPercent));
   const by = new Map<string, { county: string; taxableCents: number; taxCents: number; exemptCents: number; nonTaxableCents: number }>();
   const nonTaxable: { date: string; orderId: number; cents: number; reason: string }[] = [];
+  // BK-06: "Their own tax-exempt line"
+  const O6 = await import("@/lib/books-options");
+  const ownLine = (await O6.booksOptionNow("booksInterestOwnerMoney")) === "ownLine";
+  const ownCats = await O6.booksOptionNow("booksNotSalesCategories");
   for (const e of entries) {
+    if (ownLine && !e.orderId && O6.isInterestOrOwnerMoney(e.category, ownCats)) {
+      const r = by.get(O6.INTEREST_OWNER_LINE) ?? { county: O6.INTEREST_OWNER_LINE, taxableCents: 0, taxCents: 0, exemptCents: 0, nonTaxableCents: 0 };
+      r.exemptCents += (e.amountCents - e.taxCents - e.tipCents) * (e.kind === "refund" ? -1 : 1);
+      by.set(O6.INTEREST_OWNER_LINE, r);
+      continue;
+    }
     const county = (e.county && !((replaced || e.county === "Orange (check)") && e.orderId && Object.keys(extra).length) ? e.county : null) || (e.orderId ? countyFor(addr.get(e.orderId), extra) : "Orange (check)");
     const r = by.get(county) ?? { county, taxableCents: 0, taxCents: 0, exemptCents: 0, nonTaxableCents: 0 };
     const sign = e.kind === "refund" ? -1 : 1;

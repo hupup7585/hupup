@@ -695,6 +695,18 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Money In and Expenses, the Add forms. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once for new entries; entries already saved do not change.",
   },
+  booksInterestOwnerMoney: {
+    what: "Empty (today): counted like other money in. Not sales: left out. Own line: shown apart as exempt. Needs the accountant's OK.",
+    where: "Bookkeeping, Sales Tax and its export. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once in the report; the entries do not change. Ask the accountant first.",
+    askAccountant: true,
+  },
+  booksNotSalesCategories: {
+    what: "Empty (today): categories with interest or owner money in the name. Or the Owner's own list.",
+    where: "Bookkeeping, Sales Tax. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once in the report when the choice above is on; the entries do not change.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

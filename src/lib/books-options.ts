@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -263,6 +263,23 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     text: { rows: 4, placeholder: "Bank interest: in", check: (v) => (parseExtraKinds(v) ? null : "One per line, like Bank interest: in (up to 10, letters and spaces).") },
   },
   {
+    key: "booksInterestOwnerMoney",
+    label: "Bank Interest and Owner Money in the Sales Tax Report",
+    help: "Money in with the categories below (bank interest, money the owner put in). As today: counted like any other money in (a sale with no tax is a tax-exempt sale). Not sales: left out of the sales tax report (other income, or the owner's equity). Their own line: shown on a line of their own, as exempt, apart from the counties.",
+    accountant: true,
+    choices: [
+      { value: "", label: "As today" },
+      { value: "notSales", label: "Not sales at all", note: "Left out of the sales tax report." },
+      { value: "ownLine", label: "Their own tax-exempt line", note: "Shown apart from the counties as Bank Interest and Owner Money." },
+    ],
+  },
+  {
+    key: "booksNotSalesCategories",
+    label: "Categories That Are Bank Interest or Owner Money",
+    help: "Empty: categories with interest, or owner money, owner investment, owner contribution or owner loan in the name. Or write your own, one per line (up to 10).",
+    text: { rows: 3, placeholder: "Bank interest", check: (v) => (v.split(/\r?\n/).filter((l) => l.trim()).length <= 10 && v.split(/\r?\n/).every((l) => l.trim().length <= 40) ? null : "Up to 10 lines, each up to 40 letters.") },
+  },
+  {
     key: "booksTrackDeposits",
     label: "Track Cash and Checks Until Deposited",
     help: "Empty: off (today). Write the first day to track, like 2027-01-01: cash and checks received from that day show as Not Deposited until you record the bank deposit under Money In, Payments; Overview shows what is not deposited yet, and the bank matcher matches the deposit's total.",
@@ -365,3 +382,13 @@ export async function resolveEntryKind(kind: string, category: string | null): P
   if (!k) return { kind: "", category };
   return { kind: k.dir === "in" ? "income" : "expense", category: k.name };
 }
+
+/** BK-06: whether a money-in line is bank interest or owner money (the Owner's categories, else the built-in words). */
+export function isInterestOrOwnerMoney(category: string | null | undefined, own: string): boolean {
+  const c = String(category ?? "").trim().toLowerCase();
+  if (!c) return false;
+  const list = own.split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter(Boolean);
+  if (list.length) return list.includes(c);
+  return /interest|owner\s*(money|investment|contribution|loan|capital)/.test(c);
+}
+export const INTEREST_OWNER_LINE = "Bank Interest and Owner Money";
