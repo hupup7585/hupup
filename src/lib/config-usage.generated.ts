@@ -504,7 +504,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx",
-  "lib/recording-flags.ts"
+  "lib/recording-flags.ts",
+  "lib/website-hold.ts"
  ],
  "payStartMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
@@ -756,7 +757,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
-  "app/admin/(app)/settings/page.tsx"
+  "app/admin/(app)/settings/page.tsx",
+  "lib/website-hold.ts"
  ],
  "catalogTextPicture2": [
   "app/admin/(app)/catalog/actions.ts",
@@ -2386,6 +2388,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteOnlineBooking": [
   "lib/online-booking.ts"
+ ],
+ "websiteHoldMode": [
+  "lib/website-hold.ts"
+ ],
+ "websiteHoldMinutes": [
+  "lib/website-hold.ts"
  ],
  "sitePages": [
   "app/p/[slug]/page.tsx",

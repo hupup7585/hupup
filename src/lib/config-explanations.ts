@@ -2043,6 +2043,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Only the Owner's Admin screens; customers see nothing either way.",
     ifChanged: "The preview page opens or closes right away. Every change is in the history and Undo puts back the choice before.",
   },
+  websiteHoldMode: {
+    what: "For when the website takes orders (not yet: the online booking preview holds nothing). How long a website order holds its items before it is paid. phone (now): the same as a payment link from the phone line (Payment link hold, phone line, 10 minutes). admin: the same as Admin New booking (25 minutes). own: the minutes in Website orders: own hold. continue: nothing is held until the customer presses Continue to Secure Payment, then the phone line's minutes.",
+    where: "Website orders, once a website checkout exists. Nothing changes today.",
+    ifChanged: "Takes effect for website orders made after the change. Every change is in the history and Undo puts back the choice before.",
+  },
+  websiteHoldMinutes: {
+    what: "The minutes a website order holds its items when Website orders: how long items are held is set to own. 2 to 240. Now 10.",
+    where: "Website orders, once a website checkout exists.",
+    ifChanged: "Takes effect for website orders made after the change. Every change is in the history and Undo puts back the number before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",

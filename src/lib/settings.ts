@@ -768,6 +768,8 @@ export const SETTING_DEFAULTS = {
   siteA11yExtrasOn: false, // deep check W-11: Off until Abraham approves the words
   siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
   siteOnlineBooking: "off", // W-07: today no online booking; preview = Owner-only try-out page, never saves an order
+  websiteHoldMode: "phone", // WB-41: as a phone-line link (10 minutes) until a website checkout exists
+  websiteHoldMinutes: "10", // WB-41: used only when websiteHoldMode is "own"
   sitePages: "",
   siteLogoUrl: "",
   siteColors: COLORS_DEFAULT_TEXT,

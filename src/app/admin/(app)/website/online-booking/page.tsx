@@ -3,6 +3,7 @@ import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { onlineBookingMode, onlineBookingQuote } from "@/lib/online-booking";
 import { formatMoney } from "@/lib/money";
+import { websiteHold } from "@/lib/website-hold";
 import { isValidISO, todayISO } from "@/lib/dates";
 
 export const metadata = { title: "Online Booking Preview | Hup Up Attractions" };
@@ -76,6 +77,12 @@ export default async function OnlineBookingPreview({ searchParams }: { searchPar
             <dt className="font-bold">Total</dt><dd className="font-bold" data-total>{q.totalCents == null ? "-" : formatMoney(q.totalCents)}</dd>
           </dl>
           {q.problem && <p className="mt-2 text-sm">{q.problem}</p>}
+          <p className="mt-2 text-sm text-muted" data-hold>
+            {(() => {
+              const h = websiteHold(s as never);
+              return `Once the website takes orders, these items would be held ${h.minutes} minutes ${h.startsAt === "continue" ? "from Continue to Secure Payment" : "from the order"} (Payments: Website orders hold).`;
+            })()}
+          </p>
         </section>
       )}
     </main>

@@ -504,6 +504,8 @@ EXACT.payLinkRealOpenOnly = { mode: "edit", label: "Payment link: count it as op
 EXACT.payLinkPreviewBots = { mode: "edit", label: "Payment link: link-preview robots to ignore (one per line)", group: "Payments", type: "list", rule: (v) => (String(v).split(/[\n,]/).some((x) => x.trim().length === 1) ? "Each name needs at least two letters" : null) };
 EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
 EXACT.siteOnlineBooking = { mode: "edit", label: "Online booking (phase 1: off, or a preview only the Owner can try)", group: "Website: switches", type: "choice", choices: ["off", "preview"] };
+EXACT.websiteHoldMode = { mode: "edit", label: "Website orders: how long items are held before payment (once a website checkout exists)", group: "Payments", type: "choice", choices: ["phone", "admin", "own", "continue"] };
+EXACT.websiteHoldMinutes = { mode: "edit", label: "Website orders: own hold (minutes)", group: "Payments", type: "int", min: 2, max: 240 };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 
 /** Website plan item 69 (Abraham, Dec 2, 2026): the legal pages' text and effective date (customer words), Terms on/off */
