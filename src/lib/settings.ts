@@ -272,6 +272,8 @@ export const SETTING_DEFAULTS = {
   messageTemplates: "",
   /** New plan item 34 (Dec 2, 2026): the Owner's own triggers (JSON, src/lib/message-triggers.ts). Empty = none. */
   messageTriggers: "",
+  /** Deep check A-23 (Dec 2, 2026): the Owner's own triggers send by themselves (Off = nothing is sent, as before) */
+  ownTriggersSendOn: false,
   /** New plan item 35 (Dec 2, 2026), Messages and triggers > Text rules (src/lib/text-rules.ts): today's values */
   orderStopGapDays: "30",
   helpReplyText: "",

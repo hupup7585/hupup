@@ -732,6 +732,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "messageTriggers": [
   "lib/message-triggers.ts"
  ],
+ "ownTriggersSendOn": [
+  "lib/own-triggers.ts"
+ ],
  "orderStopGapDays": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
