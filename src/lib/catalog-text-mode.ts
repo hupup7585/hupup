@@ -32,7 +32,7 @@ export async function catalogTextMode(env: Record<string, string | undefined> = 
   const s = (await getSettings()) as Record<string, unknown>;
   const m = catalogTextModeFrom(s);
   const live = env.VERCEL_ENV === "production";
-  if (m === "code" && !(await import("@/lib/signup-code")).signupCodeActive(env)) return "today";
+  if (m === "code" && !(await (await import("@/lib/signup-code-mode")).signupCodeOn(env))) return "today"; // WB-34: or turned on in Admin
   if (m === "reply" && live && !String(s.siteCatalogReplyAskText ?? "").trim()) return "today";
   return m;
 }

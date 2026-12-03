@@ -8,7 +8,7 @@ import { SectionTitle } from "@/components/site/parts";
 import { SAMPLE_PHONE_CLASS, SAMPLE_PHONE_PLACEHOLDER, SMS_GREY_LINE } from "@/lib/sms-grey-line";
 import { ALREADY_PROMO_LINE, PROMOS_PER_YEAR } from "@/lib/sms-consent-copy"; // 5 a year everywhere (Abraham, Nov 26, 2026, item 4)
 import SignUpCodeStep from "@/components/site/SignUpCodeStep";
-import { PROMO_JOINED_LINE } from "@/lib/signup-code-copy";
+import { PROMO_JOINED_LINE, type CodeWords } from "@/lib/signup-code-copy";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { titleCase } from "@/lib/title-case";
 
@@ -18,7 +18,7 @@ import { titleCase } from "@/lib/title-case";
  * approved lines as /text-alerts: Abraham's done title and line (Nov 30, 12:29 AM), or his D18 line when the number is
  * already on the promotions list (no text is sent then).
  */
-type Props = { phoneExample?: string | null; joinedLine?: string; words?: { kicker: string; title: string; intro: string }; marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } };
+type Props = { codeWords?: CodeWords; phoneExample?: string | null; joinedLine?: string; words?: { kicker: string; title: string; intro: string }; marketingText: string; smsNumber: string; notActive: string | null; disabledReason: string | null; done?: { title: string; line: string } };
 
 /** "Start Over" on the code step brings back an empty form (a new round). */
 export default function StayInformed(props: Props) {
@@ -26,7 +26,7 @@ export default function StayInformed(props: Props) {
   return <StayInformedRound key={round} {...props} onStartOver={() => setRound((r) => r + 1)} />;
 }
 
-function StayInformedRound({ phoneExample = null, marketingText, smsNumber, notActive, disabledReason, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro }, joinedLine = PROMO_JOINED_LINE, done = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine }, onStartOver }: Props & { onStartOver: () => void }) {
+function StayInformedRound({ codeWords, phoneExample = null, marketingText, smsNumber, notActive, disabledReason, words = { kicker: SITE_WORD_DEFAULTS.siteStayKicker, title: SITE_WORD_DEFAULTS.siteStayTitle, intro: SITE_WORD_DEFAULTS.siteStayIntro }, joinedLine = PROMO_JOINED_LINE, done = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine }, onStartOver }: Props & { onStartOver: () => void }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   const stoppedLine = (
     <p role="alert" className="rounded-xl bg-hu-yellow/40 p-3 font-semibold">
@@ -65,7 +65,7 @@ function StayInformedRound({ phoneExample = null, marketingText, smsNumber, notA
           doneView(state)
         ) : state.codeSent ? (
           <div className="mt-6">
-            <SignUpCodeStep phone={state.phone ?? ""} idPrefix="stay" onStartOver={onStartOver} done={doneView} />
+            <SignUpCodeStep words={codeWords} phone={state.phone ?? ""} idPrefix="stay" onStartOver={onStartOver} done={doneView} />
           </div>
         ) : (
           <form action={action} onSubmit={keepFormSubmit(action)} className="mt-6 space-y-4" noValidate>

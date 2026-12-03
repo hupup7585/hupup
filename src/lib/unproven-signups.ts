@@ -30,7 +30,9 @@ export async function unprovenBlocksPromo(to: string, exec: Exec = db): Promise<
   if (!on) {
     try {
       const { getSettings } = await import("@/lib/settings");
-      on = unprovenMode((await getSettings()) as Record<string, unknown>) === "exclude";
+      const s = (await getSettings()) as Record<string, unknown>;
+      const { SIGNUP_CODE_WORDS_APPROVED } = await import("@/lib/signup-code-copy");
+      on = unprovenMode(s) === "exclude" || (await import("@/lib/signup-code-mode")).codeCheckOn(s, process.env, SIGNUP_CODE_WORDS_APPROVED); // WB-34
     } catch {
       on = false;
     }

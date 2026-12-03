@@ -2308,6 +2308,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "adminExportSheetsOn": [
   "lib/export-buttons.ts"
  ],
+ "signupCodeMode": [
+  "lib/signup-code-mode.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupCodeOwnWords": [
+  "lib/signup-code-mode.ts",
+  "lib/website-preview.ts"
+ ],
  "siteLogoSource": [
   "lib/logo-upload.ts",
   "lib/website-preview.ts"

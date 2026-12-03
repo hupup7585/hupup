@@ -741,6 +741,8 @@ export const SETTING_DEFAULTS = {
   siteAreaCardStyle: "today", // WB-38: Service Area cards in today's hero style (Option C)
   adminExportExcelOn: false, // WB-38: All Orders Excel button (off = today, CSV only)
   adminExportSheetsOn: false, // WB-38: Reports Google Sheets buttons (off = today)
+  signupCodeMode: "today", // WB-34: the code box (today = open sign-up on the live site until the words are approved)
+  signupCodeOwnWords: "", // WB-34: own code box words (name: words per line)
   siteLogoSource: "url", // WB-51: the logo link field (today)
   siteLogoUploaded: "", // WB-51: set by Upload Logo (Admin > Website)
   siteSectionBreaks: "", // WB-37: no section break (today); 2 = between Our Rentals and Why Choose

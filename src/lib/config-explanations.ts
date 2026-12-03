@@ -2165,6 +2165,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff who can see Reports.",
     ifChanged: "The buttons show or hide right away. Every change is in the history and Undo puts back the switch before.",
   },
+  signupCodeMode: {
+    what: "The website text sign-up code box. today (now): the live site keeps the open sign-up with no code until the code box words are approved; the preview checks the phone with a code. draft: the live site checks the phone with a 6-digit code, with the draft words. own: the same, with your own words (Text sign-up code box: your own words). off: the homepage Stay Informed sign-up box is hidden on the live site (the Text Updates page, catalog and order texts stay as they are).",
+    where: "Website visitors who sign up for texts: the homepage and the Text Updates page.",
+    ifChanged: "The website changes within about a minute of publishing. Every change is in the history and Undo puts back the choice before.",
+  },
+  signupCodeOwnWords: {
+    what: "Your own words for the code box, one name and its words per line, for example label: Code From Our Text. There is a name for each of the ten lines of the box (the line saying the code was sent must keep the phone place marker); a wrong name is refused and the message lists the names. A name left out keeps the draft words. Used only when the code box is set to own.",
+    where: "Website visitors who sign up for texts: the code step.",
+    ifChanged: "The website changes within about a minute of publishing. Undo puts back the words before.",
+  },
   siteLogoSource: {
     what: "Where the website logo comes from. url (now): the logo link box; empty = today's logo. upload: a picture you upload at Admin > Website (PNG, JPG or WebP, at most 1 MB, kept in the same free storage as the catalog photos); none uploaded = today's logo. both: the uploaded picture when there is one, else the link.",
     where: "Website visitors: the header logo on every page.",

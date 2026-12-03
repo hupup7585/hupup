@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { keepFormSubmit } from "@/lib/keep-form-submit";
 import { requestCatalogAction, textCatalogAction, verifyCatalogCodeAction } from "@/app/catalog-actions";
-import { SIGNUP_CODE_WORDS } from "@/lib/signup-code-copy";
+import { DRAFT_CODE_WORDS, type CodeWords } from "@/lib/signup-code-copy";
 import { titleCase } from "@/lib/title-case";
 import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON, CATALOG_TEXT_CONSENT, CATALOG_TEXT_FINE_PRINT } from "@/lib/catalog-request-copy";
 
@@ -17,7 +17,7 @@ const BUTTON = "h-11 w-full shrink-0 whitespace-nowrap rounded-xl px-5 text-base
 const CATALOG_WORDS_DEFAULT = { email: CATALOG_EMAIL_BUTTON, text: CATALOG_TEXT_BUTTON, emailHint: CATALOG_FORM_DRAFT.placeholder, phoneHint: CATALOG_FORM_DRAFT.phonePlaceholder };
 
 /** The "Email me the catalog" box (Abraham, Nov 18, 2026). The text-CATALOG line was removed (Abraham, Nov 24, 2026). */
-export default function CatalogRequest({ words = CATALOG_WORDS_DEFAULT, textMode = "today" }: { words?: { email: string; text: string; emailHint: string; phoneHint: string }; textMode?: "today" | "code" | "email" | "reply" }) {
+export default function CatalogRequest({ words = CATALOG_WORDS_DEFAULT, textMode = "today", codeWords: SIGNUP_CODE_WORDS = DRAFT_CODE_WORDS }: { codeWords?: CodeWords; words?: { email: string; text: string; emailHint: string; phoneHint: string }; textMode?: "today" | "code" | "email" | "reply" }) {
   const [state, action, pending] = useActionState(requestCatalogAction, null);
   const [tState, tAction, tPending] = useActionState(textCatalogAction, null);
   // WB-36 code: the code box after the code was texted

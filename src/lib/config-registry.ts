@@ -1,4 +1,5 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
+import { checkOwnCodeWords } from "@/lib/signup-code-mode";
 import { checkAreaLine } from "@/lib/area-line";
 import { checkPageDescription } from "@/lib/page-meta";
 import { checkReviews } from "@/lib/site-reviews";
@@ -513,6 +514,8 @@ EXACT.siteLogoSkyTab = { mode: "edit", label: "Logo on light blue: as the browse
 EXACT.siteAreaCardStyle = { mode: "edit", label: "Service Area: card style (today = hero style C, A = soft white, B = yellow top accent)", group: "Website: switches", type: "choice", choices: ["today", "A", "B"] };
 EXACT.adminExportExcelOn = { mode: "edit", label: "Admin downloads: Download Excel button on All Orders", group: "Admin", type: "bool" };
 EXACT.adminExportSheetsOn = { mode: "edit", label: "Admin downloads: Google Sheets buttons on Reports", group: "Admin", type: "bool" };
+EXACT.signupCodeMode = { mode: "edit", label: "Text sign-up code box: today (open sign-up on the live site), draft (code check with the draft words), own (code check with your own words), off (homepage sign-up box hidden)", group: "Website: text updates page", type: "choice", choices: ["today", "draft", "own", "off"] };
+EXACT.signupCodeOwnWords = { mode: "edit", label: "Text sign-up code box: your own words, one \"name: words\" per line (used with own; empty = today)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkOwnCodeWords(String(v)) };
 EXACT.siteLogoSource = { mode: "edit", label: "Website logo: by link (today), by upload, or both (upload first)", group: "Website: business details", type: "choice", choices: ["url", "upload", "both"] };
 EXACT.siteLogoUploaded = { mode: "edit", label: "Website logo: the uploaded picture (set by Upload Logo at Admin > Website; empty = none)", group: "Website: business details", type: "text", rule: (v) => (!String(v).trim() || /^\/api\/catalog-photo\/catalog\/logo\/[a-z0-9-]+\.(jpg|png|webp)$/.test(String(v).trim()) ? null : "Use Upload Logo at Admin > Website, or leave it empty.") };
 EXACT.siteSectionBreaks = { mode: "edit", label: "Home page: section breaks with the logo (spots 1 to 9, comma separated; empty = none)", group: "Website: switches", type: "text", rule: (v) => checkSectionBreaks(v) };

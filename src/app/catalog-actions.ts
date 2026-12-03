@@ -82,7 +82,9 @@ async function textCatalogActionInner(_prev: CatalogTextState, form: FormData): 
   const req = await requestIp();
   // WB-36 code: a 6-digit code first (the sign-up code check and its limits); the right code sends the catalog
   if (mode === "code") {
-    const { SIGNUP_CODE_WORDS, createSignUpCode, endSignUpCode, signupCodeSms } = await import("@/lib/signup-code");
+    const { createSignUpCode, endSignUpCode, signupCodeSms } = await import("@/lib/signup-code");
+    const { codeWordsNow, fillPhone } = await import("@/lib/signup-code-mode");
+    const SIGNUP_CODE_WORDS = await codeWordsNow(); // WB-34: draft or own words
     const { CATALOG_CODE_PAGE } = await import("@/lib/catalog-text-mode");
     const made = await createSignUpCode({ phone, ip: req.ip, userAgent: req.userAgent, orders: false, promo: false, firstName: "", pageUrl: CATALOG_CODE_PAGE });
     if (made === "limit") return { ok: false, message: SIGNUP_CODE_WORDS.tooManyCodes };
@@ -92,7 +94,7 @@ async function textCatalogActionInner(_prev: CatalogTextState, form: FormData): 
       return { ok: false, message: SIGNUP_CODE_WORDS.notSent };
     }
     const shown = `(${phone.slice(2, 5)}) ${phone.slice(5, 8)}-${phone.slice(8)}`;
-    return { ok: true, message: SIGNUP_CODE_WORDS.sentLine(shown), codeSent: true, phone: phone.slice(2) };
+    return { ok: true, message: fillPhone(SIGNUP_CODE_WORDS.sentLine, shown), codeSent: true, phone: phone.slice(2) };
   }
   return sendCatalogNow(phone, c ?? null, req, mode === "reply" ? "reply" : "box");
 }
@@ -168,7 +170,8 @@ async function verifyCatalogCodeInner(_prev: CatalogTextState, form: FormData): 
   if (String(form.get("website") ?? "")) return { ok: true, message: (await catalogWords()).textSent };
   const { toE164 } = await import("@/lib/phone");
   const phone = toE164(String(form.get("phone") ?? "").replace(/\D/g, ""));
-  const { SIGNUP_CODE_WORDS, checkSignUpCode } = await import("@/lib/signup-code");
+  const { checkSignUpCode } = await import("@/lib/signup-code");
+  const SIGNUP_CODE_WORDS = await (await import("@/lib/signup-code-mode")).codeWordsNow(); // WB-34
   if (!phone || !/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(phone)) return { ok: false, message: SIGNUP_CODE_WORDS.expired };
   const m = await import("@/lib/catalog-text-mode");
   if ((await m.catalogTextMode()) !== "code") return { ok: false, message: (await catalogWords()).failed };

@@ -30,6 +30,7 @@ export default async function TextAlerts() {
         <p className="mt-3 text-lg leading-relaxed">{keepName(c.words.textUpdatesIntro)}</p>
         <div className="mt-8">
           <SignUpForm
+            codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()}
             transactionalText={copy.transactional}
             marketingText={promoWords}
             phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null}

@@ -200,7 +200,7 @@ export default async function Home() {
                   </a>
                   {CATALOG_LINE.after}
                 </p>
-                <CatalogRequest words={c.words.catalog} textMode={await (await import("@/lib/catalog-text-mode")).catalogTextModeForPage()} />
+                <CatalogRequest codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()} words={c.words.catalog} textMode={await (await import("@/lib/catalog-text-mode")).catalogTextModeForPage()} />
               </div>
             ) : (
               <p data-catalog-line className="mt-8 text-lg leading-relaxed text-hu-deep/85">
@@ -449,8 +449,8 @@ export default async function Home() {
     stay: (
       <>
         {/* Stay Informed (Abraham, SMS v3): promo sign-up above the footer, only with the v3 SMS Terms */}
-        {smsTermsV2Active() && (
-          <StayInformed phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null} marketingText={(await (await import("@/lib/website-promo-consent")).websitePromoConsent()).marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
+        {smsTermsV2Active() && !(await import("@/lib/signup-code-mode")).stayBoxHidden((await getSettings()) as Record<string, unknown>) && (
+          <StayInformed codeWords={await (await import("@/lib/signup-code-mode")).codeWordsNow()} phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null} marketingText={(await (await import("@/lib/website-promo-consent")).websitePromoConsent()).marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
         )}
       </>
     ),
