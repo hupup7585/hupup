@@ -27,7 +27,7 @@ function done(msg: string, isError = false): never {
 }
 
 export async function saveCategoryAction(fd: FormData) {
-  await requireOwner("/admin/catalog");
+  const me = await requireOwner("/admin/catalog");
   const id = Number(fd.get("id") || 0);
   const name = s(fd, "name");
   if (!name) done("Category name is required", true);
@@ -62,8 +62,14 @@ export async function saveCategoryAction(fd: FormData) {
   };
   // Extra check HQ7 (Nov 27, 2026): two saves at once with the same phone key: the second gets the usual message, not
   // an error page; a double "Add category" doesn't make the category twice
+  // New plan WF-14 (Dec 3, 2026): category changes go in the activity log with the old and new values
+  const [catWas] = id ? await db.select({ name: schema.categories.name, ivrDigit: schema.categories.ivrDigit, active: schema.categories.active, sortOrder: schema.categories.sortOrder }).from(schema.categories).where(eq(schema.categories.id, id)).limit(1) : [];
   try {
-    if (id) await db.update(schema.categories).set(values).where(eq(schema.categories.id, id));
+    if (id) {
+      await db.update(schema.categories).set(values).where(eq(schema.categories.id, id));
+      const ck = (["name", "ivrDigit", "active", "sortOrder"] as const).filter((k) => catWas && catWas[k] !== values[k]);
+      if (catWas && ck.length) await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.category_changed", entityType: "category", entityId: String(id), before: Object.fromEntries(ck.map((k) => [k, catWas[k]])), after: Object.fromEntries(ck.map((k) => [k, values[k]])) });
+    }
     else {
       const [same] = await db.select({ id: schema.categories.id }).from(schema.categories).where(and(eq(schema.categories.name, name), gt(schema.categories.createdAt, new Date(Date.now() - 15_000)))).limit(1);
       if (same) done("Category added");
@@ -105,7 +111,7 @@ export async function saveProductAction(fd: FormData) {
     // Item 41 (Abraham, Dec 2, 2026): items that share one unit, chosen in Admin (blank = its own stock, as before)
     ...(fd.has("stockGroup") ? { stockGroup: s(fd, "stockGroup").replace(/\s+/g, " ").slice(0, 40) || null } : {}),
   };
-  const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId, stockGroup: schema.products.stockGroup }).from(schema.products).where(eq(schema.products.id, id)) : [];
+  const [was] = id ? await db.select({ name: schema.products.name, priceCents: schema.products.priceCents, quantity: schema.products.quantity, active: schema.products.active, sizeOrder: schema.products.sizeOrder, categoryId: schema.products.categoryId, stockGroup: schema.products.stockGroup }).from(schema.products).where(eq(schema.products.id, id)) : [];
   // deep check A-01 (Dec 3, 2026): a new item or a changed price needs the Change Prices tick (Staff > Roles)
   if (!was || was.priceCents !== priceCents) {
     const noPrices = await (await import("@/lib/staff-perms")).actionRefusal(me, "action:prices");
@@ -124,7 +130,16 @@ export async function saveProductAction(fd: FormData) {
     // Extra check HQ7: a double "Add item" adds it once (a second identical item would shift every later phone key)
     const [same] = await db.select({ id: schema.products.id }).from(schema.products).where(and(eq(schema.products.name, name), eq(schema.products.categoryId, categoryId), gt(schema.products.createdAt, new Date(Date.now() - 15_000)))).limit(1);
     if (same) done("Item added");
-    await db.insert(schema.products).values(values);
+    const [made] = await db.insert(schema.products).values(values).returning({ id: schema.products.id });
+    await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.item_added", entityType: "product", entityId: String(made.id), after: { name, priceCents: values.priceCents, quantity, categoryId, active: values.active } });
+  }
+  // New plan WF-14 (Website-First p.9: the audit log covers pricing changes and inventory adjustments, Dec 3, 2026):
+  // a changed price, units owned, category, name or on/off is recorded with the old and new value, who and when
+  if (was) {
+    const keys = ["name", "priceCents", "quantity", "categoryId", "active"] as const;
+    const changed = keys.filter((k) => was[k] !== values[k]);
+    if (changed.length)
+      await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: changed.includes("priceCents") ? "catalog.price_changed" : "catalog.item_changed", entityType: "product", entityId: String(id), before: Object.fromEntries(changed.map((k) => [k, was[k]])), after: Object.fromEntries(changed.map((k) => [k, values[k]])) });
   }
   // Extra check HQ2 (Nov 27, 2026): an item with equipment units takes its stock from its Available units, never from
   // the "Units owned" box (a page opened before a unit was marked Damaged would make it bookable again)
