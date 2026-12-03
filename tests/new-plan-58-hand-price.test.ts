@@ -123,10 +123,25 @@ describe("switched on", () => {
 });
 
 describe("screens", () => {
+  it("switch turned off later: a new price is refused, but the order can still go back to the usual price (Dec 3 audit)", async () => {
+    await on(true);
+    const id = await newOrder();
+    expect((await setHandPriceAction(id, "150", "Regular customer, agreed price")).ok).toBe(true);
+    await on(false);
+    expect((await setHandPriceAction(id, "120", "Another agreed price")).ok).toBe(false);
+    expect((await order(id)).handPriceCents).toBe(15000);
+    expect((await clearHandPriceAction(id)).ok).toBe(true);
+    const o = await order(id);
+    expect([o.subtotalCents, o.handPriceCents]).toEqual([20000, null]);
+    // nothing to go back from: refused, nothing changes
+    expect((await clearHandPriceAction(id)).ok).toBe(false);
+  });
   it("the box is Owner only and shows only while the switch is on; the switch is on General Settings", () => {
     const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
     expect(page).toContain('staff.role === "owner" && (await (async () => {\n          // Price by hand');
-    expect(page).toContain("if (!(await HP.handPriceOn())) return null;");
+    expect(page).toContain("if (!on && o.handPriceCents === null) return null;");
+    // with the switch off, an order priced by hand keeps only Back to the Usual Price (Dec 3 audit)
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/HandPricePanel.tsx", "utf8")).toContain("data-hand-price-switch-off");
     expect(readFileSync("src/app/admin/(app)/settings/page.tsx", "utf8")).toContain('name="handPriceOn"');
     // the Owner is told that items added later do not change a price set by hand (Dec 2 audit)
     expect(readFileSync("src/app/admin/(app)/orders/[id]/HandPricePanel.tsx", "utf8")).toContain("adding or removing items does not change it");
