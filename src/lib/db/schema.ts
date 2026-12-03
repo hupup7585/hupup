@@ -1825,7 +1825,7 @@ export const apiKeysUnlocks = pgTable("api_keys_unlocks", {
 });
 
 /** Delivery statuses with their times (Abraham, Nov 15, 2026): Booked, Out for delivery, Delivered, Out for pickup, Picked up, Problem reported. */
-/** New plan EA-13 (migration 0172): one row per driver button press id, so a press sent twice is done once (driverActionIdsOn). */
+/** New plan EA-13 (migration 0178): one row per driver button press id, so a press sent twice is done once (driverActionIdsOn). */
 export const driverActionIds = pgTable("driver_action_ids", {
   actionId: text("action_id").primaryKey(),
   userId: integer("user_id"),
@@ -2032,7 +2032,7 @@ export const deliveryPhotos = pgTable(
     sizeBytes: integer("size_bytes").notNull(),
     takenBy: integer("taken_by"),
     takenByName: text("taken_by_name"),
-    /** CR-12-9 (migration 0173): setup | condition | damage | other; null = not asked (photoTypesOn) */
+    /** CR-12-9 (migration 0179): setup | condition | damage | other; null = not asked (photoTypesOn) */
     photoType: text("photo_type"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2467,3 +2467,67 @@ export const catalogDrafts = pgTable(
   },
   (t) => [uniqueIndex("catalog_drafts_open_idx").on(t.productId).where(sql`${t.publishedAt} IS NULL AND ${t.discardedAt} IS NULL`)],
 );
+
+/** New plan, Abraham's list of Dec 3, 2026 (migration 0180): customer extras, read only while each switch is on. */
+export const customerProfiles = pgTable("customer_profiles", {
+  customerId: integer("customer_id").primaryKey(),
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
+  custom: jsonb("custom").$type<Record<string, string>>().notNull().default({}),
+  referredBy: text("referred_by"),
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  blockedReason: text("blocked_reason"),
+  blockedBy: integer("blocked_by"),
+  idOnFile: text("id_on_file"),
+  checklist: jsonb("checklist").$type<Record<string, boolean>>().notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+/** Files kept on an order or a customer (Cloudflare R2, inside the free limit); removed, never deleted (0180). */
+export const recordFiles = pgTable("record_files", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").$type<"order" | "customer">().notNull(),
+  entityId: integer("entity_id").notNull(),
+  r2Key: text("r2_key").notNull(),
+  name: text("name").notNull(),
+  contentType: text("content_type"),
+  sizeBytes: integer("size_bytes"),
+  reuse: boolean("reuse").notNull().default(false),
+  source: text("source").notNull().default("upload"),
+  uploadedBy: integer("uploaded_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+  removedBy: integer("removed_by"),
+}, (t) => [index("record_files_entity_idx").on(t.entityType, t.entityId)]);
+/** A staff-only notes thread on an order (0180). */
+export const orderNotesThread = pgTable("order_notes_thread", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull(),
+  userId: integer("user_id"),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("order_notes_thread_order_idx").on(t.orderId, t.createdAt)]);
+/** Order extras (0180): coordinator, lost, checklist, archive, lines kept off the invoice, hidden group words. */
+export const orderExtras = pgTable("order_extras", {
+  orderId: integer("order_id").primaryKey(),
+  coordinatorId: integer("coordinator_id"),
+  project: text("project"),
+  lostAt: timestamp("lost_at", { withTimezone: true }),
+  lostReason: text("lost_reason"),
+  checklist: jsonb("checklist").$type<{ text: string; color: string; done: boolean }[]>().notNull().default([]),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  archivedBy: integer("archived_by"),
+  offInvoiceLines: jsonb("off_invoice_lines").$type<number[]>().notNull().default([]),
+  hideGroup: jsonb("hide_group").$type<{ title?: boolean; dates?: boolean }>().notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+/** Staff entries (0181): shift offers, time off, training, safety, surveys, event reports. */
+export const staffEntries = pgTable("staff_entries", {
+  id: serial("id").primaryKey(),
+  kind: text("kind").notNull(),
+  userId: integer("user_id"),
+  orderId: integer("order_id"),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+  status: text("status").notNull().default("open"),
+  decidedBy: integer("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("staff_entries_kind_idx").on(t.kind, t.status, t.createdAt)]);

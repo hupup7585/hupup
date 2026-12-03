@@ -224,6 +224,15 @@ const EXACT: Record<string, Spec> = {
   messagePauseOn: { mode: "edit", label: "Orders: Pause Automatic Messages Button", group: "Texts and emails", type: "bool" }, // new plan CR-20-2
   customerTimelineOn: { mode: "edit", label: "Customers: one timeline with orders, invoices and quotes, emails and website inquiries", group: "Customers", type: "bool" }, // new plan WF-4.2-5
   customerContactsOn: { mode: "edit", label: "Customers: more phones, emails, addresses and people, and a customer type", group: "Customers", type: "bool" }, // new plan WF-4.2-3 / WF-4.2-4
+  customerTagsOn: { mode: "edit", label: "Customers: Tags on Each Customer (Filter by Tag)", group: "Customers", type: "bool", }, // new plan A468
+  customerFieldsOn: { mode: "edit", label: "Customers: Your Own Fields on Each Customer", group: "Customers", type: "bool", }, // new plan A469
+  customerFieldList: { mode: "edit", label: "Customers: Own Field Names, One a Line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A469
+  customerReferralOn: { mode: "edit", label: "Customers: Referred By", group: "Customers", type: "bool", }, // new plan A474
+  customerBlockOn: { mode: "edit", label: "Customers: Block a Customer with a Reason (Owner Only)", group: "Customers", type: "bool", }, // new plan A478
+  customerIdNoteOn: { mode: "edit", label: "Customers: Note That ID Was Checked (Never a Picture)", group: "Customers", type: "bool", }, // new plan A475
+  customerChecklistOn: { mode: "edit", label: "Customers: Checklist of Tick Boxes on Each Customer", group: "Customers", type: "bool", }, // new plan A483
+  customerChecklistItems: { mode: "edit", label: "Customers: Checklist Items, One a Line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A483
+  customerLastContactOn: { mode: "edit", label: "Customers: Last Contact and Last Customer Action Dates", group: "Customers", type: "bool", }, // new plan A467
   customerTypes: { mode: "edit", label: "Customer types staff choose from, one a line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 40 || /[<>]/.test(t)) ? "One type a line, up to 40 letters each, without < or >." : null) }, // new plan WF-4.2-4
   vehiclesOn: { mode: "edit", label: "Vehicles and helpers on deliveries and pickups", group: "Delivery", type: "bool" }, // new plan WF-8-2 / WF-8-6
   amendmentPdfOn: { mode: "edit", label: "Order page: Changes After Booking with a PDF of every Edit Order change", group: "Payments", type: "bool" }, // new plan WF-10-4

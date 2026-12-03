@@ -1,0 +1,58 @@
+import * as P from "@/lib/customer-profile";
+import DualDate from "@/components/DualDate";
+import { saveProfileAction } from "./profile-actions";
+
+/** New plan (Abraham's list, Dec 3, 2026): customer extras, each part only while its switch is on. */
+export default async function ProfileBox({ customerId, role, st }: { customerId: number; role: string; st: Record<string, unknown> }) {
+  const last = P.customerLastContactOn(st) ? await P.lastContact(customerId) : null;
+  if (!P.anyProfileOn(st) && !last) return null;
+  const p = await P.profileOf(customerId);
+  const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+  return (
+    <section id="profile" className="card mt-3 p-3 text-sm" data-customer-profile>
+      <h2 className="text-lg font-extrabold">Profile</h2>
+      {P.customerBlockOn(st) && p.blockedAt && <p className="mt-1 font-bold text-coral-dark" data-customer-blocked>Blocked: {p.blockedReason}</p>}
+      {last && (
+        <p className="mt-1 text-muted" data-last-contact>
+          Last contact from us: {iso(last.lastContact) ? <DualDate iso={iso(last.lastContact)!} /> : "none yet"} · Last customer action: {iso(last.lastAction) ? <DualDate iso={iso(last.lastAction)!} /> : "none yet"}
+        </p>
+      )}
+      {P.anyProfileOn(st) && (
+        <form action={saveProfileAction} className="mt-2 grid gap-2 sm:grid-cols-2">
+          <input type="hidden" name="customerId" value={customerId} />
+          {P.customerTagsOn(st) && (
+            <label className="block">Tags (Separated by Commas)<input className="input mt-1 w-full" name="tags" defaultValue={p.tags.join(", ")} data-customer-tags /></label>
+          )}
+          {P.customerReferralOn(st) && (
+            <label className="block">Referred By<input className="input mt-1 w-full" name="referredBy" maxLength={120} defaultValue={p.referredBy ?? ""} /></label>
+          )}
+          {P.customerFieldsOn(st) &&
+            P.fieldNames(st).map((f) => (
+              <label key={f} className="block">{f}<input className="input mt-1 w-full" name={`field:${f}`} maxLength={200} defaultValue={p.custom[f] ?? ""} /></label>
+            ))}
+          {P.customerIdNoteOn(st) && (
+            <label className="block">ID on File (a Short Note Only, Never a Picture)<input className="input mt-1 w-full" name="idOnFile" maxLength={120} defaultValue={p.idOnFile ?? ""} /></label>
+          )}
+          {P.customerChecklistOn(st) && P.checklistItems(st).length > 0 && (
+            <fieldset className="sm:col-span-2" data-customer-checklist>
+              <legend className="font-semibold">Checklist</legend>
+              <input type="hidden" name="checklistShown" value="1" />
+              {P.checklistItems(st).map((i) => (
+                <label key={i} className="mr-4 inline-flex items-center gap-1"><input type="checkbox" name="checklist" value={i} defaultChecked={p.checklist[i] === true} /> {i}</label>
+              ))}
+            </fieldset>
+          )}
+          {P.customerBlockOn(st) && role === "owner" && (
+            <fieldset className="sm:col-span-2" data-customer-block>
+              <legend className="font-semibold">Block This Customer (Owner Only)</legend>
+              <label className="mr-4 inline-flex items-center gap-1"><input type="radio" name="block" value="0" defaultChecked={!p.blockedAt} /> Not Blocked</label>
+              <label className="inline-flex items-center gap-1"><input type="radio" name="block" value="1" defaultChecked={!!p.blockedAt} /> Blocked</label>
+              <input className="input mt-1 w-full" name="blockedReason" maxLength={300} placeholder="Reason (required to block)" defaultValue={p.blockedReason ?? ""} aria-label="Reason for blocking" />
+            </fieldset>
+          )}
+          <button className="btn-ghost sm:col-span-2 sm:w-fit">Save Profile</button>
+        </form>
+      )}
+    </section>
+  );
+}

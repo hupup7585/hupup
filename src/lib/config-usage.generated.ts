@@ -2430,6 +2430,43 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "customerContactsOn": [
   "lib/customer-contacts.ts"
  ],
+ "customerTagsOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "app/admin/(app)/customers/page.tsx",
+  "lib/customer-profile.ts"
+ ],
+ "customerFieldsOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "lib/customer-profile.ts"
+ ],
+ "customerFieldList": [
+  "lib/customer-profile.ts"
+ ],
+ "customerReferralOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "lib/customer-profile.ts"
+ ],
+ "customerBlockOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "app/admin/(app)/pos/actions.ts",
+  "lib/customer-profile.ts"
+ ],
+ "customerIdNoteOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "lib/customer-profile.ts"
+ ],
+ "customerChecklistOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "app/admin/(app)/customers/page.tsx",
+  "lib/customer-profile.ts"
+ ],
+ "customerChecklistItems": [
+  "lib/customer-profile.ts"
+ ],
+ "customerLastContactOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "lib/customer-profile.ts"
+ ],
  "customerTypes": [
   "app/admin/(app)/customers/[id]/contact-actions.ts",
   "app/admin/(app)/customers/[id]/page.tsx",

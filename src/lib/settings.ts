@@ -750,6 +750,15 @@ export const SETTING_DEFAULTS = {
   messagePauseOn: false, // new plan CR-20-2: Pause Automatic Messages on an order; Off = hidden, nothing skipped
   customerTimelineOn: false, // new plan WF-4.2-5: orders, Bookkeeping documents, emails and inquiries in the customer timeline
   customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
+  customerTagsOn: false, // new plan A468 / CR-4-3 tags on each customer
+  customerFieldsOn: false, // new plan A469 own customer fields
+  customerFieldList: "", // new plan A469 the names of the own fields, one a line
+  customerReferralOn: false, // new plan A474 referred by
+  customerBlockOn: false, // new plan A478 / CR-A-478 block a customer with a reason; Owner override
+  customerIdNoteOn: false, // new plan A475 ID on file, a short note only (waits for Abraham's decision)
+  customerChecklistOn: false, // new plan A483 customer checklist of tick boxes
+  customerChecklistItems: "", // new plan A483 the customer checklist items, one a line
+  customerLastContactOn: false, // new plan A467 last contact and last customer action dates
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
   vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown
   amendmentPdfOn: false, // new plan WF-10-4: the order's changes record as a PDF for staff; Off = not shown

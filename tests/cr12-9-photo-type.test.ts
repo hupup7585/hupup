@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
-/* New plan CR-12-9 (approved Dec 3, 2026), migration 0173: a type on each delivery photo (photoTypesOn, Off). */
+/* New plan CR-12-9 (approved Dec 3, 2026), migration 0179: a type on each delivery photo (photoTypesOn, Off). */
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();

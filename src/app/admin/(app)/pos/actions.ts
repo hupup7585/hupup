@@ -207,6 +207,11 @@ export async function createBookingAction(input: {
   if (termsOn && !TERMS_VIA.includes(input.termsVia as (typeof TERMS_VIA)[number])) return { ok: false, message: "Choose how the customer accepted the Terms and Conditions." };
   const phone = input.phone ? toE164(input.phone) : null;
   if (input.phone && !phone) return { ok: false, message: "Phone number doesn't look right." };
+  {
+    // new plan A478 / CR-A-478 (customerBlockOn, Off): a blocked customer is booked by the Owner only
+    const blocked = await (await import("@/lib/customer-profile")).blockedBookingRefusal(phone, session.role, (await getSettings()) as unknown as Record<string, unknown>);
+    if (blocked) return { ok: false, message: blocked };
+  }
   if (input.payment === "link" && !phone) return { ok: false, message: "A phone number is needed to text a payment link." };
   // a payment choice the Owner switched off on New booking cannot be used (settings plan, step 4)
   {

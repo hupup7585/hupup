@@ -1,4 +1,5 @@
 import { TZ as BUSINESS_TZ } from "@/lib/dates";
+import ProfileBox from "./ProfileBox";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -138,6 +139,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           )}
         </div>
       )}
+      {/* new plan (Abraham's list, Dec 3, 2026): Profile box, each part behind its own switch (all Off) */}
+      <ProfileBox customerId={c.id} role={staff.role} st={(await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>} />
       {contactsBox && (
         <section id="contacts" className="card mt-3 p-3 text-sm" data-customer-contacts>
           <h2 className="font-bold">Contacts</h2>
