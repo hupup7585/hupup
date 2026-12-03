@@ -67,6 +67,8 @@ describe("WF-5-13..16 equipment details", () => {
     expect(readFileSync("src/app/admin/(app)/catalog/page.tsx", "utf8")).toContain("data-equipment-details");
     const stop = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
     expect(stop).toContain("{detailsOn && its.map(");
-    for (const f of ["src/app/rentals/[item]/page.tsx", "src/app/page.tsx"]) expect(readFileSync(f, "utf8")).not.toContain("equipment-details");
+    // WF-26 (Dec 3, 2026): public pages reach equipment details only through the public filter (ticked details, two
+    // switches, tests/wf26-equipment-details-public.test.ts), never the staff module itself
+    for (const f of ["src/app/rentals/[item]/page.tsx", "src/app/page.tsx"]) expect(readFileSync(f, "utf8").replace(/@\/lib\/equipment-details-public/g, "")).not.toContain("equipment-details");
   });
 });

@@ -41,7 +41,7 @@ function CategoryForm({ c }: { c?: Category }) {
   );
 }
 
-function ProductForm({ p, categories, categoryId, menu, draftsOn, detailFields, taxCategories }: { p?: Product; categories: Category[]; categoryId?: number; menu?: readonly BalloonMenuEntry[]; draftsOn?: boolean; detailFields?: string[]; taxCategories?: { name: string; taxed: boolean }[] }) {
+function ProductForm({ p, categories, categoryId, menu, draftsOn, detailFields, taxCategories, detailsPublicOn }: { p?: Product; categories: Category[]; categoryId?: number; menu?: readonly BalloonMenuEntry[]; draftsOn?: boolean; detailFields?: string[]; taxCategories?: { name: string; taxed: boolean }[]; detailsPublicOn?: boolean }) {
   const entry = p ? balloonEntry(p.name, menu) : null;
   return (
     <form action={saveProductAction} className="grid gap-3 sm:grid-cols-6">
@@ -79,10 +79,19 @@ function ProductForm({ p, categories, categoryId, menu, draftsOn, detailFields, 
       {/* New plan WF-5-13..16 / WF-12-2: equipment details (staff only; never on the website or the phone) */}
       {p && detailFields && detailFields.length > 0 && (
         <fieldset className="grid gap-2 rounded-xl border border-line p-3 sm:col-span-6 sm:grid-cols-4" data-equipment-details>
-          <legend className="px-1 text-sm font-bold">Equipment Details (Staff Only)</legend>
+          <legend className="px-1 text-sm font-bold">{detailsPublicOn ? "Equipment Details (Staff Only Unless Ticked)" : "Equipment Details (Staff Only)"}</legend>
           <input type="hidden" name="detailsBox" value="1" />
+          {detailsPublicOn && <input type="hidden" name="detailsPublicBox" value="1" />}
           {detailFields.map((f) => (
-            <label key={f} className="block text-sm"><span className="label">{f}</span><input name={`detail:${f}`} defaultValue={((p.details ?? {}) as Record<string, string>)[f] ?? ""} maxLength={120} className="input" /></label>
+            <div key={f} className="block text-sm">
+              <label className="block"><span className="label">{f}</span><input name={`detail:${f}`} defaultValue={((p.details ?? {}) as Record<string, string>)[f] ?? ""} maxLength={120} className="input" /></label>
+              {/* New plan WF-26: a detail shows on the website only when ticked here (not ticked = internal) */}
+              {detailsPublicOn && (
+                <label className="mt-1 flex items-center gap-2 text-xs" data-detail-public={f}>
+                  <input type="checkbox" name={`detailPublic:${f}`} value="1" defaultChecked={Array.isArray(p.detailsPublic) && p.detailsPublic.includes(f)} /> Show on Website
+                </label>
+              )}
+            </div>
           ))}
         </fieldset>
       )}
@@ -154,6 +163,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const detailsOn = idm.equipmentDetailsOn(st as unknown as Record<string, unknown>);
   // New plan WF-34: the Owner's tax categories (none while taxCategoriesOn is off)
   const taxCats = taxCategoriesOn(st as unknown as Record<string, unknown>) ? parseTaxCategories((st as unknown as Record<string, unknown>).taxCategoryList) : [];
+  // New plan WF-26: a Show on Website tick per detail (only while equipmentDetailsPublicOn is on too)
+  const detailsPublicOn = (await import("@/lib/equipment-details-public")).equipmentDetailsPublicOn(st as unknown as Record<string, unknown>);
   const detailFieldsOf = (catId: number) => (detailsOn ? idm.fieldsFor(catName(catId), (st as unknown as Record<string, unknown>).equipmentDetailFields) : []);
   const menu = balloonMenu(st as unknown as Record<string, unknown>);
   // Hotline item 47 (Dec 2, 2026): the phone reads every active balloon from Catalog; each one's real key, as on the phone
@@ -229,7 +240,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                   </summary>
                   <div className="mt-3 grid gap-3 rounded-xl bg-bg p-4">
                     <PhotoUpload kind="product" id={p.id} current={p.imageUrl} />
-                    <ProductForm p={p} categories={cats} menu={menu} draftsOn={draftsOn} detailFields={detailFieldsOf(p.categoryId)} taxCategories={taxCats} />
+                    <ProductForm p={p} categories={cats} menu={menu} draftsOn={draftsOn} detailFields={detailFieldsOf(p.categoryId)} taxCategories={taxCats} detailsPublicOn={detailsPublicOn} />
                   </div>
                   {((d) =>
                     d && (

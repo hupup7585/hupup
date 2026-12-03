@@ -19,6 +19,8 @@ describe("migration check", () => {
     expect(migrationProblems("0999_x.sql", "-- we never rename anything here\nSELECT 1;")).toEqual([]);
   });
   it("runs first in the live build", () => {
-    expect(JSON.parse(readFileSync("package.json", "utf8")).scripts["vercel-build"]).toMatch(/^node scripts\/check-migrations\.mjs && tsx scripts\/migrate\.ts/);
+    // WF-6 (Dec 3, 2026): the steps after the check moved into scripts/vercel-build.mjs; with MIGRATE_AFTER_BUILD unset
+    // the migrator still runs first after the check, as before (tests/wf6-migrate-after-build.test.ts)
+    expect(JSON.parse(readFileSync("package.json", "utf8")).scripts["vercel-build"]).toMatch(/^node scripts\/check-migrations\.mjs && node scripts\/vercel-build\.mjs$/);
   });
 });

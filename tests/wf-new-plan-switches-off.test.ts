@@ -59,6 +59,9 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   damageWaiverOn: "Main row 24 WF-33 / CR-14 damage waiver line (charges the customer, Owner only)",
   autoFeesOn: "Main row 24 CR-14 automatic added fees (deep check A-22)",
   apiV1On: "WF-8 / CA-1 / ED-1 staff contract /api/v1/staff with staff keys",
+  orderArchiveOn: "CR-4 archive a finished order instead of deleting it",
+  fractionalSpanOn: "CR-5 closed-day spans saved as exact numbers",
+  equipmentDetailsPublicOn: "WF-26 equipment details marked public show on the website",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {

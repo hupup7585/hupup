@@ -2302,6 +2302,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/order-status-rules.ts",
   "lib/orders.ts"
  ],
+ "orderArchiveOn": [
+  "app/admin/(app)/orders/[id]/ArchivePanel.tsx",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/page.tsx",
+  "app/api/admin/orders.csv/route.ts",
+  "lib/admin-queries.ts",
+  "lib/db/schema.ts",
+  "lib/order-archive.ts"
+ ],
+ "fractionalSpanOn": [
+  "lib/db/schema.ts",
+  "lib/ivr/flow.ts",
+  "lib/offers.ts",
+  "lib/span-days.ts"
+ ],
+ "equipmentDetailsPublicOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/db/schema.ts",
+  "lib/equipment-details-public.ts"
+ ],
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/choice-notes.ts",
@@ -2445,12 +2466,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/actions.ts",
   "app/admin/(app)/catalog/page.tsx",
   "app/admin/deliveries/page.tsx",
+  "lib/equipment-details-public.ts",
   "lib/equipment-details.ts"
  ],
  "equipmentDetailFields": [
   "app/admin/(app)/catalog/actions.ts",
   "app/admin/(app)/catalog/page.tsx",
   "app/admin/deliveries/page.tsx",
+  "lib/equipment-details-public.ts",
   "lib/equipment-details.ts"
  ],
  "eventDetailsOn": [
@@ -2733,7 +2756,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "taxExemptRulesOn": [
   "lib/tax-exempt.ts"
  ],
- "ordersNoDeleteOn": [],
+ "ordersNoDeleteOn": [
+  "lib/order-archive.ts"
+ ],
  "orderEditConflictCheckOn": [
   "app/admin/(app)/pos/edit-actions.ts"
  ],
@@ -3404,7 +3429,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "closedDayPriceTimes": [
   "lib/holiday-rentals.ts",
-  "lib/offers.ts"
+  "lib/offers.ts",
+  "lib/span-days.ts"
  ],
  "closedDayOfferOn": [
   "lib/choice-info.ts",
@@ -5539,6 +5565,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteItemDetails": [
+  "lib/equipment-details-public.ts",
   "lib/item-details.ts",
   "lib/website-preview.ts"
  ],

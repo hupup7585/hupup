@@ -872,6 +872,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const hand = o.handPriceCents === null ? null : { cents: o.handPriceCents, reason: o.handPriceReason ?? "", by: o.handPriceBy, at: o.handPriceAt ? (await import("@/lib/dual-date")).dualDateTime(o.handPriceAt) : null };
           return <HandPricePanel orderId={o.id} rentalsCents={o.subtotalCents} hand={hand} blocked={HP.handPriceBlocked(o, items.length > 0)} switchOn={on} />;
         })())}
+        {staff.role === "owner" && (await (async () => {
+          // New plan CR-4 (migration 0174): Archive while orderArchiveOn is on; Unarchive whenever the order is archived
+          const AR = await import("@/lib/order-archive");
+          const on = await AR.orderArchiveOn();
+          if (!on && !o.archivedAt) return null;
+          const ArchivePanel = (await import("./ArchivePanel")).default;
+          const archived = o.archivedAt ? { at: (await import("@/lib/dual-date")).dualDateTime(o.archivedAt), by: o.archivedBy ?? "Owner" } : null;
+          return <ArchivePanel orderId={o.id} archived={archived} canArchive={on && (AR.ARCHIVABLE_STATUSES as readonly string[]).includes(o.status)} />;
+        })())}
         {staff.role !== "delivery" && o.status !== "CANCELLED" && (await (async () => {
           // New plan WF-37 (Dec 3, 2026): sales tax by hand, with a reason, while taxOverrideOn is on (or one is set, to take
           // it back); the Owner, or someone with the tick "Change an Order's Sales Tax by Hand"

@@ -4904,7 +4904,8 @@ const handlers: Record<string, Handler> = {
       // Hark's bug 6: the line keeps its pickup day and its closed-day span (box 17: 1.5 days) from the last call
       const r = await reserveItem({ orderId: null, productId: l.productId, qty: l.qty, eventDate: l.date, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid, pickupDate: l.pickup });
       if (r.ok && l.span) {
-        await db.update(orders).set({ spanDays: l.span }).where(eq(orders.id, r.orderId));
+        const SD = await import("@/lib/span-days"); // CR-5: the exact span too, while fractionalSpanOn is on
+        await db.update(orders).set(SD.spanColumns(l.span, await SD.fractionalSpanOn())).where(eq(orders.id, r.orderId));
         await refreshOrderTotals(r.orderId);
       }
       lines.push({ p: l.productId, name: l.name, qty: l.qty, d: l.date, holdId: r.ok ? r.orderId : null, state: r.ok ? "free" : "taken", pk: l.pickup, span: l.span });
@@ -5871,7 +5872,8 @@ const handlers: Record<string, Handler> = {
     // A closed day booked from the day before (Nov 20, 2026): the booking is charged as its days (1.5 or 2)
     const span = ctx.session?.data.spanDays?.[date];
     if (span?.days) {
-      await db.update(schema.orders).set({ spanDays: span.days }).where(eq(schema.orders.id, r.orderId));
+      const SD = await import("@/lib/span-days"); // CR-5: the exact span too, while fractionalSpanOn is on
+      await db.update(schema.orders).set(SD.spanColumns(span.days, await SD.fractionalSpanOn())).where(eq(schema.orders.id, r.orderId));
       const { refreshOrderTotals } = await import("@/lib/orders");
       await refreshOrderTotals(r.orderId);
     }
