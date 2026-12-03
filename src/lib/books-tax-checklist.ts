@@ -47,3 +47,32 @@ const nextMonth = (m: string) => {
 export function noSalesNote(taxableCents: number, exemptCents: number, taxCents: number) {
   return taxableCents === 0 && exemptCents === 0 && taxCents === 0 ? "No sales in this period: the return is still due. File a $0 return on NY Business Online Services and mark it filed with 0.00." : null;
 }
+
+/**
+ * Books Spec P2-29 (Dec 3, 2026): the return checked against the books before filing (shown with the checklist):
+ * the tax on the return, the tax in the books in the same dates (payments less refunds) and the difference, the
+ * refunds' tax, use tax to add (when set up), what was paid for the period, what is left to pay, and the sales tax
+ * owed in the books at the period end (all periods). Read only.
+ */
+export async function returnCheck(from: string, to: string, periodLabel: string) {
+  const R = await import("@/lib/books-reports");
+  const returnTaxCents = (await R.salesTaxSummary(from, to)).taxCents;
+  const entries = await R.entriesBetween(from, to);
+  const IN = ["income", "deposit", "cancellation_fee"];
+  const collected = entries.filter((e) => IN.includes(e.kind)).reduce((t, e) => t + e.taxCents, 0);
+  const refundTaxCents = entries.filter((e) => e.kind === "refund").reduce((t, e) => t + e.taxCents, 0);
+  const booksTaxCents = collected - refundTaxCents;
+  const useTaxCents = (await (await import("@/lib/books-use-tax")).useTaxFor(from, to))?.useTaxCents ?? null;
+  const paidCents = (await (await import("@/lib/books-tax-filings")).taxPaidByPeriod([periodLabel])).get(periodLabel) ?? 0;
+  const payableAtEndCents = (await R.balanceSheet(to)).taxPayable;
+  return {
+    returnTaxCents,
+    booksTaxCents,
+    differenceCents: returnTaxCents - booksTaxCents,
+    refundTaxCents,
+    useTaxCents,
+    paidCents,
+    leftToPayCents: returnTaxCents + (useTaxCents ?? 0) - paidCents,
+    payableAtEndCents,
+  };
+}

@@ -963,8 +963,10 @@ async function UseTax({ from, to }: { from: string; to: string }) {
 }
 
 /** Books Spec P2-30, P2-35: what to check before filing a period (read only). */
-async function TaxChecklist({ from, to, note }: { from: string; to: string; note: string | null }) {
-  const items = await (await import("@/lib/books-tax-checklist")).preFilingChecklist(from, to);
+async function TaxChecklist({ from, to, label, note }: { from: string; to: string; label: string; note: string | null }) {
+  const TC = await import("@/lib/books-tax-checklist");
+  const items = await TC.preFilingChecklist(from, to);
+  const rc = await TC.returnCheck(from, to, label); // Books Spec P2-29
   return (
     <div className="mb-3 rounded-xl bg-bg p-3 text-sm" data-tax-checklist>
       <p className="font-bold">Before Filing</p>
@@ -973,6 +975,15 @@ async function TaxChecklist({ from, to, note }: { from: string; to: string; note
         {items.map((x) => (
           <li key={x.key} className={x.ok ? "" : "font-bold text-[#C83A2F]"}>{x.ok && !x.count ? "Done: " : x.ok ? "Check: " : "Fix: "}{x.label} ({x.count})</li>
         ))}
+      </ul>
+      <p className="mt-2 font-bold">Return Against the Books</p>
+      <ul className="mt-1 space-y-0.5" data-return-check>
+        <li>Sales tax on the return: {money(rc.returnTaxCents)}</li>
+        <li>Sales tax in the books in these dates (after {money(rc.refundTaxCents)} refunded): {money(rc.booksTaxCents)}</li>
+        <li className={rc.differenceCents ? "font-bold text-[#C83A2F]" : ""}>Difference: {money(rc.differenceCents)}{rc.differenceCents ? " (check the tax basis in Books Options and the entries in these dates)" : ""}</li>
+        {rc.useTaxCents !== null && <li>Use tax to add: {money(rc.useTaxCents)}</li>}
+        <li>Paid for this period: {money(rc.paidCents)}; left to pay: {money(rc.leftToPayCents)}</li>
+        <li>Sales tax owed in the books on {to} (every period): {money(rc.payableAtEndCents)}</li>
       </ul>
     </div>
   );
@@ -1029,7 +1040,7 @@ async function Tax({ year }: { year: number }) {
               </div>
             ) : p.to < today ? (
               <>
-              {checklist && <TaxChecklist from={p.from} to={p.to} note={TC.noSalesNote(sums[i].taxableCents, sums[i].exemptCents, sums[i].taxCents)} />}
+              {checklist && <TaxChecklist from={p.from} to={p.to} label={p.label} note={TC.noSalesNote(sums[i].taxableCents, sums[i].exemptCents, sums[i].taxCents)} />}
               <form action={A.markTaxFiledAction} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="period" value={p.label} />
                 <input type="hidden" name="year" value={year} />
