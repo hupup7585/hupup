@@ -593,9 +593,25 @@ export async function createOrderWithItems(opts: {
  * enough stock (or a gun pack without a maze) rolls the whole edit back, so the order stays exactly as it was. Items
  * that were already on the order keep the price they were booked at; added items take the Catalog price.
  */
-export async function editOrderItems(orderId: number, opts: { items: { productId: number; qty: number }[]; eventDate: string; pickupDate: string }): Promise<ReserveResult> {
+export async function editOrderItems(
+  orderId: number,
+  opts: {
+    items: { productId: number; qty: number }[];
+    eventDate: string;
+    pickupDate: string;
+    /** New plan WF-12: who made the change, for the field history (orderFieldHistoryOn); `skip` = fields the caller's own log keeps. Edit Order keeps its own. */
+    history?: { by: number | null; via: import("@/lib/order-field-history").FieldVia; skip?: readonly import("@/lib/order-field-history").OrderField[] };
+  },
+): Promise<ReserveResult> {
   const items = [...opts.items].filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId);
   if (!items.length) return { ok: false, reason: "not_found" };
+  const fieldTrack = opts.history ? await (await import("@/lib/order-field-history")).trackOrderFields(orderId, opts.history) : null;
+  const r = await editOrderItemsInTx(orderId, items, opts);
+  if (r.ok) await fieldTrack?.done();
+  return r;
+}
+
+async function editOrderItemsInTx(orderId: number, items: { productId: number; qty: number }[], opts: { eventDate: string; pickupDate: string }): Promise<ReserveResult> {
   {
     let addon = false;
     for (const it of items) if (await isLaserAddon(db, it.productId)) addon = true;
