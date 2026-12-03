@@ -194,7 +194,10 @@ describe("A13: Dashboard layouts", () => {
     expect(cardsFor({ ...st, dashboardPerUser: true }, 8)).toEqual({ off: "inbox", optIn: "", own: false });
     expect(cardsFor({ ...st, dashboardPerUser: true, dashboardCardsByUser: "not json" }, 7).own).toBe(false);
     const act = readFileSync("src/app/admin/(app)/dashboard-cards-actions.ts", "utf8");
-    expect(act).toContain('if (dashboardPerUser(st) && owner.userId !== null) {');
+    expect(act).toContain("const own = dashboardPerUser(st) ? await myDashboardSaver() : null;");
+    expect(act).toContain('const who = own ?? (await requireOwner("/admin"));');
+    // per-user saving: only someone who may open the Dashboard (the Owner, or with the Dashboard ticked)
+    expect(act).toContain("return sec && mine?.includes(sec) ? s : null;");
   });
 });
 
