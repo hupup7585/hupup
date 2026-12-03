@@ -8,7 +8,7 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { isDbId } from "@/lib/db-id";
 import { getSettings } from "@/lib/settings";
-import { BOOKS_READ_ONLY, KIND_LABEL, canWriteBooks, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
+import { BOOKS_READ_ONLY, KIND_LABEL, canWriteBooks, maskAccountNumbers, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
 import {
   BOOK_REPORTS,
   BOOK_REPORT_LABEL,
@@ -753,7 +753,7 @@ async function Bank({ cats }: { cats: string[] }) {
             l.lineDate,
             accountName(l.account),
             <span key="d">
-              {l.description}
+              {maskAccountNumbers(l.description)}
               {l.matchNote && <span className="block text-xs font-bold text-[#C83A2F]" data-late-line>{l.matchNote}</span>}
               {(() => {
                 const g = suggest.get(l.id);
@@ -817,7 +817,7 @@ async function Bank({ cats }: { cats: string[] }) {
         />
       </Card>
       <Card title="Matched and Ignored">
-        <Table head={["Date", "Account", "Description From the Bank", "Amount", "Matched To"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), l.description, money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}{/less than the estimate\)$/.test(l.matchNote ?? "") && (
+        <Table head={["Date", "Account", "Description From the Bank", "Amount", "Matched To"]} empty="None yet." minWidth={800} rows={lines.filter((l) => l.status !== "unmatched").map((l) => [l.lineDate, accountName(l.account), maskAccountNumbers(l.description), money(l.amountCents), <span className="text-xs">{l.status === "ignored" ? `Ignored: ${l.matchNote ?? ""}` : l.matchNote}{/less than the estimate\)$/.test(l.matchNote ?? "") && (
               <form action={A.addSolaDifferenceAction} className="mt-1" data-sola-difference>
                 <input type="hidden" name="lineId" value={l.id} />
                 <button className="text-navy underline">Add the Difference as a Sola Fee</button>
@@ -2079,7 +2079,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
               <Stat label="Ending Balance" value={money(v.endingCents)} />
               <Stat label="Difference" value={money(v.differenceCents)} />
             </Grid>
-            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No statement lines uploaded for these dates." minWidth={520} rows={v.waiting.map((l) => [l.lineDate, l.description, money(l.amountCents), "Waiting: match or ignore it"])} />
+            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No statement lines uploaded for these dates." minWidth={520} rows={v.waiting.map((l) => [l.lineDate, maskAccountNumbers(l.description), money(l.amountCents), "Waiting: match or ignore it"])} />
             {v.uncleared.length > 0 && (
               <>
                 <p className="text-sm font-bold">In the Books, Not on Any Statement Yet</p>
@@ -2130,7 +2130,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
       {shown && (
         <Card title={`Reconciliation of ${shown.periodFrom} to ${shown.statementDate}`} note={`${acct(shown.account)}. Beginning ${money(shown.beginningCents)}, statement lines ${money(shown.linesCents)}, ending ${money(shown.endingCents)}, difference ${money(shown.differenceCents)}. Done ${shown.completedAt.toLocaleDateString("en-US", { timeZone: "America/New_York" })}. Print with the browser's Print.`}>
           <div data-reconciliation-record>
-            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No lines." minWidth={520} rows={shown.snapshot.lines.map((l) => [l.date, l.description, money(l.cents), l.status])} />
+            <Table head={["Date", "Statement Line", "Amount", "Status"]} empty="No lines." minWidth={520} rows={shown.snapshot.lines.map((l) => [l.date, maskAccountNumbers(l.description), money(l.cents), l.status])} />
             {shown.statementFileId && <p className="mt-2 text-sm"><Link className="text-navy underline" href={`/admin/bookkeeping/files/${shown.statementFileId}`}>Statement File</Link></p>}
           </div>
         </Card>

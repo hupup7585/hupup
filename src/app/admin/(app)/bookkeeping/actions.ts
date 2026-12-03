@@ -764,8 +764,11 @@ export async function importStatementAction(f: FormData) {
     const ofx = O.looksLikeOfx(file.name, text);
     if (ofx && (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileTypes")) !== "csvOfx") throw new BooksError("OFX and QFX files are off. Turn them on in Books Options (Bank File Types), or download a CSV from the bank.");
     const details = (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileDetails")) === "on";
-    const lines = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text, details);
-    const pending = "pendingSkipped" in lines ? (lines.pendingSkipped ?? 0) : 0;
+    const read = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text, details);
+    const pending = "pendingSkipped" in read ? (read.pendingSkipped ?? 0) : 0;
+    // Books Spec P3-4: account numbers in the lines are kept as their last four digits
+    const { maskAccountNumbers } = await import("@/lib/books");
+    const lines = read.map((l) => ({ ...l, description: maskAccountNumbers(l.description) }));
     if (!lines.length) throw new BooksError("No transactions found in that file.");
     const account = s(f, "account") === "card" ? "card" : "bank";
     // Skip lines already imported (same date, description and amount). Deep check Nov 30 11:58 B26: by count, so two
@@ -775,7 +778,7 @@ export async function importStatementAction(f: FormData) {
     const key = (l: { lineDate: string; description: string; amountCents: number }) => `${account}|${l.lineDate}|${l.description}|${l.amountCents}`;
     const have = new Map<string, number>();
     for (const l of existing) {
-      const k = `${l.account}|${l.lineDate}|${l.description}|${l.amountCents}`;
+      const k = `${l.account}|${l.lineDate}|${maskAccountNumbers(l.description)}|${l.amountCents}`;
       have.set(k, (have.get(k) ?? 0) + 1);
     }
     const fresh = lines.filter((l) => {

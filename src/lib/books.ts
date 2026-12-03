@@ -136,6 +136,18 @@ export function parseMoney(v: unknown): number | null {
   return Math.round(Number(s) * 100);
 }
 
+/**
+ * Books Spec P3-4 (Dec 3, 2026): a bank or card account number in a statement line is kept as its last four digits
+ * ("ACCT 123456789" becomes "ACCT ...6789"), when the file is read in and wherever a line is shown. Only digits after
+ * an account word are masked: check numbers, amounts and reference numbers stay as they are.
+ */
+export function maskAccountNumbers(text: string): string {
+  return text.replace(/\b(acct|account|acc|a\/c|chk|checking|sav|savings|card|ending in)\b([\s#:.\-x*]*)(\d[\d -]{4,}\d)/gi, (_m, word: string, sep: string, num: string) => {
+    const d = num.replace(/\D/g, "");
+    return d.length >= 6 ? `${word}${sep}...${d.slice(-4)}` : `${word}${sep}${num}`;
+  });
+}
+
 function luhn(d: string) {
   let sum = 0;
   for (let i = 0; i < d.length; i++) {
