@@ -790,6 +790,87 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "At once in the reports; no entry changes.",
     askAccountant: true,
   },
+  booksMoneyExceptions: {
+    what: "Empty (today): not shown. On: Overview lists refunds with no clear answer or failed, refund requests waiting, open chargebacks and disputes, payouts not in the bank, bank deposits not in the books and orders whose money is not all in the books, and a day-by-day reconciliation. Read only.",
+    where: "Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing in the books changes.",
+  },
+  booksMoneyDashboard: {
+    what: "Empty (today): not shown. On: Overview shows paid in full, partly paid, balances due, money held for future events, refund requests waiting for the Owner, cash and checks not deposited, and card payouts not in the bank. Read only.",
+    where: "Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing in the books changes.",
+  },
+  booksBookkeeperRole: {
+    what: "Empty (today): not offered. Offered: Bookkeeping, Settings has an Owner button that adds a role named Bookkeeper to Staff > Roles once, with Books, Books write and Books downloads ticked and nothing else.",
+    where: "Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; the role is added only when the Owner presses the button.",
+  },
+  booksDocCategories: {
+    what: "Empty (today): nothing added. Website: a button adds Cleaning, Rent and Labor. Complete: a button adds Cleaning, Rent, Payroll and Contractors. Each once; old entries keep their category.",
+    where: "Bookkeeping, Settings, Expense Categories. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Only when the button is pressed.",
+  },
+  booksUnitValues: {
+    what: "Empty (today): not shown. On: Reports lists each equipment unit's cost, replacement value and repairs (from the unit's history), with totals. Read only; never on the website.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksBusinessReports: {
+    what: "Empty (today): not shown. On: Reports shows repeat customers, quote conversion and item utilization for the dates chosen. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptCustomers: {
+    what: "Empty (today): not shown. On: Bookings, money paid and average order per customer, for the dates chosen. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptTowns: {
+    what: "Empty (today): not shown. On: Bookings and money paid per town, for the dates chosen. Admin only. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptStaff: {
+    what: "Empty (today): not shown. On: Bookings and totals by who placed them: the phone line, the website, or the staff member. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptItems: {
+    what: "Empty (today): not shown. On: How many bookings and how many of each item were rented, most to least, including items not rented at all. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptExpected: {
+    what: "Empty (today): not shown. On: Balances still due by event day for the next three months, and each month's bookings ahead: booked, paid and still due. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptOverpaid: {
+    what: "Empty (today): not shown. On: Bookings where the money kept is more than the total, so you can refund or keep it as you decide. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptOverdue: {
+    what: "Empty (today): not shown. On: Bookings whose event day has passed with money still due, oldest first, with the days since the event. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptFeesTips: {
+    what: "Empty (today): not shown. On: Delivery fees and tips in the books per month (less refunds), for the dates chosen. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptYearCompare: {
+    what: "Empty (today): not shown. On: Income before sales tax each month this year next to the same month last year, with the change. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+    askAccountant: true,
+  },
+  booksRptJobCost: {
+    what: "Empty (today): not shown. On: Reports shows, per event in the dates, the money in the books for it, the expenses, contractor pay and card fees entered with its booking number, and what is left. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
