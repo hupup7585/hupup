@@ -27,6 +27,16 @@ describe("held emails: cut-off sends and repeated failures", () => {
     const [row] = await db.select().from(schema.heldEmails).where(eq(schema.heldEmails.id, x.id));
     expect(row.sentAt).toBeInstanceOf(Date);
   });
+  it("a taken-back claim whose email already went out is marked sent, not sent twice", async () => {
+    const claimedAt = new Date(WEEKDAY.getTime() + 5 * HELD_CLAIM_STALE_MS);
+    const x = await add("Order #3 confirmed", claimedAt);
+    await db.insert(schema.inboxReplies).values({ emailId: null, toAddress: "c@example.com", subject: "Order #3 confirmed", body: "b", sent: true, createdAt: new Date(claimedAt.getTime() + 1000) });
+    const before = h.sent;
+    await sendHeldEmails(new Date(claimedAt.getTime() + HELD_CLAIM_STALE_MS + 60_000));
+    expect(h.sent).toBe(before);
+    const [row] = await db.select().from(schema.heldEmails).where(eq(schema.heldEmails.id, x.id));
+    expect(row.sentAt?.getTime()).toBe(claimedAt.getTime());
+  });
   it("after the last failed try it goes in the problems log, once", async () => {
     h.fail = true;
     const x = await add("Order #2 confirmed");

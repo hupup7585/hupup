@@ -1,4 +1,4 @@
-import { and, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /**
@@ -67,6 +67,11 @@ export async function sendHeldEmails(now = new Date()): Promise<{ due: number; s
   for (const x of due) {
     const [claimed] = await db.update(h).set({ claimedAt: now, tries: sql`${h.tries} + 1` }).where(and(eq(h.id, x.id), free, isNull(h.sentAt))).returning({ id: h.id, tries: h.tries });
     if (!claimed) continue;
+    // a claim taken back from a cut-off run: if the email went out before the cut-off, it is marked sent, not sent twice
+    if (x.claimedAt && (await sentSince(x.toAddress, x.subject, (x.opts as { kind?: string }).kind, x.claimedAt))) {
+      await db.update(h).set({ sentAt: x.claimedAt, error: null }).where(eq(h.id, x.id));
+      continue;
+    }
     try {
       const r = await sendEmail(x.toAddress, x.subject, x.body, x.attachments ?? [], { ...(x.opts as object), hold: undefined } as never);
       if (r.sent) {
@@ -88,4 +93,14 @@ async function failed(id: number, tries: number, subject: string, error: string)
     const { logProblem } = await import("@/lib/error-log");
     await logProblem("Held email not sent after " + HELD_MAX_TRIES + " tries", `held email ${id} ("${subject.slice(0, 80)}"): ${error}`);
   }
+}
+
+/** Did an email with this subject reach this address since `since` (its sent copy, under the test address while that is set)? */
+async function sentSince(to: string, subject: string, kind: string | undefined, since: Date): Promise<boolean> {
+  const { getSettings } = await import("@/lib/settings");
+  const { emailTestRoute } = await import("@/lib/email-test-route");
+  const route = emailTestRoute(to, subject, kind, ((await getSettings()) as unknown as Record<string, unknown>).emailTestOnlyTo);
+  const r = schema.inboxReplies;
+  const [row] = await db.select({ id: r.id }).from(r).where(and(eq(r.toAddress, route.to), eq(r.subject, route.subject), eq(r.sent, true), gte(r.createdAt, since))).limit(1);
+  return Boolean(row);
 }
