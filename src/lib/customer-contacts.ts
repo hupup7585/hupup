@@ -59,13 +59,17 @@ export async function listContacts(customerId: number) {
 
 export async function addContact(customerId: number, kindRaw: unknown, valueRaw: unknown, labelRaw: unknown, userId: number | null) {
   const c = parseContact(kindRaw, valueRaw, labelRaw);
-  const [cust] = await db.select({ id: schema.customers.id, phone: schema.customers.phone, email: schema.customers.email }).from(schema.customers).where(eq(schema.customers.id, customerId)).limit(1);
-  if (!cust) throw new ContactError("Customer not found.");
-  if ((c.kind === "phone" && c.value === cust.phone) || (c.kind === "email" && c.value === (cust.email ?? "").toLowerCase())) throw new ContactError("That is already the customer's main contact.");
-  if ((await listContacts(customerId)).some((x) => x.kind === c.kind && x.value.toLowerCase() === c.value.toLowerCase())) throw new ContactError("That contact is already on the list.");
-  const [row] = await db.insert(schema.customerContacts).values({ customerId, ...c, createdBy: userId }).returning();
-  await db.insert(schema.auditLog).values({ userId, action: "customer.contact_added", entityType: "customer", entityId: String(customerId), after: { id: row.id, ...c } });
-  return row;
+  // Audit (Dec 3, 2026): the customer row is locked first, so a double click adds the contact once
+  return db.transaction(async (tx) => {
+    const [cust] = await tx.select({ id: schema.customers.id, phone: schema.customers.phone, email: schema.customers.email }).from(schema.customers).where(eq(schema.customers.id, customerId)).limit(1).for("update");
+    if (!cust) throw new ContactError("Customer not found.");
+    if ((c.kind === "phone" && c.value === cust.phone) || (c.kind === "email" && c.value === (cust.email ?? "").toLowerCase())) throw new ContactError("That is already the customer's main contact.");
+    const now = await tx.select({ kind: schema.customerContacts.kind, value: schema.customerContacts.value }).from(schema.customerContacts).where(and(eq(schema.customerContacts.customerId, customerId), isNull(schema.customerContacts.removedAt)));
+    if (now.some((x) => x.kind === c.kind && x.value.toLowerCase() === c.value.toLowerCase())) throw new ContactError("That contact is already on the list.");
+    const [row] = await tx.insert(schema.customerContacts).values({ customerId, ...c, createdBy: userId }).returning();
+    await tx.insert(schema.auditLog).values({ userId, action: "customer.contact_added", entityType: "customer", entityId: String(customerId), after: { id: row.id, ...c } });
+    return row;
+  });
 }
 
 export async function removeContact(customerId: number, contactId: number, userId: number | null) {
