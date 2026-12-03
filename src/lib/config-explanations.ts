@@ -256,6 +256,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The added screen on the hotline.",
     ifChanged: "That item's offer after it is added changes.",
   },
+  payEmailFailed: {
+    what: "When the payment link email could not be sent on a call. In every choice the order is saved On Hold and the Owner is told. \"today\": the lines waiting for Abraham's words (pay now with a card, or someone calls back) play once approved; until then nothing is said. \"silent\": no line, the call goes on. \"text\": the link is offered by text instead. \"operator\": the caller is put through to customer service. \"retry\": the email is asked for once more.",
+    where: "Phone checkout, after a payment link by email.",
+    ifChanged: "Callers whose email failed get the chosen next step instead of only a callback.",
+  },
   twilioFallbackCheck: {
     what: "Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.",
     where: "System status, Phone line health.",

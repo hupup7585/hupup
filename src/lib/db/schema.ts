@@ -364,6 +364,8 @@ export type CallData = {
   cartLeft?: number[];
   /** Deep check Dec 2, item 1: the hang-up handling has started (a cart-add step finishing now releases its hold). */
   ending?: boolean;
+  /** PH-07 (e): the payment link email was asked again once on this call */
+  payEmailRetried?: boolean;
   /** Failed address tries since the caller last chose how to find the address (Nov 27, 2026) */
   addrFails?: number;
   /** Hotline A item 52: out-of-area answers on this call (the third goes to customer service) */

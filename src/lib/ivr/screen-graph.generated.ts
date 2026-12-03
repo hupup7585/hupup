@@ -44,6 +44,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  "tx-which": {
   "from": [
    "catalog",
+   "catalog-final",
+   "catalog-final-choice",
    "pay-confirm-how",
    "pay-consent",
    "pay-unconfirmed",
@@ -146,7 +148,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "catalog-final-choice",
    "catalog-part",
    "catalog-save",
-   "promo-consent"
+   "promo-consent",
+   "tx-which"
   ]
  },
  "catalog-save": {
@@ -672,7 +675,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "catalog-part",
    "catalog-save",
    "phonepay-go",
-   "promo-consent"
+   "promo-consent",
+   "tx-which"
   ]
  },
  "directions-setup": {

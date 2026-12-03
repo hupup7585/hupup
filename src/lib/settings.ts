@@ -595,6 +595,7 @@ export const SETTING_DEFAULTS = {
   resumeTakenMeanwhile: "skip", // PH-04: "skip" (today), "name", "one_line" (once its line is approved) or "offer"
   laserOfferMode: "name", // PH-05: "name" (today), "item_type", "per_item" or "warn"
   laserOfferPerItem: "{}", // PH-05: {"item number": "key9" | "another" | "none"}
+  payEmailFailed: "today", // PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
   twilioFallbackCheck: false, // deep check Dec 2 item 26: read the hotline number's fallback address at Twilio (off = no check)
   ttsHealthCheck: false, // deep check Dec 2 item 27: one Google voice check an hour in business hours (off = none)
   ttsHealthLast: "", // deep check Dec 2 item 27: the last check's result (written by the check)

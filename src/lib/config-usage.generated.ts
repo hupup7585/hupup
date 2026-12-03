@@ -1871,6 +1871,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "laserOfferPerItem": [
   "lib/ivr/flow.ts"
  ],
+ "payEmailFailed": [
+  "lib/ivr/flow.ts"
+ ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
  ],

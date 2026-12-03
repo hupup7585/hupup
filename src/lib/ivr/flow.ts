@@ -4089,6 +4089,20 @@ const handlers: Record<string, Handler> = {
       // offered to pay now on the call (the existing PhonePay steps) once Abraham's words for it are approved; until
       // then the line as it is now. Items taken meanwhile ("taken"): no hold, as before
       const held = o && sent !== "taken" ? await holdAfterEmailFailed(ctx, o) : false;
+      // PH-06 / PH-07 (Dec 2, 2026): Admin "payEmailFailed" (default "today": the draft lines below, as built for item
+      // 56). "silent": no line. "text": the link by text instead. "operator": customer service, the order held.
+      // "retry": the email asked once more. The order stays On Hold in every choice
+      const fm = String(((await getSettings()) as Record<string, unknown>).payEmailFailed ?? "today");
+      if (held && o && fm !== "today") {
+        await track(ctx.callSid, "step", `Payment link email failed: ${fm}`, { orderId: o });
+        if (fm === "silent") return back(vr, "promo-consent");
+        if (fm === "text") return back(vr, "tx-which", { p: "pay", o });
+        if (fm === "operator") return back(vr, "ring", { k: "4" });
+        if (fm === "retry" && !ctx.session?.data.payEmailRetried) {
+          await updateSession(ctx.callSid, { data: { payEmailRetried: true, emailFor: "pay", payOrder: o } }, ctx.session);
+          return back(vr, "catalog-email", { p: "pay", o });
+        }
+      }
       if (held && o && emailFailPayNowOn(ctx) && (await cardPayRoute(ctx, ctx.session?.fromNumber ?? ctx.from)) === "phonepay-go") {
         const g = keypad(vr, url("email-failed-pay", { o }), { timeout: T(vr, "timerNoKey") });
         sp(g, ctx, "email_failed_pay_now");
