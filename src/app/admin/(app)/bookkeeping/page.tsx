@@ -38,6 +38,7 @@ import { Card, CategorySelect, Field, FileInput, Grid, MethodSelect, Save, Stat,
 
 export const metadata = { title: "Bookkeeping | Hup Up Attractions" };
 import { BOOK_TABS, bookTabLabel } from "@/lib/bookkeeping-tabs";
+import { bookKindName } from "@/lib/bookkeeping-tab-names";
 import { orderNumber } from "@/lib/orders";
 import { agingBuckets, agingDays, bankMatchDays, fiscalStart, law1099Cents, salesTaxFrequency, threshold1099For } from "@/lib/books-settings";
 import BooksNumbersForm from "./BooksNumbersForm";
@@ -181,7 +182,7 @@ function EntryForm({ tab, kinds, cats, children }: { tab: string; kinds: EntryKi
       <Grid>
         <Field label="Type" hint="What kind of money this is.">
           <select name="kind" className="input" defaultValue={kinds[0]}>
-            {kinds.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            {kinds.map((k) => <option key={k} value={k}>{bookKindName(k)}</option>)}
           </select>
         </Field>
         <Field label="Date" hint="The day the money was paid or received."><input type="date" name="date" defaultValue={todayISO()} className="input" required /></Field>
@@ -227,7 +228,7 @@ function EntryRows({ entries, tab, correction }: { entries: (typeof schema.bookE
       rows={entries.map((e) => [
         e.id,
         e.entryDate,
-        <>{KIND_LABEL[e.kind as EntryKind] ?? e.kind}{e.category ? <span className="text-muted"> · {e.category}</span> : null}{e.source === "auto" ? <span className="ml-1 rounded bg-bg px-1 text-xs" title="Recorded automatically from a paid booking">automatic</span> : null}</>,
+        <>{bookKindName(e.kind)}{e.category ? <span className="text-muted"> · {e.category}</span> : null}{e.source === "auto" ? <span className="ml-1 rounded bg-bg px-1 text-xs" title="Recorded automatically from a paid booking">automatic</span> : null}</>,
         e.party || e.personName || "—",
         <>{e.method ? methodName(e.method) : "—"}{e.checkNo ? `, check number ${e.checkNo}` : ""}</>,
         <b>{money(e.amountCents)}</b>,

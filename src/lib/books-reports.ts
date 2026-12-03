@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { bookKindName, bookMethodName } from "@/lib/bookkeeping-tab-names";
 import { todayISO } from "@/lib/dates";
 import { KIND_LABEL, REPLACES_BUILT_IN, agingBucket, countyFor, openBills, ownerCountyTowns, openInvoices, salesTaxPeriods, solaFee, type EntryKind } from "@/lib/books";
 import type { Sheet } from "@/lib/xlsx";
@@ -526,7 +527,8 @@ export const METHOD_LABEL: Record<string, string> = { cash: "Cash", check: "Chec
 /** The method's name: the Owner's own method by its name ("Paid by Venmo."), else the books' name. */
 export function methodLabel(e: Pick<Entry, "method" | "notes">): string {
   const own = (e.method ?? "") === "other" ? /Paid by ([^.]+)\./.exec(e.notes ?? "")?.[1]?.trim() : null;
-  return own || METHOD_LABEL[e.method ?? ""] || e.method || "Other";
+  // B-26: the Owner's name for the method (Settings, Wording, Bookkeeping words)
+  return own || (METHOD_LABEL[e.method ?? ""] ? bookMethodName(e.method) : "") || e.method || "Other";
 }
 
 const RECEIVED = ["income", "deposit", "cancellation_fee", "refund"];
@@ -564,6 +566,7 @@ export function paymentsByMethod(entries: Entry[], group: "day" | "week" | "mont
 }
 
 export async function buildBookReport(report: BookReport, from: string, to: string, group: "month" | "quarter" | "year" = "month"): Promise<Sheet[]> {
+  await (await import("@/lib/customer-words")).loadWords(); // B-26: the Owner's Bookkeeping words
   const entries = await entriesBetween(from, to);
   switch (report) {
     case "ledger":
@@ -571,7 +574,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
         {
           name: "Ledger",
           header: ["#", "Date", "Type", "Category", "Party", "Method", "Check #", "Amount", "Rental", "Delivery", "Services", "Sales tax", "Tip", "Booking", "Invoice", "Bill", "Person", "County", "Tax exempt", "Ref", "Notes", "Source", "Corrects #"],
-          rows: entries.map((e) => [e.id, e.entryDate, KIND_LABEL[e.kind as EntryKind] ?? e.kind, e.category, e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
+          rows: entries.map((e) => [e.id, e.entryDate, bookKindName(e.kind), e.category, e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
         },
       ];
     case "pnl": {
@@ -627,7 +630,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
         {
           name: "Payments received",
           header: ["Date received", "Entry", "Type", "Booking", "Customer or party", "Method", "Check #", "Amount", "Rental", "Delivery", "Services", "Sales tax", "Tip", "Reference"],
-          rows: paymentsReceived(entries).map((p) => [p.date, p.id, KIND_LABEL[p.kind as EntryKind] ?? p.kind, p.orderId, p.party, p.method, p.checkNo, $(p.cents), $(p.rentalCents), $(p.deliveryCents), $(p.servicesCents), $(p.taxCents), $(p.tipCents), p.ref]),
+          rows: paymentsReceived(entries).map((p) => [p.date, p.id, bookKindName(p.kind), p.orderId, p.party, p.method, p.checkNo, $(p.cents), $(p.rentalCents), $(p.deliveryCents), $(p.servicesCents), $(p.taxCents), $(p.tipCents), p.ref]),
         },
       ];
     case "by-method": {

@@ -30,6 +30,8 @@ export const WORD_SECTIONS: Record<string, { title: string; help: string; staff?
   receipt: { title: "Receipt and payment lines", help: "The line names on the payment page, the receipt and the receipt text and email." },
   paylink: { title: "Payment link page", help: "The words a customer reads on the payment link page: the hold time, an expired link, items taken meanwhile and the nearest options (Abraham's approved words). {minutes} is filled in by itself." },
   booktabs: { title: "Bookkeeping tab names (staff screens only)", help: "The names of the Bookkeeping pages, in the side menu and as each page's big title. Customers never see these. Changing a name changes only the words, never what the page shows.", staff: true },
+  // Books deep check B-26 (Dec 3, 2026): the names of the entry kinds and payment methods in Bookkeeping, today's to start
+  bookwords: { title: "Bookkeeping words (staff screens only)", help: "The names of each kind of entry and each payment method on Income, Expenses, All entries and their downloads. Customers never see these. Changing a name changes only the words: the kinds themselves stay, since they decide where the money lands.", staff: true },
   outcomes: { title: "Call outcome names (staff screens only)", help: "How each phone call ended, as shown on the Call log, a customer's page and Search. Customers never see these. Changing a name changes only the words.", staff: true },
   driverbuttons: { title: "Driver screen buttons (staff screens only)", help: "The buttons on each stop of the Deliveries and driver screen. Customers never see these. Changing a word changes only the button's name, never what it does.", staff: true },
   stages: { title: "Delivery stage names (staff screens only)", help: "The names of each stop's stage on the Deliveries screen and the driver screen. Customers never see these. Changing a name changes only the words, never what the buttons do.", staff: true },
@@ -126,6 +128,23 @@ export const WORD_DEFS: WordDef[] = [
   W("paylink", "paylink.addTimeButton", "More time button", "Need more time? Add {minutes} minutes", "The button on the payment link page when about a minute is left. {minutes} is the setting \"Payment link: minutes the add more time button adds\" (3).", "Need more time? Add 3 minutes"),
   // Tax exempt certificate form (Abraham, Nov 29, 2026, 5:37 PM: approved words; {order} and {date} fill in by themselves)
   // Bookkeeping tab names (settings plan, step 7; src/lib/bookkeeping-tabs.ts)
+  // Books deep check B-26 (Dec 3, 2026): Bookkeeping words, today's names to start
+  W("bookwords", "bookkind.income", "Income (kind of entry)", "Income", "Money from a booking or a sale.", "Income", 40),
+  W("bookwords", "bookkind.deposit", "Deposit (kind of entry)", "Deposit", "A deposit paid before the rest.", "Deposit", 40),
+  W("bookwords", "bookkind.cancellation_fee", "Cancellation fee (kind of entry)", "Cancellation fee", "Money kept when a booking is cancelled.", "Cancellation fee", 40),
+  W("bookwords", "bookkind.expense", "Expense (kind of entry)", "Expense", "Money paid out for the business.", "Expense", 40),
+  W("bookwords", "bookkind.refund", "Refund (kind of entry)", "Refund", "Money given back to a customer.", "Refund", 40),
+  W("bookwords", "bookkind.processor_fee", "Processor fee (kind of entry)", "Processor fee", "A card company's fee (Sola, Stripe).", "Processor fee", 40),
+  W("bookwords", "bookkind.contractor", "Staff or contractor payment (kind of entry)", "Staff or contractor payment", "A payment to a staff member or contractor.", "Staff or contractor payment", 40),
+  W("bookwords", "bookmethod.cash", "Cash (payment method)", "Cash", "How the money was paid, in Bookkeeping.", "Cash", 40),
+  W("bookwords", "bookmethod.check", "Check (payment method)", "Check", "How the money was paid, in Bookkeeping.", "Check", 40),
+  W("bookwords", "bookmethod.zelle", "Zelle (payment method)", "Zelle", "How the money was paid, in Bookkeeping.", "Zelle", 40),
+  W("bookwords", "bookmethod.card", "Card (payment method)", "Card", "How the money was paid, in Bookkeeping.", "Card", 40),
+  W("bookwords", "bookmethod.sola", "Card (Sola) (payment method)", "Card (Sola)", "How the money was paid, in Bookkeeping.", "Card (Sola)", 40),
+  W("bookwords", "bookmethod.sola_phonepay", "Sola (phone) (payment method)", "Sola (phone)", "How the money was paid, in Bookkeeping.", "Sola (phone)", 40),
+  W("bookwords", "bookmethod.stripe", "Stripe (payment method)", "Stripe", "How the money was paid, in Bookkeeping.", "Stripe", 40),
+  W("bookwords", "bookmethod.bank", "Bank (payment method)", "Bank", "How the money was paid, in Bookkeeping.", "Bank", 40),
+  W("bookwords", "bookmethod.other", "Other (payment method)", "Other", "How the money was paid, in Bookkeeping.", "Other", 40),
   W("booktabs", "booktab.overview", "Overview tab", "Overview", "Money in: the summary of income, expenses and what is owed.", "Overview", 40),
   W("booktabs", "booktab.income", "Income tab", "Income", "Money in: every payment received.", "Income", 40),
   W("booktabs", "booktab.invoices", "Invoices tab", "Invoices", "Money in: invoices, quotes and credit notes.", "Invoices", 40),
