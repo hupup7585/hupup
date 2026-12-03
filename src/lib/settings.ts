@@ -431,6 +431,7 @@ export const SETTING_DEFAULTS = {
   deliveryOtherKjCents: "1000", // PA-20: their own price in Kiryas Joel (only with "own")
   deliveryOtherOutCents: "1500", // PA-20: their own price outside Kiryas Joel (only with "own")
   deliveryLaserPackExtra: "each", // PA-21: every laser set and pack counts for the extra item amount
+  deliveryTwoZoneOnly: false, // WF-31 (Main's plan, Dec 3, 2026): one two-zone delivery fee per booking (Off = today's per-item rules)
   deliveryPromoWaivesExtraItem: false, // PA-21: the promo does not waive the extra item amount
   setupCountRule: "all", // PA-22: Setup counts every item by quantity
   setupDaysRule: "firstUnpaidDay", // PA-22: one Setup line on the first day still waiting for payment
@@ -630,10 +631,14 @@ export const SETTING_DEFAULTS = {
   packagesOn: false,
   /** CR-2: JSON, package product id -> { item product id: units per package } (e.g. {"40": {"12": 1, "13": 2}}). Empty = no packages. */
   packageContents: "",
+  /** New plan WF-19 (Website-First p6 §5, p10 test 6; plan item 4): the pickup day also counts against stock, on every channel. Reverses Abraham's Nov 24, 2026 rule (the pickup day is free for a new booking) only while On. Off = today. */
+  blockPickupDay: false,
   /** New plan WF-12 (Website-First p6, plan item 13): one audit line per changed order field (who, from, to, how). Off = today (nothing new written). */
   orderFieldHistoryOn: false,
   /** New plan WF-36 (Website-First p7 §6, plan item 18): "Why This Price" on the Admin order page, each price step with its rule and amount (read only). Off = today. */
   priceTraceOn: false,
+  /** New plan WF-21 (Website-First p6, plan item 6): every hold created by a payment step lasts exactly 10 minutes (src/lib/uniform-payment-hold.ts). Off = today (phone link 10, Admin link 25, website as its own settings). */
+  uniformTenMinutePaymentHold: false,
   /** New plan WF-17 (Website-First p6, plan item 14): status changes outside the allowed table (src/lib/order-status-rules.ts) are refused and logged. Off = today (any change accepted). */
   orderStatusRulesOn: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
@@ -757,6 +762,7 @@ export const SETTING_DEFAULTS = {
   ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
   orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened
   askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
+  editAddKeepDeliveryOn: false, // open question (Dec 3, 2026): On = items added to a paid order keep the delivery charge it was paid with; Off = priced again as today
   confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
   deliveryMarkDaysAhead: "1", // AD-08: a stop can be marked done from the day before (today)
@@ -1801,6 +1807,9 @@ export const MIN_LINK_HOLD_MINUTES = 2;
 /** How long a payment link holds the rentals (Batch 4, Nov 25, 2026): "phone" (10) or "admin" New booking (25). */
 export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> {
   const s = (await getSettings()) as Record<string, unknown>;
+  // WF-21: while uniformTenMinutePaymentHold is On, every payment-step hold is exactly 10 minutes (Off = today)
+  const { uniformPaymentHoldOn, UNIFORM_PAYMENT_HOLD_MINUTES } = await import("@/lib/uniform-payment-hold");
+  if (uniformPaymentHoldOn(s)) return UNIFORM_PAYMENT_HOLD_MINUTES;
   const raw = s[kind === "phone" ? "phoneLinkHoldMinutes" : "adminLinkHoldMinutes"];
   const n = Math.floor(Number(raw));
   if (raw === null || raw === undefined || String(raw).trim() === "" || !Number.isFinite(n) || n > 240) return kind === "phone" ? 10 : 25;

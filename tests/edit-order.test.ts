@@ -24,6 +24,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { createOrderWithItems, markPaid, orderNumber } from "@/lib/orders";
 import { ensurePriced } from "@/lib/order-pricing";
+import { saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
 import { canEditOrder, editPrefill } from "@/lib/edit-order";
 import { balanceDueCents } from "@/lib/balance-due";
 import { recordPaymentAction, sendPayLinkAction } from "@/app/admin/(app)/orders/actions";
@@ -439,7 +440,7 @@ describe("Deep check A-10 (Dec 3, 2026): a phone that belongs to another custome
     expect((await get(id)).customerId).toBe(otherId);
   });
   it("On: asks first; Keep changes only the phone on the order; Move moves it", async () => {
-    const { saveSetting } = await import("@/lib/settings");
+
     await saveSetting("askBeforeMoveCustomer", true as never);
     // today the move above also renamed that customer to the typed name (one reason to ask first); name it back
     await db.update(schema.customers).set({ name: "Other Family" }).where(eq(schema.customers.id, otherId));
@@ -473,5 +474,98 @@ describe("Deep check A-09 (Dec 3, 2026): a failure in the middle of an edit chan
     const after = await get(id);
     expect(await lines()).toEqual(linesBefore);
     for (const k of ["totalCents", "notes", "deliveryAddress", "customerId", "deliveryFeeCents", "taxCents", "eventDate", "status"] as const) expect(after[k], k).toEqual(before[k]);
+  });
+  it("CR-11: a payment recorded while the edit was failing is kept when the order is put back", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-30");
+    const before = await get(id);
+    const pricing = await import("@/lib/order-pricing");
+    const spy = vi.spyOn(pricing, "ensurePriced").mockImplementationOnce(async () => {
+      await db.update(schema.orders).set({ paidCents: before.paidCents + 1234 }).where(eq(schema.orders.id, id));
+      throw new Error("pricing down");
+    });
+    const r = await editOrderAction(id, await input(id, { date: "2027-12-07" }));
+    spy.mockRestore();
+    expect(r).toEqual({ ok: false, message: "Not saved. Nothing was changed." });
+    const after = await get(id);
+    expect([after.eventDate, after.paidCents, after.status]).toEqual(["2027-11-30", before.paidCents + 1234, "CONFIRMED"]);
+  });
+  it("CR-11: the old day was booked in the gap: the order stays on the new day (never two bookings on one unit), Needs Attention", async () => {
+    const OLD = "2027-12-14";
+    const NEW = "2027-12-21";
+    const id = await paidBooking([{ productId: castle, qty: 1 }], OLD); // the only castle
+    const before = await get(id);
+    const pricing = await import("@/lib/order-pricing");
+    let other = 0;
+    const spy = vi.spyOn(pricing, "ensurePriced").mockImplementationOnce(async () => {
+      const b = await createOrderWithItems({ items: [{ productId: castle, qty: 1 }], eventDate: OLD, channel: "POS", status: "CONFIRMED", customer: { name: "Gap Customer", phone: "+18455559988", address: ADDRESS } });
+      if (!b.ok) throw new Error(`setup: ${JSON.stringify(b)}`);
+      other = b.orderId;
+      throw new Error("pricing down");
+    });
+    const r = await editOrderAction(id, await input(id, { date: NEW }));
+    spy.mockRestore();
+    expect(other).toBeGreaterThan(0);
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/^Not saved, and the order could not be put back on .* because that day is no longer free\. It stays on .* with the new items\./);
+    const after = await get(id);
+    expect([after.eventDate, after.status, after.paidCents]).toEqual([NEW, "NEEDS_ATTENTION", before.paidCents]);
+    expect(after.notes).toMatch(/could not be put back on 2027-12-14: Edit Castle is no longer free on that day/);
+    const onOld = await db.select({ orderId: schema.orderItems.orderId }).from(schema.orderItems).innerJoin(schema.orders, eq(schema.orders.id, schema.orderItems.orderId)).where(eq(schema.orders.eventDate, OLD));
+    expect(onOld.map((x) => x.orderId)).toEqual([other]);
+    const hist = await db.select().from(schema.orderStatusHistory).where(eq(schema.orderStatusHistory.orderId, id));
+    expect(hist.some((h) => h.toStatus === "NEEDS_ATTENTION" && /could not be put back/.test(h.reason ?? ""))).toBe(true);
+  });
+});
+
+describe("audit (Dec 3, 2026): a save that changes no item, day or address", () => {
+  it("keeps a paid order's price as it was and sends no payment link (fixing the notes)", async () => {
+    const id = await paidBooking(undefined, "2027-07-13");
+    const o = await get(id);
+    // priced under older rules: $5 less delivery than today, paid in full
+    await db.update(schema.orders).set({ deliveryFeeCents: o.deliveryFeeCents - 500, totalCents: o.totalCents! - 500, paidCents: o.totalCents! - 500 }).where(eq(schema.orders.id, id));
+    const was = await get(id);
+    const r = await editOrderAction(id, await input(id, { notes: "Gate code 1234" }));
+    expect(r.ok).toBe(true);
+    const after = await get(id);
+    expect([after.totalCents, after.deliveryFeeCents, after.status, after.notes]).toEqual([was.totalCents, was.deliveryFeeCents, "CONFIRMED", "Gate code 1234"]);
+    expect([r.chargeCents, r.payLinkSent]).toEqual([0, undefined]);
+  });
+  it("a failed edit puts back what it changed, never a payment that came in meanwhile", () => {
+    const src = readFileSync("src/app/admin/(app)/pos/edit-actions.ts", "utf8");
+    expect(src).toContain("for (const k of PAYMENT_FIELDS) delete order[k];");
+    expect(src).toContain("SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE");
+    expect(src).toMatch(/PAYMENT_FIELDS = \["status", "paidCents", "refundedCents", "refundDueAgainCents"/);
+  });
+});
+
+describe("open question Q3 (editAddKeepDeliveryOn, Off = today): items added to a paid order keep its delivery charge", () => {
+  it("Off by default; Off reprices the delivery, On keeps what was paid; a new day is always priced again", async () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).editAddKeepDeliveryOn).toBe(false);
+    const older = async (day: string) => {
+      const id = await paidBooking([{ productId: slide, qty: 1 }], day);
+      const o = await get(id);
+      // priced under older rules: $5 less delivery than today, paid in full
+      await db.update(schema.orders).set({ deliveryFeeCents: o.deliveryFeeCents - 500, totalCents: o.totalCents! - 500, paidCents: o.totalCents! - 500 }).where(eq(schema.orders.id, id));
+      return get(id);
+    };
+    const off = await older("2028-01-04");
+    expect((await editOrderAction(off.id, await input(off.id, { items: { [slide]: 2 } }))).ok).toBe(true);
+    expect((await get(off.id)).deliveryFeeCents).toBe(off.deliveryFeeCents + 500);
+
+    await saveSetting("editAddKeepDeliveryOn" as never, true as never);
+    try {
+      const on = await older("2028-01-11");
+      const r = await editOrderAction(on.id, await input(on.id, { items: { [slide]: 2 } }));
+      expect(r.ok, r.message).toBe(true);
+      const after = await get(on.id);
+      expect(after.deliveryFeeCents).toBe(on.deliveryFeeCents);
+      expect(after.totalCents! - on.totalCents!).toBe(r.chargeCents);
+      // taking an item off, or a new day: priced again as today
+      const moved = await older("2028-01-18");
+      expect((await editOrderAction(moved.id, await input(moved.id, { items: { [slide]: 2 }, date: "2028-01-25" }))).ok).toBe(true);
+      expect((await get(moved.id)).deliveryFeeCents).toBe(moved.deliveryFeeCents + 500);
+    } finally {
+      await saveSetting("editAddKeepDeliveryOn" as never, false as never);
+    }
   });
 });

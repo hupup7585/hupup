@@ -44,6 +44,7 @@ const cents = (v: unknown, fallback: string) => {
   const n = Number(v ?? fallback);
   return Number.isInteger(n) && n >= 0 ? n : Number(fallback);
 };
+const zoneFee = (v: unknown, fallback: string) => cents(v, fallback);
 const on = (v: unknown, fallback: boolean) => (v === undefined || v === null || v === "" ? fallback : v === true || v === "true" || v === "on" || v === 1 || v === "1");
 
 /** The Admin prices, in cents (defaults = Abraham's prices). */
@@ -105,6 +106,12 @@ export type FlatDelivery = {
 
 /** The booking's delivery charge from its counts and the zone (inKj = inside the Kiryas Joel line). */
 export function flatDelivery(count: KindCounts, inKj: boolean, s: FlatPrices): FlatDelivery {
+  // WF-31 (Main's plan, Dec 3, 2026), Off to start: one two-zone fee for every booking, the Kiryas Joel or Nearby Towns
+  // delivery price (deliveryFeeKjCents / deliveryFeeAreaCents), whatever items are on it. Off = the item rules below.
+  if (on(s.deliveryTwoZoneOnly, false)) {
+    const fee = inKj ? zoneFee(s.deliveryFeeKjCents, "1000") : zoneFee(s.deliveryFeeAreaCents, "1500");
+    return { cents: fee, baseCents: fee, extras: 0, extraCents: 0, itemExtrasCents: 0 };
+  }
   const p = flatPrices(s);
   const z = (x: { kj: number; out: number }) => (inKj ? x.kj : x.out);
   const other = count.other ?? 0; // PA-20: Other items at their own price (0 unless the Owner picked "own")

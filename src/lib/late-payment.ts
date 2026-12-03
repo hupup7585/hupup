@@ -1,8 +1,8 @@
 import { codeSwitch } from "@/lib/code-switches";
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { lockStock } from "@/lib/stock-lock";
 import { db, schema } from "@/lib/db";
-import { checkBookable, getUsage, pickupDateFor, usedOn, lastHeldDay } from "@/lib/availability";
+import { checkBookable, getUsage, pickupDateFor, usedOn, lastHeldDay, lastCountedDay } from "@/lib/availability";
 import { addDays, todayISO } from "@/lib/dates";
 import { nearbyDays, nearestSize } from "@/lib/alternatives";
 import { dayInfo, nextOpenDay, sameDayOpen } from "@/lib/jewish-calendar";
@@ -298,7 +298,8 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd(orderIds, now);
   const capped = (d: Date) => (cap && cap < d ? cap : d);
   return db.transaction(async (tx) => {
-    const rows = await tx.select().from(schema.orders).where(inArray(schema.orders.id, orderIds));
+    // Main's CR-11 audit (Dec 3, 2026): the order row(s) locked BEFORE the stock, the same order as Edit Order, so no deadlock
+    const rows = await tx.select().from(schema.orders).where(inArray(schema.orders.id, orderIds)).orderBy(asc(schema.orders.id)).for("update");
     const ended = rows.filter((o) => holdEnded(o, now) && !staffCancelled.has(o.id));
     if (!ended.length) return { held: rows.map((o) => o.id), removed: 0 }; // still held (or cancelled by staff): nothing to do
     const items = await tx.select().from(schema.orderItems).where(inArray(schema.orderItems.orderId, ended.map((o) => o.id)));
@@ -445,12 +446,14 @@ export async function chooseLinkOption(primaryId: number, index: number, product
   // Deep check Nov 30 03:00 Z26: the new day's hold never runs past the hour after Shabbes / Yom Tov ({end}) either
   const cap = await (await import("@/lib/payments-closed")).refusedWindowEnd([primaryId], now);
   const ok = await db.transaction(async (tx) => {
+    // Deep check Nov 28 S6: the order row is locked and the taken item must still be the one the customer tapped, so a
+    // double tap (or a second tab) never adds the item twice or takes another taken item off the list.
+    // Main's CR-11 audit (Dec 3, 2026): the order is locked BEFORE the stock, the same order as Edit Order
+    // (editOrderItemsInTx), so a link tap and a staff edit of the same order never stop each other with a deadlock
+    const [primary] = await tx.select().from(schema.orders).where(eq(schema.orders.id, primaryId)).limit(1).for("update");
     // the whole unit group (maze, laser pools) is locked, as for a phone booking
     await lockStock(tx, [productId]); // K2: with the laser pools too
     const [p] = await tx.select().from(schema.products).where(eq(schema.products.id, productId)).limit(1);
-    // Deep check Nov 28 S6: the order row is locked and the taken item must still be the one the customer tapped, so a
-    // double tap (or a second tab) never adds the item twice or takes another taken item off the list
-    const [primary] = await tx.select().from(schema.orders).where(eq(schema.orders.id, primaryId)).limit(1).for("update");
     if (!p?.active || !primary) return false;
     const still = (primary.linkRemoved ?? [])[index];
     if (!still || still.name !== entry.name || still.qty !== entry.qty || still.eventDate !== entry.eventDate) return false;
@@ -552,6 +555,8 @@ export async function claimIfStillFree(orderId: number, now = new Date()): Promi
   const { assertOrderFits, withFitCheck } = await import("@/lib/recheck-lines");
   const claimMin = await lateClaimMinutes();
   return withFitCheck(db, async (tx) => {
+    // Main's CR-11 audit (Dec 3, 2026): the order row(s) locked BEFORE the stock, the same order as Edit Order, so no deadlock
+    await tx.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).for("update");
     const lines = await tx.select({ productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
     const pids = [...new Set(lines.map((l) => l.productId))].sort((a, b) => a - b);
     await lockStock(tx, pids); // K2 (deep check 06:00 M48): items, groups and laser pools, one id-ordered step
@@ -587,6 +592,8 @@ export async function handleLatePayment(orderId: number, cents: number, method: 
   }
 }
 
+const maxISO = (a: string, b: string) => (a > b ? a : b);
+
 /**
  * For a "Needs staff attention" order (its own claim counts while it waits): are its items free again, meaning no
  * day is booked past the stock with this order included?
@@ -595,9 +602,10 @@ export async function attentionItemsFree(orderId: number, exec: Pick<typeof db, 
   const [o] = await exec.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return false;
   const items = await exec.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
-  // Nov 24, 2026: the order holds its units from the event day through the day before pickup
-  const last = lastHeldDay(o.eventDate, o.pickupDate);
-  const usage = await getUsage(o.eventDate, last, items.map((i) => i.productId), exec);
+  // Nov 24, 2026: the order holds its units from the event day through the day before pickup (WF-19 blockPickupDay On:
+  // through the pickup day, as getUsage counted it)
+  const usage = await getUsage(o.eventDate, maxISO(lastHeldDay(o.eventDate, o.pickupDate), o.pickupDate ?? o.eventDate), items.map((i) => i.productId), exec);
+  const last = lastCountedDay(usage, o.eventDate, o.pickupDate);
   for (const i of items) {
     const [p] = await exec.select().from(schema.products).where(eq(schema.products.id, i.productId)).limit(1);
     if (!p) return false;
@@ -610,7 +618,8 @@ export async function attentionItemsFree(orderId: number, exec: Pick<typeof db, 
 export async function confirmAttentionOrder(orderId: number): Promise<boolean> {
   const { assertOrderFits, withFitCheck } = await import("@/lib/recheck-lines");
   const ok = await withFitCheck(db, async (tx) => {
-    const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+    // Main's CR-11 audit (Dec 3, 2026): the order row(s) locked BEFORE the stock, the same order as Edit Order, so no deadlock
+    const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1).for("update");
     if (!o || o.status !== "NEEDS_ATTENTION") return false;
     const items = await tx.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
     // the items and their shared groups locked in id order, like a phone booking

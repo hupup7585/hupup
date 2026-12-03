@@ -993,6 +993,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
+  "lib/delivery-flat.ts",
   "lib/pricing.ts"
  ],
  "deliveryBounceKjCents": [
@@ -1076,6 +1077,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
+  "lib/delivery-flat.ts",
   "lib/pricing.ts"
  ],
  "deliveryZoneList": [
@@ -1233,6 +1235,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx",
   "lib/recording-flags.ts",
+  "lib/uniform-payment-hold.ts",
   "lib/website-hold.ts"
  ],
  "payStartMinutes": [
@@ -1323,6 +1326,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/delivery-flat.ts",
   "lib/pa-options.ts"
+ ],
+ "deliveryTwoZoneOnly": [
+  "lib/delivery-flat.ts"
  ],
  "deliveryPromoWaivesExtraItem": [
   "lib/delivery-flat.ts"
@@ -1483,7 +1489,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/card-status.ts"
  ],
  "websiteLinkHoldMinutes": [
-  "lib/pay-alternatives.ts"
+  "lib/pay-alternatives.ts",
+  "lib/uniform-payment-hold.ts"
  ],
  "payReopenHolidayOverrides": [
   "lib/pay-alternatives.ts"
@@ -2040,6 +2047,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/packages.ts",
   "lib/stock-rules-edit.ts"
  ],
+ "blockPickupDay": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/accessory-stock.ts",
+  "lib/availability.ts",
+  "lib/late-payment.ts",
+  "lib/packages.ts",
+  "lib/rental-buffers.ts",
+  "lib/stock-view.ts"
+ ],
  "orderFieldHistoryOn": [
   "app/admin/(app)/orders/[id]/customer-card-actions.ts",
   "app/admin/(app)/orders/[id]/page.tsx",
@@ -2053,6 +2069,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/price-trace.ts"
+ ],
+ "uniformTenMinutePaymentHold": [
+  "lib/uniform-payment-hold.ts"
  ],
  "orderStatusRulesOn": [
   "app/admin/(app)/orders/actions.ts",
@@ -2278,6 +2297,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "identityCheckOn": [
   "app/admin/(app)/calls/page.tsx",
+  "app/admin/(app)/orders/[id]/identity-actions.ts",
   "lib/identity-check.ts"
  ],
  "moreDriverStagesOn": [
@@ -2414,6 +2434,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "askBeforeMoveCustomer": [
   "app/admin/(app)/pos/edit-actions.ts"
  ],
+ "editAddKeepDeliveryOn": [
+  "app/admin/(app)/pos/edit-actions.ts",
+  "lib/order-pricing.ts"
+ ],
  "confirmUnpaidNeedsReason": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/actions.ts"
@@ -2542,6 +2566,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "officeDiscountMax": [
   "app/admin/(app)/orders/[id]/discount-actions.ts",
   "app/admin/(app)/pos/actions.ts",
+  "app/admin/(app)/pos/quote-actions.ts",
   "lib/order-discounts.ts"
  ],
  "optionRules": [
@@ -2880,6 +2905,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx",
+  "lib/uniform-payment-hold.ts",
   "lib/website-hold.ts"
  ],
  "catalogTextPicture2": [
@@ -3427,6 +3453,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms.ts"
  ],
  "emailTestOnlyTo": [
+  "lib/duplicate-guard.ts",
   "lib/notify.ts"
  ],
  "emergencyPauseSends": [
@@ -5569,6 +5596,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/choice-notes.ts",
   "lib/option-layers.ts",
+  "lib/uniform-payment-hold.ts",
   "lib/website-hold.ts"
  ],
  "sitePages": [
@@ -5786,7 +5814,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "timerCartHoldMinutes": [
   "lib/ivr/timers.ts",
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/uniform-payment-hold.ts"
  ],
  "timerCartKeepAfterHangup": [
   "lib/ivr/flow.ts",

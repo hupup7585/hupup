@@ -38,7 +38,10 @@ export async function bookingDeliveryCents(lines: { productId: number; qty: numb
   const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
   const base = yChoice("deliveryPriceBase", sx) === "map" ? q.feeCents : (await bookingFlatDelivery(lines, q.kind ?? "outside", s, eventDate)).cents;
   const { hasFourthSunday } = await import("@/lib/offers");
-  return adjustDelivery(base, { phone: o.phone, rentalsCents: o.rentalsCents, fourthSunday: hasFourthSunday(o.offerNote) }, sx);
+  const fee = adjustDelivery(base, { phone: o.phone, rentalsCents: o.rentalsCents, fourthSunday: hasFourthSunday(o.offerNote) }, sx);
+  // Audit (Dec 3, 2026): WF-6-8 free delivery over an amount also with map zone prices, on the booking's real rentals
+  const over = (await import("@/lib/order-thresholds")).freeDeliveryOver(sx);
+  return over !== null && fee > 0 && o.rentalsCents >= over ? 0 : fee;
 }
 
 /** Why an address has no delivery price, in words for staff; null = it can be priced. */
@@ -106,7 +109,11 @@ export async function repriceGroupWaiting(orderIds: number[]): Promise<void> {
   }
 }
 
-export async function ensurePriced(orderId: number): Promise<boolean> {
+/**
+ * opts.keepDeliveryCents (open question Q3, editAddKeepDeliveryOn, Off = never passed): Edit Order only added items to
+ * a paid booking, so the delivery charge it was paid with is kept (the Owner's own delivery price by hand still wins).
+ */
+export async function ensurePriced(orderId: number, opts: { keepDeliveryCents?: number | null } = {}): Promise<boolean> {
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return false;
   if (o.totalCents !== null && !(await carriesMovedDelivery(o)) && !(await carriesExtraDelivery(o))) return true;
@@ -137,7 +144,7 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   const { totalsWithFee } = await import("@/lib/pricing");
   // Payments decision Y2: the Owner's delivery price by hand on this order (switch off = never)
   const { deliveryOverrideFor } = await import("@/lib/delivery-override");
-  const hand = first ? await deliveryOverrideFor(orderId) : null;
+  const hand = first ? ((await deliveryOverrideFor(orderId)) ?? (opts.keepDeliveryCents ?? null)) : null;
   const t = hand !== null ? totalsWithFee(fresh.subtotalCents, t0.zone, hand, s, o.deliveryAddress, untaxed) : first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s, o.deliveryAddress, untaxed);
   // Custom-amount services staff added (Nov 26, 2026) count in the total and the sales tax
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");

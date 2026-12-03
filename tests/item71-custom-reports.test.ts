@@ -70,4 +70,10 @@ describe("item 71 audit (Dec 2, 2026): a custom report never saves without a rea
     expect(cleanCustomReports([one, { ...one, name: "Y" }]).error).toMatch(/could not be read/);
     expect(cleanCustomReports([one]).list).toHaveLength(1);
   });
+  it("audit (Dec 3, 2026): a report is never given to the delivery role (Delivery never sees money)", () => {
+    const pay = parseCustomReports([{ ...one, id: "r_pay", base: "payments", roles: ["owner", "secretary", "delivery"] as never }])[0];
+    expect(pay.roles).toEqual(["owner", "secretary"]);
+    expect(customReportFor("custom-r_pay", "delivery", { customReports: [{ ...one, id: "r_pay", base: "payments", roles: ["delivery"] }] })).toMatchObject({ status: 403 });
+    expect(parseCustomReports([{ ...one, id: "r_del", base: "deliveries", roles: ["secretary", "delivery"] as never }])[0].roles).toEqual(["owner", "secretary"]);
+  });
 });

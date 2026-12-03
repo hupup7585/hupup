@@ -46,6 +46,11 @@ describe("A-18: weather day tools", () => {
   });
   it("move: same items and length on the new day; logged; a past day is refused", async () => {
     expect((await moveForWeather(oid, addDays(todayISO(), -1), who)).ok).toBe(false);
+    // CR-11: a day of a booking over several days (one payment) keeps its date, as in Edit Order
+    await db.update(schema.orders).set({ paymentGroupId: oid }).where(eq(schema.orders.id, oid));
+    expect((await moveForWeather(oid, addDays(day, 7), who)).message).toBe("Not moved. This day is booked together with other days (one payment), so its date can't be moved here. The order was not changed.");
+    expect((await db.select().from(schema.orders).where(eq(schema.orders.id, oid)))[0].eventDate).toBe(day);
+    await db.update(schema.orders).set({ paymentGroupId: null }).where(eq(schema.orders.id, oid));
     const to = addDays(day, 7);
     const r = await moveForWeather(oid, to, who);
     expect(r.ok, r.message).toBe(true);

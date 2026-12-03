@@ -25,13 +25,14 @@ export async function changePaymentMethodAction(orderId: number, method: string,
 }
 
 /** Y46: the Secretary's correction, saved as a request for the Owner (only while that switch is on). */
-export async function requestCorrectionAction(orderId: number, amount: string, reason: string): Promise<Result> {
+export async function requestCorrectionAction(orderId: number, amount: string, reason: string, shownPaidCents?: number): Promise<Result> {
   const staff = await requireAdmin();
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" };
   if (!alt.secretaryMayAskCorrection(await settings(), staff.role)) return { ok: false, message: "Only the Owner can correct a payment amount." };
   const c = cents(amount);
   if (c === null) return { ok: false, message: "Enter the right amount paid, like 22.47 (0 is allowed)." };
-  const r = await alt.requestCorrection(orderId, c, reason, { userId: staff.userId ?? null, name: staff.name || "Secretary" });
+  const shown = Number.isInteger(shownPaidCents) && Number(shownPaidCents) >= 0 ? Number(shownPaidCents) : undefined;
+  const r = await alt.requestCorrection(orderId, c, reason, { userId: staff.userId ?? null, name: staff.name || "Secretary" }, shown);
   if (r.ok) revalidatePath("/admin", "layout");
   return r;
 }

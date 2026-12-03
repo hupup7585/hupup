@@ -24,6 +24,7 @@ export async function GET(req: Request) {
   // deep check A-03 (Dec 3, 2026): the Owner, or someone the Owner ticked for Books
   if (!(await (await import("@/lib/books")).canUseBooks(staff))) return new Response("Forbidden: finances are owner-only", { status: 403 });
   const u = new URL(req.url);
+  const dash = await dashFilter(u);
   const list = await listOrders({
     q: u.searchParams.get("q") || undefined,
     status: u.searchParams.get("status") || "ALL",
@@ -33,9 +34,9 @@ export async function GET(req: Request) {
     placedBy: u.searchParams.get("placedBy") || undefined,
     showCancelled: u.searchParams.get("cancelled") === "1", // Q70: the same as the list (cancelled only with Show Cancelled)
     limit: 10000,
-    dash: await dashFilter(u),
+    dash,
   });
-  await (await import("@/lib/export-audit")).logExport(staff.userId, "orders.csv", { q: u.searchParams.get("q"), status: u.searchParams.get("status"), from: u.searchParams.get("from"), to: u.searchParams.get("to"), placedBy: u.searchParams.get("placedBy"), rows: list.length }); // D23
+  await (await import("@/lib/export-audit")).logExport(staff.userId, "orders.csv", { q: u.searchParams.get("q"), status: u.searchParams.get("status"), from: u.searchParams.get("from"), to: u.searchParams.get("to"), placedBy: u.searchParams.get("placedBy"), ...(dash ? { dashboardFilters: dash } : {}), rows: list.length }); // D23
   // the columns the Owner switched off on the Orders page are left out (settings plan, step 4)
   const off = csvColumnsOff((await getSettings()).ordersCsvColumnsOff);
   const header = keepOnColumns([...ORDERS_CSV_COLUMNS], off);

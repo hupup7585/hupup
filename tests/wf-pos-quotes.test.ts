@@ -8,7 +8,8 @@ vi.mock("@/lib/db", async () => {
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => ({ userId: null, role: "owner" }) }));
+vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => ({ userId: null, role: who.role }) }));
+const who = vi.hoisted(() => ({ role: "owner" }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {} }));
 
 import { eq, sql } from "drizzle-orm";
@@ -89,6 +90,23 @@ describe("WF-4.4-7/8 Save as Quote", () => {
       expect(voided.length).toBe(1);
     }
     expect((await versionsOf(first.quoteId)).map((v) => v.version)).toEqual([2, 1]);
+  });
+  it("audit: the discount checks of New Booking apply (who may, the Secretary's most)", async () => {
+    await saveSetting("posQuotesOn" as never, true as never);
+    who.role = "secretary";
+    try {
+      const off = input({ discount: { type: "percent", value: "100", reason: "Friend" } });
+      expect((await saveQuoteAction(off)).message).toMatch(/^Not saved\. Only the Owner/);
+      await saveSetting("officeDiscountsOn" as never, true as never);
+      await saveSetting("officeDiscountMax" as never, "20" as never);
+      expect((await saveQuoteAction(off)).message).toMatch(/up to \$20\.00/);
+      expect((await saveQuoteAction(input({ discount: { type: "amount", value: "10", reason: "Friend" } }))).ok).toBe(true);
+    } finally {
+      who.role = "owner";
+      await saveSetting("officeDiscountsOn" as never, false as never);
+      await saveSetting("officeDiscountMax" as never, "" as never);
+      await saveSetting("posQuotesOn" as never, false as never);
+    }
   });
   it("New Booking shows the button and the list only while the switch is on", () => {
     const page = readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8");
