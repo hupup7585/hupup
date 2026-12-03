@@ -2485,7 +2485,10 @@ export async function renewPaymentHold(ids: number[], minutes: number): Promise<
     // S45 gap (Hark's hand-off, Dec 2026): held means truly held. The renewal only touches orders still Payment pending,
     // and they are read back: an order the 3-hourly run released between the read above and this renewal, or one
     // "claimed back" without being put back to Payment pending, counts as taken (never "your items have been reserved")
-    await db.update(orders).set({ holdExpiresAt: minutesFromNow(minutes), updatedAt: new Date() }).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")));
+    // Long list A audit (Dec 3, 2026): a renewal never shortens a hold (as keepCartHeld): a closing-line hold kept to
+    // Mutze Shabbos stayed only the link minutes when the text failed or the card was declined, and was released over Shabbos
+    const until = minutesFromNow(minutes).toISOString();
+    await db.update(orders).set({ holdExpiresAt: sql`GREATEST(COALESCE(${orders.holdExpiresAt}, ${until}::timestamptz), ${until}::timestamptz)`, updatedAt: new Date() }).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")));
     const held = new Set((await db.select({ id: orders.id }).from(orders).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")))).map((r) => r.id));
     for (const id of ok) if (!held.has(id)) taken.push(id);
   }
@@ -3188,13 +3191,14 @@ async function holdAfterEmailFailed(ctx: Ctx, orderId: number): Promise<boolean>
   const end = minutesFromNow(minutes);
   const done = await db
     .update(orders)
-    .set({ status: "ON_HOLD", holdExpiresAt: end, linkHoldKind: null, updatedAt: new Date() })
+    // Long list A audit (Dec 3, 2026): never shorter than the hold the order already had (a closing-line hold)
+    .set({ status: "ON_HOLD", holdExpiresAt: sql`GREATEST(COALESCE(${orders.holdExpiresAt}, ${end.toISOString()}::timestamptz), ${end.toISOString()}::timestamptz)`, linkHoldKind: null, updatedAt: new Date() })
     .where(and(inArray(orders.id, ids), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)))
-    .returning({ id: orders.id });
+    .returning({ id: orders.id, holdExpiresAt: orders.holdExpiresAt });
   const { explainStatus } = await import("@/lib/status-history");
   for (const r of done) {
     await explainStatus(r.id, "ON_HOLD", "Put on hold by the phone: the payment link email could not be sent (staff call back)");
-    await db.insert(schema.auditLog).values({ action: "order.phone_hold_email_failed", entityType: "order", entityId: String(r.id), after: { status: "ON_HOLD", holdExpiresAt: end.toISOString(), callSid: ctx.callSid } });
+    await db.insert(schema.auditLog).values({ action: "order.phone_hold_email_failed", entityType: "order", entityId: String(r.id), after: { status: "ON_HOLD", holdExpiresAt: (r.holdExpiresAt ?? end).toISOString(), callSid: ctx.callSid } });
   }
   await track(ctx.callSid, "step", `Payment link email failed: order #${orderNumber(orderId)} put On Hold`, { orderIds: done.map((r) => r.id) });
   return done.length > 0;
