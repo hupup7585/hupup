@@ -1,3 +1,4 @@
+import { CHOICE_NOTES } from "@/lib/choice-notes";
 /**
  * Addendum 2 and 3 (Abraham, Dec 2, 2026, 10:49-10:50 PM ET): every choice of every selector shows in Admin with a
  * plain-English label and a one-line note of what it does, with the one on now and the default marked. Every choice
@@ -366,6 +367,17 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   deliveryPhotoStops: {
     both: { label: "Delivery and Pickup", note: "When photos are needed, both stops need one." },
     delivery: { label: "Delivery Only", note: "When photos are needed, only the delivery stop needs one." },
+    pickup: { label: "Pickup Only", note: "When photos are needed, only the pickup stop needs one." },
+  },
+  fullJobsEveryHours: {
+    "1": { label: "Every 1 Hour", note: "The full set of jobs runs every hour." },
+    "2": { label: "Every 2 Hours", note: "The full set of jobs runs every 2 hours." },
+    "3": { label: "Every 3 Hours", note: "The full set of jobs runs every 3 hours. (today)" },
+    "4": { label: "Every 4 Hours", note: "The full set of jobs runs every 4 hours." },
+    "6": { label: "Every 6 Hours", note: "The full set of jobs runs every 6 hours." },
+    "8": { label: "Every 8 Hours", note: "The full set of jobs runs every 8 hours." },
+    "12": { label: "Every 12 Hours", note: "The full set of jobs runs every 12 hours." },
+    "24": { label: "Every 24 Hours", note: "The full set of jobs runs every 24 hours." },
   },
   setupPriceMode: {
     tiered: { label: "Tiered", note: "A price for the first item, then a price for each additional item." },
@@ -655,9 +667,79 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   },
   phoneStarHouseMode: STAR,
   phoneStarUnitMode: STAR,
+  // Other section (moved from choice-notes.ts, Dec 3, 2026)
+  catalogTextMode: {
+    series: { label: "One by One", note: "The first text alone, then each catalog picture as its own text with its words (today)." },
+    one_message: { label: "One Picture Text", note: "The first text with as many pictures as fit in one picture text (10 pictures, 5 MB); the rest follow one by one." },
+    first_two: { label: "First Two Pictures", note: "The first text, then only the first two pictures." },
+    first_text_only: { label: "First Text Only", note: "Only the first text, with no pictures." },
+    pictures_only: { label: "Pictures Only", note: "Only the pictures with their words, without the first text." },
+    link: { label: "Link to the Catalog File", note: "One text: the first text with the link to the catalog PDF, no pictures (as today while no PDF is uploaded)." },
+  },
+  catalogJoinInvite: {
+    none: { label: "No Invite", note: "No JOIN invite with the catalog (today)." },
+    appended: { label: "At the End of the First Text", note: "The invite words at the end of the first catalog text, once per number." },
+    separate: { label: "Its Own Text", note: "The invite as its own text after the catalog, once per number." },
+    appended_and_order: { label: "At the End, and After an Order", note: "At the end of the first catalog text, and also the JOIN invitation after an order." },
+    separate_and_order: { label: "Its Own Text, and After an Order", note: "As its own text after the catalog, and also the JOIN invitation after an order." },
+    after_order: { label: "Only After an Order", note: "Nothing with the catalog; only the JOIN invitation after an order (Campaigns switch)." },
+  },
+  payBreakdownPickupLine: {
+    kept: { label: "Pickup Date Shown", note: "Each rental day shows its pickup date in brackets (today)." },
+    removed: { label: "Pickup Date Removed", note: "Only the rental day is shown; the pickup sentence at the end stays." },
+    custom: { label: "My Own Words", note: "Your own words with {date} after each day (the words below, once approved)." },
+  },
+  startJoinMode: {
+    instant: { label: "Sign up Right Away", note: "START and JOIN sign the number up right away (today, Abraham's decision)." },
+    yes_confirm: { label: "Ask for Yes First", note: "START and JOIN first ask the customer to reply YES." },
+  },
+  joinConfirmWhen: {
+    first_time: { label: "First Time Only", note: "The sign-up confirmation text only the first time ever (today)." },
+    every_join: { label: "Every Sign-up", note: "The confirmation text each time the number signs up again." },
+  },
+  restTextHold: {
+    promos_only: { label: "Promotions Only", note: "On Shabbos and Yom Tov only promotions wait; asked-for texts go right away (today)." },
+    all: { label: "Every Text", note: "Every text waits until after Shabbos or Yom Tov, except sign-in codes." },
+  },
+  stopFooterEvery: {
+    first_text: { label: "First Text Only", note: "The STOP and HELP line on the first text a number gets (today)." },
+    every_text: { label: "Every Text", note: "The STOP and HELP line on every catalog, order and payment link text." },
+  },
+  emailTagline: {
+    slogan: { label: "Slogan", note: "Bringing Something Special to Every Occasion (today)." },
+    invoice: { label: "Invoice Line", note: "The Rental For All Your Occasions (the invoice line)." },
+    none: { label: "No Tagline", note: "No tagline under the name." },
+  },
+  geoOrder: {
+    google_census_osm: { label: "Google, Census, Open Street Map", note: "Google (if on), then US Census, then Open Street Map (today)." },
+    google_osm_census: { label: "Google, Open Street Map, Census", note: "Google (if on), then Open Street Map, then US Census." },
+    census_osm_google: { label: "Census, Open Street Map, Google", note: "US Census, then Open Street Map, then Google (if on)." },
+    osm_census_google: { label: "Open Street Map, Census, Google", note: "Open Street Map, then US Census, then Google (if on)." },
+  },
+  backupHowOften: {
+    weekly: { label: "Weekly", note: "Once a week, on your backup day (today, your decision)." },
+    daily: { label: "Daily", note: "Every day that is not Shabbos or Yom Tov." },
+  },
+  autoReplyTestWindow: {
+    test: { label: "Test Numbers Only", note: "While texts go to test numbers only, auto-replies go to test numbers only (today)." },
+    send: { label: "Everyone", note: "Auto-replies go to everyone who texted the keyword, even in the test window." },
+  },
+  zoneSameChargeEmail: {
+    send: { label: "Send the Email", note: "Email the Owner about another delivery zone even when the charge is the same (today)." },
+    skip: { label: "Skip the Email", note: "No email when the right charge is the same; the order is still marked for staff." },
+  },
 };
 
 /** The label and note for one choice; a choice with no entry shows its saved value (the test keeps this from happening). */
+// One source of words (Website session, Dec 3, 2026): every selector with website choice notes and no entry above takes
+// those notes (Title Case labels, one-line notes), so Admin and this list never disagree. On/off switches are left out.
+for (const [k, m] of Object.entries(CHOICE_NOTES)) {
+  const keys = Object.keys(m).sort().join(",");
+  if (keys === "off,on") continue;
+  CHOICE_INFO[k] = { ...(m as Record<string, ChoiceInfo>), ...(CHOICE_INFO[k] ?? {}) }; // an entry above wins; new choices are added
+}
+
 export function choiceInfo(key: string, choice: string): ChoiceInfo {
-  return CHOICE_INFO[key]?.[choice] ?? { label: choice, note: "" };
+  // one source: the website choice notes fill any choice not listed here (Website session, Dec 3, 2026)
+  return CHOICE_INFO[key]?.[choice] ?? CHOICE_NOTES[key]?.[choice] ?? { label: choice, note: "" };
 }

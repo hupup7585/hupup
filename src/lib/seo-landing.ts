@@ -35,10 +35,11 @@ export function checkLandingTemplate(v: string, needs: "{item}" | "{town}", max:
 }
 
 /** The towns that get a page: the main area and the Service Area towns (combined names split), never Middletown. */
-export function landingTowns(area: { main: string; towns: string[] }): { name: string; slug: string }[] {
+export function landingTowns(area: { main: string; towns: string[] }, notServed: readonly string[] = []): { name: string; slug: string }[] {
+  const off = new Set(notServed.map((x) => x.trim().toLowerCase())); // new plan P1-13
   const seen = new Set<string>();
   return serviceAreaPlaces({ main: area.main, also: area.towns })
-    .filter((n) => n && !/\bmiddletown\b/i.test(n))
+    .filter((n) => n && !/\bmiddletown\b/i.test(n) && !off.has(n.trim().toLowerCase()))
     .map((name) => ({ name, slug: slugify(name) }))
     .filter((t) => t.slug && !seen.has(t.slug) && (seen.add(t.slug), true));
 }
@@ -73,7 +74,7 @@ export async function landingPaths(s: Record<string, unknown>): Promise<string[]
     if (itemPagesOn(s)) out.push(...(await landingItems()).map((i) => `/rentals/${i.slug}`));
     if (townPagesOn(s)) {
       const { siteWordsFrom } = await import("@/lib/site-words");
-      out.push(...landingTowns(siteWordsFrom(s as never).area).map((t) => `/areas/${t.slug}`));
+      out.push(...landingTowns(siteWordsFrom(s as never).area, (await import("@/lib/decided-alternatives")).unsupportedAreas(s)).map((t) => `/areas/${t.slug}`));
     }
   } catch {
     /* the sitemap still lists the other pages */

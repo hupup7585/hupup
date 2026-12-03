@@ -56,6 +56,8 @@ export type EditPrefill = {
   /** deep audit (Dec 1, 2026): the order's services and their share of the tax, so the page's total is the order's */
   servicesCents: number;
   servicesTaxCents: number;
+  /** new plan WF-4.4: when the order was last changed, as the page was opened (for the conflict check) */
+  loadedAt: string;
 };
 
 /** The order as New booking's first page shows it, ready to change. */
@@ -80,6 +82,7 @@ export async function editPrefill(orderId: number, rights?: EditRights): Promise
     addOnly: addOnlyFor(o.status, rights),
     servicesCents: o.servicesCents ?? 0,
     servicesTaxCents: o.servicesTaxCents ?? 0,
+    loadedAt: new Date(o.updatedAt).toISOString(),
   };
 }
 
@@ -112,4 +115,27 @@ export function describeEdit(
   for (const k of ["name", "phone", "email", "address", "notes"] as const) if (before[k].trim() !== after[k].trim()) out.push(k === "notes" ? "notes changed" : `${k} "${before[k]}" → "${after[k]}"`);
   if (before.totalCents !== after.totalCents) out.push(`total ${money(before.totalCents)} → ${money(after.totalCents)}`);
   return out;
+}
+
+/**
+ * New plan WF-4.4 (Website-First p.6, "conflict warning if another employee is editing the same order"; Dec 3, 2026):
+ * with the Owner's switch on, a save is refused when the order changed after the page was opened. Says who and when
+ * (from the order's history when a person did it). Null = no conflict.
+ */
+export async function editConflict(o: { id: number; updatedAt: Date | string }, loadedAt: string | null | undefined): Promise<string | null> {
+  if (!loadedAt) return null;
+  const opened = Date.parse(loadedAt);
+  const changed = new Date(o.updatedAt).getTime();
+  if (!Number.isFinite(opened) || !(changed > opened)) return null;
+  const { and, desc, gt } = await import("drizzle-orm");
+  const { dualDateTime } = await import("@/lib/dual-date");
+  const [h] = await db
+    .select({ at: schema.orderStatusHistory.at, name: schema.adminUsers.name, userId: schema.orderStatusHistory.userId })
+    .from(schema.orderStatusHistory)
+    .leftJoin(schema.adminUsers, eq(schema.adminUsers.id, schema.orderStatusHistory.userId))
+    .where(and(eq(schema.orderStatusHistory.orderId, o.id), gt(schema.orderStatusHistory.at, new Date(opened))))
+    .orderBy(desc(schema.orderStatusHistory.at))
+    .limit(1);
+  const who = h ? (h.name ?? (h.userId ? "Another staff member" : "The Owner or the system")) : "Someone else (or the system)";
+  return `Not saved. ${who} changed this order at ${dualDateTime(h?.at ?? new Date(changed))}, after you opened it. Nothing was changed. Reload the page to see the order as it is now, then make your change again.`;
 }

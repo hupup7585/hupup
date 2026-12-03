@@ -26,7 +26,7 @@ describe("website copy and brand", () => {
   });
   it("uses one icon set (Lucide) and no photos or emoji on the homepage", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).not.toMatch(/<img|PhotoSlot|Gallery/);
+    expect(page.replace(/\{\/\* Decided item W2[^]*?\{sectionList\.some\(\(x\) => x\.key === "stay"/, "")).not.toMatch(/<img|PhotoSlot|Gallery/); // decided item W2: photos only in the Owner switch (off, as decided)
     expect(page).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(page).not.toMatch(/gradient|backdrop-blur|blur-/);
     expect(categoryIcon("Jumping Balloons")).toBe(Castle);
@@ -525,7 +525,7 @@ describe("website Hours (Abraham's simple list)", () => {
     expect(WEBSITE_HOURS).toHaveLength(3); // no Motzei Shabbos line: closed then (Abraham, Nov 25, 2026, 3:44 PM)
     const page = readFileSync("src/app/page.tsx", "utf8");
     const hours = page.slice(page.indexOf('id="hours"'), page.indexOf('id="contact"'));
-    expect(hours).toContain("websiteHoursLines(settings).map(");
+    expect(hours).toContain("hoursShownLines(websiteHoursLines(settings), settings as never)"); // decided item W9: lines can be hidden in Admin (none = all, today)
     expect(readFileSync("src/lib/site-copy.ts", "utf8")).not.toMatch(/AM - 7:00 PM|Chatzos"/); // no fixed hours text left
     expect(readFileSync("src/app/admin/(app)/settings/calendar-actions.ts", "utf8")).toContain('revalidatePath("/", "layout")');
     // phones: a time and its range never split across lines; the words stay exactly the same

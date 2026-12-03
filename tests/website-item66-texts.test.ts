@@ -63,7 +63,7 @@ describe("item 66: Service Area and footer words in Admin", () => {
     expect(html).not.toContain("Harriman");
     expect(serviceAreaPlaces({ main: "Kiryas Joel", also: w.area.towns })).toEqual(["Kiryas Joel", "Monroe", "Chester", "Goshen"]);
     expect(readFileSync("src/app/page.tsx", "utf8")).toContain("serviceAreaPlaces(c.serviceArea)");
-    expect(readFileSync("src/lib/site-content.ts", "utf8")).toContain("also: a.towns");
+    expect(readFileSync("src/lib/site-content.ts", "utf8")).toContain("also: townsShown(a.towns, st)"); // decided item W7: Middletown only when turned on
   });
 
   it("the footer shows the published description", () => {

@@ -80,7 +80,7 @@ export default async function Paid({ searchParams }: { searchParams: Promise<Rec
   const oneDiscount = signed ? await (await import("@/lib/discount-combine")).oneDiscountNotice(live.map((d) => d.order.id), live.reduce((n, d) => n + (d.order.totalCents ?? d.order.subtotalCents), 0)) : null;
   // Abraham, Nov 30, 2026, 12:56 and 12:57 PM ET: the key facts in a calm summary card (label and value rows, values
   // semibold): delivery and pickup times, the delivery address and the someone-home line (delivery only)
-  const { getSettings } = await import("@/lib/settings");
+  const { websiteSettings: getSettings } = await import("@/lib/setting-options"); // deep check addendum: Website channel rules
   const summary = signed ? (await import("@/lib/paid-summary")).paidSummary(orderNumber(orderId!), live as never, (await getSettings()) as never) : null;
   const extras = (await import("@/lib/paid-extras")).paidExtras((await getSettings()) as Record<string, unknown>);
   const fileToken = signed && orderId && (extras.calendar || extras.pdf) ? (await import("@/lib/rental-terms")).payToken(orderId) : "";

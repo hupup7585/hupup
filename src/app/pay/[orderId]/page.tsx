@@ -12,7 +12,8 @@ import { verifyPayToken } from "@/lib/rental-terms";
 import PayForm from "./PayForm";
 import SetupChoice from "./SetupChoice";
 import AddTimeButton from "./AddTimeButton";
-import { getSettings, linkHoldMinutes } from "@/lib/settings";
+import { linkHoldMinutes } from "@/lib/settings";
+import { websiteSettings as getSettings } from "@/lib/setting-options"; // deep check addendum: Website channel rules
 import { webConsentCopy } from "@/lib/sms-terms-v2";
 import { smsNumberDisplay } from "@/lib/sms-number";
 import DualDate from "@/components/DualDate";
@@ -317,7 +318,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         <div className="mt-6">
           {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: a link paid in full is closed and shows the paid confirmation (Abraham's
               approved /paid line, Settings > Wording), never the pay form or "not waiting for payment" */}
-          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={await (await import("@/lib/terms-scope")).termsOnFor("pay")} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
+          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm greyLine={(await import("@/lib/decided-alternatives")).greyLineFor("pay", (await getSettings()) as never, (await import("@/lib/sms-grey-line")).SMS_GREY_LINE)} orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={await (await import("@/lib/terms-scope")).termsOnFor("pay")} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
         </div>
       </div>
     </main>

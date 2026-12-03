@@ -5,6 +5,10 @@ import { blockers, scanForTestData } from "@/lib/system-status";
 import { recentJobRuns } from "@/lib/jobs";
 import { dualDateTime } from "@/lib/dual-date";
 import JobsForm from "./JobsForm";
+import { rerunJobAction } from "./rerun-actions";
+import { RERUNNABLE } from "@/lib/job-rerun";
+import { jobBase } from "@/lib/job-settings";
+import { getSettings as statusSettings } from "@/lib/settings";
 import ReprocessButton from "./ReprocessButton";
 import { JOB_LIST, WEEKDAY_NAMES, backupDay, jobsOff, voicemailKeepDays } from "@/lib/job-settings";
 
@@ -29,6 +33,8 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
     }
   }
   const { recentWebhookHits } = await import("@/lib/sola-webhook-log");
+  // O18: "Run Again" on a failed job (switch jobRerunButtons, off = today)
+  const rerunOn = ((await statusSettings()) as unknown as Record<string, unknown>).jobRerunButtons === true;
   const [list, found, jobs, hits] = await Promise.all([blockers(), scanForTestData(), recentJobRuns(30).catch(() => []), recentWebhookHits(25).catch(() => [])]);
   // Payments deep check Dec 2 item 20: the Sola health tile, only while the health check is switched on
   const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
@@ -55,7 +61,158 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
           A full copy of the business data: orders, customers, payments, the books, calls, voicemail records, emails and settings. Keys, passwords and sign-in codes are never in it. Once a week (the day is chosen under Jobs) a copy is emailed to you; you can also download one now.
         </p>
         <a href="/api/admin/backup" className="btn-dark">Download a Backup Now</a>
+        {await (async () => {
+          // O-15 / O-16: the backup options (All Settings > Backups)
+          const o = await (await import("@/lib/backup-store")).backupOptions().catch(() => null);
+          if (!o) return null;
+          return (
+            <div className="mt-3 space-y-1 text-sm" data-backup-options>
+              {!o.filesOn && <p className="font-semibold text-[#b3261e]" data-backup-files-off>Files are not backed up: receipts, certificates, catalog files, pictures and inbox attachments are left out. Turn on &quot;back up the files too&quot; in All Settings &gt; Backups.</p>}
+              <p className="text-muted">Kept: {o.keepWeeks ? `in storage, the last ${o.keepWeeks} weeks` : "by email only"} · Locked with a password: {o.lockOn ? (process.env.BACKUP_PASSWORD && process.env.BACKUP_PASSWORD.length >= 12 ? "yes" : "on, but BACKUP_PASSWORD is not set (no backup goes out)") : "no"}</p>
+            </div>
+          );
+        })()}
       </section>
+      {await (async () => {
+        // OT-11: storage clean-up, dry run only (nothing is deleted from this page)
+        const sc = await import("@/lib/storage-cleanup");
+        const ss = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+        const photoDays = Number(ss.storageOldPhotoDays) || 30;
+        const rawDays = Number(ss.storageRawCopyDays) || 90;
+        const photos = await sc.oldPhotoList(photoDays).catch(() => []);
+        const raw = await sc.rawCopyList(rawDays).catch(() => ({ count: 0, bytes: 0 }));
+        return (
+          <section className="card mb-5 p-5" id="storage" data-storage-cleanup>
+            <h2 className="mb-1 text-lg font-bold">Storage</h2>
+            <p className="mb-2 text-sm text-muted">What a clean-up could remove. This is a list only: nothing is deleted, and deleting waits for the Owner&rsquo;s OK.</p>
+            <ul className="space-y-1 text-sm">
+              <li data-old-photos>Old catalog photos (replaced more than {photoDays} days ago and not used anywhere): <b>{photos.length}</b>{photos.length ? <span className="block text-xs text-muted">{photos.slice(0, 20).map((p) => p.url.replace("/api/catalog-photo/", "")).join(", ")}{photos.length > 20 ? ` and ${photos.length - 20} more` : ""}</span> : null}</li>
+              <li data-raw-copies>Raw copies of info@ emails older than {rawDays} days (the filed copy stays): <b>{raw.count}</b>, {(raw.bytes / 1_048_576).toFixed(1)} MB. These are still read for the Reply-To address.</li>
+            </ul>
+          </section>
+        );
+      })()}
+      {await (async () => {
+        // O21: which services are connected, from key names only (switch connectionsPanelOn, off = today)
+        if (((await statusSettings()) as unknown as Record<string, unknown>).connectionsPanelOn !== true) return null;
+        const list = (await import("@/lib/connections")).connections();
+        return (
+          <section className="card mb-5 p-5" data-connections>
+            <h2 className="mb-1 text-lg font-bold">Connections</h2>
+            <p className="mb-3 text-sm text-muted">Which outside services have their keys in Vercel. Only whether each key is set is shown, never a key.</p>
+            <table className="w-full text-sm">
+              <thead><tr><th className="th">Service</th><th className="th">Used For</th><th className="th">Keys Set</th></tr></thead>
+              <tbody>
+                {list.map((c) => (
+                  <tr key={c.service}>
+                    <td className="td font-semibold">{c.service}</td>
+                    <td className="td">{c.use}</td>
+                    <td className={`td ${c.set === c.keys.length ? "text-[#13895C]" : c.set === 0 ? "text-muted" : "text-[#C83A2F]"}`}>{c.set} of {c.keys.length}{c.set < c.keys.length ? ` (missing: ${c.keys.filter((k) => !process.env[k]?.trim()).join(", ")})` : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        );
+      })()}
+      {await (async () => {
+        // O22: how full the free database is, and the largest tables (switch usageDisplayOn, off = today)
+        if (((await statusSettings()) as unknown as Record<string, unknown>).usageDisplayOn !== true) return null;
+        const { databaseBytes } = await import("@/lib/inbox");
+        const u = await import("@/lib/usage-display");
+        const [used, tables] = await Promise.all([databaseBytes(), u.largestTables(10).catch(() => [])]);
+        const line = u.usageLine(used);
+        return (
+          <section className="card mb-5 p-5" data-usage>
+            <h2 className="mb-1 text-lg font-bold">Database Size</h2>
+            <p className={`mb-3 text-sm ${line.warn ? "font-semibold text-[#C83A2F]" : "text-muted"}`}>{line.mb} MB used of the free plan&rsquo;s 1 GB ({line.pct}%). New email attachments stop at 800 MB so bookings always have room.</p>
+            <table className="w-full text-sm">
+              <thead><tr><th className="th">Table</th><th className="th">Size</th><th className="th">Rows (About)</th></tr></thead>
+              <tbody>
+                {tables.map((t) => (
+                  <tr key={t.table}><td className="td">{t.table}</td><td className="td">{(t.bytes / 1_048_576).toFixed(1)} MB</td><td className="td">{t.rows.toLocaleString("en-US")}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        );
+      })()}
+      {await (async () => {
+        // O46: the email domain's SPF, DKIM and DMARC (switch emailDnsCheckOn, off = today)
+        if (((await statusSettings()) as unknown as Record<string, unknown>).emailDnsCheckOn !== true) return null;
+        const { checkEmailDns, emailDomain } = await import("@/lib/email-dns");
+        const checks = await checkEmailDns().catch(() => []);
+        return (
+          <section className="card mb-5 p-5" data-email-dns>
+            <h2 className="mb-1 text-lg font-bold">Email Domain Check ({emailDomain()})</h2>
+            <ul className="space-y-1 text-sm">
+              {checks.map((c) => (
+                <li key={c.name} className="flex items-start gap-2">
+                  {c.ok ? <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#13895C]" aria-hidden /> : <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#C83A2F]" aria-hidden />}
+                  <span><b>{c.name}:</b> {c.detail}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
+      {await (async () => {
+        // O47: Resend's delivery problems (bounced, marked as spam, delayed, failed) in the last 30 days
+        const ee = await import("@/lib/email-events");
+        const rows = await ee.recentProblems().catch(() => []);
+        const skipOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).emailSkipBadAddresses === true;
+        const { clearEmailAddressAction } = await import("./email-actions");
+        const words: Record<string, string> = { "email.bounced": "Bounced", "email.complained": "Marked as spam", "email.delivery_delayed": "Delayed", "email.failed": "Failed" };
+        return (
+          <section className="card mb-5 p-5" id="email-problems" data-email-problems>
+            <h2 className="mb-1 text-lg font-bold">Email Delivery Problems (Last 30 Days)</h2>
+            <p className="mb-2 text-sm text-muted">
+              From Resend&rsquo;s delivery notices. {skipOn ? "Addresses that bounced or marked us as spam are skipped until you clear them (sign-in codes always go)." : "Emails still go to every address (the switch \u201cskip addresses that bounced\u201d is off)."}
+              {process.env.RESEND_WEBHOOK_SECRET ? "" : " Not set up yet: Resend\u2019s notices need RESEND_WEBHOOK_SECRET (free)."}
+            </p>
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted">None.</p>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {rows.map((r) => (
+                  <li key={r.id} data-email-problem>
+                    <b>{words[r.type] ?? r.type}</b> · {r.email} · <span className="text-muted">{r.at.toLocaleString("en-US", { timeZone: "America/New_York" })}</span>
+                    {r.subject ? <span className="block text-xs text-muted">{r.subject}</span> : null}
+                    {r.detail ? <span className="block text-xs text-muted">{r.detail}</span> : null}
+                    {r.type === "email.bounced" || r.type === "email.complained" ? (
+                      <form action={clearEmailAddressAction} className="inline">
+                        <input type="hidden" name="email" value={r.email} />
+                        <button className="text-xs text-navy underline" type="submit">Clear This Address</button>
+                      </form>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
+      {await (async () => {
+        // O-21: problems the code hit in the last 7 days (kept 60 days), in plain words
+        const rows = await (await import("@/lib/error-log")).recentProblems(7).catch(() => []);
+        return (
+          <section className="card mb-5 p-5" id="problems" data-problems>
+            <h2 className="mb-1 text-lg font-bold">Problems in the Last 7 Days</h2>
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted">None. Problems are kept here for 60 days; the daily summary by email is an Owner alert (off until turned on).</p>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {rows.map((p) => (
+                  <li key={p.id} data-problem>
+                    <b>{p.where}</b>{p.orderId ? <> · <Link className="text-navy underline" href={`/admin/orders/${p.orderId}`}>Order</Link></> : null} · <span className="text-muted">{p.at.toLocaleString("en-US", { timeZone: "America/New_York" })}</span>
+                    <span className="block text-xs text-muted">{p.message.slice(0, 300)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
       {await (async () => {
         const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
         return (
@@ -79,7 +236,15 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
                 <tr key={j.id}>
                   <td className="td">{j.name}</td>
                   <td className="td">{dualDateTime(j.startedAt)}</td>
-                  <td className={`td font-semibold ${j.ok ? "text-[#13895C]" : j.ok === false ? "text-[#C83A2F]" : "text-muted"}`}>{j.ok ? "Done" : j.ok === false ? `Failed: ${j.error ?? ""}` : "Running"}</td>
+                  <td className={`td font-semibold ${j.ok ? "text-[#13895C]" : j.ok === false ? "text-[#C83A2F]" : "text-muted"}`}>
+                    {j.ok ? "Done" : j.ok === false ? `Failed: ${j.error ?? ""}` : "Running"}
+                    {rerunOn && j.ok === false && jobBase(j.name) in RERUNNABLE && (
+                      <form action={rerunJobAction} className="mt-1" data-rerun-job>
+                        <input type="hidden" name="job" value={j.name} />
+                        <button className="btn-ghost text-xs">Run Again</button>
+                      </form>
+                    )}
+                  </td>
                   <td className="td">{j.attempts}</td>
                 </tr>
               ))}

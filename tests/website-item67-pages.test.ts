@@ -53,10 +53,10 @@ describe("the Owner's pages", () => {
   it("on pages show at /p/name, off ones are page-unavailable; menu pages join the menu; on pages join the sitemap", () => {
     const route = readFileSync("src/app/p/[slug]/page.tsx", "utf8");
     expect(route).toContain("p.slug === slug && p.on");
-    expect(route).toContain("if (!p) notFound();");
+    expect(route).toMatch(/if \(!p\) \{[\s\S]{0,300}notFound\(\);/); // new plan P1-17: an old address may move first
     expect(route.match(/<h1/g)).toHaveLength(1);
-    expect(readFileSync("src/lib/site-content.ts", "utf8")).toContain(".filter((p) => p.on && p.inMenu).map((p) => [p.title, `/p/${p.slug}`]");
-    expect(readFileSync("src/app/sitemap.ts", "utf8")).toContain(".filter((p) => p.on).map((p) => `/p/${p.slug}`)");
+    expect(readFileSync("src/lib/site-content.ts", "utf8")).toContain(".filter((p) => p.on && p.inMenu && pageShownNow(s as Record<string, unknown>, p.slug)).map((p) => [p.title, `/p/${p.slug}`]"); // + new plan P1-15 dates
+    expect(readFileSync("src/app/sitemap.ts", "utf8")).toContain(".filter((p) => p.on && pageShownNow(s, p.slug) && !pageNoindex(s, p.slug)).map((p) => `/p/${p.slug}`)");
   });
 });
 

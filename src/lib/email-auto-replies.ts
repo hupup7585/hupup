@@ -68,7 +68,8 @@ export async function handleEmailAutoReply(input: { from: string; subject: strin
   const claim = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`email-auto-reply:${key}`}))`);
     if (win > 0) {
-      const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'email_auto_reply.sent' AND entity_id = ${key} AND created_at > ${new Date(now.getTime() - win)} LIMIT 1`);
+      // O-14: the activity log is never deleted from; a claim whose send failed has an "email_auto_reply.failed" row
+      const recent = await tx.execute(sql`SELECT 1 FROM audit_log s WHERE s.action = 'email_auto_reply.sent' AND s.entity_id = ${key} AND s.created_at > ${new Date(now.getTime() - win)} AND NOT EXISTS (SELECT 1 FROM audit_log f WHERE f.action = 'email_auto_reply.failed' AND f.entity_id = ${key} AND f.after->>'claimId' = s.id::text) LIMIT 1`);
       if (recent.rows.length) return null;
     }
     if (win <= 0) return { id: 0 }; // no repeat window: every email is answered, as before

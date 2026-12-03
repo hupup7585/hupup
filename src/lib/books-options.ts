@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -389,6 +389,151 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "", label: "Counted when received (today)" },
       { value: "eventDay", label: "Held until the event day", note: "Reports shows deposits held and income earned by event day next to income received." },
       { value: "eventDone", label: "Held until the order is marked Delivered or Picked Up", note: "The same views; an event day that passed without the mark is flagged." },
+    ],
+  },
+  {
+    key: "booksMoneyExceptions",
+    label: "Money Exceptions and Daily Reconciliation",
+    help: "One list of money a person must look at, and a day-by-day check of payments in the books against card payouts and bank deposits. Read only: nothing is retried, refunded or charged.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Overview", note: "Refunds with no clear answer or failed, refund requests waiting, open chargebacks and disputes, payouts not in the bank, bank deposits not in the books, orders whose money is not all in the books." },
+    ],
+  },
+  {
+    key: "booksMoneyDashboard",
+    label: "Money Dashboard",
+    help: "One card of money numbers on Overview: paid in full, partly paid, balances due, money held for future events, refund requests waiting for you, cash and checks not yet deposited, and card payouts not found in the bank. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Overview" },
+    ],
+  },
+  {
+    key: "booksBookkeeperRole",
+    label: "Bookkeeper Role",
+    help: "A ready-made role for a bookkeeper: Books only (invoices, payments in the books, expenses, reconciliation and reports, and downloads). No charging cards, refunds, prices, orders, customers, staff, settings or phone screens.",
+    choices: [
+      { value: "", label: "Not offered (today)" },
+      { value: "offered", label: "Offered", note: "Bookkeeping, Settings gets a button for you that adds the role to Staff > Roles once. You give it to a person in Staff." },
+    ],
+  },
+  {
+    key: "booksDocCategories",
+    label: "Document Expense Categories",
+    help: "Adds the expense categories the new documents name that are not on the list yet. The two documents differ on the labor name (question for Abraham). Each name is added once; old entries keep their category.",
+    choices: [
+      { value: "", label: "Nothing added (today)" },
+      { value: "website", label: "Cleaning, Rent and Labor", note: "Website-First document, page 8." },
+      { value: "complete", label: "Cleaning, Rent, Payroll and Contractors", note: "Complete Rental System document, page 14." },
+    ],
+  },
+  {
+    key: "booksUnitValues",
+    label: "Equipment Value and Repairs",
+    help: "A report of each equipment unit: what it cost, what it would cost to replace (for insurance), and each time it went for repair, with the reason. The values come from Equipment Units. Never shown on the website.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports" },
+    ],
+  },
+  {
+    key: "booksBusinessReports",
+    label: "Business Reports",
+    help: "Three reports for the dates chosen: repeat customers (and what each group paid), quote conversion (bookings made that were booked or lost, and quotes turned into invoices), and how much each item was rented against how much it could have been. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports" },
+    ],
+  },
+  {
+    key: "booksRptCustomers",
+    label: "Customers Report",
+    help: "Bookings, money paid and average order per customer, for the dates chosen. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A754." },
+    ],
+  },
+  {
+    key: "booksRptTowns",
+    label: "Top Towns Report",
+    help: "Bookings and money paid per town, for the dates chosen. Admin only. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A755." },
+    ],
+  },
+  {
+    key: "booksRptStaff",
+    label: "Sales by Staff Report",
+    help: "Bookings and totals by who placed them: the phone line, the website, or the staff member. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A757." },
+    ],
+  },
+  {
+    key: "booksRptItems",
+    label: "Items Rented Report",
+    help: "How many bookings and how many of each item were rented, most to least, including items not rented at all. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A746, A747, A749." },
+    ],
+  },
+  {
+    key: "booksRptExpected",
+    label: "Money Expected Report",
+    help: "Balances still due by event day for the next three months, and each month's bookings ahead: booked, paid and still due. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A761, A762." },
+    ],
+  },
+  {
+    key: "booksRptOverpaid",
+    label: "Overpaid Bookings Report",
+    help: "Bookings where the money kept is more than the total, so you can refund or keep it as you decide. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A766." },
+    ],
+  },
+  {
+    key: "booksRptOverdue",
+    label: "Overdue Balances Report",
+    help: "Bookings whose event day has passed with money still due, oldest first, with the days since the event. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A743." },
+    ],
+  },
+  {
+    key: "booksRptFeesTips",
+    label: "Delivery Fees and Tips Report",
+    help: "Delivery fees and tips in the books per month (less refunds), for the dates chosen. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A758." },
+    ],
+  },
+  {
+    key: "booksRptYearCompare",
+    label: "Year Against Year Report",
+    help: "Income before sales tax each month this year next to the same month last year, with the change. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A745." },
+    ],
+  },
+  {
+    key: "booksRptJobCost",
+    label: "Profit per Event Report",
+    help: "For each event in the dates: the money in the books for it (before sales tax and tips, less refunds), the expenses, contractor pay and card fees entered with its booking number, and what is left. Only costs entered with the booking number count. Read only.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "on", label: "Shown on Reports", note: "Complete Rental System A773." },
     ],
   },
   {

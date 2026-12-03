@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { TZ as BUSINESS_TZ } from "@/lib/dates";
 import { OWNER_BOX_PRIVATE_NOTE } from "@/lib/vm-privacy";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
@@ -134,7 +135,7 @@ export default async function VoicemailPage() {
           <h2 className="text-lg font-black">{word("voicemail.byPhone")}</h2>
           <p className="mt-1 text-sm text-muted">
             Call the hotline, press 9 for the general voicemail, and while the greeting plays press star 7 4. Calling from your own phone saved in Admin opens your box; from another phone, enter your box number and press pound. Then your box password and pound (the default password until you change it). {vmRules.tries} wrong tries lock the box for {vmRules.lockMinutes} minutes and the Owner is emailed. From the main menu, press 8 for the shared boxes (general voicemail and the extensions).
-            {!CALL_OUT_LIVE_APPROVED && <b> Calling back is off until you approve the price.</b>}
+            {!codeSwitch("vm_call_out", CALL_OUT_LIVE_APPROVED) && <b> Calling back is off until you approve the price.</b>}
           </p>
           <table className="mt-3 w-full text-sm" data-vm-personal-boxes>
             <thead><tr><th className="th">Box</th><th className="th">Box Number</th><th className="th">Password</th><th className="th">New Message Alerts</th><th className="th">Set a New Password</th></tr></thead>

@@ -65,11 +65,11 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
     if (block) return { ok: false, message: block };
   }
   // Settings plan step 5: when the Owner's switch "photo required" is on, a stop needs its photo before Delivered / Picked up
-  const { getSettings } = await import("@/lib/settings");
-  const dst = (await getSettings()) as unknown as Record<string, unknown>;
+  // deep check addendum: the settings as they apply to this order (its customer, items and categories), on Admin
+  const dst = (await (await import("@/lib/setting-options")).settingsForOrder(orderId, "admin")) as unknown as Record<string, unknown>;
   const need = dst.deliveryPhotoRequired;
-  // AD-09 (Dec 3, 2026): which stops need the photo: both (default, as today) or the delivery only
-  const photoStop = dst.deliveryPhotoStops === "delivery" ? stop === "delivery" : true;
+  // AD-09 (Dec 3, 2026): which stops need the photo: both (default, as today), the delivery only or the pickup only
+  const photoStop = dst.deliveryPhotoStops === "delivery" ? stop === "delivery" : dst.deliveryPhotoStops === "pickup" ? stop === "pickup" : true;
   // AD-09 (d): only the drivers listed (names as on the Staff page, comma separated) need it; empty = everyone, as today
   const onlyFor = String(dst.deliveryPhotoDrivers ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
   const photoPerson = !onlyFor.length || onlyFor.includes(String(staff.name ?? "").trim().toLowerCase()) || (staff.userId !== null && onlyFor.includes(String(staff.userId)));

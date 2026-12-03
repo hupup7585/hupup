@@ -88,6 +88,16 @@ function promoCutoff(now: Date): boolean {
   return smsBookingLock(new Date(now.getTime() + mins * 60_000)).locked;
 }
 
+async function stopLineEvery(): Promise<boolean> {
+  const { getSettings } = await import("@/lib/settings");
+  return ((await getSettings()) as unknown as Record<string, unknown>).stopFooterEvery === "every_text";
+}
+
+async function restTextHold(): Promise<string> {
+  const { getSettings } = await import("@/lib/settings");
+  return String(((await getSettings()) as unknown as Record<string, unknown>).restTextHold ?? "promos_only");
+}
+
 /** Shabbes or Yom Tov right now (from candle lighting until the hotline opens again after). */
 export function restNow(now = new Date()): boolean {
   return smsBookingLock(now).locked;
@@ -322,6 +332,21 @@ async function customerByPhone(phone: string) {
 
 /** Every text goes through the Twilio Messaging Service (Abraham, Nov 16, 2026); never straight from the number on
  * the live site. Off the live site (local tests) the number is used. */
+/**
+ * Decided item O1 alternative (Dec 2, 2026; costs money, Owner only, OFF): promotions from a second Twilio number.
+ * Off (today): every customer text from the usual sender ((845) 415-7585 / the messaging service).
+ */
+async function promoSender(kind: string | null | undefined): Promise<{ from?: string; messagingServiceSid?: string }> {
+  if (kind === "marketing") {
+    const { getSettings } = await import("@/lib/settings");
+    const s = (await getSettings()) as unknown as Record<string, unknown>;
+    const n = toE164(String(s.promoSecondNumber ?? ""));
+    const { codeSwitch } = await import("@/lib/code-switches");
+    if (codeSwitch("promo_second_number", false) && n) return { from: n };
+  }
+  return senderParams();
+}
+
 function senderParams(): { from?: string; messagingServiceSid?: string } {
   if (process.env.TWILIO_MESSAGING_SERVICE_SID) return { messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID };
   return config.isProd() ? {} : { from: process.env.TWILIO_PHONE_NUMBER };
@@ -336,6 +361,9 @@ export async function testWindowBlocks(to: string, event: string | undefined): P
   const { getSettings } = await import("@/lib/settings");
   const s = await getSettings();
   if (!s.smsTestOnly) return false;
+  // OT-05 (deep check, Dec 2, 2026): the Owner's text auto-replies, while the test window is on: "test" (today, only the
+  // test numbers get them) or "send" (they go out like a catalog the person asked for)
+  if ((event ?? "").startsWith("auto_reply:") && (await (await import("@/lib/setting-scope")).scopedValue("autoReplyTestWindow", { channel: "text" })) === "send") return false;
   const list = String(s.smsTestNumbers).split(/[\n,;]+/).map((x) => x.replace(/\D/g, "").slice(-10)).filter(Boolean);
   return !list.includes(to.replace(/\D/g, "").slice(-10));
 }
@@ -355,6 +383,7 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   signup_code: { afterStop: false }, // Nov 30, 2026: the 6-digit code a website text sign-up must type back (src/lib/signup-code.ts); never after STOP
   seasonal_join_confirm: { afterStop: false }, // Nov 27, 2026: the approved seasonal offers sign-up confirmation, once per number (src/lib/seasonal-confirm.ts)
   catalog_reply_ask: { afterStop: false }, // WB-36 reply way: one text asking to reply CATALOG (off by default)
+  signup_yes_ask: { afterStop: false }, // decided item W18: the YES way asks once (off by default)
   keep_offers_ask: { afterStop: false }, // WB-54 ask: one keep-offers text the Owner sends (off by default)
   opt_out_confirmation: { afterStop: true }, // the single permitted confirmation of an opt-out
   reenroll_request: { afterStop: true }, // the START confirmation asking the customer to reply YES
@@ -444,7 +473,8 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   // Abraham, Nov 27, 2026 (item 5): the FIRST text a number ever gets from us carries STOP and HELP (the website's grey
   // lines say only "Message and data rates may apply."). Catalog, order and payment link texts to a number that never
   // got a text from us end with exactly " Reply STOP to stop, or HELP for help."; later texts do not.
-  const first = !input.mmsResend && FIRST_TEXT_KINDS(kind, input.event) && !hasStopAndHelp(input.body) && (await neverTexted(to));
+  // Decided item O10: only the first text (today); "every_text" (off by default) puts the line on every such text
+  const first = !input.mmsResend && FIRST_TEXT_KINDS(kind, input.event) && !hasStopAndHelp(input.body) && ((await stopLineEvery()) || (await neverTexted(to)));
   // WB-47 (deep check website, Dec 2, 2026): today = the short ending for brand-new numbers and the long footer on the
   // first order text after consent; long = the long footer both times; short = the short ending both times
   const endMode = first || (kind === "transactional" && !input.mmsResend) ? await firstTextEndingMode() : "today";
@@ -473,13 +503,30 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   const a2pOff = process.env.VERCEL_ENV === "production" && !process.env.TWILIO_MESSAGING_SERVICE_SID;
   const testOnly = !a2pOff && (await testWindowBlocks(to, input.event));
 
+  // O40 (emergencyPauseSends, off = today): every text stops except sign-in and switch codes
+  if (await (await import("@/lib/emergency-pause")).sendsPaused({ event: input.event }).catch(() => false)) {
+    await db.insert(schema.auditLog).values({ action: "sms.paused", entityType: "order", entityId: input.orderId ? String(input.orderId) : null, after: { phoneLast4: to.slice(-4), event: input.event ?? null } }).catch(() => null);
+    return { sent: false, error: (await import("@/lib/emergency-pause")).PAUSED_NOTE };
+  }
+  // O42 (duplicateGuardMinutes, 0 = off): the same words to this number a few minutes ago are not sent again
+  if (!input.mmsResend) {
+    const dup = await (await import("@/lib/duplicate-guard")).duplicateText(to, input.body, input.event, input.now).catch(() => null);
+    if (dup) {
+      await db.insert(schema.auditLog).values({ action: "sms.duplicate_stopped", entityType: "order", entityId: input.orderId ? String(input.orderId) : null, after: { phoneLast4: to.slice(-4), event: input.event ?? null, firstAt: dup.toISOString() } }).catch(() => null);
+      return { sent: false, error: (await import("@/lib/duplicate-guard")).DUPLICATE_NOTE };
+    }
+  }
+
   // Promotions: the count and the save happen under a lock on this number, so campaigns running at the same time can
   // never push a customer past the yearly limit.
   const decideAndSave = async (exec: typeof db) => {
     if (kind === "marketing" && typeof exec.execute === "function") await exec.execute(sql`select pg_advisory_xact_lock(hashtext(${"promo:" + to}))`);
     let blocked: Blocked | null = a2pOff ? "not_active" : testOnly ? "test_only" : await checkEligibility({ to, kind, event: input.event, customer, now: input.now, exec });
     // Staff and Owner alerts during Shabbes or Yom Tov: held, then sent right after (customer-requested texts never wait)
-    const lock = kind === "system" && !blocked && STAFF_ALERTS_HELD.has(String(input.event)) ? smsBookingLock(input.now ?? new Date()) : null;
+    // Decided item O7: customer-requested texts go right away (today); "all" (off by default) holds every text except
+    // sign-in and switch codes until Shabbos or Yom Tov ends (promotions are held either way)
+    const holdAll = kind !== "marketing" && !blocked && !["login_code", "switch_code"].includes(String(input.event)) && (await restTextHold()) === "all";
+    const lock = !blocked && ((kind === "system" && STAFF_ALERTS_HELD.has(String(input.event))) || holdAll) ? smsBookingLock(input.now ?? new Date()) : null;
     if (lock?.locked) blocked = "quiet_hours";
     // Q59 (Abraham, Dec 1, 2026): a staff text typed in Admin during the Shabbos / Yom Tov pause (15 minutes before
     // candle lighting until 10 minutes after havdalah) is held and goes out by itself after the pause
@@ -516,18 +563,40 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
         .returning({ id: schema.messages.id });
       messageId = row.id;
     }
-    return { blocked, held, messageId };
+    return { blocked, held, messageId, sendAfter };
   };
-  const { blocked, held, messageId } = kind === "marketing" && typeof db.transaction === "function" ? await db.transaction((tx) => decideAndSave(tx as unknown as typeof db)) : await decideAndSave(db);
+  const { blocked, held, messageId, sendAfter } = kind === "marketing" && typeof db.transaction === "function" ? await db.transaction((tx) => decideAndSave(tx as unknown as typeof db)) : await decideAndSave(db);
+  // Decided item O8 alternative (costs money, Owner only, off): a held text is handed to Twilio's own scheduling instead
+  // of our free timer (today). Only with the messaging service and a time 15 minutes to 35 days ahead; otherwise as today.
+  if (held && messageId && sendAfter && (await twilioScheduled(messageId, to, input.body, input.mediaUrls, sendAfter))) return { sent: false, blocked: blocked ?? undefined, held, messageId, error: "Scheduled at Twilio" };
   if (blocked) return { sent: false, blocked, held, messageId, error: await blockReasonText(blocked) };
-  return deliver({ messageId, to, body: input.body, mediaUrls: input.mediaUrls, customer, logBody: log, retry: () => sendMessage({ ...input, mediaUrls: [], mmsResend: true }) });
+  return deliver({ messageId, to, body: input.body, mediaUrls: input.mediaUrls, customer, logBody: log, kind, retry: () => sendMessage({ ...input, mediaUrls: [], mmsResend: true }) });
 }
 
-async function deliver(m: { messageId?: number; to: string; body: string; mediaUrls?: string[]; customer: Customer | null; logBody: boolean; retry?: () => Promise<SendResult>; claimed?: boolean }): Promise<SendResult> {
+async function twilioScheduled(messageId: number, to: string, body: string, mediaUrls: string[] | undefined, sendAt: Date): Promise<boolean> {
+  const { codeSwitch } = await import("@/lib/code-switches");
+  if (!codeSwitch("twilio_scheduling", false) || !process.env.TWILIO_MESSAGING_SERVICE_SID) return false;
+  const ahead = sendAt.getTime() - Date.now();
+  if (ahead < 15 * 60_000 || ahead > 35 * 86_400_000) return false;
+  const client = getTwilio();
+  if (!client) return false;
+  try {
+    const msg = await client.messages.create({ to, body, messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID, scheduleType: "fixed", sendAt, statusCallback: `${config.baseUrl()}/api/sms/status?m=${messageId}`, ...(mediaUrls?.length ? { mediaUrl: mediaUrls } : {}) } as never);
+    await db.update(schema.messages).set({ status: "scheduled", twilioSid: msg.sid }).where(and(eq(schema.messages.id, messageId), eq(schema.messages.status, "held")));
+    return true;
+  } catch (e) {
+    console.error("[sms] Twilio scheduling failed; the text stays held for our own timer", e);
+    return false;
+  }
+}
+
+async function deliver(m: { messageId?: number; to: string; body: string; mediaUrls?: string[]; customer: Customer | null; logBody: boolean; retry?: () => Promise<SendResult>; claimed?: boolean; kind?: string | null }): Promise<SendResult> {
   const { messageId, to } = m;
   const client = getTwilio();
-  if (!client || (!process.env.TWILIO_PHONE_NUMBER && !process.env.TWILIO_MESSAGING_SERVICE_SID)) {
-    if (config.isProd()) {
+  // O15: with "previewNoRealSends" on, a preview or development build logs the text instead of sending it
+  const previewStop = await (await import("@/lib/preview-guard")).previewStopsSends();
+  if (previewStop || !client || (!process.env.TWILIO_PHONE_NUMBER && !process.env.TWILIO_MESSAGING_SERVICE_SID)) {
+    if (config.isProd() && !previewStop) {
       await markFailed(messageId, "config", "Twilio is not configured");
       return { sent: false, messageId, error: "Twilio is not configured" };
     }
@@ -550,7 +619,7 @@ async function deliver(m: { messageId?: number; to: string; body: string; mediaU
       // claim, cancelPending) is never handed to Twilio
       if (m.claimed && !moved.length) return { sent: false, messageId, error: "Canceled before sending" };
     }
-    const msg = await client.messages.create({ to, body: m.body, ...senderParams(), statusCallback, ...(m.mediaUrls?.length ? { mediaUrl: m.mediaUrls } : {}) });
+    const msg = await client.messages.create({ to, body: m.body, ...(await promoSender(m.kind)), statusCallback, ...(m.mediaUrls?.length ? { mediaUrl: m.mediaUrls } : {}) });
     // Deep check 11-28 N1: a status notice can reach us before this line (M58 saves its id); a status it already wrote
     // (sent, delivered, failed...) is never written back to "queued"
     if (messageId)
@@ -745,7 +814,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
       if (pause.paused) {
         await db.update(schema.messages).set({ sendAfter: pause.until }).where(eq(schema.messages.id, m.id));
         out.rescheduled++;
-      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer) })).sent) out.sent++;
+      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, kind: m.kind, retry: plainRetry(m, to, customer) })).sent) out.sent++;
       continue;
     }
     if (m.event === "payment_confirmation") {
@@ -769,7 +838,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
       if (lock.locked) {
         await db.update(schema.messages).set({ sendAfter: lock.opensAt }).where(eq(schema.messages.id, m.id));
         out.rescheduled++;
-      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer) })).sent) out.sent++;
+      } else if ((await claimHeld(m.id)) && (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, kind: m.kind, retry: plainRetry(m, to, customer) })).sent) out.sent++;
       continue;
     }
     let blocked = await checkEligibility({ to, kind: "marketing", customer, now, heldRecheck: true });
@@ -792,7 +861,7 @@ export async function processHeldPromotions(now = new Date()): Promise<{ sent: n
         out.canceled++;
         continue;
       }
-      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, retry: plainRetry(m, to, customer), claimed: true });
+      const r = await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, kind: m.kind, retry: plainRetry(m, to, customer), claimed: true });
       if (r.sent) out.sent++;
     }
   }

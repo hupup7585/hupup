@@ -1307,7 +1307,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/area-line.ts",
   "lib/choice-info.ts",
   "lib/config-registry.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/pay-breakdown.ts"
  ],
  "resume_offer": [
   "lib/ivr/flow.ts"

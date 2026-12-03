@@ -76,6 +76,37 @@ export async function decidePaidService(id: number, status: ServiceStatus, s: { 
   return r;
 }
 
+/**
+ * Website-First p9, p11 and p12 (Books plan B5, N6, N7; Dec 3, 2026): the vendor accounts the business uses today and
+ * the accounting choices the documents name, added to the list in one step (Owner only). Each is added once (by name),
+ * as "Listed, Not Approved", with no price: the Owner enters each price from that account's own billing page. Adding a
+ * row never signs up, buys or changes anything at the vendor.
+ */
+export const CURRENT_VENDORS: { name: string; purpose: string; usage: string }[] = [
+  { name: "Vercel", purpose: "Website and Admin hosting (in use today)", usage: "Hobby plan: 100 deployments a day; cron jobs at most once a day" },
+  { name: "Neon", purpose: "Database (in use today)", usage: "" },
+  { name: "Twilio", purpose: "Phone line, texts and voice (in use today)", usage: "Per minute and per text, plus phone numbers and A2P fees" },
+  { name: "Resend", purpose: "Email sending (in use today)", usage: "" },
+  { name: "Sola Payments", purpose: "Card payments (in use today); fees from the merchant agreement", usage: "" },
+  { name: "Cloudflare", purpose: "Domain, DNS and file storage (in use today)", usage: "" },
+  { name: "Google Maps", purpose: "Addresses, maps and routes (in use today)", usage: "Per request past the free monthly credit" },
+  { name: "Domain renewal", purpose: "The website's domain name (in use today)", usage: "" },
+  { name: "Xero", purpose: "Accounting sync (Complete Rental System A782). Not chosen; files download free today", usage: "" },
+  { name: "TaxCloud", purpose: "Outside sales tax calculation or filing (Complete Rental System A783). Not chosen; the built-in sales tax report is free", usage: "" },
+];
+
+export async function addCurrentVendors(s: { role: string; userId: number | null }): Promise<string[]> {
+  ownerOnly(s.role);
+  const have = new Set((await listPaidServices()).map((r) => r.name.trim().toLowerCase()));
+  const added: string[] = [];
+  for (const v of CURRENT_VENDORS) {
+    if (have.has(v.name.toLowerCase())) continue;
+    await savePaidService(null, { name: v.name, purpose: v.purpose, usage: v.usage }, s);
+    added.push(v.name);
+  }
+  return added;
+}
+
 /** Trials ending and renewals in the next `days` days (Overview reminders), only while the register is shown. */
 export async function serviceReminders(today: string, days = 14): Promise<{ due: string; label: string; overdue: boolean }[]> {
   if (!(await paidServicesShown())) return [];

@@ -112,7 +112,7 @@ describe("website enrollment and SMS Terms page", () => {
     expect(form).toContain('href="/privacy"');
     // Nov 27, 2026 (item 5): the grey line is only "Message and data rates may apply."; STOP and HELP are in the
     // consent wording of each box and in the first text each number gets
-    expect(form).toContain("{SMS_GREY_LINE}");
+    expect(form).toContain("{greyLine}"); expect(form).toContain("greyLine = SMS_GREY_LINE"); // decided item W16: short line by default, long by choice
     expect(form).not.toContain("Text STOP to opt out");
   });
   it("no ordering, cart or payment on the sign-up page", () => {
