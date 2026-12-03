@@ -532,6 +532,65 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "payCheckBudgetMs": [
+  "lib/ivr/flow.ts",
+  "lib/payment-timing.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "payAnswerBudgetMs": [
+  "lib/payment-timing.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "payVoidTimeoutMs": [
+  "lib/payment-timing.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "payEndLegWaitMs": [
+  "lib/payment-timing.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "payDialTimeoutSeconds": [
+  "lib/payment-timing.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "payDialTimeLimitSeconds": [
+  "lib/ivr/flow.ts",
+  "lib/payment-timing.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "payWatchStopMinutes": [
+  "lib/payment-timing.ts",
+  "lib/phonepay-watch.ts"
+ ],
+ "payPreviousTrySlackSeconds": [
+  "lib/payment-timing.ts",
+  "lib/phonepay-watch.ts"
+ ],
+ "payTryLookbackHours": [
+  "lib/orders.ts",
+  "lib/payment-timing.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "payCheckFailedWindowMinutes": [
+  "lib/payment-timing.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "stripePayMaxTries": [
+  "lib/payment-timing.ts",
+  "lib/stripe-pay-voice.ts"
+ ],
+ "stripePayCardWaitSeconds": [
+  "lib/payment-timing.ts",
+  "lib/stripe-pay-voice.ts"
+ ],
+ "stripePayRetryWaitSeconds": [
+  "lib/payment-timing.ts",
+  "lib/stripe-pay-voice.ts"
+ ],
+ "payWebhookAlertMinutes": [
+  "app/api/sola/webhook/route.ts",
+  "lib/payment-timing.ts"
+ ],
  "cardRetryNoKey": [
   "lib/ivr/flow.ts"
  ],

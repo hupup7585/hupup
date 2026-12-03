@@ -68,7 +68,7 @@ import { ensureSession, getSession, updateSession, type CallSession } from "./se
 import { stripePhonePayMode, keypadPayFor, keypadPayOn, paySipUri } from "@/lib/phone-pay";
 import { failEmailOnNow } from "@/lib/phonepay-safety";
 import { blockIfTooManyCalls, isPhonePayBlocked, phonePayLimits, startPayWatch, startSolaListen } from "@/lib/phonepay-watch";
-import { CHECK_BUDGET_MS, PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
+import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
 import { pauseRecording, resumeRecording } from "@/lib/call-recording";
 
 /** Pay prompts that must all be approved before keypad payment goes live for every caller. */
@@ -6910,7 +6910,7 @@ const handlers: Record<string, Handler> = {
       vr.pause({ length: 1 });
       return back(vr, "pay-leg-wait", { a, n: n + 1 });
     }
-    const dial = vr.dial({ record: "do-not-record", timeLimit: 900 });
+    const dial = vr.dial({ record: "do-not-record", timeLimit: (await import("@/lib/payment-timing")).paymentTiming("payDialTimeLimitSeconds") });
     // The queue's url runs for the waiting caller right as the two calls join: that marks the try as joined
     dial.queue({ url: url("pay-leg-joined", { a: attempt.id }), method: "POST" }, payQueueName(attempt.callSid));
     return vr;
@@ -7399,7 +7399,7 @@ const handlers: Record<string, Handler> = {
     // or 4 or 5 after a first hand-off of 3), never the keypad's own 3 when fewer are left
     const { MAX_TRIES: perHandoff } = await import("@/lib/stripe-pay-voice");
     const left = Math.max(1, Math.min(perHandoff, phonePayLimits(await getSettings()).triesPerCall - handoffs * perHandoff));
-    const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: 900, answerOnBridge: true, record: "do-not-record" });
+    const dial = vr.dial({ action: url("pay-done", { o }), method: "POST", timeLimit: (await import("@/lib/payment-timing")).paymentTiming("payDialTimeLimitSeconds"), answerOnBridge: true, record: "do-not-record" });
     dial.sip({ username: process.env.TWILIO_PAY_SIP_USERNAME, password: process.env.TWILIO_PAY_SIP_PASSWORD }, paySipUri(o, ctx.callSid, process.env, left));
     return vr;
   },
@@ -7953,7 +7953,7 @@ const handlers: Record<string, Handler> = {
     if (a)
       await matchCustomCharge(a, null, o, {
         madeBy: await customChargeMadeBy(ctx.session?.fromNumber ?? ctx.from),
-        budgetMs: CHECK_BUDGET_MS,
+        budgetMs: (await import("@/lib/payment-timing")).paymentTiming("payCheckBudgetMs"),
         onLater: async (r) => {
           const { config } = await import("@/lib/config");
           const to = config.adminEmail();

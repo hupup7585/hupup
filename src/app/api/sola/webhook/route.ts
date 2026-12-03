@@ -25,13 +25,15 @@ async function handle(req: Request): Promise<Response> {
   const ref = field(fields, "xRefNum") ?? "(no reference)";
 
   const pin = process.env.SOLA_WEBHOOK_PIN;
+  // Payments deep check item 16: the refused-notice email gap is an Admin value (default 60 minutes, today)
+  const alertMinutes = (await import("@/lib/payment-timing")).paymentTiming("payWebhookAlertMinutes", (await (await import("@/lib/settings")).getSettings().catch(() => ({}))) as Record<string, unknown>);
   if (!pin) {
     console.error("SOLA_WEBHOOK_PIN not set - rejecting webhook");
     await logWebhookHit({ fields, format, contentType, status: 503, answer: "Webhook PIN not configured", reason: "SOLA_WEBHOOK_PIN is not set in Vercel", signature: "not_checked" });
     // Deep check Nov 30 17:58 D23: as B5, at most one email an hour (anyone can post here; every post is still logged)
     const pinClaim = await db
       .execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES ('lock:sola-no-pin-alert', '"sent"'::jsonb, now())
-        ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '1 hour' RETURNING key`)
+        ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - (${alertMinutes} * interval '1 minute') RETURNING key`)
       .catch(() => ({ rows: [] as unknown[] }));
     if (pinClaim.rows.length) await alertOwner("a Sola payment notice could not be checked", `Sola sent a payment notice for invoice ${inv} (reference ${ref}), but SOLA_WEBHOOK_PIN is not set in Vercel, so it was not counted. Sola sends it again; the order is also checked against Sola's own report before its hold is released.`, { type: "payment_callback", id: ref }).catch(() => null);
     return new Response("Webhook PIN not configured", { status: 503 });
@@ -48,7 +50,7 @@ async function handle(req: Request): Promise<Response> {
     // Z19), so 20 posts at once send one email, not 20
     const claim = await db
       .execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES ('lock:sola-refused-alert', '"sent"'::jsonb, now())
-        ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - interval '1 hour' RETURNING key`)
+        ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - (${alertMinutes} * interval '1 minute') RETURNING key`)
       .catch(() => ({ rows: [] as unknown[] }));
     if (claim.rows.length) await alertOwner("a Sola payment notice was rejected", `Sola sent a payment notice for invoice ${inv} (reference ${ref}) that was refused: ${reason}, so it was not counted. Check that the PIN in Sola (Settings, Webhooks) and SOLA_WEBHOOK_PIN in Vercel are the same. The order is checked against Sola's own report before its hold is released. Every notice is listed in Admin > System status.`, { type: "payment_callback", id: ref }).catch(() => null);
     return new Response("Bad signature", { status: 401 });

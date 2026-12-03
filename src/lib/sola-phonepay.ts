@@ -1,4 +1,5 @@
 import { signingSecret } from "@/lib/secret";
+import { paymentTiming } from "@/lib/payment-timing";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -346,7 +347,7 @@ export function isPhonePayInvoice(invoice: string | null | undefined): boolean {
 }
 
 /** Void a Sola charge (Sola gateway, cc:void). Only used for a PhonePay charge that is not the order total. */
-export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env, timeoutMs = VOID_TIMEOUT_MS): Promise<{ ok: boolean; error: string | null }> {
+export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env, timeoutMs = paymentTiming("payVoidTimeoutMs")): Promise<{ ok: boolean; error: string | null }> {
   const key = env.SOLA_API_KEY;
   if (!key) return { ok: false, error: "SOLA_API_KEY isn't in Vercel." };
   try {
@@ -414,7 +415,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   const unchecked = await db
     .select({ startedAt: schema.phonepayAttempts.startedAt })
     .from(schema.phonepayAttempts)
-    .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
+    .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - paymentTiming("payCheckFailedWindowMinutes") * 60_000))));
   const from = new Date(Math.min(started.getTime(), ...unchecked.map((u) => u.startedAt.getTime())));
   // Extra check HS1: charges from before this call's previous try ended are that try's (not when an earlier try's check
   // failed: then its charge must still be found here, deep check 06:00 M10)
@@ -435,12 +436,12 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   // and each look of Sola's report gets only the time left (a slow Sola = "could not be checked", never a dropped call)
   const checkStart = Date.now();
   for (let i = 0; i < 3 && c?.kind !== "paid"; i++) {
-    const left = CHECK_BUDGET_MS - (Date.now() - checkStart);
+    const left = paymentTiming("payCheckBudgetMs") - (Date.now() - checkStart);
     if (i && left < 2_500) break;
     if (i) await new Promise((r) => setTimeout(r, Math.min(deps.waitMs ?? 2000, Math.max(0, left - 2_000))));
     try {
       const now = deps.now?.() ?? new Date();
-      const lookMs = Math.max(1_500, Math.min(5_000, CHECK_BUDGET_MS - (Date.now() - checkStart)));
+      const lookMs = Math.max(1_500, Math.min(5_000, paymentTiming("payCheckBudgetMs") - (Date.now() - checkStart)));
       const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
       const used = await usedSolaRefs(txns.map((t) => t.refNum));
       for (const r of setAside) used.add(r);
@@ -457,7 +458,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     await db
       .update(schema.phonepayAttempts)
       .set({ result: "check_failed_seen" })
-      .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - 60 * 60_000))));
+      .where(and(eq(schema.phonepayAttempts.orderId, orderId), eq(schema.phonepayAttempts.result, "check_failed"), gte(schema.phonepayAttempts.startedAt, new Date(started.getTime() - paymentTiming("payCheckFailedWindowMinutes") * 60_000))));
   const mail = async (subject: string, text: string) => {
     const to = config.adminEmail();
     if (!to) return;
@@ -537,7 +538,7 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
     // Phone Line item 3 (Dec 1, 2026): voiding earlier unclear charges (a Sola report and voids) waits only for the time
     // left before Twilio's 15 seconds; whatever is still running finishes after our answer (never lost, never a dropped call)
     const job = voidUnclearAfterPaid(orderId, c.paid.refNum, mail, deps.fetcher).catch((e) => console.error("[void after paid]", (e as Error).message));
-    const left = Math.max(500, ANSWER_BUDGET_MS - (Date.now() - checkStart));
+    const left = Math.max(500, paymentTiming("payAnswerBudgetMs") - (Date.now() - checkStart));
     let done = false;
     await Promise.race([job.then(() => (done = true)), new Promise((r) => setTimeout(r, left))]);
     if (!done) {
@@ -609,7 +610,7 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
   // Deep check Nov 29 14:58 V26: two callers paying the same amount at the same moment both get the same unclear
   // charges; a charge still unclear on another unpaid order may be that caller's own payment, so it is left alone
   // (their own check sorts it out when they pay) instead of voiding another customer's real charge
-  const others = (await db.select({ orderId: schema.phonepayAttempts.orderId, unclearRefs: schema.phonepayAttempts.unclearRefs }).from(schema.phonepayAttempts).where(and(ne(schema.phonepayAttempts.orderId, orderId), isNotNull(schema.phonepayAttempts.unclearRefs), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000)))));
+  const others = (await db.select({ orderId: schema.phonepayAttempts.orderId, unclearRefs: schema.phonepayAttempts.unclearRefs }).from(schema.phonepayAttempts).where(and(ne(schema.phonepayAttempts.orderId, orderId), isNotNull(schema.phonepayAttempts.unclearRefs), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - paymentTiming("payTryLookbackHours") * 3600_000)))));
   const otherOrder = new Map<string, number>();
   for (const a of others) for (const r of (a.unclearRefs ?? "").split(",").filter(Boolean)) if (a.orderId) otherOrder.set(r, a.orderId);
   // the charges to void: refs set aside on a try, plus the charges found in the time of a try that kept none
@@ -699,7 +700,7 @@ export function phonePayDirectDial(
   vr: { dial: (attrs: Record<string, unknown>) => DialTarget },
   input: { number: string; digits: string; action: string; hangupOnStar?: boolean },
 ) {
-  const dial = vr.dial({ action: input.action, method: "POST", timeout: 30, timeLimit: 900, answerOnBridge: true, record: "do-not-record", ...(input.hangupOnStar ? { hangupOnStar: true } : {}) });
+  const dial = vr.dial({ action: input.action, method: "POST", timeout: paymentTiming("payDialTimeoutSeconds"), timeLimit: paymentTiming("payDialTimeLimitSeconds"), answerOnBridge: true, record: "do-not-record", ...(input.hangupOnStar ? { hangupOnStar: true } : {}) });
   dial.number({ sendDigits: input.digits }, toE164(input.number) ?? input.number);
   return vr;
 }
@@ -708,7 +709,7 @@ export function phonePayDirectDial(
 export const PHONEPAY_NOT_REACHED = ["failed", "busy", "no-answer", "canceled"];
 
 /** The payment call on the main account ends for sure (it normally already has when the Dial action runs). */
-export async function endMainPayLeg(sid: string | null | undefined, waitMs = END_LEG_WAIT_MS) {
+export async function endMainPayLeg(sid: string | null | undefined, waitMs = paymentTiming("payEndLegWaitMs")) {
   if (!sid) return;
   const job = (async () => {
     try {
@@ -740,7 +741,7 @@ type DialHost = { dial: (attrs: Record<string, unknown>) => DialTarget };
  * an unanswered or failed call goes on to the backup number.
  */
 export function phonePayDialTwiml(vr: DialHost, phone: string, digits: string, action: string | null) {
-  const dial = vr.dial({ timeout: 30, timeLimit: 900, record: "do-not-record", ...(action ? { action, method: "POST" } : {}) });
+  const dial = vr.dial({ timeout: paymentTiming("payDialTimeoutSeconds"), timeLimit: paymentTiming("payDialTimeLimitSeconds"), record: "do-not-record", ...(action ? { action, method: "POST" } : {}) });
   dial.number({ sendDigits: digits }, toE164(phone) ?? phone);
   return vr;
 }
@@ -891,8 +892,8 @@ export async function startPayLegWithMusic(input: { callerSid: string; number: s
       statusCallback: `${input.baseUrl}/api/voice/pay-leg-status?a=${input.attemptId}${input.redial ? "&r=1" : ""}`,
       statusCallbackMethod: "POST",
       statusCallbackEvent: ["completed"],
-      timeout: 30,
-      timeLimit: 900,
+      timeout: paymentTiming("payDialTimeoutSeconds"),
+      timeLimit: paymentTiming("payDialTimeLimitSeconds"),
     });
     await db.update(schema.phonepayAttempts).set({ payLegSid: leg.sid }).where(eq(schema.phonepayAttempts.id, input.attemptId));
     return true;
@@ -913,7 +914,7 @@ export async function recheckUnconfirmedPhoneTries(orderIds: number[], deps: { f
   const rows = await db
     .select()
     .from(schema.phonepayAttempts)
-    .where(and(inArray(schema.phonepayAttempts.orderId, orderIds), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - 48 * 3600_000))));
+    .where(and(inArray(schema.phonepayAttempts.orderId, orderIds), gte(schema.phonepayAttempts.startedAt, new Date(Date.now() - paymentTiming("payTryLookbackHours") * 3600_000))));
   // Hotline deep check B item 10 / Abraham Dec 1: before every new card try the previous try is looked at again too
   // (alsoTryIds), whatever it was recorded as, so a late approval is found (paid) instead of charging the card again
   const also = new Set(deps.alsoTryIds ?? []);
@@ -956,7 +957,7 @@ export async function checkOpenPhoneTries(where: { callSid?: string; orderIds?: 
         and(
           isNull(schema.phonepayAttempts.result),
           isNotNull(schema.phonepayAttempts.orderId),
-          gte(schema.phonepayAttempts.startedAt, new Date(now.getTime() - 48 * 3600_000)),
+          gte(schema.phonepayAttempts.startedAt, new Date(now.getTime() - paymentTiming("payTryLookbackHours") * 3600_000)),
           where.callSid ? eq(schema.phonepayAttempts.callSid, where.callSid) : undefined,
           where.orderIds?.length ? inArray(schema.phonepayAttempts.orderId, where.orderIds) : undefined,
         ),

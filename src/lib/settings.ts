@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
 import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
+import { rememberPaymentTiming } from "@/lib/payment-timing";
 import { TIMER_DEFAULTS } from "@/lib/ivr/timers";
 import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
@@ -181,6 +182,20 @@ export const SETTING_DEFAULTS = {
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
   cardApprovedKeepMinutes: "60",
+  payCheckBudgetMs: "9000",
+  payAnswerBudgetMs: "12000",
+  payVoidTimeoutMs: "5000",
+  payEndLegWaitMs: "3000",
+  payDialTimeoutSeconds: "30",
+  payDialTimeLimitSeconds: "900",
+  payWatchStopMinutes: "16",
+  payPreviousTrySlackSeconds: "5",
+  payTryLookbackHours: "48",
+  payCheckFailedWindowMinutes: "60",
+  stripePayMaxTries: "3",
+  stripePayCardWaitSeconds: "10",
+  stripePayRetryWaitSeconds: "8",
+  payWebhookAlertMinutes: "60",
   cardRetryNoKey: "end",
   afterLastTry: "end",
   taxRounding: "perDay",
@@ -792,6 +807,7 @@ export async function getSettings(): Promise<Settings> {
   out.sensitiveSwitchGuard = true;
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
+  rememberPaymentTiming(out as Record<string, unknown>); // Payments deep check item 16
   rememberLocation(out); // Books item 55: one zmanim location everywhere
   return out;
 }

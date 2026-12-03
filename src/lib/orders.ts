@@ -677,7 +677,7 @@ export async function releaseExpired(): Promise<number> {
     const tries = await db
       .select({ id: schema.phonepayAttempts.id, result: schema.phonepayAttempts.result })
       .from(schema.phonepayAttempts)
-      .where(and(inArray(schema.phonepayAttempts.orderId, carts), sql`${schema.phonepayAttempts.startedAt} > ${new Date(now.getTime() - 48 * 3600_000)}`));
+      .where(and(inArray(schema.phonepayAttempts.orderId, carts), sql`${schema.phonepayAttempts.startedAt} > ${new Date(now.getTime() - (await import("@/lib/payment-timing")).paymentTiming("payTryLookbackHours") * 3600_000)}`));
     const open = tries.filter((a) => a.result !== "paid" && a.result !== "not_connected").map((a) => a.id);
     if (open.length) await (await import("@/lib/sola-phonepay")).recheckUnconfirmedPhoneTries(carts, { alsoTryIds: open }).catch((e) => console.error("[release: phone tries]", (e as Error).message));
   }
