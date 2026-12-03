@@ -198,6 +198,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksDuplicateBills": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-bill-checks.ts",
+  "lib/books-options.ts"
+ ],
+ "booksBillApprovalOver": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-bill-checks.ts",
+  "lib/books-options.ts"
+ ],
  "booksBankLineTools": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/bank-line-tools.ts",

@@ -953,6 +953,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Bank, Not Matched. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; lines already settled stay as they are.",
   },
+  booksDuplicateBills: {
+    what: "Empty (today): no check. Warn: a bill with the same vendor and amount within 7 days of another stops until the person ticks This is a different bill.",
+    where: "Bookkeeping, Bills, New Bill. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "On the next bill saved.",
+  },
+  booksBillApprovalOver: {
+    what: "Empty (today): no approval step. An amount: a bill at or above it is paid only after the Owner approves it; the approval is in the audit log.",
+    where: "Bookkeeping, Bills. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once for every open bill at or above the amount.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

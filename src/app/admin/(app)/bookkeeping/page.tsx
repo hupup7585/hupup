@@ -485,8 +485,33 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
   const open = new Map((await openBills()).map((b) => [b.id, b]));
   const aging = await payablesAging(today);
   const buckets = agingBuckets(agingDays((await getSettings()) as unknown as Record<string, unknown>)); // item 72
+  const BC = await import("@/lib/books-bill-checks"); // Books Spec P2-38 to P2-40
+  const dupCheck = await BC.duplicateCheckOn();
+  const waiting = await BC.billsWaiting();
+  const waitingIds = new Set(waiting.map((w) => w.bill.id));
+  const isOwner = (await (await import("@/lib/auth")).currentStaff())?.role === "owner";
   return (
     <>
+      {waiting.length > 0 && (
+        <Card title={`Bills Waiting for the Owner's OK (${waiting.length})`} note="These can be paid only after the Owner approves them. Nothing is paid by itself.">
+          <div data-bills-waiting>
+            <Table
+              head={["Bill Number", "Vendor", "Amount", "Due Date", "Bill", "Earlier Bills From This Vendor", ...(isOwner ? ["Approve"] : [])]}
+              empty=""
+              minWidth={760}
+              rows={waiting.map((w) => [
+                w.bill.id,
+                w.bill.vendor,
+                money(w.bill.amountCents),
+                w.bill.dueDate,
+                w.bill.fileId ? <a key="f" className="text-navy underline" href={`/admin/bookkeeping/files/${w.bill.fileId}`} target="_blank">View</a> : "No file",
+                w.earlierCount ? `${w.earlierCount}; last ${money(w.lastEarlier!.amountCents)} on ${w.lastEarlier!.billDate}` : "None (first bill from this vendor)",
+                ...(isOwner ? [<form key="a" action={A.approveBillAction}><input type="hidden" name="id" value={w.bill.id} /><ConfirmSubmit message={`Approve bill number ${w.bill.id} for ${money(w.bill.amountCents)}? It can then be paid.`} className="text-xs font-bold text-navy">Approve</ConfirmSubmit></form>] : []),
+              ])}
+            />
+          </div>
+        </Card>
+      )}
       <Steps steps={["When a bill arrives that is not paid yet, fill in New bill with the due date and press Save bill.", "Bills due soon show on the Overview page under Reminders.", "When you pay it, type the date and amount in the Pay column and press Pay. A part payment is fine; the rest stays owed.", "Entered by mistake? Type the reason and press Void. It stays on record as voided."]} />
       <Card title="New Bill" note="A bill is money the business owes and has not paid yet.">
         <form action={A.addBillAction} className="space-y-3">
@@ -498,6 +523,7 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
             <Field label="Category"><CategorySelect categories={cats} /></Field>
             <Field label="Bill (PDF or Photo)" hint="Attach a copy of the bill."><FileInput /></Field>
             <Field label="Notes" wide><input name="notes" className="input" /></Field>
+            {dupCheck && <Field label="This Is a Different Bill" hint="Tick only if a bill with the same vendor and amount is already entered and this one is not the same."><input type="checkbox" name="different" className="h-5 w-5" data-different-bill /></Field>}
           </Grid>
           <Save label="Save Bill" />
         </form>
@@ -522,7 +548,9 @@ async function Bills({ cats, today }: { cats: string[]; today: string }) {
               money(b.amountCents),
               o ? money(o.paidCents) : "—",
               b.status === "void" ? <span className="text-muted">void</span> : <b>{money(o?.balanceCents ?? 0)}</b>,
-              b.status === "open" && (o?.balanceCents ?? 0) > 0 ? (
+              b.status === "open" && (o?.balanceCents ?? 0) > 0 && waitingIds.has(b.id) ? (
+                <span key="w" className="text-xs text-muted">Waiting for the Owner&rsquo;s OK</span>
+              ) : b.status === "open" && (o?.balanceCents ?? 0) > 0 ? (
                 <form action={A.payBillAction} className="flex flex-wrap gap-1">
                   <input type="hidden" name="billId" value={b.id} />
                   <input type="date" name="date" defaultValue={today} className="input w-36 py-1 text-xs" />

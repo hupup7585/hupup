@@ -45,6 +45,8 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksProtectAccounts: true,
   booksBankFileDetails: true,
   booksBankLineTools: true,
+  booksDuplicateBills: true,
+  booksBillApprovalOver: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

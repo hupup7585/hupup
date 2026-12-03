@@ -329,6 +329,8 @@ export async function addBillAction(f: FormData) {
     const billDate = date(f, "billDate", "bill date");
     const dueDate = date(f, "dueDate", "due date");
     if (dueDate < billDate) throw new BooksError("The due date can't be before the bill date.");
+    // Books Spec P2-38: a bill that looks like one already entered stops (Books Options, Duplicate Bill Check)
+    await (await import("@/lib/books-bill-checks")).assertNotDuplicate(vendor, money(f, "amount"), billDate, s(f, "different") === "on");
     const fileId = await saveFile(f, "file", userId);
     const [b] = await db
       .insert(schema.bookBills)
@@ -344,6 +346,7 @@ export async function payBillAction(f: FormData) {
     const [b] = await db.select().from(schema.bookBills).where(eq(schema.bookBills.id, Number(s(f, "billId"))));
     if (!b) throw new BooksError("Bill not found.");
     if (b.status === "void") throw new BooksError("This bill was voided. A payment can't be recorded on it."); // deep check A11
+    await (await import("@/lib/books-bill-checks")).assertBillPayable(b); // Books Spec P2-39
     const paid = money(f, "amount");
     // Books audit Dec 2, 2026: the method list offers the Owner's own methods (item 59), which were refused here
     // ("Choose a payment method"); booked as other with their name, as Add entry and invoice payments do
@@ -358,6 +361,16 @@ export async function payBillAction(f: FormData) {
       userId,
     ));
     return `Payment number ${row.id} recorded on bill number ${b.id}.`;
+  });
+}
+
+/** Books Spec P2-39, P2-40: the Owner approves a bill at or above the amount in Books Options. */
+export async function approveBillAction(f: FormData) {
+  return run("bills", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    await (await import("@/lib/books-bill-checks")).approveBill(Number(s(f, "id")), { role: st?.role ?? "", userId: st?.userId ?? null });
+    return `Bill number ${s(f, "id")} approved. It can be paid now.`;
   });
 }
 
