@@ -37,6 +37,17 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
           A full copy of the business data: orders, customers, payments, the books, calls, voicemail records, emails and settings. Keys, passwords and sign-in codes are never in it. Once a week (the day is chosen under Jobs) a copy is emailed to you; you can also download one now.
         </p>
         <a href="/api/admin/backup" className="btn-dark">Download a Backup Now</a>
+        {await (async () => {
+          // O-15 / O-16: the backup options (All Settings > Backups)
+          const o = await (await import("@/lib/backup-store")).backupOptions().catch(() => null);
+          if (!o) return null;
+          return (
+            <div className="mt-3 space-y-1 text-sm" data-backup-options>
+              {!o.filesOn && <p className="font-semibold text-[#b3261e]" data-backup-files-off>Files are not backed up: receipts, certificates, catalog files, pictures and inbox attachments are left out. Turn on &quot;back up the files too&quot; in All Settings &gt; Backups.</p>}
+              <p className="text-muted">Kept: {o.keepWeeks ? `in storage, the last ${o.keepWeeks} weeks` : "by email only"} · Locked with a password: {o.lockOn ? (process.env.BACKUP_PASSWORD && process.env.BACKUP_PASSWORD.length >= 12 ? "yes" : "on, but BACKUP_PASSWORD is not set (no backup goes out)") : "no"}</p>
+            </div>
+          );
+        })()}
       </section>
       {await (async () => {
         const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;

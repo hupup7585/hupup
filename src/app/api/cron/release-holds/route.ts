@@ -19,10 +19,39 @@ async function weeklyBackupEmail(now = new Date()) {
   const to = config.adminEmail();
   if (!to) return { skipped: "no Owner email" };
   const b = await buildBackup(now);
-  const fits = b.gz.length <= 8 * 1024 * 1024;
-  const text = `Your weekly backup of Hup Up Attractions: ${b.tables} tables, ${b.rows} rows.\n\n${fits ? "It is attached. Keep it somewhere safe." : "It is too big to attach this week. Download it here:"}\n${config.baseUrl()}/api/admin/backup\n\nKeys, passwords and sign-in codes are never in the backup.`;
-  const r = await sendEmail(to, "Hup Up Attractions: weekly backup", text, fits ? [{ filename: backupFileName(now), content: b.gz.toString("base64") }] : [], { kind: "backup" });
+  // O-15 / O-16 (deep check, Dec 2, 2026): all off (the default) = exactly today's email
+  const { backupOptions, storeBackup, FILES_KEEP_WEEKS_DEFAULT } = await import("@/lib/backup-store");
+  const o = await backupOptions();
+  const password = process.env.BACKUP_PASSWORD ?? "";
+  if (o.lockOn && password.length < 12) throw new Error("Backups are set to be locked with a password, but BACKUP_PASSWORD (API Keys page, at least 12 characters) is not set. No backup was sent unlocked.");
+  const { lockBackup, buildFilesBackup, sizeReport } = await import("@/lib/backup");
+  const lockedNote = o.lockOn ? "\n\nThe backup is locked with your backup password (BACKUP_PASSWORD on the API Keys page). To open it, restore it with that password; without it nobody can read it." : "";
+  const file = o.lockOn ? await lockBackup(b.gz, password) : b.gz;
+  const name = `${backupFileName(now)}${o.lockOn ? ".locked" : ""}`;
+  const lines: string[] = [];
+  let attach = false;
+  if (o.keepWeeks) {
+    await storeBackup(name, "data", file, o.keepWeeks, now);
+    lines.push(`It is kept in storage (the last ${o.keepWeeks} weeks). Download it here:\n${config.baseUrl()}/api/admin/backup/stored?name=${name}`);
+  } else {
+    attach = file.length <= 8 * 1024 * 1024;
+    lines.push(attach ? "It is attached. Keep it somewhere safe." : `It is too big to attach this week. Download it here:\n${config.baseUrl()}/api/admin/backup`);
+  }
+  let files: { bytes: number; rows: number } | null = null;
+  if (o.filesOn) {
+    const f = await buildFilesBackup(now);
+    const fname = `hupup-files-${backupFileName(now).replace(/^hupup-backup-/, "")}${o.lockOn ? ".locked" : ""}`;
+    const weeks = o.keepWeeks ?? FILES_KEEP_WEEKS_DEFAULT;
+    await storeBackup(fname, "files", o.lockOn ? await lockBackup(f.gz, password) : f.gz, weeks, now);
+    lines.push(`The files (receipts, certificates, catalog files, pictures, inbox attachments) are backed up too, kept in storage (the last ${weeks} weeks):\n${config.baseUrl()}/api/admin/backup/stored?name=${fname}\n${sizeReport(f.sizes) || "No files yet."}`);
+    files = { bytes: f.gz.length, rows: f.rows };
+  }
+  const text = o.keepWeeks || o.filesOn || o.lockOn
+    ? `Your weekly backup of Hup Up Attractions: ${b.tables} tables, ${b.rows} rows.\n\n${lines.join("\n\n")}${lockedNote}\n\nKeys, passwords and sign-in codes are never in the backup.`
+    : `Your weekly backup of Hup Up Attractions: ${b.tables} tables, ${b.rows} rows.\n\n${attach ? "It is attached. Keep it somewhere safe." : "It is too big to attach this week. Download it here:"}\n${config.baseUrl()}/api/admin/backup\n\nKeys, passwords and sign-in codes are never in the backup.`;
+  const r = await sendEmail(to, "Hup Up Attractions: weekly backup", text, attach ? [{ filename: name, content: file.toString("base64") }] : [], { kind: "backup" });
   if (!r?.sent) throw new Error("The backup email could not be sent.");
+  if (files) return { sent: true, bytes: file.length, tables: b.tables, rows: b.rows, files };
   return { sent: true, bytes: b.gz.length, tables: b.tables, rows: b.rows };
 }
 
