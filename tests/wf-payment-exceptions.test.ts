@@ -195,7 +195,13 @@ describe("Dashboard numbers", () => {
     ]);
     await db.insert(schema.orderRefunds).values({ orderId: done.id, amountCents: 100, status: "unknown", provider: "sola" });
     const after = (await paymentDashboardNumbers(now))!;
-    expect(after.offlineAwaitingReview).toBeNull();
+    expect(after.offlineAwaitingReview).toBeNull(); // review Off: not tracked (as before)
+    // review On: the number of offline payments waiting for the Owner
+    await db.insert(schema.auditLog).values({ action: "order.payment_recorded", entityType: "order", entityId: String(a.id), after: { cents: 500, method: "cash", awaitingReview: true } });
+    const keep = h.s;
+    h.s = { ...h.s, paymentExceptionsOn: true, offlineAwaitingReview: true };
+    expect((await paymentDashboardNumbers(now))!.offlineAwaitingReview).toBe(1);
+    h.s = keep;
     expect({ due: after.paymentsDueCents - before.paymentsDueCents, n: after.paymentsDueCount - before.paymentsDueCount, deposits: after.depositsReceivedCents - before.depositsReceivedCents, exceptions: after.exceptionsCount - before.exceptionsCount }).toEqual({ due: 16000, n: 2, deposits: 4000, exceptions: 1 });
   });
 });

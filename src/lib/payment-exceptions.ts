@@ -184,7 +184,12 @@ export async function paymentDashboardNumbers(now = new Date()): Promise<Payment
     paymentsDueCents: num(due?.cents),
     paymentsDueCount: num(due?.n),
     depositsReceivedCents: deposits.reduce((s, d) => s + num((d.after as { paidCents?: number } | null)?.paidCents), 0),
-    offlineAwaitingReview: null,
+    // the review count once Offline Payments Wait for Owner Review is on (Off: not tracked, as before)
+    offlineAwaitingReview: await (async () => {
+      const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+      if (!(st.offlineAwaitingReview === true || st.offlineAwaitingReview === "true")) return null;
+      return (await import("@/lib/offline-payments")).offlineAwaitingReviewCount();
+    })(),
     exceptionsCount: (await buildExceptions(now)).length,
   };
 }
