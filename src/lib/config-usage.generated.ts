@@ -807,7 +807,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "taxRoundPerBooking": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
-  "lib/order-pricing.ts"
+  "lib/order-pricing.ts",
+  "lib/price-trace.ts"
  ],
  "booksTaxBasis": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
@@ -1547,6 +1548,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "paymentExceptionsStuckMinutes": [
   "lib/payment-exceptions.ts"
  ],
+ "bridgeVoidUnderGuard": [
+  "app/api/admin/sola/void/route.ts"
+ ],
  "depositBalanceByLink": [
   "app/pay/[orderId]/actions.ts",
   "app/pay/[orderId]/page.tsx",
@@ -1569,6 +1573,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payment-plan.ts",
   "lib/payment-reminders.ts"
  ],
+ "paymentPlanLinkPart": [
+  "lib/payment-plan.ts"
+ ],
  "paymentRemindersOn": [
   "lib/payment-reminder-rules.ts"
  ],
@@ -1577,6 +1584,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "paymentReminderMax": [
   "lib/payment-reminder-rules.ts",
+  "lib/payment-reminders.ts"
+ ],
+ "paymentReminderBeforeDeposit": [
+  "lib/choice-info.ts",
   "lib/payment-reminders.ts"
  ],
  "paymentReminderSubjectDraft": [
@@ -2016,14 +2027,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stock-rules-edit.ts"
  ],
  "packagesOn": [
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/availability.ts",
   "lib/orders.ts",
   "lib/packages.ts",
   "lib/stock-lock.ts"
  ],
  "packageContents": [
+  "app/admin/(app)/catalog/stock-rules/actions.ts",
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/package-contents.ts",
-  "lib/packages.ts"
+  "lib/packages.ts",
+  "lib/stock-rules-edit.ts"
  ],
  "orderFieldHistoryOn": [
   "app/admin/(app)/orders/[id]/customer-card-actions.ts",
@@ -2032,6 +2047,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/edit-actions.ts",
   "lib/order-field-history.ts",
   "lib/orders.ts"
+ ],
+ "priceTraceOn": [
+  "app/admin/(app)/bookkeeping/invoice-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/price-trace.ts"
  ],
  "orderStatusRulesOn": [
   "app/admin/(app)/orders/actions.ts",
@@ -2150,6 +2171,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "dashboardFiltersOn": [
   "app/admin/(app)/page.tsx",
+  "app/api/admin/orders.csv/route.ts",
   "lib/dashboard-filters.ts"
  ],
  "catalogHistoryOn": [
@@ -2162,6 +2184,43 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/page.tsx",
   "lib/catalog-drafts.ts",
   "lib/db/schema.ts"
+ ],
+ "editPresenceOn": [
+  "app/admin/(app)/pos/page.tsx",
+  "lib/edit-order.ts"
+ ],
+ "stopOrderOn": [
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/stop-order.ts"
+ ],
+ "deliveryStopOrder": [
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/stop-order.ts"
+ ],
+ "equipmentDetailsOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/equipment-details.ts"
+ ],
+ "equipmentDetailFields": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/equipment-details.ts"
+ ],
+ "eventDetailsOn": [
+  "app/admin/(app)/orders/[id]/event-details-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/db/schema.ts",
+  "lib/event-details.ts"
+ ],
+ "customerTimelineOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/customer-timeline.ts"
  ],
  "customerContactsOn": [
   "lib/customer-contacts.ts"
@@ -5037,6 +5096,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "signupYesPageLine": [
   "lib/signup-yes.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteTitleStyle": [
+  "lib/choice-notes.ts",
+  "lib/title-style.ts",
   "lib/website-preview.ts"
  ],
  "siteFaqDatesOn": [

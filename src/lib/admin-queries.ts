@@ -157,7 +157,7 @@ export type OrderListRow = {
   notes: string | null;
 };
 
-export async function listOrders(filters: { q?: string; status?: string; /** Q70: cancelled orders too */ showCancelled?: boolean; from?: string; to?: string; limit?: number; soonestFirst?: boolean; /** Placed By (Nov 30, 2026): web, phone, owner, staff:<id>, none */ placedBy?: string }) {
+export async function listOrders(filters: { q?: string; status?: string; /** Q70: cancelled orders too */ showCancelled?: boolean; from?: string; to?: string; limit?: number; soonestFirst?: boolean; /** Placed By (Nov 30, 2026): web, phone, owner, staff:<id>, none */ placedBy?: string; /** Audit (Dec 3, 2026): the Dashboard filters (WF-4.1-7), so its Download CSV holds the same orders */ dash?: import("@/lib/dashboard-filters").DashFilter }) {
   const { cleanFilters, likeContains } = await import("@/lib/filter-params");
   const f = cleanFilters(filters); // Extra check HD8: an unknown status or a bad date is ignored, never a crash
   const conds = [sql`TRUE`];
@@ -197,6 +197,7 @@ export async function listOrders(filters: { q?: string; status?: string; /** Q70
       ${phoneDigits ? sql`OR ${phoneMatchSql(sql`c.phone`, phoneDigits)} OR ${phoneMatchSql(sql`o.text_phone`, phoneDigits)}` : sql`OR c.phone ILIKE ${like}`}
       ${orderNo > 0 ? sql`OR o.id = ${orderNo}` : sql``})`);
   }
+  if (filters.dash) conds.push((await import("@/lib/dashboard-filters")).filterSql(filters.dash));
   const where = sql.join(conds.map((c) => sql`(${c})`), sql` AND `);
   const limit = f.limit ?? 200;
   const list = await rows<OrderListRow>(sql`

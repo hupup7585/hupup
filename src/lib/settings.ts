@@ -490,15 +490,18 @@ export const SETTING_DEFAULTS = {
   paymentExceptionsOn: false, // Website-First p5/p7: the Payment Exceptions List and its Dashboard card (Off = today)
   paymentExceptionsDays: "30", // audit (Dec 3, 2026): how many days back the Payment Exceptions List and its card look (1 to 365)
   paymentExceptionsStuckMinutes: "10", // audit (Dec 3, 2026): a refund still sending, or a Stripe notice still being handled, after this many minutes is listed (1 to 1440)
+  bridgeVoidUnderGuard: false, // question (a), Dec 3, 2026: the admin-key Sola void tool also stops while the Money Guard is on (Off = today: not guarded)
   depositBalanceByLink: false, // B-20 gap: the balance after a deposit paid by the payment link (Off = today: not payable by link)
   depositSplitRule: "firstDay", // B-20: a set-dollar deposit over several days, by each day's total; leftover cent on the first day (Books)
   receiptRefLineOn: false, // Books P2-13: the receipt shows the transaction number and the balance left (Off = today)
   phoneDepositOn: false, // B-20 phone: the phone card payment takes the deposit (Off = today: the full amount; needs the spoken deposit line approved)
   paymentPlanOn: false, // NEW PLAN Phase 1: payment plans in parts, Owner only (Off = today: no plans)
+  paymentPlanLinkPart: false, // question (c), Dec 3, 2026: while a plan is active, the payment link takes the next part (Off = today: the whole balance)
   /** Payment reminder emails (Complete Rental System #75-#79): Off to start; messages only, never a charge (src/lib/payment-reminders.ts) */
   paymentRemindersOn: false,
   paymentReminderDays: "3,1",
   paymentReminderMax: "2",
+  paymentReminderBeforeDeposit: "balance", // question (b), Dec 3, 2026: before the deposit is paid, {balance} is the whole balance (today) or the deposit still missing
   paymentReminderSubjectDraft: "",
   paymentReminderSubject: "",
   paymentReminderWordsDraft: "",
@@ -629,6 +632,8 @@ export const SETTING_DEFAULTS = {
   packageContents: "",
   /** New plan WF-12 (Website-First p6, plan item 13): one audit line per changed order field (who, from, to, how). Off = today (nothing new written). */
   orderFieldHistoryOn: false,
+  /** New plan WF-36 (Website-First p7 §6, plan item 18): "Why This Price" on the Admin order page, each price step with its rule and amount (read only). Off = today. */
+  priceTraceOn: false,
   /** New plan WF-17 (Website-First p6, plan item 14): status changes outside the allowed table (src/lib/order-status-rules.ts) are refused and logged. Off = today (any change accepted). */
   orderStatusRulesOn: false,
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
@@ -692,6 +697,13 @@ export const SETTING_DEFAULTS = {
   dashboardFiltersOn: false, // new plan WF-4.1-7: Dashboard filters (category, placed by, channel, status, area); Off = none
   catalogHistoryOn: false, // new plan WF-3.3-4: Catalog change history with Put Back; Off = no list
   catalogDraftsOn: false, // new plan WF-3.3-2: Save as Draft / Publish Draft for live Catalog items; Off = Save Item only
+  editPresenceOn: false, // new plan WF-4.4-11: warn when another staff member opened the same order to edit; Off = no warning
+  stopOrderOn: false, // new plan WF-8-5: Up and Down on Deliveries to set the stop order by hand; Off = by time
+  deliveryStopOrder: "", // new plan WF-8-5: the order set by hand, per day (set on Deliveries)
+  equipmentDetailsOn: false, // new plan WF-5-13..16 / WF-12-2: staff equipment details on Catalog items and driver stops; Off = none
+  equipmentDetailFields: "Jumping balloons: Capacity, Blower, Outlet Distance, Anchoring, Surface, Wind Limit, Wet or Dry, Cleaning\nMaze: Modules, Footprint, Compatible Pieces, Power, Staffing\nLaser: Sets, Guns, Vests, Headsets, Chargers, Batteries\nPaddle: Boat Number, Capacity, Safety Equipment, Launch Location", // WF-5-13..16 field names per category
+  eventDetailsOn: false, // new plan WF-4.4-3: venue, on-site contact and phone, event type, surface, power, guests; Off = none
+  customerTimelineOn: false, // new plan WF-4.2-5: orders, Bookkeeping documents, emails and inquiries in the customer timeline
   customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
   vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown
@@ -1496,6 +1508,7 @@ export const SETTING_DEFAULTS = {
   siteCatalogLineMode: "mailto", // decided items
   signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
   signupYesPageLine: "", // decided item W18: the page line after it
+  siteTitleStyle: "bar", // new plan CF-2: page titles "Name | Hup Up Attractions" (today)
   siteFaqDatesOn: false, // new plan P1-15 follow-up: FAQ question dates not used (today: every question shows)
   siteFooterHoursAreaOn: false, // new plan CF-3: footer is contact only (today, Abraham's decision)
   siteA11yStatementOn: false, // new plan P1-14: no accessibility page (today)

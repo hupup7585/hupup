@@ -52,7 +52,7 @@ import { word } from "@/lib/customer-words";
 import { titleCase } from "@/lib/title-case";
 import { getSettings } from "@/lib/settings";
 import { DASHBOARD_CARDS, OPT_IN_CARDS, dashboardCardsOff, dashboardCardsOptIn, type DashboardCard, type OptInCard } from "@/lib/dashboard-cards";
-import { InventoryProblemsCard, MoneyProblemsCard, OfficeQueueCard } from "./ProblemCards";
+import { InventoryProblemsCard, MoneyProblemsCard, OfficeQueueCard, QuotesWaitingCard } from "./ProblemCards";
 import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
 /** WF-4.1: may this person see the Dashboard's sales and money figures? */
@@ -130,7 +130,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {rangeName(r)}
             </Link>
           ))}
-          {csvOk && <a href={`/api/admin/orders.csv?from=${from}&to=${to}`} className="btn-ghost" data-dashboard-csv><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>}
+          {csvOk && <a href={`/api/admin/orders.csv?from=${from}&to=${to}${dfl.isFiltered(flt) ? `&dash=1${fq}` : ""}`} className="btn-ghost" data-dashboard-csv><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>}
         </div>
       </div>
       {filtersOn && (
@@ -180,6 +180,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {(await (await import("@/lib/setting-scope")).settingHere("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}
       <InboundQuietWarning />
       {onOpt("officeQueue") && <OfficeQueueCard staff={staff} today={today} />}
+      {onOpt("quotesWaiting") && csvOk && <QuotesWaitingCard today={today} />}
       <NotActive k="sms" />
       <NotActive k="payments" />
 

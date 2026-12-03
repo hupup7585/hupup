@@ -93,6 +93,23 @@ export async function planDue(st: St, o: PlanOrder): Promise<{ dueDay: string; c
   return n ? { dueDay: n.date, cents: n.leftCents } : null;
 }
 
+/**
+ * Question (c) for Abraham (Dec 3, 2026), built Off: "Payment Plan: Payment Link Takes the Next Part"
+ * (paymentPlanLinkPart, and paymentPlanOn). On: the link of a one-day order with a valid plan asks for the next part
+ * still open; the first part paid confirms the order when the payment is recorded, like a deposit. Off: null everywhere (today).
+ */
+export const planLinkOn = (st: St): boolean => paymentPlanOn(st) && (st?.paymentPlanLinkPart === true || String(st?.paymentPlanLinkPart ?? "") === "true");
+export const PLAN_PART_CONFIRMED = "order.plan_part_confirmed";
+
+/** The next part the link asks for on this order, or null (switch Off, no valid plan, nothing open). */
+export async function planLinkPart(st: St, o: PlanOrder): Promise<{ cents: number; date: string; firstCents: number } | null> {
+  if (!planLinkOn(st)) return null;
+  const parts = await planFor(o.id);
+  if (!parts.length || planProblem(parts, planTotal(o))) return null;
+  const n = nextPart(parts, planPaid(o));
+  return n ? { cents: Math.min(n.leftCents, balanceDueCents(o)), date: n.date, firstCents: parts[0].cents } : null;
+}
+
 /** Save (or clear, with empty text) the plan: Owner only (checked by the caller too), only while the switch is on. */
 export async function savePlan(orderId: number, text: string, by: { userId: number | null; role: string }, st: St): Promise<{ ok: boolean; message: string }> {
   if (!paymentPlanOn(st)) return { ok: false, message: "Payment plans are off (All Settings, Payments). Nothing was saved." };

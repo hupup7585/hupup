@@ -1,4 +1,5 @@
 import { accessoryNeedsRule, parseAccessoryNeeds } from "@/lib/accessory-needs";
+import { packageContentsRule, parsePackageContents } from "@/lib/package-contents";
 import { MAX_BUFFER_DAYS, parseRentalBufferDays, rentalBufferDaysRule } from "@/lib/rental-buffer-days";
 
 /**
@@ -39,6 +40,24 @@ export function withBufferDays(saved: unknown, key: string, daysRaw: unknown): s
   else map.set(key, whole(daysRaw, 0, MAX_BUFFER_DAYS, "Cleaning days after pickup"));
   const text = map.size ? JSON.stringify(Object.fromEntries(map)) : "";
   const bad = rentalBufferDaysRule(text);
+  if (bad) throw new StockRuleError(bad);
+  return text;
+}
+
+/** Main's follow-up to CR-2 (Dec 3, 2026): the packageContents text with one item set in one package (units 0 = taken off). */
+export function withPackageItem(saved: unknown, packageId: number, itemId: number, unitsRaw: unknown): string {
+  if (packageId === itemId) throw new StockRuleError("A package cannot contain itself.");
+  const units = whole(unitsRaw, 0, 99, "How many in each package");
+  const pk = parsePackageContents(saved);
+  if (units > 0 && pk.has(itemId)) throw new StockRuleError("A package cannot contain another package.");
+  const list = new Map(pk.get(packageId) ?? []);
+  if (units > 0) list.set(itemId, units);
+  else list.delete(itemId);
+  if (list.size) pk.set(packageId, list);
+  else pk.delete(packageId);
+  const obj = Object.fromEntries([...pk].sort(([a], [b]) => a - b).map(([k, v]) => [String(k), Object.fromEntries([...v].sort(([a], [b]) => a - b).map(([i, n]) => [String(i), n]))]));
+  const text = Object.keys(obj).length ? JSON.stringify(obj) : "";
+  const bad = packageContentsRule(text);
   if (bad) throw new StockRuleError(bad);
   return text;
 }

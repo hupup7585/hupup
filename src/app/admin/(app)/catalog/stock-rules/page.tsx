@@ -7,7 +7,8 @@ import { trustedMsg } from "@/lib/url-message";
 import { parseAccessoryNeeds } from "@/lib/accessory-needs";
 import { MAX_BUFFER_DAYS, parseRentalBufferDays } from "@/lib/rental-buffer-days";
 import { itemDisplayName } from "@/lib/item-name";
-import { saveAccessoryAction, saveBufferDaysAction } from "./actions";
+import { parsePackageContents } from "@/lib/package-contents";
+import { saveAccessoryAction, saveBufferDaysAction, savePackageItemAction } from "./actions";
 
 /**
  * Catalog > Stock Rules (Dec 3, 2026, Main's follow-up to WF-16 and CR-7): the accessories each item needs and the
@@ -28,6 +29,7 @@ export default async function StockRulesPage({ searchParams }: { searchParams: P
   };
   const needs = parseAccessoryNeeds(s.accessoryNeeds);
   const buffers = parseRentalBufferDays(s.rentalBufferDays);
+  const packages = parsePackageContents(s.packageContents);
   const msg = trustedMsg(sp.m, sp.ms);
   return (
     <div className="w-full">
@@ -51,6 +53,41 @@ export default async function StockRulesPage({ searchParams }: { searchParams: P
             </form>
           ))}
         </div>
+      </section>
+      {/* Main's follow-up to CR-2 (Dec 3, 2026): what each package contains (the packageContents setting) */}
+      <section id="packages" className="card mb-5 p-4 text-sm" data-stock-rules-packages>
+        <h2 className="mb-1 font-bold">Packages</h2>
+        <p className="mb-2 text-muted">A package is booked only when every item in it is free. They count only while Packages Count the Items in Them is on in All Settings ({s.packagesOn === true ? "on" : "off"} now). A package cannot contain another package.</p>
+        {[...packages].map(([pkg, list]) => (
+          <div key={pkg} className="mb-2">
+            <p className="font-semibold">{nameOf(pkg)}</p>
+            <ul className="ml-4 space-y-1">
+              {[...list].map(([item, units]) => (
+                <li key={item} className="flex flex-wrap items-center gap-2">
+                  <span>{nameOf(item)}: {units} in each package</span>
+                  <form action={savePackageItemAction}>
+                    <input type="hidden" name="packageId" value={pkg} />
+                    <input type="hidden" name="itemId" value={item} />
+                    <input type="hidden" name="units" value="0" />
+                    <button className="text-xs font-semibold text-coral underline">Take Off</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <form action={savePackageItemAction} className="mt-2 flex flex-wrap items-center gap-2">
+          <select name="packageId" className="input w-auto max-w-full" aria-label="Package" defaultValue="">
+            <option value="">Package…</option>
+            {prods.map((x) => <option key={x.id} value={x.id}>{nameOf(x.id)}</option>)}
+          </select>
+          <select name="itemId" className="input w-auto max-w-full" aria-label="Item in the Package" defaultValue="">
+            <option value="">Item in It…</option>
+            {prods.map((x) => <option key={x.id} value={x.id}>{nameOf(x.id)}</option>)}
+          </select>
+          <input name="units" className="input w-20" inputMode="numeric" defaultValue="1" aria-label="How Many in Each Package" />
+          <button className="btn-ghost px-3 py-1 text-xs">Save Package Item</button>
+        </form>
       </section>
       <section className="space-y-3" data-stock-rules-items>
         {prods.map((p) => {

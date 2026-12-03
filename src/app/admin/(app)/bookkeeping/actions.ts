@@ -65,9 +65,13 @@ async function saveFile(f: FormData, key: string, userId: number | null): Promis
   if (!(file instanceof File) || file.size === 0) return null;
   if (!FILE_TYPES.includes(file.type)) throw new BooksError("Receipts must be a PDF or a photo (JPEG, PNG, WebP or HEIC).");
   if (file.size > MAX_FILE) throw new BooksError("That file is over 4 MB. Please use a smaller photo or PDF.");
+  // Books audit (Dec 3, 2026): checked by its first bytes, not the type the browser says, and saved with the real type
+  const data = Buffer.from(await file.arrayBuffer());
+  const real = (await import("@/lib/tax-exempt")).fileKindFromBytes(data);
+  if (!real) throw new BooksError("Receipts must be a PDF or a photo (JPEG, PNG, WebP or HEIC).");
   const [row] = await db
     .insert(schema.bookFiles)
-    .values({ name: file.name.slice(0, 200) || "receipt", contentType: file.type, sizeBytes: file.size, data: Buffer.from(await file.arrayBuffer()), createdBy: userId })
+    .values({ name: file.name.slice(0, 200) || "receipt", contentType: real, sizeBytes: file.size, data, createdBy: userId })
     .returning({ id: schema.bookFiles.id });
   await bookAudit(userId, "file_uploaded", "book_file", row.id, { name: file.name, size: file.size, type: file.type });
   return row.id;
