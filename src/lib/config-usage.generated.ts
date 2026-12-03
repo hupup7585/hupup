@@ -113,7 +113,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/business-numbers/page.tsx",
   "lib/business-numbers.ts",
   "lib/click-to-call.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/softphone.ts"
  ],
  "sharedNumbers": [
   "app/admin/(app)/owner-settings/business-numbers/actions.ts",
@@ -2782,6 +2783,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "couponsOn": [
   "app/admin/(app)/orders/[id]/DiscountPanel.tsx",
   "lib/coupons.ts",
+  "lib/ivr/flow.ts",
   "lib/order-discounts.ts"
  ],
  "couponCodes": [
@@ -4612,36 +4614,42 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ringOn0": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn2": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn4": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn5": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn6": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
  "ringOn8": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
+  "lib/call-transfer.ts",
   "lib/choice-notes.ts",
   "lib/ivr/routing.ts"
  ],
@@ -4828,6 +4836,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "extReachedBy": [
+  "app/admin/(app)/settings/routing-actions.ts",
   "lib/choice-info.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/routing.ts"
@@ -5247,6 +5256,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",
   "app/admin/(app)/settings/recording-actions.ts",
+  "lib/call-recording.ts",
   "lib/feature-approvals.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
@@ -5530,7 +5540,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/StaffCallsCard.tsx",
   "app/admin/(app)/calls/page.tsx",
   "app/admin/(app)/page.tsx",
-  "lib/call-analytics.ts"
+  "lib/call-analytics.ts",
+  "lib/outgoing-calls.ts"
  ],
  "callerPopup": [
   "app/admin/(app)/calls/page.tsx",
@@ -5544,7 +5555,34 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/click-to-call.ts"
  ],
  "clickToCallRingSeconds": [
+  "lib/click-to-call.ts",
+  "lib/softphone.ts"
+ ],
+ "clickToCallWho": [
+  "lib/choice-info.ts",
   "lib/click-to-call.ts"
+ ],
+ "phoneCouponOn": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "phoneCouponKey": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "callTranscriptionOn": [
+  "lib/call-recording.ts",
+  "lib/db/schema.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "adminCallTransferOn": [
+  "lib/call-transfer.ts"
+ ],
+ "softphoneOn": [
+  "app/admin/(app)/phone/live/page.tsx",
+  "app/api/admin/softphone-token/route.ts",
+  "app/api/voice-softphone/route.ts",
+  "lib/softphone.ts"
  ],
  "callRecordingKeepDays": [
   "lib/call-recording.ts"

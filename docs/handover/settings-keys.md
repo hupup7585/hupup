@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1451 keys.
+1418 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | addressRecheckEarlyMinutes | Address re-check every (minutes) at first | Delivery | its own page |
 | addressRecheckLaterMinutes | Address re-check every (minutes) after that | Delivery | its own page |
 | addressTriesBeforeMenu | Address tries before going back to the address menu | Phone: menus | All Settings |
+| adminCallTransferOn | Move a Call to Another Line (Calls on the Line) | Phone: call log | All Settings |
 | adminExportExcelOn | Admin downloads: Download Excel button on All Orders | Admin | All Settings |
 | adminExportSheetsOn | Admin downloads: Google Sheets buttons on Reports | Admin | All Settings |
 | adminIpAllowList | Admin: the Secretary may use Admin only from these internet addresses (one per line; blank = anywhere) | System | All Settings |
@@ -48,15 +49,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | bookReminderDays | Book Reminder Days | Bookkeeping | its own page |
 | books1099AccountantOk | Bookkeeping: the accountant said OK to the 1099 amount | Bookkeeping | its own page |
 | books1099Cents | Bookkeeping: 1099 amount (cents; empty = the law's) | Bookkeeping | its own page |
-| booksAccountingSync | Bookkeeping: accounting sync preview | Bookkeeping | its own page |
 | booksAccountPanel | Bookkeeping: customer account panel | Bookkeeping | its own page |
 | booksAgingDays | Bookkeeping: aging days (where each days-late group ends) | Bookkeeping | its own page |
 | booksAlertsDays | Bookkeeping: days back the Owner's alerts look | Bookkeeping | its own page |
-| booksAlertsEmail | Bookkeeping: email the Owner's Books alerts | Bookkeeping | its own page |
 | booksAlertsOver | Bookkeeping: alert amount | Bookkeeping | its own page |
 | booksBackupPlan | Bookkeeping: backup plan (RPO and RTO) | Bookkeeping | its own page |
 | booksBankBalance | Bookkeeping: bank balance from your statement | Bookkeeping | its own page |
-| booksBankFeed | Bookkeeping: bank feed | Bookkeeping | its own page |
 | booksBankFileDetails | Bookkeeping: bank file details | Bookkeeping | its own page |
 | booksBankFileTypes | Bookkeeping: bank file types | Bookkeeping | its own page |
 | booksBankLineTools | Bookkeeping: bank line tools | Bookkeeping | its own page |
@@ -75,28 +73,16 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksChargebackRemindDays | Bookkeeping: days before a chargeback deadline to remind | Bookkeeping | its own page |
 | booksChartLock | Bookkeeping: chart and opening cash after the accountant approves | Bookkeeping | its own page |
 | booksCloseChecklist | Bookkeeping: month close checklist | Bookkeeping | its own page |
-| booksCommissions | Bookkeeping: commissions | Bookkeeping | its own page |
 | booksConfirmAgain | Bookkeeping: confirm again before reopening | Bookkeeping | its own page |
-| booksContractorSplit | Bookkeeping: contractor split by item | Bookkeeping | its own page |
 | booksCorrectionDate | Bookkeeping: corrections may use the original date | Bookkeeping | its own page |
-| booksCostPackets | Bookkeeping: cost approval packets | Bookkeeping | its own page |
 | booksCountyTowns | Bookkeeping: towns added to the sales tax county list | Bookkeeping | its own page |
 | booksCountyTownsAll | Bookkeeping: towns and their counties (the whole list) | Bookkeeping | its own page |
 | booksCustomerGroups | Bookkeeping: customer groups | Bookkeeping | its own page |
-| booksDailyReconInvoices | Bookkeeping: invoices in the daily reconciliation | Bookkeeping | its own page |
 | booksDba | Bookkeeping: doing business as | Bookkeeping | its own page |
 | booksDepositCategory | Bookkeeping: deposits in the books | Bookkeeping | its own page |
 | booksDepositRecognition | Bookkeeping: deposits for future events | Bookkeeping | its own page |
 | booksDisasterExport | Bookkeeping: full books export | Bookkeeping | its own page |
 | booksDocCategories | Bookkeeping: document expense categories | Bookkeeping | its own page |
-| booksDocCustomFields | Bookkeeping: document custom fields | Bookkeeping | its own page |
-| booksDocDescriptions | Bookkeeping: document line details | Bookkeeping | its own page |
-| booksDocEventInfo | Bookkeeping: guest count and event type on documents | Bookkeeping | its own page |
-| booksDocItemPhotos | Bookkeeping: item photos on documents | Bookkeeping | its own page |
-| booksDocLanguage | Bookkeeping: document language | Bookkeeping | its own page |
-| booksDocPriceQty | Bookkeeping: document prices and quantities | Bookkeeping | its own page |
-| booksDocSender | Bookkeeping: who made the document | Bookkeeping | its own page |
-| booksDocWordsApproved | Bookkeeping: document words approved by Abraham | Bookkeeping | its own page |
 | booksDuplicateBills | Bookkeeping: duplicate bill check | Bookkeeping | its own page |
 | booksDuplicateDays | Bookkeeping: days apart for a possible duplicate bill or invoice | Bookkeeping | its own page |
 | booksDuplicatePayDays | Bookkeeping: days apart for a possible duplicate payment | Bookkeeping | its own page |
@@ -110,12 +96,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksExtraKinds | Bookkeeping: the Owner's own entry types | Bookkeeping | its own page |
 | booksFilesBackup | Bookkeeping: back up the Books files | Bookkeeping | its own page |
 | booksFreeToSpendDays | Bookkeeping: days of bills taken off Free to Spend | Bookkeeping | its own page |
-| booksGiftCards | Bookkeeping: gift cards and sales tax | Bookkeeping | its own page |
 | booksGoals | Bookkeeping: monthly goals | Bookkeeping | its own page |
 | booksGovHolidays | Bookkeeping: government holidays for due dates | Bookkeeping | its own page |
 | booksHealthCheck | Bookkeeping: books check | Bookkeeping | its own page |
 | booksImportUndo | Bookkeeping: undo a statement upload | Bookkeeping | its own page |
-| booksIncomeByCategory | Bookkeeping: income account by category | Bookkeeping | its own page |
 | booksInterestOwnerMoney | Bookkeeping: bank interest and owner money in the sales tax report | Bookkeeping | its own page |
 | booksInvoiceFooter | Invoices: footer | Bookkeeping | its own page |
 | booksInvoicePrefixes | Bookkeeping: invoice number prefixes | Bookkeeping | its own page |
@@ -125,7 +109,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksInvoiceYear | Bookkeeping: year in the invoice number | Bookkeeping | its own page |
 | booksLateFee | Bookkeeping: late fee on overdue invoices | Bookkeeping | its own page |
 | booksLegalName | Bookkeeping: business legal name | Bookkeeping | its own page |
-| booksLocations | Bookkeeping: business locations | Bookkeeping | its own page |
 | booksMatchSuggestions | Bookkeeping: match suggestions | Bookkeeping | its own page |
 | booksMilestones | Bookkeeping: payment milestones on an invoice | Bookkeeping | its own page |
 | booksMissingOrders | Bookkeeping: orders missing from the books | Bookkeeping | its own page |
@@ -136,20 +119,16 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksMoveDueDates | Bookkeeping: move due dates off weekends and holidays | Bookkeeping | its own page |
 | booksNotSalesCategories | Bookkeeping: categories that are bank interest or owner money | Bookkeeping | its own page |
 | booksOptionsAccountantOk | Bookkeeping: Books options the accountant said OK for | Bookkeeping | its own page |
-| booksOrderListDue | Bookkeeping: amount due on the order list | Bookkeeping | its own page |
 | booksOverpaidExtra | Bookkeeping: money paid above the total | Bookkeeping | its own page |
 | booksOverpaymentCustom | Bookkeeping: the accountant's name for overpayments | Bookkeeping | its own page |
 | booksOverpaymentName | Bookkeeping: name for money paid above the total | Bookkeeping | its own page |
 | booksPaidServices | Bookkeeping: paid services register | Bookkeeping | its own page |
 | booksPayback | Bookkeeping: item payback | Bookkeeping | its own page |
-| booksPdfAttach | Bookkeeping: attach the document as a PDF | Bookkeeping | its own page |
 | booksPhoneCardCustom | Bookkeeping: my own name for card payments by phone | Bookkeeping | its own page |
 | booksPhoneCardWord | Bookkeeping: name for card payments by phone | Bookkeeping | its own page |
 | booksPlanning | Bookkeeping: budget and cash forecast | Bookkeeping | its own page |
-| booksPoExport | Bookkeeping: purchase orders in accounting downloads | Bookkeeping | its own page |
 | booksProfitBy | Bookkeeping: profit by customer, channel, staff, offer, season or category | Bookkeeping | its own page |
 | booksProtectAccounts | Bookkeeping: protect accounts in use | Bookkeeping | its own page |
-| booksQbDiscountLines | Bookkeeping: discounts as their own line in the QuickBooks files | Bookkeeping | its own page |
 | booksQuickbooksAccounts | Bookkeeping: QuickBooks account names | Bookkeeping | its own page |
 | booksQuoteExpiry | Bookkeeping: quotes expire | Bookkeeping | its own page |
 | booksReceiptOver | Bookkeeping: ask for a receipt over | Bookkeeping | its own page |
@@ -161,21 +140,17 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksReportEmails | Bookkeeping: scheduled report emails | Bookkeeping | its own page |
 | booksRestoreTest | Bookkeeping: backup restore test reminder | Bookkeeping | its own page |
 | booksRestoreTestedOn | Bookkeeping: last backup restore test day | Bookkeeping | its own page |
-| booksRetentionRemove | Bookkeeping: remove old Books files after review | Bookkeeping | its own page |
 | booksRetentionYears | Bookkeeping: keep books files for | Bookkeeping | its own page |
 | booksReuseExemptCert | Bookkeeping: reuse a customer's exempt certificate | Bookkeeping | its own page |
 | booksReview1099 | Bookkeeping: 1099 review | Bookkeeping | its own page |
 | booksRptCustomers | Bookkeeping: customers report | Bookkeeping | its own page |
 | booksRptExpected | Bookkeeping: money expected report | Bookkeeping | its own page |
 | booksRptFeesTips | Bookkeeping: delivery fees and tips report | Bookkeeping | its own page |
-| booksRptFulfillment | Bookkeeping: fulfillment download | Bookkeeping | its own page |
-| booksRptInventory | Bookkeeping: inventory download | Bookkeeping | its own page |
 | booksRptItems | Bookkeeping: items rented report | Bookkeeping | its own page |
 | booksRptJobCost | Bookkeeping: profit per event report | Bookkeeping | its own page |
 | booksRptKpi | Bookkeeping: business kpis by month | Bookkeeping | its own page |
 | booksRptOverdue | Bookkeeping: overdue balances report | Bookkeeping | its own page |
 | booksRptOverpaid | Bookkeeping: overpaid bookings report | Bookkeeping | its own page |
-| booksRptPay | Bookkeeping: pay by person report | Bookkeeping | its own page |
 | booksRptRouteCost | Bookkeeping: delivery day costs report | Bookkeeping | its own page |
 | booksRptStaff | Bookkeeping: sales by staff report | Bookkeeping | its own page |
 | booksRptTelecom | Bookkeeping: phone and text costs report | Bookkeeping | its own page |
@@ -183,37 +158,24 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksRptYearCompare | Bookkeeping: year against year report | Bookkeeping | its own page |
 | booksSalesTaxFrequency | Bookkeeping: how often sales tax is filed | Bookkeeping | its own page |
 | booksSeasonReport | Bookkeeping: income by season | Bookkeeping | its own page |
-| booksSettingsWho | Bookkeeping: who may change the Sola rate and reminders | Bookkeeping | its own page |
 | booksSetupHelper | Bookkeeping: books setup helper | Bookkeeping | its own page |
 | booksSimpleMode | Bookkeeping: view | Bookkeeping | its own page |
 | booksSolaBatchDays | Bookkeeping: days a Sola batch can cover | Bookkeeping | its own page |
 | booksSolaFees | Bookkeeping: Sola fees in the books | Bookkeeping | its own page |
 | booksSolaMatchTolerance | Bookkeeping: Sola deposit match tolerance | Bookkeeping | its own page |
-| booksStaffItemCost | Bookkeeping: staff cost per item | Bookkeeping | its own page |
 | booksStatementStyles | Bookkeeping: statement styles | Bookkeeping | its own page |
-| booksSupplierCredits | Bookkeeping: supplier credits taken off their bill | Bookkeeping | its own page |
 | booksSupplies | Bookkeeping: supplies stock | Bookkeeping | its own page |
 | booksTaxAccountantOk | Bookkeeping: the accountant said OK to the sales tax filing | Bookkeeping | its own page |
 | booksTaxBasis | Bookkeeping: count sales tax by date paid or rental date | Bookkeeping | its own page |
 | booksTaxChecklist | Bookkeeping: sales tax pre-filing checklist | Bookkeeping | its own page |
 | booksTaxFilingDetails | Bookkeeping: sales tax filing details | Bookkeeping | its own page |
-| booksTaxIds | Bookkeeping: keep tax ID numbers here | Bookkeeping | its own page |
-| booksTaxOverrideFlag | Bookkeeping: flag tax overrides | Bookkeeping | its own page |
 | booksTaxPeriodEdit | Bookkeeping: sales tax filing period can be changed | Bookkeeping | its own page |
-| booksTelecomTwilio | Bookkeeping: phone and text costs from Twilio | Bookkeeping | its own page |
-| booksTimeClock | Bookkeeping: time clock | Bookkeeping | its own page |
-| booksTipSplit | Bookkeeping: tip split | Bookkeeping | its own page |
 | booksTrackDeposits | Bookkeeping: track cash and checks until deposited | Bookkeeping | its own page |
 | booksUnitValues | Bookkeeping: equipment value and repairs report | Bookkeeping | its own page |
-| booksUnitValuesWho | Bookkeeping: who enters equipment values | Bookkeeping | its own page |
 | booksUnusualExpense | Bookkeeping: when an expense is unusual | Bookkeeping | its own page |
-| booksUsageAlertLevels | Bookkeeping: usage alert levels | Bookkeeping | its own page |
-| booksUsageAlerts | Bookkeeping: usage alerts for paid services | Bookkeeping | its own page |
 | booksUseTaxCategories | Bookkeeping: use tax categories | Bookkeeping | its own page |
 | booksUseTaxRate | Bookkeeping: use tax rate | Bookkeeping | its own page |
 | booksVehicleCategories | Bookkeeping: vehicle expense categories | Bookkeeping | its own page |
-| booksVendorContracts | Bookkeeping: vendor contracts | Bookkeeping | its own page |
-| booksVendorEmails | Bookkeeping: vendor email templates | Bookkeeping | its own page |
 | booksWorkerRecords | Bookkeeping: worker records | Bookkeeping | its own page |
 | booksYearCloseExtra | Bookkeeping: extra year-end close steps | Bookkeeping | its own page |
 | bridgeVoidUnderGuard | Money Guard Also Covers the Admin-Key Sola Void Tool | Payments | All Settings |
@@ -234,6 +196,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | callRecording | Call recording | Phone: ringing | not changeable |
 | callRecordingKeepDays | Call Recordings: Days Kept (0 = Keep) | Phone: call log | All Settings |
 | callStatsMore | Dashboard: Staff Calls Card | Phone: call log | All Settings |
+| callTranscriptionOn | Call Transcription (Costs Money per Minute) | Phone: call log | All Settings |
 | candleLightingMinutes | Candle Lighting Minutes | Hours and calendar | its own page |
 | cardApprovedCountsPaid | Card Approved Counts as Paid in the Balance (Owner's Screens) | Payments | All Settings |
 | cardApprovedKeepMinutes | Card Approved: minutes the items stay held while Sola's records are checked | Payments | All Settings |
@@ -271,6 +234,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | checkUploadsOn | Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not) | Phone: voice | All Settings |
 | clickToCallOn | Click-to-Call (Owner Only; Costs Money per Call) | Phone: call log | All Settings |
 | clickToCallRingSeconds | Click-to-Call: Seconds the Customer's Phone Rings | Phone: call log | All Settings |
+| clickToCallWho | Click-to-Call: Who May Call | Phone: call log | All Settings |
 | closeAreasField | Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide) | Delivery | All Settings |
 | closeChanukah | Close Chanukah | Hours and calendar | its own page |
 | closeCholHamoed | Close Chol Hamoed | Hours and calendar | its own page |
@@ -746,6 +710,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneCheckoutDirectionsOn | Checkout: delivery instructions question (box 34) | Phone: checkout | its own page |
 | phoneCheckoutSmsFirst | Order texts question before the delivery instructions | Phone: checkout | its own page |
 | phoneClosingMinutes | Shabbos closing line: minutes before shkiah the phone closes orders and payments | Phone: timing | All Settings |
+| phoneCouponKey | Coupon by Phone Keypad: Cart Key | Phone: booking | All Settings |
+| phoneCouponOn | Coupon by Phone Keypad | Phone: booking | All Settings |
 | phoneCutoffMinutes | Phone Cutoff Minutes | Hours and calendar | its own page |
 | phoneDepositOn | Phone Card Payment Takes the Deposit | Payments | All Settings |
 | phoneDiscountSay | Phone Says the Customer Discount (Box 156): When | Offers | All Settings |
@@ -1259,6 +1225,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | smsTermsLock | Legal pages: lock the texting terms page (editable, locked, or Owner with typed confirm) | Website: legal pages | All Settings |
 | smsTestNumbers | Texting test numbers | Texts and emails | its own page |
 | smsTestOnly | Customer texts to test numbers only | Texts and emails | its own page |
+| softphoneOn | Phone Bar in Admin (Costs Money per Minute) | Phone: call log | All Settings |
 | solaAutoMatchOn | Sola Auto-Match: Match a Card Approved Order to Its Sola Sale Right Away | Payments | All Settings |
 | solaDownAutoLinkOnly | Sola Down: Payment Link Only | Payments | All Settings |
 | solaFeeCents | Sola Fee Cents | Bookkeeping | its own page |

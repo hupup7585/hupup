@@ -20,31 +20,31 @@
  "A4": {
   "status": "Included",
   "where": "ringAfterFrom2 and the other ring-line hours; src/lib/ivr/routing.ts",
-  "test": "",
+  "test": "tests/hotline-a-24-overnight-window.test.ts",
   "note": "each ring line has its own hours and Erev hours"
  },
  "A5": {
   "status": "Included",
   "where": "ringMode2 (and the other ring lines); src/lib/ivr/routing.ts",
-  "test": "",
+  "test": "tests/routing.test.ts",
   "note": "a ring line can ring its phones one after another or at the same time"
  },
  "A6": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "ringMode2 (choice \"staggered\"; and the other ring lines); src/lib/ivr/routing.ts (ringStepPhones)",
+  "test": "tests/a6-ring-later.test.ts",
+  "note": "a third ring choice: later phones ring later, the earlier keep ringing; one after another stays the default"
  },
  "A7": {
   "status": "Included",
   "where": "ringExtraLines; src/lib/ivr/flow.ts",
-  "test": "",
-  "note": "main menu plus added extensions"
+  "test": "tests/ph-15-extensions.test.ts",
+  "note": "main menu plus added extensions (reached as chosen in extReachedBy)"
  },
  "A8": {
   "status": "Included",
   "where": "ringTargets2 (and the other ring lines); src/lib/ivr/routing.ts",
-  "test": "",
+  "test": "tests/ring-lines-admin.test.ts",
   "note": "each line rings its own named list of phones"
  },
  "A9": {
@@ -56,25 +56,25 @@
  "A10": {
   "status": "Included",
   "where": "ringAttempts2 (and the other ring lines); timerStaffAccept",
-  "test": "",
-  "note": ""
+  "test": "tests/routing.test.ts",
+  "note": "ring seconds per phone, rounds per line"
  },
  "A11": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/lib/music.ts; src/lib/music-places.ts",
+  "test": "tests/ph-25-hold-music.test.ts",
+  "note": "hold music per line, chosen in Admin"
  },
  "A12": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "adminCallTransferOn; src/lib/call-transfer.ts",
+  "test": "tests/a12-move-call.test.ts",
+  "note": "move a live call to another line from Calls on the Line; the keypad moves callers today"
  },
  "A13": {
   "status": "Included",
-  "where": "blockedCallers; phoneBlockedAction",
-  "test": "",
+  "where": "blockedCallers; src/lib/ivr/caller-filter.ts",
+  "test": "tests/blocked-callers-admin.test.ts",
   "note": "calls only; blocking texts not checked"
  },
  "A14": {
@@ -86,67 +86,67 @@
  "A15": {
   "status": "Included",
   "where": "src/app/admin/(app)/owner-settings/business-numbers",
-  "test": "",
+  "test": "tests/item65-business-numbers.test.ts",
   "note": ""
  },
  "A16": {
   "status": "Included",
-  "where": "callbackCallerId",
-  "test": "",
-  "note": "number shown when staff call a customer back"
+  "where": "callbackCallerId; src/lib/business-numbers.ts",
+  "test": "tests/item65-business-numbers.test.ts",
+  "note": "number shown when staff call a customer back (also click-to-call and the phone bar)"
  },
  "A17": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/lib/vm-boxes.ts; src/app/admin/(app)/phone/settings/voicemail-boxes",
+  "test": "tests/vm-boxes-admin.test.ts",
+  "note": "a voicemail box per line or staff member"
  },
  "A18": {
   "status": "Behind switch",
   "where": "vmAfterHoursLine; src/lib/vm-boxes.ts",
-  "test": "",
+  "test": "tests/ph-21-stale-words.test.ts",
   "note": "after-hours greeting choice; \"today\" keeps the current greeting"
  },
  "A19": {
   "status": "Behind switch",
-  "where": "vmAfterHoursLine; src/lib/vm-boxes.ts",
-  "test": "",
-  "note": "after-hours greeting choice; \"today\" keeps the current greeting"
+  "where": "closedGreetingSaysDate; closedGreetingFallback; src/lib/ivr/flow.ts",
+  "test": "tests/deep-check-1202-closed-date.test.ts",
+  "note": "closed greetings by Shabbos, Yom Tov and closed days; default today's"
  },
  "A20": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/lib/voicemail.ts",
+  "test": "tests/voicemail.test.ts",
+  "note": "the typed-up words are in the voicemail email"
  },
  "A21": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "voicemailKeepDays; src/lib/vm-audio.ts",
+  "test": "tests/nov23-voicemail-full.test.ts",
+  "note": "voicemails kept until erased (or the days chosen)"
  },
  "A22": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/app/admin/(app)/customers/[id]/page.tsx",
+  "test": "tests/m64-owner-box-private.test.ts",
+  "note": "voicemails on the customer page"
  },
  "A23": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/app/admin/(app)/customers/[id]/page.tsx",
+  "test": "tests/status-names-words.test.ts",
+  "note": "calls on the customer page"
  },
  "A24": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "callTranscriptionOn; src/lib/call-recording.ts",
+  "test": "tests/a24-call-transcription.test.ts",
+  "note": "needs call recording on too; costs money per minute (Google speech to text)"
  },
  "A25": {
   "status": "Behind switch",
   "where": "callRecording; src/lib/call-recording.ts",
-  "test": "",
+  "test": "tests/call-recording.test.ts",
   "note": "recording stays Off (switch guard)"
  },
  "A26": {
@@ -162,40 +162,40 @@
   "note": "Dashboard Staff Calls card"
  },
  "A28": {
-  "status": "Included",
-  "where": "src/lib/ivr/flow.ts (rangNow, new plan RS #28)",
-  "test": "",
-  "note": "the phones rung are saved with each call"
+  "status": "Behind switch",
+  "where": "callStatsMore; src/lib/ivr/flow.ts (rangNow, new plan RS #28)",
+  "test": "tests/new-plan-staff-calls.test.ts",
+  "note": "the phones rung are saved with each call; shown with More Call Statistics on"
  },
  "A29": {
   "status": "Included",
-  "where": "missedCallAlerts; incomingTextEmail",
-  "test": "",
-  "note": "missed calls and incoming texts by email"
+  "where": "missedCallAlerts; incomingTextEmail; src/lib/owner-alerts.ts",
+  "test": "tests/owner-alerts.test.ts",
+  "note": "missed calls, voicemails and incoming texts by email"
  },
  "A30": {
   "status": "Behind switch",
-  "where": "clickToCallOn; src/lib/click-to-call.ts",
-  "test": "",
-  "note": "Owner-only click-to-call bridge (rings the staff phone, then the customer); costs money per call; no in-browser softphone"
+  "where": "softphoneOn; src/lib/softphone.ts",
+  "test": "tests/a30-softphone.test.ts",
+  "note": "server side built; the browser bar needs the @twilio/voice-sdk package (waits for the Owner); costs money per minute"
  },
  "A31": {
   "status": "Behind switch",
   "where": "clickToCallOn; src/lib/click-to-call.ts",
-  "test": "",
-  "note": "Owner-only click-to-call bridge (rings the staff phone, then the customer); costs money per call; no in-browser softphone"
+  "test": "tests/new-plan-click-to-call.test.ts",
+  "note": "click-to-call bridge (rings the staff phone, then the customer, showing the business number); costs money per call"
  },
  "A32": {
   "status": "Behind switch",
-  "where": "clickToCallOn; src/lib/click-to-call.ts",
-  "test": "",
-  "note": "Owner-only click-to-call bridge (rings the staff phone, then the customer); costs money per call; no in-browser softphone"
+  "where": "clickToCallWho; clickToCallOn; src/lib/click-to-call.ts",
+  "test": "tests/new-plan-click-to-call.test.ts",
+  "note": "outbound from the business number; who may call: Owner (default) or Owner and secretary"
  },
  "A33": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "worker app (Main ED-1 to ED-6, future); the click-to-call bridge is Owner only"
+  "where": "src/lib/click-to-call.ts",
+  "test": "tests/new-plan-click-to-call.test.ts",
+  "note": "worker app (Main ED-1 to ED-6, future); bridgeCall is the masked-call backend"
  },
  "A34": {
   "status": "Behind switch",

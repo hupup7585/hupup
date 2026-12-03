@@ -1183,6 +1183,18 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "phone_confirm": [
   "lib/ivr/flow.ts"
  ],
+ "phone_coupon_added": [
+  "lib/ivr/flow.ts"
+ ],
+ "phone_coupon_enter": [
+  "lib/ivr/flow.ts"
+ ],
+ "phone_coupon_not_found": [
+  "lib/ivr/flow.ts"
+ ],
+ "phone_coupon_offer": [
+  "lib/ivr/flow.ts"
+ ],
  "phone_enter": [
   "lib/ivr/flow.ts"
  ],

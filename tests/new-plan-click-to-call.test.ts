@@ -6,7 +6,7 @@ vi.mock("@/lib/sms", () => ({ restNow: (d: Date) => d.toISOString().startsWith("
 
 import { readFileSync } from "node:fs";
 import { SETTING_DEFAULTS } from "@/lib/settings";
-import { bridgeCall, bridgeTwiml, clickToCallOn } from "@/lib/click-to-call";
+import { bridgeCall, bridgeTwiml, clickToCallOn, mayClickToCall } from "@/lib/click-to-call";
 
 const weekday = new Date("2026-12-03T17:00:00Z"); // Thursday noon
 const client = () => {
@@ -56,11 +56,19 @@ describe("New plan F8: click-to-call", () => {
     expect(bridgeTwiml("+18455550199", "+18457777585", 600)).toContain('timeout="60"');
   });
 
-  it("Admin: the form shows only to the Owner with the switch on; the action is Owner role only", () => {
+  it("Admin: the form shows only to the Owner with the switch on; the action checks who may call", () => {
     const page = readFileSync("src/app/admin/(app)/phone/live/page.tsx", "utf8");
-    expect(page).toContain('me.role === "owner" && clickToCallOn(st)');
+    expect(page).toContain("mayClickToCall(st, me.role) && clickToCallOn(st)");
     const act = readFileSync("src/app/admin/(app)/phone/live/actions.ts", "utf8");
-    expect(act).toContain('requireStaff(["owner"])');
-    expect(act).toContain('me.role !== "owner"');
+    expect(act).toContain('requireStaff(["owner", "secretary"])');
+    expect(act).toContain("mayClickToCall(");
+  });
+
+  it("A32: the Owner always may call; the secretary only when chosen; drivers never", () => {
+    expect(SETTING_DEFAULTS.clickToCallWho).toBe("owner");
+    expect(mayClickToCall(SETTING_DEFAULTS as never, "owner")).toBe(true);
+    expect(mayClickToCall(SETTING_DEFAULTS as never, "secretary")).toBe(false);
+    expect(mayClickToCall({ clickToCallWho: "owner_secretary" }, "secretary")).toBe(true);
+    expect(mayClickToCall({ clickToCallWho: "owner_secretary" }, "delivery")).toBe(false);
   });
 });
