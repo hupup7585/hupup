@@ -1853,6 +1853,26 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  siteInvoiceTitleStyle: {
+    what: "The title in the browser tab of a customer's invoice page. dot (now): Your Invoice · Hup Up Attractions. bar: Your Invoice | Hup Up Attractions, like every other page. number: Invoice and its number, like Invoice INV-1001 | Hup Up Attractions (only on a link that opens the invoice).",
+    where: "Customers who open their invoice link. The page is never on Google.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteUnsubscribeDescription: {
+    what: "A short description of the unsubscribe page, used when a link to it is shared. Empty (now): none, as today. The page is never on Google. New words: fill in once you approve them.",
+    where: "The unsubscribe page.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  sitePayDescription: {
+    what: "A short description of the payment page, used when a payment link is shared or previewed. Empty (now): none, as today. The page is never on Google. New words: fill in once you approve them.",
+    where: "The payment page.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteInvoiceDescription: {
+    what: "A short description of the customer's invoice page, used when the link is shared or previewed. Empty (now): none, as today. A draft to consider: Your invoice from Hup Up Attractions. View or print it here. The page is never on Google.",
+    where: "The customer's invoice page.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
   paidCalendarOn: {
     what: "After paying, a link on the thank-you page and a file with the confirmation email that put the delivery and pickup days into the customer's phone calendar (all-day entries with the times, the items and the address). Off (now): none. The link's words are a draft: turn on once you approve them.",
     where: "Customers who paid by the payment link, and their confirmation email.",

@@ -733,6 +733,10 @@ export const SETTING_DEFAULTS = {
   webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
   webConsentMarketingWebOn: false,
   siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  siteInvoiceTitleStyle: "dot", // WB-43: today's title
+  siteUnsubscribeDescription: "", // WB-44: none (today)
+  sitePayDescription: "", // WB-44: none (today)
+  siteInvoiceDescription: "", // WB-44: none (today); draft: Your invoice from Hup Up Attractions. View or print it here.
   paidCalendarOn: false, // deep check W-15: no calendar file (today)
   paidReceiptPdfOn: false, // deep check W-15: no receipt PDF (today)
   paidCalendarLabel: "Add to Calendar", // deep check W-15: draft

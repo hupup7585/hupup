@@ -1,4 +1,5 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
+import { checkPageDescription } from "@/lib/page-meta";
 import { checkReviews } from "@/lib/site-reviews";
 import { checkLandingTemplate } from "@/lib/seo-landing";
 import { checkHoldKinds } from "@/lib/held-email-kinds";
@@ -450,6 +451,11 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// WB-43 / WB-44 (Dec 2, 2026): never-indexed pages: the invoice title style and Google descriptions (defaults = today)
+EXACT.siteInvoiceTitleStyle = { mode: "edit", label: "Invoice page: the title (dot = today, bar, number)", group: "Website: search listing", type: "choice", choices: ["dot", "bar", "number"] };
+EXACT.siteUnsubscribeDescription = { mode: "edit", label: "Unsubscribe page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };
+EXACT.sitePayDescription = { mode: "edit", label: "Pay page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };
+EXACT.siteInvoiceDescription = { mode: "edit", label: "Invoice page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };
 // Deep check W-15 (Dec 2, 2026): Add to Calendar and the receipt PDF on /paid and in the receipt email, Off; words are drafts
 EXACT.paidCalendarOn = { mode: "edit", label: "Paid page and receipt email: Add to Calendar file", group: "Payments", type: "bool" };
 EXACT.paidReceiptPdfOn = { mode: "edit", label: "Paid page and receipt email: receipt PDF", group: "Payments", type: "bool" };

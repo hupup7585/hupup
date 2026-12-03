@@ -25,7 +25,9 @@ import LinkSeen from "./LinkSeen";
 import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Review and Pay | Hup Up Attractions", robots: { index: false }, description: null }; // deep check 08:58 D25 (S42): no description inherited from the home page (noindex); Title Case (Abraham, Nov 29, 2026)
+export async function generateMetadata() {
+  return (await import("@/lib/page-meta")).pageMeta("pay"); // WB-44: an Admin description once approved (empty = none)
+} // deep check 08:58 D25 (S42): no description inherited from the home page (noindex); Title Case (Abraham, Nov 29, 2026)
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 

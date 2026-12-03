@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { FIXED_PAGE_TITLES, SEO_PAGES, checkSeo, seoFor, type SeoPage } from "@/lib/site-seo";
+import { PAGE_META_DEFAULTS } from "@/lib/page-meta";
 
 /*
  * C20 (deep check Nov 30, 3:00 PM list; CLAUDE.md SEO rule: a unique title and meta description per page). D19 already
@@ -31,6 +32,9 @@ function metaOf(file: string, s: Record<string, unknown> = {}): Meta {
     expect(Object.keys(SEO_PAGES), `${rel}: unknown search-listing page "${seo[1]}"`).toContain(seo[1]);
     return { file: rel, ...seoFor(seo[1] as SeoPage, s) };
   }
+  // WB-43 / WB-44: never-indexed pages whose details come from Admin, starting with today's (src/lib/page-meta.ts)
+  const pm = src.match(/pageMeta\("(\w+)"/);
+  if (pm) return { file: rel, title: PAGE_META_DEFAULTS[pm[1] as keyof typeof PAGE_META_DEFAULTS].title, description: null };
   const block = src.match(/export const metadata[^=]*=\s*\{([\s\S]*?)\};/);
   expect(block, `${rel}: no title of its own (it would show the home page's)`).toBeTruthy();
   const title = block![1].match(/title:\s*"([^"]+)"/)?.[1];

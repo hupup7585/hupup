@@ -2265,6 +2265,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "siteInvoiceTitleStyle": [
+  "lib/page-meta.ts"
+ ],
+ "siteUnsubscribeDescription": [
+  "lib/page-meta.ts"
+ ],
+ "sitePayDescription": [
+  "lib/page-meta.ts"
+ ],
+ "siteInvoiceDescription": [
+  "lib/page-meta.ts"
+ ],
  "paidCalendarOn": [
   "lib/paid-extras.ts"
  ],
