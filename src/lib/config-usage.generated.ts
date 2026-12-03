@@ -2260,6 +2260,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-promo-consent.ts"
  ],
+ "siteTextsPerDayMax": [
+  "lib/website-preview.ts",
+  "lib/website-text-cap.ts"
+ ],
  "siteBookPathTarget": [
   "app/book/page.tsx",
   "lib/website-preview.ts"
@@ -2270,34 +2274,42 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/config-versions.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "siteLogoUrl": [
   "lib/site-content.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalPrivacyText": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalPrivacyDate": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalTermsText": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalTermsDate": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalSmsTermsText": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalSmsTermsDate": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "termsLiveOn": [

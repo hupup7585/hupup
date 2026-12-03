@@ -54,6 +54,8 @@ export async function textCatalogAction(_prev: { ok: boolean; message: string } 
   const { CATALOG_TEXT_CONSENT, CATALOG_TEXT_CONSENT_VERSION, CATALOG_TEXT_DRAFT } = await import("@/lib/catalog-request-copy");
   const draftOk = process.env.VERCEL_ENV !== "production"; // unapproved lines show on preview only
   if (String(form.get("consent") ?? "") !== "yes") return { ok: false, message: draftOk ? CATALOG_TEXT_DRAFT.noConsent : (await catalogWords()).failed };
+  // Deep check W-14: the website's daily text limit for the whole business (0 = none, as today)
+  if (await (await import("@/lib/website-text-cap")).websiteTextCapReached()) return { ok: false, message: (await catalogWords()).failed };
   const { replyToCatalogText } = await import("@/lib/catalog-send");
   const { sendMessage } = await import("@/lib/sms");
   const [c] = await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);

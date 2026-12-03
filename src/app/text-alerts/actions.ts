@@ -68,6 +68,8 @@ export async function signUpForTexts(_prev: SignUpState, form: FormData): Promis
   // Deep check Nov 30 03:00 Z14: the homepage "Stay Informed" form posts here too; its consent record names the homepage
   const pageUrl = `${config.siteUrl()}${form.get("source") === "/" ? "/" : "/text-alerts"}`; // the page the customer saw
 
+  // Deep check W-14: the website's daily text limit for the whole business (0 = none, as today)
+  if (await (await import("@/lib/website-text-cap")).websiteTextCapReached()) return { error: "Too many sign-ups right now. Please try again tomorrow or call us." };
   // Until Abraham approves the code box words, the live site keeps today's one-step sign-up (as before Nov 30, 10:14 PM)
   if (!(await import("@/lib/signup-code")).signupCodeActive()) {
     const boxes = (orders ? 1 : 0) + (promo ? 1 : 0);

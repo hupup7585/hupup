@@ -1848,6 +1848,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for text offers.",
     ifChanged: "The box changes within about a minute. Every change is in the history and Undo puts back the setting before.",
   },
+  siteTextsPerDayMax: {
+    what: "The most texts the website may make us send in 24 hours, all visitors together: text sign-ups, sign-up codes and Text me the catalog. Each number and each internet address already has its own limit; this one stops a flood from many addresses at once, since every text costs money. 0 (now): no limit, as today. At the limit visitors see the usual try again later line and the Owner gets one email that day.",
+    where: "Website visitors who sign up for texts or ask for the catalog by text.",
+    ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
+  },
   siteBookPathTarget: {
     what: "Where the booking addresses people may type go: /book, /booking, /reserve and /order. The website has no online booking (reservations are by phone). unavailable (now): the page that says it is temporarily unavailable, with the phone number. home: the top of the home page, with Call to Book. contact: the Contact Us section. rentals: the Our Rentals section.",
     where: "Website visitors who type one of those addresses.",

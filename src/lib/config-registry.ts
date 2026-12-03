@@ -445,6 +445,7 @@ EXACT.siteSchemaMapPinOn = { mode: "edit", label: "Google business details: incl
 // Deep check W-01 / WB-33 (Dec 2, 2026): the website promotions box words (no YES reply), Off until approved
 EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: the new words (no YES reply)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkWebPromoConsent(String(v)) };
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
+EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int" };
 EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 
