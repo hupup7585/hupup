@@ -17,6 +17,7 @@ import { RENTAL_RULES_CONNECTED } from "@/lib/rental-days";
 import { ORDER_PREFIX_CONNECTED } from "@/lib/order-number-settings";
 import { DEPOSIT_CONNECTED } from "@/lib/deposit-rules";
 import { PRONUNCIATION_CONNECTED } from "@/lib/pronunciation";
+import { PAID_SWITCHES, parseApprovals } from "@/lib/feature-approvals";
 
 /**
  * Feature switch registry (Admin handoff item 74, Nov 26, 2026; completed after Hark's review M10): every held,
@@ -25,6 +26,25 @@ import { PRONUNCIATION_CONNECTED } from "@/lib/pronunciation";
  * switched on by being listed.
  */
 export type FeatureSwitch = { id: string; label: string; state: string; waitsFor: string; settingKey?: string };
+/** New plan WF-12-5: the extra columns (stage, depends on, cost, approval date). */
+export type FeatureRow = FeatureSwitch & { stage: "Off" | "Beta" | "On"; dependsOn: string[]; cost: string; approvedOn: string };
+const DEPENDS: Record<string, string[]> = { sola_listen: ["sola_phonepay"], draft_words: ["deposit", "order_prefix"], required_addons_web_phone: ["item_type_extras"] };
+/** The stage from the state words: preview and test-only states are Beta. */
+export function stageOf(state: string): FeatureRow["stage"] {
+  if (/^on\b/i.test(state)) return "On";
+  if (/preview|test|saved, not used/i.test(state)) return "Beta";
+  return "Off";
+}
+export function featureRows(settings: Record<string, unknown> = SETTING_DEFAULTS as Record<string, unknown>): FeatureRow[] {
+  const dates = parseApprovals(settings.featureApprovals).dates;
+  const list = featureSwitches(settings);
+  const label = new Map(list.map((f) => [f.id, f.label]));
+  return list.map((f) => {
+    const key = f.id === "stripe_phone_pay" ? "stripeProvider" : (f.settingKey ?? "");
+    const paid = Object.hasOwn(PAID_SWITCHES, key);
+    return { ...f, stage: stageOf(f.state), dependsOn: (DEPENDS[f.id] ?? []).map((d) => label.get(d) ?? d), cost: paid ? "Costs money" : "Free", approvedOn: paid ? (dates.get(key) ?? "Not approved") : "" };
+  });
+}
 const onOff = (b: boolean) => (b ? "On" : "Off");
 /** Plain words for the modes kept in code (no code words on the page). */
 export const MODE_WORDS: Record<string, string> = { off: "Off", owner_preview: "Owner preview only", owner_test: "Owner test numbers only", preview: "Preview only", live: "On", on: "On" };

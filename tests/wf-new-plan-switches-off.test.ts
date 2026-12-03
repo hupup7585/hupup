@@ -17,6 +17,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   inspectOnReturnOn: "WF-5-12 inspection after pickup",
   stockViewOn: "WF-5-9 Stock by Day grid",
   packingListOn: "WF-8-4 packing list on Deliveries",
+  paidNeedsApprovalOn: "WF-12-7 paid features need an approval date",
   couponsOn: "WF-6-8 coupon codes on Add Discount",
   freeDeliveryOverOn: "WF-6-8 free delivery over an amount",
   minOrderOn: "WF-6-8 minimum order on New Booking",

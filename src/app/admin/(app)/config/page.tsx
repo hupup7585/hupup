@@ -7,7 +7,7 @@ import { getSettings } from "@/lib/settings";
 import { configDefs } from "@/lib/config-registry";
 import { ACCOUNTANT_NOTE } from "@/lib/config-explanations";
 import { db, schema } from "@/lib/db";
-import { featureSwitches } from "@/lib/feature-switches";
+import { featureRows } from "@/lib/feature-switches";
 import { unwrap } from "@/lib/config-versions";
 import { discardAction, publishAction, resetAction, saveDraftAction, undoAction } from "./actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
@@ -217,14 +217,18 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
         <h2 className="mb-1 text-xl font-black">Feature Switches</h2>
         <p className="mb-3 text-sm text-muted">Features that are on, off or preview only. Those set in code show &ldquo;Needs Claude to connect&rdquo; until they can be switched here.</p>
         <table className="w-full text-sm">
-          <thead><tr><th className="th">Feature</th><th className="th">Now</th><th className="th">Switch Here</th><th className="th">Waits For</th></tr></thead>
+          <thead><tr><th className="th">Feature</th><th className="th">Now</th><th className="th">Stage</th><th className="th">Switch Here</th><th className="th">Waits For</th><th className="th">Depends On</th><th className="th">Cost</th><th className="th">Approved</th></tr></thead>
           <tbody>
-            {featureSwitches(live).map((f) => (
+            {featureRows(live as unknown as Record<string, unknown>).map((f) => (
               <tr key={f.id} data-switch={f.id}>
                 <td className="td font-semibold">{f.label}</td>
                 <td className="td">{f.state}</td>
+                <td className="td" data-stage>{f.stage}</td>
                 <td className="td">{f.settingKey ? <Link className="text-navy underline" href={{ pathname: "/admin/config", query: { q: f.settingKey } }}>Switch It</Link> : <span className="text-muted">Needs Claude to connect</span>}</td>
                 <td className="td text-muted">{f.waitsFor}</td>
+                <td className="td text-muted">{f.dependsOn.join(", ")}</td>
+                <td className="td" data-cost>{f.cost}</td>
+                <td className="td text-muted" data-approved>{f.approvedOn}</td>
               </tr>
             ))}
           </tbody>

@@ -1253,6 +1253,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/MakeRecordingSwitch.tsx",
   "app/admin/(app)/phone/prompts/slots/actions.ts",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "lib/feature-approvals.ts",
   "lib/make-recording.ts",
   "lib/switch-guard.ts"
  ],
@@ -1301,6 +1302,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/dashboard-cards-actions.ts",
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
+ ],
+ "paidNeedsApprovalOn": [
+  "lib/feature-approvals.ts"
+ ],
+ "featureApprovals": [
+  "lib/feature-approvals.ts",
+  "lib/feature-switches.ts"
  ],
  "couponsOn": [
   "app/admin/(app)/orders/[id]/DiscountPanel.tsx",
@@ -1820,6 +1828,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "solaPhonePayOn": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/feature-approvals.ts",
   "lib/feature-switches.ts",
   "lib/payments-daily.ts",
   "lib/setting-options.ts",
@@ -2243,6 +2252,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/api/voice-audio/live/route.ts",
   "lib/config-versions.ts",
+  "lib/feature-approvals.ts",
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
   "lib/make-recording.ts",
@@ -3066,6 +3076,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/RecordingForm.tsx",
   "app/admin/(app)/settings/recording-actions.ts",
+  "lib/feature-approvals.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
   "lib/payments-daily.ts",

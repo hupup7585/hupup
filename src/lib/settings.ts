@@ -458,6 +458,8 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  paidNeedsApprovalOn: false, // new plan WF-12-7: a paid feature needs its approval date before it is turned on; Off = as today
+  featureApprovals: "", // new plan WF-12-5: the Owner's approval dates, one "switch = date" a line
   couponsOn: false, // new plan WF-6-8: coupon codes on Add Discount; Off = no coupon field
   couponCodes: "", // new plan WF-6-8: the Owner's codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31)
   freeDeliveryOverOn: false, // new plan WF-6-8: free delivery over an amount; Off = as today
