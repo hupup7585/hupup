@@ -1921,6 +1921,7 @@ async function phoneProducts(categoryId: number) {
 }
 
 async function getProduct(id: number) {
+  if (!(Number.isInteger(id) && id > 0 && id < 2 ** 31)) return null; // phone audit: not an item number
   const [p] = await db.select().from(products).where(eq(products.id, id));
   return p ?? null;
 }
@@ -4402,7 +4403,7 @@ const handlers: Record<string, Handler> = {
   },
 
   async category(ctx, vr) {
-    const c = Number(ctx.query.get("c"));
+    const c = catNum(ctx.query.get("c"));
     const f = ctx.query.get("f"); // item taken, key 1: only what is free on that date
     const [cat] = await db.select().from(categories).where(eq(categories.id, c));
     const items = cat ? await listItems(c, f) : [];
@@ -4442,7 +4443,7 @@ const handlers: Record<string, Handler> = {
    * cart line and the shared star line. Keys 10 to 12: after 1 the line waits 2 seconds for a second digit.
    */
   async balloons(ctx, vr) {
-    const c = ctx.query.get("c")!;
+    const c = String(catNum(ctx.query.get("c")));
     const f = ctx.query.get("f") ?? undefined;
     const items = await listItems(Number(c), f ?? null);
     const g = keypad(vr, url("balloon-key", { c, f }), { numDigits: 1 });
@@ -4497,7 +4498,7 @@ const handlers: Record<string, Handler> = {
   },
 
   async "balloon-pick"(ctx, vr) {
-    const c = Number(ctx.query.get("c"));
+    const c = catNum(ctx.query.get("c"));
     const f = ctx.query.get("f") ?? undefined;
     const k = ctx.query.get("k") ?? "";
     const p = slotForKey(k, balloonSlots((await getSettings()) as Record<string, unknown>, await phoneProducts(c)), await listItems(c, f ?? null)); // item 47
@@ -4565,7 +4566,7 @@ const handlers: Record<string, Handler> = {
   },
 
   async "category-choice"(ctx, vr) {
-    const c = Number(ctx.query.get("c"));
+    const c = catNum(ctx.query.get("c"));
     // HU7: k = the first key of a two-digit choice; the second key (or none, or pound) comes with this request
     const k = ctx.query.get("k");
     // Hotline A item 38: 1 then star is star (back), never item 1
@@ -5181,8 +5182,9 @@ const handlers: Record<string, Handler> = {
    */
   async "added-menu"(ctx, vr) {
     const n = ctx.query.get("n") ?? undefined;
-    const o = ctx.query.get("o") ?? undefined; // the first balloon's date: the ocean balls offer (Nov 25, 2026, 14:08)
-    const z = ctx.query.get("z") ?? undefined; // a laser set's date and size: the key 9 offer (Nov 26, 2026)
+    const o = isoDay(ctx.query.get("o")) ?? undefined; // the first balloon's date: the ocean balls offer (Nov 25, 2026, 14:08)
+    const zq = ctx.query.get("z") ?? undefined; // a laser set's date and size: the key 9 offer (Nov 26, 2026)
+    const z = zq && isoDay(zq.split(":")[0]) ? zq : undefined; // phone audit: a date that is not one = no offer
     const offer = z ? await laserSetOffer(ctx, z.split(":")[0], Number(z.split(":")[1]) === 4 ? 4 : 6) : null;
     const a = n ? null : ctx.session?.data.lastAdded;
     const said = addedBeforeKeys(vr, ctx, a);
@@ -5297,6 +5299,7 @@ const handlers: Record<string, Handler> = {
     const n = ctx.query.get("n") ?? undefined;
     const oq = ctx.query.get("o") ?? undefined;
     const L = n === "cart" ? listOf(ctx) : {}; // HU8
+    if (!date) return (await callOrders(ctx)).length ? back(vr, "cart") : back(vr, "cats"); // phone audit: no date (a cut-off link)
     const next = () => (n === "resume" ? back(vr, "resume-added", { d: date, n: 1 }) : n === "cart" ? back(vr, "cart", L) : back(vr, "added-menu", { n: 1 }));
     const k = ctx.body.Digits ?? "";
     // star: one step back, to the screen that offered the balls
@@ -7235,6 +7238,7 @@ const handlers: Record<string, Handler> = {
   /** Try again: a menu on our line, never on Sola's. Tries 1 to 4, try 5 (last chance, Owner emailed), try 6 (call ends). */
   async "phonepay-retry"(ctx, vr) {
     const o = Number(ctx.query.get("o"));
+    if (!(Number.isInteger(o) && o > 0)) return back(vr, "menu"); // phone audit: no order number (a cut-off link)
     const n = Number(ctx.query.get("n") || 1);
     const asked = Number(ctx.query.get("r") || 0);
     const num = orderNumber(o);
@@ -8381,6 +8385,29 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   }
 }
 
+/**
+ * Phone audit (Dec 3, 2026): a date value that is not a real day (a tampered or cut-off link) is dropped before the
+ * step runs, so the step takes its usual "nothing there" path instead of the technical-error goodbye. ("p" and "c" also
+ * carry words on some steps, so an item or category number that is not one is caught where it is looked up.)
+ */
+/** A category number from a step's link; one that is not a number = 0 (no such category, never a database error). */
+function catNum(v: string | null): number {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 && n < 2 ** 31 ? n : 0;
+}
+/** The value when it is a real calendar day (YYYY-MM-DD), else null. */
+function isoDay(v: string | null | undefined): string | null {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const t = Date.parse(`${v}T12:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? v : null;
+}
+function cleanQuery(q: URLSearchParams): URLSearchParams {
+  const out = new URLSearchParams(q);
+  const d = out.get("d");
+  if (d && !isoDay(d)) out.delete("d");
+  return out;
+}
+
 async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
   const { editorOverride, ...input } = raw;
   const vr = new twilio.twiml.VoiceResponse();
@@ -8414,7 +8441,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   const loaded = await loadEditor();
   // Test this screen, Draft column (Hark's review item 8): only a preview call may use another set of screens
   EDITOR.set(prompts, editorOverride && isPreviewCall(input.callSid) ? { ...loaded, e: loaded.on ? editorOverride : stripPauses(editorOverride) } : loaded);
-  const ctx = { ...input, prompts };
+  const ctx = { ...input, query: cleanQuery(input.query), prompts };
   const handler = handlers[ctx.action];
   if (!handler) {
     // New plan 9C item 31: the line and where it goes from Phone settings > Errors (default went_wrong, the main menu)
