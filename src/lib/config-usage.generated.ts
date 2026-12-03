@@ -2603,10 +2603,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/notify.ts",
   "lib/sms.ts"
  ],
- "featureDetailsOn": [
-  "app/admin/(app)/config/page.tsx",
-  "lib/feature-details.ts"
- ],
  "requestRefOn": [
   "lib/error-log.ts",
   "lib/request-ref.ts"
