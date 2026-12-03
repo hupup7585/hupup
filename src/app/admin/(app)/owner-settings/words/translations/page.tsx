@@ -40,7 +40,7 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
                   <p className="text-xs text-muted">{WORD_SECTIONS[d.section]?.title ?? d.section}</p>
                   <p className="font-semibold">{d.label}</p>
                   <p className="mb-2 whitespace-pre-wrap text-sm">{d.text}</p>
-                  <textarea name="text" dir="auto" className="input min-h-20 w-full" defaultValue={saved.get(d.id) ?? ""} placeholder="The translation (leave empty for English)" maxLength={(d.max ?? 500) + 50} />
+                  <textarea name="text" dir="auto" aria-label={`Translation of ${d.label}`} className="input min-h-20 w-full" defaultValue={saved.get(d.id) ?? ""} placeholder="The translation (leave empty for English)" maxLength={(d.max ?? 500) + 50} />
                   {d.blanks.length > 0 && <p className="mt-1 text-xs text-muted">Keep {d.blanks.map((b) => `{${b}}`).join(", ")} in the translation.</p>}
                   <SubmitButton className="btn-dark mt-2">Save Translation</SubmitButton>
                 </form>

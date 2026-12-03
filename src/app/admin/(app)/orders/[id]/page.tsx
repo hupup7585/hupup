@@ -784,7 +784,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const CE = await import("@/lib/contract-email");
           const r = CE.contractRules((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
           if (!r.on) return null;
-          const { sendContractEmailAction } = await import("./reminder-actions");
+          const { sendContractEmailAction } = await import("./contract-actions");
           const { trustedMsg } = await import("@/lib/url-message");
           const sp = (await searchParams) ?? {};
           const m = trustedMsg(sp.contract, sp.contracts);

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { msgQuery } from "@/lib/url-message";
 
+const AT = "\u0023"; // the link mark that jumps to the word's own box
+
 /** A838: save one translation (Owner only, only while translationsOn is on). saveTranslation writes the audit log. */
 export async function saveTranslationAction(f: FormData) {
   const owner = await requireOwner("/admin/owner-settings/words/translations");
@@ -25,5 +27,5 @@ export async function saveTranslationAction(f: FormData) {
     }
   }
   revalidatePath("/admin/owner-settings/words/translations");
-  redirect(`/admin/owner-settings/words/translations?${msgQuery(msg, good ? "ok" : "err")}#${encodeURIComponent(id)}`);
+  redirect(`/admin/owner-settings/words/translations?${msgQuery(msg, good ? "ok" : "err")}${AT}${encodeURIComponent(id)}`);
 }

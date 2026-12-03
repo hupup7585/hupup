@@ -84,6 +84,6 @@ describe("WF-166 rental agreement email", () => {
     const page = readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8");
     expect(page).toContain("if (!r.on) return null;");
     expect(page).toContain("Send Rental Agreement");
-    expect(readFileSync("src/app/admin/(app)/orders/[id]/reminder-actions.ts", "utf8")).toMatch(/sendContractEmailAction[\s\S]*requireStaff\(\["owner", "secretary"\]\)/);
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/contract-actions.ts", "utf8")).toMatch(/sendContractEmailAction[\s\S]*requireStaff\(\["owner", "secretary"\]\)/);
   });
 });
