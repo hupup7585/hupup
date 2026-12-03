@@ -861,7 +861,7 @@ Status words:
 | A835 | Other | Vendor email templates (IO) | Owner decision |  |  | Other: vendor email templates go with the vendor list (Books N17, N58), parked for Abraham |
 | A836 | Other | Import data from another system (BQ, GS) | Behind switch | `outageImportOn` |  | Main CR-17 (checklist 333, 836, 847 in the code) |
 | A837 | Other | Rename screen labels (e.g. "quote" to "estimate") (BQ) | Included | `src/lib/customer-words.ts` | `tests/status-names-words.test.ts`; `tests/customer-words.test.ts` | Other: status names and customer words are editable in Admin, with reset and history |
-| A838 | Other | Edit customer-facing text and translations (BQ) | Owner decision | `src/lib/customer-words.ts` | `tests/customer-words.test.ts` | Other: customer text is editable today; translations wait for Abraham's language choice and approved words |
+| A838 | Other | Edit customer-facing text and translations (BQ) | Behind switch | `translationsOn`; `src/lib/word-translations.ts`; `src/lib/customer-words.ts` | `tests/a838-translations.test.ts`; `tests/customer-words.test.ts` | Other: customer words editable today; translations page Off; which language and which customers get it waits for Abraham |
 | A839 | Other | Backend language choice (BQ) | Deferred (future phase) |  |  | Other: staff screens are in English only; another language only if Abraham asks |
 | A840 | Other | Company information setup (BQ, ERS) | Included | `siteBusinessPhone`; `siteBusinessEmail`; `siteLogoUrl` |  | business details in Admin |
 | A841 | Other | Time zone setting (GS) | Included | `src/lib/jewish-calendar.ts`; `glBaseCurrency` |  | Main WF-7 (exists) |
@@ -879,10 +879,10 @@ Status words:
 | Status | Items |
 |---|---|
 | Included | 125 |
-| Behind switch | 156 |
+| Behind switch | 157 |
 | NA | 1 |
 | Deferred (future phase) | 88 |
-| Owner decision | 42 |
+| Owner decision | 41 |
 | Rejected | 50 |
 | Needs section check | 387 |
 | **Total** | **849** |
@@ -896,4 +896,4 @@ Status words:
 | Admin | 77 | 86 | 0 | 38 | 7 | 1 | 317 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
-| Other | 8 | 8 | 1 | 30 | 16 | 1 | 0 | 64 |
+| Other | 8 | 9 | 1 | 30 | 15 | 1 | 0 | 64 |

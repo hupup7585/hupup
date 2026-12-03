@@ -5022,10 +5022,10 @@
   "note": "Other: status names and customer words are editable in Admin, with reset and history"
  },
  "A838": {
-  "status": "Owner decision",
-  "where": "src/lib/customer-words.ts",
-  "test": "tests/customer-words.test.ts",
-  "note": "Other: customer text is editable today; translations wait for Abraham's language choice and approved words"
+  "status": "Behind switch",
+  "where": "translationsOn; src/lib/word-translations.ts; src/lib/customer-words.ts",
+  "test": "tests/a838-translations.test.ts, tests/customer-words.test.ts",
+  "note": "Other: customer words editable today; translations page Off; which language and which customers get it waits for Abraham"
  },
  "A839": {
   "status": "Deferred (future phase)",
