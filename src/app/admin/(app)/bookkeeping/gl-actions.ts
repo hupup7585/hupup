@@ -38,6 +38,9 @@ export async function saveAccountAction(f: FormData) {
     if (!/^[A-Za-z0-9.\-]{1,20}$/.test(code)) throw new BooksError("Enter the account code the accountant gave (letters, numbers, dots or dashes).");
     if (!name) throw new BooksError("Enter the account name.");
     if (!(ACCOUNT_TYPES as readonly string[]).includes(type)) throw new BooksError("Choose the account type.");
+    // decision B3 (Q58): Owner only; BK-07: locked after the accountant's approval when chosen
+    const { currentStaff } = await import("@/lib/auth");
+    await (await import("@/lib/books-chart-lock")).assertChartEditable({ role: (await currentStaff())?.role, unlockTyped: s(f, "unlock") });
     const parentId = s(f, "parentId") ? Number(s(f, "parentId")) : null;
     const id = s(f, "id") ? Number(s(f, "id")) : null;
     if (id) {

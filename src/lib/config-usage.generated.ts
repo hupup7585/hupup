@@ -198,6 +198,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksChartLock": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-chart-lock.ts",
+  "lib/books-options.ts"
+ ],
  "booksNotSalesCategories": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",
@@ -2378,6 +2383,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "glChartApprovedOn": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-chart-lock.ts",
   "lib/gl.ts"
  ],
  "glFiscalYearStartMonth": [

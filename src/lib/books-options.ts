@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -278,6 +278,16 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     label: "Categories That Are Bank Interest or Owner Money",
     help: "Empty: categories with interest, or owner money, owner investment, owner contribution or owner loan in the name. Or write your own, one per line (up to 10).",
     text: { rows: 3, placeholder: "Bank interest", check: (v) => (v.split(/\r?\n/).filter((l) => l.trim()).length <= 10 && v.split(/\r?\n/).every((l) => l.trim().length <= 40) ? null : "Up to 10 lines, each up to 40 letters.") },
+  },
+  {
+    key: "booksChartLock",
+    label: "Chart and Opening Cash After the Accountant Approves",
+    help: "Who can change the chart of accounts and the opening cash once the accountant's approval is recorded under Ledger Setup. Owner only either way.",
+    choices: [
+      { value: "", label: "The Owner can still change them (decided)", note: "Abraham's decision (Q58): Owner-only edits." },
+      { value: "afterApproval", label: "Locked; the Owner types unlock to change", note: "Each change needs the word unlock typed in the Unlock box." },
+      { value: "noUnlock", label: "Locked; no unlock here", note: "Withdraw the approval under Ledger Setup first." },
+    ],
   },
   {
     key: "booksTrackDeposits",

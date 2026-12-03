@@ -707,6 +707,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "At once in the report when the choice above is on; the entries do not change.",
     askAccountant: true,
   },
+  booksChartLock: {
+    what: "Empty (decided): the Owner can still change them. Locked with a typed unlock, or locked with no unlock here.",
+    where: "Bookkeeping, Ledger (chart of accounts) and Settings (opening cash). Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing already saved changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

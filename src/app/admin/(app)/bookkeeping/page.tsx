@@ -1361,6 +1361,9 @@ async function SettingsTab({ categories, pct, fixed, days, openingCash, openingD
             <Field label="Remind Me This Many Days Before" hint="How early bills show under Reminders."><input name="bookReminderDays" type="number" defaultValue={days} className="input" /></Field>
             <Field label="Opening Cash Balance ($)" hint="The bank balance on the opening date. If the account was overdrawn, type it with a minus, for example -250.00."><input name="openingCash" defaultValue={((Number(openingCash) || 0) / 100).toFixed(2)} className="input" /></Field>
             <Field label="Opening Balance Date" hint="The day you started these books."><input type="date" name="openingDate" defaultValue={openingDate} className="input" /></Field>
+            {(await (await import("@/lib/books-options")).booksOptionNow("booksChartLock")) === "afterApproval" && Boolean((await getSettings()).glChartApprovedOn) && (
+              <Field label="Unlock the Opening Cash" hint="Locked after the accountant's approval: type unlock to change the opening cash or its date."><input name="unlock" className="input" data-opening-unlock /></Field>
+            )}
             <Field label="Payment Terms for New Invoices (Days)" hint="Days the customer has to pay. 0 = due now."><input name="invoiceTermsDays" type="number" min={0} max={365} defaultValue={termsDays} className="input" data-invoice-terms-days /></Field>
           </Grid>
           <Save />

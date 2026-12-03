@@ -477,6 +477,12 @@ export async function saveBookSettingsAction(f: FormData) {
     const opening = parseMoney(typedOpening || "0");
     if (opening === null) throw new BooksError("Enter the opening cash balance, for example 2500.00 (or -250.00 if the account was overdrawn).");
     const openingDate = isoDate(s(f, "openingDate")) ?? "";
+    // decision B3 (Q58): the opening cash is Owner only; BK-07: locked after the accountant's approval when chosen
+    const was = await getSettings();
+    if (String(was.bookOpeningCashCents ?? "0") !== String(opening) || String(was.bookOpeningDate ?? "") !== openingDate) {
+      const { currentStaff } = await import("@/lib/auth");
+      await (await import("@/lib/books-chart-lock")).assertChartEditable({ role: (await currentStaff())?.role, unlockTyped: s(f, "unlock") });
+    }
     // Deep check Nov 30 06:00 A32: everything is checked before anything is saved (a wrong opening balance said "Nothing
     // was saved" after the Sola rate and reminder days had been saved)
     await saveSetting("solaFeePercent", pct, userId);
