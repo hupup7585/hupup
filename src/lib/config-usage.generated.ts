@@ -2526,7 +2526,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "customerContactsOn": [
   "lib/customer-contacts.ts",
-  "lib/saved-venues.ts"
+  "lib/saved-venues.ts",
+  "lib/second-phone.ts"
  ],
  "savedVenuesOn": [
   "lib/saved-venues.ts"
@@ -5358,6 +5359,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/call-recording.ts",
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
+ ],
+ "secondPhoneTextsOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "app/admin/(app)/messages/actions.ts",
+  "lib/second-phone.ts",
+  "lib/sms-inbound.ts"
  ],
  "textingRegistryCheckOn": [
   "app/admin/(app)/campaigns/TextingRegistryCard.tsx",

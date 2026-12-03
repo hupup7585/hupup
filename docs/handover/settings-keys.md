@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1421 keys.
+1422 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -977,6 +977,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | seasonalJoinConfirmOn | Seasonal offers: sign-up confirmation text | Texts and promotions | All Settings |
 | seasonalJoinConfirmScope | Sign-up confirmation switch covers: JOIN/START texts and the phone line (asBuilt), or every channel with the website (all) | Texts and promotions | All Settings |
 | secondDayLineDate | Date on the Second Day Line | Payments | All Settings |
+| secondPhoneTextsOn | Texts: a Customer's Extra Phones | Phone: call log | All Settings |
 | sensitiveSwitchGuard | Safety check before turning on recording, Google voice, card payments, Stripe or live refunds | Sign-in | not changeable |
 | seoHomeDescription | Home page: description in Google | Website: search listing | All Settings |
 | seoHomeTitle | Home page: title in Google and the browser tab | Website: search listing | All Settings |

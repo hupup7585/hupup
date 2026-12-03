@@ -101,6 +101,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         types: cc.customerTypes(ccSettings.customerTypes),
         type: (await db.select({ t: schema.customers.customerType }).from(schema.customers).where(eq(schema.customers.id, c.id)).limit(1))[0]?.t ?? "",
         actions: await import("./contact-actions"),
+        texts: (await import("@/lib/second-phone")).secondPhoneTextsOn(ccSettings), // A43 (Off)
       }
     : null;
   const legalCopy = merges.mergedIn.length &&(await (await import("@/lib/duplicate-customers")).mergeConsentChoice()) === "show" ? await (await import("@/lib/duplicate-customers")).mergedLegalRecords(merges.mergedIn).catch(() => []) : [];
@@ -162,6 +163,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                   <span className="font-semibold">{cc.CONTACT_KIND_LABEL[k.kind as keyof typeof cc.CONTACT_KIND_LABEL] ?? k.kind}:</span>
                   <span>{k.kind === "phone" ? formatPhone(k.value) : k.value}</span>
                   {k.label && <span className="text-slate-500">({k.label})</span>}
+                  {k.kind === "phone" && contactsBox.texts && <Link className="text-xs font-semibold text-navy underline" href={`/admin/messages?p=${encodeURIComponent(k.value)}`} data-second-phone-texts>Texts</Link>}
                   <form action={contactsBox.actions.removeContactAction}>
                     <input type="hidden" name="customerId" value={c.id} />
                     <input type="hidden" name="contactId" value={k.id} />

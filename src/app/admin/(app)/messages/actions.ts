@@ -62,7 +62,15 @@ export async function sendReplyAction(_prev: { ok?: boolean; error?: string; not
   if (files.length !== fileIds.length) return { error: "A file could not be found. Remove it and attach it again." };
   const total = files.reduce((t, f) => t + f.sizeBytes, 0);
   if (total > MMS_MAX_TOTAL_BYTES) return { error: `These files are ${(total / 1024 / 1024).toFixed(1)} MB together. One text can carry 5 MB in all: remove a file or send it in another text.` };
-  const [c] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+  let [c] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+  // A43 (Off): a reply to a customer's saved extra phone is saved on that customer
+  if (!c) {
+    const sp = await import("@/lib/second-phone");
+    if (sp.secondPhoneTextsOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) {
+      const id = await sp.customerBySecondPhone(phone);
+      if (id) c = { id };
+    }
+  }
   const r = await sendMessage({ to: phone, body, mediaUrls: files.map((f) => messageFileLink(f.id)), kind: "transactional", event: "staff_reply", userId: s.userId, customerId: c?.id ?? null, orderId: files[0]?.orderId ?? null });
   // Every file stays with the message in the history, sent or not
   if (r.messageId) await linkFilesToMessage(files.map((f) => f.id), r.messageId);
