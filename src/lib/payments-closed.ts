@@ -1,4 +1,4 @@
-import { cutoffMinutesBeforeCandles as cutoffMinutesBeforeCandlesSync } from "@/lib/closing-line";
+import { paymentCutoffMinutesBeforeCandles as cutoffMinutesBeforeCandlesSync } from "@/lib/closing-line"; // PH-27: the closing line (today) or the earlier of the two
 import { addDaysISO, bookingCutoff, erevCandleLighting, isShabbosOrYomTov, kinds, localISO, type CalendarSettings } from "@/lib/jewish-calendar";
 import { effectiveLine, loadHours, scheduleOpenNow } from "@/lib/hours-schedule";
 import { getSettings } from "@/lib/settings";
@@ -65,8 +65,8 @@ export function reopenWindowMinutes(st: Record<string, unknown>): number {
 export async function paymentsClosed(at: Date = calendarNow()): Promise<{ reason: "Shabbes" | "Yom Tov"; lines: string[]; reopens: Date | null; until: Date | null } | null> {
   const st = await getSettings();
   // Closing line (Abraham, Dec 1, 2026, 11:35-11:46 PM ET): the phone's own cut-off moment (src/lib/closing-line.ts)
-  const { cutoffMinutesBeforeCandles, closingEnd } = await import("@/lib/closing-line");
-  let cut = bookingCutoff(at, st as never, cutoffMinutesBeforeCandles(st as never));
+  const { paymentCutoffMinutesBeforeCandles, closingEnd } = await import("@/lib/closing-line");
+  let cut = bookingCutoff(at, st as never, paymentCutoffMinutesBeforeCandles(st as never)); // PH-27
   // Deep check Nov 29 08:58 D21: Abraham, Nov 28, 2026, 11:05 PM ("only from the shkiah till the rabbanu tam"): never
   // open before Rabbeinu Tam, also if the reopen time in Admin is set earlier (tzeis or fewer minutes)
   const { websiteCheckoutWindow } = await import("@/lib/website-checkout-window");

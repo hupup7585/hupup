@@ -27,6 +27,31 @@ export function cutoffMinutesBeforeCandles(st: St): number {
   return Math.min(120, Math.max(0, closingMinutes(st) - candleMinutes(st.candleLightingMinutes as string | undefined)));
 }
 
+/**
+ * PH-27 (Dec 2, 2026): one rule (today, since Dec 2): payments close with the closing line. "both": payments and pay
+ * links also keep the older silent cut-off (phoneCutoffMinutes before candle lighting), whichever comes first.
+ */
+export function paymentCutoffMinutesBeforeCandles(st: St): number {
+  const closing = cutoffMinutesBeforeCandles(st);
+  if (String(st.cutoffRules ?? "one") !== "both") return closing;
+  return Math.max(closing, int(st.phoneCutoffMinutes, 15, 0, 120));
+}
+
+/** PH-27: the Erev Shabbos / Erev Yom Tov timeline for Admin: each moment, newest last (null when the day has none). */
+export function cutoffTimeline(candles: Date | null, st: St): { at: Date; what: string }[] | null {
+  if (!candles) return null;
+  const at = (m: number) => new Date(candles.getTime() - m * 60_000);
+  const closing = cutoffMinutesBeforeCandles(st);
+  const pay = paymentCutoffMinutesBeforeCandles(st);
+  const card = int(st.phoneCardStopMinutes, 10, 0, 60);
+  const rows: { at: Date; what: string }[] = [];
+  if (card) rows.push({ at: at(pay + card), what: "No new card payment starts on the phone (callers get the payment link)" });
+  if (pay !== closing) rows.push({ at: at(pay), what: "Payments and pay links close (the older cut-off)" });
+  rows.push({ at: at(closing), what: pay === closing ? "The closing line starts; payments and pay links close" : "The closing line starts on the phone" });
+  rows.push({ at: candles, what: "Candle lighting" });
+  return rows.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
 /** The zman the link opens after: "rabbeinu_tam" (the calendar's reopen time) or "tzeis" (nightfall). */
 export const closingZman = (st: St): "rabbeinu_tam" | "tzeis" => (String(st.closingLinkZman ?? "").trim() === "tzeis" ? "tzeis" : "rabbeinu_tam");
 

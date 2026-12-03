@@ -173,6 +173,10 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     number: { label: "The Caller's Number", note: "Staff hear the caller's number first, once the words are approved." },
     name_number: { label: "The Caller's Name and Number", note: "Staff hear the name the caller gave and the number, once the words are approved." },
   },
+  cutoffRules: {
+    one: { label: "One Rule, the Closing Line", note: "Bookings and payments close with the closing line, as today." },
+    both: { label: "Two Rules", note: "Payments and pay links also close at the older cut-off before candle lighting, whichever is first." },
+  },
   ttsFallbackVoice: {
     none: { label: "The Hotline Voice", note: "When Google is down, names are said in the hotline voice, as today." },
     "Polly.Matthew": { label: "Amazon Voice Matthew", note: "A male Amazon voice says the names." },

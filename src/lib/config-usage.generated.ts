@@ -546,6 +546,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-closed.ts"
  ],
  "phoneCardStopMinutes": [
+  "lib/closing-line.ts",
   "lib/payments-closed.ts"
  ],
  "phoneClosingMinutes": [
@@ -1332,6 +1333,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCutoffMinutes": [
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
+  "lib/closing-line.ts",
   "lib/payments-closed.ts"
  ],
  "shabbesSaveMinutes": [
@@ -1977,6 +1979,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffWhisperCaller": [
   "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
+ ],
+ "cutoffRules": [
+  "lib/choice-labels.ts",
+  "lib/closing-line.ts"
  ],
  "twilioFallbackCheck": [
   "lib/phone-health.ts"
