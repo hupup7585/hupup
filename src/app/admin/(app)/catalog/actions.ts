@@ -41,6 +41,15 @@ export async function saveCategoryAction(fd: FormData) {
       .where(id ? and(eq(schema.categories.ivrDigit, ivrDigit), ne(schema.categories.id, id)) : eq(schema.categories.ivrDigit, ivrDigit));
     if (clash.length) done(`Phone key ${ivrDigit} is already used by "${clash[0].name}"`, true);
   }
+  // deep check A-13 (Dec 3, 2026): a name that changes which price rules the category gets needs a tick first
+  {
+    const { categoryRuleKind, RULE_KIND_LABEL } = await import("@/lib/orders");
+    const [was] = id ? await db.select({ name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.id, id)).limit(1) : [];
+    const before = was ? categoryRuleKind(was.name) : "other";
+    const after = categoryRuleKind(name);
+    if (before !== after && fd.get("ruleKindOk") !== "on")
+      done(`Not saved. With this name the category gets ${RULE_KIND_LABEL[after]} instead of ${RULE_KIND_LABEL[before]}, because prices and the phone find them by the words "laser" and "paddle" in the name. To save it anyway, tick the box under the name and save again.`, true);
+  }
   const values = {
     name,
     spokenName: s(fd, "spokenName") || name.replace(/&/g, "and"),

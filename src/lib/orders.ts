@@ -301,6 +301,13 @@ export async function paddleTierRule(tx: { execute: typeof db.execute }): Promis
 
 /** A paddle boat (its category is Paddle Boats). */
 export const isPaddleCat = (cat: string) => /paddle/i.test(cat);
+/**
+ * Deep check A-13 (Dec 3, 2026): pricing, the phone and stock find laser tag and paddle boats by the word in the
+ * category's name. Until each section reads a Kind field, the Catalog warns before a new or renamed category changes
+ * which rules it gets (renaming "Laser Tag" to "Laser Games" keeps them; "Pedal Boats" would lose the paddle tiers).
+ */
+export const categoryRuleKind = (name: string): "laser" | "paddle" | "other" => (/laser/i.test(name) ? "laser" : isPaddleCat(name) ? "paddle" : "other");
+export const RULE_KIND_LABEL = { laser: "laser tag rules (every third set half price, set pools)", paddle: "paddle boat rules (tier prices)", other: "no special price rules" } as const;
 
 /**
  * The paddle boats of a booking split into the two prices: in the order added, boats before `from` at the first price,
