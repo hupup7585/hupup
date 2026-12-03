@@ -14,6 +14,7 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { OK_MESSAGES } from "./messages";
 import Segmented from "@/components/Segmented";
+import { SMS_TERMS_CONFIRM, SMS_TERMS_KEYS } from "@/lib/sms-terms-lock";
 
 export const metadata = { title: "All settings | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };
   const live = (await getSettings()) as Record<string, unknown>;
+  const smsTermsConfirm = (await import("@/lib/sms-terms-lock")).smsTermsLock(live) === "confirm"; // WB-50
   // "Shabbes" and "Shabbos" find the same settings (Admin is written "Shabbos", Abraham, Nov 30, 2026, 12:42 AM)
   const spell = (t: string) => t.toLowerCase().replace(/shabbes/g, "shabbos");
   const q = spell((sp.q ?? "").trim());
@@ -135,6 +137,11 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                           <input type="hidden" name="key" value={d.key} />
                           <input type="hidden" name="version" value={draft.id} />
                           {d.wording && <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="approveWords" /> I approve these exact words</label>}
+                          {smsTermsConfirm && (SMS_TERMS_KEYS as readonly string[]).includes(d.key) && (
+                            <label className="flex items-center gap-1 text-sm" data-sms-terms-confirm>
+                              Type &ldquo;{SMS_TERMS_CONFIRM}&rdquo;: <input name="confirmPhrase" autoComplete="off" className="rounded border border-line px-2 py-1" />
+                            </label>
+                          )}
                           <SubmitButton pendingLabel="Publishing...">Publish (Make Live)</SubmitButton>
                         </form>
                         <form action={discardAction}><input type="hidden" name="key" value={d.key} /><input type="hidden" name="version" value={draft.id} /><button className="rounded-full px-3 py-1 text-sm font-semibold text-[#C83A2F] underline">Discard Draft</button></form>

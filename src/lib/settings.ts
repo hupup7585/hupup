@@ -787,6 +787,7 @@ export const SETTING_DEFAULTS = {
   termsLiveBookingOn: false,
   termsLivePhoneOn: false,
   payReviewPageMode: "direct", // WB-52: today, with no Terms box and no delivery address the link goes straight to the card page
+  smsTermsLock: "editable", // WB-50: the texting terms page is edited with versions like the other legal pages (today)
   /** Search listing (website Phase W3, Nov 27, 2026): each public page's title and description, starting as today's. */
   ...(SEO_DEFAULTS as Record<"seoHomeTitle" | "seoHomeDescription" | "seoPrivacyTitle" | "seoPrivacyDescription" | "seoTermsTitle" | "seoTermsDescription" | "seoSmsTermsTitle" | "seoSmsTermsDescription" | "seoTextAlertsTitle" | "seoTextAlertsDescription", string>),
   disconnectSilenceMinutes: "3",

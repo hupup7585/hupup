@@ -2438,11 +2438,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "legalSmsTermsText": [
   "lib/legal-pages.ts",
   "lib/sitemap-dates.ts",
+  "lib/sms-terms-lock.ts",
   "lib/website-preview.ts"
  ],
  "legalSmsTermsDate": [
   "lib/legal-pages.ts",
   "lib/sitemap-dates.ts",
+  "lib/sms-terms-lock.ts",
   "lib/website-preview.ts"
  ],
  "termsLiveOn": [
@@ -2464,6 +2466,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "payReviewPageMode": [
   "app/pay/[orderId]/page.tsx"
+ ],
+ "smsTermsLock": [
+  "app/admin/(app)/config/page.tsx",
+  "lib/sms-terms-lock.ts"
  ],
  "disconnectSilenceMinutes": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",

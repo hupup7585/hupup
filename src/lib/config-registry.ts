@@ -521,6 +521,7 @@ EXACT.termsLivePayOn = { mode: "edit", label: "Legal pages: Terms box on the pay
 EXACT.termsLiveBookingOn = { mode: "edit", label: "Legal pages: Terms question on New booking (separate switches only)", group: "Website: legal pages", type: "bool" };
 EXACT.termsLivePhoneOn = { mode: "edit", label: "Legal pages: Terms step on the phone line (separate switches only)", group: "Website: legal pages", type: "bool" };
 EXACT.payReviewPageMode = { mode: "edit", label: "Payment link: straight to the secure card page while there is no Terms box (direct), or always our review page with the Setup box (review)", group: "Payments", type: "choice", choices: ["direct", "review"] };
+EXACT.smsTermsLock = { mode: "edit", label: "Legal pages: lock the texting terms page (editable, locked, or Owner with typed confirm)", group: "Website: legal pages", type: "choice", choices: ["editable", "locked", "confirm"] };
 
 /** Website plan item 68 (Abraham, Dec 2, 2026): the logo and the brand colors (Owner; previewed first; not words) */
 EXACT.siteLogoUrl = { mode: "edit", label: "Business details: the logo (a secure link to a picture; empty = today's logo)", group: "Website: business details", type: "text", rule: (v) => checkLogoUrl(v) };

@@ -2088,6 +2088,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers who open a payment link.",
     ifChanged: "Takes effect for links opened after the change. Every change is in the history and Undo puts back the choice before.",
   },
+  smsTermsLock: {
+    what: "A lock on the texting terms page, which our texting approval lists. editable (now): edited with versions like the other legal pages. locked: its text and date cannot be changed (no draft, publish, Undo or Reset) until you set this back to editable; a change needs re-submission to the carriers. confirm: only you can change it, and publishing needs the typed words Change the SMS Terms; Undo and Reset are off for it.",
+    where: "Admin, All settings: the texting terms page's text and date. Customers see no change.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",
