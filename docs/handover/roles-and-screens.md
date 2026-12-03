@@ -91,6 +91,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/settings | yes |  |  |
 | /admin/staff | yes |  |  |
 | /admin/status | yes |  |  |
+| /admin/team | yes | yes |  |
 | /admin/units | yes | yes |  |
 | /admin/voicemail | yes | yes |  |
 | /admin/website/online-booking | yes |  |  |

@@ -83,6 +83,15 @@ export const SETTING_DEFAULTS = {
   pullKits: "", // new plan A457 packing list templates, Item = things that go with it
   pullSheetImageSize: "none", // new plan A455 item picture size on the pull sheet
   pullSplitMultiples: false, // new plan A577 list multiples one by one on the pull sheet
+  staffShiftsOn: false, // new plan A615 workers ask for open stops or trade their stops, the office approves
+  staffTimeOffOn: false, // new plan A619 time-off requests
+  staffTrainingOn: false, // new plan A627 training items with a quiz question
+  staffTrainingList: "", // new plan A627 Title | Question | Answer, one a line
+  staffSafetyOn: false, // new plan A628 safety records per worker with dates that run out
+  staffSurveyOn: false, // new plan A629 manager post-event survey per order
+  staffEventReportOn: false, // new plan A630 worker event report per order
+  staffPositionsOn: false, // new plan A632 positions list and each worker's position
+  staffPositions: "", // new plan A632 the positions, one a line
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer

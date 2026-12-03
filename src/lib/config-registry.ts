@@ -731,6 +731,15 @@ const EXACT: Record<string, Spec> = {
   pullKits: { mode: "edit", label: "Pull Sheet: What Goes With Each Item", group: "Deliveries", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A457
   pullSheetImageSize: { mode: "edit", label: "Pull Sheet: Picture Size", group: "Deliveries", type: "choice", choices: ["none", "small", "large"] }, // new plan A455
   pullSplitMultiples: { mode: "edit", label: "Pull Sheet: List Multiples One by One", group: "Deliveries", type: "bool", }, // new plan A577
+  staffShiftsOn: { mode: "edit", label: "Team: Pick or Trade Stops", group: "Staff", type: "bool", }, // new plan A615
+  staffTimeOffOn: { mode: "edit", label: "Team: Time-Off Requests", group: "Staff", type: "bool", }, // new plan A619
+  staffTrainingOn: { mode: "edit", label: "Team: Training", group: "Staff", type: "bool", }, // new plan A627
+  staffTrainingList: { mode: "edit", label: "Team Training List", group: "Staff", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A627
+  staffSafetyOn: { mode: "edit", label: "Team: Safety Records", group: "Staff", type: "bool", }, // new plan A628
+  staffSurveyOn: { mode: "edit", label: "Team: Post-Event Survey", group: "Staff", type: "bool", }, // new plan A629
+  staffEventReportOn: { mode: "edit", label: "Team: Event Reports", group: "Staff", type: "bool", }, // new plan A630
+  staffPositionsOn: { mode: "edit", label: "Team: Positions", group: "Staff", type: "bool", }, // new plan A632
+  staffPositions: { mode: "edit", label: "Team Positions", group: "Staff", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A632
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318

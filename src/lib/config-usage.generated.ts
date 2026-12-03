@@ -284,6 +284,51 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/admin/pull-sheet/route.ts",
   "lib/pull-sheet.ts"
  ],
+ "staffShiftsOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "app/admin/deliveries/MyTeamBox.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffTimeOffOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "app/admin/deliveries/MyTeamBox.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffTrainingOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "app/admin/deliveries/MyTeamBox.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffTrainingList": [
+  "lib/staff-extras.ts"
+ ],
+ "staffSafetyOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffSurveyOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffEventReportOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "app/admin/deliveries/MyTeamBox.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffPositionsOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffPositions": [
+  "lib/staff-extras.ts"
+ ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
@@ -5141,6 +5186,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/page.tsx",
   "app/admin/(app)/pull-sheet/page.tsx",
+  "app/admin/(app)/team/page.tsx",
   "app/admin/deliveries/page.tsx",
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
