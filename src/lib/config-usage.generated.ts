@@ -250,6 +250,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksLocations": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-locations.ts",
+  "lib/books-options.ts"
+ ],
  "booksBankFeed": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/books-options-actions.ts",

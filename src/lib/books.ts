@@ -238,6 +238,8 @@ export type NewEntry = {
   correctsId?: number | null;
   /** Books deep check B-31: the sales tax return a "Sales tax" payment is for */
   taxPeriod?: string | null;
+  /** Q18: the business location (only when the Owner lists locations) */
+  location?: string | null;
 };
 
 /** `exec`: a transaction to add the entry inside (every read and write of this entry then uses it). */
@@ -313,6 +315,7 @@ export async function reverseEntry(id: number, reason: string, userId: number | 
         taxExempt: o.taxExempt,
         ref: o.ref,
         taxPeriod: o.taxPeriod, // B-31: a corrected sales tax payment is owed again for its period
+        location: o.location, // Q18: a correction counts at the same location
         notes: `Correction of entry #${o.id}: ${reason.trim()}`,
         source: "manual",
         correctsId: o.id,

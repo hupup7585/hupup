@@ -1003,6 +1003,8 @@ export const bookEntries = pgTable(
     projectId: integer("project_id"),
     /** Books deep check B-31: the sales tax return a "Sales tax" payment is for, like "Mar - May 2027" */
     taxPeriod: text("tax_period"),
+    /** Q18 (Dec 3, 2026): the business location this money is for (Books Options "Locations"); empty = the one location */
+    location: text("location"),
     /** auto | manual */
     source: text("source").notNull().default("manual"),
     correctsId: integer("corrects_id"),

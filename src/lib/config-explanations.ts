@@ -1516,6 +1516,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Bank, Upload a Statement. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; lines already uploaded stay.",
   },
+  booksLocations: {
+    what: "Empty (today): one location. Lines: each location, up to 10; the Add forms ask which one each entry is for and Reports shows By Location with the combined total.",
+    where: "Staff only: Bookkeeping, the Add forms and Reports, By Location. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; entries already saved show as Not Chosen.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

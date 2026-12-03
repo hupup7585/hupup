@@ -136,6 +136,7 @@ export async function addEntryAction(f: FormData) {
         personName: s(f, "personName") || null,
         orderId: bookingId(f),
         invoiceId: n(f, "invoiceId"),
+        location: await (await import("@/lib/books-locations")).locationFromForm(s(f, "location")), // Q18
         billId: n(f, "billId"),
         productId: n(f, "productId"),
         projectId: n(f, "projectId"),

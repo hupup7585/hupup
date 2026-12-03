@@ -225,6 +225,7 @@ async function EntryForm({ tab, kinds, cats, children, id }: { tab: string; kind
   // BK-05: the Owner's own types (when allowed) that go this way
   const dir = kinds.some((k) => (["income", "deposit", "cancellation_fee"] as string[]).includes(k)) ? "in" : "out";
   const extra = (await (await import("@/lib/books-options")).extraKindsNow()).filter((k) => k.dir === dir);
+  const locations = await (await import("@/lib/books-locations")).locationsNow(); // Q18: empty = one location (today)
   return (
     <form action={A.addEntryAction} className="space-y-3" id={id}>
       <input type="hidden" name="tab" value={tab} />
@@ -243,6 +244,14 @@ async function EntryForm({ tab, kinds, cats, children, id }: { tab: string; kind
         <Field label="Category" hint="Groups the money for reports and taxes."><CategorySelect categories={cats} /></Field>
         <Field label="Booking Number (If Any)" hint="The booking number from the order, for example 1234. Leave empty if none."><input name="orderId" inputMode="numeric" className="input" /></Field>
         {children}
+        {locations.length > 0 && (
+          <Field label="Location" hint="Which location this money is for (Books Options, Locations).">
+            <select aria-label="Location" name="location" className="input" defaultValue="">
+              <option value="">Choose</option>
+              {locations.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="Notes" wide hint="Anything that helps later. Never type a card number."><input name="notes" className="input" placeholder="Never type a card number" /></Field>
         <Field label="Receipt (Photo or PDF, Optional)" wide hint="Take a picture of the receipt or attach the PDF."><FileInput /></Field>
       </Grid>
@@ -1505,6 +1514,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         />
       </Card>
       <AccountingSyncPreview from={from} to={to} />
+      <ByLocation from={from} to={to} />
       <BalanceSheetCard to={to} />
       <Card title="Profit and Loss">
         <Table
@@ -2251,6 +2261,20 @@ async function UnitValues() {
           <Save />
         </form>
       )}
+    </Card>
+  );
+}
+
+/** Q18 (built, Abraham's choice): money in and out by location (only when the Owner lists locations). */
+async function ByLocation({ from, to }: { from: string; to: string }) {
+  const L = await import("@/lib/books-locations");
+  const rows = await L.byLocation(from, to);
+  if (!rows) return null;
+  return (
+    <Card title="By Location" note={`From ${from} to ${to}. Money in (before sales tax, less refunds) and money out by the location chosen on each entry; entries with no location show as Not Chosen. Combined is the total.`}>
+      <div data-by-location>
+        <Table head={["Location", "Money In", "Money Out", "Net"]} empty="" minWidth={420} rows={rows.map((r) => [r.location, money(r.inCents), money(r.outCents), <b key="n">{money(r.inCents - r.outCents)}</b>])} />
+      </div>
     </Card>
   );
 }
