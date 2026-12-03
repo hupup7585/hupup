@@ -18,6 +18,8 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   stockViewOn: "WF-5-9 Stock by Day grid",
   packingListOn: "WF-8-4 packing list on Deliveries",
   posQuotesOn: "WF-4.4-7/8 Save as Quote on New Booking",
+  dashboardFiltersOn: "WF-4.1-7 Dashboard filters",
+  catalogHistoryOn: "WF-3.3-4 Catalog change history",
   customerContactsOn: "WF-4.2-3/4 more contacts and a customer type",
   vehiclesOn: "WF-8-2/8-6 vehicles and helpers",
   amendmentPdfOn: "WF-10-4 changes record for staff",

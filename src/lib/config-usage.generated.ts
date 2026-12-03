@@ -1824,6 +1824,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/quote-actions.ts",
   "lib/pos-quotes.ts"
  ],
+ "dashboardFiltersOn": [
+  "app/admin/(app)/page.tsx",
+  "lib/dashboard-filters.ts"
+ ],
+ "catalogHistoryOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/catalog-history.ts"
+ ],
  "customerContactsOn": [
   "lib/customer-contacts.ts"
  ],
