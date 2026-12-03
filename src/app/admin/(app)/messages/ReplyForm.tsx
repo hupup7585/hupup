@@ -33,8 +33,9 @@ async function shrink(file: File): Promise<{ blob: Blob; type: string; name: str
 }
 
 /** Reply box under a conversation (Owner). Attach photos (JPG, PNG, GIF), PDFs or voice notes (MP3, WAV); shows why a text was blocked. */
-export default function ReplyForm({ phone }: { phone: string }) {
+export default function ReplyForm({ phone, scheduleOn = false }: { phone: string; scheduleOn?: boolean }) {
   const [body, setBody] = useState("");
+  const [sendAt, setSendAt] = useState("");
   const [files, setFiles] = useState<Picked[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -79,11 +80,13 @@ export default function ReplyForm({ phone }: { phone: string }) {
       fd.set("phone", phone);
       fd.set("body", body);
       fd.set("fileIds", ids.join(","));
+      if (scheduleOn && sendAt) fd.set("sendAt", sendAt);
       const r = await sendReplyAction(null, fd);
       if (r?.error) return setError(r.error);
       setNotice(r?.notice ?? null);
       setBody("");
       setFiles([]);
+      setSendAt("");
       setSent(true);
     });
   }
@@ -123,7 +126,13 @@ export default function ReplyForm({ phone }: { phone: string }) {
         <button type="button" className="btn-ghost" disabled={pending} onClick={() => (files.length >= MAX_FILES ? setError(`Up to ${MAX_FILES} files in one text. Remove one first.`) : input.current?.click())} data-attach>
           <Paperclip className="mr-1 inline h-4 w-4" aria-hidden /> Attach
         </button>
-        <button className="btn-dark" disabled={pending}>{pending ? "Sending..." : "Send Text"}</button>
+        {scheduleOn && (
+          <label className="flex items-center gap-2 text-sm" data-send-at>
+            Send At
+            <input type="datetime-local" className="input w-auto" value={sendAt} onChange={(e) => setSendAt(e.target.value)} aria-label="Send at (New York time, empty = now)" />
+          </label>
+        )}
+        <button className="btn-dark" disabled={pending}>{pending ? "Sending..." : sendAt ? "Schedule Text" : "Send Text"}</button>
         {files.length > 0 && <span className="text-xs text-muted">{files.length} file{files.length > 1 ? "s" : ""}, {mb(total)} of 5 MB</span>}
         {sent && <span className="text-sm font-semibold text-[#13895C]" data-held-notice={notice ? "" : undefined}>{notice ?? "Sent."}</span>}
         {error && <span role="alert" className="text-sm font-semibold text-[#C83A2F]">{error}</span>}

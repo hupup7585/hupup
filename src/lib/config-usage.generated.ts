@@ -2778,6 +2778,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/owner-alert-routes.ts",
   "lib/short-notice-alert.ts"
  ],
+ "scheduledTextsOn": [
+  "app/admin/(app)/messages/actions.ts",
+  "app/admin/(app)/messages/page.tsx",
+  "lib/scheduled-texts.ts"
+ ],
+ "customerFromTextOn": [
+  "app/admin/(app)/messages/actions.ts",
+  "app/admin/(app)/messages/page.tsx",
+  "lib/customer-from-text.ts"
+ ],
  "backupKeepWeeks": [
   "lib/backup-store.ts"
  ],

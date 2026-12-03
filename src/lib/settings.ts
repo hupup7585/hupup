@@ -875,6 +875,10 @@ export const SETTING_DEFAULTS = {
   inboundQuietDays: "3",
   /** New plan A50 (Dec 3, 2026): an order is short notice when its day begins within this many hours (alert is Off by default). */
   shortNoticeHours: "24",
+  /** New plan A39 (Dec 3, 2026): the Owner may choose when a typed text goes out (Off = sent at once, as today). */
+  scheduledTextsOn: false,
+  /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */
+  customerFromTextOn: false,
   // O-15 / O-16 (Dec 2, 2026): backups. Blank / off = today (the weekly email with the data backup attached)
   backupKeepWeeks: "",
   backupFilesOn: false,

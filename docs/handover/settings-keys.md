@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1340 keys.
+1343 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -247,6 +247,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | couponsOn | Coupon codes on Add Discount | Payments | All Settings |
 | customBookReports | Bookkeeping reports made by the Owner: columns and their order | Bookkeeping | its own page |
 | customerContactsOn | Customers: more phones, emails, addresses and people, and a customer type | Customers | All Settings |
+| customerFromTextOn | Messages: Save as Customer on a conversation with no customer name | Texts and emails | All Settings |
 | customersDirectoryMatchesOn | Customers: show directory matches | Bookings | All Settings |
 | customerTimelineOn | Customers: one timeline with orders, invoices and quotes, emails and website inquiries | Customers | All Settings |
 | customerTypes | Customer types staff choose from, one a line | Customers | All Settings |
@@ -902,6 +903,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sameDayHoursClose | Same Day Hours Close | Hours and calendar | its own page |
 | sameDayHoursFar | Same Day Hours Far | Hours and calendar | its own page |
 | savedCardWaitsForSola | Saved Card Charge: Wait for Sola's Records (Card Approved) | Payments | All Settings |
+| scheduledTextsOn | Messages: the Owner can choose when a typed text goes out (Send At) | Texts and emails | All Settings |
 | schedulerCron | Scheduler (free Cloudflare): how often it calls the site (applied at the next live build) | System | All Settings |
 | screenSafetyMode | Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only) | Phone: menus | All Settings |
 | searchKindsOff | Search: kinds of results switched off | Orders | its own page |
@@ -933,6 +935,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | shabbesSaveMinutes | Shabbes Save Minutes | Hours and calendar | its own page |
 | shabbosTimesByCategory | Closed Day Kept From the Day Before: Times by Category | Offers | All Settings |
 | sharedNumbers | Business numbers: shared numbers | Phone | its own page |
+| shortNoticeHours | Owner alerts: hours before an order's day that make it a short-notice order | Texts and emails | All Settings |
 | signatureAtDelivery | Deliveries: customer signature on the driver's phone (off, optional, required before Delivered) | Delivery | All Settings |
 | signatureWordsApproved | Deliveries: signature words approved (only then is the signature box shown) | Customer words | All Settings |
 | signatureWordsDraft | Deliveries: the words the customer signs under (draft) | Customer words | All Settings |
