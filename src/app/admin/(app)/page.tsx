@@ -129,7 +129,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {rangeName(r)}
             </Link>
           ))}
-          {csvOk && <a href={`/api/admin/orders.csv?from=${from}&to=${to}`} className="btn-ghost" data-dashboard-csv><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>}
+          {csvOk && <a href={`/api/admin/orders.csv?from=${from}&to=${to}${dfl.isFiltered(flt) ? `&dash=1${fq}` : ""}`} className="btn-ghost" data-dashboard-csv><Download className="inline-block h-4 w-4 align-[-0.15em]" strokeWidth={2} aria-hidden /> Download CSV</a>}
         </div>
       </div>
       {filtersOn && (
