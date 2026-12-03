@@ -8,6 +8,23 @@ import { BOOKS_OPTIONS, BOOKS_OPTION_KEYS } from "@/lib/books-options";
 
 export type BooksOptionsResult = { ok: boolean; message: string };
 const KEYS = [...BOOKS_OPTION_KEYS, "booksOptionsAccountantOk"] as const;
+/**
+ * Every Books option is edited on this page (Bookkeeping, Settings, Books Options). Listed by name so a new option
+ * cannot be left without its Admin field: the type makes each key appear here once.
+ */
+const EDITED_ON_BOOKS_OPTIONS = {
+  booksCancelFeeTax: true,
+  booksEstimatedTax: true,
+  booksMoveDueDates: true,
+  booksGovHolidays: true,
+  booksCountyTownsAll: true,
+  salesTaxByCounty: true,
+  salesTaxCountyRates: true,
+  booksFilesBackup: true,
+  booksReuseExemptCert: true,
+  booksSolaFees: true,
+} satisfies Record<(typeof BOOKS_OPTION_KEYS)[number], true>;
+void EDITED_ON_BOOKS_OPTIONS; // a "use server" file exports only actions
 
 /** Books deep check (Dec 3, 2026): the Books options. Owner only, checked, logged; undo below. */
 export async function saveBooksOptionsAction(values: Record<string, string>, accountantOk: string[]): Promise<BooksOptionsResult> {
