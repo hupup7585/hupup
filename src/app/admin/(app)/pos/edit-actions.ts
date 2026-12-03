@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
@@ -146,7 +146,11 @@ export async function editOrderAction(
   }
   // New plan WF-12 (orderFieldHistoryOn, Off = nothing): the fields "order.edited" below does not keep (delivery time)
   const fieldTrack = await (await import("@/lib/order-field-history")).trackOrderFields(orderId, { by: session.userId ?? null, via: "admin", skip: (await import("@/lib/order-field-history")).KEPT_BY_EDIT_ORDER });
-  const r = await editOrderItems(orderId, { items, eventDate: input.date, pickupDate });
+  // Audit (Dec 3, 2026): a save that changes no item, day or address (notes, a phone, a name) does not price the order
+  // again, so a paid order is never repriced or sent a payment link for a typo fix
+  const sameQty = (a: Record<string, number>, b: Record<string, number>) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+  const reprice = !(sameQty(qtyOf(beforeLines), qtyOf(items)) && input.date === o.eventDate && pickupDate === o.pickupDate && (o.deliveryAddress ?? "") === input.address.trim());
+  const r = reprice ? await editOrderItems(orderId, { items, eventDate: input.date, pickupDate }) : ({ ok: true, orderId } as const);
   if (!r.ok) {
     if (r.reason === "unavailable" && r.message) return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)}: ${r.message}. The order was not changed.` };
     if (r.reason === "unavailable") return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)} (only ${r.free} left of one item). The order was not changed.` };
@@ -172,8 +176,8 @@ export async function editOrderAction(
         deliveryAddress: input.address.trim() || null,
         deliveryTime: deliveryTimeAfterEdit(onlyAdd, mutze?.ok ? mutze.deliveryLabel : null, input.deliveryTime || o.deliveryTime || null),
         notes: input.notes.trim() || null,
-        // repriced with the same rules as a new booking (items, offer, delivery, tax, services)
-        totalCents: null,
+        // repriced with the same rules as a new booking (items, offer, delivery, tax, services), only when it changed
+        ...(reprice ? { totalCents: null } : {}),
         ...(addressChanged ? { deliveryZone: null, deliveryFeeCents: 0, taxCents: 0 } : {}),
         updatedAt: new Date(),
       })
@@ -276,13 +280,20 @@ function editOrderCollectMode(v: unknown): "link" | "chargeNow" | "savedCard" | 
   return v === "chargeNow" || v === "savedCard" || v === "balanceDue" ? v : "link";
 }
 
+/** Fields a payment, a refund or the payment link changes: never put back by a failed edit (audit, Dec 3, 2026). */
+const PAYMENT_FIELDS = ["status", "paidCents", "refundedCents", "refundDueAgainCents", "paymentMethod", "solaRefNum", "paymentResult", "paymentResultAt", "cardLast4", "stripePaymentId", "paidNoticeRef", "holdExpiresAt", "linkOpenedAt", "linkHoldKind", "linkRemoved"] as const satisfies readonly (keyof typeof schema.orders.$inferSelect)[];
+
 /** Deep check A-09: the order, its items, its customer and its units exactly as they were before a failed edit. */
 async function restoreEdit(o: typeof schema.orders.$inferSelect, lines: (typeof schema.orderItems.$inferSelect)[], c: typeof schema.customers.$inferSelect | null) {
   await db.transaction(async (tx) => {
+    // Audit (Dec 3, 2026): with the order locked; what the edit changed is put back, never what a payment or a
+    // refund changed meanwhile (money received, its status and card details stay as they are now)
+    await tx.execute(sql`SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE`);
     await tx.delete(schema.orderItems).where(eq(schema.orderItems.orderId, o.id));
     if (lines.length) await tx.insert(schema.orderItems).values(lines);
     const order: Partial<typeof o> = { ...o };
     delete order.id;
+    for (const k of PAYMENT_FIELDS) delete order[k];
     await tx.update(schema.orders).set(order).where(eq(schema.orders.id, o.id));
     if (c) {
       const cust: Partial<typeof c> = { ...c };
