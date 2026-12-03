@@ -46,6 +46,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {cat.imageUrl && <img src={cat.imageUrl} alt={cat.name} className="mt-8 aspect-[16/7] w-full rounded-2xl object-cover" />}
         {cat.description.trim() && <p className="mt-6 text-lg leading-relaxed">{cat.description}</p>}
+        {items.length > 0 && (
         <ul className="mt-8 grid gap-6 sm:grid-cols-2" data-category-items>
           {items.map((i) => {
             const price = priceLine(s, i.priceCents);
@@ -59,6 +60,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
             );
           })}
         </ul>
+        )}
         <p className="mt-8">
           <a href={`tel:${c.phoneE164}`} className="inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90">{titleCase(c.words.labels.callCard)}</a>
         </p>
