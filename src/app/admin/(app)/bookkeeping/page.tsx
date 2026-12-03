@@ -662,7 +662,7 @@ async function Bank({ cats }: { cats: string[] }) {
           rows={unmatched.map((l) => [
             l.lineDate,
             accountName(l.account),
-            l.description,
+            l.matchNote ? <span key="d">{l.description}<span className="block text-xs font-bold text-[#C83A2F]" data-late-line>{l.matchNote}</span></span> : l.description,
             <b className={l.amountCents < 0 ? "text-[#C83A2F]" : ""}>{money(l.amountCents)}</b>,
             <div className="flex flex-wrap gap-2">
               <form action={A.matchLineAction} className="flex gap-1"><input type="hidden" name="id" value={l.id} /><input name="entryIds" placeholder="Entry number" aria-label="Entry number(s), separated by commas" className="input w-28 py-1 text-xs" /><button className="text-xs font-bold text-navy">Match</button></form>

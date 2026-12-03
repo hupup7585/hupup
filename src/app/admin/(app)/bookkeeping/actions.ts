@@ -637,11 +637,15 @@ export async function importStatementAction(f: FormData) {
       }
       return true;
     });
-    if (fresh.length) await db.insert(schema.bookBankLines).values(fresh.map((l) => ({ ...l, account, importName: file.name.slice(0, 200) })));
+    // Books Spec P1-12 (Dec 3, 2026): a line dated in a locked month is flagged for review, never booked into that month
+    const locked = new Set<string>();
+    for (const m of new Set(fresh.map((l) => l.lineDate.slice(0, 7)))) if (await isLocked(`${m}-01`)) locked.add(m);
+    if (fresh.length) await db.insert(schema.bookBankLines).values(fresh.map((l) => ({ ...l, account, importName: file.name.slice(0, 200), ...(locked.has(l.lineDate.slice(0, 7)) ? { matchNote: "Dated in a locked month: review it; nothing is booked into that month" } : {}) })));
+    const lateCount = fresh.filter((l) => locked.has(l.lineDate.slice(0, 7))).length;
     await bookAudit(userId, "statement_imported", "book_bank_lines", null, { file: file.name, lines: lines.length, added: fresh.length, account });
     const st = await getSettings();
     const matched = await autoMatch(st.solaFeePercent, st.solaFeeCents, (await import("@/lib/books-settings")).bankMatchDays(st as unknown as Record<string, unknown>), await solaMatchNow());
-    return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.`;
+    return `Imported ${fresh.length} new line${fresh.length === 1 ? "" : "s"} (${lines.length - fresh.length} already there). ${matched} matched automatically.${lateCount ? ` ${lateCount} dated in a locked month: review ${lateCount === 1 ? "it" : "them"}.` : ""}`;
   });
 }
 

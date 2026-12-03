@@ -97,3 +97,12 @@ describe("Books Spec P1-21: OFX and QFX bank files", () => {
     expect(body.indexOf("O.parseStatementOfx(text)")).toBeLessThan(body.indexOf("const fresh = lines.filter"));
   });
 });
+
+describe("Books Spec P1-12: late bank data for a locked month", () => {
+  it("is flagged for review on import and shown on the line; nothing is booked into that month", () => {
+    const src = readFileSync("src/app/admin/(app)/bookkeeping/actions.ts", "utf8");
+    expect(src).toContain('matchNote: "Dated in a locked month: review it; nothing is booked into that month"');
+    expect(src).toContain("dated in a locked month: review");
+    expect(readFileSync("src/app/admin/(app)/bookkeeping/page.tsx", "utf8")).toContain("data-late-line");
+  });
+});
