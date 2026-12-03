@@ -42,6 +42,13 @@ export async function availabilityFor(date: string, thuSun = false) {
   // Deep check Nov 30 W: as the quote and the booking (S14), no Thursday to Sunday in Chanukah / Chol Hamoed weeks
   const thuSunOk = thuSun && thursday && Boolean(s.offerThuSunOn) && !(await import("@/lib/holiday-rentals")).thuSunBlocked(date, s as never, (iso) => dayInfo(iso, s).closed);
   const pickup = thuSunOk ? addDays(date, 4) : mutze?.ok ? mutze.pickupDate : pickupDateFor(date, s);
+  // Main's audit (Dec 3, 2026): with accessories or cleaning days on, the number is the save's own check (checkBookable),
+  // so an item never shows free and is then refused; with both off, the quick count below gives the same number
+  const st = s as unknown as Record<string, unknown>;
+  if (st.accessoryStockCheck === true || st.rentalBuffersOn === true) {
+    const { checkBookable } = await import("@/lib/availability");
+    return Object.fromEntries(await Promise.all(prods.map(async (p) => [p.id, await checkBookable(p.id, p.quantity, date, db, pickup)] as const)));
+  }
   const usage = await getUsage(date, pickup);
   applyLaserPools(usage, await laserPoolInfo()); // shared laser gun packs (Nov 24, 2026)
   return Object.fromEntries(prods.map((p) => [p.id, bookableQty(p.quantity, usage, p.id, date, pickup)]));
