@@ -1073,6 +1073,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/preview-money.ts",
   "lib/sola-phonepay.ts"
  ],
+ "paymentExceptionsOn": [
+  "app/admin/(app)/PaymentExceptionsCard.tsx",
+  "app/admin/(app)/payments/exceptions/page.tsx",
+  "lib/payment-exceptions.ts"
+ ],
  "refundReasonRequired": [
   "app/admin/(app)/orders/[id]/stripe-actions.ts"
  ],

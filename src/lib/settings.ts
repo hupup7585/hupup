@@ -350,6 +350,7 @@ export const SETTING_DEFAULTS = {
   solaPhonePayOwnerNumberOnly: false,
   solaSweepLookbackDays: "45",
   previewNoMoney: false,
+  paymentExceptionsOn: false, // Website-First p5/p7: the Payment Exceptions List and its Dashboard card (Off = today)
   refundReasonRequired: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",

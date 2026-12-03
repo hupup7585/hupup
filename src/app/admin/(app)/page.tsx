@@ -1,6 +1,7 @@
 import InboxCard from "./InboxCard";
 import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
+import PaymentExceptionsCard from "./PaymentExceptionsCard";
 import SearchBar from "@/components/SearchBar";
 import { Download, Trophy } from "lucide-react";
 import { requireOwner } from "@/lib/auth";
@@ -107,6 +108,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("tasks") && <MyTasksCard staff={staff} />}
       {on("inbox") && <InboxCard />}
       {on("failedTexts") && <FailedTextsCard />}
+      <PaymentExceptionsCard />{/* Website-First p5: only with Payment Exceptions List On (Off = nothing shows or runs) */}
       <NotActive k="sms" />
       <NotActive k="payments" />
 
