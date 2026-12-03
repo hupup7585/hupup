@@ -7,6 +7,9 @@ import NotActive from "@/components/NotActive";
 import { config } from "@/lib/config";
 import { requireOwner } from "@/lib/auth";
 import { SalesTaxForm } from "./PricingForms";
+import { parseTaxConfirmation, taxRateConfirmed } from "@/lib/tax-confirm";
+import { confirmTaxRateAction } from "./tax-confirm-actions";
+import { dualDate } from "@/lib/dual-date";
 import FeesTaxSection from "./FeesTaxSection";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { saveStartPayAction, undoStartPayAction } from "./hold-actions";
@@ -99,6 +102,24 @@ export default async function SettingsPage({ searchParams }: { searchParams?: Pr
       <section className="card mb-6 p-5" id="tax">
         <h2 className="mb-3 text-lg font-extrabold">Sales Tax</h2>
         <SalesTaxForm initial={settings.salesTaxPercent} />
+        {/* New plan WF-6-10 (Dec 3, 2026): who confirmed the rate and when; a warning until the rate in use is confirmed */}
+        {(settings as { taxConfirmOn?: unknown }).taxConfirmOn === true && (() => {
+          const c = parseTaxConfirmation((settings as { taxConfirmed?: unknown }).taxConfirmed);
+          const ok = taxRateConfirmed(String(settings.salesTaxPercent), c);
+          return (
+            <div className="mt-3" data-tax-confirm={ok ? "confirmed" : "not-confirmed"}>
+              {ok && c ? (
+                <p className="text-sm text-muted">Confirmed {c.percent}% by {c.by} on {dualDate(c.day, "short")}{c.checkedWith ? ` (checked with ${c.checkedWith})` : ""}.</p>
+              ) : (
+                <p role="alert" className="rounded bg-yellow-100 p-2 text-sm font-semibold text-ink">{c ? `The rate changed since it was confirmed (${c.percent}% on ${dualDate(c.day, "short")}). ` : ""}The sales tax rate {String(settings.salesTaxPercent)}% is not confirmed yet. Please check it with your accountant, then confirm it here.</p>
+              )}
+              <form action={confirmTaxRateAction} className="mt-2 flex flex-wrap items-end gap-2">
+                <label className="block"><span className="label">Checked With</span><input name="checkedWith" className="input" placeholder="Accountant" /></label>
+                <button className="btn-ghost">Confirm This Rate</button>
+              </form>
+            </div>
+          );
+        })()}
       </section>
       <FeesTaxSection message={feesMsg} />
       <PaymentMethodsSection />

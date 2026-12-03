@@ -299,6 +299,8 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  taxConfirmOn: false, // new plan WF-6-10: Sales Tax shows who confirmed the rate, warning until confirmed; Off = as today
+  taxConfirmed: "", // {"percent","by","day","checkedWith"} of the last confirmation
   mfaRequiredOn: false, // new plan WF-13-8: two-step sign-in (authenticator app) for the Owner and ticked roles; Off = as today
   supportAccessOn: false, // new plan WF-13-6: time-limited staff access (Staff); Off = as today
   overrideReasonRequiredOn: false, // new plan WF-6-13: every discount needs a reason; Off = optional, as today

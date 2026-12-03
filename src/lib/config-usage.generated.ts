@@ -810,6 +810,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "taxConfirmOn": [
+  "app/admin/(app)/settings/page.tsx",
+  "lib/tax-confirm.ts"
+ ],
+ "taxConfirmed": [
+  "app/admin/(app)/settings/page.tsx",
+  "app/admin/(app)/settings/tax-confirm-actions.ts"
+ ],
  "mfaRequiredOn": [
   "app/admin/(app)/staff/page.tsx",
   "lib/two-step.ts"
@@ -1186,6 +1194,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/PricingForms.tsx",
   "app/admin/(app)/settings/page.tsx",
   "app/admin/(app)/settings/pricing-actions.ts",
+  "app/admin/(app)/settings/tax-confirm-actions.ts",
   "lib/fees-tax.ts",
   "lib/order-pricing.ts",
   "lib/pricing.ts"
