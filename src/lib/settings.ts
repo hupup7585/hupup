@@ -226,7 +226,36 @@ export const SETTING_DEFAULTS = {
   /** Open question built both ways (Dec 2, 2026): when a payment link refused for Shabbos or Yom Tov opens again. "q21" = right after the last closed day ends (today); "next_working_day" = when business hours start on the first open day. */
   payLinkReopenRule: "q21" as "q21" | "next_working_day",
   /** Open question (Dec 2, 2026), built both ways: what the editor switch covers. "new" = only the new-plan controls (today); "all" = every Phone screens change (off = the phone exactly as built). */
-  phoneScreensEditorScope: "new" as "new" | "all",
+  phoneScreensEditorScope: "new" as "new" | "all" | "split",
+  /** Deep check MN-02 option c: with the scope "split", whether the changes made with the Nov 26 editor play (on = today). */
+  phoneScreensOldChangesOn: true,
+  /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
+  key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
+  /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
+  key7CsIntro: "",
+  /** MN-03: words before the office hours when key 7 reads them (draft; empty = none). */
+  key7OfficeIntro: "",
+  /** MN-01 (owner options, Dec 3, 2026): how Abraham approves combined (whole-screen) recordings for upload. "each" = his
+   *  literal y per file (today); "batch" = one y for a listed batch (the Combined Recordings page lists file name and
+   *  screen). A third answer, automatic when every line is ready, needs Abraham's rule change and is not selectable. */
+  combinedUploadApproval: "each" as "each" | "batch",
+  /** MN-04 (owner options, Dec 3, 2026): how keys 2 and 6 treat an attraction list the Owner changed. "as_today" = the
+   *  list once the menu line's words say it (today); "none" = added attractions never offered; "draft_voice" = the
+   *  suggested words in the computer voice until recorded (not approved words: off unless picked); "approved_only" =
+   *  only once the menu line has a recording that says the list. */
+  attractionMenuWordsMode: "as_today" as "as_today" | "none" | "draft_voice" | "approved_only",
+  /** MN-06 (owner options, Dec 3, 2026): the older item-taken lines on key 2. "as_today" = they play (today); "retire" =
+   *  never played, the newer approved lines play (refused until each has one); "fallback" = the newer line when it has a
+   *  recording, else the older one. See src/lib/taken-old-slots.ts. */
+  takenOldSlots: "as_today" as "as_today" | "retire" | "fallback",
+  /** MN-07 (owner options, Dec 3, 2026): what Make Live does with an unsafe Phone screens edit. "block" = refuse every
+   *  stuck-caller problem and broken key (today); "block_critical" = refuse only loops, no way out and keys to a missing
+   *  screen; "warn" = warn only for those. Other broken keys are refused in every answer. See src/lib/screen-stuck.ts. */
+  screenSafetyMode: "block" as "block" | "block_critical" | "warn",
+  /** MN-08 (owner options, Dec 3, 2026): the voice of each part. "puck_until_all" = today; "achird_fixed_puck_live" =
+   *  recordings for fixed parts, the computer voice (Puck) for every changing part; "achird_everywhere" = Achird for every
+   *  part with no recording, only with the paid Google voice already on (Admin refuses it otherwise). src/lib/voice-mode.ts */
+  voiceSwitchMode: "puck_until_all" as "puck_until_all" | "achird_fixed_puck_live" | "achird_everywhere",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

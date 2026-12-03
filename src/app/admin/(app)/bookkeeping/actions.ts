@@ -327,6 +327,11 @@ export async function payBillAction(f: FormData) {
     // Books audit Dec 2, 2026: the method list offers the Owner's own methods (item 59), which were refused here
     // ("Choose a payment method"); booked as other with their name, as Add entry and invoice payments do
     const how = await chosenMethod(f, "");
+    // Books audit Dec 3, 2026: a payment above what is still owed on the bill (a typo: 1000 for 100) was recorded and
+    // left the bill owing less than nothing
+    const { openBills } = await import("@/lib/books");
+    const left = (await openBills()).find((x) => x.id === b.id)?.balanceCents ?? b.amountCents;
+    if (paid > left) throw new BooksError(left > 0 ? `That is more than the ${formatMoney(left)} still owed on this bill.` : "This bill is already paid in full.");
     const row = await claimOnce(`bill-pay:${b.id}`, { cents: String(paid), method: s(f, "method") || "" }, userId, () => addEntry( // A4: pressed twice
       { entryDate: date(f, "date"), kind: "expense", category: b.category, amountCents: paid, method: how.method || null, checkNo: s(f, "checkNo") || null, party: b.vendor, billId: b.id, notes: paidByNote(s(f, "notes") || null, how.name) },
       userId,

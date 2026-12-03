@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { saveCustomReportsAction, undoCustomReportsAction, type ReportsResult } from "./actions";
 import type { CustomReport } from "@/lib/custom-reports"; // type only: that file uses server code
+import Segmented from "@/components/Segmented";
 
 // the same id rule as newReportId in src/lib/custom-reports.ts (kept here so this screen loads no server code)
 const newReportId = (name: string, taken: string[]) => {
@@ -92,9 +93,7 @@ export default function CustomReportsEditor({ initial, bases, statuses, roleName
                   <input type="checkbox" checked={r.roles.includes(role)} onChange={(e) => set(i, { roles: e.target.checked ? [...r.roles, role] : r.roles.filter((x) => x !== role) })} /> {roleNames[role]}
                 </label>
               ))}
-              <label className="flex items-center gap-1">
-                <input type="checkbox" checked={r.on} onChange={(e) => set(i, { on: e.target.checked })} /> On
-              </label>
+              <Segmented on={r.on} onChange={(v) => set(i, { on: v })} ariaLabel={`${r.name || "Report"} on or off`} />
               <span className="ml-auto flex gap-1">
                 <button type="button" className="btn-ghost px-2 py-1 text-sm" disabled={i === 0} onClick={() => setList((l) => move(l, i, -1))}>Move Up</button>
                 <button type="button" className="btn-ghost px-2 py-1 text-sm" disabled={i === list.length - 1} onClick={() => setList((l) => move(l, i, 1))}>Move Down</button>

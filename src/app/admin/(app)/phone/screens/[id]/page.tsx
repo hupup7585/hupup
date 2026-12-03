@@ -76,8 +76,10 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   const history = await screenHistory(id).catch(() => []);
   const people = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers)).map((u) => [u.id, u.name]));
   // New plan 3J item 3: warnings before a change would leave a caller stuck (Make Live refuses them too)
-  const { stuckProblems } = await import("@/lib/screen-stuck");
+  const { stuckProblems, safetySplit, screenSafetyModeOf } = await import("@/lib/screen-stuck");
   const stuck = stuckProblems(e).filter((x) => x.screen === id || [...new Set(s.combos.map(layoutIdFor))].includes(x.screen));
+  // MN-07: which problems Make Live refuses under the Owner's answer (all of them by default, as today)
+  const safety = safetySplit({ ...e, keys: { [id]: e.keys[id] ?? [] } }, stuck, broken, screenSafetyModeOf(allSettings.screenSafetyMode));
   const slots = allSlots(await catalogItems(), {}, await customSlots()).filter((x) => x.kind === "line");
   const recorded = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
   // New plan 3B item 1d-e: each line's recording (file name and size) and a play button
@@ -332,8 +334,8 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
       )}
       {stuck.length > 0 && (
         <div className="mb-3 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-3 text-sm font-semibold text-[#5C1A14]" role="alert" data-stuck-caller>
-          A caller could get stuck on this screen. Make Live is refused until this is fixed:
-          <ul className="mt-1 list-disc pl-5">{stuck.map((x, i) => <li key={i}>{x.problem}</li>)}</ul>
+          {safety.warnStuck.length === 0 ? "A caller could get stuck on this screen. Make Live is refused until this is fixed:" : safety.blockStuck.length ? "A caller could get stuck on this screen. Make Live is refused until the problems marked Blocks Make Live are fixed; please fix the others too:" : "A caller could get stuck on this screen. Make Live is allowed by your setting, but please fix this first:"}
+          <ul className="mt-1 list-disc pl-5">{stuck.map((x, i) => <li key={i}>{x.problem}{safety.warnStuck.length > 0 && safety.blockStuck.includes(x) ? <b> (Blocks Make Live)</b> : null}</li>)}</ul>
         </div>
       )}
       <details className="card my-3 p-4" data-screen-test>
@@ -439,8 +441,8 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
           <h2 className="mb-1 text-lg font-black">Keys</h2>
           {broken.length > 0 && (
             <div className="mb-3 rounded-xl border-2 border-[#C83A2F] bg-[#FFE6E4] p-3 text-sm font-semibold text-[#5C1A14]" data-broken-keys>
-              These keys do not work and stop the screens from being published until fixed:
-              <ul className="mt-1 list-disc pl-5">{broken.map((b) => <li key={b.key}>Key {b.key}: {b.problem}</li>)}</ul>
+              {safety.warnKeys.length === 0 ? "These keys do not work and stop the screens from being published until fixed:" : "These keys do not work. Your setting lets the screens be published with a key to a missing screen (that key goes to the main menu); please fix them:"}
+              <ul className="mt-1 list-disc pl-5">{broken.map((b) => <li key={b.key}>Key {b.key}: {b.problem}{safety.warnKeys.length > 0 && safety.blockKeys.includes(b) ? <b> (Blocks Make Live)</b> : null}</li>)}</ul>
             </div>
           )}
           <p className="mb-3 text-sm text-muted">Star (go back) and pound (skip) stay as built. A key this screen does not use yet works only once its line is added and turned on.</p>

@@ -161,7 +161,9 @@ export async function editOrderAction(
   const money = editMoney(after);
   const who = session.name ?? (session.role === "owner" ? "Owner" : "Secretary");
   const moneyLine = money.chargeCents > 0 ? `; $${(money.chargeCents / 100).toFixed(2)} due for the added items` : money.refundCents > 0 ? `; $${(money.refundCents / 100).toFixed(2)} paid above the new total (not refunded by itself)` : "";
-  await db.insert(schema.orderStatusHistory).values({ orderId, fromStatus: null, toStatus: after.status, userId: session.userId ?? null, reason: `Order edited by ${who}: ${changes.length ? changes.join("; ") : "no changes"}${moneyLine}`.slice(0, 1000) });
+  // Long list item 2 (Abraham, Dec 2, 2026): order 11001 showed three "Order edited: no changes" lines; a save that
+  // changed nothing adds no history line (the audit log below still records the save)
+  if (changes.length || moneyLine) await db.insert(schema.orderStatusHistory).values({ orderId, fromStatus: null, toStatus: after.status, userId: session.userId ?? null, reason: `Order edited by ${who}: ${changes.join("; ")}${moneyLine}`.slice(0, 1000) });
   await db.insert(schema.auditLog).values({
     userId: session.userId ?? null,
     action: "order.edited",
