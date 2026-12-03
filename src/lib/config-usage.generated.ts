@@ -2908,6 +2908,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "emailCardCheckOn": [
   "lib/notify.ts"
  ],
+ "emailBlastOn": [
+  "app/admin/(app)/campaigns/email/actions.ts",
+  "app/admin/(app)/campaigns/email/page.tsx",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/email-blast.ts"
+ ],
+ "emailBlastAudience": [
+  "app/admin/(app)/campaigns/email/page.tsx",
+  "lib/email-blast.ts"
+ ],
+ "emailBlastPerDay": [
+  "app/admin/(app)/campaigns/email/page.tsx",
+  "lib/email-blast.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

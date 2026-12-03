@@ -330,6 +330,9 @@ const EXACT: Record<string, Spec> = {
   emailCcOn: { mode: "edit", label: "Inbox: CC and BCC on a new email", group: "Texts and emails", type: "bool" }, // A508 / CR-B95
   uploadScreenOn: { mode: "edit", label: "Uploads: refuse programs, scripts, PDFs that run code and macro files", group: "System", type: "bool" }, // WF-75
   emailCardCheckOn: { mode: "edit", label: "Emails: do not send one that looks like it holds a card number", group: "System", type: "bool" }, // CR-B97
+  emailBlastOn: { mode: "edit", label: "Campaigns: email newsletters", group: "Texts and emails", type: "bool" }, // A527
+  emailBlastAudience: { mode: "edit", label: "Email newsletters go to: promo_consent (said yes to promotions) or all_with_email", group: "Texts and emails", type: "text", rule: rules.oneOf(["promo_consent", "all_with_email"]) }, // A527
+  emailBlastPerDay: { mode: "edit", label: "Email newsletters: at most this many a day", group: "Texts and emails", type: "text", rule: rules.wholeBetween(1, 3000, "a number of emails") }, // A527
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },

@@ -917,6 +917,9 @@ export const SETTING_DEFAULTS = {
   emailCcOn: false, // A508 / CR-B95: CC and BCC boxes on Admin's new email
   uploadScreenOn: false, // WF-75: refuse programs, scripts, PDFs that run code and macro files on Admin uploads
   emailCardCheckOn: false, // CR-B97: an email that looks like it holds a card number is not sent
+  emailBlastOn: false, // A527: email newsletters (Owner only)
+  emailBlastAudience: "promo_consent", // A527: promo_consent or all_with_email
+  emailBlastPerDay: "90", // A527: at most this many a day (Resend free plan: 100 a day)
   /** New plan A846 (Dec 3, 2026): Admin > Report a Problem for every staff member (Off = as today). */
   bugReportOn: false,
   /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */

@@ -1,0 +1,54 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+
+/* A527: email newsletter (emailBlastOn, Off). */
+const h = vi.hoisted(() => ({ emails: [] as { to: string; promo?: boolean }[] }));
+vi.mock("@/lib/db", async () => {
+  const { createMemoryDb } = await import("./helpers/memory-db");
+  const m = await createMemoryDb();
+  return { db: m.db, schema: m.schema };
+});
+vi.mock("@/lib/notify", () => ({ sendEmail: async (to: string, _s: string, _t: string, _a: unknown, o: { promo?: boolean } = {}) => (h.emails.push({ to, promo: o.promo }), { sent: true }) }));
+
+import { db, schema } from "@/lib/db";
+import { SETTING_DEFAULTS, clearSettingsCache, saveSetting } from "@/lib/settings";
+import { blastAudience, sendBlast } from "@/lib/email-blast";
+
+const set = async (k: string, v: unknown) => (await saveSetting(k as never, v as never), clearSettingsCache());
+beforeAll(async () => {
+  await db.insert(schema.customers).values([
+    { name: "A", phone: "+18455550101", email: "a@example.com", marketingOptIn: true },
+    { name: "B", phone: "+18455550102", email: "B@example.com", marketingOptIn: true },
+    { name: "C", phone: "+18455550103", email: "c@example.com", marketingOptIn: false },
+    { name: "D", phone: "+18455550104", marketingOptIn: true },
+  ] as never);
+});
+beforeEach(() => {
+  h.emails = [];
+});
+
+describe("email newsletter", () => {
+  it("Off by default; promo consent only to start; 90 a day", async () => {
+    expect(SETTING_DEFAULTS.emailBlastOn).toBe(false);
+    expect(SETTING_DEFAULTS.emailBlastAudience).toBe("promo_consent");
+    expect(SETTING_DEFAULTS.emailBlastPerDay).toBe("90");
+    expect(await sendBlast({ subject: "Hi", body: "x" }, { userId: 1 })).toEqual({ ok: false, error: "off" });
+    expect((await blastAudience("promo_consent")).sort()).toEqual(["a@example.com", "b@example.com"]);
+    expect((await blastAudience("all_with_email")).length).toBe(3);
+  });
+  it("sends promotional emails up to the day's limit; the rest later; never twice", async () => {
+    await set("emailBlastOn", true);
+    await set("emailBlastPerDay", "1");
+    const r = await sendBlast({ subject: "Purim", body: "Book early" }, { userId: 1 });
+    expect(r).toMatchObject({ ok: true, sent: 1, left: 1 });
+    expect(h.emails).toEqual([expect.objectContaining({ promo: true })]);
+    const again = await sendBlast({ id: (r as { id: string }).id }, { userId: 1 });
+    expect(again).toMatchObject({ ok: true, sent: 0, left: 1 }); // the day's limit is used
+    await set("emailBlastPerDay", "10");
+    expect(await sendBlast({ id: (r as { id: string }).id }, { userId: 1 })).toMatchObject({ ok: true, sent: 1, left: 0 });
+    expect(new Set(h.emails.map((e) => e.to)).size).toBe(2);
+  });
+  it("Owner only", () => {
+    expect(readFileSync("src/app/admin/(app)/campaigns/email/actions.ts", "utf8")).toContain('s.role !== "owner"');
+  });
+});
