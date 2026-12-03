@@ -787,7 +787,7 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   "by-category": "Income by category",
   refunds: "Refunds and voids",
   "to-collect": "Money still to collect",
-  payouts: "Card money vs bank",
+  payouts: "Card money and the bank",
   discounts: "Discounts given",
 };
 
@@ -850,6 +850,22 @@ export function paymentsReceived(entries: Entry[]) {
   });
 }
 
+/** B-45: staff names by id, for "Recorded by". */
+export async function recordedByNames(ids: (number | null | undefined)[]): Promise<Map<number, string>> {
+  const want = [...new Set(ids.filter((x): x is number => x != null))];
+  if (!want.length) return new Map();
+  return new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(inArray(schema.adminUsers.id, want))).map((u) => [u.id, u.name]));
+}
+/** B-45: the staff member, else where an automatic payment came from. */
+export function recordedByLabel(p: { createdBy: number | null; method: string | null; ref?: string | null }, names: Map<number, string>): string {
+  if (p.createdBy != null) return names.get(p.createdBy) ?? `Staff ${p.createdBy}`;
+  const m = (p.method ?? "").toLowerCase();
+  if (m.includes("phone")) return "Phone line";
+  if (m.includes("sola")) return "Sola (online)";
+  if (m.includes("stripe")) return "Stripe (online)";
+  return "Automatic";
+}
+
 export function paymentsByMethod(entries: Entry[], group: "day" | "week" | "month" | "year" = "day") {
   const key = (d: string) => {
     if (group === "day") return d;
@@ -893,7 +909,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
       ];
     }
     case "payouts":
-      return [{ name: "Card money vs bank", header: ["Date", "Card company", "Payout or deposit", "Payments", "Refunds", "Fees", "Fees are", "Expected in the bank", "Bank received", "Matched", "Difference"], rows: (await payoutReconciliation(from, to)).map((r) => [r.date, r.provider, r.ref, $(r.grossCents), $(r.refundsCents), $(r.feesCents), r.feesEstimated ? "estimated" : "actual", $(r.expectedCents), r.bankCents == null ? null : $(r.bankCents), r.matched ? "yes" : "no", r.differenceCents == null ? null : $(r.differenceCents)]) }];
+      return [{ name: "Card money and the bank", header: ["Date", "Card company", "Payout or deposit", "Payments", "Refunds", "Fees", "Fees are", "Expected in the bank", "Bank received", "Matched", "Difference"], rows: (await payoutReconciliation(from, to)).map((r) => [r.date, r.provider, r.ref, $(r.grossCents), $(r.refundsCents), $(r.feesCents), r.feesEstimated ? "estimated" : "actual", $(r.expectedCents), r.bankCents == null ? null : $(r.bankCents), r.matched ? "yes" : "no", r.differenceCents == null ? null : $(r.differenceCents)]) }];
     case "to-collect": {
       const { STATUS_LABEL } = await import("@/lib/status-history");
       const c = await moneyToCollect();
@@ -954,14 +970,18 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
         },
       ];
     }
-    case "payments-received":
+    case "payments-received": {
+      // Books deep check B-45 (Dec 3, 2026): who recorded each payment (automatic: the pay page, the phone line, Stripe)
+      const list = paymentsReceived(entries);
+      const who = await recordedByNames(list.map((p) => p.createdBy));
       return [
         {
           name: "Payments received",
-          header: ["Date received", "Entry", "Type", "Booking", "Customer or party", "Method", "Check #", "Amount", "Rental", "Delivery", "Services", "Sales tax", "Tip", "Reference"],
-          rows: paymentsReceived(entries).map((p) => [p.date, p.id, bookKindName(p.kind), p.orderId, p.party, p.method, p.checkNo, $(p.cents), $(p.rentalCents), $(p.deliveryCents), $(p.servicesCents), $(p.taxCents), $(p.tipCents), p.ref]),
+          header: ["Date received", "Entry", "Type", "Booking", "Customer or party", "Method", "Check #", "Amount", "Rental", "Delivery", "Services", "Sales tax", "Tip", "Reference", "Recorded by"],
+          rows: list.map((p) => [p.date, p.id, bookKindName(p.kind), p.orderId, p.party, p.method, p.checkNo, $(p.cents), $(p.rentalCents), $(p.deliveryCents), $(p.servicesCents), $(p.taxCents), $(p.tipCents), p.ref, recordedByLabel(p, who)]),
         },
       ];
+    }
     case "by-method": {
       const g = group === "quarter" ? "month" : group;
       // B-32: the Payments tab downloads by day or week too

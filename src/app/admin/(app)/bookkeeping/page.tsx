@@ -1169,7 +1169,7 @@ async function CloseYear() {
 async function CardVsBank({ from, to }: { from: string; to: string }) {
   const rows = await (await import("@/lib/books-reports")).payoutReconciliation(from, to);
   return (
-    <Card title="Card Money vs Bank" note="Each Stripe payout and Sola deposit: payments, refunds and fees (Sola fees are estimated from your Sola fee rate), what should reach the bank, and what the bank statement shows. Sola payment days with no bank line matched show as not matched.">
+    <Card title="Card Money and the Bank" note="Each Stripe payout and Sola deposit: payments, refunds and fees (Sola fees are estimated from your Sola fee rate), what should reach the bank, and what the bank statement shows. Sola payment days with no bank line matched show as not matched.">
       <div data-card-vs-bank>
         <Table
           head={["Date", "Card Company", "Payout or Deposit", "Payments", "Refunds", "Fees", "Expected", "Bank Received", "Matched", "Difference"]}
@@ -1209,7 +1209,7 @@ async function NotDeposited() {
   if (!from) return null;
   const open = await D.undeposited(from);
   return (
-    <Card title="Cash and Checks Not Yet Deposited" note="Record each bank deposit under Money In, Payments.">
+    <Card title="Cash and Checks Not Deposited Yet" note="Record each bank deposit under Money In, Payments.">
       <p className="text-lg font-bold" data-not-deposited>
         {money(open.reduce((t, e) => t + e.amountCents, 0))} ({open.length} item{open.length === 1 ? "" : "s"}) <Link className="ml-2 text-sm text-navy underline" href="/admin/bookkeeping?tab=payments">Make a Bank Deposit</Link>
       </p>

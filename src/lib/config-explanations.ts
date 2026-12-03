@@ -657,6 +657,7 @@ const OTHER: Record<string, Explanation> = {
     what: "A tip (today), or owed back to the customer: the extra is its own Overpayment (refund due) entry, not a sale.",
     where: "Staff only: the books and the sales tax report. Set in Bookkeeping, Settings, Books Options (accountant tick).",
     ifChanged: "Payments booked after the change; earlier entries stay.",
+    askAccountant: true,
   },
   booksTrackDeposits: {
     what: "Empty (today): off. A start date: cash and checks received from that day show as not deposited until the bank deposit is recorded (Money in, Payments); the bank matcher matches the deposit's total.",
