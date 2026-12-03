@@ -2821,6 +2821,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "surveyLink": [
   "lib/after-sale.ts"
  ],
+ "damageWaiverOn": [
+  "lib/damage-waiver.ts"
+ ],
+ "damageWaiverPercent": [
+  "lib/damage-waiver.ts"
+ ],
+ "damageWaiverCoverDollars": [
+  "lib/damage-waiver.ts"
+ ],
+ "damageWaiverWordsDraft": [
+  "lib/damage-waiver.ts"
+ ],
+ "damageWaiverWordsApproved": [
+  "lib/damage-waiver.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

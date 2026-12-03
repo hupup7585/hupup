@@ -897,6 +897,11 @@ export const SETTING_DEFAULTS = {
   referralDaysAfter: "3", // A538
   referralChannel: "email", // A538: email, text or both
   surveyLink: "", // A533: the survey form link (for example a free Google Form), put where the words say {link}
+  damageWaiverOn: false, // A848: money, waits for the Owner; not connected to prices
+  damageWaiverPercent: "", // A848: percent of the rental subtotal (blank = not set)
+  damageWaiverCoverDollars: "", // A848: damage covered up to this amount (blank = not set)
+  damageWaiverWordsDraft: "", // A848: the words customers would see (draft)
+  damageWaiverWordsApproved: false, // A848
   /** New plan A846 (Dec 3, 2026): Admin > Report a Problem for every staff member (Off = as today). */
   bugReportOn: false,
   /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1364 keys.
+1369 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -260,6 +260,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dailyPaymentsExport | Daily Export of Payment Records | Payments | All Settings |
 | dailySolaReconcile | Daily Money Check Email | Payments | All Settings |
 | dailySolaReconcileTime | Daily Money Check: Send Time (Eastern, HH:MM) | Payments | All Settings |
+| damageWaiverCoverDollars | Damage waiver: damage covered up to (dollars) | Payments | All Settings |
+| damageWaiverOn | Damage waiver: on (not connected to prices yet) | Payments | All Settings |
+| damageWaiverPercent | Damage waiver: percent of the rental subtotal | Payments | All Settings |
+| damageWaiverWordsApproved | Damage waiver: words approved | Customer words | All Settings |
+| damageWaiverWordsDraft | Damage waiver: the words (draft) | Customer words | All Settings |
 | dashboardCardsOff | Dashboard: cards switched off | Orders | its own page |
 | dashboardCardsOptIn | Dashboard: extra cards switched on (Inventory Problems, Money Problems) | Orders | its own page |
 | dashboardFiltersOn | Dashboard: filters for item category, placed by, how it came in, status and area | Orders | All Settings |
