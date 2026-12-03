@@ -1332,7 +1332,9 @@ const SITE_POWER: Record<string, string> = { "1": "yes", "2": "no", "3": "not su
 async function saveSiteNotes(ctx: Ctx, surface: string | undefined, power: string | undefined) {
   const line = `Site (phone): surface ${surface ?? "no answer"}; power nearby ${power ?? "no answer"}.`;
   for (const o of await callOrders(ctx)) {
-    await db.update(orders).set({ notes: o.order.notes ? `${o.order.notes}\n${line}` : line }).where(eq(orders.id, o.order.id));
+    // audit: a repeated step (a Twilio retry) replaces the call's earlier site line instead of adding a second one
+    const kept = String(o.order.notes ?? "").split("\n").filter((l) => !l.startsWith("Site (phone):")).join("\n").trim();
+    await db.update(orders).set({ notes: kept ? `${kept}\n${line}` : line }).where(eq(orders.id, o.order.id));
   }
 }
 /** Star: the step before "step" in the order in use (the address read-back before the first). */

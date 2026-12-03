@@ -4,7 +4,7 @@ import { asc } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { Category, Product } from "@/lib/db/schema";
 import { formatMoney } from "@/lib/money";
-import { cancelScheduledPriceAction, restoreCatalogChangeAction, saveCategoryAction, saveProductAction, schedulePriceAction, trashProductAction } from "./actions";
+import { cancelScheduledPriceAction, discardDraftAction, publishDraftAction, restoreCatalogChangeAction, saveProductDraftAction, saveCategoryAction, saveProductAction, schedulePriceAction, trashProductAction } from "./actions";
 import { dualDate } from "@/lib/dual-date";
 import PhotoUpload from "./PhotoUpload";
 import LaserAddonsBlock from "./LaserAddonsBlock";
@@ -40,7 +40,7 @@ function CategoryForm({ c }: { c?: Category }) {
   );
 }
 
-function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categories: Category[]; categoryId?: number; menu?: readonly BalloonMenuEntry[] }) {
+function ProductForm({ p, categories, categoryId, menu, draftsOn }: { p?: Product; categories: Category[]; categoryId?: number; menu?: readonly BalloonMenuEntry[]; draftsOn?: boolean }) {
   const entry = p ? balloonEntry(p.name, menu) : null;
   return (
     <form action={saveProductAction} className="grid gap-3 sm:grid-cols-6">
@@ -93,7 +93,11 @@ function ProductForm({ p, categories, categoryId, menu }: { p?: Product; categor
         )}
       </div>
       <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-6" data-allow-contraction><input type="checkbox" name="allowContraction" /> Approved Exception: Keep the Contraction (only for words Abraham approved exactly)</label>
-      <button className="btn-dark sm:col-span-6">{p ? "Save Item" : "Add Item"}</button>
+      <button className={`btn-dark ${draftsOn && p ? "sm:col-span-3" : "sm:col-span-6"}`}>{p ? "Save Item" : "Add Item"}</button>
+      {/* New plan WF-3.3-2: keep the changes as a draft; the live item is not changed until Publish Draft */}
+      {draftsOn && p && (
+        <button formAction={saveProductDraftAction} className="btn-ghost sm:col-span-3" data-save-draft>Save as Draft</button>
+      )}
     </form>
   );
 }
@@ -118,6 +122,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const chMod = await import("@/lib/catalog-history");
   const historyOn = chMod.catalogHistoryOn(st as unknown as Record<string, unknown>);
   const changes = historyOn ? await chMod.recentCatalogChanges().catch(() => []) : [];
+  // New plan WF-3.3-2: drafts of live items, only while catalogDraftsOn is on
+  const drMod = await import("@/lib/catalog-drafts");
+  const draftsOn = drMod.catalogDraftsOn(st as unknown as Record<string, unknown>);
+  const drafts = new Map((draftsOn ? await drMod.openDrafts().catch(() => []) : []).map((d) => [d.productId, d]));
+  const catName = (id: number) => cats.find((c) => c.id === id)?.name ?? `Category ${id}`;
   const menu = balloonMenu(st as unknown as Record<string, unknown>);
   // Hotline item 47 (Dec 2, 2026): the phone reads every active balloon from Catalog; each one's real key, as on the phone
   const slots = balloonSlots(st as unknown as Record<string, unknown>, await balloonCategoryProducts());
@@ -192,8 +201,21 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                   </summary>
                   <div className="mt-3 grid gap-3 rounded-xl bg-bg p-4">
                     <PhotoUpload kind="product" id={p.id} current={p.imageUrl} />
-                    <ProductForm p={p} categories={cats} menu={menu} />
+                    <ProductForm p={p} categories={cats} menu={menu} draftsOn={draftsOn} />
                   </div>
+                  {((d) =>
+                    d && (
+                      <div className="mt-2 rounded-xl border border-[#E8C76A] bg-[#FFF8E1] p-3 text-sm" data-catalog-draft={d.id}>
+                        <p className="font-bold">Draft Waiting (Not Live Yet)</p>
+                        <ul className="mt-1 space-y-0.5">
+                          {drMod.draftChanges(p, d.fields as Record<string, unknown>, catName).map((c) => <li key={c.field}><b>{c.field}:</b> {c.live || "empty"} → {c.draft || "empty"}</li>)}
+                        </ul>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <form action={publishDraftAction}><input type="hidden" name="draftId" value={d.id} /><ConfirmSubmit message={`Publish the draft of "${p.name}"? The changes go live on the website and the phone.`} className="btn-dark px-3 py-1 text-sm">Publish Draft</ConfirmSubmit></form>
+                          <form action={discardDraftAction}><input type="hidden" name="draftId" value={d.id} /><ConfirmSubmit message={`Discard the draft of "${p.name}"? The live item stays as it is.`} className="btn-ghost px-3 py-1 text-sm">Discard Draft</ConfirmSubmit></form>
+                        </div>
+                      </div>
+                    ))(draftsOn && p ? drafts.get(p.id) : undefined)}
                 </details>
                 {/* Every item, on its own row (Abraham, Nov 17, 2026): Put in Garbage without opening Edit */}
                 <form action={trashProductAction} data-trash-item>

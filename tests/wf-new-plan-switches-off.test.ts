@@ -20,6 +20,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   posQuotesOn: "WF-4.4-7/8 Save as Quote on New Booking",
   dashboardFiltersOn: "WF-4.1-7 Dashboard filters",
   catalogHistoryOn: "WF-3.3-4 Catalog change history",
+  catalogDraftsOn: "WF-3.3-2 Catalog drafts",
   customerContactsOn: "WF-4.2-3/4 more contacts and a customer type",
   vehiclesOn: "WF-8-2/8-6 vehicles and helpers",
   amendmentPdfOn: "WF-10-4 changes record for staff",
