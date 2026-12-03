@@ -85,6 +85,8 @@ export async function markDoneAction(orderId: number, stop: "delivery" | "pickup
   const [changed] = await db.update(schema.orders).set({ status: to, updatedAt: new Date() }).where(and(eq(schema.orders.id, orderId), eq(schema.orders.status, from))).returning({ id: schema.orders.id });
   if (!changed) return { ok: false, message: `Already marked ${stop === "delivery" ? "delivered" : "picked up"}.` };
   await recordStage(orderId, stop, stop === "delivery" ? "delivered" : "picked_up", staff.userId, null, staff.name);
+  // deep check A-15 (Dec 3, 2026): a partly paid order delivered now holds its units like a confirmed one
+  if (to === "DELIVERED") await (await import("@/lib/units")).assignUnits(orderId, { quiet: true }).catch((e) => console.error("[units on delivery]", e));
   await db.insert(schema.auditLog).values({ userId: staff.userId, action: `delivery.${to.toLowerCase()}`, entityType: "order", entityId: String(orderId), before: { status: from }, after: { status: to } });
   revalidatePath("/admin/deliveries");
   return { ok: true, message: to === "DELIVERED" ? "Marked delivered." : "Marked picked up." };

@@ -640,6 +640,13 @@ export async function setOrderStatus(orderId: number, status: OrderStatus, extra
   if (why) await (await import("@/lib/status-history")).explainStatus(orderId, status, why.reason, why.userId ?? null);
   // Equipment units (Abraham, Nov 15, 2026): a confirmed booking gets its units; a cancelled one gives them back
   if (status === "CONFIRMED") await (await import("@/lib/units")).assignUnits(orderId);
+  // deep check A-08 / A-15 (Dec 3, 2026): Delivered, Needs attention and a partly paid booking still to deliver hold
+  // units too; the ones still missing are booked (the units already given are never moved)
+  else if (status === "DELIVERED" || status === "NEEDS_ATTENTION" || status === "PENDING_PAYMENT") {
+    const u = await import("@/lib/units");
+    const [o] = await db.select({ status: orders.status, paidCents: orders.paidCents, holdExpiresAt: orders.holdExpiresAt }).from(orders).where(eq(orders.id, orderId)).limit(1);
+    if (o && u.holdsUnits(o)) await u.assignUnits(orderId, { quiet: true });
+  }
   if (status === "CANCELLED") await (await import("@/lib/units")).releaseUnits(orderId);
 }
 

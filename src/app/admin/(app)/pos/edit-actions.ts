@@ -147,9 +147,13 @@ export async function editOrderAction(
   const { ensurePriced, pricingProblem } = await import("@/lib/order-pricing");
   const priced = await ensurePriced(orderId);
   // units: a booking that holds units gets them again for the new items and days
-  const { assignUnits, releaseUnits } = await import("@/lib/units");
+  const { assignUnits, holdsUnits, releaseUnits } = await import("@/lib/units");
   if (["CONFIRMED", "NEEDS_ATTENTION"].includes(o.status)) {
     await releaseUnits(orderId);
+    await assignUnits(orderId);
+  } else if (holdsUnits(o)) {
+    // deep check A-08 (Dec 3, 2026): items added to a Delivered or partly paid order get units; the units already out
+    // with the customer are never moved
     await assignUnits(orderId);
   }
   const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
