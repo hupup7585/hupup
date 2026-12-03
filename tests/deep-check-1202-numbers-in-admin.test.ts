@@ -40,7 +40,9 @@ describe("deep check Dec 2 item 24", () => {
   it("the voicemail call-out shows the Business numbers call-back number (blank = today's)", () => {
     expect(CALLBACK_ID_CONNECTED).toBe(true);
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow).toContain('const shown = toE164(String((await getSettings()).callbackCallerId ?? "")) ?? CALLBACK_ID_FALLBACK;'.replace("CALLBACK_ID_FALLBACK", "CALLBACK_CALLER_ID"));
+    // after the merge of live 4016bce7: live's Business numbers helper (deep check A-24), the hotline if it fails
+    expect(flow).toContain('return businessNumber((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "callbackCallerId");');
+    expect(flow).toContain("return CALLBACK_CALLER_ID;");
     expect(flow).toContain("vr.dial({ callerId: shown, action:");
   });
 });
