@@ -3836,6 +3836,26 @@ const OTHER: Record<string, Explanation> = {
     where: "The Past Events page.",
     ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
   },
+  siteVisitorCityOn: {
+    what: "Shows a line above the Service Area for the town the visitor is in, as their internet provider reports it (nothing is saved and there is no cookie). A visitor in a town we serve sees the inArea line with the town's name; one from elsewhere, for example from an ad, sees the outArea line. Middletown is never named. Off (now): nothing is shown, as today. On the live site it shows only once both lines are your words.",
+    where: "The home page, above the Service Area.",
+    ifChanged: "The line shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteVisitorCityWords: {
+    what: "Your two lines, one per line as name: words: inArea (put {town} where the town name goes) and outArea. Empty (now): the draft words, shown on the preview site only.",
+    where: "The home page, while the visitor's town line is on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemQuantityOn: {
+    what: "Shows on each item page how many of that rental you own, for example 3. It never shows how many are free or booked. The website plan says counts stay hidden, so this stays Off unless you choose it. Off (now): hidden, as today. On the live site it shows only once its label is your words.",
+    where: "The item pages (only while item pages are on).",
+    ifChanged: "The count shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemQuantityWords: {
+    what: "Your label before the count on item pages, for example How many we have. Empty (now): the draft label, shown on the preview site only.",
+    where: "The item pages, while the count is on.",
+    ifChanged: "The new label shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

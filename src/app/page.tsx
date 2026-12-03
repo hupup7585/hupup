@@ -7,6 +7,7 @@ import { Fragment } from "react";
 import { seoMetadata } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { websiteCsHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
+import VisitorCityLine from "@/components/site/VisitorCityLine";
 import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Star, Store, Truck } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import { config } from "@/lib/config";
@@ -302,6 +303,7 @@ export default async function Home() {
     area: (
       <>
         {/* SERVICE AREA: main area first and prominent, nearby towns clearly secondary */}
+        {(settings as unknown as Record<string, unknown>).siteVisitorCityOn === true && <VisitorCityLine />}
         <ServiceAreaC c={c} />
       </>
     ),

@@ -38,6 +38,10 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const size = s.siteItemPageSizeOn === true;
   const details = itemDetailRows(s as Record<string, unknown>, item.name);
   const video = itemVideo(s as Record<string, unknown>, item.name); // coverage A218 (switch siteItemVideosOn, Off)
+  // Coverage A692 (conflict switch siteItemQuantityOn, Off): how many the business owns, never availability
+  const iq = await import("@/lib/item-quantity");
+  const qLabel = iq.quantityLabel(s as Record<string, unknown>);
+  const owned = qLabel ? await iq.ownedCount(item.id) : null;
   // New plan difference 3 (switch siteAvailabilityInfoOn, Off): "likely free / likely booked" for a date, never a number
   const av = await import("@/lib/availability-info");
   const avail = av.availabilityInfo(s as Record<string, unknown>);
@@ -60,6 +64,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
           <p>{item.description.trim() || itemDescription(s, item.name)}</p>
           {size && item.dimensions.trim() && <p data-item-size>{item.dimensions}</p>}
           {price !== null && <p className="font-bold" data-item-price>{price}</p>}
+          {qLabel && owned !== null && <p data-item-quantity><span className="font-bold">{titleCase(qLabel)}:</span> {owned}</p>}
           {/* New plan P1-8: the Owner's public details for this item (off by default) */}
           {details.length > 0 && (
             <dl data-item-details className="grid gap-x-6 gap-y-3 rounded-2xl border border-hu-deep/10 bg-white p-5 sm:grid-cols-2">

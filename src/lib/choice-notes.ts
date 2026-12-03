@@ -265,6 +265,8 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   catalogPhotoBgRemoveOn: onOff("Uploaded catalog photos have their background removed (remove.bg, paid).", "Photos are kept as uploaded (today)."),
   siteHoverPreviewOn: onOff("Category cards show the description on hover or focus.", "Cards show names, photos and prices only (today)."),
   sitePortfolioOn: onOff("The Past Events page shows your photos.", "No past events page (today)."),
+  siteVisitorCityOn: onOff("The home page shows a line for the visitor's town.", "Nothing about the visitor's town (today)."),
+  siteItemQuantityOn: onOff("Item pages show how many you own.", "Counts are hidden (today)."),
   siteTranslateOn: onOff("The website shows Weglot's language button (a paid service).", "English only (today)."),
   siteInquiryPhotosOn: onOff("Customers may add up to 3 photos to the contact form (staff only see them).", "The contact form takes no files (today)."),
   siteApiPartnersOn: onOff("Partners with a key may ask whether an item is free on a date.", "The partner address answers not available (today)."),

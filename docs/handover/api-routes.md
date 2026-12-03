@@ -58,6 +58,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/v1/availability | GET | open (public) |
 | /api/v1/catalog | GET | open (public) |
 | /api/visit | POST | open (public) |
+| /api/visitor-city | GET | open (public) |
 | /api/voice-audio/live | GET | signed link |
 | /api/voice-audio/name | GET | signed link |
 | /api/voice-audio/prompt/[id] | GET | signed link |

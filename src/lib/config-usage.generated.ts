@@ -5618,6 +5618,28 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-portfolio.ts",
   "lib/website-preview.ts"
  ],
+ "siteVisitorCityOn": [
+  "app/api/visitor-city/route.ts",
+  "app/page.tsx",
+  "components/site/VisitorCityLine.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-visitor-city.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteVisitorCityWords": [
+  "lib/site-visitor-city.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemQuantityOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/item-quantity.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemQuantityWords": [
+  "lib/item-quantity.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

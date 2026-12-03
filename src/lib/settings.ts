@@ -1617,6 +1617,10 @@ export const SETTING_DEFAULTS = {
   sitePortfolioOn: false, // coverage A693: no past events page (today)
   sitePortfolio: "", // photo | caption lines
   sitePortfolioWords: "", // empty = the draft words (preview site only)
+  siteVisitorCityOn: false, // coverage A716/A710: nothing about the visitor's town (today)
+  siteVisitorCityWords: "", // empty = the draft words (preview site only)
+  siteItemQuantityOn: false, // coverage A692 (conflict): counts never shown (today)
+  siteItemQuantityWords: "", // empty = the draft label (preview site only)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)
