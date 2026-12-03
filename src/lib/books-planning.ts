@@ -1,4 +1,4 @@
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BooksError, parseMoney } from "@/lib/books";
 import { parseBudget } from "@/lib/books-budget-parse";
@@ -47,7 +47,16 @@ export async function cashForecast(today: string, days = 91) {
   const { moneyExpected } = await import("@/lib/books-more-reports");
   for (const d of (await moneyExpected(today)).byDay) if (d.day <= end) flows.push({ date: d.day, cents: d.dueCents, what: "Balances due on bookings" });
   const { openInvoices, openBills, nextRecurring, salesTaxPeriods } = await import("@/lib/books");
-  for (const i of await openInvoices()) if (i.balanceCents > 0) flows.push({ date: i.dueDate < today ? today : i.dueDate, cents: i.balanceCents, what: "Open invoices" });
+  // Books deep audit (Dec 3, 2026): an invoice made from a booking whose event is still ahead is already counted above as
+  // that booking's balance due, so it is not counted a second time as an open invoice
+  const open = (await openInvoices()).filter((i) => i.balanceCents > 0);
+  const linked = [...new Set(open.map((i) => i.orderId).filter((x): x is number => x != null))];
+  const ahead = new Set(
+    linked.length
+      ? (await db.select({ id: schema.orders.id }).from(schema.orders).where(and(inArray(schema.orders.id, linked), gte(schema.orders.eventDate, today), lte(schema.orders.eventDate, addDays(today, 92)), sql`${schema.orders.status} IN ('CONFIRMED', 'PENDING_PAYMENT', 'ON_HOLD', 'NEEDS_ATTENTION')`))).map((o) => o.id)
+      : [],
+  );
+  for (const i of open) if (i.orderId == null || !ahead.has(i.orderId)) flows.push({ date: i.dueDate < today ? today : i.dueDate, cents: i.balanceCents, what: "Open invoices" });
   for (const b of await openBills()) if (b.balanceCents > 0) flows.push({ date: b.dueDate < today ? today : b.dueDate, cents: -b.balanceCents, what: "Bills" });
   for (const r of await db.select().from(schema.bookRecurring).where(eq(schema.bookRecurring.active, true))) {
     let d = r.nextDate < today ? today : r.nextDate;
