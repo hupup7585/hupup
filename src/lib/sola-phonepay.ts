@@ -1,7 +1,7 @@
 import { signingSecret } from "@/lib/secret";
 import { paymentTiming } from "@/lib/payment-timing";
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
@@ -698,11 +698,50 @@ export async function triesSoFar(callSid: string, orderId: number) {
  */
 export function phonePayDirectDial(
   vr: { dial: (attrs: Record<string, unknown>) => DialTarget },
-  input: { number: string; digits: string; action: string; hangupOnStar?: boolean },
+  input: { number: string; digits: string; action: string; hangupOnStar?: boolean; digitsUrl?: string | null },
 ) {
   const dial = vr.dial({ action: input.action, method: "POST", timeout: paymentTiming("payDialTimeoutSeconds"), timeLimit: paymentTiming("payDialTimeLimitSeconds"), answerOnBridge: true, record: "do-not-record", ...(input.hangupOnStar ? { hangupOnStar: true } : {}) });
-  dial.number({ sendDigits: input.digits }, toE164(input.number) ?? input.number);
+  // Payments deep check item 18 (phonePayPinOneTimeUrl on): the PIN is not in this answer; Sola's side fetches its key
+  // tones once from a short-lived signed URL when it answers (Twilio runs the Number url on the answered call)
+  if (input.digitsUrl) dial.number({ url: input.digitsUrl, method: "POST" }, toE164(input.number) ?? input.number);
+  else dial.number({ sendDigits: input.digits }, toE164(input.number) ?? input.number);
   return vr;
+}
+
+/**
+ * Payments deep check (Dec 2, 2026) item 18: the Sola merchant PIN out of the TwiML answers Twilio keeps for the whole
+ * call. With phonePayPinOneTimeUrl on, the key tones (PIN, amount, order number) come from a signed URL that works once
+ * and only for a few minutes: the second fetch, a wrong signature or a late fetch gets a hang-up. Twilio still logs that
+ * one answer (only on Sola's leg). Every use is in the activity log. Off (the default): the key tones are sent as today.
+ */
+export const ONE_TIME_DIGITS_TTL_MS = 3 * 60_000;
+export type OneTimeDigitsKind = "leg" | "dial" | "custom";
+const oneTimeSig = (a: number, k: string, x: number, nn: string) => createHmac("sha256", signingSecret()).update(`pin-once:${a}:${k}:${x}:${nn}`).digest("hex").slice(0, 32);
+export function oneTimeDigitsParams(attemptId: number, kind: OneTimeDigitsKind, now = Date.now()) {
+  const x = now + ONE_TIME_DIGITS_TTL_MS;
+  const nn = randomBytes(12).toString("hex");
+  return { a: attemptId, k: kind, x, nn, sg: oneTimeSig(attemptId, kind, x, nn) };
+}
+export function verifyOneTimeDigits(q: URLSearchParams, now = Date.now()): { attemptId: number; kind: OneTimeDigitsKind; nonce: string } | null {
+  const a = Number(q.get("a"));
+  const k = q.get("k") ?? "";
+  const x = Number(q.get("x"));
+  const nn = q.get("nn") ?? "";
+  const sg = q.get("sg") ?? "";
+  if (!Number.isInteger(a) || a <= 0 || !["leg", "dial", "custom"].includes(k) || !Number.isFinite(x) || x < now || !/^[0-9a-f]{24}$/.test(nn)) return null;
+  const want = Buffer.from(oneTimeSig(a, k, x, nn));
+  const got = Buffer.from(sg);
+  return want.length === got.length && timingSafeEqual(want, got) ? { attemptId: a, kind: k as OneTimeDigitsKind, nonce: nn } : null;
+}
+/** The first fetch of a one-time URL claims it (one statement under a lock, so two fetches at once give one answer). */
+export async function claimOneTimeDigits(v: { attemptId: number; kind: string; nonce: string }): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`pin-once:${v.nonce}`}))`);
+    const used = await tx.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, "payment.pin_url_used"), eq(schema.auditLog.entityId, v.nonce))).limit(1);
+    if (used.length) return false;
+    await tx.insert(schema.auditLog).values({ action: "payment.pin_url_used", entityType: "phonepay_attempt", entityId: v.nonce, after: { attempt: v.attemptId, kind: v.kind } });
+    return true;
+  });
 }
 
 /** Dial results where PhonePay never answered: the backup number is tried once on the same card try. */
@@ -733,7 +772,7 @@ export async function endMainPayLeg(sid: string | null | undefined, waitMs = pay
 /** How long the caller's line waits for Twilio to hang up an old Sola call (the rest finishes after the reply). */
 export const END_LEG_WAIT_MS = 3_000;
 
-type DialTarget = { number: (attrs: { sendDigits?: string }, phone: string) => unknown };
+type DialTarget = { number: (attrs: { sendDigits?: string; url?: string; method?: string }, phone: string) => unknown };
 type DialHost = { dial: (attrs: Record<string, unknown>) => DialTarget };
 
 /**

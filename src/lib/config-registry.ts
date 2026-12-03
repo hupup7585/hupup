@@ -118,6 +118,7 @@ const EXACT: Record<string, Spec> = {
   stripePayCardWaitSeconds: { mode: "edit", label: "Stripe Backup: Wait for Card Keys (seconds)", group: "Payments", type: "int", min: 5, max: 30 },
   stripePayRetryWaitSeconds: { mode: "edit", label: "Stripe Backup: Wait for Try Again Key (seconds)", group: "Payments", type: "int", min: 3, max: 20 },
   payWebhookAlertMinutes: { mode: "edit", label: "Refused Sola Notice: Email at Most Every (minutes)", group: "Payments", type: "int", min: 10, max: 1440 },
+  phonePayPinOneTimeUrl: { mode: "edit", label: "Sola PIN Key Tones From a One-Time Link", group: "Payments", type: "bool" },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
   phoneHangupCheck1Minutes: { mode: "edit", label: "Caller hung up during a phone card payment: first Sola check (minutes after the hang-up)", group: "Payments", type: "int", min: 1, max: 60 },

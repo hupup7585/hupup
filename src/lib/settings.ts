@@ -182,6 +182,7 @@ export const SETTING_DEFAULTS = {
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
   cardApprovedKeepMinutes: "60",
+  phonePayPinOneTimeUrl: false,
   payCheckBudgetMs: "9000",
   payAnswerBudgetMs: "12000",
   payVoidTimeoutMs: "5000",

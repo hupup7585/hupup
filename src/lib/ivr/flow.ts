@@ -68,7 +68,7 @@ import { ensureSession, getSession, updateSession, type CallSession } from "./se
 import { stripePhonePayMode, keypadPayFor, keypadPayOn, paySipUri } from "@/lib/phone-pay";
 import { failEmailOnNow } from "@/lib/phonepay-safety";
 import { blockIfTooManyCalls, isPhonePayBlocked, phonePayLimits, startPayWatch, startSolaListen } from "@/lib/phonepay-watch";
-import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
+import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, claimOneTimeDigits, oneTimeDigitsParams, verifyOneTimeDigits, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
 import { pauseRecording, resumeRecording } from "@/lib/call-recording";
 
 /** Pay prompts that must all be approved before keypad payment goes live for every caller. */
@@ -1361,7 +1361,7 @@ async function closingHeldOrders(ctx: Ctx): Promise<{ ids: number[]; reason: "Sh
 // Deep check Nov 27 (item 13): staff-* (the hold-music wait for staff, its queue exit and the staff legs) are cut-off free
 // like ring and operator: a caller already waiting for customer service is never hung up mid-wait, and no Record
 // lands inside a queue wait URL
-const CUTOFF_FREE = new Set(["music", "incoming", "record-start", "call-recording", "closed-key", "goodbye", "ring", "hours", "operator", "operator-done", "whisper", "whisper-accept", "phonepay-done", "pay-done", "disconnect-key", "cart-hold-release", "receipt-email", "receipt-email-choice", "closing-key", "callback", "callback-choice"]);
+const CUTOFF_FREE = new Set(["music", "incoming", "record-start", "call-recording", "closed-key", "goodbye", "ring", "hours", "operator", "operator-done", "whisper", "whisper-accept", "phonepay-done", "pay-done", "disconnect-key", "cart-hold-release", "receipt-email", "receipt-email-choice", "closing-key", "callback", "callback-choice", "pay-digits"]);
 /** The steps where the same-day cut-off is checked again (deep check 06:00 M66): adding an item, keep shopping,
  *  checkout and the payment steps. */
 const SAME_DAY_RECHECK = new Set(["add", "packs-choice", "ocean-choice", "cats", "finalize", "paylink-choice", "phonepay-go", "pay-keypad"]);
@@ -6875,7 +6875,7 @@ const handlers: Record<string, Handler> = {
     // to the caller on this call
     if (s.solaListenOn) startSolaListen(vr, attempt.id, "outbound", s);
     await track(ctx.callSid, "step", `Card payment try ${n}: dialing the Sola line (no music: no songs set for the payment line)`, { attempt: attempt.id });
-    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("phonepay-done", { o, a: attempt.id, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true });
+    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("phonepay-done", { o, a: attempt.id, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true, digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(attempt.id, "dial")) : null });
     return vr;
   },
 
@@ -6891,8 +6891,36 @@ const handlers: Record<string, Handler> = {
     const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: attempt.amountCents, orderNumber: orderNumber(attempt.orderId) });
     // Sola hang-up helper (option a): on this call Sola is who answered, so Sola's voice is the incoming audio
     if (s.solaListenOn) startSolaListen(vr, a, "inbound", s);
+    // Payments deep check item 18: with the one-time URL on, the key tones are fetched once from a signed URL
+    if (s.phonePayPinOneTimeUrl) {
+      vr.redirect({ method: "POST" }, url("pay-digits", oneTimeDigitsParams(attempt.id, "leg")));
+      return vr;
+    }
     vr.play({ digits }); // the key tones go to Sola only; the caller is still on hold with the music
     return back(vr, "pay-leg-wait", { a: attempt.id });
+  },
+
+  /** Payments deep check item 18: the key tones for Sola, once (a second fetch, a bad or late link: hang up). */
+  async "pay-digits"(ctx, vr) {
+    const v = verifyOneTimeDigits(ctx.query);
+    if (!v || !(await claimOneTimeDigits(v).catch(() => false))) {
+      vr.hangup();
+      return vr;
+    }
+    const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, v.attemptId)).limit(1);
+    if (!attempt || (v.kind !== "custom" && !attempt.orderId)) {
+      vr.hangup();
+      return vr;
+    }
+    const s = await getSettings();
+    const pin = process.env.SOLA_PHONEPAY_PIN ?? "";
+    const digits =
+      v.kind === "custom"
+        ? buildSendDigits(s.solaPhonePayCustomDigits, { pin, amountCents: 0, orderNumber: attempt.orderId ? orderNumber(attempt.orderId) : "" })
+        : buildSendDigits(s.solaPhonePayDigits, { pin, amountCents: attempt.amountCents, orderNumber: orderNumber(attempt.orderId ?? 0) });
+    vr.play({ digits });
+    if (v.kind === "leg") return back(vr, "pay-leg-wait", { a: attempt.id });
+    return vr; // on the answered Sola call (Number url): the call joins the caller when this ends
   },
 
   /** The call to Sola is ready: join the waiting caller once the hold line has finished (checked every second). */
@@ -7160,7 +7188,7 @@ const handlers: Record<string, Handler> = {
       if (s.solaListenOn) startSolaListen(vr, a, "outbound", s); // a new stream for the backup number
       // never dial Sola while the call is being recorded (the recording is paused for card tones)
       if (ctx.session?.data.recording) await pauseRecording(ctx.callSid).catch(() => null);
-      phonePayDirectDial(vr, { number: s.solaPhonePayBackup, digits, action: url("phonepay-done", { o, a, b: 1, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true });
+      phonePayDirectDial(vr, { number: s.solaPhonePayBackup, digits, action: url("phonepay-done", { o, a, b: 1, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true, digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(a, "dial")) : null });
       return vr;
     }
     // Phone pass 2 #4: the backup number did not answer either: no card was typed, so nothing is recorded as declined
@@ -7940,7 +7968,7 @@ const handlers: Record<string, Handler> = {
     await track(ctx.callSid, "vm_access", `Owner custom charge started${order ? ` for order #${orderNumber(order.id)}` : ""} (the amount is typed on Sola's line)`, { attempt: attempt.id });
     const s = await getSettings();
     const digits = buildSendDigits(s.solaPhonePayCustomDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: 0, orderNumber: order ? orderNumber(order.id) : "" });
-    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("vma-charge-done", { a: attempt.id, o: order?.id ?? 0 }) });
+    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("vma-charge-done", { a: attempt.id, o: order?.id ?? 0 }), digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(attempt.id, "custom")) : null });
     return vr;
   },
 
@@ -8205,7 +8233,7 @@ function callerPhoneOf(ctx: { session?: { fromNumber?: string | null } | null; f
 }
 
 // Deep check 06:00 M41: "pay-leg-wait" runs on our call to Sola (not the caller's), so it never makes a caller session
-const STAFF_LEG_ACTIONS = new Set(["whisper", "whisper-accept", "music", "pay-leg", "pay-leg-wait", "pay-leg-status", "staff-leg", "staff-leg-accept", "staff-leg-status"]); // music: wait music pieces, not a step of the caller's journey
+const STAFF_LEG_ACTIONS = new Set(["whisper", "whisper-accept", "music", "pay-leg", "pay-leg-wait", "pay-leg-status", "pay-digits", "staff-leg", "staff-leg-accept", "staff-leg-status"]); // music: wait music pieces, not a step of the caller's journey
 
 /** What a key set in Admin does (Nov 26, 2026). */
 async function ownKey(ctx: Ctx, vr: VR, screen: string, k: KeyDef) {
