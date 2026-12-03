@@ -69,7 +69,7 @@ async function liveLayers() {
 }
 
 export async function addRuleAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/config");
   const key = String(f.get("key") ?? "");
   const L = await import("@/lib/option-layers");
   const { configDef } = await import("@/lib/config-registry");
@@ -84,7 +84,7 @@ export async function addRuleAction(f: FormData) {
 }
 
 export async function removeRuleAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/config");
   const key = String(f.get("key") ?? "");
   const i = Number(f.get("index"));
   const layers = await liveLayers();
@@ -98,7 +98,7 @@ export async function removeRuleAction(f: FormData) {
 }
 
 export async function setRolesAction(f: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/config");
   const key = String(f.get("key") ?? "");
   const roles = ["owner", ...f.getAll("roles").map(String).filter((r) => r === "secretary" || r === "delivery")];
   const layers = await liveLayers();

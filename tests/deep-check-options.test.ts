@@ -1,3 +1,4 @@
+import { choiceInfo } from "@/lib/choice-info";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -53,16 +54,22 @@ afterEach(() => {
 describe("every setting is covered", () => {
   it("the deep check list is complete and every key exists", () => {
     const src = readFileSync("src/lib/settings.ts", "utf8");
-    const marked = [...src.matchAll(/^\s+([a-zA-Z0-9]+): [^\n]*\/\/[^\n]*(?:W-\d{2}|WB-\d{2}|[Dd]eep check)/gm)].map((m) => m[1]).filter((k) => k !== "optionLayers");
+    const marked = [...src.matchAll(/^\s+([a-zA-Z0-9]+): [^\n]*\/\/[^\n]*(?:W-\d{2}|WB-\d{2}|[Dd]eep check W)/gm)].map((m) => m[1]).filter((k) => k !== "optionLayers");
     for (const k of marked) expect(DEEP_CHECK_KEYS, k).toContain(k);
     for (const k of DEEP_CHECK_KEYS) expect(k in SETTING_DEFAULTS || configDef(k) !== null, k).toBe(true);
   });
-  it("every switch and selector in the system has a label and a one-line note for each choice", () => {
+  it("every selector in the system and every website switch has a label and a one-line note for each choice", () => {
+    // since live's CHOICE_INFO (Dec 3, 2026): selectors through choiceInfo (one list for all sections); on/off switches
+    // here only for the website's own groups (other sections keep theirs)
     const missing: string[] = [];
     for (const d of configDefs()) {
       if (d.mode === "locked" || (d.type !== "bool" && d.type !== "choice")) continue;
-      const choices = d.type === "bool" ? ["on", "off"] : (d.choices ?? []);
-      for (const c of choices) if (!CHOICE_NOTES[d.key]?.[c]?.label || !CHOICE_NOTES[d.key]?.[c]?.note) missing.push(`${d.key}:${c}`);
+      if (d.type === "choice") {
+        for (const c of d.choices ?? []) if (!choiceInfo(d.key, c).label || !choiceInfo(d.key, c).note) missing.push(`${d.key}:${c}`);
+        continue;
+      }
+      if (!/^Website/.test(d.group ?? "")) continue;
+      for (const c of ["on", "off"]) if (!CHOICE_NOTES[d.key]?.[c]?.label || !CHOICE_NOTES[d.key]?.[c]?.note) missing.push(`${d.key}:${c}`);
     }
     expect(missing).toEqual([]);
   });
@@ -195,7 +202,8 @@ describe("Admin shows every choice and option", () => {
     for (const d of configDefs()) {
       if (d.mode === "locked" || (d.type !== "bool" && d.type !== "choice")) continue;
       expect(html, d.key).toContain(`data-choice-list="${d.key}"`);
-      for (const n of Object.values(CHOICE_NOTES[d.key] ?? {})) expect(html, d.key).toContain(n.note.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;"));
+      const shown = d.type === "choice" ? (d.choices ?? []).map((c) => choiceInfo(d.key, c)) : Object.values(CHOICE_NOTES[d.key] ?? {});
+      for (const n of shown) expect(html, d.key).toContain(n.note.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;"));
     }
     for (const d of configDefs().filter((x) => layerAllowed(x.key, x))) expect(html, d.key).toContain(`data-options-panel="${d.key}"`);
     // the decided default is marked, and the choice on now

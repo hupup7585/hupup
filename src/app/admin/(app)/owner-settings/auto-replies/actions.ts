@@ -14,7 +14,7 @@ const who = (o: unknown) => (o as { name?: string | null }).name ?? null;
 
 /** Add or save one automatic reply, text or email (Owner only; logged who and when). New or changed words are saved Off. */
 export async function saveAutoReplyAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/auto-replies");
   const id = Number(fd.get("id")) || null;
   if (id !== null && !isDbId(id)) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const channel = fd.get("channel") === "email" ? "email" : "sms";
@@ -56,7 +56,7 @@ export async function saveAutoReplyAction(fd: FormData) {
 
 /** The Owner's On | Off. On approves the reply's exact words (it is the Owner's own approval, logged). */
 export async function setAutoReplyOnAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/auto-replies");
   const { setAutoReplyOn } = await import("@/lib/sms-auto-replies");
   if (!isDbId(Number(fd.get("id")))) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   const r = await setAutoReplyOn(Number(fd.get("id")), fd.get("enabled") === "on", owner.userId ?? null, who(owner));
@@ -66,7 +66,7 @@ export async function setAutoReplyOnAction(fd: FormData) {
 
 /** Delete one automatic reply: only by the Owner's own click (an "Are you sure?" first). */
 export async function deleteAutoReplyAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/auto-replies");
   const { deleteAutoReply } = await import("@/lib/sms-auto-replies");
   if (!isDbId(Number(fd.get("id")))) redirect(`${BACK}?${msgQuery("Not found.", "err")}`); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
   await deleteAutoReply(Number(fd.get("id")), owner.userId ?? null, who(owner));
@@ -76,7 +76,7 @@ export async function deleteAutoReplyAction(fd: FormData) {
 
 /** Who gets email automatic replies (Q64, Dec 2, 2026): the selector and the trusted list. Owner only; logged, with Undo in All Settings. */
 export async function saveEmailTrustAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/owner-settings/auto-replies");
   const { TRUST_KEY, TRUST_LIST_KEY, trustOf, checkTrustedList, trustedEntries } = await import("@/lib/email-auto-reply-trust");
   const { getSettings } = await import("@/lib/settings");
   const { publishNow } = await import("@/lib/setting-publish");

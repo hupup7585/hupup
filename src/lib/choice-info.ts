@@ -1,0 +1,455 @@
+import { CHOICE_NOTES } from "@/lib/choice-notes";
+/**
+ * Addendum 2 and 3 (Abraham, Dec 2, 2026, 10:49-10:50 PM ET): every choice of every selector shows in Admin with a
+ * plain-English label and a one-line note of what it does, with the one on now and the default marked. Every choice
+ * setting in the registry must have an entry here for each of its choices (tests/addendum2-every-choice-shown.test.ts).
+ * The words are Admin labels only (never customer or phone words); the saved values never change.
+ */
+export type ChoiceInfo = { label: string; note: string };
+
+const END = {
+  hangup: { label: "End the Call", note: "The call ends." },
+  operator: { label: "Ring Staff", note: "Rings key 0's ring list." },
+  voicemail: { label: "Voicemail", note: "Goes to the voicemail box chosen in the setting for that." },
+  menu: { label: "Main Menu", note: "Goes back to the main menu." },
+};
+
+export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
+  emailAutoReplyWho: {
+    real: { label: "Real Senders", note: "Anyone whose email is really from them (today)." },
+    signed: { label: "Signed Senders Only", note: "Only senders whose email server signs their emails." },
+    customers: { label: "Customers Only", note: "Only email addresses of our customers." },
+    list: { label: "My List Only", note: "Only the addresses and domains on your list." },
+    off: { label: "Nobody", note: "No automatic replies are sent." },
+  },
+  schedulerCron: {
+    "*/5 * * * *": { label: "Every 5 Minutes", note: "Held texts, hang-up checks and the Sola watch run on time (today)." },
+    "0 */3 * * *": { label: "Every 3 Hours", note: "Fewer calls; the 5-minute jobs then wait up to 3 hours." },
+  },
+  payLinkReopenRule: {
+    q21: { label: "Right After the Closed Days", note: "The link opens again when Shabbos or Yom Tov ends, for the reopen window (today)." },
+    next_working_day: { label: "Next Business Morning", note: "The link opens when business hours start on the first open day (locked until the phone line for it is approved)." },
+  },
+  phoneScreensEditorScope: {
+    new: { label: "New Controls Only", note: "The switch covers only the new controls; older Phone screens changes play either way (today)." },
+    all: { label: "Every Change", note: "The switch covers every Phone screens change; off means the phone exactly as built." },
+    split: { label: "Two Switches", note: "Older changes and new controls each follow their own switch." },
+  },
+  key7HoursSource: {
+    recording: { label: "Customer Service Hours Recording", note: "Plays the approved customer service hours recording (today)." },
+    cs_read: { label: "Read Customer Service Hours", note: "Reads the customer service hours from the Hours page." },
+    office: { label: "Read Office Hours", note: "Reads the office hours from the Hours page." },
+    both: { label: "Both, Customer Service First", note: "Customer service hours, then office hours." },
+  },
+  combinedUploadApproval: {
+    each: { label: "One Y per File", note: "Abraham approves each combined recording upload on its own (today)." },
+    batch: { label: "One Y per Batch", note: "One approval covers a listed batch (file name and screen shown)." },
+  },
+  attractionMenuWordsMode: {
+    as_today: { label: "As Today", note: "An added attraction is offered once the menu's approved words name it." },
+    none: { label: "Never Offer Added Ones", note: "Keys 2 and 6 offer only the built attractions." },
+    draft_voice: { label: "Suggested Words in Computer Voice", note: "Reads unapproved suggested words until recorded (needs Abraham's OK)." },
+    approved_only: { label: "Only Once Recorded", note: "Offered only after the words are approved and recorded." },
+  },
+  takenOldSlots: {
+    as_today: { label: "As Today", note: "The older nearest-day lines play." },
+    retire: { label: "Retire the Older Lines", note: "Never played; the newer lines play (locked until each has a newer line)." },
+    fallback: { label: "Newer Line When Recorded", note: "The newer line plays when it has a recording, else the older one." },
+  },
+  screenSafetyMode: {
+    block: { label: "Refuse Every Problem", note: "Make Live refuses every stuck-caller problem and broken key (today)." },
+    block_critical: { label: "Refuse Only Serious Problems", note: "Refuses loops, no way out and keys to a missing screen; warns for the rest." },
+    warn: { label: "Warn Only", note: "Warns, and lets you make it live anyway (broken keys are still refused)." },
+  },
+  missingClipMode: {
+    computer_word: { label: "Computer Voice for the Missing Word", note: "Recorded words play; only the missing word is said by the computer voice (today)." },
+    skip_word: { label: "Skip the Missing Word", note: "The missing word is left out; the recorded words play." },
+    whole_line: { label: "Whole Line in Computer Voice", note: "The whole line is said the usual way while any word is missing." },
+  },
+  voiceSwitchMode: {
+    puck_until_all: { label: "Puck Until All Recorded", note: "As today: Puck for anything not yet recorded." },
+    achird_fixed_puck_live: { label: "Recordings, Puck for Changing Parts", note: "Recordings for fixed lines; Puck says names, prices, dates." },
+    achird_everywhere: { label: "Achird Everywhere", note: "Needs the paid Google voice already on; refused otherwise." },
+  },
+  payYomTovIntoShabbosNotice: {
+    yomtov: { label: "Yom Tov Notice", note: "The Yom Tov closed notice (today)." },
+    shabbos: { label: "Shabbos Notice with Times", note: "Abraham's Shabbos notice with its start and end times." },
+  },
+  pciReminderMonth: {
+    "": { label: "No Reminder", note: "No yearly card security reminder is sent." },
+    "1": { label: "January", note: "The yearly reminder comes in January." },
+    "2": { label: "February", note: "The yearly reminder comes in February." },
+    "3": { label: "March", note: "The yearly reminder comes in March." },
+    "4": { label: "April", note: "The yearly reminder comes in April." },
+    "5": { label: "May", note: "The yearly reminder comes in May." },
+    "6": { label: "June", note: "The yearly reminder comes in June." },
+    "7": { label: "July", note: "The yearly reminder comes in July." },
+    "8": { label: "August", note: "The yearly reminder comes in August." },
+    "9": { label: "September", note: "The yearly reminder comes in September." },
+    "10": { label: "October", note: "The yearly reminder comes in October." },
+    "11": { label: "November", note: "The yearly reminder comes in November." },
+    "12": { label: "December", note: "The yearly reminder comes in December." },
+  },
+  // Payments (session report, Dec 3, 2026, 03:58 UTC): today's choice listed first in each
+  paymentReceivedTextOnShabbos: {
+    send: { label: "Send at Once", note: "The paid text goes out at once, as today." },
+    afterShabbos: { label: "After Shabbos", note: "Held and sent when the hotline opens again." },
+    nextMorning: { label: "Next Morning", note: "Held until 9:00 AM the next morning that is not Shabbos or Yom Tov." },
+    none: { label: "No Text", note: "No text; the email and the paid page only." },
+  },
+  editOrderAddedCollect: {
+    link: { label: "New Payment Link", note: "The customer gets a new payment link for the added amount only (today). Owner only." },
+    chargeNow: { label: "Charge Card Now", note: "No link; staff press Charge Card Now and type the card on Sola's secure page." },
+    savedCard: { label: "Saved Card", note: "Charges the card saved on the booking when allowed, otherwise sends the link." },
+    balanceDue: { label: "Balance Due", note: "Nothing is sent; the balance shows on the order to collect later." },
+  },
+  phonePaySameAmountRoute: {
+    today: { label: "As Today", note: "With songs set, every try uses the music path." },
+    musicOnce: { label: "Music Once per Amount", note: "A later try of the same amount on a call goes the direct way." },
+    directOpen: { label: "Direct While Another Pays", note: "Goes the direct way while another caller pays the same amount." },
+  },
+  cardApprovedShowPaidWho: {
+    everyone: { label: "Everyone", note: "Every staff member who sees the payment line (today)." },
+    owner: { label: "Owner Only", note: "Others keep seeing Card Approved, waiting for Sola." },
+  },
+  declinedLineStyle: {
+    today: { label: "As Today", note: "Shows \"Not paid, card declined\"." },
+    zero: { label: "Paid $0", note: "Shows \"Paid $0 · card declined\"." },
+  },
+  oldSolaSalesMode: {
+    list: { label: "List Only", note: "Listed for the Owner or Hark to record by hand (today). Owner only." },
+    auto: { label: "Record by Itself", note: "The hourly check records them on their order, like newer sales." },
+    button: { label: "Record Button", note: "Listed, each with an Owner button to record it on its order." },
+  },
+  liveRefundsWho: {
+    permitted: { label: "Owner and Can Refund Staff", note: "The Owner and staff allowed to refund (today). Owner only setting." },
+    owner: { label: "Owner Only", note: "Staff see the reason and nothing is refunded." },
+  },
+  payWindowEndRule: {
+    end: { label: "End Time Wins", note: "No extra minutes past the end time (today)." },
+    startOnce: { label: "Start-Paying Minutes May Run Past", note: "Once per link." },
+    addPast: { label: "Add-Minutes Button May Run Past", note: "The start-paying and declined-card minutes may not." },
+  },
+  payLinkCutoffMode: {
+    atCutoff: { label: "At the Cut-off", note: "The link works until the cut-off, then shows the closed notice (today)." },
+    phoneMinutes: { label: "Same as the Phone", note: "Closes as many minutes before the cut-off as the phone card stop." },
+    ownMinutes: { label: "Own Minutes", note: "Closes the minutes set below before the cut-off." },
+  },
+  afterLastTry: {
+    end: { label: "End the Call", note: "The usual closing line; items go back to the cart (today)." },
+    paylink: { label: "Payment Link Menu", note: "Goes to the text or email link menu; never when the last try was not confirmed." },
+  },
+  cardRetryNoKey: {
+    end: { label: "End the Call", note: "The call ends (today)." },
+    paylink: { label: "Payment Link Menu", note: "Goes to the text or email link menu." },
+    operator: { label: "Ring the Operator", note: "Rings key 0's ring list." },
+  },
+  taxRounding: {
+    perDay: { label: "Each Day Rounded", note: "Tax is rounded for each day (today)." },
+    perBooking: { label: "Rounded Once per Booking", note: "Rounded once; the last day takes the cent." },
+  },
+  phoneDiscountSay: {
+    always: { label: "Always", note: "The phone says the discount, as today." },
+    percentOnly: { label: "Percent Discounts Only", note: "A dollar discount is still taken off but not said." },
+    adminOnly: { label: "Never on the Phone", note: "The caller hears the new total only." },
+  },
+  offerWordsOnNumberChange: {
+    fixed: { label: "Words Stay", note: "The words stay as written (today)." },
+    fromNumber: { label: "Draft Words From the Number", note: "New draft words are made from the number, Admin only." },
+    warn: { label: "Save and Warn", note: "Saves, with a warning that the words still say the old number." },
+    refuse: { label: "Refuse", note: "Nothing saves while the words still say the old number." },
+  },
+  laserPackMultiDay: {
+    kept: { label: "Every Day Keeps It", note: "Each day keeps the pack price (today)." },
+    lost: { label: "No Pack Price", note: "A booking of several days has no pack price." },
+    perDay: { label: "Saving per Day", note: "The saving counts per day; a half day counts as a day." },
+    oneDayValue: { label: "Saving Once", note: "Extra days pay the full pack price." },
+  },
+  phoneSaysWhichDiscount: {
+    nothing: { label: "Says Nothing", note: "The phone does not name the discount (today)." },
+    applied: { label: "Names the Discount Used", note: "Draft line; plays only after Abraham approves it." },
+    appliedAndLeftOut: { label: "Used and Left Out", note: "Draft line; also says when another discount could not be added." },
+  },
+  laserPackOldSwitch: {
+    today: { label: "As Today", note: "The switch turns it on or off; the numbers decide the pack and price." },
+    ruleOnly: { label: "Numbers Always Apply", note: "The numbers apply whatever the switch says." },
+    oldFixed: { label: "Old Fixed", note: "Every 3rd pack at half price, ignoring the numbers." },
+  },
+  paddleBoatPriceMode: {
+    today: { label: "As Today", note: "The All Settings price, or the catalog price when empty." },
+    fixed60: { label: "Fixed $60", note: "Always $60, whatever the catalog says." },
+  },
+  discountEndRule: {
+    drop: { label: "Comes Off", note: "An ended discount comes off unpaid orders (today)." },
+    byBookingDate: { label: "By Booking Date", note: "Stays when the order was made by the end date." },
+    keepUntilPaid: { label: "Kept Until Paid", note: "Stays on the order until it is paid." },
+  },
+  mutzeOverHundredScope: {
+    rentals: { label: "Rentals Only", note: "Only rentals count toward the amount (today)." },
+    everyItem: { label: "Every Item", note: "Ocean balls and extras count too." },
+  },
+  holidayDeliveryPromo: {
+    allowed: { label: "Runs Those Weeks", note: "The delivery promo runs in holiday weeks (today)." },
+    followNoPromos: { label: "Follows the No Promos Switch", note: "Runs only when the no promos switch allows it." },
+    blocked: { label: "Never Those Weeks", note: "The delivery promo never runs in holiday weeks." },
+  },
+  deliveryOtherPrice: {
+    bounce: { label: "Bounce House Price", note: "Other items are delivered at the bounce house price (today)." },
+    own: { label: "Own Price", note: "Uses the two price boxes below." },
+    none: { label: "No Delivery Charge", note: "Like ocean balls, no delivery charge." },
+  },
+  deliveryLaserPackExtra: {
+    each: { label: "Each Set Counts", note: "Each laser set counts for delivery (today)." },
+    laserAsOne: { label: "All Laser Counts as One", note: "All laser sets count as one delivery item." },
+  },
+  setupCountRule: {
+    all: { label: "Every Item", note: "Every item counts for the setup price (today)." },
+    rentalsOnly: { label: "Rentals Only", note: "Only rentals count." },
+    perItemTick: { label: "Ticked Items Only", note: "Only ticked items count (the ticking screen is not built yet)." },
+  },
+  setupDaysRule: {
+    firstUnpaidDay: { label: "First Unpaid Day", note: "Setup is charged on the first unpaid day (today)." },
+    perDay: { label: "Every Unpaid Day", note: "Setup is charged on each unpaid day." },
+    perOrder: { label: "Once per Order", note: "Once, counting every day's items." },
+  },
+  addedFeesAutomatic: {
+    waiting: { label: "Waiting", note: "Never charged by themselves (today). Owner only." },
+    off: { label: "Off for Good", note: "Staff add them by hand." },
+  },
+  secondDayLineDate: {
+    today: { label: "As Today", note: "Thursday to Sunday shows the Sunday; never a Shabbos or Yom Tov date." },
+    fridayDate: { label: "Friday Date", note: "Shows the Friday date." },
+    mutzeShabbosSaturday: { label: "Saturday Date", note: "Shows the Saturday (Mutze Shabbos) date." },
+    labelOnly: { label: "No Date", note: "Shows the label without a date." },
+  },
+  friMutzeFactorWords: {
+    fixed: { label: "Words Stay", note: "The words stay as written (today)." },
+    fromFactor: { label: "Draft Words with the Real Days", note: "Draft words with the real number of days." },
+    noDayCount: { label: "No Day Count", note: "The words leave out the number of days." },
+    "refuseNon1.5": { label: "Refuse Other Numbers", note: "Only one and a half saves." },
+  },
+  mutzeDeliveryLabel: {
+    today: { label: "As Today", note: "Shows \"Mutze Shabbos, delivery from\" the time." },
+    draftB: { label: "Draft Words", note: "The words in the box below (draft until approved)." },
+    spokenPattern: { label: "Like the Phone", note: "Shows \"Mutze Shabbos, starting at\" the time." },
+  },
+  // Website (session report, Dec 3, 2026, 04:28 UTC; the same words as its CHOICE_NOTES)
+  seasonalJoinConfirmScope: {
+    "asBuilt": { label: "As Built", note: "Website sign-ups always get the confirmation; JOIN and START replies and the phone line as built (today)." },
+    "all": { label: "Everywhere", note: "The confirmation switch covers website, JOIN and START replies and the phone line alike." },
+  },
+  startReplyMode: {
+    "console": { label: "Twilio Console Reply", note: "The reply set in Twilio stays as it is (today)." },
+    "approved": { label: "Approved Confirmation", note: "Uses Abraham's approved sign-up confirmation as the reply." },
+    "short": { label: "Shorter Draft", note: "Uses the shorter draft reply (waits for approval before it is used)." },
+    "app": { label: "Our App Replies", note: "Twilio's own reply is turned off and our app sends the reply." },
+  },
+  unprovenSignupMode: {
+    "leave": { label: "Leave", note: "Unproven website sign-ups stay as they are (today)." },
+    "ask": { label: "Ask Once", note: "The Owner can send one keep-offers text; YES keeps them." },
+    "exclude": { label: "Exclude", note: "Unproven sign-ups get no promotions." },
+  },
+  firstTextEndingMode: {
+    "today": { label: "As Today", note: "Short ending for brand-new numbers, long footer after consent." },
+    "long": { label: "Long Always", note: "The long footer on every first text." },
+    "short": { label: "Short Always", note: "The short ending on every first text." },
+  },
+  siteAreaCardStyle: {
+    "today": { label: "As Today (Style C)", note: "Service Area cards in today's hero style." },
+    "A": { label: "Style A", note: "Service Area cards in the lighter style A." },
+    "B": { label: "Style B", note: "Service Area cards in the bordered style B." },
+  },
+  signupCodeMode: {
+    "today": { label: "As Today", note: "Live site: open sign-up with no code until the code box words are approved; the preview checks with a code." },
+    "draft": { label: "Code with Draft Words", note: "Live site checks the phone with a 6-digit code, using the draft words." },
+    "own": { label: "Code with Your Words", note: "Live site checks with a code, using your own words for the box." },
+    "off": { label: "Homepage Box Off", note: "The homepage sign-up box is hidden on the live site until the words are approved." },
+  },
+  siteLogoSource: {
+    "url": { label: "Link", note: "The logo link box; empty = today's logo." },
+    "upload": { label: "Upload", note: "The picture uploaded at Admin > Website; none = today's logo." },
+    "both": { label: "Upload, Then Link", note: "The uploaded picture when there is one, else the link." },
+  },
+  siteCatalogTextMode: {
+    "today": { label: "Ticked Box", note: "The customer ticks the box and the catalog texts go out (today)." },
+    "code": { label: "Code First", note: "A 6-digit code is texted first; the right code sends the catalog." },
+    "email": { label: "Email Only", note: "The catalog card offers email only, no text." },
+    "reply": { label: "Reply to Get It", note: "One text asks the customer to reply with the word catalog; the reply sends it." },
+  },
+  guardPhraseStyle: {
+    "caps": { label: "Capitals", note: "Safety words shown in capital letters (today)." },
+    "title": { label: "Title Case", note: "Safety words in Title Case; any case is accepted when typed." },
+  },
+  siteFormDownLine: {
+    "today": { label: "As Today", note: "When a form fails, the error page shows (today)." },
+    "draft": { label: "Draft Line", note: "A short draft line on the form itself (waits for approval)." },
+    "own": { label: "Your Line", note: "Your own line (below) on the form." },
+    "errorpage": { label: "Error Page", note: "Always the error page." },
+  },
+  siteGoogleFriday: {
+    "out": { label: "Left Out", note: "Friday is not in Google's hours (today)." },
+    "earliest": { label: "Earliest Close", note: "Friday closes at the year's earliest chatzos." },
+    "weekly": { label: "This Week's Close", note: "Friday closes at this week's time, updated weekly." },
+  },
+  siteAreaLineMode: {
+    "kept": { label: "Kept", note: "Today's line under the Service Area towns." },
+    "removed": { label: "Removed", note: "No line under the towns." },
+    "own": { label: "Your Line", note: "Your own line (below) under the towns." },
+  },
+  receiptLastLine: {
+    "due": { label: "Total Due", note: "Receipt email ends with Total due (today)." },
+    "paid": { label: "Paid", note: "Receipt email ends with the amount paid." },
+    "both": { label: "Both", note: "Receipt email shows the amount paid and Total due." },
+  },
+  siteInvoiceTitleStyle: {
+    "dot": { label: "Dot", note: "Invoice page title with a dot between the parts (today)." },
+    "bar": { label: "Bar", note: "Invoice page title with a bar between the parts." },
+    "number": { label: "Number First", note: "Invoice page title starts with the order number." },
+  },
+  siteBookPathTarget: {
+    "unavailable": { label: "Not Available Page", note: "Booking addresses show that online booking is not available (today)." },
+    "home": { label: "Home Page", note: "They go to the home page." },
+    "contact": { label: "Contact", note: "They go to the contact section." },
+    "rentals": { label: "Our Rentals", note: "They go to Our Rentals." },
+  },
+  siteOnlineBooking: {
+    "off": { label: "Off", note: "No online booking anywhere (today)." },
+    "preview": { label: "Owner Preview", note: "Only the Owner can try booking in Admin; nothing is saved and customers see nothing." },
+  },
+  websiteHoldMode: {
+    "phone": { label: "Phone Link (10 Minutes)", note: "Website orders hold items like a phone-line link, 10 minutes (today)." },
+    "admin": { label: "Admin Link (25 Minutes)", note: "Website orders hold items like an Admin link, 25 minutes." },
+    "own": { label: "Your Minutes", note: "Website orders hold items for the minutes you set below." },
+    "continue": { label: "From Continue Only", note: "Items are held only once the customer presses Continue." },
+  },
+  termsSwitchScope: {
+    "website": { label: "Website Only", note: "The Terms switch covers the website only (today)." },
+    "all": { label: "All Four Places", note: "One switch covers website, pay page, booking and phone line." },
+    "separate": { label: "Separate Switches", note: "Each place has its own switch (below)." },
+  },
+  payReviewPageMode: {
+    "direct": { label: "Straight to Card Page", note: "With no Terms box or address to confirm, the link opens the card page (today)." },
+    "review": { label: "Review Page First", note: "The link always opens our review page first." },
+  },
+  smsTermsLock: {
+    "editable": { label: "Editable", note: "The texting terms page is edited with versions (today)." },
+    "locked": { label: "Locked", note: "No draft, publish, Undo or Reset on the texting terms." },
+    "confirm": { label: "Typed Confirmation", note: "Changes need the typed phrase Change the texting terms." },
+  },
+  // Admin deep check (Dec 3, 2026): written from Admin's setting labels
+  deliveryBalanceDueOk: {
+    yes: { label: "Allowed", note: "Drivers may mark Delivered while a balance is still due." },
+    no: { label: "Not Allowed", note: "Drivers cannot mark Delivered until the balance is paid." },
+  },
+  deliveryPhotoStops: {
+    both: { label: "Delivery and Pickup", note: "When photos are needed, both stops need one." },
+    delivery: { label: "Delivery Only", note: "When photos are needed, only the delivery stop needs one." },
+  },
+  setupPriceMode: {
+    tiered: { label: "Tiered", note: "A price for the first item, then a price for each additional item." },
+    flat: { label: "Flat", note: "One setup price whatever the item count." },
+  },
+  mergeConsentRecords: {
+    keep: { label: "Keep Where Written", note: "Consent and Terms records stay on the record they were written on." },
+    show: { label: "Also Show a Copy", note: "They stay, and a read-only copy shows on the kept record." },
+    refuse: { label: "Do Not Merge", note: "Customers with such records are not merged." },
+  },
+  staffPageVersion: {
+    full: { label: "Full Page", note: "The full Staff page." },
+    simple: { label: "Simple Page", note: "The simpler page with Lift Sign-In Lock and Can Refund." },
+    per_person: { label: "Per Person", note: "Each staff member's own page." },
+  },
+  signatureAtDelivery: {
+    off: { label: "Off", note: "No customer signature on the driver's phone." },
+    optional: { label: "Optional", note: "The driver may ask for a signature." },
+    required: { label: "Required", note: "A signature is needed before Delivered." },
+  },
+  reviewChannel: {
+    text: { label: "Text", note: "The review request goes by text." },
+    email: { label: "Email", note: "The review request goes by email." },
+    both: { label: "Both", note: "The review request goes by text and email." },
+  },
+  closeAreasField: {
+    show: { label: "Show", note: "The unused Close-by Areas box shows, labelled Not used now." },
+    hide: { label: "Hide", note: "The unused box is hidden." },
+  },
+  websiteHoldFrom: {
+    phone: { label: "Like the Phone", note: "A website order holds items like a phone-line link." },
+    admin: { label: "Like New Booking", note: "A website order holds items like a New Booking link." },
+    own: { label: "Own Minutes", note: "A website order holds items for the minutes set below." },
+  },
+  orderPrefixShow: {
+    none: { label: "Nowhere", note: "The order number prefix is not shown." },
+    admin: { label: "Admin Only", note: "The prefix shows on Admin screens only." },
+  },
+  closingLinkZman: {
+    rabbeinu_tam: { label: "Rabbeinu Tam", note: "The link opens after the Rabbeinu Tam time, 72 minutes after shkiah (today)." },
+    tzeis: { label: "Tzeis", note: "The link opens after nightfall, the regular Mutze Shabbos time." },
+    phone_reopen: { label: "When the Phone Reopens", note: "Rabbeinu Tam plus the phone's 2 extra minutes, the same moment the phone reopens." },
+  },
+  phoneMenuNoKeyEnd: { hangup: { ...END.hangup, note: "The call ends (today)." }, operator: END.operator, voicemail: END.voicemail },
+  phoneNoKeyEnd: { ...END },
+  phoneWrongKeyEnd: { ...END },
+  phoneNoKeyVoicemailBox: {
+    main: { label: "Main Box", note: "The main voicemail box." },
+    "2": { label: "Key 2 Box", note: "The box of extension 2." },
+    "4": { label: "Key 4 Box", note: "The box of extension 4." },
+    "5": { label: "Key 5 Box", note: "The box of extension 5." },
+    "6": { label: "Key 6 Box", note: "The box of extension 6." },
+    "8": { label: "Key 8 Box", note: "The box of extension 8." },
+    "9": { label: "Key 9 Box (Comments)", note: "The comments box." },
+  },
+  phoneSmsConsentNoKey: {
+    no: { label: "No Texts", note: "No key means no order texts; checkout goes on (today)." },
+    repeat: { label: "Ask Once More", note: "The question again once, then no. Never yes without a key press." },
+  },
+  phoneCardOptionNoKey: {
+    card: { label: "Card Payment", note: "No key goes on to the card payment line (today)." },
+    link: { label: "Payment Link", note: "No key goes to the payment link steps." },
+  },
+  phonePayChoiceNoKey: {
+    link: { label: "Payment Link", note: "No key means the payment link (today)." },
+    card: { label: "Card Payment", note: "No key means paying by card on the call." },
+  },
+  closedDayOfferOn: {
+    yes: { label: "Offer It", note: "Callers and staff are offered keeping an item over a closed day (today)." },
+    no: { label: "Do Not Offer", note: "The keep-over offer is not made." },
+  },
+  editDeliveredOrders: {
+    yes: { label: "Show Edit Order", note: "Owner and Secretary can add items to Delivered or Picked-up orders (today)." },
+    no: { label: "Hide Edit Order", note: "Delivered and Picked-up orders cannot be edited." },
+    full: { label: "Full Edit for the Owner", note: "Add items; the Owner may also take items off and change the date and customer." },
+    owner: { label: "Owner Only Adds Items", note: "Only the Owner may add items to Delivered and Picked-up orders." },
+  },
+  offersStacking: {
+    best: { label: "Biggest Saving Only", note: "Only the biggest saving applies (today)." },
+    add: { label: "Add Savings Together", note: "Both savings apply, never more than the rentals cost." },
+  },
+  staffPromoMode: {
+    owner_preview: { label: "Show Preview Mark", note: "The box shows a Preview mark while Abraham reviews it." },
+    live: { label: "No Preview Mark", note: "The box shows without the mark." },
+  },
+  posAvailableSize: {
+    large: { label: "Large", note: "As today." },
+    medium: { label: "Medium", note: "A smaller number, a shorter list on a phone." },
+    small: { label: "Small", note: "The smallest number, the shortest list." },
+  },
+  phoneCardProvider: {
+    sola: { label: "Sola", note: "Card payments on the phone go through Sola." },
+    stripe: { label: "Stripe", note: "Card payments go through Stripe (test numbers only until approved)." },
+  },
+};
+
+/** The label and note for one choice; a choice with no entry shows its saved value (the test keeps this from happening). */
+// One source of words (Website session, Dec 3, 2026): every selector with website choice notes and no entry above takes
+// those notes (Title Case labels, one-line notes), so Admin and this list never disagree. On/off switches are left out.
+for (const [k, m] of Object.entries(CHOICE_NOTES)) {
+  const keys = Object.keys(m).sort().join(",");
+  if (keys === "off,on") continue;
+  CHOICE_INFO[k] = { ...(m as Record<string, ChoiceInfo>), ...(CHOICE_INFO[k] ?? {}) }; // an entry above wins; new choices are added
+}
+
+export function choiceInfo(key: string, choice: string): ChoiceInfo {
+  // one source: the website choice notes fill any choice not listed here (Website session, Dec 3, 2026)
+  return CHOICE_INFO[key]?.[choice] ?? CHOICE_NOTES[key]?.[choice] ?? { label: choice, note: "" };
+}

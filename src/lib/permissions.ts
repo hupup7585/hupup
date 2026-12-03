@@ -78,6 +78,7 @@ export const ACTIONS: Perm[] = [
   { key: "action:approveWording", label: "Approve wording", group: "Approvals" },
   { key: "action:approveSettings", label: "Approve settings", group: "Approvals" },
   { key: "action:charge", label: "Money and charges (charge cards, record payments)", group: "Money" },
+  { key: "action:recordPayments", label: "Record Cash, Check and Other Payments (Not Card Charges)", group: "Money" }, // deep check AD-04 (b)
   { key: "refunds", label: "Can Refund", group: "Money" },
   { key: "action:correctPayment", label: "Correct a recorded payment amount", group: "Money" },
   // Books deep check B-01 (Dec 3, 2026)
@@ -87,6 +88,8 @@ export const ACTIONS: Perm[] = [
   { key: "action:manageStaff", label: "Add and change staff (email, phone, username, PIN)", group: "Staff" },
   { key: "action:manageRoles", label: "Roles and permissions", group: "Staff" },
   { key: "action:liftLock", label: "Lift Sign-In Lock", group: "Staff" },
+  // deep check A-06 (Dec 3, 2026): anyone with this tick is in the driver lists (Delivery logins always are, as before)
+  { key: "action:driver", label: "Can Be Assigned Delivery Stops", group: "Deliveries" },
   { key: "action:renameMenus", label: "Rename phone menu names (call log)", group: "Phone System" },
 ];
 
@@ -97,7 +100,7 @@ export const isPerm = (k: string) => KNOWN.has(k);
 /** What the preset roles start with: what each could do before roles existed, plus Leah's approvals (Q61). */
 export const PRESET_PERMS: Record<"secretary" | "delivery", string[]> = {
   secretary: [...SECTIONS.filter((s) => s.before.includes("secretary")).map((s) => s.key), "action:editOrderAdd", "action:approveOrders", "action:approveWording", "action:approveSettings"],
-  delivery: SECTIONS.filter((s) => s.before.includes("delivery")).map((s) => s.key),
+  delivery: [...SECTIONS.filter((s) => s.before.includes("delivery")).map((s) => s.key), "action:driver"],
 };
 
 /** The section an Admin address belongs to (the longest matching one), or null (not a section: sign-in, account, API). */

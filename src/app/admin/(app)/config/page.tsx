@@ -1,4 +1,5 @@
 import { trustedMsg } from "@/lib/url-message";
+import { choiceInfo } from "@/lib/choice-info";
 import Link from "next/link";
 import { desc, inArray, lte, sql } from "drizzle-orm";
 import { requireOwner } from "@/lib/auth";
@@ -30,7 +31,7 @@ const show = (v: unknown) => (v === true ? "On" : v === false ? "Off" : String(v
  * (history and Undo). Structured values link to their own pages. Feature switches show what is still set in code.
  */
 export default async function ConfigPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; errs?: string; q?: string; k?: string; v?: string; r?: string }> }) {
-  await requireOwner();
+  await requireOwner("/admin/config");
   const sp0 = await searchParams;
   // Hark's review L11: a "Not saved" line shows only when our own Save wrote it (signed), never typed text
   const sp = { ...sp0, err: trustedMsg(sp0.err, sp0.errs) ?? undefined };
@@ -104,7 +105,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                       {d.max !== undefined ? ` · highest ${d.max}` : ""}
                       {d.usedBy.length ? ` · used in ${d.usedBy.length} place${d.usedBy.length === 1 ? "" : "s"}: ${d.usedBy.slice(0, 4).join(", ")}${d.usedBy.length > 4 ? "…" : ""}` : ""}
                     </p>
-                    {d.type === "bool" || d.mode !== "edit" ? <ChoiceList d={d} live={live[d.key]} /> : null}
+                    {d.type === "bool" || d.mode !== "edit" ? <ChoiceList d={d} live={live[d.key]} /> : null /* edit choices: the fieldset below */}
                     {d.mode === "locked" ? (
                       <p className="mt-2 text-sm font-semibold text-[#5C4600]" data-config-locked>Locked: {d.locked}{d.page ? <> <Link className="text-navy underline" href={d.page}>Open its page</Link></> : null}</p>
                     ) : d.mode === "page" ? (
@@ -116,9 +117,29 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         <input type="hidden" name="key" value={d.key} />
                         <input type="hidden" name="type" value={d.type} />
                         {d.type === "bool" ? (
-                          <div className="flex items-center gap-2 text-sm"><Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel={d.key} /></div>
+                          <div className="flex flex-wrap items-center gap-2 text-sm" data-config-bool={d.key}>
+                            <Segmented name="value" defaultOn={Boolean(draft ? unwrap(draft.value) : live[d.key])} ariaLabel={d.key} />
+                            {/* Addendum 2: both choices shown, the one on now and the default marked */}
+                            <span className="rounded-full bg-mint/20 px-2 text-xs font-bold text-[#13895C]" data-choice-now>On Now: {live[d.key] === true || live[d.key] === "true" ? "On" : "Off"}</span>
+                            <span className="rounded-full bg-[#E8F0FB] px-2 text-xs font-bold text-navy" data-choice-default>Default: {d.default === true || d.default === "true" ? "On" : "Off"}</span>
+                          </div>
                         ) : d.type === "choice" ? (
-                          <ChoiceList d={d} live={live[d.key]} draft={draft ? unwrap(draft.value) : undefined} name="value" />
+                          // Addendum 2 (Abraham, Dec 2, 2026): every choice shown with its label and note; on now and default marked
+                          <fieldset className="grid w-full gap-1" data-config-choices={d.key} data-choice-list={d.key}>
+                            <legend className="sr-only">{d.label}</legend>
+                            {d.choices?.map((c) => {
+                              const info = choiceInfo(d.key, c);
+                              return (
+                                <label key={c} className="flex flex-wrap items-baseline gap-2 rounded-lg border border-line px-2 py-1 text-sm" data-config-choice={c} data-choice={c}>
+                                  <input type="radio" name="value" value={c} defaultChecked={current === c} />
+                                  <span className="font-semibold">{info.label}</span>
+                                  {String(live[d.key] ?? "") === c && <span className="rounded-full bg-mint/20 px-2 text-xs font-bold text-[#13895C]" data-choice-now>On Now</span>}
+                                  {String(d.default ?? "") === c && <span className="rounded-full bg-[#E8F0FB] px-2 text-xs font-bold text-navy" data-choice-default>Default</span>}
+                                  {info.note && <span className="w-full pl-6 text-muted">{info.note}</span>}
+                                </label>
+                              );
+                            })}
+                          </fieldset>
                         ) : d.type === "list" || d.type === "text" ? (
                           <textarea name="value" rows={3} defaultValue={current} className="input min-w-[18rem] flex-1" />
                         ) : (

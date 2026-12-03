@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * the Owner presses a group's Merge button.
  */
 export default async function DuplicateCustomersPage() {
-  await requireOwner();
+  await requireOwner("/admin/customers/duplicates");
   const groups = await findDuplicateCustomers();
   const records = groups.reduce((s, g) => s + g.records.length, 0);
   return (

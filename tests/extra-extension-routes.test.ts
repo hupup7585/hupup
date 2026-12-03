@@ -51,6 +51,6 @@ describe("added extensions: which phones they ring", () => {
     expect(flow.match(/back\(vr, "ext"|url\("ext"/g)).toBeNull();
     const fns = readFileSync("src/app/admin/(app)/phone/settings/extension-actions.ts", "utf8").split("export async function ").slice(1);
     expect(fns).toHaveLength(2);
-    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner()");
+    for (const f of fns) expect(f.slice(0, 120)).toContain("await requireOwner(");
   });
 });

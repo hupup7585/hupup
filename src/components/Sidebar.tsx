@@ -118,9 +118,10 @@ export const NAV_GROUPS: Group[] = [
 export const NAV_BOTTOM: Item[] = [["/admin/owner-settings", Settings, "Settings", O], ["/admin/account", CircleUser, "My account", OS]];
 
 /** The groups (and items) this role may see; empty groups are dropped. */
-export function navFor(role: Role, sections: string[] | null = null): Group[] {
+export function navFor(role: Role, sections: string[] | null = null, extra: string[] = []): Group[] {
   // roles and permissions (Abraham, Dec 1, 2026): someone other than the Owner sees exactly the screens ticked for them
   const shown = ([href, , , roles]: Item) => {
+    if (extra.includes(href)) return true; // M1 alternative: Hotline prompts for drafts, when the Owner's switch is on
     if (role === "owner" || !sections) return roles.includes(role);
     const sec = sectionFor(href);
     return sec ? sections.includes(sec) : roles.includes(role);
@@ -155,12 +156,13 @@ export const isActive = (path: string, href: string, tab: string | null = null) 
 
 /** Staff navigation: navy bar, yellow marker on the current page. Hidden when printing. */
 /** `bookNames`: the Bookkeeping tab names in the Owner's words (Settings > Wording), from the layout. */
-export default function Sidebar({ logout, role = "owner", sections = null, name, taskBadge, inboxUnread = 0, bookNames }: { logout: () => Promise<void>; role?: Role; sections?: string[] | null; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string> }) {
+export default function Sidebar({ logout, role = "owner", sections = null, name, taskBadge, inboxUnread = 0, bookNames, extra = [] }: { logout: () => Promise<void>; role?: Role; sections?: string[] | null; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string>; extra?: string[] }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const tab = useSearchParams()?.get("tab") ?? null;
   const active = (href: string) => isActive(path, href, tab);
-  const groups = navFor(role, sections);
+  // Decided item B1 alternative: a Bookkeeping tab given no name (the simple view) is left out of the menu
+  const groups = navFor(role, sections, extra).map((g) => ({ ...g, items: g.items.filter(([href]) => !(href.startsWith("/admin/bookkeeping?tab=") && bookNames?.[href.slice("/admin/bookkeeping?tab=".length)] === "")) }));
   // Which groups are open: the group of the current page starts open; a click opens or closes any group.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   // Bookkeeping folders: the one the Owner clicked open ("" = all closed); otherwise the one holding the open page.

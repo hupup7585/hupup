@@ -39,7 +39,7 @@ describe("new plan 3F items 3 and 5: rename any recording slot (the name Admin s
   it("the rename action is Owner only and logged; both pages show the Owner's names", () => {
     const a = readFileSync("src/app/admin/(app)/phone/prompts/slots/actions.ts", "utf8");
     const fn = a.slice(a.indexOf("export async function renameSlotAction"), a.indexOf("export async function deleteSlotAction"));
-    expect(fn).toContain("await requireOwner()");
+    expect(fn).toContain("await requireOwner(");
     expect(fn).toContain('action: "recording_slot.renamed"');
     expect(fn).toContain("setSlotName");
     expect(readFileSync("src/app/admin/(app)/phone/library/page.tsx", "utf8")).toContain("slotNameOverrides");

@@ -14,7 +14,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 /** W-07 phase 1: the Owner tries online booking. Nothing is saved, held or charged. */
 export default async function OnlineBookingPreview({ searchParams }: { searchParams: Promise<Search> }) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/website/online-booking");
   if (me.role !== "owner") redirect("/admin");
   const s = await getSettings();
   if (onlineBookingMode(s as never) !== "preview") {

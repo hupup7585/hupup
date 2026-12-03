@@ -78,6 +78,8 @@ export async function runWhileAwake(): Promise<void> {
   await runJob("Phone hang-up checks (while in use)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
   // Payments deep check Dec 2 item 1.3 (Admin switch, Off by default): phone card charges not on any order
   await runJob("Unmatched phone charges (while in use)", async () => (await import("@/lib/unmatched-phone-charges")).runUnmatchedPhoneChargeReport());
+  // Payments deep check Dec 2 items 19, 20, 22, 24 (each Off by default): only what is switched on and due runs
+  await runJob("Payment checks (while in use)", async () => (await import("@/lib/payments-daily")).runPaymentsDaily());
 }
 /** For tests: forget the last run. */
 export function resetWhileAwake() {

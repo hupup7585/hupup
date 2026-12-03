@@ -1,0 +1,43 @@
+# New plan, Main, item CR-18 (Complete Rental p18-19 tests 1-2, 6-10; Website-First p10 test 7): the double-booking
+# race tests run against a real, throwaway Postgres on every push to the live branch. Free: public repository
+# (GitHub Actions minutes are free for public repos); it never touches the live database or any paid service.
+name: Race tests
+
+on:
+  push:
+    branches: [claude/nifty-mendel-7hlzdb]
+  workflow_dispatch:
+
+concurrency:
+  group: race-tests
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: race
+          POSTGRES_DB: hupup_race
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # a throwaway database inside this job only; never the live one
+      DATABASE_URL: postgres://postgres:race@localhost:5432/hupup_race
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/migrate.ts
+      - run: npx tsx scripts/seed.ts
+      - run: npx vitest run tests/*.int.test.ts

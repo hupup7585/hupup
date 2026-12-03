@@ -16,6 +16,7 @@ import { Badge, PageHeader } from "@/components/staff/ui";
 import PrintButton from "@/components/staff/PrintButton";
 import { logoutAction } from "../login/actions";
 import StopActions from "./StopActions";
+import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
 import DualDate from "@/components/DualDate";
 import { rentalTimes } from "@/lib/rental-days";
@@ -33,7 +34,7 @@ import { word } from "@/lib/customer-words";
 /** The driver buttons in the Owner's words (Settings > Wording, Driver screen buttons). */
 const driverButtonNames = () => Object.fromEntries(["call", "sendTemplate", "addPhoto", "markDelivered", "markPickedUp", "reportProblem", "problemHint", "sendToOffice"].map((k) => [k, word(`driver.${k}`)]));
 
-export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
+export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string; from?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   const sp = await searchParams;
@@ -74,7 +75,25 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     const n = await deliveryInstructionsFor(id, staff).catch(() => []);
     if (n.length) notesBy.set(id, n);
   }
-  const driverNames = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.role, "delivery"))).map((d) => [d.id, d.name]));
+  // deep check A-06 (Dec 3, 2026): the name of whoever has the stop, also a Secretary or custom role who drives
+  const driverNames = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers)).map((d) => [d.id, d.name]));
+  // Deep check A-17: units on these orders whose inspection is due (only when the Owner turned Care reminders on)
+  const careDue = new Map<number, string[]>();
+  {
+    const care = await import("@/lib/unit-care");
+    const rules = await care.loadCareRules();
+    if (rules.on && ids.length) {
+      const ub = await db.selectDistinct({ orderId: schema.unitBookings.orderId, id: schema.equipmentUnits.id, code: schema.equipmentUnits.code, createdAt: schema.equipmentUnits.createdAt }).from(schema.unitBookings).innerJoin(schema.equipmentUnits, eq(schema.equipmentUnits.id, schema.unitBookings.unitId)).where(and(inArray(schema.unitBookings.orderId, ids), eq(schema.unitBookings.day, day)));
+      const st = await care.careStates([...new Map(ub.map((u) => [u.id, { id: u.id, createdAt: u.createdAt }])).values()], rules).catch(() => new Map());
+      for (const u of ub) if (st.get(u.id)?.due) careDue.set(u.orderId, [...(careDue.get(u.orderId) ?? []), u.code]);
+    }
+  }
+  // Deep check A-19: the customer signature box on delivery stops (off by default; only with approved words)
+  const sigLib = await import("@/lib/delivery-signature");
+  const sigSt = (await getSettings()) as unknown as Record<string, unknown>;
+  const sigWords = sigLib.signatureMode(sigSt) !== "off" ? sigLib.signatureWords(sigSt) : null;
+  const signedIds = new Set<number>();
+  if (sigWords) for (const id of ids) if (await sigLib.hasSignature(id)) signedIds.add(id);
   const custIds = rows.map((r) => r.customerId).filter((x): x is number => Boolean(x));
   const customers = custIds.length ? await db.select().from(schema.customers).where(inArray(schema.customers.id, custIds)) : [];
   const stops = rows
@@ -92,7 +111,15 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     .sort((a, b) => (a.stop === b.stop ? 0 : a.stop === "pickup" ? -1 : 1) || (a.stop === "delivery" ? staffTimeSortKey(a.o.eventDate, a.o.deliveryTime, cutoff) - staffTimeSortKey(b.o.eventDate, b.o.deliveryTime, cutoff) : 0) || (a.o.deliveryTime || "99").localeCompare(b.o.deliveryTime || "99"));
 
   // Navigation (free Google Maps / Waze links): stops in the order shown, then back to stock
-  const stockAddress = (await getSettings()).stockAddress.trim() || null;
+  // Deep check A-34: with two or more storage places, the route starts from the chosen one (else the stock address, as today)
+  const places = await import("@/lib/storage-places");
+  const placeSt = (await getSettings()) as unknown as Record<string, unknown>;
+  const start = places.routeStart(placeSt, sp.from);
+  const placeList = places.placesOn(placeSt) ? places.parsePlaces(placeSt.storagePlaces) : [];
+  const stockAddress = start.address;
+  // Deep check A-31: staff schedules (off by default): "Off This Day" beside a driver who is off
+  const sched = await import("@/lib/staff-schedules");
+  const schedList = sched.schedulesOn(placeSt) ? sched.parseSchedules(placeSt.staffSchedules) : null;
   const route: RouteStop[] = stops.map(({ o, stop, done }) => ({
     key: `${o.id}-${stop}`,
     address: o.deliveryAddress,
@@ -152,12 +179,20 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
               <Warehouse className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               {stockAddress ? (
                 <span>
-                  Starts and ends at stock: <span className="font-semibold text-navy">{stockAddress}</span>
+                  Starts and ends at {start.place ?? "stock"}: <span className="font-semibold text-navy">{stockAddress}</span>
                 </span>
               ) : (
                 <span>No stock address yet, so routes start from your location{staff.role === "owner" ? <> (<a className="font-semibold underline" href="/admin/delivery-settings#stock">set it in Delivery settings</a>)</> : ""}.</span>
               )}
             </p>
+            {placeList.length > 1 && (
+              <p className="mt-2 flex flex-wrap gap-2 text-sm" data-route-places>
+                <span className="font-semibold">Start From:</span>
+                {placeList.map((p) => (
+                  <a key={p.name} className={`rounded-full border px-2 ${p.name === start.place ? "border-navy font-bold text-navy" : "border-line"}`} href={`?d=${day}&from=${encodeURIComponent(p.name)}`}>{p.name}</a>
+                ))}
+              </p>
+            )}
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {run.whole.map((l) => (
                 <a key={l.url} data-route-whole href={l.url} target="_blank" rel="noopener noreferrer" className="btn-dark">
@@ -190,6 +225,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                       <span data-stop-time>{stop === "delivery" ? (mutzeTimeLabel(o.eventDate, o.deliveryTime, cutoff) ?? DELIVERY_WINDOW) : `By ${PICKUP_BY}`}</span>
                       <span className="text-muted">· {stop === "delivery" ? "Delivery" : "Pickup"} · Order number {orderNumber(o.id)}</span>
                       {stop === "delivery" && <CertificateMissing o={o} />}
+                      {careDue.get(o.id) && <span className="rounded bg-yellow-200 px-2 py-0.5 text-xs font-bold text-ink" data-stop-inspection-due>Inspection Due: {careDue.get(o.id)?.join(", ")}</span>}
                     </div>
                     {(() => {
                       const now = stages.get(`${o.id}-${stop}`);
@@ -200,6 +236,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   {staff.role !== "delivery" && (
                     <div className="mt-1 text-sm" data-stop-driver>
                       Driver: {driverOf(o, stop) ? <b>{driverNames.get(driverOf(o, stop)!) ?? "Unknown"}</b> : <b className="text-[#b3261e]">Not assigned</b>}
+                      {schedList && driverOf(o, stop) && !sched.worksOn(schedList, driverNames.get(driverOf(o, stop)!), day) && <span className="ml-1 rounded bg-amber-100 px-1 text-xs font-bold" data-driver-off>Off This Day</span>}
                     </div>
                   )}
                   <div className="mt-2 text-lg font-bold">{c?.name || "Customer"}</div>
@@ -243,6 +280,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                         ))}
                     </div>
                   )}
+                  {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
                   <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} />
                   {(() => {
                     const leg = nextLeg(route, route.findIndex((r) => r.key === `${o.id}-${stop}`), stockAddress);

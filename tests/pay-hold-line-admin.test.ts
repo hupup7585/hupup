@@ -95,6 +95,6 @@ describe("9B item 17: the hold line before the payment line", () => {
     const u = await getSettings();
     expect([u.phonePayHoldLineOn, u.phonePayHoldMaxWait, u.phonePayRetryWaitSeconds]).toEqual([true, "60", "3"]);
     const src = readFileSync("src/app/admin/(app)/phone/phonepay/actions.ts", "utf8");
-    for (const f of ["savePayHoldAction", "undoPayHoldAction"]) expect(src.split(`export async function ${f}`)[1].slice(0, 120)).toContain("requireOwner()");
+    for (const f of ["savePayHoldAction", "undoPayHoldAction"]) expect(src.split(`export async function ${f}`)[1].slice(0, 120)).toContain("requireOwner(");
   });
 });

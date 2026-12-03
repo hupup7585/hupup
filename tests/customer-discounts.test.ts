@@ -77,10 +77,10 @@ describe("customer discounts", () => {
     expect(a.offerNote).toBeNull();
   });
   it("Owner only; the phone never speaks the discount", () => {
-    expect(readFileSync("src/app/admin/(app)/discounts/page.tsx", "utf8")).toContain("await requireOwner()");
+    expect(readFileSync("src/app/admin/(app)/discounts/page.tsx", "utf8")).toContain("await requireOwner(");
     // every action on the page checks the Owner (item 50 added the discount rules and Turn Back On)
     const acts = readFileSync("src/app/admin/(app)/discounts/actions.ts", "utf8");
-    expect(acts.match(/await requireOwner\(\)/g)).toHaveLength(acts.match(/^export async function/gm)!.length);
+    expect(acts.match(/await requireOwner\("[^"]+"\)/g)).toHaveLength(acts.match(/^export async function/gm)!.length);
     expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).not.toMatch(/sp\([^)]*offerNote/);
   });
 });

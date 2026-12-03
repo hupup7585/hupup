@@ -14,6 +14,7 @@ import { BUSINESS_NAME, config } from "@/lib/config";
 export const SENSITIVE_SWITCHES = {
   callRecording: { label: "call recording", phrase: "TURN ON CALL RECORDING" },
   googleLiveVoice: { label: "the paid Google voice", phrase: "TURN ON GOOGLE VOICE" },
+  makeRecordingOn: { label: "Make Recording with the paid Google voice", phrase: "TURN ON MAKE RECORDING" }, // M3 alternative (Dec 3, 2026)
   solaPhonePayOn: { label: "card payments on the phone (PhonePay)", phrase: "TURN ON PHONEPAY" },
   stripeProvider: { label: "Stripe as the phone card provider", phrase: "USE STRIPE" },
   liveRefundsOn: { label: "live refunds (real money back to cards)", phrase: "TURN ON LIVE REFUNDS" },

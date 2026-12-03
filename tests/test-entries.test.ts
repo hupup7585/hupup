@@ -33,7 +33,7 @@ describe("test entries", () => {
     expect(log.filter((l) => l.action === "customer.marked_test")).toHaveLength(3);
   });
   it("Owner can mark or unmark any customer; test entries are labeled and left out of campaigns", () => {
-    expect(readFileSync("src/app/admin/(app)/customers/actions.ts", "utf8")).toMatch(/export async function setTestEntryAction[\s\S]*await requireOwner\(\)/);
+    expect(readFileSync("src/app/admin/(app)/customers/actions.ts", "utf8")).toMatch(/export async function setTestEntryAction[\s\S]*await requireOwner\("[^"]+"\)/);
     expect(readFileSync("src/app/admin/(app)/customers/[id]/page.tsx", "utf8")).toContain("Mark as Test Entry");
     expect(readFileSync("src/app/admin/(app)/customers/page.tsx", "utf8")).toContain("Test entry");
     expect(readFileSync("src/lib/campaigns.ts", "utf8")).toContain("eq(schema.customers.isTest, false)");

@@ -22,7 +22,7 @@ describe("the Settings entry", () => {
       ["/admin/account", "My account", ["owner", "secretary"]],
     ]);
     expect(NAV_GROUPS.some((g) => g.title === "Settings")).toBe(false);
-    expect(readFileSync("src/app/admin/(app)/owner-settings/page.tsx", "utf8")).toContain("await requireOwner();");
+    expect(readFileSync("src/app/admin/(app)/owner-settings/page.tsx", "utf8")).toContain("await requireOwner(");
   });
   it("every settings page of Admin is reachable from a Settings tile", () => {
     const linked = new Set(SETTINGS_TILES.flatMap((t) => t.links.map(([h]) => h.split("?")[0])));

@@ -1,3 +1,4 @@
+import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { addDays, daysBetween, startOfWeek } from "@/lib/dates";
@@ -181,7 +182,7 @@ export async function listOrders(filters: { q?: string; status?: string; /** Q70
     const like = likeContains(f.q); // Extra check HD9: % and _ are searched as typed
     const digits = f.q.replace(/\D/g, "");
     // An order number (up to 7 digits) only; a 10-digit phone number used to overflow the id and crash the page
-    const orderNo = digits.length >= 1 && digits.length <= 7 ? Number(digits) - 1000 : 0;
+    const orderNo = digits.length >= 1 && digits.length <= 7 ? Number(digits) - ORDER_NUMBER_OFFSET : 0;
     // A phone number however it is typed: 8457990925, 845-799-0925, (845) 799-0925, 7990925 (Admin bugs 1 and 7, Nov 24, 2026)
     const { phoneQueryDigits } = await import("@/lib/phone-search");
     const pd = phoneQueryDigits(f.q);

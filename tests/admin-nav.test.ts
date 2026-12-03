@@ -16,7 +16,7 @@ describe("grouped admin menu", () => {
       "Orders & bookings": ["Calendar", "Orders", "Bookings by Date", "New booking", "Customers", "Directory list", "Website inquiries", "Catalog", "Services", "Catalog email & text", "Offers", "Discounts", "Equipment units"],
       Deliveries: ["Deliveries", "Delivery settings"],
       "Phone system": ["Call log", "Voicemail", "Campaigns", "Messages and triggers", "Hotline prompts", "Phone screens", "Recording library", "Menu order", "Menu names", "Compliance", "Phone settings", "Voicemail boxes", "Offers during the call", "Phone timing", "Music", "Sola PhonePay", "Card blocks"],
-      Bookkeeping: ["Overview", "Income", "Invoices", "Expenses", "Bills I owe", "Sola fees", "Stripe fees", "Bank & card", "Sales tax", "Equipment", "Staff & 1099", "Mileage", "Reports", "All entries", "General ledger", "Settings"],
+      Bookkeeping: ["Overview", "Income", "Payments", "Invoices", "Expenses", "Bills I owe", "Refunds", "Sola fees", "Stripe fees", "Bank & card", "Sales tax", "Equipment", "Staff & 1099", "Mileage", "Reports", "All entries", "General ledger", "Settings"],
       Staff: ["Staff", "Tasks", "Activity"],
     });
   });
@@ -55,12 +55,12 @@ describe("grouped admin menu", () => {
     expect(general).toContain("General Settings");
     for (const moved of ["<RoutingForm", "<BlockingForm", "<RecordingForm", "<StockAddressForm", "<CalendarSettingsForm"]) expect(general).not.toContain(moved);
     const phone = readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
-    for (const f of ["<RoutingForm", "<BlockingForm", "<RecordingForm", "Twilio Phone Number Setup", "await requireOwner()"]) expect(phone).toContain(f);
+    for (const f of ["<RoutingForm", "<BlockingForm", "<RecordingForm", "Twilio Phone Number Setup", "await requireOwner("]) expect(phone).toContain(f);
     const del = readFileSync("src/app/admin/(app)/delivery-settings/page.tsx", "utf8");
-    for (const f of ["<DeliveryPricingForm", "<StockAddressForm", "DELIVERY_TEMPLATES", "await requireOwner()"]) expect(del).toContain(f);
+    for (const f of ["<DeliveryPricingForm", "<StockAddressForm", "DELIVERY_TEMPLATES", "await requireOwner("]) expect(del).toContain(f);
     expect(readFileSync("src/app/admin/(app)/holidays/page.tsx", "utf8")).toContain("<CalendarSettingsForm");
     const act = readFileSync("src/app/admin/(app)/settings/pricing-actions.ts", "utf8");
-    expect(act.match(/await requireOwner\(\)/g)).toHaveLength(2);
+    expect(act.match(/await requireOwner\("[^"]+"\)/g)).toHaveLength(2);
     expect(act).toContain("auditLog");
   });
 });
@@ -69,8 +69,8 @@ describe("Bookkeeping in the side menu (Abraham, Nov 9, 2026)", () => {
   it("every Bookkeeping page is its own item with its own link, in small groups; the open page is marked", async () => {
     const { BOOK_GROUPS } = await import("@/lib/bookkeeping-tabs");
     expect(BOOK_GROUPS.map((g) => [g.label, g.tabs.map(([, l]) => l)])).toEqual([
-      ["Money in", ["Overview", "Income", "Invoices"]],
-      ["Money out", ["Expenses", "Bills I owe", "Sola fees", "Stripe fees"]],
+      ["Money in", ["Overview", "Income", "Payments", "Invoices"]],
+      ["Money out", ["Expenses", "Bills I owe", "Refunds", "Sola fees", "Stripe fees"]],
       ["Bank and tax", ["Bank & card", "Sales tax"]],
       ["Business", ["Equipment", "Staff & 1099", "Mileage"]],
       ["Records", ["Reports", "All entries", "General ledger", "Settings"]],
@@ -82,7 +82,7 @@ describe("Bookkeeping in the side menu (Abraham, Nov 9, 2026)", () => {
     expect(isActive("/admin/bookkeeping", "/admin/bookkeeping?tab=bills", "income")).toBe(false);
     expect(isActive("/admin/bookkeeping", "/admin/bookkeeping?tab=overview", null)).toBe(true);
     // Folders (Abraham): Money in, Money out, Bank and tax, Business, Records, each holding its own pages
-    expect(folders(book.items).map((f) => [f.label, f.items.length])).toEqual([["Money in", 3], ["Money out", 4], ["Bank and tax", 2], ["Business", 3], ["Records", 4]]);
+    expect(folders(book.items).map((f) => [f.label, f.items.length])).toEqual([["Money in", 4], ["Money out", 5], ["Bank and tax", 2], ["Business", 3], ["Records", 4]]);
     const sb = readFileSync("src/components/Sidebar.tsx", "utf8");
     expect(sb).toContain("data-nav-folder={label}");
     expect(sb).toContain('onClick={() => setFolder(folderOpen(label, items) ? "" : label)}'); // only one open; click again closes

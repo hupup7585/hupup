@@ -23,7 +23,7 @@ const whole = (form: FormData, k: string, min: number, max: number, what: string
 };
 
 export async function saveOffersAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/offers");
   const sets = whole(form, "phoneOfferLaserMaxSets", LASER_SETS_MIN, LASER_SETS_MAX, "the most laser sets");
   const before = whole(form, "phoneOfferNearestBefore", NEAREST_MIN, NEAREST_MAX, "the days searched before the date");
   const after = whole(form, "phoneOfferNearestAfter", NEAREST_MIN, NEAREST_MAX, "the days searched after the date");
@@ -54,7 +54,7 @@ export async function saveOffersAction(form: FormData) {
 }
 
 export async function undoOffersAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/offers");
   const r = await undoLastSettingsChange(KEYS, owner.userId, "Offers During the Call page");
   revalidatePath(PAGE);
   back(r.restored.length ? "Undone: the last change on this page." : r.skipped.length ? "Not undone: those settings were changed again since." : "Nothing to undo yet.");

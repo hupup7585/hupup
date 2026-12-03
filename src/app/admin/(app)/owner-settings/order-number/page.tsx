@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 /** Item 45 (new plan, Abraham, Dec 2, 2026): the next order number and a prefix. Owner only. */
 export default async function OrderNumberPage() {
-  await requireOwner();
+  await requireOwner("/admin/owner-settings/order-number");
   const { next, lowest } = await nextOrderNumber(db as never);
   const prefix = String(((await getSettings()) as unknown as Record<string, unknown>).orderNumberPrefix ?? "");
   return (

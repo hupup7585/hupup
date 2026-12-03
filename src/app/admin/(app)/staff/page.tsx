@@ -28,7 +28,7 @@ const ROLE_TABLE: [string, string, string, string][] = [
 import { loadWords, word } from "@/lib/customer-words";
 
 export default async function StaffPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/staff");
   await loadWords(); // the role names in the Owner's words (Settings > Wording, Staff role names)
   const n = { owner: word("roles.owner"), secretary: word("roles.secretary"), delivery: word("roles.delivery") };
   const [users, settings] = await Promise.all([db.select().from(schema.adminUsers).orderBy(asc(schema.adminUsers.name)), getSettings()]);
@@ -70,7 +70,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const signInSection = me.role === "owner" && (
     <Section title="Sign-in Rules">
       <SignInRulesForm
-        initial={{ lockMinutes: String(signNums.lockMinutes), codeMinutes: String(signNums.codeMinutes), codeTries: String(signNums.codeTries), sessionHours: String(signNums.sessionHours), codeSends: String(signNums.codeSends), passTries: String(tries.password), codeTriesDay: String(tries.code), ways: { secretary: savedWays.secretary ?? DEFAULT_WAYS.secretary, delivery: savedWays.delivery ?? DEFAULT_WAYS.delivery } }}
+        initial={{ lockMinutes: String(signNums.lockMinutes), codeMinutes: String(signNums.codeMinutes), codeTries: String(signNums.codeTries), sessionHours: String(signNums.sessionHours), codeSends: String(signNums.codeSends), passTries: String(tries.password), codeTriesDay: String(tries.code), passwordMin: String(signNums.passwordMin), ways: { secretary: savedWays.secretary ?? DEFAULT_WAYS.secretary, delivery: savedWays.delivery ?? DEFAULT_WAYS.delivery } }}
         roles={[{ id: "secretary", name: n.secretary }, { id: "delivery", name: n.delivery }]}
         ways={(Object.keys(SIGN_IN_WAYS) as SignInWay[]).map((id) => ({ id, name: SIGN_IN_WAYS[id] }))}
       />
@@ -78,7 +78,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   );
   const lockedNow = (u: (typeof users)[number]) => Boolean(codeLocks.get(u.id)) || Boolean(u.lockedUntil && u.lockedUntil > new Date());
   // The simple Staff page (Abraham, Nov 26, 2026, 4:07 PM): shown with ?new=1 until he approves the screenshots
-  if ((await searchParams).new === "1") {
+  // Deep check AD-10: which Staff page opens (full = today; simple; or per person), ?new=1 / ?new=0 still pick one
+  const simple = (await import("@/lib/staff-page-choice")).useSimpleStaffPage(settings as unknown as Record<string, unknown>, { id: me.userId ?? null, name: me.name ?? null }, (await searchParams).new);
+  if (simple) {
     const rows = users.map((u) => ({ id: u.id, name: u.name, role: u.role, phone: u.phone, phoneShown: formatPhone(u.phone), username: u.username, googleEmail: u.googleEmail, active: u.active, hasPassword: Boolean(u.passwordHash), isSelf: u.id === me.userId, locked: lockedNow(u), canRefund: allowedToRefund.has(u.id), liftedNote: lastLift.get(u.id) ?? null }));
     return (
       <div className="w-full space-y-6">

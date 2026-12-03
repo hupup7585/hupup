@@ -89,8 +89,18 @@ export async function loadTriggers(): Promise<CustomTrigger[]> {
   return r.ok ? r.value : [];
 }
 
-/** Nothing in the code sends an Owner's own trigger yet (R4): it never sends, whatever its switch says. */
-export const triggerConnected = (_t: CustomTrigger) => false;
+/**
+ * Deep check A-23 (Dec 2, 2026): where an Owner's own trigger stands. It sends by itself only when the Owner's switch
+ * "Your own triggers send" is on, its event is one the system knows, and its template words are approved.
+ */
+export function triggerStatus(t: CustomTrigger, switchOn: boolean, wordsApproved: boolean): { connected: boolean; label: string } {
+  if (t.event === "other") return { connected: false, label: "Needs Claude to Connect" };
+  if (!switchOn) return { connected: false, label: "Waiting: Own Triggers Sending Is Off" };
+  if (!wordsApproved) return { connected: false, label: "Waiting: Template Words Not Approved" };
+  return { connected: true, label: t.on ? "Sends by Itself" : "Ready (Turned Off)" };
+}
+/** Off by default (switch off, no approved words): nothing is sent, as before. */
+export const triggerConnected = (t: CustomTrigger, switchOn = false, wordsApproved = false) => triggerStatus(t, switchOn, wordsApproved).connected;
 
 export type TriggerOp =
   | { op: "add"; t: CustomTrigger }

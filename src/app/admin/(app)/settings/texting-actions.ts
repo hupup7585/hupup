@@ -11,7 +11,7 @@ import { toE164 } from "@/lib/phone";
  * quiet hours and the card-number rules apply either way. Audited.
  */
 export async function saveTextingAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   try {
     const everyone = form.get("customerTexts") === "on";
     // Batch 2 item 7 (Nov 25, 2026): the test numbers and the forward of incoming texts, editable here too

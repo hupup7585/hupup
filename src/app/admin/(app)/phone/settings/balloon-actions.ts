@@ -17,7 +17,7 @@ import { balloonCategoryProducts } from "@/lib/balloon-admin";
 const back = (m: string): never => redirect(`/admin/phone/settings?${msgQuery(m, "bm")}#balloons`);
 
 export async function saveBalloonListAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const now = (await getSettings()) as Record<string, unknown>;
   const slots = balloonSlots(now, await balloonCategoryProducts());
   const n = slots.length;
@@ -39,7 +39,7 @@ export async function saveBalloonListAction(form: FormData) {
 }
 
 export async function undoBalloonListAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/phone/settings");
   const r = await undoLastSettingsChange(["phoneBalloonList"], owner.userId, "Phone settings: jumping balloons");
   revalidatePath("/admin/phone/settings");
   back(r.restored.length ? "Undone: the last change to the balloon list." : r.skipped.length ? "Not undone: the list was changed again since." : "Nothing to undo yet.");

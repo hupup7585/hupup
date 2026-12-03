@@ -1,3 +1,4 @@
+import { choiceInfo } from "@/lib/choice-info";
 import type { ConfigDef } from "@/lib/config-registry";
 import { notesFor, type ChoiceNote } from "@/lib/choice-notes";
 import { CHANNELS, isMoneyKey, type Layer } from "@/lib/option-layers";
@@ -16,6 +17,8 @@ export function choicesOf(d: ConfigDef): [string, ChoiceNote][] | null {
   if (d.type !== "bool" && d.type !== "choice") return null;
   const notes = notesFor(d.key);
   const list = d.type === "bool" ? ["on", "off"] : (d.choices ?? []);
+  // selectors: the same words as the save form (CHOICE_INFO, which takes the website notes too)
+  if (d.type === "choice") return list.map((c) => [c, choiceInfo(d.key, c)]);
   return list.map((c) => [c, notes?.[c] ?? { label: c === "on" ? "On" : c === "off" ? "Off" : c, note: "" }]);
 }
 

@@ -1,5 +1,5 @@
 import { requireBooks } from "@/lib/books";
-import { statement } from "@/lib/invoices";
+import { STATEMENT_EMAIL_APPROVED, STATEMENT_EMAIL_DRAFT, statement } from "@/lib/invoices";
 import { publicEmail } from "@/lib/config";
 import { todayISO } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -31,6 +31,12 @@ export default async function StatementPage({ searchParams }: { searchParams: Pr
         </table>
         <div className="mt-4 text-right text-base font-black">Balance due: {m(balance)}</div>
       </article>
+      {/* Books deep check B-27: the statement email waits for Abraham's OK on its words; nothing is sent meanwhile */}
+      {name && !STATEMENT_EMAIL_APPROVED && (
+        <p className="no-print card mt-4 border-l-4 border-sun p-4 text-sm" data-statement-email-draft>
+          Email statement is off until Abraham approves the words. Draft: Subject: &ldquo;{STATEMENT_EMAIL_DRAFT.subject}&rdquo;. Message: &ldquo;{STATEMENT_EMAIL_DRAFT.body(name, m(balance), "(link)")}&rdquo;
+        </p>
+      )}
     </div>
   );
 }

@@ -53,7 +53,7 @@ describe("WB-51: logo link or upload", () => {
     expect((await getSiteContent()).logoUrl).not.toBe(UP);
     expect(readFileSync("src/app/api/catalog-photo/[...key]/route.ts", "utf8")).toContain("(products|categories|text|logo|photos)");
     const action = readFileSync("src/app/admin/(app)/website/logo-actions.ts", "utf8");
-    expect(action).toContain("requireOwner()");
+    expect(action).toContain("requireOwner(\"/admin/website\")");
     expect(action).toContain("checkLogoFile(data)");
   });
 });

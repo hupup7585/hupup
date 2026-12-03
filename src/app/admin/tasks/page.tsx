@@ -267,7 +267,7 @@ async function TimeView({ staff, names }: { staff: Awaited<ReturnType<typeof req
           <tbody>
             {mine.map((l) => (
               <tr key={l.id}>
-                <td className="td">{l.endedAt === null && l.minutes !== null ? <DualDate yi iso={l.startedAt.toISOString().slice(0, 10)} style="short" /> : <DualDate yi at={l.startedAt} />}</td>
+                <td className="td">{l.endedAt === null && l.minutes !== null ? <DualDate yi iso={todayISO(l.startedAt)} style="short" /> : <DualDate yi at={l.startedAt} />}</td>
                 <td className="td">{l.userId ? names.get(l.userId) ?? "Staff" : "Owner"}</td>
                 <td className="td"><Link className="text-navy underline" href={`/admin/tasks/${l.taskId}`}>{titles.get(l.taskId) ?? `Number ${l.taskId}`}</Link></td>
                 <td className="td">{l.endedAt || l.minutes !== null ? `${(minutesOf(l) / 60).toFixed(2)} h` : <b>Running…</b>}</td>

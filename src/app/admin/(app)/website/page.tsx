@@ -37,7 +37,7 @@ function Side({ live, draft }: { live: string; draft: string }) {
  */
 export default async function WebsitePreviewPage({ searchParams }: { searchParams: Promise<{ logoOk?: string; logoErr?: string }> }) {
   const sp = (await searchParams) ?? {};
-  await requireOwner();
+  await requireOwner("/admin/website");
   const p: WebsitePreview = await websitePreview();
   const settingsNow = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
   const bookingPreview = (await import("@/lib/online-booking")).onlineBookingMode(settingsNow) === "preview";

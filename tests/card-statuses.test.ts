@@ -283,7 +283,7 @@ describe("card statuses: open question 1, 'Card Approved means Paid' (Admin sett
     expect(payState({ ...o, paymentResult: null }, { cardApprovedShowPaid: true }).state).toBe("Not paid");
     expect(readFileSync("src/lib/config-registry.ts", "utf8")).toContain('cardApprovedShowPaid: { mode: "edit"');
     for (const f of ["src/app/admin/(app)/orders/page.tsx", "src/app/admin/(app)/page.tsx"]) expect(readFileSync(f, "utf8")).toContain("o.payment_result }, cap).state");
-    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("payState(o, { cardApprovedShowPaid:");
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("payState(o, (await import(\"@/lib/pay-label\")).payStateOpts(");
   });
 });
 
@@ -301,5 +301,25 @@ describe("card statuses: Bookkeeping keeps delivered card sales", () => {
     const html = renderToStaticMarkup(await CardStatuses({ from: today, to: today }));
     expect(html).toContain(`Order Number ${orderNumber(del)}`);
     expect(html).not.toContain(`Order Number ${orderNumber(can)}`);
+  });
+});
+
+describe("PA-13: payment line options (staff screens)", () => {
+  it("defaults as today; Owner-only Paid (Card Approved); the $0.00 declined line", async () => {
+    const { payState, payStateOpts } = await import("@/lib/pay-label");
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    const d = SETTING_DEFAULTS as Record<string, unknown>;
+    expect([d.cardApprovedShowPaid, d.cardApprovedShowPaidWho, d.declinedLineStyle]).toEqual([false, "everyone", "today"]);
+    const approved = { totalCents: 20000, subtotalCents: 20000, paidCents: 0, paymentResult: "card_approved" };
+    const declined = { ...approved, paymentResult: "declined" };
+    expect(payState(approved, payStateOpts(d, "secretary")).state).toBe("Card approved · waiting for Sola");
+    expect(payState(declined, payStateOpts(d, "owner")).state).toBe("Not paid · card declined");
+    const on = { ...d, cardApprovedShowPaid: true };
+    expect(payState(approved, payStateOpts(on, "secretary")).state).toBe("Paid (Card Approved)");
+    const ownerOnly = { ...on, cardApprovedShowPaidWho: "owner" };
+    expect(payState(approved, payStateOpts(ownerOnly, "secretary")).state).toBe("Card approved · waiting for Sola");
+    expect(payState(approved, payStateOpts(ownerOnly, "owner")).state).toBe("Paid (Card Approved)");
+    const zero = payState(declined, payStateOpts({ ...d, declinedLineStyle: "zero" }, "owner"));
+    expect([zero.state, zero.declined]).toEqual(["Paid $0 · card declined", true]);
   });
 });

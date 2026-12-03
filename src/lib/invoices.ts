@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { db, schema } from "@/lib/db";
 import { todayISO, addDays } from "@/lib/dates";
-import { BooksError, assertNoCardNumber, bookAudit, creditsFor, invoiceOwed, invoicePaidCents, isoDate, ordersForInvoices } from "@/lib/books";
+import { BooksError, assertNoCardNumber, bookAudit, creditsFor, invoiceOwed, invoicePaidCents, isoDate, openInvoices, ordersForInvoices } from "@/lib/books";
 import { BREAKDOWN_LABELS } from "@/lib/pay-breakdown";
 import { extraLineLabel, lineDate, secondDayItemLines } from "@/lib/second-day";
 import { isShabbosOrYomTov } from "@/lib/jewish-calendar";
@@ -23,11 +23,39 @@ export const KIND_NAME: Record<DocKind, string> = { invoice: "Invoice", quote: "
 export const MANUAL_STATUSES = ["disputed", "written_off", "refunded"] as const;
 export type DisplayStatus = "Draft" | "Sent" | "Partially paid" | "Paid" | "Overdue" | "Void" | "Refunded" | "Disputed" | "Written off" | "Accepted" | "Issued";
 
-export type LineInput = { description: string; qty: number; unitCents: number; productId?: number | null; detail?: string | null; lineKind?: "item" | "second_day" | "delivery" | null };
+export type LineInput = { description: string; qty: number; unitCents: number; productId?: number | null; detail?: string | null; lineKind?: "item" | "second_day" | "delivery" | "discount" | null };
 export type Invoice = typeof schema.bookInvoices.$inferSelect;
 
-export async function nextNumber(kind: DocKind) {
-  const prefix = KIND_PREFIX[kind];
+/**
+ * Books deep check B-27 (Dec 3, 2026): the number prefixes and the year in the number are the Owner's (Bookkeeping,
+ * Settings, Books Options): "Invoice: INV" per line; nothing set = INV, Q and CN with no year (today). Old documents
+ * keep their numbers. With the year: INV-2027-0001, counting again from 0001 each year.
+ */
+export function parsePrefixes(raw: unknown): Record<DocKind, string> | null {
+  const out: Record<DocKind, string> = { ...KIND_PREFIX };
+  const names: Record<string, DocKind> = { invoice: "invoice", quote: "quote", "credit note": "credit_note" };
+  for (const line of String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([A-Za-z ]{4,12}):\s*([A-Za-z]{1,6})$/.exec(line);
+    const k = m && names[m[1].trim().toLowerCase()];
+    if (!k) return null;
+    out[k] = m![2].toUpperCase();
+  }
+  return new Set(Object.values(out)).size === 3 ? out : null;
+}
+
+export async function numberStyle(): Promise<{ prefixes: Record<DocKind, string>; year: boolean }> {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  return { prefixes: parsePrefixes(await booksOptionNow("booksInvoicePrefixes")) ?? { ...KIND_PREFIX }, year: (await booksOptionNow("booksInvoiceYear")) === "year" };
+}
+
+export async function nextNumber(kind: DocKind, style?: { prefixes: Record<DocKind, string>; year: boolean }, issueDate?: string) {
+  const st = style ?? (await numberStyle());
+  const prefix = st.prefixes[kind];
+  if (st.year) {
+    const y = (issueDate ?? todayISO()).slice(0, 4);
+    const [{ n }] = (await db.execute(sql`SELECT coalesce(max(substring(number from ${`^${prefix}-${y}-(\\d+)$`})::int), 0)::int AS n FROM book_invoices WHERE number ~ ${`^${prefix}-${y}-\\d+$`}`)).rows as { n: number }[];
+    return `${prefix}-${y}-${String(Number(n) + 1).padStart(4, "0")}`;
+  }
   const [{ n }] = (await db.execute(sql`SELECT coalesce(max(substring(number from ${`^${prefix}-(\\d+)$`})::int), 1000)::int AS n FROM book_invoices WHERE number ~ ${`^${prefix}-\\d+$`}`)).rows as { n: number }[];
   return `${prefix}-${Number(n) + 1}`;
 }
@@ -68,7 +96,8 @@ export async function createDoc(d: NewDoc, userId: number | null) {
   for (const l of lines) {
     if (!l.description.trim()) throw new BooksError("Every line needs a description.");
     if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > 999) throw new BooksError("Quantity must be 1 to 999.");
-    if (!Number.isInteger(l.unitCents) || l.unitCents < 0) throw new BooksError("Check the line prices.");
+    // Order discounts (Dec 2, 2026): a booking's discount is its own line with a negative amount (only that kind)
+    if (!Number.isInteger(l.unitCents) || (l.unitCents < 0 && !(l.lineKind === "discount" && l.qty === 1))) throw new BooksError("Check the line prices.");
     assertNoCardNumber(l.description);
   }
   assertNoCardNumber(d.notes, d.customerName, d.billingAddress);
@@ -95,9 +124,10 @@ export async function createDoc(d: NewDoc, userId: number | null) {
   // Extra check H4 (Nov 27, 2026): two documents made at the same moment could read the same last number; the
   // database refuses the second (unique number), so it simply takes the next number and tries again.
   let doc: Invoice | undefined;
+  const style = await numberStyle(); // B-27: read once, before any insert
   for (let attempt = 0; !doc; attempt++) {
     try {
-      doc = await insertDoc(d, await nextNumber(d.kind), due, t, discount, tax, userId);
+      doc = await insertDoc(d, await nextNumber(d.kind, style, d.issueDate), due, t, discount, tax, userId);
     } catch (e) {
       if (attempt < 4 && isUniqueNumberClash(e)) continue;
       throw e;
@@ -194,7 +224,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
     ...(fullSecondDay ? items.map((i) => ({ description: nameOf(i), qty: i.qty, unitCents: i.unit, productId: i.productId, detail: secondFull ? lineDate(secondFull) : null, lineKind: "item" as const })) : []),
     ...(o.deliveryFeeCents ? [{ description: word("receipt.delivery"), qty: 1, unitCents: o.deliveryFeeCents, lineKind: "delivery" as const }] : []),
     // Custom-amount services (Nov 26, 2026): each its own line by name (the note only when staff ticked it)
-    ...(await (await import("@/lib/order-services")).listServices(orderId)).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents })),
+    ...(await (await import("@/lib/order-services")).listServices(orderId)).filter((s) => s.amountCents !== 0).map((s) => ({ description: s.showNoteOnReceipt && s.note ? `${s.name} (${s.note})` : s.name, qty: 1, unitCents: s.amountCents, ...(s.amountCents < 0 ? { lineKind: "discount" as const } : {}) })),
     // Mutze Shabbes price over 100 percent, Thursday to Sunday, a closed day (Nov 28, 2026): the offer adds to the
     // rentals, so it is its own line by its name (an invoice discount can't be negative; it used to refuse the draft)
     ...((o.offerDiscountCents ?? 0) < 0 && !sd && !fullSecondDay ? [{ description: writtenShabbos(extraLineLabel(o.offerNote)), qty: 1, unitCents: -(o.offerDiscountCents ?? 0) }] : []), // "Second day (50% off)" (Abraham, Nov 28, 2026)
@@ -251,9 +281,42 @@ function replacedInvoiceOf(orderId: number) {
  */
 export const CANCELLED_INVOICE_APPROVED = false;
 export const CANCELLED_BADGE_DRAFT = "Cancelled";
-export const cancelledInvoiceZero = (v: unknown, approved = CANCELLED_INVOICE_APPROVED) => approved && v === "nothingOwed";
+/** BK-03 draft words (shown only once Abraham approves). */
+export const CANCELLED_VOID_BADGE_DRAFT = "Void";
+export const CANCELLED_CREDIT_NOTE_DRAFT = "Credit note for the amount paid";
+export const CANCELLED_REFUND_DUE_DRAFT = "Refund due";
+export const CANCELLED_INVOICE_MODES = ["nothingOwed", "voidCredit", "refundDue"] as const;
+export type CancelledInvoiceMode = (typeof CANCELLED_INVOICE_MODES)[number];
+/** BK-03 (Dec 3, 2026): the Owner's choice in force (null = as today); only once Abraham approves the words. */
+export const cancelledInvoiceMode = (v: unknown, approved = CANCELLED_INVOICE_APPROVED): CancelledInvoiceMode | null => (approved && (CANCELLED_INVOICE_MODES as readonly unknown[]).includes(v) ? (v as CancelledInvoiceMode) : null);
+export const cancelledInvoiceZero = (v: unknown, approved = CANCELLED_INVOICE_APPROVED) => cancelledInvoiceMode(v, approved) !== null;
+/**
+ * BK-03: a cancelled booking's invoice under each choice. "nothingOwed": $0.00 due. "voidCredit": the invoice reads as
+ * void, with a credit note for what was paid (balance $0.00). "refundDue": the balance shows the refund due (below zero)
+ * when money was paid. "Still owed" (money owed to you) is never below zero, the same for every choice.
+ */
+export function cancelledInvoiceView(mode: CancelledInvoiceMode, amountCents: number, paidCents: number, creditCents: number, o?: { status: string; total: number | null; sub: number }) {
+  if (mode === "voidCredit") return { balanceCents: 0, creditNoteCents: Math.max(0, paidCents), refundDueCents: 0 };
+  if (mode === "refundDue") return { balanceCents: paidCents > 0 ? -paidCents : 0, creditNoteCents: 0, refundDueCents: Math.max(0, paidCents) };
+  return { balanceCents: invoiceOwed(amountCents, paidCents, creditCents, o) - paidCents - creditCents, creditNoteCents: 0, refundDueCents: 0 };
+}
 
-export async function docDetail(id: number) {
+/**
+ * Decided item B13 (invoice design, final Nov 30, 2026): no street address, no terms line, no footer (the default,
+ * kept). The alternatives, each Off to start (Books Options): a street address line the Owner types; the terms line
+ * (draft words, shown only once Abraham approves them and the terms page is live); a footer the Owner types.
+ */
+export const INVOICE_TERMS_LINE_APPROVED = false;
+export const INVOICE_TERMS_LINE_DRAFT = "Rental terms: hupupattractions.com/terms";
+export async function invoiceExtras(termsApproved = INVOICE_TERMS_LINE_APPROVED) {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const street = (await booksOptionNow("booksInvoiceStreet")).trim();
+  const terms = termsApproved && (await booksOptionNow("booksInvoiceTermsLine")) === "show" ? INVOICE_TERMS_LINE_DRAFT : "";
+  const footer = (await booksOptionNow("booksInvoiceFooter")).trim();
+  return { street, terms, footer };
+}
+
+export async function docDetail(id: number, approved = CANCELLED_INVOICE_APPROVED) {
   const [doc] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!doc) return null;
   const lines = await db.select().from(schema.bookInvoiceLines).where(eq(schema.bookInvoiceLines.invoiceId, id)).orderBy(asc(schema.bookInvoiceLines.sortOrder));
@@ -275,10 +338,12 @@ export async function docDetail(id: number) {
   // A cancelled booking's invoice (Books audit Dec 2, 2026, parked): as today (its own balance, Paid / Unpaid badge)
   // unless the Owner picks "nothing more owed" AND Abraham has approved the badge word (CANCELLED_INVOICE_APPROVED)
   const order = doc.kind === "invoice" && doc.orderId ? (await ordersForInvoices([doc.orderId])).get(doc.orderId) : undefined;
-  const cancelled = order?.status === "CANCELLED" && cancelledInvoiceZero((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking);
-  const owed = cancelled ? invoiceOwed(doc.amountCents, paidCents, creditCents, order) : doc.amountCents;
-  const balanceCents = doc.kind === "invoice" ? owed - paidCents - creditCents : 0;
-  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, status: displayStatus(doc, paidCents, creditCents) };
+  const mode = order?.status === "CANCELLED" ? cancelledInvoiceMode((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking, approved) : null;
+  const cancelled = mode !== null;
+  const view = mode && doc.kind === "invoice" ? cancelledInvoiceView(mode, doc.amountCents, paidCents, creditCents, order) : null;
+  const balanceCents = doc.kind === "invoice" ? (view ? view.balanceCents : doc.amountCents - paidCents - creditCents) : 0;
+  const extras = await invoiceExtras();
+  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, cancelledMode: mode, extras, creditNoteCents: view?.creditNoteCents ?? 0, refundDueCents: view?.refundDueCents ?? 0, status: displayStatus(doc, paidCents, creditCents) };
 }
 
 export function displayStatus(doc: Invoice, paidCents: number, creditCents: number, today = todayISO()): DisplayStatus {
@@ -295,7 +360,7 @@ export function displayStatus(doc: Invoice, paidCents: number, creditCents: numb
   return doc.dueDate < today ? "Overdue" : "Sent";
 }
 
-export async function listDocs(kind?: DocKind) {
+export async function listDocs(kind?: DocKind, approved = CANCELLED_INVOICE_APPROVED) {
   // Deep check Nov 30 06:00 A25: the latest 200 of this kind (the kind was filtered after the 200, so quotes could crowd
   // out invoices), plus every draft and every issued invoice not paid in full, however old, so it can still be paid.
   // Books audit Dec 2, 2026: a refund on the invoice counts against what was paid (as invoicePaidCents does); it was
@@ -313,11 +378,14 @@ export async function listDocs(kind?: DocKind) {
   const paid = await invoicePaidCents(ids); // S48 second half: a booking's own payments count, as on the invoice page
   const credits = await creditsFor(ids);
   const orders = await ordersForInvoices(list.filter((d) => d.kind === "invoice").map((d) => d.orderId));
+  const mode = cancelledInvoiceMode((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking, approved); // BK-03: as the invoice page
   return list.map((d) => {
     const p = paid.get(d.id) ?? 0;
     const c = credits.get(d.id) ?? 0;
-    const owed = invoiceOwed(d.amountCents, p, c, d.orderId != null ? orders.get(d.orderId) : undefined); // B43, as money owed to you
-    return { ...d, paidCents: p, creditCents: c, balanceCents: d.kind === "invoice" && d.status === "open" ? owed - p - c : 0, display: displayStatus(d, p, c) };
+    const o = d.orderId != null ? orders.get(d.orderId) : undefined;
+    const owed = invoiceOwed(d.amountCents, p, c, o); // B43, as money owed to you
+    const bal = mode && o?.status === "CANCELLED" ? cancelledInvoiceView(mode, d.amountCents, p, c, o).balanceCents : owed - p - c;
+    return { ...d, paidCents: p, creditCents: c, balanceCents: d.kind === "invoice" && d.status === "open" ? bal : 0, display: displayStatus(d, p, c) };
   });
 }
 
@@ -359,18 +427,17 @@ export async function setManualStatus(id: number, status: (typeof MANUAL_STATUSE
  * the claim is let go, so a retry works.
  */
 export async function makeOnce<T>(key: string, seconds: number, userId: number | null, make: () => Promise<T>): Promise<T> {
+  // Books deep check B-19 (Dec 3, 2026): the claim is in action_claims (the activity log is never deleted from)
+  const { claimKey, releaseClaim } = await import("@/lib/action-claims");
   const claim = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
-    const recent = await tx.execute(sql`SELECT 1 FROM audit_log WHERE action = 'books.make_claim' AND entity_id = ${key} AND created_at > now() - make_interval(secs => ${seconds}) LIMIT 1`);
-    if (recent.rows.length) return null;
-    const [row] = await tx.insert(schema.auditLog).values({ userId, action: "books.make_claim", entityType: "book", entityId: key, after: {} }).returning({ id: schema.auditLog.id });
-    return row;
+    return claimKey(tx, `books.make:${key}`, seconds);
   });
   if (!claim) throw new BooksError("This was just done (the button was pressed twice). Refresh the page to see it.");
   try {
     return await make();
   } catch (e) {
-    await db.delete(schema.auditLog).where(eq(schema.auditLog.id, claim.id));
+    await releaseClaim(claim);
     throw e;
   }
 }
@@ -422,12 +489,14 @@ async function quoteToInvoiceOnce(id: number, userId: number | null) {
  */
 export const STATEMENT_PHONE_CARD_APPROVED = false;
 export const STATEMENT_PHONE_CARD_DRAFT = "Card by phone";
-export function statementMethod(m: string, approved = STATEMENT_PHONE_CARD_APPROVED): string {
-  if (m === "sola_phonepay") return approved ? STATEMENT_PHONE_CARD_DRAFT : m;
+export function statementMethod(m: string, approved = STATEMENT_PHONE_CARD_APPROVED, word = STATEMENT_PHONE_CARD_DRAFT): string {
+  // BK-04: the word picked under Books Options, Name for Card Payments by Phone ("" = the code, as today)
+  if (m === "sola_phonepay") return approved && word ? word : m;
   return /^[a-z]+$/.test(m) ? m[0].toUpperCase() + m.slice(1) : m;
 }
 
-export async function statement(customerName: string, approved = CANCELLED_INVOICE_APPROVED) {
+export async function statement(customerName: string, approved = CANCELLED_INVOICE_APPROVED, phoneWordApproved = STATEMENT_PHONE_CARD_APPROVED) {
+  const phoneWord = await (await import("@/lib/books-options")).phoneCardWordNow();
   // Books audit Dec 3, 2026: the customer's invoices by name in any capitals and spacing ("Cohen Family", "cohen  family "
   // were two statements, each with part of the balance)
   const wanted = customerName.trim().replace(/\s+/g, " ").toLowerCase();
@@ -436,13 +505,19 @@ export async function statement(customerName: string, approved = CANCELLED_INVOI
   // booking's invoice, the statement follows the invoice page (it would still show the whole total due). Until then,
   // and with the Owner's choice on "as today", nothing changes. No new words.
   const owedNow = new Map<number, number>();
-  if (cancelledInvoiceZero((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking, approved)) {
+  const stMode = cancelledInvoiceMode((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking, approved);
+  if (stMode) {
     const ords = await ordersForInvoices(docs.map((d) => (d.kind === "invoice" ? d.orderId : null)));
     const gone = docs.filter((d) => d.kind === "invoice" && d.orderId != null && ords.get(d.orderId)?.status === "CANCELLED");
     if (gone.length) {
       const paid = await invoicePaidCents(gone.map((d) => d.id));
       const cred = await creditsFor(gone.map((d) => d.id));
-      for (const d of gone) owedNow.set(d.id, invoiceOwed(d.amountCents, paid.get(d.id) ?? 0, cred.get(d.id) ?? 0, ords.get(d.orderId!)));
+      // BK-03: the invoice's line on the statement is what makes its balance match the invoice page
+      for (const d of gone) {
+        const p = paid.get(d.id) ?? 0;
+        const c = cred.get(d.id) ?? 0;
+        owedNow.set(d.id, cancelledInvoiceView(stMode, d.amountCents, p, c, ords.get(d.orderId!)).balanceCents + p + c);
+      }
     }
   }
   const invIds = docs.filter((d) => d.kind === "invoice").map((d) => d.id);
@@ -468,8 +543,51 @@ export async function statement(customerName: string, approved = CANCELLED_INVOI
     : [];
   const rows = [
     ...docs.map((d) => ({ date: d.issueDate, ref: d.number ?? `#${d.id}`, what: d.kind === "invoice" ? "Invoice" : "Credit note", cents: d.kind === "invoice" ? (owedNow.get(d.id) ?? d.amountCents) : -d.amountCents })),
-    ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${statementMethod(p.method)}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),
+    ...pays.map((p) => ({ date: p.entryDate, ref: `Payment #${p.id}`, what: `${p.kind === "refund" ? "Refund" : "Payment"}${p.method ? ` (${statementMethod(p.method, phoneWordApproved, phoneWord)}${p.checkNo ? ` #${p.checkNo}` : ""})` : ""}`, cents: p.kind === "refund" ? p.amountCents : -p.amountCents })),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.ref.localeCompare(b.ref));
   let bal = 0;
   return rows.map((r) => ((bal += r.cents), { ...r, balanceCents: bal }));
 }
+
+/**
+ * Books deep check B-27 (Dec 3, 2026): a late fee on an overdue invoice, only when the Owner presses "Add Late Fee"
+ * (never by itself), with "Late Fee on Overdue Invoices" set (Off to start), e.g. "25.00 after 30 days" or "1.5% after
+ * 30 days". It is a new draft invoice for the customer (the overdue invoice is never changed), once per invoice; the
+ * Owner checks it and issues it.
+ */
+export function parseLateFee(raw: unknown): { cents?: number; percent?: number; days: number } | null {
+  const m = /^\s*(?:(\d{1,4}(?:\.\d{1,2})?)|(\d{1,2}(?:\.\d{1,2})?)%)\s+after\s+(\d{1,3})\s+days?\s*$/i.exec(String(raw ?? ""));
+  if (!m) return null;
+  const days = Number(m[3]);
+  if (m[1]) return Number(m[1]) > 0 ? { cents: Math.round(Number(m[1]) * 100), days } : null;
+  return Number(m[2]) > 0 && Number(m[2]) <= 25 ? { percent: Number(m[2]), days } : null;
+}
+
+export async function addLateFee(invoiceId: number, userId: number | null, today = todayISO()) {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const rule = parseLateFee(await booksOptionNow("booksLateFee"));
+  if (!rule) throw new BooksError("Late fees are off. Set them in Bookkeeping, Settings, Books Options.");
+  const [inv] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, invoiceId));
+  if (!inv || inv.kind !== "invoice" || inv.status !== "open") throw new BooksError("Late fees are added only to an issued invoice.");
+  const open = (await openInvoices()).find((x) => x.id === invoiceId);
+  const balance = open?.balanceCents ?? 0;
+  if (balance <= 0) throw new BooksError("This invoice is paid.");
+  if (!inv.dueDate || addDays(inv.dueDate, rule.days) > today) throw new BooksError(`A late fee can be added ${rule.days} days after the due date (${inv.dueDate ?? "not set"}).`);
+  const marker = `Late fee on ${inv.number ?? `invoice ${inv.id}`}`;
+  const [already] = await db.select({ number: schema.bookInvoices.number }).from(schema.bookInvoices).where(and(eq(schema.bookInvoices.notes, marker), sql`${schema.bookInvoices.status} <> 'void'`)).limit(1);
+  if (already) throw new BooksError(`A late fee was already added for this invoice${already.number ? ` (${already.number})` : " (a draft)"}.`);
+  const cents = rule.cents ?? Math.round((balance * (rule.percent ?? 0)) / 100);
+  return makeOnce(`late-fee:${invoiceId}`, 30, userId, () =>
+    createDoc({ kind: "invoice", customerName: inv.customerName, customerId: inv.customerId, customerEmail: inv.customerEmail, customerPhone: inv.customerPhone, billingAddress: inv.billingAddress, issueDate: today, termsDays: 0, lines: [{ description: marker, qty: 1, unitCents: cents }], notes: marker }, userId),
+  );
+}
+
+/**
+ * B-27: the statement email. Draft until Abraham approves the exact words (STATEMENT_EMAIL_APPROVED); while a draft,
+ * the statement page shows the words and no button sends anything.
+ */
+export const STATEMENT_EMAIL_APPROVED = false;
+export const STATEMENT_EMAIL_DRAFT = {
+  subject: "Your statement from Hup Up Attractions",
+  body: (name: string, balance: string, link: string) => `Hello ${name},\n\nHere is your statement from Hup Up Attractions. The balance due is ${balance}.\n\nYou can view and print it here:\n${link}\n\nThank you,\nHup Up Attractions\n(845) 777-7585`,
+};

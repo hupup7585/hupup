@@ -301,7 +301,7 @@ describe("Services on an existing order and the Services list (Abraham, Nov 30, 
   });
 
   it("the Services page is Owner only, in the menu, and Edit Order shows Add Service", () => {
-    expect(readFileSync("src/app/admin/(app)/services/page.tsx", "utf8")).toContain("await requireOwner();");
+    expect(readFileSync("src/app/admin/(app)/services/page.tsx", "utf8")).toContain("await requireOwner(");
     expect(readFileSync("src/components/Sidebar.tsx", "utf8")).toContain('["/admin/services", Wrench, "Services", O]');
     expect(readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8")).toContain("data-edit-services");
     expect(readFileSync("src/app/admin/(app)/orders/[id]/ServicesPanel.tsx", "utf8")).toContain('aria-label="Add Service"');
@@ -424,5 +424,54 @@ describe("Long list item 2 (Dec 2, 2026): a save that changes nothing adds no hi
     const l = await lines();
     expect(l).toHaveLength(1);
     expect(l[0].reason).not.toMatch(/no changes/);
+  });
+});
+
+describe("Deep check A-10 (Dec 3, 2026): a phone that belongs to another customer", () => {
+  const otherPhone = "+18455559901";
+  let otherId = 0;
+  beforeAll(async () => {
+    [{ id: otherId }] = await db.insert(schema.customers).values({ name: "Other Family", phone: otherPhone }).returning();
+  });
+  it("Off (default): the booking moves to that customer, as today", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-07-27");
+    expect((await editOrderAction(id, await input(id, { phone: "(845) 555-9901" }))).ok).toBe(true);
+    expect((await get(id)).customerId).toBe(otherId);
+  });
+  it("On: asks first; Keep changes only the phone on the order; Move moves it", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    await saveSetting("askBeforeMoveCustomer", true as never);
+    // today the move above also renamed that customer to the typed name (one reason to ask first); name it back
+    await db.update(schema.customers).set({ name: "Other Family" }).where(eq(schema.customers.id, otherId));
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-08-03");
+    const was = (await get(id)).customerId;
+    const asked = await editOrderAction(id, await input(id, { phone: "(845) 555-9901" }));
+    expect(asked.ok).toBe(false);
+    expect(asked.message).toBe(`This phone belongs to Other Family (customer number ${otherId}). Move this booking to Other Family, or keep it on Edit Test and only change the phone on the order?`);
+    expect(asked.customerQuestion).toEqual({ otherName: "Other Family", otherId, currentName: "Edit Test" });
+    expect((await get(id)).customerId).toBe(was); // nothing changed
+    expect((await editOrderAction(id, await input(id, { phone: "(845) 555-9901", customerChoice: "keep" }))).ok).toBe(true);
+    expect((await get(id)).customerId).toBe(was);
+    expect((await get(id)).textPhone).toBe(otherPhone);
+    expect((await editOrderAction(id, await input(id, { phone: "(845) 555-9901", customerChoice: "move" }))).ok).toBe(true);
+    expect((await get(id)).customerId).toBe(otherId);
+    await saveSetting("askBeforeMoveCustomer", false as never);
+  });
+});
+
+describe("Deep check A-09 (Dec 3, 2026): a failure in the middle of an edit changes nothing", () => {
+  it("pricing throws: the order, its items and its customer are exactly as before", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2027-11-23"); // a day nothing else uses
+    const before = await get(id);
+    const lines = async () => (await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, id))).map((l) => [l.productId, l.qty, l.unitPriceCents]).sort();
+    const linesBefore = await lines();
+    const pricing = await import("@/lib/order-pricing");
+    const spy = vi.spyOn(pricing, "ensurePriced").mockRejectedValueOnce(new Error("pricing down"));
+    const r = await editOrderAction(id, await input(id, { items: { [slide]: 2 }, notes: "changed", address: "99 Other Road, Monroe, NY 10950" }));
+    spy.mockRestore();
+    expect(r).toEqual({ ok: false, message: "Not saved. Nothing was changed." });
+    const after = await get(id);
+    expect(await lines()).toEqual(linesBefore);
+    for (const k of ["totalCents", "notes", "deliveryAddress", "customerId", "deliveryFeeCents", "taxCents", "eventDate", "status"] as const) expect(after[k], k).toEqual(before[k]);
   });
 });

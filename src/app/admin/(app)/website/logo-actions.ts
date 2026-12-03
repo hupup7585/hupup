@@ -5,7 +5,7 @@ import { requireOwner } from "@/lib/auth";
 
 /** WB-51: the Owner uploads the website logo (PNG, JPG or WebP, at most 1 MB); every change is in the history. */
 export async function uploadLogoAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/website");
   if (owner.role !== "owner") redirect("/admin");
   const file = form.get("logo");
   const back = (m: string, ok: boolean) => redirect(`/admin/website?${ok ? "logoOk" : "logoErr"}=${encodeURIComponent(m)}#logo-upload`);
@@ -30,7 +30,7 @@ export async function uploadLogoAction(form: FormData) {
 
 /** Decided item W2: the Owner adds a website photo (PNG, JPG or WebP, at most 3 MB) with words saying what it shows. */
 export async function uploadPhotoAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/website");
   if (owner.role !== "owner") redirect("/admin");
   const back = (m: string, ok: boolean) => redirect(`/admin/website?${ok ? "logoOk" : "logoErr"}=${encodeURIComponent(m)}#site-photos`);
   const alt = String(form.get("alt") ?? "").trim().replace(/\|/g, " ");
@@ -66,7 +66,7 @@ export async function uploadPhotoAction(form: FormData) {
 
 /** Decided item W2: the Owner takes a photo off the website (the stored file stays, as for the catalog photos). */
 export async function removePhotoAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/website");
   if (owner.role !== "owner") redirect("/admin");
   const url = String(form.get("url") ?? "");
   const { getBaseSettings, saveSetting } = await import("@/lib/settings");

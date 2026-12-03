@@ -15,7 +15,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
     draft: { label: "Code with Draft Words", note: "Live site checks the phone with a 6-digit code, using the draft words." },
     own: { label: "Code with Your Words", note: "Live site checks with a code, using your own words for the box." },
     off: { label: "Homepage Box Off", note: "The homepage sign-up box is hidden on the live site until the words are approved." },
-    yes: { label: "Reply YES", note: "The sign-up finishes only when the customer replies YES within 24 hours (needs the two approved lines)." },
+    yes: { label: "Reply Yes", note: "The sign-up finishes only when the customer replies YES within 24 hours (needs the two approved lines)." },
   },
   startReplyMode: {
     console: { label: "Twilio Console Reply", note: "The reply set in Twilio stays as it is (today)." },
@@ -80,6 +80,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   sitePageSeoOn: onOff("Each page follows its search line, and old addresses move to the new ones.", "Every page as today; old addresses show Page Not Found."),
   siteMediaLibraryOn: onOff("Admin > Website shows every picture with its details and where it is used.", "Admin > Website shows the photos as today."),
   siteCategoryPagesOn: onOff("Each active category has its own page.", "No category pages (today)."),
+  customerAccountOn: onOff("Customers can sign in with a texted code to see their bookings (/account).", "No customer account page (today)."),
   siteFaqOn: onOff("The questions and answers page shows (live site: with your own page words).", "No questions and answers page (today)."),
   siteAnnouncementsOn: onOff("The announcement whose dates include today shows at the top of the home page.", "No announcement (today)."),
   sitePriceDisplay: {

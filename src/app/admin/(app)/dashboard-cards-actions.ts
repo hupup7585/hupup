@@ -8,7 +8,7 @@ import { DASHBOARD_CARDS } from "@/lib/dashboard-cards";
 
 /** Dashboard, "Cards shown" box (Owner only): a ticked card shows; an unticked one is hidden. */
 export async function saveDashboardCardsAction(form: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin");
   const on = new Set(form.getAll("card").map(String));
   await saveSetting("dashboardCardsOff", Object.keys(DASHBOARD_CARDS).filter((k) => !on.has(k)).join("\n"), owner.userId ?? null, "Dashboard, cards shown");
   revalidatePath("/admin");

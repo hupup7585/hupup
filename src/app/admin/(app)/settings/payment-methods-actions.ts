@@ -19,7 +19,7 @@ async function save(next: PayMethod[], before: PayMethod[], userId: number | nul
 }
 
 export async function savePayMethodAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const list = parseMethods((await getSettings()).paymentMethodList);
   const key = String(fd.get("key") ?? "").trim();
   const at = key ? list.findIndex((m) => m.key === key) : -1;
@@ -35,7 +35,7 @@ export async function savePayMethodAction(fd: FormData) {
 }
 
 export async function payMethodCommandAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const list = parseMethods((await getSettings()).paymentMethodList);
   const i = list.findIndex((m) => m.key === String(fd.get("key") ?? ""));
   const cmd = String(fd.get("cmd") ?? "");
@@ -62,7 +62,7 @@ export async function payMethodCommandAction(fd: FormData) {
 }
 
 export async function undoPayMethodsAction() {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { undoLastPageChange, UndoError } = await import("@/lib/page-undo");
   let keys: string[] = [];
   try {
@@ -81,7 +81,7 @@ export async function undoPayMethodsAction() {
  * the heading and the How to pay words. Owner only; logged in Activity; Undo steps back.
  */
 export async function savePayLinkMethodsAction(fd: FormData) {
-  const owner = await requireOwner();
+  const owner = await requireOwner("/admin/settings");
   const { getSettings, saveSetting: save2 } = await import("@/lib/settings");
   const { PAY_LINK_TITLE_DEFAULT } = await import("@/lib/payment-methods");
   const on = fd.get("payLinkOwnMethodsOn") === "on";

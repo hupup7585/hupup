@@ -14,11 +14,23 @@ type Exec = { execute: (q: ReturnType<typeof sql>) => Promise<{ rows: unknown[] 
 
 /** The customer's discount in force today for this booking's phone, or null. */
 export async function discountForOrder(exec: Exec, orderId: number, today: string): Promise<DiscountRow | null> {
+  // Pricing audit PA-17: an order priced again after the discount's end date. "drop" (today): it comes off;
+  // "byBookingDate": it stays when the order was made on or before the end date; "keepUntilPaid": an order that already
+  // carries the discount keeps it
+  const { paChoice } = await import("@/lib/pa-options");
+  const raw = (await exec.execute(sql`SELECT value FROM app_settings WHERE key = 'discountEndRule' LIMIT 1`)).rows[0] as { value?: unknown } | undefined;
+  const rule = paChoice("discountEndRule", { discountEndRule: raw?.value });
+  const extra =
+    rule === "byBookingDate"
+      ? sql` OR d.ends_on >= (o.created_at AT TIME ZONE 'America/New_York')::date`
+      : rule === "keepUntilPaid"
+        ? sql` OR COALESCE(o.offer_note, '') LIKE '%Customer discount: %'`
+        : sql``;
   const r = await exec.execute(sql`
     SELECT d.kind, d.amount_cents, d.percent, d.note, d.ends_on::text AS ends_on
     FROM orders o JOIN customers c ON c.id = o.customer_id
     JOIN customer_discounts d ON d.phone = c.phone
-    WHERE o.id = ${orderId} AND d.active AND (d.ends_on IS NULL OR d.ends_on >= ${today}::date)
+    WHERE o.id = ${orderId} AND d.active AND (d.ends_on IS NULL OR d.ends_on >= ${today}::date${extra})
     ORDER BY d.id DESC LIMIT 1`);
   return (r.rows[0] as DiscountRow | undefined) ?? null;
 }

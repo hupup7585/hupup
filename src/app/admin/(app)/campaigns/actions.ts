@@ -10,7 +10,7 @@ const fail = (e: unknown) => back((e as Error).message || "Something went wrong.
 
 /** Owner: write a new campaign (draft). */
 export async function createCampaignAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/campaigns");
   try {
     await createCampaign({ name: String(form.get("name") ?? ""), body: String(form.get("body") ?? "") }, s.userId);
   } catch (e) {
@@ -22,7 +22,7 @@ export async function createCampaignAction(form: FormData) {
 
 /** Owner: approve the wording (then the Owner or the Secretary can send it). */
 export async function approveCampaignAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/campaigns");
   try {
     await approveCampaign(Number(form.get("id")), s.userId);
   } catch (e) {
@@ -34,7 +34,7 @@ export async function approveCampaignAction(form: FormData) {
 
 /** Owner: cancel a campaign that hasn't been sent. */
 export async function cancelCampaignAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/campaigns");
   try {
     await cancelCampaign(Number(form.get("id")), s.userId);
   } catch (e) {
@@ -60,7 +60,7 @@ export async function sendCampaignAction(form: FormData) {
 
 /** Q60 (Abraham, Dec 1, 2026, 10:32 PM ET): the Owner edits the JOIN invite text. Must keep the business name and JOIN. */
 export async function saveJoinInviteAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/campaigns");
   const { JOIN_INVITE_MAX } = await import("@/lib/join-invite");
   const text = String(form.get("joinInviteText") ?? "").replace(/\s+/g, " ").trim();
   if (!text) back("Type the invite text.", true);
@@ -74,7 +74,7 @@ export async function saveJoinInviteAction(form: FormData) {
 
 /** New plan item 36 (Dec 2, 2026): the JOIN invitation switch (Owner only, logged with the value before). */
 export async function saveJoinInviteOnAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/campaigns");
   const on = form.get("joinInviteOn") === "on";
   const { saveSetting } = await import("@/lib/settings");
   await saveSetting("joinInviteOn", on, s.userId, "Switched on Campaigns");
@@ -85,7 +85,7 @@ export async function saveJoinInviteOnAction(form: FormData) {
 const PROMO_RULES = ["promosPerYear", "promoStartHour", "promoEndHour"];
 /** New plan item 36: the yearly limit (never above the SMS Terms) and the sending hours (never wider than 8 AM - 9 PM). */
 export async function savePromoRuleAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/campaigns");
   const key = String(form.get("key") ?? "");
   let msg = "Saved. It counts from the next promotional text.";
   let err = false;
@@ -103,7 +103,7 @@ export async function savePromoRuleAction(form: FormData) {
   back(msg, err);
 }
 export async function undoPromoRuleAction(form: FormData) {
-  const s = await requireOwner();
+  const s = await requireOwner("/admin/campaigns");
   const key = String(form.get("key") ?? "");
   let msg = "The value from before the last change is back.";
   let err = false;
@@ -122,7 +122,7 @@ export async function undoPromoRuleAction(form: FormData) {
 /** WB-54 ask: the Owner sends the keep-offers text, once per unproven website sign-up. */
 export async function sendKeepOffersAction() {
   const { requireOwner } = await import("@/lib/auth");
-  const me = await requireOwner();
+  const me = await requireOwner("/admin/campaigns");
   const { sendKeepOffersAsks } = await import("@/lib/unproven-signups");
   const r = await sendKeepOffersAsks(me.userId ?? null);
   const { redirect } = await import("next/navigation");

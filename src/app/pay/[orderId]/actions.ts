@@ -17,8 +17,8 @@ import { LINK_TEXT, chooseLinkOption, linkOptionsActive, holdAgain, linkExpired,
 /** Customer checked the (unchecked-by-default) box: record the acceptance, then continue to Sola. */
 export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }, billingSame?: boolean, saveCard = false): Promise<{ error: string } | void> {
   {
-    const { paymentsClosed, holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
-    const closed = await paymentsClosed();
+    const { payLinkClosed, holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
+    const closed = await payLinkClosed(); // PA-01: the Admin lead minutes before the cut-off (0 = today)
     if (closed) {
       // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for one hour (its items held)
       if (closed.until && verifyPayToken(orderId, token)) {
@@ -201,8 +201,17 @@ export async function setSetupAction(orderId: number, token: string, wanted: boo
   if (!first) return { ok: false };
   // an ended hold can't be paid (as the pay button): the order is not changed either
   if (linkRulesActive() && (await linkExpired(group.orders))) return { ok: false };
-  const { applySetupChoice, setupService } = await import("@/lib/setup-addon");
+  const { applySetupChoice, setupService, setupTargets } = await import("@/lib/setup-addon");
   if (wanted && !(await setupService())) return { ok: false }; // no Setup service with a price in Admin: not offered
-  await applySetupChoice(first.order.id, wanted);
+  // Pricing audit PA-22: the Owner's days rule ("firstUnpaidDay" = today: one line on the first day waiting for payment)
+  const waiting = group.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id);
+  const targets = await setupTargets(waiting);
+  if (targets.length === 1 && targets[0].orderId === first.order.id && !targets[0].countIds.length) {
+    await applySetupChoice(first.order.id, wanted);
+    return { ok: true };
+  }
+  const on = new Set(wanted ? targets.map((t) => t.orderId) : []);
+  for (const id of waiting) if (!on.has(id)) await applySetupChoice(id, false);
+  if (wanted) for (const t of targets) await applySetupChoice(t.orderId, true, "pay_page", t.countIds);
   return { ok: true };
 }

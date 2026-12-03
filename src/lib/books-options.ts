@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -12,7 +12,8 @@ export type BooksOption = {
   label: string;
   help: string;
   /** a choice list (the first is today's), or a text box (empty is today's) checked by `check` */
-  choices?: { value: string; label: string }[];
+  /** The first is the default (today's); `note`: one line on what it does (shown under it). */
+  choices?: { value: string; label: string; note?: string }[];
   text?: { rows: number; placeholder: string; check: (v: string) => string | null };
   accountant?: boolean;
   /** shown only when this other option is set to this value */
@@ -154,7 +155,295 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     help: "Empty: the names the QuickBooks files always used (today). Write only the ones to change, one per line, like Delivery: Delivery Income. The names: Bank account, Rentals, Delivery, Services, Tips, Deposits, Cancellation fees, Refunds, Processor fees, Staff, Sales tax, Uncategorized expense.",
     text: { rows: 4, placeholder: "Delivery: Delivery Income", check: (v) => (qbAccountsOk(v) ? null : "Write each line as one of the names, a colon, then the QuickBooks account, like Delivery: Delivery Income.") },
   },
+  {
+    key: "booksCorrectionDate",
+    label: "Corrections May Use the Original Date",
+    help: "Off: a correction (Fix) is always dated today, so it changes the sales tax of the return being made now (today). On: the Fix box also offers the original date when its month is not locked, and says whose sales tax each date changes.",
+    choices: [
+      { value: "", label: "Off: always today (today)" },
+      { value: "choose", label: "On: today or the original date" },
+    ],
+  },
+  {
+    key: "booksTaxBasis",
+    label: "Count Sales Tax By",
+    help: "Date paid: a payment counts in the sales tax period it was paid in (today). Rental date: a booking's money counts in the period of its delivery day, whenever it was paid. Only with your accountant's OK.",
+    choices: [
+      { value: "", label: "Date paid (today)" },
+      { value: "rental", label: "Rental date" },
+    ],
+    accountant: true,
+  },
+  {
+    key: "taxRoundPerBooking",
+    label: "Round Sales Tax Once per Booking (All Days Together)",
+    help: "Off: each day of a booking of several days has its sales tax rounded on its own, so the booking can be a cent or two off the rate times its total (today). On: the tax is rounded once on the whole booking and the leftover cent goes on the first day. New prices only, before anything is paid.",
+    choices: [
+      { value: "", label: "Off: each day rounded (today)" },
+      { value: "on", label: "On: once for the whole booking" },
+    ],
+  },
+  {
+    key: "booksInvoicePrefixes",
+    label: "Invoice Number Prefixes",
+    help: "Empty: INV for invoices, Q for quotes and CN for credit notes (today). Write only the ones to change, one per line, like Invoice: HUP. Documents already made keep their numbers.",
+    text: { rows: 3, placeholder: "Invoice: INV", check: (v) => (!v.trim() || prefixesOk(v) ? null : "Write each line as Invoice, Quote or Credit note, a colon, then 1 to 6 letters; the three must differ.") },
+  },
+  {
+    key: "booksInvoiceYear",
+    label: "Year in the Invoice Number",
+    help: "No year: INV-1001, INV-1002 (today). With the year: INV-2027-0001, counting again from 0001 each year.",
+    choices: [
+      { value: "", label: "No year (today)" },
+      { value: "year", label: "With the year" },
+    ],
+  },
+  {
+    key: "booksLateFee",
+    label: "Late Fee on Overdue Invoices",
+    help: "Empty: no late fees (today). For example 25.00 after 30 days, or 1.5% after 30 days. Never added by itself: an overdue invoice shows an Add Late Fee button, which makes a draft invoice for the fee that you check and issue.",
+    text: { rows: 1, placeholder: "25.00 after 30 days", check: (v) => (!v.trim() || /^\s*(?:\d{1,4}(?:\.\d{1,2})?|\d{1,2}(?:\.\d{1,2})?%)\s+after\s+\d{1,3}\s+days?\s*$/i.test(v) ? null : "Write it like 25.00 after 30 days, or 1.5% after 30 days.") },
+  },
+  {
+    key: "booksBankBalance",
+    label: "Bank Balance From Your Statement",
+    help: "The balance on your latest bank statement and its date, like 12,345.67 on 2027-03-31. The balance sheet then shows the books' cash on that day next to it, and the difference. Empty: not shown (today).",
+    text: { rows: 1, placeholder: "12,345.67 on 2027-03-31", check: (v) => (!v.trim() || /^\s*-?\$?[\d,]{1,12}(?:\.\d{1,2})?\s+on\s+\d{4}-\d{2}-\d{2}\s*$/i.test(v) ? null : "Write it like 12,345.67 on 2027-03-31.") },
+  },
+  {
+    key: "booksOverpaidExtra",
+    label: "Money Paid Above the Total Is",
+    help: "When a customer pays more than is left on the booking. A tip (today): the extra is booked as a tip. Owed back to the customer: the extra is its own Overpayment (refund due) entry, not a sale, for you to give back.",
+    accountant: true,
+    choices: [
+      { value: "", label: "A tip (today)" },
+      { value: "refund", label: "Owed back to the customer (refund due)" },
+    ],
+  },
+  {
+    key: "booksPhoneCardWord",
+    label: "Name for Card Payments by Phone",
+    help: "What a card payment taken by phone (Sola PhonePay) is called in the books reports and, once Abraham approves the word, on customer statements. Today: the stored code (sola_phonepay) on statements and Sola (phone) in reports.",
+    choices: [
+      { value: "", label: "As today" },
+      { value: "cardByPhone", label: "Card by phone" },
+      { value: "cardPhone", label: "Card (phone)" },
+      { value: "solaPhonePay", label: "Sola PhonePay" },
+      { value: "custom", label: "My own name (below)" },
+    ],
+  },
+  {
+    key: "booksPhoneCardCustom",
+    label: "My Own Name for Card Payments by Phone",
+    help: "Used when Name for Card Payments by Phone is set to My own name. Up to 30 letters, like Card over the phone.",
+    text: { rows: 1, placeholder: "Card over the phone", check: (v) => (v.trim().length <= 30 && !/[<>]/.test(v) ? null : "Up to 30 letters, no < or >.") },
+  },
+  {
+    key: "booksTaxPeriodEdit",
+    label: "Sales Tax Filing Period Can Be Changed",
+    help: "As today: Every Quarter, changed under Bookkeeping Numbers to Once a Year or Every Month only with the accountant's OK ticked. Shown, not editable: the period in force stays and the Numbers form shows it without letting anyone change it.",
+    choices: [
+      { value: "", label: "As today (only with the accountant's OK)" },
+      { value: "shown", label: "Shown, not editable" },
+    ],
+  },
+  {
+    key: "booksEntryKinds",
+    label: "Entry Types",
+    help: "As today: the books' own types (Income, Expense, Refund and the rest); their names can be changed under Wording, and the expense categories under Categories. Owner may add types: the Owner's own types below are offered too. Each is booked as Income or Expense with its name as the category, so every report and the sales tax stay right; the books' own types are never renamed in the data or removed.",
+    choices: [
+      { value: "", label: "As today (the books' own types)" },
+      { value: "ownerAdd", label: "The Owner may add types" },
+    ],
+  },
+  {
+    key: "booksExtraKinds",
+    label: "The Owner's Own Entry Types",
+    help: "Used when Entry Types is set to The Owner may add types. One per line: the name, a colon, and in or out, like \"Bank interest: in\" or \"Owner draw: out\". Up to 10.",
+    text: { rows: 4, placeholder: "Bank interest: in", check: (v) => (parseExtraKinds(v) ? null : "One per line, like Bank interest: in (up to 10, letters and spaces).") },
+  },
+  {
+    key: "booksInterestOwnerMoney",
+    label: "Bank Interest and Owner Money in the Sales Tax Report",
+    help: "Money in with the categories below (bank interest, money the owner put in). As today: counted like any other money in (a sale with no tax is a tax-exempt sale). Not sales: left out of the sales tax report (other income, or the owner's equity). Their own line: shown on a line of their own, as exempt, apart from the counties.",
+    accountant: true,
+    choices: [
+      { value: "", label: "As today" },
+      { value: "notSales", label: "Not sales at all", note: "Left out of the sales tax report." },
+      { value: "ownLine", label: "Their own tax-exempt line", note: "Shown apart from the counties as Bank Interest and Owner Money." },
+    ],
+  },
+  {
+    key: "booksNotSalesCategories",
+    label: "Categories That Are Bank Interest or Owner Money",
+    help: "Empty: categories with interest, or owner money, owner investment, owner contribution or owner loan in the name. Or write your own, one per line (up to 10).",
+    text: { rows: 3, placeholder: "Bank interest", check: (v) => (v.split(/\r?\n/).filter((l) => l.trim()).length <= 10 && v.split(/\r?\n/).every((l) => l.trim().length <= 40) ? null : "Up to 10 lines, each up to 40 letters.") },
+  },
+  {
+    key: "booksChartLock",
+    label: "Chart and Opening Cash After the Accountant Approves",
+    help: "Who can change the chart of accounts and the opening cash once the accountant's approval is recorded under Ledger Setup. Owner only either way.",
+    choices: [
+      { value: "", label: "The Owner can still change them (decided)", note: "Abraham's decision (Q58): Owner-only edits." },
+      { value: "afterApproval", label: "Locked; the Owner types unlock to change", note: "Each change needs the word unlock typed in the Unlock box." },
+      { value: "noUnlock", label: "Locked; no unlock here", note: "Withdraw the approval under Ledger Setup first." },
+    ],
+  },
+  {
+    key: "booksOverpaymentName",
+    label: "Name for Money Paid Above the Total",
+    help: "What the books call money a customer paid above the booking's total that is owed back (not a tip, not taxable; giving it back returns no tax). The entries never change, only the name shown in Bookkeeping and its exports.",
+    choices: [
+      { value: "", label: "Overpayment (refund due) (as built)" },
+      { value: "credit", label: "Customer credit balance" },
+      { value: "custom", label: "The accountant's own account name (below)" },
+    ],
+  },
+  {
+    key: "booksOverpaymentCustom",
+    label: "The Accountant's Name for Overpayments",
+    help: "Used when the choice above is the accountant's own account name. Up to 40 letters, like Customer deposits payable.",
+    text: { rows: 1, placeholder: "Customer deposits payable", check: (v) => (v.trim().length <= 40 && !/[<>]/.test(v) ? null : "Up to 40 letters, no < or >.") },
+  },
+  {
+    key: "booksMissingOrders",
+    label: "Orders Missing From the Books",
+    help: "A check that every order's money is in the books (orders made in the dates whose money paid is not the money booked; cancelled orders and test customers left out).",
+    choices: [
+      { value: "", label: "No check (today)" },
+      { value: "report", label: "A report under Reports, read only", note: "Last 3 weeks, 5 weeks, since the opening date, or dates you choose." },
+      { value: "weekly", label: "The report, and by email to the Owner each week", note: "Sunday morning; held on Shabbos and Yom Tov." },
+      { value: "button", label: "The report, with an Add to Books button (Owner only)", note: "Nothing is booked without the Owner's click." },
+      { value: "weeklyButton", label: "The report, the weekly email and the button" },
+    ],
+  },
+  {
+    key: "booksDepositCategory",
+    label: "Deposits in the Books",
+    help: "Only while A Deposit Confirms the Order is on (Owner settings). Each payment is booked as income with its share of the sales tax either way.",
+    choices: [
+      { value: "", label: "In Bookings, like any payment (today)" },
+      { value: "deposit", label: "In their own Deposit category", note: "The first payment that does not pay the whole order; the rest is booked in Bookings." },
+    ],
+  },
+  {
+    key: "booksRefundApproval",
+    label: "Who Approves Refunds",
+    help: "Owner only. Money options start with the Owner's approval of each refund (Books Spec, rule 4).",
+    choices: [
+      { value: "", label: "The Owner approves every refund (Books Spec rule 4)", note: "Others with Can Refund only prepare a request; nothing is refunded until the Owner approves that exact refund under Refunds." },
+      { value: "allowedSecretary", label: "A Secretary the Owner allowed refunds directly (decision of Nov 30)", note: "Owner only. Goes against rule 4; only with Abraham's yes." },
+    ],
+  },
+  {
+    key: "booksPaidServices",
+    label: "Paid Services Register",
+    help: "Owner only. A list of every paid or possibly paid service with its price, terms and the Owner's decision. Approving only records the Owner's yes; nothing is signed up for or turned on here.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "shown", label: "Shown under Settings, with trial and renewal reminders on Overview", note: "Reminders 14 days before a trial ends or a service renews." },
+    ],
+  },
+  {
+    key: "booksBankFileTypes",
+    label: "Bank File Types",
+    help: "The free way to bring in bank and card lines (no bank connection or subscription). The same file imported twice adds nothing.",
+    choices: [
+      { value: "", label: "CSV only (today)" },
+      { value: "csvOfx", label: "CSV, OFX and QFX", note: "OFX and QFX are the Quicken and Money downloads most banks offer; the bank's own transaction ID keeps each line once." },
+    ],
+  },
+  {
+    key: "booksReconciliation",
+    label: "Statement Reconciliation",
+    help: "Reconcile the bank or card account to each statement: beginning and ending balances, every line matched, a record kept for good.",
+    choices: [
+      { value: "", label: "Off (today)", note: "Bank and Card shows matching only." },
+      { value: "on", label: "On: Reconcile to a Statement under Bank and Card", note: "Reconciled only at a zero difference, or with an adjustment the Owner approves with a note. Reopening is Owner only, with a reason." },
+    ],
+  },
+  {
+    key: "booksMatchSuggestions",
+    label: "Match Suggestions",
+    help: "A suggestion under each bank line still waiting, with how sure it is and why. Nothing is matched or booked by itself; a person presses Use, edits it or ignores it.",
+    choices: [
+      { value: "", label: "No suggestions (today)" },
+      { value: "on", label: "Suggestions with how sure they are and why", note: "A books entry with the same amount within 10 days, or the category used before for lines starting with the same word." },
+    ],
+  },
+  {
+    key: "booksMoneyGuard",
+    label: "Money Guard",
+    help: "Owner only. A last check right before any refund (and later any card charge) moves money: it stops unless the Owner approved it.",
+    choices: [
+      { value: "", label: "Off (today)", note: "The screens' own Owner checks still apply." },
+      { value: "on", label: "On: stop any refund or charge the Owner did not approve", note: "A job, webhook or service account is always stopped. An approved refund request must match its order and amount, and is used once." },
+    ],
+  },
+  {
+    key: "booksDepositRecognition",
+    label: "Deposits for Future Events",
+    help: "Needs the accountant's OK. Money received for an event that has not happened yet: counted when received (today), or shown as held until the event. Nothing in the books is changed; these are views for the accountant.",
+    accountant: true,
+    choices: [
+      { value: "", label: "Counted when received (today)" },
+      { value: "eventDay", label: "Held until the event day", note: "Reports shows deposits held and income earned by event day next to income received." },
+      { value: "eventDone", label: "Held until the order is marked Delivered or Picked Up", note: "The same views; an event day that passed without the mark is flagged." },
+    ],
+  },
+  {
+    key: "booksSimpleMode",
+    label: "Bookkeeping View",
+    help: "Which Bookkeeping tabs show in the menu. Nothing in the books changes either way.",
+    choices: [
+      { value: "", label: "Full: every tab (decided, Nov 8)", note: "Abraham's decision: 15 tabs in 5 groups." },
+      { value: "simple", label: "Simple: money in and out only", note: "Overview, Income, Payments, Expenses, Reports, All Entries and Settings." },
+    ],
+  },
+  {
+    key: "booksInvoiceStreet",
+    label: "Street Address Line on Invoices",
+    help: "Empty (decided, Nov 30): no street address on invoices and receipts. Or type the line to show under the tagline, like 1 Main Street, Monroe, NY 10950.",
+    text: { rows: 1, placeholder: "1 Main Street, Monroe, NY 10950", check: (v) => (v.trim().length <= 80 && !/[<>]/.test(v) ? null : "Up to 80 letters, no < or >.") },
+  },
+  {
+    key: "booksInvoiceTermsLine",
+    label: "Terms Line on Invoices",
+    help: "No terms line (decided, until the terms page is live). Show: Rental terms: hupupattractions.com/terms at the bottom (draft words: shown only once Abraham approves them).",
+    choices: [
+      { value: "", label: "No terms line (decided)" },
+      { value: "show", label: "Show the terms line", note: "Draft words until approved." },
+    ],
+  },
+  {
+    key: "booksInvoiceFooter",
+    label: "Footer on Invoices",
+    help: "Empty (decided): no footer. Or type a short line for the bottom of every invoice and receipt, like Thank you for your business.",
+    text: { rows: 2, placeholder: "Thank you for your business.", check: (v) => (v.trim().length <= 200 && !/[<>]/.test(v) ? null : "Up to 200 letters, no < or >.") },
+  },
+  {
+    key: "booksTrackDeposits",
+    label: "Track Cash and Checks Until Deposited",
+    help: "Empty: off (today). Write the first day to track, like 2027-01-01: cash and checks received from that day show as Not Deposited until you record the bank deposit under Money In, Payments; Overview shows what is not deposited yet, and the bank matcher matches the deposit's total.",
+    text: { rows: 1, placeholder: "2027-01-01", check: (v) => (!v.trim() || (/^\d{4}-\d{2}-\d{2}$/.test(v.trim()) && !Number.isNaN(Date.parse(`${v.trim()}T12:00:00Z`))) ? null : "Write the date like 2027-01-01.") },
+  },
+  {
+    key: "booksReceiptOver",
+    label: "Ask for a Receipt Over",
+    help: "Empty: off (today). An amount, like 75.00: expenses above it with no receipt file are listed on Overview under Missing Receipts.",
+    text: { rows: 1, placeholder: "75.00", check: (v) => (!v.trim() || /^\s*\$?\d{1,7}(?:\.\d{1,2})?\s*$/.test(v) ? null : "Write the amount like 75.00.") },
+  },
 ];
+
+function prefixesOk(v: string): boolean {
+  const seen: Record<string, string> = { invoice: "INV", quote: "Q", "credit note": "CN" };
+  for (const line of v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([A-Za-z ]{4,12}):\s*([A-Za-z]{1,6})$/.exec(line);
+    if (!m || !(m[1].trim().toLowerCase() in seen)) return false;
+    seen[m[1].trim().toLowerCase()] = m[2].toUpperCase();
+  }
+  return new Set(Object.values(seen)).size === 3;
+}
 
 const QB_NAMES = ["bank account", "rentals", "delivery", "services", "tips", "deposits", "cancellation fees", "refunds", "processor fees", "staff", "sales tax", "uncategorized expense"];
 function qbAccountsOk(v: string): boolean {
@@ -201,3 +490,58 @@ export function optionsForForm() {
   return BOOKS_OPTIONS.map(({ text, ...o }) => ({ ...o, ...(text ? { text: { rows: text.rows, placeholder: text.placeholder } } : {}) }));
 }
 export type FormOption = ReturnType<typeof optionsForForm>[number];
+
+/** BK-04: the name chosen for a card payment by phone ("" = as today). */
+export const PHONE_CARD_WORDS: Record<string, string> = { cardByPhone: "Card by phone", cardPhone: "Card (phone)", solaPhonePay: "Sola PhonePay" };
+export const phoneCardWord = (v: string, custom = ""): string => (v === "custom" ? custom.trim() : PHONE_CARD_WORDS[v] ?? "");
+/** BK-04: the name in force ("" = as today). */
+export async function phoneCardWordNow(): Promise<string> {
+  return phoneCardWord(await booksOptionNow("booksPhoneCardWord"), await booksOptionNow("booksPhoneCardCustom"));
+}
+
+/** BK-05: the Owner's own entry types ("Bank interest: in"); null when the text is not right. */
+export function parseExtraKinds(raw: string): { name: string; dir: "in" | "out" }[] | null {
+  const lines = String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 10) return null;
+  const out: { name: string; dir: "in" | "out" }[] = [];
+  for (const l of lines) {
+    const m = /^([A-Za-z][A-Za-z ']{0,39}?)\s*:\s*(in|out)$/i.exec(l);
+    if (!m) return null;
+    if (out.some((k) => k.name.toLowerCase() === m[1].trim().toLowerCase())) return null;
+    out.push({ name: m[1].trim(), dir: m[2].toLowerCase() as "in" | "out" });
+  }
+  return out;
+}
+/** BK-05: the Owner's own types in force (none unless "The Owner may add types"). */
+export async function extraKindsNow(): Promise<{ name: string; dir: "in" | "out" }[]> {
+  if ((await booksOptionNow("booksEntryKinds")) !== "ownerAdd") return [];
+  return parseExtraKinds(await booksOptionNow("booksExtraKinds")) ?? [];
+}
+/** BK-05: an Add form type: a books type as is, or "extra:Name" booked as Income or Expense with the name as category. */
+export async function resolveEntryKind(kind: string, category: string | null): Promise<{ kind: string; category: string | null }> {
+  if (!kind.startsWith("extra:")) return { kind, category };
+  const k = (await extraKindsNow()).find((x) => x.name === kind.slice(6));
+  if (!k) return { kind: "", category };
+  return { kind: k.dir === "in" ? "income" : "expense", category: k.name };
+}
+
+/** BK-06: whether a money-in line is bank interest or owner money (the Owner's categories, else the built-in words). */
+export function isInterestOrOwnerMoney(category: string | null | undefined, own: string): boolean {
+  const c = String(category ?? "").trim().toLowerCase();
+  if (!c) return false;
+  const list = own.split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter(Boolean);
+  if (list.length) return list.includes(c);
+  return /interest|owner\s*(money|investment|contribution|loan|capital)/.test(c);
+}
+export const INTEREST_OWNER_LINE = "Bank Interest and Owner Money";
+
+/** BK-08: the stored category of money paid above the total (never changes) and the name shown for it. */
+export const OVERPAYMENT_CATEGORY = "Overpayment (refund due)";
+export function overpaymentName(choice: string, custom: string): string {
+  if (choice === "credit") return "Customer credit balance";
+  if (choice === "custom" && custom.trim()) return custom.trim();
+  return OVERPAYMENT_CATEGORY;
+}
+export async function overpaymentNameNow(): Promise<string> {
+  return overpaymentName(await booksOptionNow("booksOverpaymentName"), await booksOptionNow("booksOverpaymentCustom"));
+}

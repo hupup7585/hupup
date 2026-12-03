@@ -48,6 +48,9 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             )}
           </span>
         )}
+        {doc.kind === "invoice" && doc.status === "open" && (await lateFeeDue(doc)) && (
+          <form action={I.addLateFeeAction} data-late-fee><input type="hidden" name="id" value={doc.id} /><button className="btn-secondary">Add Late Fee</button></form>
+        )}
         {doc.status === "draft" && <form action={I.issueDocAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Issue</button></form>}
         {doc.kind === "quote" && doc.status === "open" && !doc.relatedInvoiceId && <form action={I.quoteToInvoiceAction}><input type="hidden" name="id" value={doc.id} /><button className="btn-dark">Turn Into an Invoice</button></form>}
         {doc.kind === "invoice" && doc.status === "open" && (
@@ -78,4 +81,13 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
       )}
     </div>
   );
+}
+
+/** Books deep check B-27: the Add Late Fee button shows when late fees are set and the invoice is past due by their days. */
+async function lateFeeDue(doc: { dueDate: string | null }): Promise<boolean> {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const { parseLateFee } = await import("@/lib/invoices");
+  const rule = parseLateFee(await booksOptionNow("booksLateFee"));
+  const { addDays, todayISO } = await import("@/lib/dates");
+  return Boolean(rule && doc.dueDate && addDays(doc.dueDate, rule.days) <= todayISO());
 }

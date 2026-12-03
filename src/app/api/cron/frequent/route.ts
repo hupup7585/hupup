@@ -52,6 +52,9 @@ export async function GET(req: Request) {
       out.heldEmails = await runJob("Order emails held for Shabbos (when due)", async () => (await import("@/lib/held-emails")).sendHeldEmails());
     }
     // Q24 (Abraham, Dec 2, 2026): Sola checks 5, 10 and 60 minutes after a caller hung up during a phone card payment
+    // Payments deep check Dec 2 items 19, 20, 22, 24: the Sola health check (every 15 minutes) and the daily payment
+    // checks, only while one of them is switched on (a small file says when; the database sleeps otherwise)
+    if (await wakeDue("payments-daily")) out.paymentsDaily = await runJob("Payment checks (when due)", async () => (await import("@/lib/payments-daily")).runPaymentsDaily());
     if (await wakeDue("phone-hangup-checks")) out.hangupChecks = await runJob("Phone hang-up checks (when due)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
     if (await recheckDue()) {
       out.addressChecks = await runJob("Address re-checks (when due)", () => runAddressChecks());
@@ -69,6 +72,7 @@ export async function GET(req: Request) {
   const addressChecks = await runJob("Address re-checks (every 3 hours, and when due)", () => runAddressChecks());
   const released = await runJob("Release ended holds (every 3 hours)", () => releaseExpired());
   await runJob("Unmatched phone charges (every 3 hours)", async () => (await import("@/lib/unmatched-phone-charges")).runUnmatchedPhoneChargeReport());
+  await runJob("Payment checks (every 3 hours)", async () => (await import("@/lib/payments-daily")).runPaymentsDaily());
   // Staff holds (Nov 26, 2026): the items are free at the end time anyway; this shows the order as Hold expired
   const staffHolds = await runJob("Staff holds whose time is up (every 3 hours)", async () => (await import("@/lib/staff-hold")).expireStaffHolds());
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded
@@ -80,6 +84,10 @@ export async function GET(req: Request) {
   // Deleted voicemails are kept 30 days, then erased forever with their pieces (Nov 23, 2026)
   await runJob("Erase deleted voicemails after 30 days", async () => (await import("@/lib/vm-boxes")).purgeOldDeleted(new Date(), (await import("@/lib/job-settings")).voicemailKeepDays(await (await import("@/lib/job-settings")).jobSettings())));
   const heldPromotions = await runJob("Held promotional texts (every 3 hours)", () => processHeldPromotions());
+  // deep check A-23: the Owner's own triggers (only while "Your own triggers send" is on; Off = nothing)
+  await runJob("Your own triggers (every 3 hours)", async () => (await import("@/lib/own-triggers")).runOwnTriggers());
+  // deep check A-20: review requests after pickup (only while "Ask for a review after pickup" is on; Off = nothing)
+  await runJob("Review requests (every 3 hours)", async () => (await import("@/lib/review-requests")).runReviewRequests());
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)
   const scheduledEmails = await runJob("Scheduled emails (every 3 hours)", () => sendScheduledEmails());
