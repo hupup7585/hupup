@@ -1547,6 +1547,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "paymentExceptionsStuckMinutes": [
   "lib/payment-exceptions.ts"
  ],
+ "bridgeVoidUnderGuard": [
+  "app/api/admin/sola/void/route.ts"
+ ],
  "depositBalanceByLink": [
   "app/pay/[orderId]/actions.ts",
   "app/pay/[orderId]/page.tsx",
