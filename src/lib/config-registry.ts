@@ -316,6 +316,7 @@ const EXACT: Record<string, Spec> = {
   closedGreetingSaysDate: { mode: "edit", label: "Closed greeting says the date too (draft words)", group: "Phone: errors", type: "bool" }, // deep check Dec 2 item 10
   reopenNameAfterYomTov: { mode: "edit", label: "Closed greeting: the evening a weekday Yom Tov ends is called", group: "Phone: errors", type: "choice", choices: ["weekday", "mutzeYomTov"] },
   closedGreetingFallback: { mode: "edit", label: "Shabbos or Yom Tov while the closed greeting waits for approval", group: "Phone: errors", type: "choice", choices: ["menu", "voicemail"] }, // deep check Dec 2 item 9
+  phoneCacheSeconds: { mode: "edit", label: "Phone Recordings: Seconds to Keep the Loaded List (0 = Off)", group: "Phone: timing", type: "int", min: 0, max: 300 }, // deep check Dec 2 item 6
   payLegJoinMode: { mode: "edit", label: "Card Payment Line: How the Sola Call Learns the Hold Line Ended", group: "Payments", type: "choice", choices: ["poll", "push"] }, // deep check Dec 2 item 12
   phoneStepDeadlineSeconds: { mode: "edit", label: "Phone step time limit: seconds before a slow step answers on its own (0 = off)", group: "Phone: errors", type: "int", min: 0, max: 14 }, // deep check Dec 2 item 4
   phoneUnknownStepLine: page("/admin/phone/settings", "Phone: errors", { label: "Line on an unknown step", type: "text" }),

@@ -1823,6 +1823,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
  ],
+ "phoneCacheSeconds": [
+  "lib/ivr/prompts.ts"
+ ],
  "payLegJoinMode": [
   "lib/ivr/flow.ts"
  ],
