@@ -57,27 +57,27 @@ Status words:
 | A31 | Phone Line | Click-to-call any number in Admin (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | click-to-call bridge (rings the staff phone, then the customer, showing the business number); costs money per call |
 | A32 | Phone Line | Dialer / outbound calls from business number (IO) | Behind switch | `clickToCallWho`; `clickToCallOn`; `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | outbound from the business number; who may call: Owner (default) or Owner and secretary |
 | A33 | Phone Line | Worker numbers (call from business number in worker app) (IO) | Deferred (future phase) | `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | worker app (Main ED-1 to ED-6, future); bridgeCall is the masked-call backend |
-| A34 | Phone Line | Day-of on-site contact on the order (IO) | Behind switch | `eventDetailsOn` |  | event details box: on-site contact and phone |
-| A35 | Phone Line | Two-way text inbox per customer (IO) | Needs section check |  |  | Owner: Phone Line |
-| A36 | Phone Line | Auto-save text replies to the customer record (IO) | Needs section check |  |  | Owner: Phone Line |
-| A37 | Phone Line | Text templates with variables (IO) | Included | `messageTemplates` |  | template list with fill-ins (Messages and Triggers) |
-| A38 | Phone Line | Bulk texts (e.g. all weekend events) (IO) | Included | `src/app/admin/(app)/campaigns` |  | promotional campaigns to opted-in customers |
-| A39 | Phone Line | Scheduled texts (IO) | Needs section check |  |  | Owner: Phone Line |
-| A40 | Phone Line | Picture texts (MMS) (IO) | Needs section check |  |  | Owner: Phone Line |
-| A41 | Phone Line | Create a customer from a text (IO) | Needs section check |  |  | Owner: Phone Line |
-| A42 | Phone Line | Emoji in texts (IO) | Needs section check |  |  | Owner: Phone Line |
-| A43 | Phone Line | Text more than one number per customer (IO) | Needs section check |  |  | Owner: Phone Line |
-| A44 | Phone Line | Text notifications to staff (IO) | Included | `smsForwardEnabled`; `incomingTextEmail` |  | copies and emails of incoming texts |
-| A45 | Phone Line | Payment-due reminder texts (IO) | Needs section check |  |  | Owner: Phone Line |
-| A46 | Phone Line | Delivery time / on-the-way texts (IO, GS, ERS) | Needs section check |  |  | Owner: Phone Line |
-| A47 | Phone Line | Staff shift reminder texts (IO) | Needs section check |  |  | Owner: Phone Line |
-| A48 | Phone Line | Weather and wind alert texts (IO) | Behind switch | `weatherAlertsOn`; `weatherWordsDraft` |  | emails the Owner a serious weather alert for a booked day; the customer message waits for approved words |
+| A34 | Phone Line | Day-of on-site contact on the order (IO) | Behind switch | `eventDetailsOn`; `src/lib/event-details.ts` | `tests/wf-event-details.test.ts` | on-site contact and phone on the order |
+| A35 | Phone Line | Two-way text inbox per customer (IO) | Included | `src/app/admin/(app)/messages`; `src/lib/messages.ts` | `tests/messages-customers.test.ts` | conversations by customer in Messages; the customer page links to them |
+| A36 | Phone Line | Auto-save text replies to the customer record (IO) | Included | `src/lib/sms-inbound.ts` | `tests/message-files.test.ts` | every incoming text is filed under the customer with that number |
+| A37 | Phone Line | Text templates with variables (IO) | Included | `messageTemplates`; `src/lib/message-templates.ts` | `tests/new-plan-33-templates.test.ts` |  |
+| A38 | Phone Line | Bulk texts (e.g. all weekend events) (IO) | Included | `src/app/admin/(app)/campaigns`; `src/lib/campaigns.ts` | `tests/campaigns.test.ts` |  |
+| A39 | Phone Line | Scheduled texts (IO) | Behind switch | `scheduledTextsOn`; `src/lib/scheduled-texts.ts` | `tests/a39-send-later.test.ts` | Send Later in Messages; held until its time |
+| A40 | Phone Line | Picture texts (MMS) (IO) | Included | `src/lib/message-files.ts` | `tests/message-files.test.ts` | pictures and PDFs, sent and received |
+| A41 | Phone Line | Create a customer from a text (IO) | Included | `src/lib/sms-inbound.ts` | `tests/message-files.test.ts` | an unknown texter becomes a customer by itself |
+| A42 | Phone Line | Emoji in texts (IO) | Included | `src/lib/promo-text.ts` | `tests/a42-emoji-texts.test.ts` | emoji go through; counted as Unicode parts |
+| A43 | Phone Line | Text more than one number per customer (IO) | Behind switch | `secondPhoneTextsOn`; `src/lib/second-phone.ts` | `tests/a43-second-phone-texts.test.ts` | texts from and to a saved extra phone stay on the customer |
+| A44 | Phone Line | Text notifications to staff (IO) | Included | `smsForwardEnabled`; `incomingTextEmail`; `src/lib/owner-alerts.ts` | `tests/owner-alerts.test.ts` |  |
+| A45 | Phone Line | Payment-due reminder texts (IO) | Behind switch | `paymentReminderTextWords`; `src/lib/payment-reminders.ts` | `tests/a45-payment-reminder-texts.test.ts` | empty = email only (today); the Owner's own words |
+| A46 | Phone Line | Delivery time / on-the-way texts (IO, GS, ERS) | Behind switch | `onTheWayAutoTemplate`; `src/lib/on-the-way-text.ts` | `tests/a46-on-the-way-text.test.ts` | empty = by hand (today); the Owner's own approved template |
+| A47 | Phone Line | Staff shift reminder texts (IO) | Behind switch | `shiftReminderMinutes`; `shiftReminderLines`; `src/lib/shift-reminders.ts` | `tests/a47-shift-reminders.test.ts` | 0 = Off; costs money per text |
+| A48 | Phone Line | Weather and wind alert texts (IO) | Behind switch | `weatherAlertsOn`; `src/lib/weather-alerts.ts` | `tests/o52-weather-alerts.test.ts` | Owner email alert; customer texts would need approved words |
 | A49 | Phone Line | Abandoned cart text (ERS) | Behind switch | `phoneCartLeftTemplate`; `src/lib/cart-left-text.ts` | `tests/new-plan-cart-left-text.test.ts` | empty template = no text (today) |
-| A50 | Phone Line | Owner text alert for short-notice orders (ERS) | Needs section check |  |  | Owner: Phone Line |
-| A51 | Phone Line | Owner text alert for every new booking (ERS) | Needs section check |  |  | Owner: Phone Line |
-| A52 | Phone Line | Texting campaign registry (10DLC) status (IO) | Needs section check |  |  | Owner: Phone Line |
-| A53 | Phone Line | Text fines and fees awareness (IO) | Needs section check |  |  | Owner: Phone Line |
-| A54 | Phone Line | Telecom taxes and fees view (IO) | Behind switch | `booksRptTelecom` |  | Books N61 (A54, A785): typed-in phone and text bills |
+| A50 | Phone Line | Owner text alert for short-notice orders (ERS) | Behind switch | `shortNoticeAlertHours`; `src/lib/booking-alerts.ts` | `tests/a50-a51-booking-alerts.test.ts` | 0 = Off; costs money per text |
+| A51 | Phone Line | Owner text alert for every new booking (ERS) | Behind switch | `bookingAlertPhones`; `src/lib/booking-alerts.ts` | `tests/a50-a51-booking-alerts.test.ts` | empty = only the Owner (today); costs money per text |
+| A52 | Phone Line | Texting campaign registry (10DLC) status (IO) | Behind switch | `textingRegistryCheckOn`; `src/lib/texting-registry.ts` | `tests/a52-a53-texting-registry.test.ts` | Campaigns, Texting Registration card |
+| A53 | Phone Line | Text fines and fees awareness (IO) | Included | `src/lib/texting-registry.ts` | `tests/a52-a53-texting-registry.test.ts` | carrier fees and fines note on Campaigns (Owner) |
+| A54 | Phone Line | Telecom taxes and fees view (IO) | Behind switch | `booksRptTelecom`; `src/lib/books-more-reports.ts` | `tests/books-plan-more-reports-3.test.ts` | Phone and Text Costs report |
 | A55 | Payments | Deposit as a percent of the order (ERS, IO, GS, BQ) | Behind switch | `depositOn`; `depositKind`; `depositValue` |  | deposit as a percent |
 | A56 | Payments | Flat-rate deposit (GS, IO) | Behind switch | `depositOn`; `depositKind`; `depositValue` |  | deposit as an amount |
 | A57 | Payments | Deposit per item (each product has its own deposit value) (BQ) | Needs section check |  |  | Owner: Payments |
@@ -878,20 +878,20 @@ Status words:
 
 | Status | Items |
 |---|---|
-| Included | 127 |
-| Behind switch | 154 |
+| Included | 133 |
+| Behind switch | 162 |
 | NA | 1 |
 | Deferred (future phase) | 84 |
 | Owner decision | 34 |
 | Rejected | 50 |
-| Needs section check | 399 |
+| Needs section check | 385 |
 | **Total** | **849** |
 
 ## Counts per Section
 
 | Section | Included | Behind switch | NA | Deferred (future phase) | Owner decision | Rejected | Needs section check | Total |
 |---|---|---|---|---|---|---|---|---|
-| Phone Line | 18 | 21 | 0 | 1 | 0 | 0 | 14 | 54 |
+| Phone Line | 24 | 29 | 0 | 1 | 0 | 0 | 0 | 54 |
 | Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
 | Admin | 77 | 86 | 0 | 38 | 7 | 1 | 317 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
