@@ -9,7 +9,7 @@ import { isLocked, openBackup } from "@/lib/backup";
  * hand, --add-missing) it also adds the backup's rows that are not here at all; it never overwrites or deletes a row.
  * Open question for Abraham (in the backup guide): a guarded "fresh" restore that replaces the starter rows.
  */
-export type TableCompare = { table: string; key: string[]; onlyInBackup: number; onlyHere: number; different: number; added: number };
+export type TableCompare = { table: string; key: string[]; onlyInBackup: number; onlyHere: number; different: number; added: number; note?: string };
 
 const q = (n: string) => `"${n.replace(/"/g, "")}"`;
 type Exec = { execute: typeof db.execute };
@@ -27,9 +27,16 @@ export async function compareWithBackup(gz: Uint8Array, tables: string[], opts: 
   const out: TableCompare[] = [];
   for (const t of tables) {
     const rows = parsed.tables[t];
-    if (!rows) continue;
+    // audit Dec 3, 2026: a table that cannot be compared is reported, never left out without a word
+    if (!rows) {
+      out.push({ table: t, key: [], onlyInBackup: 0, onlyHere: 0, different: 0, added: 0, note: "not in the backup" });
+      continue;
+    }
     const key = await keyCols(exec, t);
-    if (!key.length) continue;
+    if (!key.length) {
+      out.push({ table: t, key: [], onlyInBackup: 0, onlyHere: 0, different: 0, added: 0, note: "no key to match rows by; check it by hand" });
+      continue;
+    }
     const T = q(t);
     const on = key.map((k) => `x.${q(k)} = b.${q(k)}`).join(" AND ");
     const b = sql`(SELECT * FROM json_populate_recordset(NULL::${sql.raw(T)}, ${JSON.stringify(rows)}::json))`;

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { ACTIVE_ORDER_SQL, sharedUsage, freeOnDay, type Usage, type UsageMap } from "@/lib/availability";
+import { ACTIVE_ORDER_SQL, sharedUsage, freeOnDay, lastCountedDay, pickupDayCounted, type Usage, type UsageMap } from "@/lib/availability";
 import { addDays } from "@/lib/dates";
 import { accessoryNeedsInEffect, shortDay } from "@/lib/accessory-stock";
 import type { AccessoryNeeds } from "@/lib/accessory-needs";
@@ -112,15 +112,22 @@ export async function addPackageUse(map: UsageMap, fromISO: string, toISO: strin
       AND d.day BETWEEN ${fromISO}::date AND ${toISO}::date
       AND oi.product_id IN (${sql.join([...extra.keys()].map((id) => sql`${id}`), sql`, `)})
     GROUP BY 1, 2, 3`);
+  // WF-19 (blockPickupDay On, marked on the map by getUsage): the pickup day holds the package's items too
+  const pickupCounts = pickupDayCounted(map);
   for (const r of res.rows as { product_id: number; day: string; kind: string; qty: number; held: number }[]) {
     for (const [x, per] of extra.get(Number(r.product_id)) ?? []) {
       const q = Number(r.qty) * per;
       const byDay = map.get(x) ?? new Map<string, Usage>();
       const u = byDay.get(r.day) ?? { event: 0, pickup: 0, between: 0, held: 0 };
       if (r.kind === "event") u.event += q;
-      else if (r.kind === "pickup") u.pickup += q;
-      else u.between = (u.between ?? 0) + q;
-      if (r.kind !== "pickup") {
+      else if (r.kind === "pickup") {
+        u.pickup += q;
+        if (pickupCounts) {
+          u.between = (u.between ?? 0) + q;
+          u.pickupHeld = (u.pickupHeld ?? 0) + q;
+        }
+      } else u.between = (u.between ?? 0) + q;
+      if (r.kind !== "pickup" || pickupCounts) {
         u.held += Number(r.held) * per;
         u.package = (u.package ?? 0) + q;
       }
@@ -135,7 +142,7 @@ export async function addPackageUse(map: UsageMap, fromISO: string, toISO: strin
  * its unit), and, when fewer than `qty`, the reason ("No maze free on Dec 11"). null when it is not a package or the
  * switch is Off.
  */
-export async function packageCheck(exec: Exec, productId: number, qty: number, eventDate: string, lastDay: string): Promise<{ limit: number; message: string | null } | null> {
+export async function packageCheck(exec: Exec, productId: number, qty: number, eventDate: string, lastDay: string, pickupDate?: string): Promise<{ limit: number; message: string | null } | null> {
   const contents = await packagesInEffect(exec);
   if (!contents?.has(productId)) return null;
   const demand = packageDemand(productId, contents, await accessoryNeedsInEffect(exec));
@@ -144,8 +151,11 @@ export async function packageCheck(exec: Exec, productId: number, qty: number, e
   for (const [x, per] of demand) {
     const p = (await exec.execute(sql`SELECT name, quantity FROM products WHERE id = ${x}`)).rows[0] as { name: string; quantity: number } | undefined;
     const quantity = Number(p?.quantity ?? 0);
-    const usage = await sharedUsage(x, eventDate, lastDay, exec as never);
-    for (let d = eventDate; d <= lastDay; d = addDays(d, 1)) {
+    // WF-19: given the booking's pickup day, it is checked too while blockPickupDay is On (read from the usage itself)
+    const usage = await sharedUsage(x, eventDate, pickupDate && pickupDate > lastDay ? pickupDate : lastDay, exec as never);
+    const counted = pickupDate ? lastCountedDay(usage, eventDate, pickupDate) : lastDay;
+    const through = counted > lastDay ? counted : lastDay;
+    for (let d = eventDate; d <= through; d = addDays(d, 1)) {
       const free = freeOnDay(quantity, usage, x, d);
       const allows = Math.floor(free / per);
       if (allows < qty && !message) {

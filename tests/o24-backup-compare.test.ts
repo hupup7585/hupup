@@ -35,4 +35,9 @@ describe("O24 compare after restore", () => {
     const kept = (await exec.execute(sql`select name from customers where id = ${live.id}`)).rows[0] as { name: string };
     expect(kept.name).toBe("Changed Here");
   }, 120_000);
+  it("audit Dec 3, 2026: a table that cannot be compared is reported", async () => {
+    const b = await buildBackup(new Date("2026-12-06T09:00:00Z"));
+    const r = await compareWithBackup(b.gz, ["no_such_table_here"]);
+    expect(r).toEqual([{ table: "no_such_table_here", key: [], onlyInBackup: 0, onlyHere: 0, different: 0, added: 0, note: "not in the backup" }]);
+  }, 120_000);
 });

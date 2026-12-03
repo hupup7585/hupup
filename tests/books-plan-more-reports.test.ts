@@ -49,6 +49,9 @@ describe("Books plan: more reports", () => {
     expect(e.byMonth.map((m) => m.month)).toEqual(["2026-12", "2027-01"]);
     const over = await order({ paidCents: 12000 });
     expect((await R.overpaidReport()).map((x) => [x.orderId, x.overCents])).toEqual([[over.id, 2000]]);
+    // Admin's audit example: total $100 here, paid $150, $30 refunded and added back to the balance: $20 over (not -$10)
+    const back = await order({ paidCents: 15000, refundedCents: 3000, refundDueAgainCents: 3000 } as never);
+    expect((await R.overpaidReport()).find((x) => x.orderId === back.id)?.overCents).toBe(2000);
   });
 
   it("town from the address", () => {

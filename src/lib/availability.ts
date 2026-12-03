@@ -15,6 +15,13 @@ import { holidayFridayPickup, type HolidaySettings } from "@/lib/holiday-rentals
  * A booking for day D needs a free unit on D and on every day strictly between D and its pickup day.
  * The pickup day is still counted (kind "pickup") so the drivers see it, but it never lowers the bookable count.
  *
+ * WF-19 switch blockPickupDay (Off to start = exactly the rule above). It reverses Abraham's Nov 24 rule ONLY while On:
+ * the pickup day then also counts against stock, on every channel (New Booking, the calendar, the phone, the website,
+ * POS). getUsage reads the switch through the caller's connection (a locked booking step sees the same value), adds
+ * each booking's pickup-day units to `between` (still listed as `pickup` for the drivers, marked `pickupHeld`), and
+ * marks the map (pickupDayCounted), so bookableQty, checkBookable, the accessory, package and buffer layers check and
+ * count through the pickup day without reading anything else. lastHeldDay stays the day before pickup (display).
+ *
  * Orders that occupy inventory:
  *  - CONFIRMED, DELIVERED, NEEDS_ATTENTION      always (a late payment keeps its claim while staff sort it out)
  *  - HOLD, PENDING_PAYMENT                      while hold_expires_at is in the future (or null)
@@ -48,11 +55,38 @@ export type Usage = {
   /** CR-2: units of this item taken by bookings of packages that contain it, already included in `event` / `between`;
    *  only while packagesOn is on */
   package?: number;
+  /** WF-19: units picked up that day that still count against stock, already included in `between`; only while
+   *  blockPickupDay is on */
+  pickupHeld?: number;
 };
 
 export type UsageMap = Map<number, Map<string, Usage>>; // productId -> day -> usage
 
 type Executor = { execute: typeof db.execute };
+
+// WF-19: the maps built by getUsage while blockPickupDay was On (the pickup day counts against stock)
+const PICKUP_COUNTED = new WeakSet<UsageMap>();
+const isOnValue = (v: unknown) => v === true || v === "true";
+
+/** WF-19: true when this usage was counted with blockPickupDay On (its pickup days count against stock). */
+export function pickupDayCounted(usage: UsageMap): boolean {
+  return PICKUP_COUNTED.has(usage);
+}
+
+/** A copy of a usage map (its days are shared) that keeps the WF-19 mark. */
+export function copyUsage(usage: UsageMap): UsageMap {
+  const out: UsageMap = new Map(usage);
+  if (PICKUP_COUNTED.has(usage)) PICKUP_COUNTED.add(out);
+  return out;
+}
+
+/**
+ * The last day a booking counts against stock: its pickup day while blockPickupDay is On (WF-19, read from the usage),
+ * otherwise the day before pickup (lastHeldDay, Abraham's Nov 24 rule).
+ */
+export function lastCountedDay(usage: UsageMap, eventDate: string, pickupDate: string | null | undefined): string {
+  return pickupDayCounted(usage) && pickupDate && pickupDate > eventDate ? pickupDate : lastHeldDay(eventDate, pickupDate);
+}
 
 export async function getUsage(
   fromISO: string,
@@ -64,6 +98,11 @@ export async function getUsage(
   // Shabbos and its reopen window, before any stock is counted (a quick time check outside that time; never in a
   // transaction, which passes its own exec)
   if (exec === db) await (await import("@/lib/payments-closed")).holdSentLinksOverShabbes().catch((e) => console.error("[hold over Shabbos]", e));
+  // The stock switches read here, in one statement through the same connection (WF-5-4 spare units; WF-19 pickup day)
+  const bufRows = (await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('stockBufferOn', 'stockBuffers', 'blockPickupDay')`)).rows as { key: string; value: unknown }[];
+  const bufOn = bufRows.some((r) => r.key === "stockBufferOn" && isOnValue(r.value));
+  // WF-19 (blockPickupDay, Off = Abraham's Nov 24 rule, the pickup day is free): On = the pickup day counts too
+  const pickupCounts = bufRows.some((r) => r.key === "blockPickupDay" && isOnValue(r.value));
   const productFilter =
     productIds && productIds.length
       ? sql`AND oi.product_id IN (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)})`
@@ -88,14 +127,21 @@ export async function getUsage(
     GROUP BY 1, 2, 3
   `);
   const map: UsageMap = new Map();
+  if (pickupCounts) PICKUP_COUNTED.add(map);
   for (const r of res.rows as { product_id: number; day: string; kind: string; qty: number; held: number }[]) {
     const byDay = map.get(r.product_id) ?? new Map<string, Usage>();
     const u = byDay.get(r.day) ?? { event: 0, pickup: 0, between: 0, held: 0 };
     if (r.kind === "event") u.event += r.qty;
-    else if (r.kind === "pickup") u.pickup += r.qty;
-    else u.between = (u.between ?? 0) + r.qty;
-    // a HOLD counts as held only on the days it holds the unit (not its pickup day)
-    if (r.kind !== "pickup") u.held += r.held;
+    else if (r.kind === "pickup") {
+      u.pickup += r.qty;
+      // WF-19 On: the pickup day holds the unit too (still listed as a pickup for the drivers)
+      if (pickupCounts) {
+        u.between = (u.between ?? 0) + r.qty;
+        u.pickupHeld = (u.pickupHeld ?? 0) + r.qty;
+      }
+    } else u.between = (u.between ?? 0) + r.qty;
+    // a HOLD counts as held only on the days it holds the unit (not its pickup day, unless WF-19 is On)
+    if (r.kind !== "pickup" || pickupCounts) u.held += r.held;
     byDay.set(r.day, u);
     map.set(r.product_id, byDay);
   }
@@ -126,8 +172,6 @@ export async function getUsage(
   }
   // New plan WF-5-4 (Website-First p.6, Dec 3, 2026): spare units the Owner keeps back per item ("keep back N units"),
   // out on every day, on every channel, only while the switch stockBufferOn is on (default Off, buffer 0 = as today)
-  const bufRows = (await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('stockBufferOn', 'stockBuffers')`)).rows as { key: string; value: unknown }[];
-  const bufOn = bufRows.some((r) => r.key === "stockBufferOn" && (r.value === true || r.value === "true"));
   if (bufOn) {
     const buffers = parseStockBuffers(bufRows.find((r) => r.key === "stockBuffers")?.value);
     for (const [id, n] of buffers) {
@@ -190,10 +234,11 @@ export function pickupDateFor(eventDate: string, cal: CalendarSettings = calenda
 /**
  * Units that can be booked for an event on `eventDate`: free on the event day and on every day strictly between it
  * and the pickup day (Nov 24, 2026: the pickup day itself is not checked; a one-day rental checks only its event day).
+ * WF-19: while blockPickupDay is On (the usage says so) the pickup day is checked too.
  */
 export function bookableQty(quantity: number, usage: UsageMap, productId: number, eventDate: string, pickupDate: string = addDays(eventDate, 1)): number {
   let free = quantity;
-  const last = lastHeldDay(eventDate, pickupDate);
+  const last = lastCountedDay(usage, eventDate, pickupDate);
   for (let d = eventDate; d <= last; d = addDays(d, 1)) free = Math.min(free, freeOnDay(quantity, usage, productId, d));
   return free;
 }
@@ -293,15 +338,17 @@ export async function checkBookable(productId: number, quantity: number, eventDa
   // block (opts.block, Main's audit Dec 3) has no cleaning days and needs no accessories: only its own days are checked.
   const bufferDays = opts.block ? 0 : await (await import("@/lib/rental-buffers")).bufferDaysFor(exec, productId);
   const usage = await sharedUsage(productId, eventDate, bufferDays > 0 ? addDays(pickup, bufferDays) : pickup, exec);
-  let free = bookableQty(quantity, usage, productId, eventDate, pickup);
+  // WF-19: a stock block has no pickup day (`pickup` is the day after it ends), so it checks only its own days: a plain
+  // copy of the usage (without the blockPickupDay mark) keeps bookableQty to the days before `pickup`
+  let free = bookableQty(quantity, opts.block ? new Map(usage) : usage, productId, eventDate, pickup);
   if (bufferDays > 0) for (let d = pickup > eventDate ? pickup : addDays(eventDate, 1); d <= addDays(pickup, bufferDays); d = addDays(d, 1)) free = Math.min(free, freeOnDay(quantity, usage, productId, d));
   // CR-2 (packagesOn, Off = not a package): a package is limited by its contents on every day it is out; its own
   // Catalog quantity caps it only when the Owner set it above 0
-  const pkg = await (await import("@/lib/packages")).packageCheck(exec, productId, Math.max(free, 1), eventDate, lastHeldDay(eventDate, pickup));
+  const pkg = await (await import("@/lib/packages")).packageCheck(exec, productId, Math.max(free, 1), eventDate, lastHeldDay(eventDate, pickup), opts.block ? undefined : pickup);
   if (pkg) free = quantity > 0 ? Math.min(free, pkg.limit) : pkg.limit;
   // WF-16 (accessoryStockCheck, Off = no limit): no more units than its accessories allow on every day it is out
   if (opts.block) return free;
-  const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(exec, productId, free, eventDate, lastHeldDay(eventDate, pickup));
+  const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(exec, productId, free, eventDate, lastHeldDay(eventDate, pickup), pickup);
   return acc ? Math.min(free, acc.limit) : free;
 }
 
@@ -325,7 +372,7 @@ export async function sharedUsage(productId: number, fromISO: string, toISO: str
     for (const id of ids)
       for (const [day, u] of usage.get(id) ?? []) {
         const m = merged.get(day) ?? { event: 0, pickup: 0, between: 0, held: 0 };
-        merged.set(day, { event: m.event + u.event, pickup: m.pickup + u.pickup, between: (m.between ?? 0) + (u.between ?? 0), held: m.held + u.held });
+        merged.set(day, { event: m.event + u.event, pickup: m.pickup + u.pickup, between: (m.between ?? 0) + (u.between ?? 0), held: m.held + u.held, ...(m.pickupHeld || u.pickupHeld ? { pickupHeld: (m.pickupHeld ?? 0) + (u.pickupHeld ?? 0) } : {}) });
       }
     usage.set(productId, merged);
   }

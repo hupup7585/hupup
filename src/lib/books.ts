@@ -153,8 +153,14 @@ export async function bookAudit(userId: number | null, action: string, entityTyp
 export function parseMoney(v: unknown): number | null {
   const s = String(v ?? "").replace(/[$,\s]/g, "");
   if (!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
-  return Math.round(Number(s) * 100);
+  const c = Math.round(Number(s) * 100);
+  // Books audit (Dec 3, 2026): one amount above $10,000,000 is a typo (extra zeros) and would overflow the database
+  // column with a page error; it is asked again instead
+  return Math.abs(c) > BOOKS_MAX_CENTS ? null : c;
 }
+
+/** The largest single amount the books accept, in cents ($10,000,000). */
+export const BOOKS_MAX_CENTS = 1_000_000_000;
 
 /**
  * Books Spec P3-4 (Dec 3, 2026): a bank or card account number in a statement line is kept as its last four digits

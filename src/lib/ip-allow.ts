@@ -12,7 +12,10 @@ export function parseIpList(v: unknown): string[] {
 }
 
 export function checkIpList(v: string): string | null {
-  for (const x of parseIpList(v)) if (!/^(\d{1,3}\.){1,3}(\d{1,3}|\*)$|^[0-9a-f:]+\*?$/i.test(x)) return `"${x}" is not an internet address (like 203.0.113.7 or 203.0.113.*).`;
+  // audit Dec 3, 2026: each part 0 to 255, and an IPv6 address must have its colons ("face" is not an address)
+  const v4 = (x: string) => /^(\d{1,3}\.){1,3}(\d{1,3}|\*)$/.test(x) && x.split(".").every((p) => p === "*" || Number(p) <= 255) && (x.endsWith("*") || x.split(".").length === 4);
+  const v6 = (x: string) => /^[0-9a-f]{0,4}(:[0-9a-f]{0,4}){2,7}\*?$/i.test(x) || /^[0-9a-f]{1,4}(:[0-9a-f]{0,4})+:\*$/i.test(x);
+  for (const x of parseIpList(v)) if (!v4(x) && !v6(x)) return `"${x}" is not an internet address (like 203.0.113.7 or 203.0.113.*).`;
   return null;
 }
 

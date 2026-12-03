@@ -140,7 +140,7 @@ export async function overpaidReport() {
     .from(schema.orders)
     .where(sql`${schema.orders.paidCents} > 0`);
   return os
-    .map((o) => ({ orderId: o.id, eventDate: o.eventDate, status: o.status, totalCents: o.totalCents ?? o.subtotalCents, keptCents: o.paidCents - o.refundedCents, overCents: o.paidCents - o.refundedCents - ((o.totalCents ?? o.subtotalCents) + (o.refundDueAgainCents ?? 0)) }))
+    .map((o) => ({ orderId: o.id, eventDate: o.eventDate, status: o.status, totalCents: o.totalCents ?? o.subtotalCents, keptCents: o.paidCents - o.refundedCents, overCents: o.paidCents - o.refundedCents - (o.totalCents ?? o.subtotalCents) })) // Admin audit (Dec 3, 2026): a refund added back to the balance was counted twice (it is already out of the money kept); same as creditOwedCents
     .filter((o) => o.overCents > 0)
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.orderId - b.orderId);
 }

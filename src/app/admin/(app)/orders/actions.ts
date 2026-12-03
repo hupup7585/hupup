@@ -545,7 +545,7 @@ export async function saveDeliveryInfoAction(orderId: number, text: string): Pro
  * Correct (Q57, Abraham, Dec 1, 2026, 10:32 PM ET): Owner only. Fixes the amount recorded as paid on the order, with a
  * required reason; the old amount, who, when and why are kept. Never charges or refunds a card.
  */
-export async function correctPaymentAction(orderId: number, amount: string, reason: string): Promise<ActionResult> {
+export async function correctPaymentAction(orderId: number, amount: string, reason: string, shownPaidCents?: number): Promise<ActionResult> {
   const staff = await requireAdmin();
   if (!(await (await import("@/lib/staff-perms")).can(staff, "action:correctPayment"))) return { ok: false, message: "Only the Owner can correct a payment amount." };
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" };
@@ -553,7 +553,10 @@ export async function correctPaymentAction(orderId: number, amount: string, reas
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return { ok: false, message: "Enter the right amount paid, like 22.47 (0 is allowed)." };
   const cents = Math.round(Number(t) * 100);
   const { correctPaidAmount } = await import("@/lib/payment-correct");
-  const r = await correctPaidAmount(orderId, cents, reason, { userId: staff.userId, name: staff.name || "Owner" });
+  // Payments audit (Dec 3, 2026): only while the amount paid is still the one shown on the page (a payment that came in
+  // since the page was opened is never wiped off by the correction)
+  const shown = Number.isInteger(shownPaidCents) && Number(shownPaidCents) >= 0 ? Number(shownPaidCents) : undefined;
+  const r = await correctPaidAmount(orderId, cents, reason, { userId: staff.userId, name: staff.name || "Owner" }, shown);
   if (r.ok) revalidatePath("/admin", "layout");
   return r;
 }

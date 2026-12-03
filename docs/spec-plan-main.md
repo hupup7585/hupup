@@ -30,6 +30,24 @@ Column keys:
 - **CONFLICT rule (Part 3):** today's behavior stays ON. The document's version is built beside it behind an Admin switch that starts OFF.
 - **NEW features:** each gets its own switch, starting OFF, with a one-line ON/OFF description in Admin.
 
+## 0. Progress (Main, Dec 3, 2026, 14:00 UTC)
+
+| ID | State | Where |
+|---|---|---|
+| WF-12 | Built, Off (`orderFieldHistoryOn`) | `src/lib/order-field-history.ts`; live 12:46 |
+| WF-16 | Built, Off (`accessoryStockCheck`) | `src/lib/accessory-stock.ts`; live |
+| WF-17 | Built, Off (`orderStatusRulesOn`) | `src/lib/order-status-rules.ts`; live |
+| WF-18 + WF-25 | Built by Admin, Off (`stockBlocksOn`) | `src/lib/stock-blocks.ts` (Main's own 0140 version was withdrawn) |
+| WF-20 | Built by Admin, Off (`inspectOnReturnOn`, the plan's `requireReturnInspection`) | `src/lib/unit-care.ts` `awaitingInspection` |
+| WF-21 | Built, Off (`uniformTenMinutePaymentHold`) | `src/lib/uniform-payment-hold.ts`, read in `linkHoldMinutes`, `websiteHold`, `websiteLinkHold`; 16:46 batch. Question for Abraham: with it on, do the Shabbos hold-over and the start-paying / add-minutes / declined-card extras still apply? Built as yes (today). |
+| WF-23 | Built by Admin, Off (`stockViewOn`) | `src/lib/stock-view.ts`; Main found that grouped items showed too many free, fixed by Admin 96f8f489 (16:46) |
+| WF-35 | Built, Off (`lockLinePricesWhenConfirmed`) | `src/lib/orders.ts` `pricesFrozen`; live |
+| WF-36 | Built, Off (`priceTraceOn`) | `src/lib/price-trace.ts`, Admin order page "Why This Price"; 14:46 batch |
+| CR-2 | Built, Off (`packagesOn`) | `src/lib/packages.ts`; live |
+| CR-7 | Built, Off (`rentalBuffersOn`) | `src/lib/rental-buffers.ts`; live |
+| CR-15 | Already existed | `phoneLinkHoldMinutes` 10, `adminLinkHoldMinutes` 25 (Nov 25), `timerCartHoldMinutes` 15 (Dec 2); the +4 on first open was replaced Nov 30 by the start-paying timer (`late-payment.ts`) |
+| WF-6 (part) | Built | The deploy stops before migrating when a pending migration is dated too early (`scripts/migration-order-guard.ts`, Dec 3) |
+
 ## 1. Counts
 
 | | Taken | Exists | Partial | New | Conflict | Question | Cost | Not code | Phase 1 | Future | Decision |
