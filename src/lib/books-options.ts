@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -238,6 +238,30 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     text: { rows: 1, placeholder: "Card over the phone", check: (v) => (v.trim().length <= 30 && !/[<>]/.test(v) ? null : "Up to 30 letters, no < or >.") },
   },
   {
+    key: "booksTaxPeriodEdit",
+    label: "Sales Tax Filing Period Can Be Changed",
+    help: "As today: Every Quarter, changed under Bookkeeping Numbers to Once a Year or Every Month only with the accountant's OK ticked. Shown, not editable: the period in force stays and the Numbers form shows it without letting anyone change it.",
+    choices: [
+      { value: "", label: "As today (only with the accountant's OK)" },
+      { value: "shown", label: "Shown, not editable" },
+    ],
+  },
+  {
+    key: "booksEntryKinds",
+    label: "Entry Types",
+    help: "As today: the books' own types (Income, Expense, Refund and the rest); their names can be changed under Wording, and the expense categories under Categories. Owner may add types: the Owner's own types below are offered too. Each is booked as Income or Expense with its name as the category, so every report and the sales tax stay right; the books' own types are never renamed in the data or removed.",
+    choices: [
+      { value: "", label: "As today (the books' own types)" },
+      { value: "ownerAdd", label: "The Owner may add types" },
+    ],
+  },
+  {
+    key: "booksExtraKinds",
+    label: "The Owner's Own Entry Types",
+    help: "Used when Entry Types is set to The Owner may add types. One per line: the name, a colon, and in or out, like \"Bank interest: in\" or \"Owner draw: out\". Up to 10.",
+    text: { rows: 4, placeholder: "Bank interest: in", check: (v) => (parseExtraKinds(v) ? null : "One per line, like Bank interest: in (up to 10, letters and spaces).") },
+  },
+  {
     key: "booksTrackDeposits",
     label: "Track Cash and Checks Until Deposited",
     help: "Empty: off (today). Write the first day to track, like 2027-01-01: cash and checks received from that day show as Not Deposited until you record the bank deposit under Money In, Payments; Overview shows what is not deposited yet, and the bank matcher matches the deposit's total.",
@@ -313,4 +337,30 @@ export const phoneCardWord = (v: string, custom = ""): string => (v === "custom"
 /** BK-04: the name in force ("" = as today). */
 export async function phoneCardWordNow(): Promise<string> {
   return phoneCardWord(await booksOptionNow("booksPhoneCardWord"), await booksOptionNow("booksPhoneCardCustom"));
+}
+
+/** BK-05: the Owner's own entry types ("Bank interest: in"); null when the text is not right. */
+export function parseExtraKinds(raw: string): { name: string; dir: "in" | "out" }[] | null {
+  const lines = String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 10) return null;
+  const out: { name: string; dir: "in" | "out" }[] = [];
+  for (const l of lines) {
+    const m = /^([A-Za-z][A-Za-z ']{0,39}?)\s*:\s*(in|out)$/i.exec(l);
+    if (!m) return null;
+    if (out.some((k) => k.name.toLowerCase() === m[1].trim().toLowerCase())) return null;
+    out.push({ name: m[1].trim(), dir: m[2].toLowerCase() as "in" | "out" });
+  }
+  return out;
+}
+/** BK-05: the Owner's own types in force (none unless "The Owner may add types"). */
+export async function extraKindsNow(): Promise<{ name: string; dir: "in" | "out" }[]> {
+  if ((await booksOptionNow("booksEntryKinds")) !== "ownerAdd") return [];
+  return parseExtraKinds(await booksOptionNow("booksExtraKinds")) ?? [];
+}
+/** BK-05: an Add form type: a books type as is, or "extra:Name" booked as Income or Expense with the name as category. */
+export async function resolveEntryKind(kind: string, category: string | null): Promise<{ kind: string; category: string | null }> {
+  if (!kind.startsWith("extra:")) return { kind, category };
+  const k = (await extraKindsNow()).find((x) => x.name === kind.slice(6));
+  if (!k) return { kind: "", category };
+  return { kind: k.dir === "in" ? "income" : "expense", category: k.name };
 }

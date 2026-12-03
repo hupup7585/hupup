@@ -38,6 +38,9 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksReceiptOver: true,
   booksPhoneCardWord: true,
   booksPhoneCardCustom: true,
+  booksTaxPeriodEdit: true,
+  booksEntryKinds: true,
+  booksExtraKinds: true,
 } satisfies Record<(typeof BOOKS_OPTION_KEYS)[number], true>;
 void EDITED_ON_BOOKS_OPTIONS; // a "use server" file exports only actions
 

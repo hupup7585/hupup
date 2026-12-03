@@ -679,6 +679,22 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping reports and the customer statement. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once in reports; statements only once the word is approved. Nothing in the books changes.",
   },
+  booksTaxPeriodEdit: {
+    what: "Empty (today): changed under Bookkeeping Numbers only with the accountant's OK. Shown: the period in force is shown and cannot be changed.",
+    where: "Bookkeeping, Settings, Numbers. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; the periods already filed do not change.",
+    askAccountant: true,
+  },
+  booksEntryKinds: {
+    what: "Empty (today): the books' own types. The Owner may add types: the Owner's own types are offered in the Add forms.",
+    where: "Bookkeeping, Money In and Expenses, the Add forms. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once for new entries; entries already saved do not change.",
+  },
+  booksExtraKinds: {
+    what: "Empty (today): none. One per line, like Bank interest: in; each is booked as Income or Expense with its name as the category.",
+    where: "Bookkeeping, Money In and Expenses, the Add forms. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once for new entries; entries already saved do not change.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

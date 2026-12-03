@@ -185,7 +185,10 @@ async function Overview({ today, days }: { today: string; days: number }) {
   );
 }
 
-function EntryForm({ tab, kinds, cats, children }: { tab: string; kinds: EntryKind[]; cats: string[]; children?: React.ReactNode }) {
+async function EntryForm({ tab, kinds, cats, children }: { tab: string; kinds: EntryKind[]; cats: string[]; children?: React.ReactNode }) {
+  // BK-05: the Owner's own types (when allowed) that go this way
+  const dir = kinds.some((k) => (["income", "deposit", "cancellation_fee"] as string[]).includes(k)) ? "in" : "out";
+  const extra = (await (await import("@/lib/books-options")).extraKindsNow()).filter((k) => k.dir === dir);
   return (
     <form action={A.addEntryAction} className="space-y-3">
       <input type="hidden" name="tab" value={tab} />
@@ -193,6 +196,7 @@ function EntryForm({ tab, kinds, cats, children }: { tab: string; kinds: EntryKi
         <Field label="Type" hint="What kind of money this is.">
           <select name="kind" className="input" defaultValue={kinds[0]}>
             {kinds.map((k) => <option key={k} value={k}>{bookKindName(k)}</option>)}
+            {extra.map((k) => <option key={k.name} value={`extra:${k.name}`}>{k.name}</option>)}
           </select>
         </Field>
         <Field label="Date" hint="The day the money was paid or received."><input type="date" name="date" defaultValue={todayISO()} className="input" required /></Field>
@@ -1441,6 +1445,7 @@ async function BooksNumbersCard() {
       <BooksNumbersForm
         initial={{ agingDays: agingDays(st).join(", "), matchDays: String(bankMatchDays(st)), amount1099: String(st.books1099Cents ?? "").trim() ? (Number(st.books1099Cents) / 100).toFixed(2) : "", accountantOk: String(st.books1099AccountantOk ?? "") === "yes", salesTaxFrequency: salesTaxFrequency(st), taxAccountantOk: String(st.booksTaxAccountantOk ?? "") === "yes", countyTowns: String(st.booksCountyTowns ?? "") }}
         law1099={(law1099Cents(year) / 100).toLocaleString()}
+        periodLocked={(await (await import("@/lib/books-options")).booksOptionNow("booksTaxPeriodEdit")) === "shown"}
       />
       <p className="mt-3 text-sm text-muted" data-locked>Locked: the sales tax due day (the 20th) is set by New York State, and the entry kinds (income, expense, refund and the others) decide where money lands in the reports. Expense categories are edited below.</p>
     </Card>

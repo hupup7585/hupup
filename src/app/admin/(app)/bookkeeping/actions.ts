@@ -98,7 +98,9 @@ async function chosenMethod(f: FormData, fallback: string, booking = false) {
 export async function addEntryAction(f: FormData) {
   const tab = s(f, "tab") || "income";
   return run(tab, async (userId) => {
-    const kind = s(f, "kind") as EntryKind;
+    // BK-05: the Owner's own type is booked as Income or Expense with its name as the category
+    const picked = await (await import("@/lib/books-options")).resolveEntryKind(s(f, "kind"), s(f, "category") || null);
+    const kind = picked.kind as EntryKind;
     const amountCents = money(f, "amount");
     const taxCents = optMoney(f, "tax");
     const tipCents = optMoney(f, "tip");
@@ -112,7 +114,7 @@ export async function addEntryAction(f: FormData) {
       {
         entryDate: date(f, "date"),
         kind,
-        category: s(f, "category") || null,
+        category: picked.category,
         amountCents,
         taxCents,
         tipCents,
