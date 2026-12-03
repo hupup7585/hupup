@@ -67,6 +67,7 @@ export async function restoreCatalogChange(auditId: number, userId: number | nul
   const table = type === "product" ? schema.products : schema.categories;
   const [now] = (await db.select().from(table).where(eq(table.id, id)).limit(1)) as Record<string, unknown>[];
   if (!now) throw new HistoryError("That item or category is no longer in Catalog.");
+  if (type === "product" && now.trashedAt) throw new HistoryError("That item is in Garbage. Restore it first."); // audit (Dec 3, 2026)
   const moved = keys.filter((k) => now[k] !== after[k]);
   if (moved.length) throw new HistoryError(`${moved.map((k) => FIELD_LABEL[k] ?? k).join(" and ")} changed again since. Put the later change back first.`);
   const set: Record<string, unknown> = {};
@@ -79,6 +80,11 @@ export async function restoreCatalogChange(auditId: number, userId: number | nul
   if (type === "product") {
     if ("priceCents" in set) await (await import("@/lib/product-prices")).recordPriceChange(id, set.priceCents as number, userId, "Put back from Catalog Change History").catch((e) => console.error("[price history]", e));
     if ("quantity" in set) await (await import("@/lib/units")).syncQuantity(id);
+    // audit (Dec 3, 2026): as Save Item, recordings that speak this price are flagged
+    if ("priceCents" in set && now.priceCents !== set.priceCents) {
+      const [cat] = await db.select({ name: schema.categories.name }).from(schema.categories).where(eq(schema.categories.id, Number(now.categoryId)));
+      if (cat) await (await import("@/lib/recording-flags")).linkedValueChanged(`product:${cat.name}:${now.sizeOrder ?? ""}`, Number(now.priceCents), set.priceCents as number);
+    }
   }
   await db.insert(schema.auditLog).values({ userId, action: "catalog.change_restored", entityType: type, entityId: String(id), before: Object.fromEntries(keys.map((k) => [k, now[k]])), after: { ...set, fromChange: auditId } });
   return { name: String(now.name ?? ""), fields: keys.map((k) => FIELD_LABEL[k] ?? k) };

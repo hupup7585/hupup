@@ -242,6 +242,7 @@ const EXACT: Record<string, Spec> = {
   stockBufferOn: { mode: "edit", label: "Keep spare units back (Equipment Units, Spare Units Kept Back)", group: "Bookings", type: "bool" }, // new plan WF-5-4
   orderEditConflictCheckOn: { mode: "edit", label: "Edit Order: refuse a save when someone else changed the order meanwhile", group: "Bookings", type: "bool" }, // new plan WF-4.4
   askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
+  editAddKeepDeliveryOn: { mode: "edit", label: "Edit Order: Items Added to a Paid Order Keep Its Delivery Charge", group: "Payments", type: "bool" }, // open question Q3 (Dec 3, 2026)
   autoFeesOn: { mode: "edit", label: "Automatic added fees: add Every Order and Between Two Dates fees to new bookings", group: "Payments", type: "bool" }, // deep check A-22
   customServicePricesTick: { mode: "edit", label: "Custom service amounts on an order need the Change Prices tick", group: "Bookings", type: "bool" }, // deep check A-04
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
@@ -336,8 +337,10 @@ const EXACT: Record<string, Spec> = {
   rentalBufferDays: { mode: "edit", label: "Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days)", group: "Bookings", type: "text", rule: (v) => rentalBufferDaysRule(v) }, // CR-7
   packagesOn: { mode: "edit", label: "Packages Count the Items in Them (a Package Needs Every Item in It Free)", group: "Bookings", type: "bool" }, // CR-2
   packageContents: { mode: "edit", label: "What Each Package Contains (Package Item Number: Item Numbers and How Many)", group: "Bookings", type: "text", rule: (v) => packageContentsRule(v) }, // CR-2
+  blockPickupDay: { mode: "edit", label: "Pickup Day Counts as Booked", group: "Bookings", type: "bool" }, // WF-19 (On reverses the Nov 24 rule)
   orderFieldHistoryOn: { mode: "edit", label: "Keep a Change History for Every Order Field", group: "Bookings", type: "bool" }, // WF-12
   priceTraceOn: { mode: "edit", label: "Show Why This Price on the Order Page", group: "Bookings", type: "bool" }, // WF-36
+  uniformTenMinutePaymentHold: { mode: "edit", label: "Every Payment Hold Lasts Exactly 10 Minutes", group: "Payments", type: "bool" }, // WF-21
   orderStatusRulesOn: { mode: "edit", label: "Refuse Order Status Changes That Skip a Step", group: "Bookings", type: "bool" }, // WF-17
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
@@ -502,6 +505,7 @@ const EXACT: Record<string, Spec> = {
   deliveryOtherKjCents: { mode: "edit", label: "Other Catalog Items: Own Delivery Price in Kiryas Joel (Cents)", group: "Delivery", type: "int", min: 0, max: 100000 },
   deliveryOtherOutCents: { mode: "edit", label: "Other Catalog Items: Own Delivery Price Outside Kiryas Joel (Cents)", group: "Delivery", type: "int", min: 0, max: 100000 },
   deliveryLaserPackExtra: { mode: "edit", label: "Laser Tag and the Extra Item Delivery Amount", group: "Delivery", type: "choice", choices: [...PA_CHOICES.deliveryLaserPackExtra] },
+  deliveryTwoZoneOnly: { mode: "edit", label: "One Two-Zone Delivery Fee for Every Booking", group: "Delivery", type: "bool" },
   deliveryPromoWaivesExtraItem: { mode: "edit", label: "Delivery Promo Waives the Extra Item Amount", group: "Delivery", type: "bool" },
   setupCountRule: { mode: "edit", label: "Setup Price: Items Counted", group: "Payments", type: "choice", choices: [...PA_CHOICES.setupCountRule] },
   setupDaysRule: { mode: "edit", label: "Setup Price on a Booking of Several Days", group: "Payments", type: "choice", choices: [...PA_CHOICES.setupDaysRule] },
@@ -541,8 +545,8 @@ const EXACT: Record<string, Spec> = {
   payReopenWindowMinutes: { mode: "edit", label: "Payment link: minutes it stays open after Shabbos or Yom Tov", group: "Payments", type: "int", min: 15, max: 240 },
   payAddButtonOn: { mode: "edit", label: "Payment link: show the \"add more time\" button", group: "Payments", type: "bool" },
   // Abraham, Dec 1, 2026, 4:51 PM ET: the lowest is 2 minutes (at 1 the phone would say "one minutes")
-  phoneLinkHoldMinutes: { mode: "edit", label: "Payment link hold, phone (minutes)", group: "Payments", type: "int", min: 2, max: 240 },
-  adminLinkHoldMinutes: { mode: "edit", label: "Payment link hold, Admin New booking (minutes)", group: "Payments", type: "int", min: 2, max: 240 },
+  phoneLinkHoldMinutes: { mode: "edit", label: "Payment Link Hold: Phone (Minutes)", group: "Payments", type: "int", min: 2, max: 240 },
+  adminLinkHoldMinutes: { mode: "edit", label: "Payment Link Hold: Admin New Booking (Minutes)", group: "Payments", type: "int", min: 2, max: 240 },
   nameSpeakingRate: { mode: "edit", label: "Speaking rate for names", group: "Phone: voice", type: "number", min: 0.5, max: 2 },
   paidPromoSkipOptedIn: { mode: "edit", label: "After payment, Line 8: skip it for callers who already get promotions", group: "Phone: after payment", type: "bool" },
   phonePromoJoinMode: { mode: "edit", label: "After Payment, Line 8: How Key 1 Signs Up", group: "Phone: after payment", type: "choice", choices: ["keypad", "yes_text"] }, // new plan WF9

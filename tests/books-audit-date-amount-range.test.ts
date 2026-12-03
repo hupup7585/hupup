@@ -16,3 +16,16 @@ describe("Books dates", () => {
     expect(isoDate("12/03/2026")).toBeNull();
   });
 });
+
+import { BOOKS_MAX_CENTS, parseMoney } from "@/lib/books";
+
+describe("Books amounts", () => {
+  it("up to $10,000,000 is accepted; more is asked again (it would overflow the database)", () => {
+    expect(parseMoney("$1,234.56")).toBe(123456);
+    expect(parseMoney("10,000,000.00")).toBe(BOOKS_MAX_CENTS);
+    expect(parseMoney("-250.00")).toBe(-25000);
+    expect(parseMoney("10000000.01")).toBeNull();
+    expect(parseMoney("30000000")).toBeNull();
+    expect(parseMoney("-30000000")).toBeNull();
+  });
+});

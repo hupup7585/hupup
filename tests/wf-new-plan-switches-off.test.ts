@@ -17,6 +17,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   inspectOnReturnOn: "WF-5-12 inspection after pickup",
   stockViewOn: "WF-5-9 Stock by Day grid",
   priceTraceOn: "WF-36 Why This Price on the order page",
+  uniformTenMinutePaymentHold: "WF-21 every payment-step hold lasts exactly 10 minutes",
   packingListOn: "WF-8-4 packing list on Deliveries",
   posQuotesOn: "WF-4.4-7/8 Save as Quote on New Booking",
   dashboardFiltersOn: "WF-4.1-7 Dashboard filters",
@@ -28,6 +29,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   eventDetailsOn: "WF-4.4-3 event details",
   customerTimelineOn: "WF-4.2-5 one customer timeline",
   customerContactsOn: "WF-4.2-3/4 more contacts and a customer type",
+  editAddKeepDeliveryOn: "Open question Q3: items added to a paid order keep its delivery charge",
   vehiclesOn: "WF-8-2/8-6 vehicles and helpers",
   amendmentPdfOn: "WF-10-4 changes record for staff",
   signedCopyPdfOn: "WF-10-3 PDF copy of each terms acceptance",
@@ -41,6 +43,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   posReadBackOn: "WF-4.4-9 read the order back before booking",
   supportAccessOn: "WF-13-6 time-limited staff access",
   mfaRequiredOn: "WF-13-8 two-step sign-in",
+  blockPickupDay: "WF-19 the pickup day counts against stock",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {

@@ -30,7 +30,7 @@ export default function CorrectPaymentPanel(props: { orderId: number; paidCents:
         <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} name="correctReason" required maxLength={500} />
       </label>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" className="btn-dark" disabled={pending || !reason.trim()} onClick={() => start(async () => setMsg(props.ask ? await requestCorrectionAction(props.orderId, amount, reason) : await correctPaymentAction(props.orderId, amount, reason)))}>
+        <button type="button" className="btn-dark" disabled={pending || !reason.trim()} onClick={() => start(async () => setMsg(props.ask ? await requestCorrectionAction(props.orderId, amount, reason, props.paidCents) : await correctPaymentAction(props.orderId, amount, reason, props.paidCents)))}>
           {pending ? "Saving..." : props.ask ? "Send to the Owner" : "Save Correction"}
         </button>
         <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Close</button>

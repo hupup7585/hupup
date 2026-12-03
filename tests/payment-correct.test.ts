@@ -39,6 +39,13 @@ describe("Correct a recorded payment amount", () => {
     expect((await correctPaymentAction(id, "abc", "x")).ok).toBe(false);
     expect((await order()).paidCents).toBe(20000);
   });
+  it("is refused, nothing changed, when the amount paid moved since the page was opened (Payments audit, Dec 3, 2026)", async () => {
+    const r = await correctPaymentAction(id, "0", "Not a real payment", 15000); // the page showed $150; $200 is recorded now
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/^Not changed: the amount paid is now \$200\.00, not the \$150\.00 it was\./);
+    expect((await order()).paidCents).toBe(20000);
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/CorrectPaymentPanel.tsx", "utf8")).toContain("correctPaymentAction(props.orderId, amount, reason, props.paidCents)");
+  });
   it("$200 to $0: the order, the note, the activity log and Books all follow; no card is touched", async () => {
     const r = await correctPaymentAction(id, "0", "Not a real payment");
     expect(r).toEqual({ ok: true, message: "Corrected: paid is now $0.00 (was $200.00)." });

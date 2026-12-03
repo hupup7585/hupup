@@ -41,6 +41,11 @@ export async function callerMatchesCustomer(callSid: string, customerPhone: stri
   return digits(c.from) === digits(customerPhone);
 }
 
-export async function confirmIdentity(orderId: number, callSid: string, userId: number | null): Promise<void> {
+export async function confirmIdentity(orderId: number, callSid: string, userId: number | null): Promise<boolean> {
+  // Audit (Dec 3, 2026): only for a real call and a real order
+  const [c] = await db.select({ id: schema.callSessions.callSid }).from(schema.callSessions).where(eq(schema.callSessions.callSid, callSid)).limit(1);
+  const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!c || !o) return false;
   await db.insert(schema.auditLog).values({ userId, action: "identity.confirmed", entityType: "order", entityId: String(orderId), after: { call: callSid } });
+  return true;
 }

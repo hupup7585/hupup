@@ -385,8 +385,11 @@ export async function publishDraftAction(fd: FormData) {
   const [d] = await db.select().from(schema.catalogDrafts).where(eq(schema.catalogDrafts.id, draftId)).limit(1);
   if (!d || d.publishedAt || d.discardedAt) done("That draft was already published or discarded.", true);
   // audit: an item put in Garbage after its draft was saved is not changed by the draft
-  const [item] = await db.select({ trashedAt: schema.products.trashedAt }).from(schema.products).where(eq(schema.products.id, d!.productId)).limit(1);
+  const [item] = await db.select().from(schema.products).where(eq(schema.products.id, d!.productId)).limit(1);
   if (!item || item.trashedAt) done("That item is in Garbage. Restore it first, or discard the draft.", true);
+  // audit: a later change to the live item is never undone by an older draft
+  const since = lib.changedSince(d!.fields as Record<string, unknown>, item!);
+  if (since.length) done(`Not published: ${since.join(", ")} changed on the live item after this draft was saved. Open the item, check it, and save the draft again.`, true);
   try {
     await saveProductAction(lib.draftForm(d!.productId, d!.fields as Record<string, unknown>));
   } catch (e) {

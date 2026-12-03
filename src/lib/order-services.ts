@@ -163,6 +163,8 @@ export async function addService(orderId: number, input: ServiceInput, userId: n
 async function editable(tx: Exec, orderId: number, serviceId: number, forRemove = false) {
   const [s] = await tx.select().from(schema.orderServices).where(eq(schema.orderServices.id, serviceId)).limit(1);
   if (!s || s.orderId !== orderId) throw new ServiceError("Service not found on this order.");
+  // Audit (Dec 3, 2026): a discount is changed or removed only in the Discounts box (its own permission and log)
+  if (s.amountCents < 0) throw new ServiceError("This is a discount. Change or remove it in the Discounts box.");
   // Abraham, Nov 30, 2026, 10:37 PM ET: "Removing a service lowers the total and uses the existing refund question": a
   // paid-for service can be removed (never changed); the money is never given back by itself (the refund question)
   if (s.lockedAt && !forRemove) throw new ServiceError("This service was already paid for, so it cannot be changed or removed. To give money back, use Refund.");

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { ACTIVE_ORDER_SQL, type Usage, type UsageMap } from "@/lib/availability";
+import { ACTIVE_ORDER_SQL, pickupDayCounted, type Usage, type UsageMap } from "@/lib/availability";
 import { addDays } from "@/lib/dates";
 import { anyBufferDays, bufferDaysOf, parseRentalBufferDays, MAX_BUFFER_DAYS, type RentalBufferDays } from "@/lib/rental-buffer-days";
 
@@ -50,6 +50,7 @@ export async function bufferDaysFor(exec: Exec, productId: number): Promise<numb
 export async function addRentalBuffers(map: UsageMap, fromISO: string, toISO: string, productIds: number[] | undefined, exec: Exec): Promise<void> {
   const b = await rentalBuffersInEffect(exec);
   if (!b) return;
+  const pickupCounts = pickupDayCounted(map);
   const productFilter = productIds && productIds.length ? sql`AND oi.product_id IN (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)})` : sql``;
   const res = await exec.execute(sql`
     SELECT oi.product_id AS product_id, p.category_id AS category_id, o.event_date::text AS event_date, o.pickup_date::text AS pickup_date,
@@ -65,7 +66,9 @@ export async function addRentalBuffers(map: UsageMap, fromISO: string, toISO: st
     const id = Number(r.product_id);
     const n = bufferDaysOf(b, id, r.category_id === null ? null : Number(r.category_id));
     if (n <= 0 || !r.pickup_date) continue;
-    const start = r.pickup_date > r.event_date ? r.pickup_date : addDays(r.event_date, 1);
+    // WF-19 (blockPickupDay On): the booking itself already holds its pickup day, so the buffer starts the day after
+    // (the unit is out through pickup + N either way, never counted twice)
+    const start = r.pickup_date > r.event_date ? (pickupCounts ? addDays(r.pickup_date, 1) : r.pickup_date) : addDays(r.event_date, 1);
     const end = addDays(r.pickup_date, n);
     for (let d = start < fromISO ? fromISO : start; d <= end && d <= toISO; d = addDays(d, 1)) {
       const byDay = map.get(id) ?? new Map<string, Usage>();
