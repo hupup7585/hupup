@@ -309,6 +309,10 @@ describe("P8 alternative: key 9 (Admin phoneKey9Mode)", () => {
     expect(redirect(await press("9"))).toBe("voicemail?x=9");
     await saveSetting("phoneKey9Mode", "ring_in_hours");
     expect(redirect(await press("9"))).toBe("ring?k=4");
+    // audit: customer service switched off (rings no one) while the office is open: the feedback box, not line 4's
+    await saveSetting("ringOn4", false);
+    expect(redirect(await press("9"))).toBe("voicemail?x=9");
+    await saveSetting("ringOn4", true);
     h.open = false;
     expect(redirect(await press("9"))).toBe("voicemail?x=9");
     await saveSetting("phoneKey9Mode", "voicemail");
