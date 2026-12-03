@@ -684,6 +684,7 @@ const EXACT: Record<string, Spec> = {
   holidayMutzeDeliveryAfterMin: lock("Retired: the Mutze Shabbos delivery time is set by \"Mutze Shabbos delivery: minutes after Rabbeinu Tam\" (Bookings). This old field is no longer used.", "Bookings", { label: "Old Mutze Shabbos delivery minutes (retired)" }),
   infoAlertPhone: lock("Moved: the info@ texts number is set on Messages and Triggers, Owner Alerts. This old field is no longer used.", "Phone", { label: "Business numbers: info@ email alerts by text (moved to Owner Alerts)" }),
   callbackCallerId: page("/admin/owner-settings/business-numbers", "Phone", { label: "Business numbers: number shown when calling a customer back" }),
+  staffSendNowOn: { mode: "edit", label: "Held Texts and info@ Emails: Owner Can Send Now (Logged)", group: "Texts and emails", type: "bool" }, // decided item A44
   deliveryFreeTextOn: { mode: "edit", label: "Deliveries: Drivers Can Write Their Own Message (Sent After Your OK)", group: "Delivery", type: "bool" }, // decided item A42
   quoteSendOn: { mode: "edit", label: "Calculator Quote: Send Quotes to Customers by Email", group: "Bookings", type: "bool" }, // decided item A19
   quoteSubjectDraft: { mode: "edit", label: "Quote email subject (draft words)", group: "Customer words", type: "text", rule: (v) => (v.length <= 150 && !/[<>]/.test(v) ? null : "Up to 150 characters, without < or >.") }, // decided item A19
