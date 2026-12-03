@@ -20,7 +20,6 @@ const DOWNLOADS: [string, () => Promise<{ GET: (req: Request, ctx: never) => Pro
   ["books export", () => import("@/app/api/admin/books/export/route") as never, "/api/admin/books/export?report=pl"],
   ["activity export", () => import("@/app/api/admin/activity/export/route") as never, "/api/admin/activity/export"],
   ["directory export", () => import("@/app/api/admin/directory/export/route") as never, "/api/admin/directory/export"],
-  ["tasks export", () => import("@/app/api/admin/tasks/export/route") as never, "/api/admin/tasks/export"],
   ["backup", () => import("@/app/api/admin/backup/route") as never, "/api/admin/backup"],
   ["customer export", () => import("@/app/api/admin/customers/[id]/export/route") as never, "/api/admin/customers/1/export", { params: Promise.resolve({ id: "1" }) }],
 ];
@@ -51,6 +50,16 @@ describe("drivers see no money; customers get no Admin (WF-15 test 10)", () => {
         expect(header, `report ${key} header`).not.toMatch(MONEY);
       } else expect([401, 403], key).toContain(r.status);
     }
+  });
+  it("a driver's own task lists (tasks, hours) carry no money columns; the projects list is the Owner's", async () => {
+    who.staff = { userId: 77, role: "delivery", name: "Driver" };
+    const { GET } = await import("@/app/api/admin/tasks/export/route");
+    for (const report of ["tasks", "time"]) {
+      const r = await GET(get(`/api/admin/tasks/export?report=${report}&format=csv`));
+      if (r.status === 200) expect((await r.text()).split("\n")[0], report).not.toMatch(MONEY);
+      else expect([401, 403], report).toContain(r.status);
+    }
+    expect([401, 403]).toContain((await GET(get("/api/admin/tasks/export?report=projects"))).status);
   });
   it("a visitor who is not signed in (a customer) is refused every Admin download", async () => {
     who.staff = null;
