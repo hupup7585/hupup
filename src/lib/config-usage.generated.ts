@@ -3453,11 +3453,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "termsLivePhoneOn": [
   "lib/terms-scope.ts"
  ],
- "availabilityBlocksOn": [
-  "lib/availability-blocks.ts",
-  "lib/availability.ts",
-  "lib/db/schema.ts"
- ],
  "payReviewPageMode": [
   "app/pay/[orderId]/page.tsx",
   "lib/choice-info.ts"

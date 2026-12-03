@@ -39,9 +39,6 @@ export type Usage = {
   between?: number;
   /** units in a HOLD (live phone cart) */
   held: number;
-  /** units taken out by the Owner's dated availability blocks (WF-18 + WF-25), already included in `between`; only
-   *  while availabilityBlocksOn is on */
-  blocked?: number;
 };
 
 export type UsageMap = Map<number, Map<string, Usage>>; // productId -> day -> usage
@@ -93,43 +90,7 @@ export async function getUsage(
     byDay.set(r.day, u);
     map.set(r.product_id, byDay);
   }
-  await addBlocks(map, fromISO, toISO, productIds, exec);
   return map;
-}
-
-/**
- * New plan Main, WF-18 + WF-25: the Owner's dated availability blocks count like units out on those days (added to
- * `between`, so every count that reads getUsage sees them: stock groups, laser pools, the calendar, the locked booking
- * step). Read through the caller's connection, so inside a locked booking transaction a block and a booking can never
- * both take the last unit. With availabilityBlocksOn Off nothing is read from the blocks and the map is unchanged.
- */
-async function addBlocks(map: UsageMap, fromISO: string, toISO: string, productIds: number[] | undefined, exec: Executor) {
-  if (!(await blocksOn(exec))) return;
-  const filter =
-    productIds && productIds.length ? sql`AND b.product_id IN (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)})` : sql``;
-  const res = await exec.execute(sql`
-    SELECT b.product_id AS product_id, g::date::text AS day, SUM(b.qty)::int AS qty
-    FROM availability_blocks b
-    CROSS JOIN LATERAL generate_series(greatest(b.start_date, ${fromISO}::date)::timestamp, least(b.end_date, ${toISO}::date)::timestamp, interval '1 day') AS g
-    WHERE b.ended_at IS NULL AND b.start_date <= ${toISO}::date AND b.end_date >= ${fromISO}::date
-      ${filter}
-    GROUP BY 1, 2`);
-  for (const r of res.rows as { product_id: number; day: string; qty: number }[]) {
-    const id = Number(r.product_id);
-    const byDay = map.get(id) ?? new Map<string, Usage>();
-    const u = byDay.get(r.day) ?? { event: 0, pickup: 0, between: 0, held: 0 };
-    u.between = (u.between ?? 0) + Number(r.qty);
-    u.blocked = (u.blocked ?? 0) + Number(r.qty);
-    byDay.set(r.day, u);
-    map.set(id, byDay);
-  }
-}
-
-/** The availabilityBlocksOn switch, read through the caller's connection (a locked booking step sees the same value). */
-export async function blocksOn(exec: Executor = db): Promise<boolean> {
-  const r = await exec.execute(sql`SELECT value FROM app_settings WHERE key = 'availabilityBlocksOn' LIMIT 1`);
-  const v = (r.rows[0] as { value?: unknown } | undefined)?.value;
-  return v === true || v === "true";
 }
 
 /** Units that hold this day: delivered that day, or out on a day between delivery and pickup. Pickup-day units do not count. */
@@ -261,24 +222,15 @@ export function applyLaserPools(usage: UsageMap, info: LaserPoolInfo): void {
  */
 export async function checkBookable(productId: number, quantity: number, eventDate: string, exec: Executor = db, pickupDate?: string) {
   const pickup = pickupDate ?? pickupDateFor(eventDate, await getSettings());
-  const usage = await sharedUsage(productId, eventDate, pickup, exec);
-  return bookableQty(quantity, usage, productId, eventDate, pickup);
-}
-
-/**
- * The use of one product from `fromISO` through `toISO` as its shared stock sees it: a laser item's pools (maze,
- * six-packs, four-packs), or the whole stock group's use added onto this item, day by day; just its own otherwise.
- */
-export async function sharedUsage(productId: number, fromISO: string, toISO: string, exec: Executor = db): Promise<UsageMap> {
   // A laser item: what is left of its shared pools (maze, six-packs, four-packs) on every day it is out
   const laser = await laserPoolInfo(exec);
   if (laser.items.has(productId)) {
-    const usage = await getUsage(fromISO, toISO, [...laser.items.keys()], exec);
+    const usage = await getUsage(eventDate, pickup, [...laser.items.keys()], exec);
     applyLaserPools(usage, laser);
-    return usage;
+    return bookableQty(quantity, usage, productId, eventDate, pickup);
   }
   const ids = await stockGroupIds(productId, exec);
-  const usage = await getUsage(fromISO, toISO, ids, exec);
+  const usage = await getUsage(eventDate, pickup, ids, exec);
   if (ids.length > 1) {
     // Add the whole group's use onto this item, day by day
     const merged = new Map<string, Usage>();
@@ -289,5 +241,5 @@ export async function sharedUsage(productId: number, fromISO: string, toISO: str
       }
     usage.set(productId, merged);
   }
-  return usage;
+  return bookableQty(quantity, usage, productId, eventDate, pickup);
 }

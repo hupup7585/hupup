@@ -746,8 +746,6 @@ EXACT.termsSwitchScope = { mode: "edit", label: "Legal pages: what the Terms swi
 EXACT.termsLivePayOn = { mode: "edit", label: "Legal pages: Terms box on the payment page (separate switches only)", group: "Website: legal pages", type: "bool" };
 EXACT.termsLiveBookingOn = { mode: "edit", label: "Legal pages: Terms question on New booking (separate switches only)", group: "Website: legal pages", type: "bool" };
 EXACT.termsLivePhoneOn = { mode: "edit", label: "Legal pages: Terms step on the phone line (separate switches only)", group: "Website: legal pages", type: "bool" };
-/** New plan Main, WF-18 + WF-25: dated availability blocks count against stock (Off = today) */
-EXACT.availabilityBlocksOn = { mode: "edit", label: "Count Dated Availability Blocks Against Stock", group: "Bookings", type: "bool" };
 EXACT.payReviewPageMode = { mode: "edit", label: "Payment link: straight to the secure card page while there is no Terms box (direct), or always our review page with the Setup box (review)", group: "Payments", type: "choice", choices: ["direct", "review"] };
 EXACT.smsTermsLock = { mode: "edit", label: "Legal pages: lock the texting terms page (editable, locked, or Owner with typed confirm)", group: "Website: legal pages", type: "choice", choices: ["editable", "locked", "confirm"] };
 

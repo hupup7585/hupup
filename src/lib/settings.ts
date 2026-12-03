@@ -1101,7 +1101,6 @@ export const SETTING_DEFAULTS = {
   termsLivePayOn: false, // WB-49: separate switches only
   termsLiveBookingOn: false,
   termsLivePhoneOn: false,
-  availabilityBlocksOn: false, // WF-18 + WF-25: Off = dated blocks are kept but never counted (today)
   payReviewPageMode: "direct", // WB-52: today, with no Terms box and no delivery address the link goes straight to the card page
   smsTermsLock: "editable", // WB-50: the texting terms page is edited with versions like the other legal pages (today)
   /** Search listing (website Phase W3, Nov 27, 2026): each public page's title and description, starting as today's. */
