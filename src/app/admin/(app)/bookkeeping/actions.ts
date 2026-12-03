@@ -967,6 +967,23 @@ export async function decidePaidServiceAction(f: FormData) {
   });
 }
 
+/** Books plan B6 (Website-First p9): add the ready-made Bookkeeper role to Staff > Roles (Owner only, once). */
+export async function addBookkeeperRoleAction() {
+  return run("settings", async () => {
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    const R = await import("@/lib/books-roles");
+    if (!(await R.bookkeeperRoleOffered())) throw new BooksError("The Bookkeeper role is not offered (Books Options).");
+    try {
+      const r = await R.addBookkeeperRole({ role: st?.role ?? "", userId: st?.userId ?? null });
+      return r.added ? "The Bookkeeper role was added to Staff > Roles. Give it to a person in Staff." : "The Bookkeeper role is already in Staff > Roles.";
+    } catch (e) {
+      if (e instanceof R.BookkeeperRoleError) throw new BooksError(e.message);
+      throw e;
+    }
+  });
+}
+
 /** Books plan B5 (Website-First p9, p11): add the vendor accounts in use today to the paid services list (Owner only). */
 export async function addCurrentVendorsAction() {
   return run("settings", async () => {

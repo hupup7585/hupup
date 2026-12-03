@@ -800,6 +800,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing in the books changes.",
   },
+  booksBookkeeperRole: {
+    what: "Empty (today): not offered. Offered: Bookkeeping, Settings has an Owner button that adds a role named Bookkeeper to Staff > Roles once, with Books, Books write and Books downloads ticked and nothing else.",
+    where: "Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; the role is added only when the Owner presses the button.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

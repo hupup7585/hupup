@@ -129,6 +129,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
       {tab === "settings" && <PaidServices />}
+      {tab === "settings" && <BookkeeperRole />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
   );
@@ -1449,6 +1450,21 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
 }
 
 /** Books Spec Phase 0 (Dec 3, 2026): the paid services register (only while Books Options shows it). */
+/** Website-First p9 (Books plan B6, N8; Dec 3, 2026): the ready-made Bookkeeper role (Owner, while Books Options offers it). */
+async function BookkeeperRole() {
+  const R = await import("@/lib/books-roles");
+  if (!(await R.bookkeeperRoleOffered())) return null;
+  const { currentStaff } = await import("@/lib/auth");
+  if ((await currentStaff())?.role !== "owner") return null;
+  return (
+    <Card title="Bookkeeper Role" note="Adds a role named Bookkeeper to Staff > Roles, once: Books, adding and correcting entries, and downloads. No charging cards, refunds, prices, orders, customers, staff, settings or phone screens. Change its ticks in Staff > Roles.">
+      <form action={A.addBookkeeperRoleAction} data-bookkeeper-role-add>
+        <button className="btn-ghost text-sm">Add the Bookkeeper Role</button>
+      </form>
+    </Card>
+  );
+}
+
 async function PaidServices() {
   const P = await import("@/lib/paid-services");
   if (!(await P.paidServicesShown())) return null;

@@ -15,6 +15,7 @@ const KEYS = [...BOOKS_OPTION_KEYS, "booksOptionsAccountantOk"] as const;
 const EDITED_ON_BOOKS_OPTIONS = {
   booksMoneyExceptions: true,
   booksMoneyDashboard: true,
+  booksBookkeeperRole: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
