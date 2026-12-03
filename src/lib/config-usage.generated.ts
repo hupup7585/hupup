@@ -250,6 +250,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksRetentionRemove": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-retention.ts"
+ ],
  "booksTaxIds": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",

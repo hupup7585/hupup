@@ -1495,6 +1495,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; numbers kept stay encrypted if it is turned off.",
     askAccountant: true,
   },
+  booksRetentionRemove: {
+    what: "Empty (today): Books files are kept for good. After review: the Owner may remove one file older than the years kept by typing REMOVE; its record stays.",
+    where: "Owner only: Bookkeeping, Settings, Files Older Than. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is removed by itself.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

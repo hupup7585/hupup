@@ -406,6 +406,15 @@ export async function retireTaxIdAction(f: FormData) {
   });
 }
 
+/** Q14 (built, Abraham's choice): the Owner removes one old file after review (Books Options, Off to start). */
+export async function removeOldFileAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    const r = await (await import("@/lib/books-retention")).removeOldFile({ fileId: Number(s(f, "fileId")), typed: s(f, "typed"), today: (await import("@/lib/dates")).todayISO(), userId, role: me?.role });
+    return `${r.name} was removed. Its record stays in the Activity log.`;
+  });
+}
+
 /** Q15 (built, Abraham's choice): a supplier credit taken off its bill (Books Options, Off to start). */
 export async function addBillCreditAction(f: FormData) {
   return run("bills", async (userId) => {

@@ -1821,12 +1821,15 @@ async function MoneyDashboard({ today }: { today: string }) {
 /** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
 /** Books Spec P5-22: Books files older than the retention years, for the Owner's review (never deleted here). */
 async function RetentionReview({ today }: { today: string }) {
-  const r = await (await import("@/lib/books-retention")).filesPastRetention(today);
+  const RT = await import("@/lib/books-retention");
+  const r = await RT.filesPastRetention(today);
   if (!r) return null;
+  // Q14 (built, Abraham's choice): the Owner may remove one file at a time after looking at it (Books Options, Off)
+  const canRemove = (await RT.removeAfterReviewOn()) && (await (await import("@/lib/auth")).currentStaff())?.role === "owner";
   return (
-    <Card title={`Files Older Than ${r.years} Years (${r.rows.length})`} note={`Receipts and certificates saved before ${r.cutoff}. For review only: nothing is deleted here. Ask the accountant before throwing any away.`}>
+    <Card title={`Files Older Than ${r.years} Years (${r.rows.length})`} note={`Receipts and certificates saved before ${r.cutoff}. ${canRemove ? "Remove takes one file's content away for good after you type REMOVE; its record stays." : "For review only: nothing is deleted here."} Ask the accountant before throwing any away.`}>
       <div data-retention-review>
-        <Table head={["File", "Saved", "Size", "Open"]} empty="None yet." minWidth={480} rows={r.rows.map((f) => [f.name, f.createdAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" }), `${Math.ceil(f.sizeBytes / 1024)} KB`, <a key="o" className="text-navy underline" href={`/admin/bookkeeping/files/${f.id}`} target="_blank">View</a>])} />
+        <Table head={["File", "Saved", "Size", "Open", ...(canRemove ? ["Remove"] : [])]} empty="None yet." minWidth={480} rows={r.rows.map((f) => [f.name, f.createdAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" }), f.sizeBytes ? `${Math.ceil(f.sizeBytes / 1024)} KB` : "Removed", <a key="o" className="text-navy underline" href={`/admin/bookkeeping/files/${f.id}`} target="_blank">View</a>, ...(canRemove ? [f.sizeBytes ? <form key="rm" action={A.removeOldFileAction} className="flex gap-1"><input type="hidden" name="fileId" value={f.id} /><input name="typed" placeholder="Type REMOVE" aria-label="Type REMOVE to remove this file" className="input w-28 py-1 text-xs" /><button className="text-xs font-bold text-[#C83A2F]">Remove</button></form> : "—"] : [])])} />
       </div>
     </Card>
   );

@@ -101,6 +101,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksSupplierCredits: true,
   booksTelecomTwilio: true,
   booksTaxIds: true,
+  booksRetentionRemove: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
