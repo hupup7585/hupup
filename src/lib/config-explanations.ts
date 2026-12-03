@@ -895,7 +895,7 @@ const OTHER: Record<string, Explanation> = {
   booksRestoreTestedOn: {
     what: "The day of the last restore test (like 2026-12-03); the next reminder is 3 months later.",
     where: "Bookkeeping, Settings, Books Options (when the reminder is on).",
-    ifChanged: "At once.",
+    ifChanged: "Takes effect at once.",
   },
   booksBackupPlan: {
     what: "Free text for the record: most work that could be lost, how fast the books must be back, where copies are, who tests them.",
@@ -921,16 +921,19 @@ const OTHER: Record<string, Explanation> = {
     what: "Empty (today): reports show Hup Up Attractions only. Set: the accountant's reports (print view, Excel About sheet) show the legal name.",
     where: "Bookkeeping, Reports (print and Excel). Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once on the next report.",
+    askAccountant: true,
   },
   booksDba: {
     what: "Empty (today): nothing added. Set: shown with the legal name on the accountant's reports.",
     where: "Bookkeeping, Reports (print and Excel). Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once on the next report.",
+    askAccountant: true,
   },
   booksBusinessAddress: {
     what: "Empty (today): no address on reports. Set: shown on the accountant's reports only, never on the website.",
     where: "Bookkeeping, Reports (print and Excel). Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once on the next report.",
+    askAccountant: true,
   },
   booksSetupHelper: {
     what: "Empty (today): not shown. On: Settings shows the setup progress and the opening balances form (saved as one draft journal entry that must balance).",
@@ -940,11 +943,11 @@ const OTHER: Record<string, Explanation> = {
   booksProtectAccounts: {
     what: "Empty (today): any account can be changed. On: an account with posted entries keeps its type and stays on.",
     where: "Bookkeeping, General Ledger, Chart of Accounts. Set in Bookkeeping, Settings, Books Options.",
-    ifChanged: "At once.",
+    ifChanged: "Takes effect at once.",
     askAccountant: true,
   },
   booksBankFileDetails: {
-    what: "Empty (today): every CSV line, the first date column. On: pending lines left out, the posting date used, the bank's transaction ID kept on each line.",
+    what: "Empty (today): every CSV line, the first date column. On: pending lines left out, the posting date used, the bank's transaction number kept on each line.",
     where: "Bookkeeping, Bank, Upload a Statement. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "On the next upload; lines already uploaded stay as they are.",
   },
@@ -982,22 +985,22 @@ const OTHER: Record<string, Explanation> = {
   booksBudget: {
     what: "Empty (today): no budget. Lines of Category = amount: the month's budget per expense category, compared with actual spending on Reports.",
     where: "Bookkeeping, Reports, Budget. Set in Bookkeeping, Settings, Books Options.",
-    ifChanged: "At once.",
+    ifChanged: "Takes effect at once.",
   },
   booksCashCushion: {
     what: "Empty (today): none. An amount: kept aside and taken off the free-to-spend estimate.",
     where: "Bookkeeping, Reports, Free to Spend. Set in Bookkeeping, Settings, Books Options.",
-    ifChanged: "At once.",
+    ifChanged: "Takes effect at once.",
   },
   booksDisasterExport: {
     what: "Empty (today): not offered. On: the Owner can download every Books table as CSV with a data dictionary and file list; each download is logged.",
     where: "Bookkeeping, Settings, Full Books Export. Set in Bookkeeping, Settings, Books Options.",
-    ifChanged: "At once.",
+    ifChanged: "Takes effect at once.",
   },
   booksCashCount: {
     what: "Empty (today): not shown. On: Payments takes the cash counted each day against the cash the books expect (over or short); a supervisor reviews each count. Nothing in the books changes.",
     where: "Bookkeeping, Payments. Set in Bookkeeping, Settings, Books Options.",
-    ifChanged: "At once.",
+    ifChanged: "Takes effect at once.",
   },
   booksSupplies: {
     what: "Empty (today): not shown. On: Equipment lists consumable supplies with on hand, reserved, available, damaged, reorder point and low-stock reminders; below zero only with the Owner's override and reason.",
@@ -1008,6 +1011,7 @@ const OTHER: Record<string, Explanation> = {
     what: "Empty (today): date, confirmation and amount. On: also who prepared and reviewed the return, a proof file, and amended returns recorded next to the original (never replacing it).",
     where: "Bookkeeping, Tax, each filed period. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing is filed or paid.",
+    askAccountant: true,
   },
   booksUseTaxCategories: {
     what: "Empty (today): no use tax check. Categories: the Tax tab lists purchases in them with no sales tax paid, with the estimated use tax. Read only; the accountant decides.",
@@ -1018,7 +1022,7 @@ const OTHER: Record<string, Explanation> = {
   booksUseTaxRate: {
     what: "The percent for the use tax estimate, from the accountant. Needed with the categories.",
     where: "Bookkeeping, Tax. Set in Bookkeeping, Settings, Books Options.",
-    ifChanged: "At once.",
+    ifChanged: "Takes effect at once.",
     askAccountant: true,
   },
   booksBankMatchDays: {
