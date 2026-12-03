@@ -57,6 +57,8 @@ describe("AD-08: how early a stop can be marked done", () => {
     expect((await markDoneAction(await order({ eventDate: addDays(todayISO(), 1), pickupDate: addDays(todayISO(), 1) }), "delivery")).message).toMatch(/on that day\.$/);
     await saveSetting("deliveryMarkDaysAhead", "3" as never);
     expect((await markDoneAction(await order({ eventDate: addDays(todayISO(), 3), pickupDate: addDays(todayISO(), 3) }), "delivery")).ok).toBe(true);
+    await saveSetting("deliveryMarkDaysAhead", "999" as never); // any time
+    expect((await markDoneAction(await order({ eventDate: addDays(todayISO(), 60), pickupDate: addDays(todayISO(), 60) }), "delivery")).ok).toBe(true);
     await saveSetting("deliveryMarkDaysAhead", "1" as never);
   });
 });
@@ -69,5 +71,12 @@ describe("AD-09: which stops need the photo", () => {
     await saveSetting("deliveryPhotoStops", "delivery" as never);
     expect((await markDoneAction(id, "pickup")).ok).toBe(true);
     expect((await markDoneAction(await order({}), "delivery")).message).toMatch(/Add a photo of this delivery first/);
+  });
+  it("(d) only the drivers listed need it; empty = everyone", async () => {
+    await saveSetting("deliveryPhotoDrivers" as never, "Yossi" as never);
+    expect((await markDoneAction(await order({}), "delivery")).ok).toBe(true);
+    await saveSetting("deliveryPhotoDrivers" as never, "Yossi, moshe" as never);
+    expect((await markDoneAction(await order({}), "delivery")).message).toMatch(/Add a photo of this delivery first/);
+    await saveSetting("deliveryPhotoDrivers" as never, "" as never);
   });
 });

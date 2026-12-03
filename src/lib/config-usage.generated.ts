@@ -708,6 +708,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryPhotoStops": [
   "app/admin/deliveries/actions.ts"
  ],
+ "deliveryPhotoDrivers": [
+  "app/admin/deliveries/actions.ts"
+ ],
  "latePaymentClaimMinutes": [
   "lib/late-payment.ts"
  ],
