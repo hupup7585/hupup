@@ -765,6 +765,8 @@ function plainRetry(m: typeof schema.messages.$inferSelect, to: string, customer
 const heldKinds = () => or(inArray(schema.messages.kind, ["marketing", "system"]), inArray(schema.messages.event, ["staff_reply", "payment_confirmation"]));
 
 export async function processHeldPromotions(now = new Date()): Promise<{ sent: number; canceled: number; rescheduled: number }> {
+  // O40 audit (Dec 3, 2026): while the emergency pause is on, held texts stay held (nothing is sent, canceled or moved)
+  if (await (await import("@/lib/emergency-pause")).sendsPaused({}).catch(() => false)) return { sent: 0, canceled: 0, rescheduled: 0 };
   await refreshSmsCalendar(true);
   // Deep check 06:00 M58: cut off while being handed to Twilio: Twilio may have sent it, so it is never sent again
   await db

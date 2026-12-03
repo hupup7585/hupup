@@ -34,18 +34,24 @@ export const balanceByLinkOn = (st: St): boolean => st?.depositBalanceByLink ===
  * due). Only confirmed days whose deposit was paid (order.deposit_confirmed) and that still owe money count.
  */
 export async function linkBalance(orders: Day[], st: St): Promise<{ cents: number; orderIds: number[]; dueDate: string } | null> {
-  if (!balanceByLinkOn(st) || !orders.length) return null;
+  const PP = await import("@/lib/payment-plan");
+  const byDeposit = balanceByLinkOn(st);
+  const byPlan = PP.planLinkOn(st) && orders.length === 1; // question (c), built Off
+  if ((!byDeposit && !byPlan) || !orders.length) return null;
   if (orders.some((d) => NOT_SETTLED.includes(d.order.status))) return null;
   const owing = orders.filter((d) => d.order.status === "CONFIRMED" && balanceDueCents(d.order) > 0);
   if (!owing.length) return null;
   const rows = await db
     .select({ id: schema.auditLog.entityId })
     .from(schema.auditLog)
-    .where(and(eq(schema.auditLog.action, "order.deposit_confirmed"), eq(schema.auditLog.entityType, "order"), inArray(schema.auditLog.entityId, owing.map((d) => String(d.order.id)))));
+    .where(and(inArray(schema.auditLog.action, [...(byDeposit ? ["order.deposit_confirmed"] : []), ...(byPlan ? [PP.PLAN_PART_CONFIRMED] : [])]), eq(schema.auditLog.entityType, "order"), inArray(schema.auditLog.entityId, owing.map((d) => String(d.order.id)))));
   const deposited = new Set(rows.map((r) => r.id));
   const days = owing.filter((d) => deposited.has(String(d.order.id)));
   const cents = days.reduce((n, d) => n + balanceDueCents(d.order), 0);
   if (!days.length || cents <= 0) return null;
+  // question (c), built Off: a plan order confirmed at its first part pays its next part on the link
+  const part = byPlan && days.length === 1 ? await PP.planLinkPart(st, days[0].order) : null;
+  if (part) return { cents: Math.min(cents, part.cents), orderIds: [days[0].order.id], dueDate: part.date };
   const { balanceDueDate } = await import("@/lib/deposit-rules");
   const dueDate = balanceDueDate([...days].map((d) => d.order.eventDate).sort()[0], st);
   return { cents, orderIds: days.map((d) => d.order.id), dueDate };

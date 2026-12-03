@@ -112,7 +112,7 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   },
   {
     key: "booksFilesBackup",
-    label: "Back Up the Books Files",
+    label: "Back up the Books Files",
     help: "Receipts, bills and tax-exempt certificates. Off: they are not in the weekly backup (today); you can still download them any time below. Weekly: the backup email carries a zip of them (8 MB or less attached, else a copy in the file storage and a link).",
     choices: [
       { value: "", label: "Off: download only (today)" },
@@ -790,7 +790,7 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   },
   {
     key: "booksRetentionYears",
-    label: "Keep Books Files For (Years)",
+    label: "Keep Books Files for (Years)",
     help: "Empty (today): receipts and certificates are kept for good and nothing is listed. A number from 3 to 30: Settings lists the Owner the files older than that, for review. Nothing is ever deleted here. Ask the accountant how long to keep them.",
     text: { rows: 1, placeholder: "7", check: (v) => (!v.trim() || /^(?:[3-9]|[12]\d|30)$/.test(v.trim()) ? null : "Enter a number of years from 3 to 30, or leave it empty.") },
   },

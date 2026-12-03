@@ -199,8 +199,10 @@ export async function saveProjectAction(f: FormData) {
     const v = { name, notes: s(f, "notes") || null, orderIds: orderList(s(f, "orderIds")), status: s(f, "status") === "closed" ? "closed" : "open" };
     const id = num(f, "id");
     if (id) {
+      // O26 audit sweep: the project's values before the change are kept with the record too
+      const [old] = await db.select().from(schema.taskProjects).where(eq(schema.taskProjects.id, id));
       await db.update(schema.taskProjects).set(v).where(eq(schema.taskProjects.id, id));
-      await taskAudit(staff.userId, `project-${id}`, "project_updated", v);
+      await taskAudit(staff.userId, `project-${id}`, "project_updated", v, old ? { name: old.name, notes: old.notes, orderIds: old.orderIds, status: old.status } : undefined);
       return "Project saved.";
     }
     const [p] = await db.insert(schema.taskProjects).values({ ...v, createdBy: staff.userId }).returning();

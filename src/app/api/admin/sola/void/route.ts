@@ -13,6 +13,17 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { ref?: unknown };
   const ref = String(body.ref ?? "").trim();
   if (!/^\d{3,20}$/.test(ref)) return Response.json({ error: "Send the Sola reference number as ref." }, { status: 400 });
+  // Question (a) for Abraham (Dec 3, 2026), built Off: with "Money Guard Also Covers the Admin-Key Sola Void Tool" on
+  // and the Money Guard on, the tool stops before Sola is asked (no person signed in, so the guard says no)
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  if (st.bridgeVoidUnderGuard === true || st.bridgeVoidUnderGuard === "true") {
+    const MA = await import("@/lib/money-approval");
+    if (await MA.moneyGuardOn()) {
+      const why = "Stopped by the Money Guard: the admin-key void tool has no Owner signed in. Nothing was voided.";
+      await db.insert(schema.auditLog).values({ userId: null, action: "money.guard_stopped", entityType: "sola_charge", entityId: ref, after: { action: "void", why } });
+      return Response.json({ ref, voided: false, error: why, orders: [] }, { status: 403 });
+    }
+  }
   const r = await solaVoid(ref);
   await db.insert(schema.auditLog).values({ userId: null, action: r.ok ? "sola.bridge_void" : "sola.bridge_void_failed", entityType: "sola_charge", entityId: ref, after: { error: r.error } });
   const orders = r.ok ? await recordVoidOnOrders(ref) : [];

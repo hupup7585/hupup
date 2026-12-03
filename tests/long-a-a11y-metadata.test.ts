@@ -12,4 +12,11 @@ describe("long list A: the accessibility page's title and description come from 
     expect(m.description).toBe("We want everyone to use our website easily.");
     expect(m.robots).toBeUndefined();
   });
+  it("off: the title says Page Unavailable, as every page that is not there", async () => {
+    h.s = {};
+    const { generateMetadata } = await import("@/app/accessibility/page");
+    const m = await generateMetadata();
+    expect(m.title).toBe("Page Unavailable | Hup Up Attractions");
+    expect(m.robots).toEqual({ index: false, follow: true });
+  });
 });

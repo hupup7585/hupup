@@ -38,4 +38,11 @@ describe("O29 privacy request log", () => {
     list = await listPrivacyRequests(45, new Date("2026-12-03T12:00:00Z"));
     expect(list.find((r) => r.id === a)).toMatchObject({ overdue: false, doneNote: "Sent by email" });
   });
+  it("audit Dec 3, 2026: numbers never repeat; done only for a logged request, and only once", async () => {
+    const ids = await Promise.all([1, 2, 3, 4, 5].map((i) => addPrivacyRequest({ name: `P${i}`, contact: "x", kind: "copy", receivedOn: "2026-12-01" }, 1)));
+    expect(new Set(ids).size).toBe(5);
+    await expect(markPrivacyRequestDone("PR-NOPE", "", 1)).rejects.toThrow(/not in the log/);
+    await markPrivacyRequestDone(ids[0], "done", 1);
+    await expect(markPrivacyRequestDone(ids[0], "again", 1)).rejects.toThrow(/already/);
+  });
 });

@@ -1,4 +1,4 @@
-import { desc, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /*
@@ -29,12 +29,17 @@ export function checkRequest(x: { name: string; contact: string; kind: string; r
 export async function addPrivacyRequest(x: { name: string; contact: string; kind: string; note?: string; receivedOn: string }, userId: number | null): Promise<string> {
   const bad = checkRequest(x);
   if (bad) throw new Error(bad);
-  const id = `PR-${Date.now().toString(36).toUpperCase()}`;
+  // audit Dec 3, 2026: a random part too, so two requests logged in the same moment never share a number
+  const id = `PR-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 36 ** 3).toString(36).toUpperCase().padStart(3, "0")}`;
   await db.insert(schema.auditLog).values({ userId, action: REQUEST, entityType: "privacy_request", entityId: id, after: { name: x.name.trim().slice(0, 120), contact: x.contact.trim().slice(0, 160), kind: x.kind, note: (x.note ?? "").trim().slice(0, 500), receivedOn: x.receivedOn } });
   return id;
 }
 
 export async function markPrivacyRequestDone(id: string, note: string, userId: number | null): Promise<void> {
+  // audit Dec 3, 2026: only a request that was logged, and only once
+  const rows = await db.select({ action: schema.auditLog.action }).from(schema.auditLog).where(and(eq(schema.auditLog.entityType, "privacy_request"), eq(schema.auditLog.entityId, id.slice(0, 40))));
+  if (!rows.some((r) => r.action === REQUEST)) throw new Error("That request is not in the log.");
+  if (rows.some((r) => r.action === DONE)) throw new Error("That request is already marked done.");
   await db.insert(schema.auditLog).values({ userId, action: DONE, entityType: "privacy_request", entityId: id.slice(0, 40), after: { note: note.trim().slice(0, 500) } });
 }
 
