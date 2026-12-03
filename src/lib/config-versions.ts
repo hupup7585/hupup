@@ -125,6 +125,12 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     const bad = (await import("@/lib/voice-mode")).voiceModeRefusal(unwrap(waiting.value), on);
     if (bad) throw new ConfigError(bad);
   }
+  // M4 alternative (Dec 3, 2026): Achird for a slot only behind the paid Google voice switch (never turns it on)
+  if (waiting && key === "slotVoices" && waiting.status === "draft") {
+    const on = unwrapValue(await rawSetting("googleLiveVoice")) === true && Boolean(process.env.GOOGLE_TTS_API_KEY);
+    const bad = (await import("@/lib/slot-voices")).slotVoicesRefusal(unwrap(waiting.value), on);
+    if (bad) throw new ConfigError(bad);
+  }
   // MN-06 (Dec 3, 2026): retire only once every older item-taken line on key 2 has an approved replacement
   if (waiting && key === "takenOldSlots" && waiting.status === "draft") {
     const bad = (await import("@/lib/taken-old-slots")).takenOldRefusal(unwrap(waiting.value));

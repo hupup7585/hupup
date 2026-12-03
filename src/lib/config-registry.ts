@@ -20,6 +20,7 @@ import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 import { checkTrustedList } from "@/lib/email-auto-reply-trust";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
+import { checkSlotVoices } from "@/lib/slot-voices";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
@@ -109,6 +110,7 @@ const EXACT: Record<string, Spec> = {
   voiceSwitchMode: { mode: "edit", label: "Hotline voice for each part (puck_until_all = as today, achird_fixed_puck_live = recordings for fixed lines and Puck for changing parts, achird_everywhere = Achird everywhere, needs the paid Google voice already on)", group: "Phone: voice", type: "choice", choices: ["puck_until_all", "achird_fixed_puck_live", "achird_everywhere"] },
   officeDraftPrompts: { mode: "edit", label: "Hotline prompts: Secretary may draft prompt wording (not publish)", group: "Phone: voice", type: "bool" },
   makeRecordingOn: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Make Recording button (paid Google voice; switched only on the Recording text list with the safety check)", type: "bool" }),
+  slotVoices: { mode: "edit", label: "Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list", group: "Phone: voice", type: "json", rule: (v) => checkSlotVoices(v) },
   payStartMinutes: { mode: "edit", label: "Payment link: minutes when the customer starts paying", group: "Payments", type: "int", min: 1, max: 60 },
   payStartEachTime: { mode: "edit", label: "Payment link: the start-paying minutes each time (off = once per link)", group: "Payments", type: "bool" },
   payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },

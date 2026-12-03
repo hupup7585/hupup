@@ -97,6 +97,17 @@ export async function makeSlotRecordingAction(key: string): Promise<R> {
   return done("Made. Listen to it below; it plays on the phone only after you press Use This One.");
 }
 
+/** M4 alternative (Dec 3, 2026): the voice for one slot (Default = today, Puck, Achird only with the paid Google voice on). */
+export async function setSlotVoiceAction(key: string, choice: string): Promise<R> {
+  const s = await requireOwner();
+  if (s.role !== "owner") return { ok: false, message: "Only the Owner can choose a slot's voice." };
+  const { setSlotVoice } = await import("@/lib/slot-voices");
+  const r = await setSlotVoice(key, choice, s.userId ?? null);
+  if (!r.ok) return r;
+  await db.insert(schema.auditLog).values({ userId: s.userId, action: "recording_slot.voice", entityType: "recording_slot", entityId: key, after: { voice: choice } });
+  return done(r.message);
+}
+
 /** Add a new slot (Abraham, Nov 23, 2026). Audited. A duplicate lookup key warns and is not saved. */
 export async function addSlotAction(form: FormData): Promise<R> {
   const s = await requireOwner();

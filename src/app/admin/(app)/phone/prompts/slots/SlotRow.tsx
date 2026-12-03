@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { recordingChunkAction, selectRecordingAction, startRecordingAction } from "../actions";
-import { confirmSlotAction, deleteSlotAction, makeSlotRecordingAction, markRecordedAction, renameSlotAction, setCustomSlotTextAction, setNameSlotTextAction, unconfirmSlotAction } from "./actions";
+import { confirmSlotAction, deleteSlotAction, makeSlotRecordingAction, markRecordedAction, setSlotVoiceAction, renameSlotAction, setCustomSlotTextAction, setNameSlotTextAction, unconfirmSlotAction } from "./actions";
 
 const CHUNK = 3 * 1024 * 1024;
 const STYLE: Record<string, string> = {
@@ -14,7 +14,7 @@ const STYLE: Record<string, string> = {
 };
 
 /** One recording slot: its exact text, status, and the next step (confirm, mark recorded, upload, use it). */
-export default function SlotRow(props: { slotKey: string; label: string; text: string; status: "waiting" | "confirmed" | "recorded" | "uploaded"; statusWords: string; latestUpload: { id: number; url: string } | null; playing: boolean; liveRecordingId?: number | null; custom?: { name: string; plays: string } | null; name?: string; builtName?: string; makeOn?: boolean }) {
+export default function SlotRow(props: { slotKey: string; label: string; text: string; status: "waiting" | "confirmed" | "recorded" | "uploaded"; statusWords: string; latestUpload: { id: number; url: string } | null; playing: boolean; liveRecordingId?: number | null; custom?: { name: string; plays: string } | null; name?: string; builtName?: string; makeOn?: boolean; voice?: string | null }) {
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
   const [progress, setProgress] = useState<string | null>(null);
@@ -146,6 +146,17 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
                 {progress ?? "Upload recording"}
               </button>
             </>
+          )}
+          {/* M4 alternative (Dec 3, 2026): this slot's voice while it has no recording on the line (Default = today) */}
+          {props.voice != null && (
+            <label className="inline-flex items-center gap-1 text-xs" data-slot-voice>
+              <span className="font-semibold">Voice</span>
+              <select className="input !min-h-8 !py-0.5 text-xs" value={props.voice} disabled={pending} onChange={(e) => run(() => setSlotVoiceAction(props.slotKey, e.target.value))} aria-label="Voice for this slot">
+                <option value="default">Default (Today)</option>
+                <option value="puck">Puck</option>
+                <option value="achird">Achird (Paid Google Voice)</option>
+              </select>
+            </label>
           )}
           {/* M3 alternative (Dec 3, 2026): only while the Owner's paid Make Recording switch is on; it waits for Use This One */}
           {props.makeOn && props.status !== "waiting" && (

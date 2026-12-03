@@ -292,6 +292,9 @@ export const SETTING_DEFAULTS = {
    *  saved waiting for Use This One). Costs money: off, turned on only on the slots page with the safety check.
    *  Off = today: Hark makes every recording outside the app. src/lib/make-recording.ts */
   makeRecordingOn: false,
+  /** M4 alternative (Owner options, Dec 3, 2026): the voice per slot for a line with no recording, as JSON (slot -> puck or
+   *  achird; achird only while the paid Google voice is already on). Blank = default for every slot = today. src/lib/slot-voices.ts */
+  slotVoices: "",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

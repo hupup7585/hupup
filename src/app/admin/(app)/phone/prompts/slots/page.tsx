@@ -11,6 +11,8 @@ import AddSlotForm from "./AddSlotForm";
 import { SLOT_GROUPS, customSlotList } from "@/lib/custom-slots";
 import VoiceSwitches from "./VoiceSwitches";
 import MakeRecordingSwitch from "./MakeRecordingSwitch";
+import { parseSlotVoices } from "@/lib/slot-voices";
+import { PROMPTS } from "@/lib/ivr/prompts";
 import { SENSITIVE_SWITCHES } from "@/lib/switch-guard";
 // Deep check Nov 30 15:00 C21: written Shabbos on Admin screens (the spoken words stay as recorded)
 import { writtenShabbos } from "@/lib/written-shabbos";
@@ -44,6 +46,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
   const { screenLabel } = await import("@/lib/ivr/screens");
   const places = screensInCallerOrder().flatMap(([area, ids]) => ids.map((id) => `${area} › ${screenLabel(id)}`));
   const allUploaded = count("uploaded") === slots.length;
+  const slotVoices = parseSlotVoices(settings.slotVoices); // M4 alternative: no entry = Default (today)
   return (
     <div className="w-full">
       <Link href="/admin/phone/prompts" className="text-sm font-bold text-navy underline-offset-2 hover:underline">← Hotline Prompts</Link>
@@ -118,6 +121,7 @@ export default async function SlotsPage({ searchParams }: { searchParams: Promis
                 name={custom.has(x.key) ? undefined : names[x.key] ?? ""}
                 builtName={x.label}
                 makeOn={settings.makeRecordingOn && Boolean(process.env.GOOGLE_TTS_API_KEY)}
+                voice={x.key in PROMPTS ? (slotVoices[x.key] ?? "default") : null}
               />
             ))}
           </tbody>

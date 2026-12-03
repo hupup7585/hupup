@@ -786,6 +786,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
+  "lib/slot-voices.ts",
   "lib/voice-mode.ts"
  ],
  "officeDraftPrompts": [
@@ -797,6 +798,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "lib/make-recording.ts",
   "lib/switch-guard.ts"
+ ],
+ "slotVoices": [
+  "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "lib/config-versions.ts",
+  "lib/ivr/flow.ts",
+  "lib/slot-voices.ts"
  ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
@@ -1451,6 +1458,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
   "lib/make-recording.ts",
+  "lib/slot-voices.ts",
   "lib/switch-guard.ts"
  ],
  "smsTestOnly": [
