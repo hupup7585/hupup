@@ -122,7 +122,10 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const soSt = (await getSettings()) as unknown as Record<string, unknown>;
   const orderOn = so.stopOrderOn(soSt);
   const stopKey = (x: { o: { id: number }; stop: string }) => `${x.o.id}-${x.stop}`;
-  const stops = orderOn ? so.applyStopOrder(stopsByTime, stopKey, so.parseStopOrder(soSt.deliveryStopOrder)[day]) : stopsByTime;
+  // New plan WF-8-3: with event details on, deliveries that have an Arrive From time go in that order (pickups stay first)
+  const evOn = (await import("@/lib/event-details")).eventDetailsOn(soSt);
+  const byWindow = evOn ? (await import("@/lib/event-details")).sortByWindow(stopsByTime) : stopsByTime;
+  const stops = orderOn ? so.applyStopOrder(byWindow, stopKey, so.parseStopOrder(soSt.deliveryStopOrder)[day]) : byWindow;
   const canMove = orderOn && (staff.role === "owner" || staff.role === "secretary");
   // New plan WF-5-13..16: equipment details on the stop (staff only; only while equipmentDetailsOn is on)
   const idm = await import("@/lib/equipment-details");

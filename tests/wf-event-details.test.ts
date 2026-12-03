@@ -14,7 +14,7 @@ vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/aut
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
-import { eventLine, parseEventDetails } from "@/lib/event-details";
+import { clockMinutes, eventLine, parseEventDetails, sortByWindow } from "@/lib/event-details";
 import { saveEventDetailsAction } from "@/app/admin/(app)/orders/[id]/event-details-actions";
 
 let order = 0;
@@ -65,3 +65,18 @@ describe("WF-4.4-3 event details", () => {
     expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("{eventOn && ((line) =>");
   });
 });
+
+describe("WF-8-3 a time window on the delivery stop", () => {
+  it("reads times, keeps them as 9:00 AM, refuses an end before the start", () => {
+    expect([clockMinutes("9:00 AM"), clockMinutes("9am"), clockMinutes("14:30"), clockMinutes("12 pm"), clockMinutes("13pm"), clockMinutes("x")]).toEqual([540, 540, 870, 720, null, null]);
+    expect(parseEventDetails(form({ windowFrom: "9am", windowTo: "11:00" }))).toEqual({ windowFrom: "9:00 AM", windowTo: "11:00 AM" });
+    expect(() => parseEventDetails(form({ windowFrom: "11am", windowTo: "9am" }))).toThrow(/after Arrive From/);
+    expect(() => parseEventDetails(form({ windowFrom: "soon" }))).toThrow(/a time like/);
+  });
+  it("timed deliveries go in time order in their places; pickups and untimed ones stay", () => {
+    const s = (k: string, stop: string, w?: string) => ({ k, stop, o: { eventDetails: w ? { windowFrom: w } : {} } });
+    const list = [s("p1", "pickup"), s("d1", "delivery", "11:00 AM"), s("d2", "delivery"), s("d3", "delivery", "9:00 AM")];
+    expect(sortByWindow(list).map((x) => x.k)).toEqual(["p1", "d3", "d2", "d1"]);
+  });
+});
+

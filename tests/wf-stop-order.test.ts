@@ -35,7 +35,7 @@ describe("WF-8-5 manual stop order", () => {
   });
   it("Deliveries uses it only while the switch is on; only the Owner and the Secretary move stops", () => {
     const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
-    expect(page).toContain("const stops = orderOn ? so.applyStopOrder(stopsByTime, stopKey, so.parseStopOrder(soSt.deliveryStopOrder)[day]) : stopsByTime;");
+    expect(page).toContain("const stops = orderOn ? so.applyStopOrder(byWindow, stopKey, so.parseStopOrder(soSt.deliveryStopOrder)[day]) : byWindow;");
     expect(page).toContain('const canMove = orderOn && (staff.role === "owner" || staff.role === "secretary");');
     const actions = readFileSync("src/app/admin/deliveries/actions.ts", "utf8");
     expect(actions).toContain('const me = await requireStaff(["owner", "secretary"]);');

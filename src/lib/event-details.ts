@@ -7,9 +7,9 @@ import { toE164 } from "@/lib/phone";
  * on the driver's stop. Staff only (never in customer messages). Behind eventDetailsOn (default Off). Logged.
  */
 export const eventDetailsOn = (s: Record<string, unknown>) => s.eventDetailsOn === true;
-export const EVENT_FIELDS = ["venue", "contact", "contactPhone", "eventType", "surface", "power", "guests"] as const;
+export const EVENT_FIELDS = ["venue", "contact", "contactPhone", "eventType", "surface", "power", "guests", "windowFrom", "windowTo"] as const;
 export type EventField = (typeof EVENT_FIELDS)[number];
-export const EVENT_LABEL: Record<EventField, string> = { venue: "Venue Name", contact: "On-Site Contact", contactPhone: "On-Site Phone", eventType: "Event Type", surface: "Surface", power: "Power Access", guests: "Guest Count" };
+export const EVENT_LABEL: Record<EventField, string> = { venue: "Venue Name", contact: "On-Site Contact", contactPhone: "On-Site Phone", eventType: "Event Type", surface: "Surface", power: "Power Access", guests: "Guest Count", windowFrom: "Arrive From", windowTo: "Arrive By" };
 export class EventDetailsError extends Error {}
 
 export function parseEventDetails(fd: FormData): Record<string, string> {
@@ -25,10 +25,37 @@ export function parseEventDetails(fd: FormData): Record<string, string> {
     } else if (f === "guests") {
       if (!/^\d{1,5}$/.test(v)) throw new EventDetailsError("Guest count: a whole number.");
       out[f] = String(Number(v));
+    } else if (f === "windowFrom" || f === "windowTo") {
+      // WF-8-3: a staff-only time window for the delivery stop, typed like 9:00 AM or 14:30
+      const t = clockMinutes(v);
+      if (t === null) throw new EventDetailsError(`${EVENT_LABEL[f]}: a time like 9:00 AM.`);
+      out[f] = clockText(t);
     } else out[f] = v;
   }
+  if (out.windowFrom && out.windowTo && clockMinutes(out.windowTo)! <= clockMinutes(out.windowFrom)!) throw new EventDetailsError("Arrive By must be after Arrive From.");
   return out;
 }
+
+/** "9:00 AM", "9am", "14:30" -> minutes after midnight (null = not a time). */
+export function clockMinutes(v: string): number | null {
+  const m = /^\s*(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?\s*$/i.exec(v);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2] ?? 0);
+  if (min > 59) return null;
+  if (m[3]) {
+    if (h < 1 || h > 12) return null;
+    h = (h % 12) + (m[3].toLowerCase() === "p" ? 12 : 0);
+  } else if (h > 23) return null;
+  return h * 60 + min;
+}
+export const clockText = (t: number) => `${((Math.floor(t / 60) + 11) % 12) + 1}:${String(t % 60).padStart(2, "0")} ${t >= 720 ? "PM" : "AM"}`;
+
+/** The stop's window start in minutes (for sorting), or null. */
+export const windowStart = (d: unknown) => {
+  const x = d && typeof d === "object" ? (d as Record<string, string>) : {};
+  return x.windowFrom ? clockMinutes(x.windowFrom) : null;
+};
 
 export async function saveEventDetails(orderId: number, details: Record<string, string>, userId: number | null) {
   const [o] = await db.select({ d: schema.orders.eventDetails }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
@@ -45,4 +72,15 @@ export async function saveEventDetails(orderId: number, details: Record<string, 
 export function eventLine(d: unknown, show: (p: string) => string = (p) => p): string {
   const x = d && typeof d === "object" ? (d as Record<string, string>) : {};
   return EVENT_FIELDS.filter((f) => x[f]).map((f) => `${EVENT_LABEL[f]}: ${f === "contactPhone" ? show(x[f]) : x[f]}`).join(" · ");
+}
+
+/**
+ * WF-8-3: deliveries that have an Arrive From time are put in that order among themselves, in the places deliveries with
+ * a time held; everything else (pickups, deliveries without one) keeps its place.
+ */
+export function sortByWindow<T extends { stop: string; o: { eventDetails?: unknown } }>(stops: T[]): T[] {
+  const timed = stops.filter((x) => x.stop === "delivery" && windowStart(x.o.eventDetails) !== null);
+  const sorted = timed.map((x, i) => ({ x, i, w: windowStart(x.o.eventDetails)! })).sort((a, b) => a.w - b.w || a.i - b.i).map((y) => y.x);
+  let k = 0;
+  return stops.map((x) => (x.stop === "delivery" && windowStart(x.o.eventDetails) !== null ? sorted[k++] : x));
 }
