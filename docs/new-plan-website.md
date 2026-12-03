@@ -73,6 +73,35 @@ Website sessions pause for Shabbos (15 minutes before candle lighting to 10 minu
 | P1-18 | f154f83d | (buttons under Your pages) | Template words are placeholders in a draft, the page is off |
 | P1-19 | ffd24112 | siteCatalogApiOn | Documented in docs/catalog-api-v1.md; price is the website's price words, never cost or stock |
 
+## C2. Built on Dec 3, 2026 (Abraham, 1:39 PM: "all new options possible in a switch"): status
+
+Every item below is built and tested. Today's behavior stays the default. New customer words are DRAFT: they show on the
+preview site only, and on the live site only once the Owner types his own words. Paid services are never signed up.
+
+| Item | Commit | Switch (default) | Draft words | Money |
+|---|---|---|---|---|
+| CF-1 slogan in capitals | 88301a29 | siteSloganCapsOn (Off) | no | no |
+| Catalog search, sort, list or grid, badges, featured | 952f5bdc | siteCatalogToolsOn (Off), siteItemBadges | siteCatalogToolsWords | no |
+| UTM tracking, website funnel, lead scores (Admin only) | 83aacc48 | siteUtmOn, siteFunnelOn, siteLeadScoreOn (Off) | no (Admin only) | no |
+| Difference 4: black-and-white icons | 528acca2 | siteIconColor (color, today) | no | no |
+| Announcement popup, corner Text Us / Call Us button | 7b965e3f | siteAnnouncementStyle (box, today), siteContactButtonOn (Off) | siteWidgetWords | no |
+| Difference 8: Google Analytics, Ads, Meta pixel after a cookie notice | 1d34cdc0 | siteAnalyticsOn (Off), siteGa4Id, siteAdsId, siteMetaPixelId | siteCookieWords (and a Privacy Policy line in his words) | no (free) |
+| Blog | f47f374f | siteBlogOn (Off), siteBlogPosts | siteBlogWords | no |
+| Difference 5: extra contact form questions (party planner) | 922cefa7, a23d7104 | siteInquiryExtraOn (Off) | siteInquiryExtraWords | no |
+| Difference 3: Check a Date box (guide only) | 6c444291 | siteAvailabilityInfoOn (Off) | siteAvailabilityWords | no |
+| Difference 6: partner access with keys | b63802f8 | siteApiPartnersOn (Off), siteApiPartners, siteApiPartnerPerHour (120) | no (partners only) | no |
+| Customer photos on the contact form (#320) | 69a419ae | siteInquiryPhotosOn (Off) | siteInquiryPhotoWords | no: the photo storage already in use, under its 9 GB stop (free 10 GB) |
+| Translation (Weglot) | 5704530a | siteTranslateOn (Off), siteWeglotCode | Weglot's own button | YES: free up to 2,000 words (the website has more), Starter $17 a month, Business about $33 a month |
+| CF-2 title style | built earlier | siteTitleStyle (Bar, today) | no | no |
+| CF-3 footer hours and area | ab765cfb | siteFooterHoursAreaOn (Off) | no (same words) | no |
+| FAQ dates | built earlier | siteFaqDatesOn (Off) | no | no |
+
+Listed only (money, nothing built): Vercel Pro ($20 a month); Google address autocomplete (10,000 a month free, then
+$2.83 per 1,000) and address validation (5,000 free, then $17 per 1,000): both need a Google Cloud billing account,
+which is itself a money step, so they wait for Abraham's yes before anything is set up.
+Picture storage (difference 9): the free Cloudflare R2 already in use keeps working; Vercel Blob is not used.
+Not built (section D, needs his specific approval): cart, checkout, deposits, customer accounts.
+
 ## C. Future phase (6, not built now)
 Catalog search, filters, sorting, list/grid, badges, featured items (D1 #680-694, D1 p18 Phase 6); customer file upload
 (#320); party planner form, popups, chat popup, blog, translation, cookie notice (#711-733); website funnel dashboard,
