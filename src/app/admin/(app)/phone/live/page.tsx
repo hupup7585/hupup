@@ -7,7 +7,6 @@ import { TZ } from "@/lib/dates";
 import { liveCallers } from "@/lib/caller-popup";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { OrderStatus } from "@/lib/db/schema";
-import AutoRefresh from "./AutoRefresh";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Calls on the Line · Hup Up Attractions", robots: { index: false } };
@@ -28,9 +27,9 @@ export default async function LiveCallsPage() {
   const time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
   return (
     <div className="w-full max-w-3xl">
-      <AutoRefresh />
       <h1 className="mb-2 text-2xl font-black sm:text-3xl">Calls on the Line</h1>
-      <p className="mb-4 text-muted">The hotline calls happening now, with the customer saved under the caller&rsquo;s number. The page checks again every 15 seconds while you use it. A matching number does not prove who is calling: confirm the caller&rsquo;s identity before giving any order or address details.</p>
+      <p className="mb-4 text-muted">The hotline calls happening now, with the customer saved under the caller&rsquo;s number. Press Check Again to see the latest (the page does not check by itself, to keep the database asleep when no one is using it). A matching number does not prove who is calling: confirm the caller&rsquo;s identity before giving any order or address details.</p>
+      <p className="mb-4"><Link href="/admin/phone/live" className="btn-ghost !py-1" data-live-again>Check Again</Link></p>
       {calls.length === 0 ? (
         <p className="card p-4 text-sm text-muted" data-live-none>No calls on the line right now.</p>
       ) : (
