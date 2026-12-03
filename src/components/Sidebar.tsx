@@ -159,7 +159,8 @@ export default function Sidebar({ logout, role = "owner", sections = null, name,
   const [open, setOpen] = useState(false);
   const tab = useSearchParams()?.get("tab") ?? null;
   const active = (href: string) => isActive(path, href, tab);
-  const groups = navFor(role, sections);
+  // Decided item B1 alternative: a Bookkeeping tab given no name (the simple view) is left out of the menu
+  const groups = navFor(role, sections).map((g) => ({ ...g, items: g.items.filter(([href]) => !(href.startsWith("/admin/bookkeeping?tab=") && bookNames?.[href.slice("/admin/bookkeeping?tab=".length)] === "")) }));
   // Which groups are open: the group of the current page starts open; a click opens or closes any group.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   // Bookkeeping folders: the one the Owner clicked open ("" = all closed); otherwise the one holding the open page.

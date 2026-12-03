@@ -69,6 +69,9 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
   await loadPhoneCardWord(); // BK-04 and BK-08: the Owner's names for card payments by phone and overpayments
   const sp = await searchParams;
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
+  // Decided item B1 alternative: the simple view shows only the money in and out tabs (the others still open by link)
+  const simple = (await (await import("@/lib/books-options")).booksOptionNow("booksSimpleMode")) === "simple";
+  const { SIMPLE_BOOK_TABS } = await import("@/lib/bookkeeping-tabs");
   const today = todayISO();
   // Deep check 03:00 T24: an impossible date (2026-02-31), a huge account id or a wild year in the link is ignored (it gave a 500)
   const from = isValidISO(sp.from ?? "") ? sp.from! : `${today.slice(0, 4)}-01-01`;
@@ -85,7 +88,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       <p className="mb-4 text-muted">Owner only. Nothing here is ever deleted: a mistake is fixed with a correction entry (the Fix a mistake column), and closed months can be locked. Every amount is in dollars; type it like 125.50, without the $ sign.</p>
       {/* On big screens the side menu lists every Bookkeeping page; this row shows only on phones */}
       <nav className="mb-5 flex flex-wrap gap-2 lg:hidden" aria-label="Bookkeeping sections">
-        {TABS.map(([k, label]) => (
+        {TABS.filter(([k]) => !simple || SIMPLE_BOOK_TABS.includes(k) || k === tab).map(([k, label]) => (
           <Link key={k} href={`/admin/bookkeeping?tab=${k}`} className={`pill rounded-full text-sm font-bold ${k === tab ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-line hover:bg-bg"}`}>
             {label}
           </Link>

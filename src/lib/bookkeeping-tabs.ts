@@ -13,3 +13,6 @@ export const bookTabHref = (tab: string) => `/admin/bookkeeping?tab=${tab}`;
 
 /** The page name for a tab (the big title on each Bookkeeping page). */
 export const bookTabLabel = (tab: string) => BOOK_TABS.find(([k]) => k === tab)?.[1] ?? "Overview";
+
+/** Decided item B1 alternative (Dec 3, 2026): the simple view (money in and out only) shows these tabs; Off to start. */
+export const SIMPLE_BOOK_TABS = ["overview", "income", "payments", "expenses", "reports", "ledger", "settings"];
