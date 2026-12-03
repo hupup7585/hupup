@@ -761,6 +761,7 @@ export const SETTING_DEFAULTS = {
   posItemPhotosOn: true,
   configSecretaryReadOnly: false, // decided item A3: All Settings is the Owner's; On = the Secretary may look (read only)
   configDetailedView: false,
+  guardConfirmMode: "both", // decided item A10: the safety check asks for the code and the typed words (the decision)
   configCompareOn: false, // decided item A2: Off = history with Undo and Reset (the decision); On adds Compare With Now // decided item A6: All Settings explanations short (the decision); On adds each setting's name and where it is read
   posPickerStyle: "full", // decided item A18: photo, "Category - Item", price (the decision); nameOnly / list are the alternatives
   /** Settings plan "Not editable yet" (Dec 1, 2026): the size of New booking's "N available" number (large: as today). */

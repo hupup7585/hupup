@@ -2435,6 +2435,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "configDetailedView": [
   "app/admin/(app)/config/page.tsx"
  ],
+ "guardConfirmMode": [
+  "lib/choice-info.ts",
+  "lib/switch-guard.ts"
+ ],
  "configCompareOn": [
   "app/admin/(app)/config/page.tsx",
   "lib/word-diff.ts"

@@ -251,6 +251,7 @@ const EXACT: Record<string, Spec> = {
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
   configSecretaryReadOnly: { mode: "edit", label: "All Settings: Secretary Can Look (View Only)", group: "System", type: "bool" }, // decided item A3
   configCompareOn: { mode: "edit", label: "All Settings: Compare an Older Version With Now", group: "System", type: "bool" }, // decided item A2
+  guardConfirmMode: { mode: "edit", label: "Safety Check on Sensitive Switches: What It Asks For", group: "System", type: "choice", choices: ["both", "code", "typed"] }, // decided item A10
   configDetailedView: { mode: "edit", label: "All Settings: Detailed View (Setting Names and Where Each Is Read)", group: "System", type: "bool" }, // decided item A6
   posPickerStyle: { mode: "edit", label: "New Booking: Item List Style", group: "Bookings", type: "choice", choices: ["full", "nameOnly", "list"] }, // decided item A18
   posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },

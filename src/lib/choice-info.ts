@@ -180,6 +180,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     nextMorning: { label: "Next Morning", note: "Held until 9:00 AM the next morning that is not Shabbos or Yom Tov." },
     none: { label: "No Text", note: "No text; the email and the paid page only." },
   },
+  guardConfirmMode: {
+    both: { label: "Code and Typed Words", note: "A code sent to your phone and the typed words (today)." },
+    code: { label: "Code Only", note: "Only the code sent to your phone; no typed words. Money switches still ask for both." },
+    typed: { label: "Typed Words Only", note: "Only the typed words; no code. Money switches still ask for both." },
+  },
   posPickerStyle: {
     full: { label: "Full", note: "Photo, \"Category - Item\", price and how many are owned (today)." },
     nameOnly: { label: "Name Only", note: "The item's own name without its category; photo and price stay." },
