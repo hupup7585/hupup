@@ -1130,6 +1130,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | pickup_vehicle_id | integer |  |  | vehicles.id |
 | delivery_helper_id | integer |  |  | admin_users.id |
 | pickup_helper_id | integer |  |  | admin_users.id |
+| event_details | jsonb | yes | '{}' |  |
 
 ## paid_services
 

@@ -24,6 +24,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   editPresenceOn: "WF-4.4-11 Edit Order presence warning",
   stopOrderOn: "WF-8-5 manual stop order",
   equipmentDetailsOn: "WF-5-13..16 staff equipment details",
+  eventDetailsOn: "WF-4.4-3 event details",
   customerContactsOn: "WF-4.2-3/4 more contacts and a customer type",
   vehiclesOn: "WF-8-2/8-6 vehicles and helpers",
   amendmentPdfOn: "WF-10-4 changes record for staff",

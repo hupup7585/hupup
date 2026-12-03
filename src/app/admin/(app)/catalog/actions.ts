@@ -164,7 +164,8 @@ export async function saveProductAction(fd: FormData) {
       const old = (cur?.details ?? {}) as Record<string, string>;
       // names taken off the list keep their saved value (only the category's fields are changed here)
       const next = { ...Object.fromEntries(Object.entries(old).filter(([k]) => !fields.includes(k))), ...idm.detailsFromForm(fd, fields) };
-      if (JSON.stringify(old) !== JSON.stringify(next)) {
+      const sorted = (a: Record<string, string>) => JSON.stringify(Object.entries(a).sort(([x], [y]) => x.localeCompare(y))); // jsonb keeps its own key order
+      if (sorted(old) !== sorted(next)) {
         await db.update(schema.products).set({ details: next }).where(eq(schema.products.id, id));
         await db.insert(schema.auditLog).values({ userId: me.userId ?? null, action: "catalog.details_changed", entityType: "product", entityId: String(id), before: old, after: next });
       }

@@ -148,6 +148,8 @@ export const orders = pgTable(
     deliveryHelperId: integer("delivery_helper_id"),
     pickupHelperId: integer("pickup_helper_id"),
     deliveryTime: text("delivery_time"),
+    /** WF-4.4-3 (migration 0161): venue, on-site contact and phone, event type, surface, power, guests (staff only; eventDetailsOn) */
+    eventDetails: jsonb("event_details").$type<Record<string, string>>().notNull().default({}),
     /** "Delivery info" (decision 13, Nov 30, 2026, 10:44 PM ET): extra details for the delivery team, edited by staff */
     deliveryInfo: text("delivery_info"),
     subtotalCents: integer("subtotal_cents").notNull().default(0),

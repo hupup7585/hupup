@@ -16,6 +16,7 @@ import { Badge, PageHeader } from "@/components/staff/ui";
 import PrintButton from "@/components/staff/PrintButton";
 import { logoutAction } from "../login/actions";
 import { moveStopAction } from "./actions";
+import { formatPhone } from "@/lib/phone";
 import StopActions from "./StopActions";
 import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
@@ -126,6 +127,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   // New plan WF-5-13..16: equipment details on the stop (staff only; only while equipmentDetailsOn is on)
   const idm = await import("@/lib/equipment-details");
   const detailsOn = idm.equipmentDetailsOn(soSt);
+  const evm = await import("@/lib/event-details");
+  const eventOn = evm.eventDetailsOn(soSt);
   const catNames = new Map(detailsOn ? (await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories)).map((c) => [c.id, c.name]) : []);
   const shownKeys = stops.map(stopKey).join(",");
   // New plan WF-8-4: the packing list adds up the items of the stops shown (a driver sees only their own stops)
@@ -305,6 +308,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                     </div>
                   )}
                   <div className="mt-0.5 text-sm text-muted">{its.map((i) => `${i.qty} × ${i.name}`).join(", ")}</div>
+                  {/* New plan WF-4.4-3: the event details for the crew (only while eventDetailsOn is on) */}
+                  {eventOn && ((line) => line && <div className="text-xs text-muted" data-stop-event-details>{line}</div>)(evm.eventLine(o.eventDetails, formatPhone))}
                   {/* New plan WF-5-13..16: the items' equipment details for the crew (only while equipmentDetailsOn is on) */}
                   {detailsOn && its.map((i, n) => ((line) => line && <div key={n} className="text-xs text-muted" data-stop-equipment-details>{i.name}: {line}</div>)(idm.detailsLine(i.details, idm.fieldsFor(catNames.get(i.categoryId) ?? "", soSt.equipmentDetailFields))))}
                   {(() => {

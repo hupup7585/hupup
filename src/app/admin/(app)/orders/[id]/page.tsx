@@ -51,7 +51,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; call?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; call?: string; m?: string; ms?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -708,6 +708,28 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           if (!on && o.handPriceCents === null) return null;
           const hand = o.handPriceCents === null ? null : { cents: o.handPriceCents, reason: o.handPriceReason ?? "", by: o.handPriceBy, at: o.handPriceAt ? (await import("@/lib/dual-date")).dualDateTime(o.handPriceAt) : null };
           return <HandPricePanel orderId={o.id} rentalsCents={o.subtotalCents} hand={hand} blocked={HP.handPriceBlocked(o, items.length > 0)} switchOn={on} />;
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
+          // New plan WF-4.4-3 (Dec 3, 2026): event details, staff only, while eventDetailsOn is on
+          const ev = await import("@/lib/event-details");
+          if (!ev.eventDetailsOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const { saveEventDetailsAction } = await import("./event-details-actions");
+          const { trustedMsg } = await import("@/lib/url-message");
+          const sp = (await searchParams) ?? {};
+          const m = trustedMsg(sp.m, sp.ms);
+          const d = (o.eventDetails ?? {}) as Record<string, string>;
+          const canSave = staff.role === "owner" || staff.role === "secretary";
+          return (
+            <form id="event-details" action={saveEventDetailsAction} className="card mb-5 grid gap-2 p-5 sm:grid-cols-2" data-event-details>
+              <h2 className="font-bold sm:col-span-2">Event Details (Staff Only)</h2>
+              {m && <p className="text-sm font-semibold sm:col-span-2">{m}</p>}
+              <input type="hidden" name="orderId" value={o.id} />
+              {ev.EVENT_FIELDS.map((f) => (
+                <label key={f} className="block text-sm"><span className="label">{ev.EVENT_LABEL[f]}</span><input name={f} defaultValue={f === "contactPhone" && d[f] ? formatPhone(d[f]) : (d[f] ?? "")} maxLength={120} inputMode={f === "guests" ? "numeric" : f === "contactPhone" ? "tel" : undefined} disabled={!canSave} className="input" /></label>
+              ))}
+              {canSave && <button className="btn-ghost sm:col-span-2 sm:w-fit">Save Event Details</button>}
+            </form>
+          );
         })())}
         {await (async () => {
           // Delivery info (decision 13 part 4, Nov 30, 2026, 10:44 PM ET): every order, any office staff member
