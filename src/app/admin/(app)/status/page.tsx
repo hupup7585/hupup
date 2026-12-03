@@ -38,7 +38,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
   return (
     <div className="w-full" data-status>
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">System Status</h1>
-      <p className="mb-5 text-muted">Everything that runs for real, and what&rsquo;s still waiting on an outside step. Nothing on this page changes any data.</p>
+      <p className="mb-5 text-muted">Everything that runs for real, and what&rsquo;s still waiting on an outside step. Nothing on this page changes any data unless you press one of its buttons.</p>
       {healthOn && (
         <section className={`card mb-5 p-5 ${solaDown ? "border-2 border-[#C83A2F]" : ""}`} data-sola-health>
           <h2 className="mb-1 text-lg font-bold">Sola Health Check</h2>
