@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1470 keys.
+1471 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1223,6 +1223,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteSchemaPriceRange | Google business details: the price range (empty = left out) | Website: Google business details | All Settings |
 | siteSchemaProfileLinks | Google business details: profile links, one per line (empty = none) | Website: Google business details | All Settings |
 | siteSchemaTown | Google business details: the town | Website: Google business details | All Settings |
+| siteSeasonCloseWords | Hours: the words for a day that ends at the season's closing time (empty = your words: the season's closing time) | Website: words | All Settings |
 | siteSectionBreaks | Home page: section breaks with the logo (spots 1 to 9, comma separated; empty = none) | Website: switches | All Settings |
 | siteServiceAreaDeliveryNote | Service Area: delivery note in the Kiryas Joel box | Website: home page | All Settings |
 | siteShowMiddletown | Service Area: show Middletown on the website (off = never shown, the standing rule) | Website: look | All Settings |

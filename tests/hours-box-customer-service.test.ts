@@ -70,3 +70,18 @@ describe("hours box: every customer service day closed (audit Dec 3)", () => {
     expect(readFileSync("src/app/page.tsx", "utf8")).toMatch(/\.length > 0 \|\| Boolean\(mutzeLineFor[\s\S]{0,200}<ul data-hours-list/);
   });
 });
+
+describe("hours box: the season's closing words are editable in Admin (audit Dec 3)", () => {
+  it("empty = Abraham's words; his own words replace them", async () => {
+    const { customerServiceLines, SEASON_CLOSE_WORDS } = await import("@/lib/hours-schedule");
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).siteSeasonCloseWords).toBe("");
+    expect(SEASON_CLOSE_WORDS).toBe("the season's closing time");
+    const closed = { closed: true, windows: [] };
+    const days: Record<string, unknown> = Object.fromEntries(["0", "1", "2", "3", "4", "6"].map((d) => [d, closed]));
+    days["5"] = { closed: false, windows: [{ from: "10:30", to: "season" }] };
+    expect(customerServiceLines({ days } as never)).toEqual(["Friday: 10:30 AM - the season's closing time"]);
+    expect(customerServiceLines({ days } as never, "  ")).toEqual(["Friday: 10:30 AM - the season's closing time"]);
+    expect(customerServiceLines({ days } as never, "candle lighting")).toEqual(["Friday: 10:30 AM - candle lighting"]);
+  });
+});

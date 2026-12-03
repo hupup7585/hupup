@@ -1729,6 +1729,7 @@ export const SETTING_DEFAULTS = {
   siteVisitDetailOn: false, // coverage A492/A383: totals only (today)
   siteLeadPagesOn: false, // coverage A493: nothing kept (today)
   catalogPhotoCrop: "off", // coverage A220: kept as uploaded (today)
+  siteSeasonCloseWords: "", // empty = Abraham's words (Dec 3, 2026)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)
