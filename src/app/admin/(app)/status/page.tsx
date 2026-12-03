@@ -223,6 +223,52 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         );
       })()}
       {await (async () => {
+        // WF-34 / CR-B143: work that gave up after its retries, only while deadLetterListOn is on
+        const on = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).deadLetterListOn === true;
+        if (!on) return null;
+        const d = await (await import("@/lib/dead-letters")).deadLetters();
+        const { retryDeadEmailAction } = await import("./email-actions");
+        const when = (x: Date) => x.toLocaleString("en-US", { timeZone: "America/New_York" });
+        return (
+          <section className="card mb-5 p-5" id="gave-up" data-dead-letters>
+            <h2 className="mb-1 text-lg font-bold">Gave Up</h2>
+            <p className="mb-2 text-sm text-muted">Background work that failed every retry. Nothing here was deleted.</p>
+            {!d.emails.length && !d.texts.length && !d.jobs.length && <p className="text-sm text-muted">Nothing gave up.</p>}
+            {d.emails.length > 0 && (
+              <ul className="mb-2 space-y-1 text-sm">
+                {d.emails.map((x) => (
+                  <li key={`e${x.id}`} data-dead-email={x.id}>
+                    <b>Email</b> to {x.to} · {x.subject} · <span className="text-muted">{when(x.at)} · {x.error ?? "no reason given"}</span>
+                    <form action={retryDeadEmailAction} className="inline">
+                      <input type="hidden" name="id" value={x.id} />
+                      <button className="ml-2 text-xs text-navy underline" type="submit">Try Again</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {d.texts.length > 0 && (
+              <ul className="mb-2 space-y-1 text-sm">
+                {d.texts.map((x) => (
+                  <li key={`t${x.id}`} data-dead-text={x.id}>
+                    <b>Text</b> to {x.to ?? "unknown"} ({x.event ?? "typed"}) · <span className="text-muted">{when(x.at)} · {x.error ?? "not delivered"}</span> · <a href="/admin/messages" className="text-navy underline">Messages</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {d.jobs.length > 0 && (
+              <ul className="space-y-1 text-sm">
+                {d.jobs.map((x) => (
+                  <li key={`j${x.name}`} data-dead-job>
+                    <b>Job</b> {x.name} · <span className="text-muted">{when(x.at)} · {x.error ?? "failed"}</span> · <a href="#jobs" className="text-navy underline">Run Again</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
+      {await (async () => {
         // plan O48: opens and clicks, only while the switch emailReadReceiptsOn is on
         const rows = await (await import("@/lib/email-events")).recentOpens().catch(() => []);
         const on = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).emailReadReceiptsOn === true;

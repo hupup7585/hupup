@@ -2798,7 +2798,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "shiftRemindersOn": [
   "app/api/cron/frequent/route.ts",
   "lib/job-settings.ts",
-  "lib/shift-reminders.ts"
+  "lib/shift-reminders.ts",
+  "lib/sms.ts"
  ],
  "shiftReminderHour": [
   "lib/shift-reminders.ts"
@@ -2875,6 +2876,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pauses/page.tsx",
   "lib/automation-pause.ts",
   "lib/weather-alerts.ts"
+ ],
+ "deadLetterListOn": [
+  "app/admin/(app)/status/email-actions.ts",
+  "app/admin/(app)/status/page.tsx",
+  "lib/dead-letters.ts"
  ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",

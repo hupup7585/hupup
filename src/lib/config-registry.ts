@@ -323,6 +323,7 @@ const EXACT: Record<string, Spec> = {
   pauseEmails: { mode: "edit", label: "Pause: all emails (Resend); sign-in codes still go", group: "System", type: "bool" }, // CR-B19
   pauseCalendarSync: { mode: "edit", label: "Pause: Google Calendar sync", group: "System", type: "bool" }, // CR-B19
   pauseWeather: { mode: "edit", label: "Pause: weather and wind alerts", group: "System", type: "bool" }, // CR-B19
+  deadLetterListOn: { mode: "edit", label: "System Status: list of messages and jobs that gave up (Try Again)", group: "System", type: "bool" }, // WF-34 / CR-B143
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },

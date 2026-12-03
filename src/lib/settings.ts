@@ -910,6 +910,7 @@ export const SETTING_DEFAULTS = {
   pauseEmails: false, // CR-B19: pause all emails (sign-in codes still go)
   pauseCalendarSync: false, // CR-B19: pause the Google Calendar sync
   pauseWeather: false, // CR-B19: pause the weather and wind alerts
+  deadLetterListOn: false, // WF-34 / CR-B143: System Status list of work that gave up, with Try Again
   /** New plan A846 (Dec 3, 2026): Admin > Report a Problem for every staff member (Off = as today). */
   bugReportOn: false,
   /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */
