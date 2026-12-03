@@ -140,6 +140,9 @@ export default function PosForm(props: {
   // WF-4.4-5: the nearest options found for an item with none free (per item, for the chosen date)
   const [alts, setAlts] = useState<Record<number, Awaited<ReturnType<typeof alternativesFor>> | "loading">>({});
   useEffect(() => setAlts({}), [date]);
+  // Audit (Dec 3, 2026): an answer for a date no longer chosen is dropped (the date changed while it was looking)
+  const dateNow = useRef(date);
+  dateNow.current = date;
   // Ocean balls right after a jumping balloon is added (Abraham, Nov 19, 2026): asked under that balloon
   const [oceanFor, setOceanFor] = useState<number | null>(null);
   const types = parseItemTypes(props.itemTypes ?? "");
@@ -178,6 +181,8 @@ export default function PosForm(props: {
   // Live total (Nov 24, 2026): items, delivery, sales tax and total, the same math the saved booking gets
   const [quote, setQuote] = useState<(BookingQuote & { setup?: { name: string; cents: number }; discountCents?: number; discountProblem?: string }) | null>(null);
   const [setupOn, setSetupOn] = useState(qp?.form.setup ?? false);
+  // Audit (Dec 3, 2026): a change after the read-back clears Confirmed, so it is read back again
+  useEffect(() => setReadBackTick(false), [date, qty, thuSun, setupOn, form.name, form.phone, form.email, form.address, form.deliveryTime]);
   // Add Discount on New Booking (Abraham, Dec 2, 2026): dollars or percent on the whole order, with a reason
   const [disc, setDisc] = useState<{ open: boolean; type: "amount" | "percent"; value: string; after: boolean; reason: string }>({ open: false, type: "amount", value: "", after: false, reason: "" });
   const discInput = !edit && disc.open && disc.value.trim() ? { type: disc.type, value: disc.value, afterDelivery: disc.after, reason: disc.reason } : null;
@@ -405,7 +410,7 @@ export default function PosForm(props: {
                         </div>
                         {props.alternatives && !free && date && (() => {
                           const a = alts[p.id];
-                          if (a === undefined) return <button type="button" className="text-xs font-semibold underline" onClick={() => { setAlts((x) => ({ ...x, [p.id]: "loading" })); alternativesFor(p.id, date).then((r) => setAlts((x) => ({ ...x, [p.id]: r }))); }} data-pos-alt-show>Show Other Options</button>;
+                          if (a === undefined) return <button type="button" className="text-xs font-semibold underline" onClick={() => { setAlts((x) => ({ ...x, [p.id]: "loading" })); const asked = date; alternativesFor(p.id, asked).then((r) => { if (dateNow.current === asked) setAlts((x) => ({ ...x, [p.id]: r })); }); }} data-pos-alt-show>Show Other Options</button>;
                           if (a === "loading") return <p className="text-xs text-muted">Looking…</p>;
                           if (!a || (!a.sizes.length && !a.before && !a.after)) return <p className="text-xs text-muted" data-pos-alt-none>No other size or nearby day is free.</p>;
                           return (

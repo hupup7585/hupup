@@ -2261,6 +2261,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "identityCheckOn": [
   "app/admin/(app)/calls/page.tsx",
+  "app/admin/(app)/orders/[id]/identity-actions.ts",
   "lib/identity-check.ts"
  ],
  "moreDriverStagesOn": [
@@ -2525,6 +2526,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "officeDiscountMax": [
   "app/admin/(app)/orders/[id]/discount-actions.ts",
   "app/admin/(app)/pos/actions.ts",
+  "app/admin/(app)/pos/quote-actions.ts",
   "lib/order-discounts.ts"
  ],
  "optionRules": [
