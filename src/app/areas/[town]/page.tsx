@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ town: str
   return { title: `${titleCase(townTitle(f.s, f.town.name))} | Hup Up Attractions`, description: townDescription(f.s, f.town.name), alternates: { canonical: `/areas/${f.town.slug}` } };
 }
 
-/** One served town's page (Website: town pages, Off by default). Never Middletown. */
+/** One served town's page (Website: town pages, Off by default). The hidden town is never a page (seo-landing). */
 export default async function TownPage({ params }: { params: Promise<{ town: string }> }) {
   const f = await find((await params).town);
   if (!f) notFound();

@@ -10,6 +10,7 @@ export const HOME_SECTIONS = [
   { key: "top", name: "Top of the page (slogan and Call to Book)" },
   { key: "rentals", name: "Our Rentals" },
   { key: "why", name: "Why Choose Hup Up Attractions" },
+  { key: "reviews", name: "What Customers Say (reviews; shows only when turned on in Website: reviews)" },
   { key: "how", name: "How It Works" },
   { key: "area", name: "Service Area" },
   { key: "call", name: "Yellow call band" },
@@ -72,7 +73,7 @@ export function homeSections(v: unknown): HomeSection[] {
 export const homeSectionName = (k: string) => HOME_SECTIONS.find((s) => s.key === k)?.name ?? k;
 
 /** Where each home section starts on the page (the menu's /#... links); the top, why, call band and Stay Informed have none. */
-export const SECTION_ANCHORS: Partial<Record<HomeSectionKey, string>> = { rentals: "rentals", how: "how-it-works", area: "service-area", hours: "hours", contact: "contact" };
+export const SECTION_ANCHORS: Partial<Record<HomeSectionKey, string>> = { rentals: "rentals", reviews: "reviews", how: "how-it-works", area: "service-area", hours: "hours", contact: "contact" };
 
 /**
  * The menu without links to home sections that are off (audit Dec 3, 2026): a link like /#hours would go nowhere while

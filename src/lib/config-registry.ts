@@ -1,4 +1,5 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
+import { checkReviews } from "@/lib/site-reviews";
 import { checkLandingTemplate } from "@/lib/seo-landing";
 import { checkHoldKinds } from "@/lib/held-email-kinds";
 import { checkCountiesSetting, checkMapUrlSetting, checkZoneListSetting } from "@/lib/delivery-zone-list";
@@ -449,6 +450,10 @@ EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: t
 EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
 EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
 EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// Deep check W-10 (Dec 2, 2026): reviews Abraham pastes in, Off; the title is a draft
+EXACT.siteReviewsOn = { mode: "edit", label: "Reviews: show the What Customers Say section", group: "Website: reviews", type: "bool" };
+EXACT.siteReviews = { mode: "edit", label: "Reviews: one per line (Name | stars | review | date | source | on or off)", group: "Website: reviews", type: "list", wording: true, rule: (v) => checkReviews(String(v)) };
+EXACT.siteReviewsTitle = { mode: "edit", label: "Reviews: the section's title", group: "Website: reviews", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 60 ? "3 to 60 characters" : /[<>]/.test(String(v)) ? "Plain words only" : null) };
 // Deep check W-09 (Dec 2, 2026): website visit numbers (cookie-free daily totals), Off
 EXACT.siteVisitsOn = { mode: "edit", label: "Count website visits (daily totals, no cookies)", group: "Website: switches", type: "bool" };
 // Deep check W-08 (Dec 2, 2026): item pages and town pages, Off; their titles and descriptions are drafts

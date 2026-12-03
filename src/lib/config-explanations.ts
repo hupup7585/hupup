@@ -1853,6 +1853,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  siteReviewsOn: {
+    what: "A What Customers Say section on the home page with the reviews you paste in below (only real reviews, only the ones you mark on). Off (now): no section. On: the section shows where it is in Home page sections, and Google gets the star rating of the reviews shown. With no reviews marked on, nothing shows even when on.",
+    where: "Home page visitors and Google.",
+    ifChanged: "The home page changes within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteReviews: {
+    what: "The reviews for the What Customers Say section, one per line: the person's name or initials, the stars (1 to 5), the review in their words, the date (like 2026-11-30), where it came from (Google, a text, an email), and on or off. Only paste real reviews, word for word, with the person's OK.",
+    where: "The home page, while the section is on.",
+    ifChanged: "Changes within about an hour. Every change is in the history and Undo puts back the reviews before.",
+  },
+  siteReviewsTitle: {
+    what: "The title above the reviews. Draft until you approve it.",
+    where: "The home page, while the section is on.",
+    ifChanged: "Changes within about an hour. Every change is in the history and Undo puts back the words before.",
+  },
   siteVisitsOn: {
     what: "Counts how the website is used, as daily totals only: page views, taps on the phone number, taps on the texting number, and text sign-ups. No cookies, and nothing about who visited is kept. Off (now): nothing is counted. On: the totals show on the Dashboard (Website Visits). Previews and Admin pages are never counted.",
     where: "The Dashboard; visitors see nothing different.",

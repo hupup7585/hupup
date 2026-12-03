@@ -2264,6 +2264,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "siteReviewsOn": [
+  "lib/site-reviews.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteReviews": [
+  "lib/site-reviews.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteReviewsTitle": [
+  "app/page.tsx",
+  "lib/website-preview.ts"
+ ],
  "siteVisitsOn": [
   "components/site/VisitBeacon.tsx",
   "lib/site-visits.ts",

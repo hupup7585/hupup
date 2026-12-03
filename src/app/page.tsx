@@ -56,6 +56,8 @@ export default async function Home() {
   // Deep check W-05: description, town, price range, profile links and map pin from Admin (defaults = today's data)
   const { schemaParts } = await import("@/lib/site-schema");
   const { description: schemaDescription, town: schemaTown, ...schemaExtra } = schemaParts(settings as unknown as Record<string, unknown>, (await import("@/lib/business-location")).businessLocation());
+  const { reviewsJsonLd, shownReviews } = await import("@/lib/site-reviews");
+  const reviews = shownReviews(settings as unknown as Record<string, unknown>);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -67,6 +69,8 @@ export default async function Home() {
     logo: c.logoUrl || `${config.siteUrl()}/brand/hupup-logo-320.png`, // deep check 08:58 D27: the site logo (site.logoUrl is never set)
     address: { "@type": "PostalAddress", ...(c.words.business.address ? { streetAddress: c.words.business.address } : {}), addressLocality: schemaTown, addressRegion: "NY", addressCountry: "US" },
     ...schemaExtra,
+    // Deep check W-10: rating data only while the reviews section is on and has real reviews (Off = none, as today)
+    ...reviewsJsonLd(reviews),
     areaServed: [
       { "@type": "Place", name: `${c.serviceArea.main}, NY`, alternateName: `${c.serviceArea.officialName}, NY` },
       ...serviceAreaPlaces(c.serviceArea) // the towns from Admin (website plan item 66)
@@ -282,6 +286,26 @@ export default async function Home() {
       <>
         {/* SERVICE AREA: main area first and prominent, nearby towns clearly secondary */}
         <ServiceAreaC c={c} />
+      </>
+    ),
+    // Deep check W-10: What Customers Say, only the reviews Abraham pasted in and turned on (Off = nothing, as today)
+    reviews: (
+      <>
+      {reviews.length > 0 && <section id="reviews" className="scroll-mt-20 bg-white py-14 sm:py-20" data-reviews>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-center text-3xl font-extrabold sm:text-4xl">{titleCase(String((settings as unknown as Record<string, unknown>).siteReviewsTitle ?? "What Customers Say"))}</h2>
+          <ul className="mt-10 grid gap-6 md:grid-cols-3">
+            {reviews.map((r, i) => (
+              <li key={i} className="rounded-3xl border border-hu-deep/10 bg-hu-tint p-6">
+                <p className="text-xl text-hu-deep" role="img" aria-label={`${r.stars} out of 5 stars`}>{"★".repeat(r.stars)}<span className="text-hu-deep/20">{"★".repeat(5 - r.stars)}</span></p>
+                <blockquote className="mt-3 text-lg">{r.text}</blockquote>
+                <p className="mt-4 font-bold">{r.name}</p>
+                <p className="text-sm opacity-70">{r.source}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>}
       </>
     ),
     call: (
