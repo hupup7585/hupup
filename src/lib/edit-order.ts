@@ -151,6 +151,35 @@ export async function editConflict(o: { id: number; updatedAt: Date | string }, 
 export const EDIT_PRESENCE_MINUTES = 15;
 export const editPresenceOn = (s: Record<string, unknown>) => s.editPresenceOn === true;
 
+/**
+ * Difference D-6 (Website-First p6 §4.4 and Complete Rental p6 §4.1 say "warn"; the checklist item 325 says "lock";
+ * Main proof part 1, Dec 3, 2026). Both are built, the warning is today's choice. With orderEditLockOn (Owner switch,
+ * default Off = no lock, as today) the person who opened an order to edit first holds it for 15 minutes: anyone who
+ * opened it after them cannot save until that person saves, or 15 minutes have passed since they opened it. The
+ * opens are the same "order.edit_opened" rows the presence warning keeps (recorded while either switch is on).
+ */
+export const orderEditLockOn = (s: Record<string, unknown>) => s.orderEditLockOn === true || s.orderEditLockOn === "true";
+
+export async function editLockedBy(orderId: number, userId: number | null, now = new Date()): Promise<{ name: string; at: Date } | null> {
+  const { and, asc, desc, gt, ne, isNotNull } = await import("drizzle-orm");
+  const since = new Date(now.getTime() - EDIT_PRESENCE_MINUTES * 60_000);
+  const opened = (u: number | null) => and(eq(schema.auditLog.action, "order.edit_opened"), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)), gt(schema.auditLog.createdAt, since), u === null ? undefined : eq(schema.auditLog.userId, u));
+  // my own latest open (none recorded = now)
+  const [mine] = userId === null ? [] : await db.select({ at: schema.auditLog.createdAt }).from(schema.auditLog).where(opened(userId)).orderBy(desc(schema.auditLog.createdAt)).limit(1);
+  const myOpen = mine ? new Date(mine.at) : now;
+  const [o] = await db.select({ u: schema.orders.updatedAt }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  const savedAt = o ? new Date(o.u).getTime() : 0;
+  const others = await db
+    .select({ at: schema.auditLog.createdAt, name: schema.adminUsers.name })
+    .from(schema.auditLog)
+    .leftJoin(schema.adminUsers, eq(schema.adminUsers.id, schema.auditLog.userId))
+    .where(and(opened(null), isNotNull(schema.auditLog.userId), userId === null ? undefined : ne(schema.auditLog.userId, userId)))
+    .orderBy(asc(schema.auditLog.createdAt));
+  // the first person who opened it before me and has not saved since holds the lock
+  const holder = others.find((x) => new Date(x.at).getTime() < myOpen.getTime() && savedAt <= new Date(x.at).getTime());
+  return holder ? { name: holder.name ?? "Another staff member", at: new Date(holder.at) } : null;
+}
+
 export async function noteEditOpened(orderId: number, userId: number | null, now = new Date()): Promise<{ name: string; at: Date } | null> {
   const { and, desc, gt, ne, isNotNull } = await import("drizzle-orm");
   const since = new Date(now.getTime() - EDIT_PRESENCE_MINUTES * 60_000);

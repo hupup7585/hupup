@@ -552,6 +552,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
   `);
   // New plan WF-27 (switch priceRuleVersionsOn, Off = nothing written): each line keeps the rule and version that priced it
   await (await import("@/lib/price-rules")).stampLineRules(tx, orderId);
+  // CR-B31 (Main proof part 1; switch lineTaxSnapshotOn, Off = nothing written): each line's tax category, rate, taxable amount and overrides
+  await (await import("@/lib/line-tax-snapshot")).stampLineTax(tx, orderId);
   // Audit H2 (Nov 24, 2026): an order already priced keeps its total in step with its rentals: the same delivery fee,
   // sales tax on the new amount. A changed offer can change the delivery fee (the 4th Sunday), so it is priced again.
   const r = await tx.execute(sql`SELECT subtotal_cents, delivery_fee_cents, tax_percent, total_cents FROM orders WHERE id = ${orderId}`);

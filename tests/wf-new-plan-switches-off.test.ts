@@ -50,6 +50,13 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   blockPickupDay: "WF-19 the pickup day counts against stock",
   outageImportOn: "CR-17 paper order import after an outage",
   savedVenuesOn: "CR-3 an order links to one of its customer's saved venues",
+  // Main proof part 1 (Dec 3, 2026)
+  orderEditLockOn: "D-6 lock option: the first person to open an order to edit holds it",
+  extraUnitStatusesOn: "WF-109 Cleaning and Retired unit statuses",
+  customerProfileExtrasOn: "CR-B25 customer tags, referral source, blocked status and billing address",
+  orgBillingDetailsOn: "CR-B26 purchase order details and consolidated billing",
+  venueDetailsOn: "CR-B27 venue access, map pin, permit, surface and power",
+  lineTaxSnapshotOn: "CR-B31 each order line keeps its tax category, rate and taxable amount",
   taxCategoriesOn: "WF-34 tax categories on catalog items",
   deliveryRulesOn: "WF-30 ZIP and town delivery rules",
   deliveryRulesOnly: "WF-30 no automatic price outside every delivery rule",

@@ -2491,3 +2491,23 @@ export const staffApiKeys = pgTable(
   },
   (t) => [uniqueIndex("staff_api_keys_hash_idx").on(t.keyHash), index("staff_api_keys_user_idx").on(t.userId)],
 );
+
+/**
+ * Main proof part 1 (migration 0191): one profile per customer ("customer") or venue ("venue", a saved address in
+ * customer_contacts) or order ("order", CR-B31 line tax snapshot, src/lib/line-tax-snapshot.ts): tags, referral
+ * source, blocked status, billing address, purchase order details, consolidated
+ * billing, and the venue's access, map pin, permit and surface or power notes (src/lib/record-profiles.ts). Written
+ * and read only while customerProfileExtrasOn, orgBillingDetailsOn, venueDetailsOn or lineTaxSnapshotOn is on (all Off).
+ */
+export const recordProfiles = pgTable(
+  "record_profiles",
+  {
+    id: serial("id").primaryKey(),
+    entityType: text("entity_type").$type<"customer" | "venue" | "order">().notNull(),
+    entityId: integer("entity_id").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    updatedBy: integer("updated_by"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("record_profiles_entity_idx").on(t.entityType, t.entityId)],
+);

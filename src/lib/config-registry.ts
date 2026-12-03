@@ -267,6 +267,14 @@ const EXACT: Record<string, Spec> = {
   inspectOnReturnOn: { mode: "edit", label: "Inspect every unit after pickup before it is booked again (waiting for Abraham's choice; keep Off)", group: "Bookings", type: "bool" }, // new plan WF-5-12
   stockBufferOn: { mode: "edit", label: "Keep spare units back (Equipment Units, Spare Units Kept Back)", group: "Bookings", type: "bool" }, // new plan WF-5-4
   orderEditConflictCheckOn: { mode: "edit", label: "Edit Order: refuse a save when someone else changed the order meanwhile", group: "Bookings", type: "bool" }, // new plan WF-4.4
+  // Main proof part 1 (Dec 3, 2026)
+  orderEditLockOn: { mode: "edit", label: "Edit Order: Lock the Order for the First Person Who Opens It", group: "Bookings", type: "bool" }, // D-6 lock option
+  extraUnitStatusesOn: { mode: "edit", label: "Equipment Units: Cleaning and Retired Statuses", group: "Bookings", type: "bool" }, // WF-109
+  customerProfileExtrasOn: { mode: "edit", label: "Customers: Tags, Referral Source, Blocked Status and Billing Address", group: "Customers", type: "bool" }, // CR-B25
+  referralSourceList: { mode: "edit", label: "Referral Sources Staff Choose From, One a Line", group: "Customers", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One source a line, up to 60 letters each, without < or >." : null) }, // CR-B25
+  orgBillingDetailsOn: { mode: "edit", label: "Customers: Purchase Order Details and Consolidated Billing", group: "Customers", type: "bool" }, // CR-B26
+  venueDetailsOn: { mode: "edit", label: "Customers: Venue Access, Map Pin, Permit, Surface and Power", group: "Customers", type: "bool" }, // CR-B27
+  lineTaxSnapshotOn: { mode: "edit", label: "Each Order Line Keeps Its Tax Category, Rate and Taxable Amount", group: "Payments", type: "bool" }, // CR-B31
   askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
   editAddKeepDeliveryOn: { mode: "edit", label: "Edit Order: Items Added to a Paid Order Keep Its Delivery Charge", group: "Payments", type: "bool" }, // open question Q3 (Dec 3, 2026)
   autoFeesOn: { mode: "edit", label: "Automatic added fees: add Every Order and Between Two Dates fees to new bookings", group: "Payments", type: "bool" }, // deep check A-22

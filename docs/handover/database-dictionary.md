@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 115 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 116 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -1316,6 +1316,17 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | approved_by | integer |  |  |  |
 | approved_at | timestamp with time zone |  |  |  |
+
+## record_profiles
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('record_profiles_id_seq') |  |
+| entity_type | text | yes |  |  |
+| entity_id | integer | yes |  |  |
+| data | jsonb | yes | '{}' |  |
+| updated_by | integer |  |  |  |
+| updated_at | timestamp with time zone | yes | now() |  |
 
 ## recording_slots
 

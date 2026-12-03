@@ -1665,12 +1665,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/actions.ts",
   "app/admin/(app)/catalog/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/line-tax-snapshot.ts",
   "lib/orders.ts",
   "lib/tax-categories.ts",
   "lib/y-options.ts"
  ],
  "taxCategoryList": [
   "app/admin/(app)/catalog/page.tsx",
+  "lib/line-tax-snapshot.ts",
   "lib/orders.ts",
   "lib/tax-categories.ts"
  ],
@@ -2679,6 +2681,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/product-prices.ts"
  ],
  "inspectOnReturnOn": [
+  "lib/stock-statuses.ts",
   "lib/unit-care.ts"
  ],
  "stockBufferOn": [
@@ -2790,6 +2793,40 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "orderEditConflictCheckOn": [
   "app/admin/(app)/pos/edit-actions.ts"
+ ],
+ "orderEditLockOn": [
+  "app/admin/(app)/pos/edit-actions.ts",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/edit-order.ts"
+ ],
+ "extraUnitStatusesOn": [
+  "app/admin/(app)/units/actions.ts",
+  "app/admin/(app)/units/page.tsx",
+  "lib/stock-statuses.ts"
+ ],
+ "customerProfileExtrasOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/db/schema.ts",
+  "lib/record-profiles.ts"
+ ],
+ "referralSourceList": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/record-profiles.ts"
+ ],
+ "orgBillingDetailsOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/db/schema.ts",
+  "lib/record-profiles.ts"
+ ],
+ "venueDetailsOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/db/schema.ts",
+  "lib/record-profiles.ts"
+ ],
+ "lineTaxSnapshotOn": [
+  "lib/db/schema.ts",
+  "lib/line-tax-snapshot.ts",
+  "lib/orders.ts"
  ],
  "askBeforeMoveCustomer": [
   "app/admin/(app)/pos/edit-actions.ts"

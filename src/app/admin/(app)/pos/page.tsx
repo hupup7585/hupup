@@ -64,8 +64,10 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const quotePrefill = quoteId ? await pq.quotePrefill(quoteId) : null;
   const savedQuotes = quotesOn ? await pq.recentQuotes(20) : [];
   // New plan WF-4.4-11: someone else opened this order to edit in the last 15 minutes (only while editPresenceOn is on)
-  const { editPresenceOn, noteEditOpened, EDIT_PRESENCE_MINUTES } = await import("@/lib/edit-order");
-  const otherEditor = editing && editPresenceOn(editSt) ? await noteEditOpened(editing.orderId, staff.userId ?? null).catch(() => null) : null;
+  const { editPresenceOn, orderEditLockOn, noteEditOpened, EDIT_PRESENCE_MINUTES } = await import("@/lib/edit-order");
+  // D-6 (Main proof part 1): the lock option records the opens too; the warning shows only with the presence switch
+  const opened = editing && (editPresenceOn(editSt) || orderEditLockOn(editSt)) ? await noteEditOpened(editing.orderId, staff.userId ?? null).catch(() => null) : null;
+  const otherEditor = editPresenceOn(editSt) ? opened : null;
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
   return (

@@ -103,6 +103,18 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         actions: await import("./contact-actions"),
       }
     : null;
+  // Main proof part 1 (CR-B25, CR-B26, CR-B27): the Profile box, only for the parts the Owner turned on
+  const rp = await import("@/lib/record-profiles");
+  const profileBox =
+    rp.customerProfileExtrasOn(ccSettings) || rp.orgBillingDetailsOn(ccSettings) || rp.venueDetailsOn(ccSettings)
+      ? {
+          extras: rp.customerProfileExtrasOn(ccSettings) ? await rp.customerExtras(c.id) : null,
+          sources: rp.referralSources(ccSettings.referralSourceList),
+          billing: rp.orgBillingDetailsOn(ccSettings) ? { ...(await rp.orgBilling(c.id)), billedFor: await rp.billedFor(c.id) } : null,
+          venues: rp.venueDetailsOn(ccSettings) ? await Promise.all((await (await import("@/lib/saved-venues")).customerVenues(c.id)).map(async (v) => ({ ...v, d: await rp.venueDetails(v.contactId) }))) : null,
+          actions: await import("./profile-actions"),
+        }
+      : null;
   const legalCopy = merges.mergedIn.length &&(await (await import("@/lib/duplicate-customers")).mergeConsentChoice()) === "show" ? await (await import("@/lib/duplicate-customers")).mergedLegalRecords(merges.mergedIn).catch(() => []) : [];
 
   return (
@@ -193,6 +205,126 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             </label>
             <button className="btn-ghost">Add Contact</button>
           </form>
+        </section>
+      )}
+      {profileBox && (
+        <section id="profile" className="card mt-3 p-3 text-sm" data-customer-profile>
+          <h2 className="font-bold">Profile</h2>
+          {profileBox.extras && (
+            <form action={profileBox.actions.saveCustomerExtrasAction} className="mt-2 grid gap-2 sm:grid-cols-2" data-profile-extras>
+              <input type="hidden" name="customerId" value={c.id} />
+              {profileBox.extras.blocked && (
+                <p className="sm:col-span-2 font-semibold text-[#C83A2F]" role="alert">
+                  Blocked{profileBox.extras.blockedAt ? ` since ${dualDateTime(new Date(profileBox.extras.blockedAt))}` : ""}: {profileBox.extras.blockedReason}
+                </p>
+              )}
+              <label className="block">
+                <span className="block text-xs font-semibold">Tags (Comma Between Each)</span>
+                <input name="tags" className="input" maxLength={400} defaultValue={profileBox.extras.tags.join(", ")} autoComplete="off" />
+              </label>
+              <label className="block">
+                <span className="block text-xs font-semibold">Referral Source</span>
+                {profileBox.sources.length ? (
+                  <select name="referralSource" className="input" defaultValue={profileBox.extras.referralSource}>
+                    <option value="">None</option>
+                    {profileBox.extras.referralSource && !profileBox.sources.some((x) => x.toLowerCase() === profileBox.extras!.referralSource.toLowerCase()) && <option value={profileBox.extras.referralSource}>{profileBox.extras.referralSource}</option>}
+                    {profileBox.sources.map((x) => (
+                      <option key={x} value={x}>{x}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input name="referralSource" className="input" maxLength={60} defaultValue={profileBox.extras.referralSource} autoComplete="off" />
+                )}
+              </label>
+              <label className="block sm:col-span-2">
+                <span className="block text-xs font-semibold">Billing Address</span>
+                <input name="billingAddress" className="input w-full" maxLength={200} defaultValue={profileBox.extras.billingAddress} autoComplete="off" />
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="blocked" defaultChecked={profileBox.extras.blocked} /> <span className="font-semibold">Blocked</span>
+              </label>
+              <label className="block">
+                <span className="block text-xs font-semibold">Reason (Needed When Blocked)</span>
+                <input name="blockedReason" className="input" maxLength={120} defaultValue={profileBox.extras.blockedReason} autoComplete="off" />
+              </label>
+              <div className="sm:col-span-2">
+                <button className="btn-ghost">Save Profile</button>
+              </div>
+            </form>
+          )}
+          {profileBox.billing && (
+            <form action={profileBox.actions.saveOrgBillingAction} className="mt-3 grid gap-2 border-t pt-3 sm:grid-cols-2" data-profile-billing>
+              <input type="hidden" name="customerId" value={c.id} />
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="poRequired" defaultChecked={profileBox.billing.poRequired} /> <span className="font-semibold">Purchase Order Required</span>
+              </label>
+              <label className="block">
+                <span className="block text-xs font-semibold">Purchase Order Number</span>
+                <input name="poNumber" className="input" maxLength={40} defaultValue={profileBox.billing.poNumber} autoComplete="off" />
+              </label>
+              <label className="block">
+                <span className="block text-xs font-semibold">Purchase Order Notes</span>
+                <input name="poNotes" className="input" maxLength={120} defaultValue={profileBox.billing.poNotes} autoComplete="off" />
+              </label>
+              <label className="block">
+                <span className="block text-xs font-semibold">Bill to Customer Number (Consolidated Billing)</span>
+                <input name="billToCustomerId" className="input" maxLength={10} inputMode="numeric" defaultValue={profileBox.billing.billToCustomerId ?? ""} autoComplete="off" />
+              </label>
+              {profileBox.billing.billedFor.length > 0 && (
+                <p className="sm:col-span-2">
+                  This customer is billed for:{" "}
+                  {profileBox.billing.billedFor.map((b, i) => (
+                    <span key={b.id}>
+                      {i ? ", " : ""}
+                      <Link href={`/admin/customers/${b.id}`} className="font-semibold text-navy underline">{b.name ?? `Customer ${b.id}`}</Link>
+                    </span>
+                  ))}
+                </p>
+              )}
+              <div className="sm:col-span-2">
+                <button className="btn-ghost">Save Billing Details</button>
+              </div>
+            </form>
+          )}
+          {profileBox.venues && (
+            <div className="mt-3 border-t pt-3" data-profile-venues>
+              <h3 className="font-semibold">Venue Details</h3>
+              {profileBox.venues.length === 0 && <p className="text-slate-500">No saved addresses yet. Add one in the Contacts box.</p>}
+              {profileBox.venues.map((v) => (
+                <form key={v.contactId} action={profileBox.actions.saveVenueDetailsAction} className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <input type="hidden" name="customerId" value={c.id} />
+                  <input type="hidden" name="contactId" value={v.contactId} />
+                  <p className="sm:col-span-2 font-semibold">{v.name}{v.name !== v.address ? `: ${v.address}` : ""}</p>
+                  <label className="block sm:col-span-2">
+                    <span className="block text-xs font-semibold">Access Instructions</span>
+                    <input name="accessInstructions" className="input w-full" maxLength={500} defaultValue={v.d.accessInstructions} autoComplete="off" />
+                  </label>
+                  <label className="block">
+                    <span className="block text-xs font-semibold">Map Pin (Latitude, Longitude)</span>
+                    <input name="mapPin" className="input" maxLength={40} defaultValue={v.d.mapPin} autoComplete="off" />
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="permitRequired" defaultChecked={v.d.permitRequired} /> <span className="font-semibold">Permit Required</span>
+                  </label>
+                  <label className="block">
+                    <span className="block text-xs font-semibold">Permit Notes</span>
+                    <input name="permitNotes" className="input" maxLength={120} defaultValue={v.d.permitNotes} autoComplete="off" />
+                  </label>
+                  <label className="block">
+                    <span className="block text-xs font-semibold">Surface</span>
+                    <input name="surface" className="input" maxLength={60} defaultValue={v.d.surface} autoComplete="off" />
+                  </label>
+                  <label className="block sm:col-span-2">
+                    <span className="block text-xs font-semibold">Power</span>
+                    <input name="power" className="input w-full" maxLength={120} defaultValue={v.d.power} autoComplete="off" />
+                  </label>
+                  <div className="sm:col-span-2">
+                    <button className="btn-ghost">Save Venue Details</button>
+                  </div>
+                </form>
+              ))}
+            </div>
+          )}
         </section>
       )}
       {staff.role === "owner" && (

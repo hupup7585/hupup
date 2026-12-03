@@ -94,6 +94,14 @@ export async function editOrderAction(
     const conflict = await (await import("@/lib/edit-order")).editConflict(o, input.loadedAt);
     if (conflict) return { ok: false, message: conflict };
   }
+  {
+    // Difference D-6 (Main proof part 1): the lock option, Off by default (today: no lock)
+    const eo = await import("@/lib/edit-order");
+    if (eo.orderEditLockOn(editSt)) {
+      const holder = await eo.editLockedBy(orderId, session.userId ?? null);
+      if (holder) return { ok: false, message: `Not saved. ${holder.name} opened this order to edit first, at ${holder.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })}. It stays theirs until they save or ${eo.EDIT_PRESENCE_MINUTES} minutes have passed. Nothing was changed.` };
+    }
+  }
   const s = await getSettings();
   // before, for the history (and the add-only check)
   const beforeLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));

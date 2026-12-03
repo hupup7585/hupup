@@ -843,6 +843,14 @@ export const SETTING_DEFAULTS = {
   taxExemptRulesOn: false, // new plan WF-6 (Dec 3, 2026): On = marking an order tax-exempt needs the tick "Mark Orders Tax-Exempt" (not the Owner) and a certificate number; Off = as today
   ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
   orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened
+  // Main proof part 1 (Dec 3, 2026): every one Off = today
+  orderEditLockOn: false, // D-6 lock option (src/lib/edit-order.ts editLockedBy): On = the first person to open an order to edit holds it 15 minutes
+  extraUnitStatusesOn: false, // WF-109 (src/lib/stock-statuses.ts): On = Cleaning and Retired are unit statuses too
+  customerProfileExtrasOn: false, // CR-B25 (src/lib/record-profiles.ts): On = tags, referral source, blocked status and billing address on the customer page
+  referralSourceList: "", // CR-B25: the referral sources to choose from, one a line (blank = typed)
+  orgBillingDetailsOn: false, // CR-B26: On = purchase order details and consolidated billing on the customer page
+  venueDetailsOn: false, // CR-B27: On = access instructions, map pin, permit, surface and power for each saved venue
+  lineTaxSnapshotOn: false, // CR-B31 (src/lib/line-tax-snapshot.ts): On = each order line keeps its tax category, rate, taxable amount and overrides
   askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
   editAddKeepDeliveryOn: false, // open question (Dec 3, 2026): On = items added to a paid order keep the delivery charge it was paid with; Off = priced again as today
   confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today

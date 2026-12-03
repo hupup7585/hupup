@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1412 keys.
+1419 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -264,6 +264,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | customerNoteOn | Orders: Note for the Customer (shown on the pay page as typed) | Orders | All Settings |
 | customerPriceList | Customer Prices, One a Line ((845) 555-1234: Castle Bounce House = $150) | Payments | All Settings |
 | customerPriceListsOn | Customer Price Lists | Payments | All Settings |
+| customerProfileExtrasOn | Customers: Tags, Referral Source, Blocked Status and Billing Address | Customers | All Settings |
 | customersDirectoryMatchesOn | Customers: show directory matches | Bookings | All Settings |
 | customerTimelineOn | Customers: one timeline with orders, invoices and quotes, emails and website inquiries | Customers | All Settings |
 | customerTypes | Customer types staff choose from, one a line | Customers | All Settings |
@@ -392,6 +393,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | extraHelpWords | Text rules: extra words that mean HELP | Texts and emails | All Settings |
 | extraNopromoWords | Text rules: extra words that mean NOPROMO | Texts and emails | All Settings |
 | extraStopWords | Text rules: extra words that mean STOP | Texts and emails | All Settings |
+| extraUnitStatusesOn | Equipment Units: Cleaning and Retired Statuses | Bookings | All Settings |
 | extReachedBy | Added Extensions: Reached By | Phone: ringing | All Settings |
 | featureApprovals | Paid features: approval dates, one a line (googleLiveVoice = 2026-12-10) | Sign-in | All Settings |
 | featureRegisterPageOn | Feature Register Page (Owner Only, Read Only) | System | All Settings |
@@ -514,6 +516,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | legalSmsTermsText | Legal pages: the text message terms page's text (empty = today's) | Website: legal pages | All Settings |
 | legalTermsDate | Legal pages: the Terms and Conditions page's effective date (empty = today's) | Website: legal pages | All Settings |
 | legalTermsText | Legal pages: the Terms and Conditions page's text (empty = today's) | Website: legal pages | All Settings |
+| lineTaxSnapshotOn | Each Order Line Keeps Its Tax Category, Rate and Taxable Amount | Payments | All Settings |
 | linkPayVoidPhoneCharges | After a Link Payment: Void Unconfirmed Phone Charges in Sola | Payments | All Settings |
 | liveRefundsOn | Live refunds (real money back to cards) | Payments | its own page |
 | liveRefundsWho | Live Refunds: Who May Refund | Payments | All Settings |
@@ -580,6 +583,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | optionRules | Option rules: where and when another value applies (each setting's Options screen) | Bookings | its own page |
 | orderArchiveOn | Owner Can Archive Finished Orders (Hidden from Lists, Everything Kept) | Orders | All Settings |
 | orderEditConflictCheckOn | Edit Order: refuse a save when someone else changed the order meanwhile | Bookings | All Settings |
+| orderEditLockOn | Edit Order: Lock the Order for the First Person Who Opens It | Bookings | All Settings |
 | orderFieldHistoryOn | Keep a Change History for Every Order Field | Bookings | All Settings |
 | orderNumberPrefix | Order number prefix | Bookings | its own page |
 | orderPrefixShow | Order number prefix: where it shows | Bookings | All Settings |
@@ -590,6 +594,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | orderStatusRulesOn | Refuse Order Status Changes That Skip a Step | Bookings | All Settings |
 | orderStopGapDays | Text rules: "Reply STOP to opt out." again after (days without an order text) | Texts and emails | All Settings |
 | orderWatchNumbers | Watch List: Alert Me on Any Order From These Numbers (one per line) | Texts and emails | All Settings |
+| orgBillingDetailsOn | Customers: Purchase Order Details and Consolidated Billing | Customers | All Settings |
 | outageImportOn | Paper Order Import After an Outage | Bookings | All Settings |
 | overrideReasonRequiredOn | Every discount needs a reason | Payments | All Settings |
 | ownerAlertRoutes | Messages and triggers: Owner alerts (on or off, email or text, who gets them, the info@ texts number) | Texts and emails | All Settings |
@@ -832,6 +837,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | recordingFlags | Recordings that need a new recording (automatic) | Phone: voice | not changeable |
 | recordingLinks | Settings spoken inside recordings | Phone: voice | its own page |
 | recordingValues | The value each recording was made with (automatic) | Phone: voice | not changeable |
+| referralSourceList | Referral Sources Staff Choose From, One a Line | Customers | All Settings |
 | refundOwnerAboveDollars | Refunds Above This Amount: Owner Only | Payments | All Settings |
 | refundReasonRequired | Refund Needs a Reason | Payments | All Settings |
 | rentalBufferDays | Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days) | Bookings | All Settings |
@@ -1391,6 +1397,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | uptimeAlertsOn | Email me when the website stops answering (and when it is back) | System | All Settings |
 | usageDisplayOn | System Status: show the database size and the largest tables | System | All Settings |
 | vehiclesOn | Vehicles and helpers on deliveries and pickups | Delivery | All Settings |
+| venueDetailsOn | Customers: Venue Access, Map Pin, Permit, Surface and Power | Customers | All Settings |
 | vmAfterHoursLine | Voicemail After Hours: Which Greeting | Phone: voicemail | All Settings |
 | vmBoxRules | Voicemail box choices (keys, greetings, silence, MP3) | Phone: voicemail | its own page |
 | voicemailKeepDays | Days deleted voicemails are kept | System | its own page |
