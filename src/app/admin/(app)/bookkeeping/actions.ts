@@ -1082,7 +1082,7 @@ export async function syncStripeAction() {
  * nothing: the difference is then $0.
  */
 export async function recordMissingInBooksAction(f: FormData) {
-  return run("overview", async () => {
+  return run("overview", async (userId) => {
     const id = Number(s(f, "orderId"));
     if (!Number.isInteger(id) || id <= 0) throw new BooksError("Booking not found.");
     const { reconcileOrders } = await import("@/lib/order-reconcile");
@@ -1091,7 +1091,9 @@ export async function recordMissingInBooksAction(f: FormData) {
     if (diff <= 0) throw new BooksError("Nothing to record: the books already have this booking's payments.");
     const [o] = await db.select({ method: schema.orders.paymentMethod }).from(schema.orders).where(eq(schema.orders.id, id));
     const { recordBookingPayment } = await import("@/lib/books");
-    await recordBookingPayment(id, diff, o?.method ?? "other", null, undefined, { notes: "Recorded from the Order Totals Check (the books had missed it)." });
+    // Books audit (Dec 3, 2026): the person who pressed it is who recorded it, and it is in the Activity log
+    await recordBookingPayment(id, diff, o?.method ?? "other", null, undefined, { notes: "Recorded from the Order Totals Check (the books had missed it).", userId });
+    await bookAudit(userId, "missing_payment_recorded", "order", id, { before: { inBooksCents: m!.actualCents }, after: { inBooksCents: m!.expectedCents }, recordedCents: diff });
     return `Recorded ${formatMoney(diff)} in the books for this booking.`;
   });
 }

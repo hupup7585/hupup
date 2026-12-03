@@ -51,8 +51,14 @@ export async function sendScheduledReports(now = new Date()): Promise<{ sent: st
     const id = `${s.report}:${p.key}`;
     const [done] = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, LOG), eq(schema.auditLog.entityId, id))).limit(1);
     if (done) continue;
-    const sheets = await buildBookReport(s.report, p.from, p.to);
-    const xlsx = buildXlsx(sheets.map((sh) => ({ name: sh.name, header: sh.header, rows: sh.rows })) as never);
+    let xlsx: Uint8Array;
+    try {
+      const sheets = await buildBookReport(s.report, p.from, p.to);
+      xlsx = buildXlsx(sheets.map((sh) => ({ name: sh.name, header: sh.header, rows: sh.rows })) as never);
+    } catch (e) {
+      console.error(`scheduled Books report ${id} failed; tried again on the next daily run`, e); // the others still go
+      continue;
+    }
     const name = `hup-up-${s.report}-${p.from}-to-${p.to}.xlsx`;
     const r = await sendEmail(to, `Hup Up Attractions: ${s.report} report, ${p.from} to ${p.to}`, `The ${s.every} ${s.report} report from ${p.from} to ${p.to} is attached (Excel).\n\nSet or stop these emails in Bookkeeping, Settings, Books Options, Scheduled Report Emails.\n${config.baseUrl()}/admin/bookkeeping?tab=reports`, [{ filename: name, content: Buffer.from(xlsx).toString("base64") }]);
     if (!r.sent) continue; // tried again on the next daily run
