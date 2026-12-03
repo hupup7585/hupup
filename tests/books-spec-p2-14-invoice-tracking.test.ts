@@ -25,7 +25,7 @@ describe("Books Spec P2-14: invoice tracking", () => {
   it("on: the first opening is kept, again within the hour is not, later is", async () => {
     await saveSetting("booksInvoiceTracking", "views");
     const d = await invoice();
-    const t0 = new Date("2026-12-03T15:00:00Z");
+    const t0 = new Date(Date.now() + 60_000); // after the invoice is made, whatever the clock says
     expect(await recordView(d.id, t0)).toBe(true);
     expect(await recordView(d.id, new Date(t0.getTime() + 30 * 60_000))).toBe(false);
     expect(await recordView(d.id, new Date(t0.getTime() + 2 * 60 * 60_000))).toBe(true);
