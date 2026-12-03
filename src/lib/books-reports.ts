@@ -592,9 +592,13 @@ export async function depreciation(year: number, throughMonth = 12) {
     const perYear = Math.round(cost / Math.max(1, q.lifeYears));
     const start = Number(q.purchaseDate.slice(0, 4));
     const firstMonth = Number(q.purchaseDate.slice(5, 7));
+    // Books deep check B-44 (Dec 3, 2026): sold or thrown away: depreciation runs through that month, then stops
+    const goneY = q.disposedOn ? Number(q.disposedOn.slice(0, 4)) : null;
+    const goneM = q.disposedOn ? Number(q.disposedOn.slice(5, 7)) : 12;
     const months = (y: number) => {
+      if (goneY != null && y > goneY) return 0;
       const from = y === start ? firstMonth : 1;
-      const to = y === year ? upTo : 12;
+      const to = Math.min(y === year ? upTo : 12, goneY === y ? goneM : 12);
       return Math.max(0, to - from + 1);
     };
     const portion = (y: number) => (y < start ? 0 : months(y) === 12 ? perYear : Math.round((perYear * months(y)) / 12));
@@ -605,7 +609,10 @@ export async function depreciation(year: number, throughMonth = 12) {
     };
     const accumulated = through(year);
     const thisYear = accumulated - through(year - 1);
-    return { ...q, totalCostCents: cost, thisYearCents: thisYear, accumulatedCents: accumulated, bookValueCents: cost - accumulated };
+    // gone by the end of the period read: no value left on the balance sheet; the gain or loss in the year it went
+    const gone = goneY != null && (goneY < year || (goneY === year && goneM <= upTo));
+    const gainLossCents = goneY === year && gone ? (q.disposedCents ?? 0) - (cost - accumulated) : null;
+    return { ...q, totalCostCents: cost, thisYearCents: thisYear, accumulatedCents: accumulated, bookValueCents: gone ? 0 : cost - accumulated, gainLossCents };
   });
 }
 
@@ -991,8 +998,8 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
       return [
         {
           name: `Depreciation ${year}`,
-          header: ["Item", "Purchased", "Qty", "Cost", "Life (years)", `Depreciation ${year}`, "Accumulated", "Book value", "Notes"],
-          rows: (await depreciation(year)).map((q) => [q.name, q.purchaseDate, q.qty, $(q.totalCostCents), q.lifeYears, $(q.thisYearCents), $(q.accumulatedCents), $(q.bookValueCents), q.notes]),
+          header: ["Item", "Purchased", "Qty", "Cost", "Life (years)", `Depreciation ${year}`, "Accumulated", "Book value", "Notes", "Sold or thrown away", "Amount received", "Gain or loss"],
+          rows: (await depreciation(year)).map((q) => [q.name, q.purchaseDate, q.qty, $(q.totalCostCents), q.lifeYears, $(q.thisYearCents), $(q.accumulatedCents), $(q.bookValueCents), q.notes, q.disposedOn, q.disposedCents == null ? null : $(q.disposedCents), q.gainLossCents == null ? null : $(q.gainLossCents)]),
         },
       ];
     }

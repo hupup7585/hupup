@@ -834,7 +834,30 @@ async function Equipment({ year }: { year: number }) {
         <Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Purchase Cost", "Profit"]} empty="No rentals yet." rows={profit.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.costCents), <b>{money(r.profitCents)}</b>])} />
       </Card>
       <Card title={`Depreciation list ${year} (for the accountant)`} note="Straight-line, by month of purchase. Your accountant chooses the actual tax method.">
-        <Table head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so Far", "Value Now"]} empty="No equipment entered yet." rows={dep.map((q) => [q.name, q.purchaseDate, q.qty, money(q.totalCostCents), q.lifeYears, money(q.thisYearCents), money((nowDep?.get(q.id) ?? q).accumulatedCents), money((nowDep?.get(q.id) ?? q).bookValueCents)])} />
+        <Table
+          head={["Item", "Purchased", "Quantity", "Cost", "Years", `Depreciation ${year}`, "Depreciation so Far", "Value Now", "Sold or Thrown Away"]}
+          empty="No equipment entered yet."
+          rows={dep.map((q) => [
+            q.name,
+            q.purchaseDate,
+            q.qty,
+            money(q.totalCostCents),
+            q.lifeYears,
+            money(q.thisYearCents),
+            money((nowDep?.get(q.id) ?? q).accumulatedCents), money((nowDep?.get(q.id) ?? q).bookValueCents),
+            // Books deep check B-44: sold or thrown away (once); the gain or loss in that year's list
+            q.disposedOn ? (
+              `${q.disposedOn}, ${money(q.disposedCents ?? 0)}${q.gainLossCents != null ? ` (${q.gainLossCents >= 0 ? "gain" : "loss"} ${money(Math.abs(q.gainLossCents))})` : ""}`
+            ) : (
+              <form key="d" action={A.disposeEquipmentAction} className="flex flex-wrap gap-1">
+                <input type="hidden" name="id" value={q.id} />
+                <input type="date" name="disposedOn" aria-label="Date sold or thrown away" className="input py-1 text-xs" required />
+                <input name="amount" inputMode="decimal" placeholder="Amount (0 if thrown away)" aria-label="Amount received" className="input w-28 py-1 text-xs" />
+                <button className="text-xs font-bold text-navy underline">Save</button>
+              </form>
+            ),
+          ])}
+        />
       </Card>
     </>
   );

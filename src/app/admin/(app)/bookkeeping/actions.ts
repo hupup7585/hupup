@@ -696,6 +696,15 @@ export async function addEquipmentAction(f: FormData) {
   });
 }
 
+/** Books deep check B-44 (Dec 3, 2026): equipment sold or thrown away (once): depreciation stops that month. */
+export async function disposeEquipmentAction(f: FormData) {
+  return run("equipment", async (userId) => {
+    const { disposeEquipment } = await import("@/lib/books-equipment");
+    const q = await disposeEquipment(Number(s(f, "id")), date(f, "disposedOn", "date it was sold or thrown away"), optMoney(f, "amount"), s(f, "note") || null, userId);
+    return `${q.name}: ${q.disposedCents ? `sold for ${formatMoney(q.disposedCents)}` : "thrown away"} on ${q.disposedOn}.`;
+  });
+}
+
 export async function addMileageAction(f: FormData) {
   return run("mileage", async (userId) => {
     const miles = Number(s(f, "miles"));

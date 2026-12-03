@@ -1091,6 +1091,10 @@ export const bookEquipment = pgTable("book_equipment", {
   /** Straight-line years for the accountant's list (the accountant decides the actual tax method) */
   lifeYears: integer("life_years").notNull().default(5),
   notes: text("notes"),
+  /** Books deep check B-44: sold or thrown away (date, amount received, note); depreciation stops that month */
+  disposedOn: date("disposed_on", { mode: "string" }),
+  disposedCents: integer("disposed_cents"),
+  disposalNote: text("disposal_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
