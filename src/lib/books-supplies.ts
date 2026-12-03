@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { BooksError, bookAudit } from "@/lib/books";
+import { BooksError, assertNoCardNumber, bookAudit } from "@/lib/books";
 
 /**
  * Books Spec (Abraham, Dec 3, 2026) P4-16 to P4-18: consumable supplies (cleaning supplies, stakes, tickets, cups),
@@ -21,6 +21,7 @@ export type MoveKind = (typeof MOVE_KINDS)[number];
 export async function addSupply(name: string, unit: string, reorderAt: number, userId: number | null) {
   const n = name.trim();
   if (!n) throw new BooksError("Enter the supply's name.");
+  assertNoCardNumber(n, unit); // Books audit (Dec 3, 2026): never a card number
   if (!Number.isInteger(reorderAt) || reorderAt < 0 || reorderAt > 1_000_000) throw new BooksError("Enter the reorder point as a whole number (0 for none).");
   const [dup] = await db.select({ id: schema.bookSupplies.id }).from(schema.bookSupplies).where(sql`lower(${schema.bookSupplies.name}) = lower(${n})`);
   if (dup) throw new BooksError(`${n} is already on the list.`);
@@ -58,6 +59,7 @@ export async function moveSupply(input: { supplyId: number; kind: string; qty: n
   if (!(MOVE_KINDS as readonly string[]).includes(input.kind)) throw new BooksError("Choose what happened.");
   if (!Number.isInteger(input.qty) || input.qty < (input.kind === "counted" ? 0 : 1) || input.qty > 1_000_000) throw new BooksError("Enter the quantity as a whole number.");
   const reason = input.reason?.trim() ?? "";
+  assertNoCardNumber(reason); // Books audit (Dec 3, 2026): never a card number in the reason
   if ((input.kind === "counted" || input.kind === "damaged") && !reason) throw new BooksError("Write the reason.");
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"supply:" + input.supplyId}))`);

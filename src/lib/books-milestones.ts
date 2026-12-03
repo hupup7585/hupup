@@ -1,7 +1,7 @@
 import { isDbId } from "@/lib/db-id";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { BooksError, bookAudit, parseMoney } from "@/lib/books";
+import { BooksError, assertNoCardNumber, bookAudit, parseMoney } from "@/lib/books";
 
 /**
  * Books Spec P2-12 (Abraham, Dec 3, 2026): milestone payments on one invoice (for example a deposit by one date and the
@@ -90,6 +90,7 @@ export async function saveMilestones(invoiceId: number, text: string, userId: nu
     await bookAudit(userId, "milestones_cleared", "book_invoice", inv.id, {});
     return [];
   }
+  assertNoCardNumber(text); // Books audit (Dec 3, 2026): never a card number in the milestone labels
   const list = parseMilestones(text, inv.amountCents);
   const details = { invoiceId: String(inv.id), list: JSON.stringify(list) };
   if (existing) await db.update(schema.bookRecords).set({ details, status: "open", amountCents: inv.amountCents }).where(and(eq(schema.bookRecords.id, existing.id), eq(schema.bookRecords.kind, KIND)));

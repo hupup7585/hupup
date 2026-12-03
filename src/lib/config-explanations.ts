@@ -1432,6 +1432,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Settings, Close the Year. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; a year already closed is not changed.",
   },
+  booksFreeToSpendDays: {
+    what: "Empty (today): bills due in the next 30 days. A number from 1 to 90: bills due in that many days.",
+    where: "Staff only: Bookkeeping, Reports, Budget and Cash Forecast. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
