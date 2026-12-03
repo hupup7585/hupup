@@ -8768,6 +8768,13 @@ const handlers: Record<string, Handler> = {
     });
     await updateSession(ctx.callSid, { data: { vmSid: b.RecordingSid, vmUrl: b.RecordingUrl, vmBox: box.id, vmKey: x ?? undefined, leftMessage: true } }, ctx.session);
     if (hungUp) return vr;
+    // P83 (Voicemail Boxes page, "Review before sending", on as decided): off = pound sends the message at once
+    if (boxRule((await getSettings()) as Record<string, unknown>, box.id).review === false) {
+      await setRecordingState(b.RecordingSid!, "submitted");
+      sp(vr, ctx, vmSent(x));
+      vr.hangup();
+      return vr;
+    }
     return back(vr, "vm-options");
   },
 

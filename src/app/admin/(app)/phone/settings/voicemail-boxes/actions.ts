@@ -68,6 +68,7 @@ export async function saveVmBoxAction(form: FormData) {
   const mp3Text = String(form.get("mp3Text") ?? "");
   if (mp3Text === "on") rule.mp3Text = true;
   if (mp3Text === "off") rule.mp3Text = false;
+  if (form.get("review") !== "on") rule.review = false; // P83: the review menu after pound (on, decided)
   const rules = await rulesNow();
   if (rules.boxes[String(id)]?.removed) rule.removed = true;
   const after = {
