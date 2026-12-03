@@ -1233,6 +1233,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx",
   "lib/recording-flags.ts",
+  "lib/uniform-payment-hold.ts",
   "lib/website-hold.ts"
  ],
  "payStartMinutes": [
@@ -1483,7 +1484,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/card-status.ts"
  ],
  "websiteLinkHoldMinutes": [
-  "lib/pay-alternatives.ts"
+  "lib/pay-alternatives.ts",
+  "lib/uniform-payment-hold.ts"
  ],
  "payReopenHolidayOverrides": [
   "lib/pay-alternatives.ts"
@@ -2053,6 +2055,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/price-trace.ts"
+ ],
+ "uniformTenMinutePaymentHold": [
+  "lib/uniform-payment-hold.ts"
  ],
  "orderStatusRulesOn": [
   "app/admin/(app)/orders/actions.ts",
@@ -2880,6 +2885,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx",
+  "lib/uniform-payment-hold.ts",
   "lib/website-hold.ts"
  ],
  "catalogTextPicture2": [
@@ -5569,6 +5575,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/choice-notes.ts",
   "lib/option-layers.ts",
+  "lib/uniform-payment-hold.ts",
   "lib/website-hold.ts"
  ],
  "sitePages": [
@@ -5786,7 +5793,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "timerCartHoldMinutes": [
   "lib/ivr/timers.ts",
-  "lib/orders.ts"
+  "lib/orders.ts",
+  "lib/uniform-payment-hold.ts"
  ],
  "timerCartKeepAfterHangup": [
   "lib/ivr/flow.ts",

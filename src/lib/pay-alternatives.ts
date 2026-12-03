@@ -1,4 +1,5 @@
 import type { Prefill } from "@/lib/pay-prefill";
+import { UNIFORM_PAYMENT_HOLD_MINUTES, uniformPaymentHoldOn } from "@/lib/uniform-payment-hold";
 
 /**
  * Payments items Y23 to Y38 (Abraham's decided list, Dec 3, 2026): the alternatives Abraham named, each an Admin option
@@ -9,6 +10,7 @@ type S = Record<string, unknown>;
 
 /** Y23: the website payment link hold in minutes, or null (blank = as today: the phone hold for a website order). */
 export function websiteLinkHold(s: S): number | null {
+  if (uniformPaymentHoldOn(s)) return UNIFORM_PAYMENT_HOLD_MINUTES; // WF-21: every payment-step hold 10 minutes; Off = today
   const raw = String(s.websiteLinkHoldMinutes ?? "").trim();
   if (!/^\d+$/.test(raw)) return null;
   const n = Number(raw);
