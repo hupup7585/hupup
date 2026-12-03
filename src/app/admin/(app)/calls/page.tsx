@@ -81,6 +81,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   // New plan (Rental spec 10.2, #28): which phones rang and who answered, with Admin "callStatsMore" on (off)
   const ringLog = ((await (await import("@/lib/settings")).getSettings()) as { callStatsMore?: unknown }).callStatsMore === true;
   const livePopup = ((await (await import("@/lib/settings")).getSettings()) as { callerPopup?: unknown }).callerPopup === true; // new plan C2 (off)
+  const dndLink = staff.role === "owner" || ((await (await import("@/lib/settings")).getSettings()) as { staffDndWho?: unknown }).staffDndWho === "staff"; // new plan C1: the Do Not Disturb page
   const journeySection = await safeSection("call journeys", callJourneys(calls.map((c) => c.call_sid)));
   const journeys = journeySection.ok ? journeySection.value : new Map<string, JourneyEvent[]>();
   const tz = BUSINESS_TZ;
@@ -92,9 +93,10 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Call Log</h1>
-      {livePopup && (
-        <p className="mb-2 text-sm" data-live-link>
-          <Link href="/admin/phone/live" className="font-semibold text-navy underline">Calls on the Line</Link>
+      {(livePopup || dndLink) && (
+        <p className="mb-2 flex gap-4 text-sm" data-live-link>
+          {livePopup && <Link href="/admin/phone/live" className="font-semibold text-navy underline">Calls on the Line</Link>}
+          {dndLink && <Link href="/admin/phone/dnd" className="font-semibold text-navy underline">Do Not Disturb</Link>}
         </p>
       )}
       {!journeySection.ok && <SectionNotActive title="Call Journeys" reason={journeySection.reason} />}
