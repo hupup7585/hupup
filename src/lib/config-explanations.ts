@@ -3757,6 +3757,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The website's contact and organizations forms, and Website Inquiries in Admin.",
     ifChanged: "The next form uses the new number. Every change is in the history and Undo puts back the number before.",
   },
+  siteVisitsPerIpHour: {
+    what: "The most visit counts (page views, phone taps, text taps) one internet address adds in an hour, so nobody can make the daily numbers look bigger than they are. The address is never saved. Now: 60.",
+    where: "The visit numbers in Admin (only while Count website visits is on).",
+    ifChanged: "The new limit applies to the next count. Every change is in the history and Undo puts back the setting before.",
+  },
   siteInquiryPerIpHour: {
     what: "The most inquiry forms one internet address may send in an hour, against floods of fake forms. One phone number may send 3 an hour. Now: 10.",
     where: "The inquiry forms on the website.",

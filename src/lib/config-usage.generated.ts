@@ -5518,6 +5518,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-visits.ts",
   "lib/website-preview.ts"
  ],
+ "siteVisitsPerIpHour": [
+  "lib/site-visits.ts",
+  "lib/website-preview.ts"
+ ],
  "siteItemPagesOn": [
   "lib/choice-notes.ts",
   "lib/option-layers.ts",
