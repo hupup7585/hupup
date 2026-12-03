@@ -25,7 +25,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] upsellWordsApproved: A530: the Owner approved the words above.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (293; money or costs: 9)
+## Switches That Start Off (295; money or costs: 9)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -121,6 +121,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] equipmentDetailsPublicOn: Whether an equipment detail the Owner marks Public on a Catalog item (for example its capacity) shows on that item's website page, under the field name used in Catalog. Every detail not marked Public stays internal and n
 - [ ] eventDetailsOn: Whether the order page has an Event Details box: venue name, on-site contact and phone, event type, surface, power access, guest count, and a time window for the crew (Arrive From, Arrive By). They show on the driver's s
 - [ ] explicitSave: On the Directory sheet, where every cell change saves the moment you leave the cell: when on, your changes wait, marked in yellow, until you press Save Changes (or Discard Changes). Adding or deleting a row still saves a
+- [ ] featureRegisterPageOn: Whether the Owner can open the Feature Register page: a read-only list of all 849 features from the checklist at the end of the Complete Rental System specification, each with its status (included, behind a switch, not a
 - [ ] feeAddOncePerOrder: When on, staff can add each added fee to an order only once; adding it again is refused. Off (today): it can be added again.
 - [ ] fourthSundayFreeDelivery: When on, a free 4th Sunday booking also has free delivery. Off (today): delivery is charged as usual.
 - [ ] fractionalSpanOn: Whether a closed day booked from the day before to the day after (charged as 1.5 days to start) is also saved as an exact number with two decimals, and its extra charge is worked out in whole hundredths, so 1.5 days alwa
@@ -296,6 +297,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] stopOrderOn: Whether the office can set the order of a day's stops by hand on Deliveries, with Up and Down beside each stop. The Google Maps and Waze links follow the order set.
 - [ ] storeCreditOn: Store credit: the Owner gives a customer credit up to what they paid on a weather-day order; it shows on the customer's page until staff mark it used.
 - [ ] supportAccessOn: Whether the Owner can give a staff account a last day of access (Staff, Time-Limited Access), for a helper or an outside support person.
+- [ ] surfaceAccessoriesOn: Whether staff pick the setup surface (grass, concrete or asphalt, indoor, sand, other) on New Booking and Edit Order, and the accessories the surface needs (for example stakes on grass, sandbags on concrete) are added to
 - [ ] surveyOn: A533: some days after pickup, a short message asking how the event went, with the survey link (put {link} in the words). Once per order. Texts only with order-text consent (a recorded yes and no STOP). Never on Shabbos o
 - [ ] taxCategoriesOn: When on, each catalog item can have a tax category (Catalog, Edit Item, Tax Category). Items in a category marked not taxed add no sales tax to the order; the order page shows the taxable and non-taxable amounts. Off (to
 - [ ] taxConfirmOn: Whether the Sales Tax box (Settings) shows who confirmed the sales tax rate and when, with a warning until the rate in use is confirmed (for example after checking with the accountant).

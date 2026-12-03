@@ -56,6 +56,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/business-numbers | yes |  |  |
 | /admin/owner-settings/deposit | yes |  |  |
 | /admin/owner-settings/discount-combine | yes |  |  |
+| /admin/owner-settings/feature-register | yes |  |  |
 | /admin/owner-settings/order-number | yes |  |  |
 | /admin/owner-settings/outage-import | yes |  |  |
 | /admin/owner-settings | yes |  |  |
@@ -66,6 +67,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/staff-app-keys | yes |  |  |
 | /admin/owner-settings/statuses | yes |  |  |
 | /admin/owner-settings/stripe-backup | yes |  |  |
+| /admin/owner-settings/surface-accessories | yes |  |  |
 | /admin/owner-settings/words | yes |  |  |
 | /admin | yes |  |  |
 | /admin/pauses | yes |  |  |

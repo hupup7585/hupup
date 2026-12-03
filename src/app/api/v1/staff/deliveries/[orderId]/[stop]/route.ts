@@ -28,7 +28,7 @@ const handler = staffRoute<{ orderId: string; stop: string }>("deliveries:write"
   const stage = String(body?.stage ?? "") as ApiStage;
   if (!STAGES.includes(stage)) return bad(`stage must be one of: ${STAGES.join(", ")}`);
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 1000) || undefined : undefined;
-  const { setStopStage } = await import("@/lib/delivery-stop-steps");
+  const { setStopStage } = await import("@/lib/services/deliveries");
   const r = await setStopStage({ userId: c.staff.userId, role: c.staff.role, name: c.staff.name }, orderId, stop, stage, note);
   await auditCall(c, "delivery_stage", { type: "order", id: String(orderId) }, { stop, stage, ok: r.ok, note: note ?? null });
   if (r.ok) {
