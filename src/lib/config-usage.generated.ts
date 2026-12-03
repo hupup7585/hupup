@@ -363,6 +363,76 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksDocPriceQty": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocDescriptions": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocEventInfo": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocSender": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocCustomFields": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocLanguage": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDocWordsApproved": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksUsageAlerts": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-service-costs.ts"
+ ],
+ "booksUsageAlertLevels": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-service-costs.ts"
+ ],
+ "booksCostPackets": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-service-costs.ts"
+ ],
+ "booksGiftCards": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-gift-cards.ts",
+  "lib/books-options.ts"
+ ],
+ "booksTipSplit": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-tips.ts"
+ ],
+ "booksVendorContracts": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-vendors.ts"
+ ],
+ "booksVendorEmails": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-vendors.ts"
+ ],
  "booksLocations": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-locations.ts",

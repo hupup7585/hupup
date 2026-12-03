@@ -1543,6 +1543,77 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, the Add forms and Reports, By Location. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; entries already saved show as Not Chosen.",
   },
+  booksDocPriceQty: {
+    what: "Shown (today): invoices, quotes and credit notes show each line's quantity and price. Hidden: only each line's amount and the totals.",
+    where: "Customers: invoices, quotes and credit notes they open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the change at once; nothing in the books changes.",
+  },
+  booksDocDescriptions: {
+    what: "Shown (today): the small line under each item (its date or second-day note). Hidden: the item name only.",
+    where: "Customers: invoices, quotes and credit notes they open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the change at once; nothing in the books changes.",
+  },
+  booksDocEventInfo: {
+    what: "Not shown (today). Shown: a document made from a booking shows its guest count and event type, in draft words that wait for Abraham's approval.",
+    where: "Customers: invoices, quotes and credit notes made from a booking. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows only once the words are approved; nothing in the books changes.",
+  },
+  booksDocSender: {
+    what: "Not shown (today). Shown: the name of the staff member who made the invoice, quote or credit note, in draft words that wait for Abraham's approval.",
+    where: "Customers: invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows only once the words are approved; nothing in the books changes.",
+  },
+  booksDocCustomFields: {
+    what: "Empty (today): none. The Owner's own lines, like Permit number: 12345, printed on every invoice, quote and credit note; each document can add its own lines.",
+    where: "Customers: invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the lines at once; nothing in the books changes.",
+  },
+  booksDocLanguage: {
+    what: "English (today). Spanish or French: the fixed words on invoices, quotes and credit notes in that language, in draft translations that wait for Abraham's approval.",
+    where: "Customers: invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows only once that language's words are approved; nothing in the books changes.",
+  },
+  booksDocWordsApproved: {
+    what: "Empty (today): no draft document words approved, so documents stay in today's words. The groups Abraham approved: event, sender, es (Spanish) or fr (French).",
+    where: "Customers: invoices, quotes and credit notes, only for the choices above. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The approved words show at once on every document whose choice is on.",
+  },
+  booksUsageAlerts: {
+    what: "Off (today). On: each paid service can have a monthly limit and the site it is billed for; each month's usage is typed in and an alert shows at each level reached, before the limit. The Owner marks the monthly review done.",
+    where: "Staff only: Bookkeeping, Overview, Settings and the Books alerts. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is bought or changed at any service.",
+  },
+  booksUsageAlertLevels: {
+    what: "Empty: 50, 75 and 90 percent of a service's monthly limit. Or the Owner's own, up to 5.",
+    where: "Staff only: the usage alerts on Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next look at the alerts uses the new levels.",
+  },
+  booksCostPackets: {
+    what: "Not shown (today). Shown: one printable card per paid service with its base fee, rate per order, free tier, the monthly cost at 100, 500 and 1,000 orders, overage, cancellation and privacy.",
+    where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows at once; nothing is bought or turned on.",
+  },
+  booksGiftCards: {
+    what: "Like any money in (today). Taxed when used: money in under the category Gift Card Sale is left out of the sales tax report and shown as gift cards still to be used. Needs the accountant's OK.",
+    where: "Staff only: Bookkeeping, the sales tax report and Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every period is counted again at once; no entry changes. Ask the accountant first.",
+    askAccountant: true,
+  },
+  booksTipSplit: {
+    what: "Not split (today): tips stay in the books as the business's money. Evenly, or to the delivery crew: Reports shows each person's share of the tips on the bookings they worked.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "A report only: nothing is paid and nothing goes to payroll by itself.",
+  },
+  booksVendorContracts: {
+    what: "Off (today). On: each supplier contract is kept (what it covers, dates, amount, renewal, notes); contracts ending within 30 days show on Overview.",
+    where: "Staff only: Bookkeeping, Settings and Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; ending a contract keeps it.",
+  },
+  booksVendorEmails: {
+    what: "Off (today). On: the Owner's own email wordings for suppliers, filled in with the vendor's name and the date, open in the Owner's own email program.",
+    where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is sent from here.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

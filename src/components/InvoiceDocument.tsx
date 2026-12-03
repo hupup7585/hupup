@@ -2,7 +2,8 @@ import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/order-number";
 import { CANCELLED_BADGE_DRAFT, CANCELLED_CREDIT_NOTE_DRAFT, CANCELLED_REFUND_DUE_DRAFT, CANCELLED_VOID_BADGE_DRAFT, type DocKind, type docDetail } from "@/lib/invoices";
 import { titleCase } from "@/lib/title-case";
-import { word } from "@/lib/customer-words";
+import { word as ownerWord } from "@/lib/customer-words";
+import { DOC_TRANSLATIONS, TODAY_VIEW, fill } from "@/lib/books-documents";
 
 /** The title by kind, in the Owner's words (Settings > Wording, Nov 28, 2026). */
 const TITLE: Record<DocKind, string> = { invoice: "invoice.titleInvoice", quote: "invoice.titleQuote", credit_note: "invoice.titleCredit" };
@@ -21,7 +22,7 @@ export function invoicePaidLines(d: { payments?: { id: number; kind: string; amo
 /** `h1`: the customer's own invoice page uses the title as its one H1 (deep check 0600; Admin pages have their own). */
 /** The delivery line(s): shown in the totals, not with the items (Abraham, Nov 29, 2026: "Delivery stays inside the totals"). */
 export function isDeliveryLine(l: { lineKind?: string | null; description: string }) {
-  return l.lineKind === "delivery" || (!l.lineKind && l.description.trim() === word("receipt.delivery"));
+  return l.lineKind === "delivery" || (!l.lineKind && l.description.trim() === ownerWord("receipt.delivery"));
 }
 
 /**
@@ -35,11 +36,14 @@ export function isDeliveryLine(l: { lineKind?: string | null; description: strin
  * Payments decisions Y49 and Y50 alternatives (both as today unless changed in Admin): `badge` false leaves out the Paid or
  * Unpaid badge; `creditNoteWords` (empty = today) adds one line for the amount paid over the new total, as a minus.
  */
-export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNullable<Awaited<ReturnType<typeof docDetail>>> & { view?: { badge?: boolean; creditNoteWords?: string } }; h1?: boolean; badge?: boolean; creditNoteWords?: string }) {
+export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: Omit<NonNullable<Awaited<ReturnType<typeof docDetail>>>, "docView"> & { docView?: import("@/lib/books-documents").DocView } & { view?: { badge?: boolean; creditNoteWords?: string } }; h1?: boolean; badge?: boolean; creditNoteWords?: string }) {
   // the pages put the Admin options on d.view (invoiceViewOptions); nothing there = today
   const badge = opts.badge ?? d.view?.badge ?? true;
   const creditNoteWords = opts.creditNoteWords ?? d.view?.creditNoteWords ?? "";
   const { doc } = d;
+  // New plan A435-A444 (Books Options, today's look while they are empty)
+  const v = d.docView ?? TODAY_VIEW;
+  const word = (key: string, vars: Record<string, string | number> = {}) => (v.lang && DOC_TRANSLATIONS[v.lang][key] ? fill(DOC_TRANSLATIONS[v.lang][key], Object.fromEntries(Object.entries(vars).map(([k, x]) => [k, String(x)]))) : ownerWord(key, vars));
   const title = word(TITLE[doc.kind as DocKind] ?? "invoice.titleInvoice");
   const items = d.lines.filter((l) => !isDeliveryLine(l));
   const deliveries = d.lines.filter((l) => isDeliveryLine(l));
@@ -89,6 +93,12 @@ export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNull
         {doc.customerPhone && <div>{doc.customerPhone}</div>}
         {doc.taxExempt && <div className="mt-1 font-semibold">{word("invoice.taxExempt")}{doc.exemptCertNo ? `, certificate ${doc.exemptCertNo}` : ""}</div>}
       </section>
+      {(v.topLines.length > 0 || v.customLines.length > 0) && (
+        <section className="mb-6 text-sm leading-6" data-invoice-doc-lines>
+          {v.topLines.map((t) => <div key={t} data-invoice-top-line>{t}</div>)}
+          {v.customLines.map((c, i) => <div key={`${c.label}-${i}`} data-invoice-custom-field>{c.label}: {c.value}</div>)}
+        </section>
+      )}
       {/* Q52 (Abraham, Dec 1, 2026, 10:44 PM ET): on a document made from a booking the address is the delivery address,
           under its own heading "Delivery Address" (editable in Admin), so it no longer runs into the items */}
       {doc.billingAddress && fromBooking && (
@@ -99,18 +109,18 @@ export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNull
       )}
       <div className="text-xs font-bold tracking-wider text-muted" data-invoice-items-heading>{word("invoice.itemsHeading")}</div>
       <table className="mb-6 w-full text-sm">
-        <thead><tr className="border-b-2 border-navy text-left"><th className="py-2">{word("invoice.colDescription")}</th><th className="py-2 text-right">{word("invoice.colQty")}</th><th className="py-2 text-right">{word("invoice.colPrice")}</th><th className="py-2 text-right">{word("invoice.colAmount")}</th></tr></thead>
+        <thead><tr className="border-b-2 border-navy text-left"><th className="py-2">{word("invoice.colDescription")}</th>{!v.hidePriceQty && <th className="py-2 text-right">{word("invoice.colQty")}</th>}{!v.hidePriceQty && <th className="py-2 text-right">{word("invoice.colPrice")}</th>}<th className="py-2 text-right">{word("invoice.colAmount")}</th></tr></thead>
         <tbody>
           {d.lines.length ? items.map((l) => (
             <tr key={l.id} className="border-b border-line" data-invoice-line={l.lineKind ?? "line"}>
               <td className="py-2">
                 <div>{l.description}</div>
-                {l.detail && <div className="text-xs text-muted" data-invoice-line-detail>{l.detail}</div>}
+                {l.detail && !v.hideDetails && <div className="text-xs text-muted" data-invoice-line-detail>{l.detail}</div>}
               </td>
-              <td className="py-2 text-right align-top">{l.qty}</td><td className="py-2 text-right align-top">{m(l.unitCents)}</td><td className="py-2 text-right align-top">{m(l.lineCents)}</td>
+              {!v.hidePriceQty && <td className="py-2 text-right align-top">{l.qty}</td>}{!v.hidePriceQty && <td className="py-2 text-right align-top">{m(l.unitCents)}</td>}<td className="py-2 text-right align-top">{m(l.lineCents)}</td>
             </tr>
           )) : (
-            <tr className="border-b border-line"><td className="py-2">{doc.notes || word("invoice.rentalServices")}</td><td className="py-2 text-right">1</td><td className="py-2 text-right">{m(doc.amountCents)}</td><td className="py-2 text-right">{m(doc.amountCents)}</td></tr>
+            <tr className="border-b border-line"><td className="py-2">{doc.notes || word("invoice.rentalServices")}</td>{!v.hidePriceQty && <td className="py-2 text-right">1</td>}{!v.hidePriceQty && <td className="py-2 text-right">{m(doc.amountCents)}</td>}<td className="py-2 text-right">{m(doc.amountCents)}</td></tr>
           )}
         </tbody>
       </table>

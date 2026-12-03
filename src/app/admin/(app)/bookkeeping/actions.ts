@@ -1373,3 +1373,73 @@ export async function reopenReconciliationAction(f: FormData) {
     return "Reconciliation reopened. Its record stays.";
   });
 }
+
+/* New plan items approved Dec 3, 2026, 2:52 PM ET (each behind a Books Option, Off to start) */
+
+/** A442: a document's own custom field lines. */
+export async function saveDocFieldsAction(f: FormData) {
+  return run("invoices", async (userId) => {
+    const lines = await (await import("@/lib/books-documents")).saveDocFields(Number(s(f, "invoiceId")), String(f.get("lines") ?? ""), userId);
+    return `Saved ${lines.length} ${lines.length === 1 ? "line" : "lines"} on the document.`;
+  });
+}
+
+/** CR-B161, CR-B164, CR-B165: a paid service's limit and costs (Owner only). */
+export async function saveServiceMeterAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    const cents = (k: string) => (s(f, k) ? (parseMoney(s(f, k)) ?? -1) : 0);
+    await (await import("@/lib/books-service-costs")).saveMeter(
+      { serviceId: Number(s(f, "serviceId")), unit: s(f, "unit"), limit: Number(s(f, "limit") || 0), baseCents: cents("base"), perOrderCents: cents("perOrder"), freeOrders: Number(s(f, "freeOrders") || 0), billedFor: s(f, "billedFor") as never, privacy: s(f, "privacy") },
+      { role: me?.role ?? "", userId },
+    );
+    return "Saved the limit and costs.";
+  });
+}
+
+export async function recordServiceUsageAction(f: FormData) {
+  return run("settings", async (userId) => {
+    await (await import("@/lib/books-service-costs")).recordUsage({ serviceId: Number(s(f, "serviceId")), month: s(f, "month"), used: Number(s(f, "used").replace(/,/g, "")), userId });
+    return "Usage saved.";
+  });
+}
+
+export async function markUsageReviewedAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const me = await (await import("@/lib/auth")).currentStaff();
+    await (await import("@/lib/books-service-costs")).markReviewed(s(f, "month"), { role: me?.role ?? "", userId });
+    return `The usage review for ${s(f, "month")} is marked done.`;
+  });
+}
+
+/** A833: vendor contracts. */
+export async function addVendorContractAction(f: FormData) {
+  return run("settings", async (userId) => {
+    const amount = s(f, "amount") ? parseMoney(s(f, "amount")) : null;
+    if (s(f, "amount") && amount === null) throw new BooksError("Enter the amount like 1200.00.");
+    const r = await (await import("@/lib/books-vendors")).addContract({ vendor: s(f, "vendor"), covers: s(f, "covers"), startsOn: s(f, "startsOn"), endsOn: s(f, "endsOn"), cents: amount, renewal: s(f, "renewal"), notes: s(f, "notes") }, userId);
+    return `Contract with ${r.title} saved.`;
+  });
+}
+
+export async function endVendorContractAction(f: FormData) {
+  return run("settings", async (userId) => {
+    await (await import("@/lib/books-vendors")).endContract(Number(s(f, "id")), userId);
+    return "Contract marked ended. It stays on the list.";
+  });
+}
+
+/** A835: vendor email templates (the Owner's own words; nothing is sent from here). */
+export async function saveVendorTemplateAction(f: FormData) {
+  return run("settings", async (userId) => {
+    await (await import("@/lib/books-vendors")).saveTemplate({ id: Number(s(f, "id")) || null, name: s(f, "name"), subject: s(f, "subject"), body: String(f.get("body") ?? "") }, userId);
+    return "Template saved.";
+  });
+}
+
+export async function retireVendorTemplateAction(f: FormData) {
+  return run("settings", async (userId) => {
+    await (await import("@/lib/books-vendors")).retireTemplate(Number(s(f, "id")), userId);
+    return "Template retired.";
+  });
+}

@@ -29,7 +29,9 @@ export async function alertDays(): Promise<number> {
 
 export async function booksAlerts(today: string): Promise<BooksAlert[] | null> {
   const over = await alertAmount();
-  if (over === null) return null;
+  // New plan CR-B161 / CR-B165 (Usage Alerts, Off to start): paid services at 50, 75 or 90% of their monthly limit
+  const usage = await (await import("@/lib/books-service-costs")).usageAlerts(today);
+  if (over === null) return usage.length ? usage : null;
   const { addDaysISO } = await import("@/lib/jewish-calendar");
   const since = addDaysISO(today, -(await alertDays()));
   // Books audit (Dec 3, 2026): the window starts at midnight New York time (it began at midnight UTC, the evening before)
@@ -61,5 +63,6 @@ export async function booksAlerts(today: string): Promise<BooksAlert[] | null> {
       out.push({ kind: "vendor", date: ny(v.createdAt), label: `Vendor ${v.title} entered again with different payment details: check it with the vendor by phone`, cents: null, href: books("settings") });
     if (!first) seen.set(k, v);
   }
+  out.push(...usage);
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }

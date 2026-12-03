@@ -541,7 +541,10 @@ export async function salesEntries(from: string, to: string, basis?: keyof typeo
   const O = await import("@/lib/books-options");
   const io = await O.booksOptionNow("booksInterestOwnerMoney");
   const own = await O.booksOptionNow("booksNotSalesCategories");
-  const isSale = (e: Entry) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)" && !(io === "notSales" && !e.orderId && O.isInterestOrOwnerMoney(e.category, own));
+  // New plan A100 (Books Options "Gift Cards", accountant): a gift card sold is not a sale; it is taxed when used
+  const G = await import("@/lib/books-gift-cards");
+  const giftLater = await G.giftAtRedemption();
+  const isSale = (e: Entry) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)" && !(io === "notSales" && !e.orderId && O.isInterestOrOwnerMoney(e.category, own)) && !(giftLater && G.isGiftSale(e));
   if (b === "paid") return (await entriesBetween(from, to)).filter(isSale);
   const inRange = new Set((await db.select({ id: schema.orders.id }).from(schema.orders).where(and(gte(schema.orders.eventDate, from), lte(schema.orders.eventDate, to)))).map((o) => o.id));
   const wideFrom = new Date(Date.parse(`${from}T12:00:00Z`) - 3 * 366 * 86_400_000).toISOString().slice(0, 10);

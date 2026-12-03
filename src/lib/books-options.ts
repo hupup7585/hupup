@@ -10,7 +10,7 @@ import { parseDays, parseLabelList, parseUnusualExpense } from "@/lib/books-list
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations", "booksDocPriceQty", "booksDocDescriptions", "booksDocEventInfo", "booksDocSender", "booksDocCustomFields", "booksDocLanguage", "booksDocWordsApproved", "booksUsageAlerts", "booksUsageAlertLevels", "booksCostPackets", "booksGiftCards", "booksTipSplit", "booksVendorContracts", "booksVendorEmails"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -26,6 +26,20 @@ export type BooksOption = {
   showWhen?: [BooksOptionKey, string];
 };
 
+const parseDocFieldLines = (v: string) => {
+  const rows = v.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  if (rows.length > 10) return "Up to 10 lines.";
+  const bad = rows.find((r) => !/^[^:]{1,40}:\s*.{1,120}$/.test(r));
+  return bad ? `Write each line like Permit number: 12345. Not understood: ${bad.slice(0, 40)}` : null;
+};
+const docApprovedProblem = (v: string) => {
+  const bad = v.split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean).filter((x) => !["event", "sender", "es", "fr"].includes(x));
+  return bad.length ? `Write only event, sender, es or fr, separated by commas. Not known: ${bad.join(", ")}.` : null;
+};
+const usageLevelsProblem = (v: string) => {
+  const parts = v.trim() ? v.trim().split(/[\s,%]+/).filter(Boolean) : [];
+  return parts.length > 5 || parts.some((x) => !/^\d+$/.test(x) || Number(x) < 1 || Number(x) > 100) ? "Write up to 5 whole percents from 1 to 100, like 50, 75, 90." : null;
+};
 const holidaysProblem = (v: string) => {
   for (const line of v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
     const m = /^(\d{4}-\d{2}-\d{2})(\s+.{0,60})?$/.exec(line);
@@ -948,6 +962,127 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     label: "Free to Spend Bill Days",
     help: "How many days ahead Free to Spend (Reports, Budget and Cash Forecast) takes off open bills. Empty: 30 (today). 1 to 90.",
     text: { rows: 1, placeholder: "30", check: (v) => parseDays(v, 1, 90).error },
+  },
+  {
+    key: "booksDocPriceQty",
+    label: "Document Prices and Quantities",
+    help: "New plan A435. Shown (today): invoices, quotes and credit notes show each line's quantity and price. Hidden: only each line's amount and the totals show.",
+    choices: [
+      { value: "", label: "Shown (today)" },
+      { value: "hidden", label: "Hidden" },
+    ],
+  },
+  {
+    key: "booksDocDescriptions",
+    label: "Document Line Details",
+    help: "New plan A436. Shown (today): the small line under each item (its date or second-day note). Hidden: the item name only.",
+    choices: [
+      { value: "", label: "Shown (today)" },
+      { value: "hidden", label: "Hidden" },
+    ],
+  },
+  {
+    key: "booksDocEventInfo",
+    label: "Document Event Details",
+    help: "New plan A439. Not shown (today). Shown: a document made from a booking shows its guest count and event type under Bill To, as Guests: 150 and Event: Birthday party. Draft words: they show only once Document Words Approved has event.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "shown", label: "Shown" },
+    ],
+  },
+  {
+    key: "booksDocSender",
+    label: "Document Sender",
+    help: "New plan A440. Not shown (today). Shown: the name of the staff member who made the document, as Prepared by Sarah. Draft words: they show only once Document Words Approved has sender.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "shown", label: "Shown" },
+    ],
+  },
+  {
+    key: "booksDocCustomFields",
+    label: "Document Custom Fields",
+    help: "New plan A442. Empty (today): none. Write your own lines, one per line, like Permit number: 12345: they print on every invoice, quote and credit note, and each document's page in Admin can add its own lines. These are your own words.",
+    text: { rows: 3, placeholder: "Permit number: 12345", check: (v) => (v.trim() ? parseDocFieldLines(v) : null) },
+  },
+  {
+    key: "booksDocLanguage",
+    label: "Document Language",
+    help: "New plan A444. English (today). Spanish or French: the fixed words on invoices, quotes and credit notes in that language (the business name, phone, website, email and tagline stay as they are). Draft translations: they show only once Document Words Approved has es or fr.",
+    choices: [
+      { value: "", label: "English (today)" },
+      { value: "es", label: "Spanish" },
+      { value: "fr", label: "French" },
+    ],
+  },
+  {
+    key: "booksDocWordsApproved",
+    label: "Document Words Approved",
+    help: "Abraham's approval of the draft document words, by group, separated by commas: event (Guests: and Event: lines), sender (Prepared by), es (Spanish), fr (French). Empty (today): none approved, so the documents stay in today's words. The draft words are listed on Settings, Document Words.",
+    text: { rows: 1, placeholder: "event, sender", check: (v) => docApprovedProblem(v) },
+  },
+  {
+    key: "booksUsageAlerts",
+    label: "Usage Alerts",
+    help: "New plan CR-B161 and CR-B165. Off (today). On: each paid service can have a monthly limit (dollars, texts, minutes or orders) and which site it is billed for (live, test or both); each month's usage is typed in on Settings, and an alert shows on Overview and in the Books alerts at each level reached, before the limit. The Owner marks the monthly usage review done. Nothing is bought or changed at any service.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "on", label: "On" },
+    ],
+  },
+  {
+    key: "booksUsageAlertLevels",
+    label: "Usage Alert Levels",
+    help: "Empty: 50, 75 and 90 percent of a service's monthly limit. Or your own, up to 5, like 60, 80, 95.",
+    text: { rows: 1, placeholder: "50, 75, 90", check: (v) => usageLevelsProblem(v) },
+    showWhen: ["booksUsageAlerts", "on"],
+  },
+  {
+    key: "booksCostPackets",
+    label: "Cost Approval Packets",
+    help: "New plan CR-B164. Not shown (today). Shown: Settings shows one printable card per paid service with its base fee, rate per order, free tier, the monthly cost at 100, 500 and 1,000 orders a month, overage, cancellation and privacy, for your approval before any paid service is turned on.",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "shown", label: "Shown" },
+    ],
+  },
+  {
+    key: "booksGiftCards",
+    label: "Gift Cards",
+    help: "New plan A100. Ask the accountant first. Today: a gift card sold is counted like any money in (in the sales tax report). Taxed when used: money in under the category Gift Card Sale is left out of the sales tax report and shown as gift cards still to be used; a booking paid with a gift card (payment method gift card) has its own sales tax as always.",
+    choices: [
+      { value: "", label: "Like any money in (today)" },
+      { value: "atRedemption", label: "Not taxed when sold, taxed when used" },
+    ],
+    accountant: true,
+  },
+  {
+    key: "booksTipSplit",
+    label: "Tip Split",
+    help: "New plan A626. Not split (today): tips stay in the books as the business's money. Evenly: Reports shows each booking's tips split evenly among its delivery and pickup drivers and helpers. Delivery crew: all to the delivery driver and helper. A report only: nothing is paid and nothing goes to payroll by itself.",
+    choices: [
+      { value: "", label: "Not split (today)" },
+      { value: "even", label: "Evenly among the crew" },
+      { value: "delivery", label: "To the delivery crew" },
+    ],
+  },
+  {
+    key: "booksVendorContracts",
+    label: "Vendor Contracts",
+    help: "New plan A833. Off (today). On: Settings keeps each supplier contract (what it covers, start and end dates, amount, renewal, notes); contracts ending within 30 days show on Overview. Ending a contract keeps it.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "on", label: "On" },
+    ],
+  },
+  {
+    key: "booksVendorEmails",
+    label: "Vendor Email Templates",
+    help: "New plan A835. Off (today). On: Settings keeps your own email wordings for suppliers; one fills in {vendor}, {date} and {business} and opens in your own email program. Nothing is sent from here, and never to customers.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "on", label: "On" },
+    ],
   },
   {
     key: "booksLocations",

@@ -34,6 +34,7 @@ import {
   loadPhoneCardWord,
 } from "@/lib/books-reports";
 import * as A from "./actions";
+import * as N from "./new-plan-cards";
 import * as G from "./gl-actions";
 import * as I from "./invoice-actions";
 import { KIND_NAME, listDocs, type DocKind } from "@/lib/invoices";
@@ -58,7 +59,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = BOOK_TABS;
 
-type SP = { taxid?: string; pdim?: string; expcat?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
+type SP = { taxid?: string; vtpl?: string; vname?: string; vto?: string; pdim?: string; expcat?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
 
 const methodName = (m: string) => (m === "zelle" ? "Zelle" : m === "sola_phonepay" ? "Sola (phone)" : m[0].toUpperCase() + m.slice(1));
 const accountName = (a: string) => (a === "bank" ? "Bank account" : a === "card" ? "Credit card" : a);
@@ -106,6 +107,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <MoneyExceptions today={today} />}
       {tab === "overview" && staff.role === "owner" && <ReopenedNotice />}
       {tab === "overview" && <BooksCheck today={today} />}
+      {tab === "overview" && <N.ContractsEnding today={today} />}
       {tab === "overview" && <BooksAlerts today={today} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
@@ -140,12 +142,18 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <UnitValues />}
       {tab === "reports" && <BusinessReports from={from} to={to} />}
       {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
+      {tab === "reports" && <N.GiftCards to={to} />}
+      {tab === "reports" && <N.TipSplit from={from} to={to} />}
       {tab === "ledger" && <Ledger from={from} to={to} expcat={sp.expcat} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <TaxIds show={sp.taxid} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
       {tab === "settings" && <PaidServices />}
+      {tab === "settings" && <N.ServiceCosts today={today} />}
+      {tab === "settings" && <N.DocumentWords />}
+      {tab === "settings" && <N.VendorContracts />}
+      {tab === "settings" && <N.VendorTemplates use={sp.vtpl} vendor={sp.vname} to={sp.vto} today={today} />}
       {tab === "settings" && <BookkeeperRole />}
       {tab === "settings" && <BooksSetup today={today} />}
       {tab === "settings" && <BooksRecords />}

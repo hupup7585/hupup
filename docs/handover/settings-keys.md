@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1419 keys.
+1433 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -77,6 +77,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksCloseChecklist | Bookkeeping: month close checklist | Bookkeeping | its own page |
 | booksConfirmAgain | Bookkeeping: confirm again before reopening | Bookkeeping | its own page |
 | booksCorrectionDate | Bookkeeping: corrections may use the original date | Bookkeeping | its own page |
+| booksCostPackets | Bookkeeping: cost approval packets | Bookkeeping | its own page |
 | booksCountyTowns | Bookkeeping: towns added to the sales tax county list | Bookkeeping | its own page |
 | booksCountyTownsAll | Bookkeeping: towns and their counties (the whole list) | Bookkeeping | its own page |
 | booksCustomerGroups | Bookkeeping: customer groups | Bookkeeping | its own page |
@@ -86,6 +87,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksDepositRecognition | Bookkeeping: deposits for future events | Bookkeeping | its own page |
 | booksDisasterExport | Bookkeeping: full books export | Bookkeeping | its own page |
 | booksDocCategories | Bookkeeping: document expense categories | Bookkeeping | its own page |
+| booksDocCustomFields | Bookkeeping: document custom fields | Bookkeeping | its own page |
+| booksDocDescriptions | Bookkeeping: document line details | Bookkeeping | its own page |
+| booksDocEventInfo | Bookkeeping: guest count and event type on documents | Bookkeeping | its own page |
+| booksDocLanguage | Bookkeeping: document language | Bookkeeping | its own page |
+| booksDocPriceQty | Bookkeeping: document prices and quantities | Bookkeeping | its own page |
+| booksDocSender | Bookkeeping: who made the document | Bookkeeping | its own page |
+| booksDocWordsApproved | Bookkeeping: document words approved by Abraham | Bookkeeping | its own page |
 | booksDuplicateBills | Bookkeeping: duplicate bill check | Bookkeeping | its own page |
 | booksDuplicateDays | Bookkeeping: days apart for a possible duplicate bill or invoice | Bookkeeping | its own page |
 | booksDuplicatePayDays | Bookkeeping: days apart for a possible duplicate payment | Bookkeeping | its own page |
@@ -99,6 +107,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksExtraKinds | Bookkeeping: the Owner's own entry types | Bookkeeping | its own page |
 | booksFilesBackup | Bookkeeping: back up the Books files | Bookkeeping | its own page |
 | booksFreeToSpendDays | Bookkeeping: days of bills taken off Free to Spend | Bookkeeping | its own page |
+| booksGiftCards | Bookkeeping: gift cards and sales tax | Bookkeeping | its own page |
 | booksGoals | Bookkeeping: monthly goals | Bookkeeping | its own page |
 | booksGovHolidays | Bookkeeping: government holidays for due dates | Bookkeeping | its own page |
 | booksHealthCheck | Bookkeeping: books check | Bookkeeping | its own page |
@@ -181,13 +190,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksTaxIds | Bookkeeping: keep tax ID numbers here | Bookkeeping | its own page |
 | booksTaxPeriodEdit | Bookkeeping: sales tax filing period can be changed | Bookkeeping | its own page |
 | booksTelecomTwilio | Bookkeeping: phone and text costs from Twilio | Bookkeeping | its own page |
+| booksTipSplit | Bookkeeping: tip split | Bookkeeping | its own page |
 | booksTrackDeposits | Bookkeeping: track cash and checks until deposited | Bookkeeping | its own page |
 | booksUnitValues | Bookkeeping: equipment value and repairs report | Bookkeeping | its own page |
 | booksUnitValuesWho | Bookkeeping: who enters equipment values | Bookkeeping | its own page |
 | booksUnusualExpense | Bookkeeping: when an expense is unusual | Bookkeeping | its own page |
+| booksUsageAlertLevels | Bookkeeping: usage alert levels | Bookkeeping | its own page |
+| booksUsageAlerts | Bookkeeping: usage alerts for paid services | Bookkeeping | its own page |
 | booksUseTaxCategories | Bookkeeping: use tax categories | Bookkeeping | its own page |
 | booksUseTaxRate | Bookkeeping: use tax rate | Bookkeeping | its own page |
 | booksVehicleCategories | Bookkeeping: vehicle expense categories | Bookkeeping | its own page |
+| booksVendorContracts | Bookkeeping: vendor contracts | Bookkeeping | its own page |
+| booksVendorEmails | Bookkeeping: vendor email templates | Bookkeeping | its own page |
 | booksWorkerRecords | Bookkeeping: worker records | Bookkeeping | its own page |
 | booksYearCloseExtra | Bookkeeping: extra year-end close steps | Bookkeeping | its own page |
 | bridgeVoidUnderGuard | Money Guard Also Covers the Admin-Key Sola Void Tool | Payments | All Settings |

@@ -1,0 +1,226 @@
+import ConfirmSubmit from "@/components/ConfirmSubmit";
+import { Card, Save, Table, money } from "./ui";
+import * as A from "./actions";
+
+/* New-plan items approved Dec 3, 2026, 2:52 PM ET. Each card shows only when its Books Option is on (Off to start). */
+
+const BTN = "text-xs font-bold text-navy underline";
+
+/** A439, A440, A444: the draft document words waiting for Abraham (shown while any of those options is chosen). */
+export async function DocumentWords() {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const D = await import("@/lib/books-documents");
+  const chosen = [(await booksOptionNow("booksDocEventInfo")) === "shown" && "event", (await booksOptionNow("booksDocSender")) === "shown" && "sender", (await booksOptionNow("booksDocLanguage")) || ""].filter(Boolean) as string[];
+  if (!chosen.length) return null;
+  const approved = new Set(D.parseApproved(await booksOptionNow("booksDocWordsApproved")).groups as string[]);
+  const rows: [string, string, string][] = [];
+  if (chosen.includes("event")) rows.push(["event", D.DOC_DRAFT_WORDS.event.guests, D.DOC_DRAFT_WORDS.event.eventType]);
+  if (chosen.includes("sender")) rows.push(["sender", D.DOC_DRAFT_WORDS.sender.preparedBy, ""]);
+  for (const l of ["es", "fr"] as const) if (chosen.includes(l)) for (const [k, v] of Object.entries(D.DOC_TRANSLATIONS[l])) rows.push([l, k, v]);
+  return (
+    <Card title="Document Words" note="The draft words for the document options you chose. They show on documents only once their group is in Books Options, Document Words Approved (event, sender, es, fr).">
+      <div data-document-words>
+        <Table head={["Group", "Words or Key", "Words", "Approved"]} empty="" minWidth={520} rows={rows.map((r) => [r[0], r[1], r[2], approved.has(r[0]) ? "Yes" : "Draft"])} />
+      </div>
+    </Card>
+  );
+}
+
+/** A442: a document's own lines (shown on the document's Admin page when custom fields are on). */
+export async function DocFieldsForm({ invoiceId }: { invoiceId: number }) {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  if ((await booksOptionNow("booksDocCustomFields")) === "") return null;
+  const lines = await (await import("@/lib/books-documents")).docFields(invoiceId);
+  return (
+    <form action={A.saveDocFieldsAction} className="card mt-4 space-y-2 p-4 print:hidden" data-doc-fields-form>
+      <input type="hidden" name="invoiceId" value={invoiceId} />
+      <label className="block text-sm font-bold" htmlFor="doc-fields">Custom Fields on This Document</label>
+      <textarea id="doc-fields" name="lines" rows={3} defaultValue={lines.map((l) => `${l.label}: ${l.value}`).join("\n")} placeholder="PO: 4471" className="input w-full" />
+      <Save />
+    </form>
+  );
+}
+
+/** CR-B161, CR-B165: limits, this month's usage, alerts and the monthly review. CR-B164: the cost packets. */
+export async function ServiceCosts({ today }: { today: string }) {
+  const C = await import("@/lib/books-service-costs");
+  const usageOn = await C.usageAlertsOn();
+  const packetsOn = await C.costPacketsShown();
+  if (!usageOn && !packetsOn) return null;
+  const { db, schema } = await import("@/lib/db");
+  const services = await db.select().from(schema.paidServices);
+  const meters = new Map((await C.meters()).map((m) => [m.serviceId, m]));
+  const month = today.slice(0, 7);
+  const report = usageOn ? await C.usageReport(month) : [];
+  const reviewed = usageOn ? await C.reviewedOn(month) : null;
+  const packets = packetsOn ? await C.costPackets() : [];
+  return (
+    <>
+      {usageOn && (
+        <Card title={`Paid Service Usage for ${month}`} note="Each service's monthly limit (a spend limit in dollars or a quota like texts or minutes), this month's usage as typed in, and the alert level reached. Nothing is bought or changed at any service.">
+          <div data-service-usage>
+            <Table
+              head={["Service", "Billed For", "Used", "Limit", "Percent", "Alert"]}
+              empty="No limits set yet: set one below."
+              minWidth={600}
+              rows={report.map((r) => [r.name, C.BILLED_FOR[r.billedFor], r.used === null ? "Not typed in" : String(r.used), `${r.limit} ${r.unit}`, r.percent === null ? "—" : `${r.percent}%`, r.level === null ? "—" : <b key="l" className="text-[#C83A2F]">{r.level}%</b>])}
+            />
+          </div>
+          <form action={A.recordServiceUsageAction} className="mt-3 flex flex-wrap items-end gap-2" data-service-usage-form>
+            <select name="serviceId" aria-label="Service" className="input w-48">{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+            <input name="month" defaultValue={month} aria-label="Month" className="input w-28" />
+            <input name="used" placeholder="Used, like 780" aria-label="Used this month" className="input w-36" />
+            <Save label="Save Usage" />
+          </form>
+          <form action={A.markUsageReviewedAction} className="mt-3 flex items-center gap-2" data-usage-review>
+            <input type="hidden" name="month" value={month} />
+            {reviewed ? <span className="text-sm">Monthly usage review done on {reviewed.toLocaleDateString("en-CA", { timeZone: "America/New_York" })}.</span> : <Save label="Mark This Month's Usage Review Done" />}
+          </form>
+        </Card>
+      )}
+      <Card title="Limits and Costs per Paid Service" note="Owner only. The limit is what the alerts count against; base fee, rate per order and free tier make the cost approval packet.">
+        <div className="space-y-2" data-service-meters>
+          {services.map((s) => {
+            const m = meters.get(s.id);
+            return (
+              <form key={s.id} action={A.saveServiceMeterAction} className="flex flex-wrap items-end gap-2 border-b border-line pb-2">
+                <input type="hidden" name="serviceId" value={s.id} />
+                <span className="w-40 text-sm font-bold">{s.name}</span>
+                <input name="limit" defaultValue={m?.limit ? String(m.limit) : ""} placeholder="Limit" aria-label={`${s.name} monthly limit`} className="input w-24" />
+                <input name="unit" defaultValue={m?.unit ?? "dollars"} aria-label={`${s.name} limit unit`} className="input w-24" />
+                <select name="billedFor" defaultValue={m?.billedFor ?? "both"} aria-label={`${s.name} billed for`} className="input w-48">{Object.entries(C.BILLED_FOR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                <input name="base" defaultValue={m ? (m.baseCents / 100).toFixed(2) : ""} placeholder="Base fee" aria-label={`${s.name} base fee`} className="input w-24" />
+                <input name="perOrder" defaultValue={m ? (m.perOrderCents / 100).toFixed(2) : ""} placeholder="Per order" aria-label={`${s.name} rate per order`} className="input w-24" />
+                <input name="freeOrders" defaultValue={m ? String(m.freeOrders) : ""} placeholder="Free orders" aria-label={`${s.name} free orders a month`} className="input w-24" />
+                <input name="privacy" defaultValue={m?.privacy ?? ""} placeholder="Privacy" aria-label={`${s.name} privacy`} className="input w-48" />
+                <Save />
+              </form>
+            );
+          })}
+        </div>
+      </Card>
+      {packetsOn && (
+        <Card title="Cost Approval Packets" note="For the Owner's approval before any paid service is turned on: the monthly cost at 100, 500 and 1,000 orders a month is the base fee plus the rate for each order over the free tier. Print this page to keep a copy.">
+          <div data-cost-packets>
+            <Table
+              head={["Service", "Plan and Price", "Base Fee", "Per Order", "Free Orders", "100 Orders", "500 Orders", "1,000 Orders", "Overage", "Cancellation", "Privacy"]}
+              empty="No paid services listed."
+              minWidth={1100}
+              rows={packets.map((p) => [p.name, [p.plan, p.price].filter(Boolean).join(", ") || "—", money(p.baseCents), money(p.perOrderCents), String(p.freeOrders), ...p.scenarios.map((x) => money(x.cents)), p.overage || "—", p.cancellation || "—", p.privacy || "—"])}
+            />
+          </div>
+        </Card>
+      )}
+    </>
+  );
+}
+
+/** A100: gift cards still to be used (only when gift cards are taxed when used). */
+export async function GiftCards({ to }: { to: string }) {
+  const G = await import("@/lib/books-gift-cards");
+  if (!(await G.giftAtRedemption())) return null;
+  const b = await G.giftCardBalance(to);
+  return (
+    <Card title="Gift Cards" note={`Up to ${to}. Money in under the category ${G.GIFT_SALE_CATEGORY} is not in the sales tax report; a booking paid with a gift card (payment method gift card) has its own sales tax. Ask the accountant how to file it.`}>
+      <div data-gift-cards>
+        <Table head={["Sold", "Used to Pay", "Still to Be Used"]} empty="" minWidth={360} rows={[[money(b.soldCents), money(b.usedCents), <b key="o">{money(b.outstandingCents)}</b>]]} />
+      </div>
+    </Card>
+  );
+}
+
+/** A626: each person's share of the tips (a report only; nothing is paid). */
+export async function TipSplit({ from, to }: { from: string; to: string }) {
+  const r = await (await import("@/lib/books-tips")).tipSplitReport(from, to);
+  if (!r) return null;
+  return (
+    <Card title="Tip Split" note={`From ${from} to ${to}, ${r.mode === "even" ? "split evenly among each booking's drivers and helpers" : "to each booking's delivery driver and helper"}. A report only: nothing is paid and nothing goes to payroll by itself.`}>
+      <div data-tip-split>
+        <Table head={["Person", "Bookings", "Tips"]} empty="No tips on bookings with a crew." minWidth={360} rows={[...r.rows.map((x) => [x.name, String(x.bookings), money(x.cents)]), ...(r.unassignedCents ? [["Nobody assigned", "—", money(r.unassignedCents)]] : []), [<b key="t">Total</b>, "", <b key="tc">{money(r.totalCents)}</b>]]} />
+      </div>
+    </Card>
+  );
+}
+
+/** A833: contracts ending within 30 days (Overview). */
+export async function ContractsEnding({ today }: { today: string }) {
+  const list = await (await import("@/lib/books-vendors")).contractsEndingSoon(today);
+  if (!list.length) return null;
+  return (
+    <Card title="Vendor Contracts Ending Soon" note="Open contracts ending within 30 days, or already past their end date.">
+      <div data-contracts-ending>
+        <Table head={["Vendor", "Covers", "Ends", "Renewal"]} empty="" minWidth={480} rows={list.map((c) => [c.title, c.details.covers || "—", c.endsOn ?? "—", c.details.renewal || "—"])} />
+      </div>
+    </Card>
+  );
+}
+
+/** A833: the vendor contracts list and form. */
+export async function VendorContracts() {
+  const V = await import("@/lib/books-vendors");
+  if (!(await V.vendorContractsOn())) return null;
+  const list = await V.listContracts();
+  return (
+    <Card title="Vendor Contracts" note="Each supplier contract. Ending one keeps it on the list.">
+      <div data-vendor-contracts>
+        <Table
+          head={["Vendor", "Covers", "Starts", "Ends", "Amount", "Renewal", "Status"]}
+          empty="No contracts yet."
+          minWidth={720}
+          rows={list.map((c) => [c.title, c.details.covers || "—", c.startsOn ?? "—", c.endsOn ?? "—", c.amountCents === null ? "—" : money(c.amountCents), c.details.renewal || "—", c.status === "ended" ? "Ended" : <form key="e" action={A.endVendorContractAction}><input type="hidden" name="id" value={c.id} /><ConfirmSubmit message="Mark this contract ended? It stays on the list." className={BTN}>End</ConfirmSubmit></form>])}
+        />
+      </div>
+      <form action={A.addVendorContractAction} className="mt-3 flex flex-wrap items-end gap-2" data-vendor-contract-form>
+        <input name="vendor" placeholder="Vendor" aria-label="Vendor" className="input w-40" />
+        <input name="covers" placeholder="What it covers" aria-label="What it covers" className="input w-48" />
+        <input name="startsOn" type="date" aria-label="Starts" className="input w-36" />
+        <input name="endsOn" type="date" aria-label="Ends" className="input w-36" />
+        <input name="amount" placeholder="Amount" aria-label="Amount" className="input w-28" />
+        <input name="renewal" placeholder="Renewal" aria-label="Renewal" className="input w-32" />
+        <input name="notes" placeholder="Notes" aria-label="Notes" className="input w-48" />
+        <Save />
+      </form>
+    </Card>
+  );
+}
+
+/** A835: vendor email templates; Fill In opens the filled template as a mail link (nothing is sent from here). */
+export async function VendorTemplates({ use, vendor, to, today }: { use?: string; vendor?: string; to?: string; today: string }) {
+  const V = await import("@/lib/books-vendors");
+  if (!(await V.vendorEmailsOn())) return null;
+  const list = await V.listTemplates();
+  const chosen = list.find((t) => String(t.id) === use);
+  const { word } = await import("@/lib/customer-words");
+  const filled = chosen && vendor ? V.fillTemplate(chosen.details as { subject: string; body: string }, { vendor: vendor.slice(0, 100), date: today, business: word("invoice.businessName"), to }) : null;
+  return (
+    <Card title="Vendor Email Templates" note="Your own email words for suppliers. {vendor}, {date} and {business} fill in by themselves. Open in Email starts the email in your own email program; nothing is sent from here.">
+      <div data-vendor-templates>
+        <Table head={["Name", "Subject", "Retire"]} empty="No templates yet." minWidth={480} rows={list.map((t) => [t.title, t.details.subject, <form key="r" action={A.retireVendorTemplateAction}><input type="hidden" name="id" value={t.id} /><ConfirmSubmit message="Retire this template?" className={BTN}>Retire</ConfirmSubmit></form>])} />
+      </div>
+      <form action={A.saveVendorTemplateAction} className="mt-3 space-y-2" data-vendor-template-form>
+        <div className="flex flex-wrap gap-2">
+          <input name="name" placeholder="Name, like Order" aria-label="Template name" className="input w-40" />
+          <input name="subject" placeholder="Subject" aria-label="Subject" className="input w-72" />
+        </div>
+        <textarea name="body" rows={4} placeholder="The email's words" aria-label="Email words" className="input w-full" />
+        <Save />
+      </form>
+      {list.length > 0 && (
+        <form method="get" action="/admin/bookkeeping" className="mt-3 flex flex-wrap items-end gap-2" data-vendor-template-fill>
+          <input type="hidden" name="tab" value="settings" />
+          <select name="vtpl" defaultValue={use ?? ""} aria-label="Template" className="input w-40">{list.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select>
+          <input name="vname" defaultValue={vendor ?? ""} placeholder="Vendor name" aria-label="Vendor name" className="input w-40" />
+          <input name="vto" defaultValue={to ?? ""} placeholder="Vendor email" aria-label="Vendor email" className="input w-48" />
+          <button className="btn-dark">Fill In</button>
+        </form>
+      )}
+      {filled && (
+        <div className="mt-3 rounded border border-line p-3 text-sm" data-vendor-template-filled>
+          <div className="font-bold">{filled.subject}</div>
+          <pre className="whitespace-pre-wrap font-sans">{filled.body}</pre>
+          <a className="mt-2 inline-block font-bold text-navy underline" href={filled.mailto}>Open in Email</a>
+        </div>
+      )}
+    </Card>
+  );
+}
