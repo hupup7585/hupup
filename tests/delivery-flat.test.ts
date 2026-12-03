@@ -212,6 +212,8 @@ describe("the phone line after the address (no extras: one price; extra boats: t
     expect(deliveryChargeLines({ bounce: { kj: 1000, out: 1500 }, laser: { kj: 1500, out: 2000 }, paddle: { kj: 1000, out: 1500 }, extraBoat: 500 }).lines[1]).toContain("Laser tag: $15");
     const site = readFileSync("src/lib/site-content.ts", "utf8");
     expect(site).toContain("twoZoneChargeLines(ds.deliveryTwoZoneSiteWords");
+    // Admin > Delivery settings tells staff the per-item prices are not used while it is on
+    expect(readFileSync("src/app/admin/(app)/delivery-settings/page.tsx", "utf8")).toContain("data-two-zone-note");
     // POS and saved orders price through the same order-pricing path (bookingDeliveryCents -> bookingFlatDelivery)
     expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toContain("ensurePriced");
     expect(readFileSync("src/lib/order-pricing.ts", "utf8")).toContain("bookingFlatDelivery(lines");
