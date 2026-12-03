@@ -2783,6 +2783,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/messages/page.tsx",
   "lib/scheduled-texts.ts"
  ],
+ "inboxHideOn": [
+  "app/admin/(app)/inbox/[id]/page.tsx",
+  "app/admin/(app)/inbox/actions.ts",
+  "lib/db/schema.ts",
+  "lib/inbox-hide.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

@@ -1065,6 +1065,13 @@
       "when": 1796271462460,
       "tag": "0162_order_event_details",
       "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1796271463460,
+      "tag": "0163_inbox_hidden",
+      "breakpoints": true
     }
   ]
 }

@@ -219,13 +219,13 @@ export function fromDomainAuthenticated(from: string, headers: { key: string; va
   return new RegExp(`dmarc=pass[^;]*header\\.from=${d}${end}`).test(v) || new RegExp(`dkim=pass[^;]*header\\.d=${d}${end}`).test(v) || new RegExp(`dkim=pass[^;]*header\\.i=@${d}${end}`).test(v);
 }
 
-export async function inboxUnreadCount(): Promise<number> {
+export async function inboxUnreadCount(hideHidden = false): Promise<number> {
   try {
     // Like Gmail: unread emails in the Inbox folder (not archived, Trash, Spam, snoozed or a catalog request)
     const [r] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.inboxEmails)
-      .where(and(isNull(schema.inboxEmails.readAt), (await import("@/lib/inbox-folders")).folderWhere("inbox")));
+      .where(and(isNull(schema.inboxEmails.readAt), (await import("@/lib/inbox-folders")).folderWhere("inbox"), hideHidden ? isNull(schema.inboxEmails.hiddenAt) : undefined));
     return r?.n ?? 0;
   } catch {
     return 0;

@@ -789,6 +789,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | snoozed_until | timestamp with time zone |  |  |  |
 | important | boolean | yes | false |  |
 | spam_at | timestamp with time zone |  |  |  |
+| hidden_at | timestamp with time zone |  |  |  |
 
 ## inbox_file_chunks
 
