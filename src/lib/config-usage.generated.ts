@@ -2093,6 +2093,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "seasonalJoinConfirmScope": [
   "lib/seasonal-confirm.ts"
  ],
+ "unprovenSignupMode": [
+  "lib/unproven-signups.ts"
+ ],
+ "unprovenAskText": [
+  "lib/unproven-signups.ts"
+ ],
  "firstTextEndingMode": [
   "lib/sms.ts"
  ],

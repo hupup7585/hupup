@@ -325,6 +325,8 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   consent_confirmation: { afterStop: false }, // confirmation right after a customer opts in
   signup_code: { afterStop: false }, // Nov 30, 2026: the 6-digit code a website text sign-up must type back (src/lib/signup-code.ts); never after STOP
   seasonal_join_confirm: { afterStop: false }, // Nov 27, 2026: the approved seasonal offers sign-up confirmation, once per number (src/lib/seasonal-confirm.ts)
+  catalog_reply_ask: { afterStop: false }, // WB-36 reply way: one text asking to reply CATALOG (off by default)
+  keep_offers_ask: { afterStop: false }, // WB-54 ask: one keep-offers text the Owner sends (off by default)
   opt_out_confirmation: { afterStop: true }, // the single permitted confirmation of an opt-out
   reenroll_request: { afterStop: true }, // the START confirmation asking the customer to reply YES
   promo_confirm_request: { afterStop: false }, // SMS Terms v2: asks for a YES reply (written promotional consent)
@@ -379,10 +381,8 @@ export async function checkEligibility(input: { to: string; kind: MessageKind; e
   if (kind === "transactional") return (await hasTransactionalConsent(to)) ? null : "no_transactional_consent";
   if (!customer?.marketingOptIn) return "no_marketing_consent";
   // Abraham, Nov 30, 2026, 10:14 PM ET: a website promotions sign-up saved without the phone code gets no promotions
-  {
-    const sc = await import("@/lib/signup-code");
-    if (sc.signupCodeActive() && (await sc.unprovenWebPromo(to, input.exec))) return "no_marketing_consent";
-  }
+  // WB-54: also on the live site when the Owner chose exclude (unproven-signups.ts)
+  if (await (await import("@/lib/unproven-signups")).unprovenBlocksPromo(to, input.exec)) return "no_marketing_consent";
   if (!input.heldRecheck && (await promosThisYear(to, input.now, input.exec)) >= (await yearlyLimit(input.exec))) return "yearly_limit";
   if (!inMarketingHours(to, input.now, customer.timeZone)) return "quiet_hours";
   return null;

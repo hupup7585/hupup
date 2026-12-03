@@ -273,6 +273,8 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     await sendSeasonalJoinConfirm(from, { customerId: customer.id });
   }
 
+  // WB-54 ask (off by default): a YES within 7 days of our keep-offers text proves a website sign-up
+  if (keyword === "yes" && !customer?.smsOptOut) await (await import("@/lib/unproven-signups")).takeKeepOffersYes(from, customer?.id ?? null).catch((e) => console.error("[keep offers]", (e as Error).message));
   // Texting CATALOG no longer sends the catalog (Abraham, Nov 24, 2026): it is a normal message in the staff inbox.
   // WB-36 reply (off by default): a CATALOG reply within a day of the website's ask-to-reply text sends the catalog once
   if (!keyword && /^\s*catalog\s*[.!]?\s*$/i.test(text) && !customer?.smsOptOut) {

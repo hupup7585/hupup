@@ -2115,6 +2115,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, on the catalog card.",
     ifChanged: "Takes effect right away. New customer words: publish only once you approve them.",
   },
+  unprovenSignupMode: {
+    what: "Website promotions sign-ups saved before the phone code check, so the number was never proven (listed at Admin > Campaigns). leave (now): as today. ask: you can send each one, once, a short text asking to reply YES to keep getting offers (a button on Campaigns; never by itself); a YES within 7 days proves the number. exclude: they get no promotional text until they sign up again with a code, JOIN, START or YES.",
+    where: "Promotional texts to those numbers, and the Campaigns page.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
+  },
+  unprovenAskText: {
+    what: "For ask only: the text asking an unproven website sign-up to reply YES. Empty (now) = not approved, so nothing can be sent. It must say how to stop. A draft for you to review: Hup Up Attractions: You signed up for our offers on our website. Reply YES to keep getting them. Reply STOP to stop.",
+    where: "Texted once to each unproven number, when you press the button on Campaigns.",
+    ifChanged: "Used the next time you press the button. New customer words: publish only once you approve them.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",
