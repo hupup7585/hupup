@@ -1203,7 +1203,7 @@ async function Equipment({ year }: { year: number }) {
   const today = todayISO();
   const nowDep = Number(today.slice(0, 4)) === year ? new Map((await depreciation(year, Number(today.slice(5, 7)))).map((q) => [q.id, q])) : null;
   const detailsOn = (await (await import("@/lib/books-options")).booksOptionNow("booksEquipmentDetails")) === "on"; // Books Spec P4-1, P4-19
-  const { CONDITIONS } = await import("@/lib/books-equipment");
+  const CONDITIONS = await (await import("@/lib/books-equipment")).conditionList(); // the Owner's list, or today's five
   const PB = await import("@/lib/books-payback"); // Books Spec P4-5
   const firstBought = new Map<number, string>();
   for (const q of dep) if (q.productId && (!firstBought.has(q.productId) || q.purchaseDate < firstBought.get(q.productId)!)) firstBought.set(q.productId, q.purchaseDate);
@@ -1248,7 +1248,7 @@ async function Equipment({ year }: { year: number }) {
                     <Field label="Condition">
                       <select name="condition" defaultValue={q.condition ?? ""} className="input">
                         <option value="">—</option>
-                        {CONDITIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                        {[...CONDITIONS, ...(q.condition && !CONDITIONS.includes(q.condition) ? [q.condition] : [])].map((c) => <option key={c} value={c}>{c}</option>)}
                       </select>
                     </Field>
                     <Field label="Kept At"><input name="location" defaultValue={q.location ?? ""} className="input" /></Field>
@@ -1562,6 +1562,7 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
   const { refundsReport } = await import("@/lib/books-reports");
   const list = await C.listChargebacks();
   const K = await import("@/lib/books-chargeback-cases"); // Books Spec P2-20
+  const evidence = await K.evidenceList(); // the Owner's checklist (Books Options), or today's six
   const cases = (await K.casesOn()) ? await K.casesFor(list.map((c) => c.id)) : null;
   const rows = await refundsReport(await entriesBetween(from, to));
   const provider = (p: string) => (p === "sola" ? "Sola" : p === "stripe" ? "Stripe" : "Other");
@@ -1601,7 +1602,7 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
                       <Field label="Proof Sent On"><input type="date" name="submitted" defaultValue={k?.submittedOn ?? ""} className="input" /></Field>
                     </Grid>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                      {K.EVIDENCE.map(([v, label]) => (
+                      {evidence.map(([v, label]) => (
                         <label key={v} className="flex items-center gap-1">
                           <input type="checkbox" name="have" value={v} defaultChecked={k?.have.includes(v) ?? false} /> {label}
                         </label>

@@ -678,7 +678,7 @@ export async function saveChargebackCaseAction(f: FormData) {
     const C = await import("@/lib/books-chargeback-cases");
     if (!(await C.casesOn())) throw new BooksError("Chargeback Cases is off in Books Options.");
     const k = await C.saveCase({ chargebackId: Number(s(f, "id")), deadline: s(f, "deadline"), submittedOn: s(f, "submitted"), have: f.getAll("have").map(String), note: s(f, "note") }, userId);
-    return `Case saved: ${k.have.length} of ${C.EVIDENCE.length} proofs ticked${k.submittedOn ? `, sent ${k.submittedOn}` : k.deadline ? `, due ${k.deadline}` : ""}.`;
+    return `Case saved: ${k.have.length} of ${(await C.evidenceList()).length} proofs ticked${k.submittedOn ? `, sent ${k.submittedOn}` : k.deadline ? `, due ${k.deadline}` : ""}.`;
   });
 }
 

@@ -26,6 +26,13 @@ export async function disposeEquipment(id: number, disposedOn: string, cents: nu
  */
 export const CONDITIONS = ["New", "Good", "Fair", "Needs Repair", "Out of Service"] as const;
 
+/** The condition choices: Books Options "Equipment Conditions" (one per line), or the five above when empty. */
+export async function conditionList(): Promise<string[]> {
+  const { parseLabelList } = await import("@/lib/books-list-parse");
+  const own = parseLabelList(await (await import("@/lib/books-options")).booksOptionNow("booksEquipmentConditions")).list;
+  return own.length ? own : [...CONDITIONS];
+}
+
 export async function setEquipmentDetails(
   id: number,
   input: { assetTag?: string; category?: string; serial?: string; condition?: string; location?: string; inServiceDate?: string; salvageCents?: number | null },
@@ -36,7 +43,8 @@ export async function setEquipmentDetails(
   if (!q) throw new BooksError("Equipment not found.");
   const t = (v: string | undefined) => (v ?? "").trim().slice(0, 120) || null;
   const condition = t(input.condition);
-  if (condition && !(CONDITIONS as readonly string[]).includes(condition)) throw new BooksError("Choose the condition from the list.");
+  // a condition already saved stays allowed after the list changes
+  if (condition && condition !== q.condition && !(await conditionList()).includes(condition)) throw new BooksError("Choose the condition from the list.");
   const inService = t(input.inServiceDate);
   if (inService && !/^\d{4}-\d{2}-\d{2}$/.test(inService)) throw new BooksError("Choose the in-service date.");
   if (inService && inService < q.purchaseDate) throw new BooksError("The in-service date can't be before the purchase date.");

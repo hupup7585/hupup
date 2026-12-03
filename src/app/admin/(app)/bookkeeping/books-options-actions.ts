@@ -82,6 +82,8 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksReceiptText: true,
   booksReportEmails: true,
   booksProfitBy: true,
+  booksChargebackEvidence: true,
+  booksEquipmentConditions: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

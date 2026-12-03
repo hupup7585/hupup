@@ -18,7 +18,16 @@ export const EVIDENCE = [
   ["receipt", "Payment Receipt"],
   ["terms", "Cancellation and Refund Terms Agreed"],
 ] as const;
-export type EvidenceKey = (typeof EVIDENCE)[number][0];
+export type EvidenceKey = string;
+
+/** The proof checklist: Books Options "Chargeback Proof Checklist" (one per line), or the six above when empty. A line
+ * with the same words as one above keeps its key, so its ticks stay; a new line starts unticked. */
+export async function evidenceList(): Promise<[string, string][]> {
+  const { parseLabelList, labelKey } = await import("@/lib/books-list-parse");
+  const own = parseLabelList(await (await import("@/lib/books-options")).booksOptionNow("booksChargebackEvidence")).list;
+  if (!own.length) return EVIDENCE.map(([k, l]) => [k, l]);
+  return own.map((l) => [EVIDENCE.find(([, d]) => d.toLowerCase() === l.toLowerCase())?.[0] ?? labelKey(l), l]);
+}
 const KIND = "chargeback_case";
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -28,12 +37,12 @@ export async function casesOn(): Promise<boolean> {
 
 export type ChargebackCase = { id: number; chargebackId: number; deadline: string | null; submittedOn: string | null; have: EvidenceKey[]; note: string };
 
-const toCase = (r: typeof schema.bookRecords.$inferSelect): ChargebackCase => ({
+const toCase = (r: typeof schema.bookRecords.$inferSelect, list: [string, string][]): ChargebackCase => ({
   id: r.id,
   chargebackId: Number(r.details.chargebackId),
   deadline: r.followUpOn,
   submittedOn: r.details.submittedOn || null,
-  have: EVIDENCE.map(([k]) => k).filter((k) => r.details[k] === "yes"),
+  have: list.map(([k]) => k).filter((k) => r.details[k] === "yes"),
   note: r.details.note ?? "",
 });
 
@@ -41,7 +50,8 @@ export async function casesFor(chargebackIds: number[]): Promise<Map<number, Cha
   if (!chargebackIds.length) return new Map();
   const rows = await db.select().from(schema.bookRecords).where(eq(schema.bookRecords.kind, KIND));
   const want = new Set(chargebackIds);
-  return new Map(rows.map(toCase).filter((c) => want.has(c.chargebackId)).map((c) => [c.chargebackId, c]));
+  const list = await evidenceList();
+  return new Map(rows.map((r) => toCase(r, list)).filter((c) => want.has(c.chargebackId)).map((c) => [c.chargebackId, c]));
 }
 
 /** Save the case of one chargeback (made the first time). Only while the chargeback is open. */
@@ -58,7 +68,7 @@ export async function saveCase(input: { chargebackId: number; deadline?: string;
   const note = (input.note ?? "").trim().slice(0, 500);
   assertNoCardNumber(note);
   const details: Record<string, string> = { chargebackId: String(cb.id) };
-  for (const [k] of EVIDENCE) if (input.have.includes(k)) details[k] = "yes";
+  for (const [k] of await evidenceList()) if (input.have.includes(k)) details[k] = "yes";
   if (submitted) details.submittedOn = submitted;
   if (note) details.note = note;
   const existing = (await casesFor([cb.id])).get(cb.id);
@@ -81,11 +91,12 @@ export async function caseReminders(today: string): Promise<{ due: string; label
   const open = await db.select().from(schema.bookChargebacks).where(eq(schema.bookChargebacks.status, "open"));
   const cases = await casesFor(open.map((c) => c.id));
   const out: { due: string; label: string; overdue: boolean; cents: number }[] = [];
+  const proofs = (await evidenceList()).length;
   for (const cb of open) {
     const k = cases.get(cb.id);
     if (!k?.deadline || k.submittedOn || k.deadline > addDaysISO(today, 7)) continue;
-    const missing = EVIDENCE.length - k.have.length;
-    out.push({ due: k.deadline, label: `Chargeback ${cb.id}: proof due to the card company${missing ? ` (${missing} of ${EVIDENCE.length} proofs not ticked)` : ""}`, overdue: k.deadline < today, cents: cb.amountCents });
+    const missing = proofs - k.have.length;
+    out.push({ due: k.deadline, label: `Chargeback ${cb.id}: proof due to the card company${missing ? ` (${missing} of ${proofs} proofs not ticked)` : ""}`, overdue: k.deadline < today, cents: cb.amountCents });
   }
   return out;
 }

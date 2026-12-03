@@ -1151,6 +1151,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; it is a report and changes nothing.",
   },
+  booksChargebackEvidence: {
+    what: "Empty (today): the six proofs on each chargeback case. Lines: your own list, one proof per line; a line with the same words as one of the six keeps its ticks.",
+    where: "Bookkeeping, Refunds, each chargeback case. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; ticks already saved stay on the record.",
+  },
+  booksEquipmentConditions: {
+    what: "Empty (today): New, Good, Fair, Needs Repair and Out of Service. Lines: your own choices, one per line.",
+    where: "Bookkeeping, Equipment, each purchase's details. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; a condition already saved on an item stays until changed.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
