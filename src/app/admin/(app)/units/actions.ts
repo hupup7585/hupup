@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { msgQuery } from "@/lib/url-message";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireOwner } from "@/lib/auth";
 import { UNIT_STATUSES, type UnitStatus } from "@/lib/db/schema";
 import { addUnit, setUnitStatus } from "@/lib/units";
 
@@ -75,4 +75,24 @@ export async function recordCareAction(fd: FormData) {
   }
   revalidatePath("/admin/units");
   redirect(`/admin/units?unit=${Number.isInteger(unitId) ? unitId : ""}&${msgQuery(m)}`);
+}
+
+/** New plan (Website-First p.6): the Owner blocks some of an item's units for a range of days (Owner only). */
+export async function addStockBlockAction(fd: FormData) {
+  const owner = await requireOwner("/admin/units");
+  const { addStockBlock } = await import("@/lib/stock-blocks");
+  const r = await addStockBlock(
+    { productId: Number(fd.get("productId")), qty: Number(fd.get("qty")), fromDate: String(fd.get("fromDate") ?? ""), toDate: String(fd.get("toDate") ?? ""), reason: String(fd.get("reason") ?? "") },
+    owner.userId ?? null,
+  ).catch((e) => ({ ok: false as const, message: plainError(e) }));
+  revalidatePath("/admin/units");
+  redirect(`/admin/units?${msgQuery(r.ok ? "Blocked dates saved." : r.message)}`);
+}
+
+export async function endStockBlockAction(fd: FormData) {
+  const owner = await requireOwner("/admin/units");
+  const { endStockBlock } = await import("@/lib/stock-blocks");
+  const ok = await endStockBlock(Number(fd.get("blockId")), owner.userId ?? null).catch(() => false);
+  revalidatePath("/admin/units");
+  redirect(`/admin/units?${msgQuery(ok ? "Block ended. Those units count as in stock again." : "That block was already ended.")}`);
 }

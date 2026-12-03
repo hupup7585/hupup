@@ -90,6 +90,31 @@ export async function getUsage(
     byDay.set(r.day, u);
     map.set(r.product_id, byDay);
   }
+  // New plan (Website-First p.6, Dec 3, 2026): units the Owner blocked for a range of days (repair, maintenance, private
+  // use) count as out on every blocked day, only while the switch stockBlocksOn is on (default Off = as today). Read
+  // through the same connection, so a locked booking step sees the same blocks.
+  const blockFilter =
+    productIds && productIds.length
+      ? sql`AND b.product_id IN (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)})`
+      : sql``;
+  const blocks = await exec.execute(sql`
+    SELECT b.product_id AS product_id, g::date::text AS day, SUM(b.qty)::int AS qty
+    FROM stock_blocks b
+    CROSS JOIN LATERAL generate_series(greatest(b.from_date, ${fromISO}::date)::timestamp, least(b.to_date, ${toISO}::date)::timestamp, interval '1 day') AS g
+    WHERE b.ended_at IS NULL
+      AND b.from_date <= ${toISO}::date AND b.to_date >= ${fromISO}::date
+      AND EXISTS (SELECT 1 FROM app_settings WHERE key = 'stockBlocksOn' AND value IN ('true'::jsonb, '"true"'::jsonb))
+      ${blockFilter}
+    GROUP BY 1, 2
+  `);
+  for (const r of blocks.rows as { product_id: number; day: string; qty: number }[]) {
+    const id = Number(r.product_id);
+    const byDay = map.get(id) ?? new Map<string, Usage>();
+    const u = byDay.get(r.day) ?? { event: 0, pickup: 0, between: 0, held: 0 };
+    u.between = (u.between ?? 0) + Number(r.qty);
+    byDay.set(r.day, u);
+    map.set(id, byDay);
+  }
   return map;
 }
 

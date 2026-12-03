@@ -54,7 +54,7 @@ export async function InventoryProblemsCard({ today }: { today: string }) {
           <ul className="text-sm">
             {p.units.slice(0, MAX).map((u) => (
               <li key={u.id}>
-                <Link href={`/admin/units/${u.id}`} className="hover:underline">{u.code}</Link> · {u.name} · {u.status}{u.notes ? `: ${u.notes}` : ""}
+                <Link href={`/admin/units?unit=${u.id}`} className="hover:underline">{u.code}</Link> · {u.name} · {u.status}{u.notes ? `: ${u.notes}` : ""}
               </li>
             ))}
           </ul>

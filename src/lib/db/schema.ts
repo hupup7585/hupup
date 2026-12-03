@@ -1707,6 +1707,21 @@ export const equipmentUnits = pgTable(
   (t) => [uniqueIndex("equipment_units_code_idx").on(t.code)],
 );
 
+/** New plan (Website-First p.6): an item's units blocked for a range of days (repair, maintenance, private use). Counted as
+ * booked only while the setting stockBlocksOn is on. Ended, never deleted (migration 0137). */
+export const stockBlocks = pgTable("stock_blocks", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull(),
+  qty: integer("qty").notNull(),
+  fromDate: date("from_date").notNull(),
+  toDate: date("to_date").notNull(),
+  reason: text("reason").notNull(),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  endedBy: integer("ended_by"),
+});
+
 export const unitStatusHistory = pgTable("unit_status_history", {
   id: serial("id").primaryKey(),
   unitId: integer("unit_id").notNull(),
