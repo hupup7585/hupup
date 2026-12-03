@@ -1,3 +1,4 @@
+import { todayISO } from "@/lib/dates";
 import { notFound } from "next/navigation";
 import type { InquiryKind } from "@/lib/inquiry-copy";
 import { getSiteContent } from "@/lib/site-content";
@@ -21,7 +22,7 @@ export default async function InquiryPage({ kind }: { kind: InquiryKind }) {
           <a href={`tel:${c.phoneE164}`} className="font-bold underline">{c.phoneDisplay}</a>
         </p>
         <div className="mt-8">
-          <InquiryForm kind={kind} words={words} />
+          <InquiryForm kind={kind} words={words} today={todayISO()} />
         </div>
       </main>
       <SiteFooter c={c} />

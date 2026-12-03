@@ -14,3 +14,11 @@ describe("inquiry event date", () => {
     expect(checkInquiry("contact", base).ok).toBe(true);
   });
 });
+
+describe("the date picker offers no past days", () => {
+  it("the page passes today (New York) as the lowest date", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/contact/InquiryPage.tsx", "utf8")).toContain("today={todayISO()}");
+    expect(readFileSync("src/app/contact/InquiryForm.tsx", "utf8")).toContain('{ type: "date", min: today }');
+  });
+});

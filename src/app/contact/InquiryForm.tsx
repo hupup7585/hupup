@@ -8,7 +8,7 @@ import { sendContactInquiry, sendOrgInquiry, type InquiryState } from "./actions
 const box = "mt-1 w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none";
 
 /** New plan NP-W28..W33: the inquiry form. Both text boxes start empty and neither is needed to send. */
-export default function InquiryForm({ kind, words }: { kind: InquiryKind; words: InquiryWords }) {
+export default function InquiryForm({ kind, words, today }: { kind: InquiryKind; words: InquiryWords; today?: string }) {
   const [state, action, pending] = useActionState<InquiryState, FormData>(kind === "organization" ? sendOrgInquiry : sendContactInquiry, {});
   if (state.done) {
     return (
@@ -18,13 +18,13 @@ export default function InquiryForm({ kind, words }: { kind: InquiryKind; words:
       </div>
     );
   }
-  const field = (name: string, label: string, opts: { type?: string; required?: boolean; auto?: string; area?: boolean } = {}) => (
+  const field = (name: string, label: string, opts: { type?: string; required?: boolean; auto?: string; area?: boolean; min?: string } = {}) => (
     <label className="block font-semibold" key={name}>
       {titleCase(label)}
       {opts.area ? (
         <textarea name={name} rows={4} maxLength={2000} className={box} aria-invalid={state.field === name || undefined} />
       ) : (
-        <input name={name} type={opts.type ?? "text"} required={opts.required} autoComplete={opts.auto} className={box} aria-invalid={state.field === name || undefined} />
+        <input name={name} type={opts.type ?? "text"} min={opts.min} required={opts.required} autoComplete={opts.auto} className={box} aria-invalid={state.field === name || undefined} />
       )}
     </label>
   );
@@ -34,7 +34,7 @@ export default function InquiryForm({ kind, words }: { kind: InquiryKind; words:
       {field("name", kind === "organization" ? words.contactPerson : words.name, { required: true, auto: "name" })}
       {field("phone", words.phone, { type: "tel", required: true, auto: "tel" })}
       {field("email", words.email, { type: "email", auto: "email" })}
-      {field("eventDate", words.eventDate, { type: "date" })}
+      {field("eventDate", words.eventDate, { type: "date", min: today })}
       {kind === "organization" ? field("location", words.location) : field("town", words.town, { auto: "address-level2" })}
       {kind === "contact" && field("address", words.address, { auto: "street-address" })}
       {kind === "organization" && field("attendance", words.attendance, { type: "number" })}
