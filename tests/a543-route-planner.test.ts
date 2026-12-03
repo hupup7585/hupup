@@ -81,10 +81,13 @@ describe("route planner", () => {
     expect((await R.splitsFor([ids[0]])).length).toBe(1);
     await R.removeCustomStop(id, own);
     expect((await R.dayStops(DAY, base)).some((s) => s.customId === id)).toBe(false);
+    const log = (await db.select().from(schema.auditLog)).map((r) => r.action);
+    for (const k of ["route.custom_stop", "route.stop_minutes", "route.stop_split", "route.custom_stop_removed"]) expect(log, k).toContain(k);
   });
   it("A567 / A568 take stops off (locked refused), move a route to a vehicle, save the one-click order", async () => {
     await R.setLock(ids[0], "delivery", true, own);
     await expect(R.unscheduleStop(ids[0], "delivery", own)).rejects.toThrow(/locked/);
+    expect((await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "route.stop_lock"))).at(-1)?.after).toEqual({ stop: "delivery", locked: true });
     const [v2] = await db.insert(schema.vehicles).values({ name: "Van R" }).returning();
     expect(await R.routeToVehicle(DAY, driver, v2.id, base, own)).toBe(3);
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, ids[1]));

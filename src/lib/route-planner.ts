@@ -246,33 +246,41 @@ export async function saveOrder(day: string, keys: string[], st: St, who: Who) {
   await saveSetting("deliveryStopOrder" as never, JSON.stringify(all) as never, who.userId, "Route Planner: one-click order");
 }
 
+/** Every Route Planner change also writes the audit log (O26). */
+async function routeAudit(who: Who, action: string, entityType: string, entityId: number | string, after: Record<string, unknown>) {
+  await db.insert(schema.auditLog).values({ userId: who.userId, action, entityType, entityId: String(entityId), before: null, after } as never);
+}
 const lockedStop = async (orderId: number, stop: string) => (await entries("stop_lock")).some((x) => x.orderId === orderId && x.data.stop === stop);
-/** A563: lock or unlock a stop. record: staff_entries "stop_lock". */
+/** A563: lock or unlock a stop. record: staff_entries "stop_lock" and auditLog "route.stop_lock". */
 export async function setLock(orderId: number, stop: string, lock: boolean, who: Who) {
   manager(who);
   const cur = (await entries("stop_lock")).filter((x) => x.orderId === orderId && x.data.stop === stop);
   if (lock && !cur.length) await db.insert(schema.staffEntries).values({ kind: "stop_lock", orderId, userId: who.userId, data: { stop } });
   if (!lock) for (const c of cur) await db.update(schema.staffEntries).set({ status: "removed", decidedBy: who.userId, decidedAt: new Date() }).where(eq(schema.staffEntries.id, c.id));
+  await routeAudit(who, "route.stop_lock", "order", orderId, { stop, locked: lock });
 }
-/** A559: minutes on site for one stop. record: staff_entries "stop_minutes". */
+/** A559: minutes on site for one stop. record: staff_entries "stop_minutes" and auditLog "route.stop_minutes". */
 export async function setMinutes(orderId: number, stop: string, minutes: number, who: Who) {
   manager(who);
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) throw new RouteError("Minutes on site: a whole number from 1 to 600.");
   for (const c of (await entries("stop_minutes")).filter((x) => x.orderId === orderId && x.data.stop === stop)) await db.update(schema.staffEntries).set({ status: "replaced" }).where(eq(schema.staffEntries.id, c.id));
   await db.insert(schema.staffEntries).values({ kind: "stop_minutes", orderId, userId: who.userId, data: { stop, minutes } });
+  await routeAudit(who, "route.stop_minutes", "order", orderId, { stop, minutes });
 }
-/** A557 / A556: a custom stop (gas, food, warehouse reload) on a driver's route. record: staff_entries "custom_stop". */
+/** A557 / A556: a custom stop (gas, food, warehouse reload) on a driver's route. record: staff_entries "custom_stop" and auditLog "route.custom_stop". */
 export async function addCustomStop(day: string, driverId: number, label: string, address: string, minutes: number, who: Who) {
   manager(who);
   const l = label.trim().slice(0, 60);
   if (!l || /[<>]/.test(l + address)) throw new RouteError("Give the stop a plain name.");
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) throw new RouteError("Minutes: a whole number from 1 to 600.");
   const [r] = await db.insert(schema.staffEntries).values({ kind: "custom_stop", userId: who.userId, data: { day, driverId, label: l, address: address.trim().slice(0, 200), minutes } }).returning({ id: schema.staffEntries.id });
+  await routeAudit(who, "route.custom_stop", "staff_entry", r.id, { day, driverId, label: l });
   return r.id;
 }
 export async function removeCustomStop(id: number, who: Who) {
   manager(who);
   await db.update(schema.staffEntries).set({ status: "removed", decidedBy: who.userId, decidedAt: new Date() }).where(and(eq(schema.staffEntries.id, id), eq(schema.staffEntries.kind, "custom_stop")));
+  await routeAudit(who, "route.custom_stop_removed", "staff_entry", id, {});
 }
 /** A555: an order split over vehicles (recorded for the crew; the order keeps one vehicle per stop). */
 export async function recordSplit(orderId: number, stop: string, note: string, who: Who) {
@@ -280,6 +288,7 @@ export async function recordSplit(orderId: number, stop: string, note: string, w
   const n = note.trim().slice(0, 300);
   if (!n || /[<>]/.test(n)) throw new RouteError("Write which items go on which vehicle.");
   await db.insert(schema.staffEntries).values({ kind: "stop_split", orderId, userId: who.userId, data: { stop, note: n } });
+  await routeAudit(who, "route.stop_split", "order", orderId, { stop, note: n });
 }
 export async function splitsFor(orderIds: number[]) {
   if (!orderIds.length) return [];

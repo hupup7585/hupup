@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Reports · Hup Up Attractions", robots: { index: false } };
 
 /** Item 71 (new plan, Abraham, Dec 2, 2026): every report this person may download, and (Owner) the Owner's own reports. */
-export default async function ReportsPage({ searchParams }: { searchParams?: Promise<{ from?: string; to?: string }> } = {}) {
+export default async function ReportsPage(props: { searchParams?: Promise<{ from?: string; to?: string }> }) {
+  const searchParams = props?.searchParams; // tests call the page with no props
   const me = await requireStaff(["owner", "secretary", "delivery"]);
   await loadWords();
   const st = (await getSettings()) as unknown as Record<string, unknown>;

@@ -56,27 +56,27 @@ export async function optimizeAction(fd: FormData) {
 }
 export async function lockAction(fd: FormData) {
   const { lib, who, run } = await start(fd);
-  // record: setLock writes staff_entries "stop_lock"
+  // record: setLock writes staff_entries "stop_lock" and auditLog route.stop_lock
   await run(fd.get("lock") === "1" ? "Stop locked." : "Stop unlocked.", () => lib.setLock(n(fd, "orderId"), String(fd.get("stop")), fd.get("lock") === "1", who));
 }
 export async function minutesAction(fd: FormData) {
   const { lib, who, run } = await start(fd);
-  // record: setMinutes writes staff_entries "stop_minutes"
+  // record: setMinutes writes staff_entries "stop_minutes" and auditLog route.stop_minutes
   await run("Minutes on site saved.", () => lib.setMinutes(n(fd, "orderId"), String(fd.get("stop")), Number(fd.get("minutes") || 0), who));
 }
 export async function customStopAction(fd: FormData) {
   const { lib, day, who, run } = await start(fd);
-  // record: addCustomStop writes staff_entries "custom_stop"
+  // record: addCustomStop writes staff_entries "custom_stop" and auditLog route.custom_stop
   await run("Stop added.", () => lib.addCustomStop(day, n(fd, "driverId"), String(fd.get("label") ?? ""), String(fd.get("address") ?? ""), Number(fd.get("minutes") || 0), who));
 }
 export async function removeCustomAction(fd: FormData) {
   const { lib, who, run } = await start(fd);
-  // record: removeCustomStop marks the staff_entries row removed
+  // record: removeCustomStop marks the staff_entries row removed and writes auditLog route.custom_stop_removed
   await run("Stop taken off.", () => lib.removeCustomStop(n(fd, "id"), who));
 }
 export async function splitAction(fd: FormData) {
   const { lib, who, run } = await start(fd);
-  // record: recordSplit writes staff_entries "stop_split"
+  // record: recordSplit writes staff_entries "stop_split" and auditLog route.stop_split
   await run("Split saved.", () => lib.recordSplit(n(fd, "orderId"), String(fd.get("stop")), String(fd.get("note") ?? ""), who));
 }
 export async function unscheduleAction(fd: FormData) {

@@ -857,7 +857,7 @@ const EXACT: Record<string, Spec> = {
   quoteExpiryDays: { mode: "edit", label: "Quote Tools: Days a Quote Stays Open", group: "Bookings", type: "int", min: 0, max: 1000, }, // new plan A421
   quoteExpiryFrom: { mode: "edit", label: "Quote Tools: Count the Days From", group: "Bookings", type: "choice", choices: ["first", "latest"] }, // new plan A421
   quoteReminderDays: { mode: "edit", label: "Quote Tools: Remind Days Before the End", group: "Bookings", type: "int", min: 0, max: 1000, }, // new plan A422
-  quoteExpiryLineDraft: { mode: "edit", label: "Quote Tools: End Date Line (Draft)", group: "Bookings", type: "text", }, // new plan A424
+  quoteExpiryLineDraft: { mode: "edit", label: "Quote Tools: End Date Line (Draft)", group: "Bookings", type: "text", rule: (v) => (String(v).length > 300 || /[<>]/.test(String(v)) ? "Up to 300 letters, without < or >." : null), }, // new plan A424
   quoteAcceptOnlineOn: { mode: "edit", label: "Quotes: Customer Can Accept Online", group: "Bookings", type: "bool", }, // new plan A413
   quoteExpiryListOn: { mode: "edit", label: "Quotes: All Upcoming End Dates in One List", group: "Bookings", type: "bool", }, // new plan A425
   quoteHoldsInquiryOn: { mode: "edit", label: "Quotes: Quote Holds a Website Inquiry", group: "Bookings", type: "bool", }, // new plan A427
@@ -865,12 +865,12 @@ const EXACT: Record<string, Spec> = {
   scanOn: { mode: "edit", label: "Scanning and Labels", group: "Deliveries", type: "bool", }, // new plan A278-A289
   routePlannerOn: { mode: "edit", label: "Route Planner", group: "Deliveries", type: "bool", }, // new plan WF-146
   routeAvgMph: { mode: "edit", label: "Route Planner: Average Speed (Miles an Hour)", group: "Deliveries", type: "int", min: 0, max: 1000, }, // new plan A587
-  routeRoadFactor: { mode: "edit", label: "Route Planner: Road Miles per Straight Mile", group: "Deliveries", type: "text", }, // new plan A587
+  routeRoadFactor: { mode: "edit", label: "Route Planner: Road Miles per Straight Mile", group: "Deliveries", type: "text", rule: (v) => (!String(v).trim() || (/^\d{1,2}(\.\d{1,2})?$/.test(String(v).trim()) && Number(v) >= 1 && Number(v) <= 5) ? null : "A number from 1 to 5, for example 1.3, or empty."), }, // new plan A587
   routeStopMinutes: { mode: "edit", label: "Route Planner: Minutes on Site", group: "Deliveries", type: "int", min: 0, max: 1000, }, // new plan A559
   routeSkipVehicles: { mode: "edit", label: "Route Planner: Vehicles Left out of One Click", group: "Deliveries", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A549
   vehicleWeightLimits: { mode: "edit", label: "Route Planner: Vehicle Weight Limits", group: "Deliveries", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A553
   vehicleFuel: { mode: "edit", label: "Route Planner: Fuel per Vehicle", group: "Deliveries", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A554
-  routeCostPerMile: { mode: "edit", label: "Route Planner: Cost per Mile", group: "Deliveries", type: "text", }, // new plan CR-B127
+  routeCostPerMile: { mode: "edit", label: "Route Planner: Cost per Mile", group: "Deliveries", type: "text", rule: (v) => (!String(v).trim() || /^\$?\d{1,4}(\.\d{1,2})?$/.test(String(v).trim()) ? null : "A dollar amount, for example 0.65, or empty."), }, // new plan CR-B127
   dailyDeliveryLimit: { mode: "edit", label: "Route Planner: Most Deliveries a Day", group: "Deliveries", type: "int", min: 0, max: 1000, }, // new plan A588
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
