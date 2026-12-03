@@ -88,6 +88,34 @@ export async function overdueUnitIds(rules: CareRules): Promise<Set<number>> {
   return new Set([...st.values()].filter((s) => s.due).map((s) => s.unitId));
 }
 
+/**
+ * New plan WF-5-12 (Website-First p.6, Dec 3, 2026): with the switch inspectOnReturnOn on, a unit whose rental was picked
+ * up waits for "Inspected" (recorded with name and time) before it is assigned to a new booking. Only pickups after the
+ * switch was turned on count, so turning it on never blocks the whole fleet. Returns each waiting unit and when it came back.
+ */
+export async function awaitingInspection(): Promise<Map<number, Date>> {
+  const out = new Map<number, Date>();
+  const on = (await db.execute(sql`SELECT updated_at FROM app_settings WHERE key = 'inspectOnReturnOn' AND value IN ('true'::jsonb, '"true"'::jsonb) LIMIT 1`)).rows[0] as { updated_at?: Date | string } | undefined;
+  if (!on?.updated_at) return out;
+  const since = new Date(on.updated_at);
+  const rows = (await db.execute(sql`
+    SELECT ub.unit_id AS unit_id, max(coalesce(h.at, o.updated_at)) AS back_at
+    FROM unit_bookings ub
+    JOIN orders o ON o.id = ub.order_id
+    LEFT JOIN LATERAL (SELECT max(at) AS at FROM order_status_history WHERE order_id = o.id AND to_status = 'PICKED_UP') h ON true
+    WHERE o.status = 'PICKED_UP'
+    GROUP BY 1`)).rows as { unit_id: number; back_at: Date | string }[];
+  if (!rows.length) return out;
+  const checked = new Map(((await db.execute(sql`SELECT entity_id, max(created_at) AS at FROM audit_log WHERE entity_type = 'unit' AND action = 'unit.care_inspected' GROUP BY 1`)).rows as { entity_id: string; at: Date | string }[]).map((r) => [Number(r.entity_id), new Date(r.at)]));
+  for (const r of rows) {
+    const back = new Date(r.back_at);
+    if (back < since) continue;
+    const last = checked.get(Number(r.unit_id));
+    if (!last || last < back) out.set(Number(r.unit_id), back);
+  }
+  return out;
+}
+
 /** The Books expenses entered for an item (repairs, parts), newest first. */
 export async function itemExpenses(productId: number) {
   return (await db.execute(sql`SELECT entry_date::text AS day, party, amount_cents FROM book_entries WHERE kind = 'expense' AND product_id = ${productId} ORDER BY entry_date DESC, id DESC LIMIT 50`)).rows as { day: string; party: string | null; amount_cents: number }[];

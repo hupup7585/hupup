@@ -299,6 +299,7 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  inspectOnReturnOn: false, // new plan WF-5-12: a picked-up unit waits for Inspected before its next booking; Off = as today
   stockBufferOn: false, // new plan WF-5-4: keep spare units back (Equipment Units); Off = as today
   stockBuffers: "", // "item ID: units" per line
   stockBlocksOn: false, // new plan: Blocked dates (Equipment Units) take units out of stock; Off = as today

@@ -42,6 +42,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
   const careLib = await import("@/lib/unit-care");
   const rules = careLib.careRules(stl);
   const care = rules.on ? await careLib.careStates(rows.map((r) => ({ id: r.unit.id, createdAt: r.unit.createdAt })), rules) : new Map();
+  const awaiting = await careLib.awaitingInspection().catch(() => new Map<number, Date>()); // new plan WF-5-12 (empty while the switch is off)
   const expenses = rules.on && open ? await careLib.itemExpenses(open.unit.productId).catch(() => []) : [];
 
   return (
@@ -62,7 +63,15 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
               <tr key={u.id} data-unit-row={u.code}>
                 <td className="td font-mono font-semibold"><a className="underline" href={`/admin/units?unit=${u.id}`}>{u.code}</a></td>
                 <td className="td">{product}</td>
-                <td className={`td font-semibold ${u.status === "available" ? "text-navy" : "text-[#C83A2F]"}`}>{UNIT_STATUS_LABEL[u.status as keyof typeof UNIT_STATUS_LABEL] ?? u.status}</td>
+                <td className={`td font-semibold ${u.status === "available" ? "text-navy" : "text-[#C83A2F]"}`}>
+                  {UNIT_STATUS_LABEL[u.status as keyof typeof UNIT_STATUS_LABEL] ?? u.status}
+                  {awaiting.has(u.id) && (
+                    <div className="mt-1 text-xs" data-awaiting-inspection={u.code}>
+                      <span className="inline-block rounded bg-yellow-200 px-2 py-0.5 font-bold text-ink">Waiting for Inspection</span>
+                      <form action={recordCareAction} className="mt-1"><input type="hidden" name="unitId" value={u.id} /><input type="hidden" name="kind" value="inspected" /><button className="btn-ghost text-xs">Mark Inspected</button></form>
+                    </div>
+                  )}
+                </td>
                 <td className="td">{conditionNames.get(u.condition) ?? u.condition}</td>
                 <td className="td">{u.location ?? ""}</td>
                 <td className="td text-xs">{[u.serial, u.model].filter(Boolean).join(" · ")}</td>

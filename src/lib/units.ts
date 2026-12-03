@@ -183,6 +183,8 @@ export async function assignUnits(orderId: number, opts: { quiet?: boolean } = {
   // A-17: units whose inspection is overdue are skipped when the Owner turned the block on (read before the transaction)
   const care = await import("@/lib/unit-care");
   const skip = await care.overdueUnitIds(await care.loadCareRules()).catch(() => new Set<number>());
+  // New plan WF-5-12: returned units waiting for "Inspected" are skipped too, while the switch is on (default Off)
+  for (const id of (await care.awaitingInspection().catch(() => new Map<number, Date>())).keys()) skip.add(id);
   const r = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
     const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
