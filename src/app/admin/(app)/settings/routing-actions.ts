@@ -133,5 +133,7 @@ export async function saveExtraLinesAction(form: FormData): Promise<void> {
   if (taken) back(`Extension ${taken.number} is already used by a line above. Choose another number.`);
   await saveSetting("ringExtraLines", lines.map((l) => `${l.number} | ${l.name}`).join("\n"), owner.userId);
   revalidatePath("/admin", "layout");
-  back("Saved. New extensions need Claude to connect them before they ring.");
+  // Phone Line audit (Dec 3, 2026): reached by a submenu, callers pick with keys 1 to 9, so only the first 9 are offered
+  const hidden = all.extReachedBy === "submenu" && lines.length > 9 ? ` Callers reach them by a submenu with keys 1 to 9, so only the first 9 are offered; ${lines.slice(9).map((l) => `${l.number} ${l.name}`).join(", ")} cannot be picked there.` : "";
+  back(`Saved. New extensions need Claude to connect them before they ring.${hidden}`);
 }

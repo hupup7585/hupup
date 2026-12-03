@@ -143,6 +143,17 @@ describe("9C item 21: ring lines", () => {
     const page = (await import("node:fs")).readFileSync("src/app/admin/(app)/phone/settings/page.tsx", "utf8");
     expect(page).toContain("Needs Claude to Connect");
   });
+  it("Phone Line audit Dec 3: reached by a submenu, a 10th added extension is saved with a warning that keys 1 to 9 cannot reach it", async () => {
+    await saveSetting("extReachedBy" as never, "submenu" as never);
+    const f = new FormData();
+    f.set("lines", Array.from({ length: 10 }, (_, i) => `${20 + i} | Desk ${i + 1}`).join("\n"));
+    await expect(saveExtraLinesAction(f)).rejects.toThrow(/only the first 9 are offered; 29 Desk 10 cannot be picked/);
+    f.set("lines", "20 | Desk 1");
+    const msg = await saveExtraLinesAction(f).then(() => "", (e: Error) => e.message);
+    expect(msg).toMatch(/Saved/);
+    expect(msg).not.toMatch(/first 9/);
+    await saveSetting("extReachedBy" as never, SETTING_DEFAULTS.extReachedBy as never);
+  });
   it("Phone Line audit Dec 3: a line cannot take an added extension's number (that save already checked the other way)", async () => {
     await saveSetting("ringExtraLines" as never, "16 | Party Planning" as never);
     const r = await saveRoutingAction(null, lineForm("6", { number: "16" }));
