@@ -164,13 +164,20 @@ export async function listRecords(kinds?: string[]) {
   return (kinds?.length ? q.where(inArray(schema.bookRecords.kind, kinds)) : q).orderBy(desc(schema.bookRecords.createdAt), desc(schema.bookRecords.id));
 }
 
-/** P2-60: ends within 30 days (policies, permits) and follow-ups due, for Overview reminders. */
+/** How many days before a policy or permit ends its reminder shows: Books Options, empty = 30 (rule R2). */
+export async function renewRemindDays(): Promise<number> {
+  const { parseDays } = await import("@/lib/books-list-parse");
+  return parseDays(await (await import("@/lib/books-options")).booksOptionNow("booksRenewRemindDays"), 1, 180).days ?? 30;
+}
+
+/** P2-60: policies and permits ending soon (30 days, or the Owner's number) and follow-ups due, for Overview reminders. */
 export async function recordReminders(today: string, until: string) {
   if (!(await recordsOn())) return [];
   const out: { due: string; label: string; overdue: boolean; cents?: number }[] = [];
   const { addDaysISO } = await import("@/lib/jewish-calendar");
-  for (const r of await db.select().from(schema.bookRecords).where(and(eq(schema.bookRecords.status, "open"), isNotNull(schema.bookRecords.endsOn), lte(schema.bookRecords.endsOn, addDaysISO(until, 30)))))
-    if (r.kind === "insurance" || r.kind === "permit") out.push({ due: addDaysISO(r.endsOn!, -30) < today ? today : addDaysISO(r.endsOn!, -30), label: `${RECORD_KINDS[r.kind as RecordKind].label} ends ${r.endsOn}: ${r.title} (renew it yourself; nothing renews here)`, overdue: r.endsOn! < today });
+  const ahead = await renewRemindDays();
+  for (const r of await db.select().from(schema.bookRecords).where(and(eq(schema.bookRecords.status, "open"), isNotNull(schema.bookRecords.endsOn), lte(schema.bookRecords.endsOn, addDaysISO(until, ahead)))))
+    if (r.kind === "insurance" || r.kind === "permit") out.push({ due: addDaysISO(r.endsOn!, -ahead) < today ? today : addDaysISO(r.endsOn!, -ahead), label: `${RECORD_KINDS[r.kind as RecordKind].label} ends ${r.endsOn}: ${r.title} (renew it yourself; nothing renews here)`, overdue: r.endsOn! < today });
   for (const r of await db.select().from(schema.bookRecords).where(and(inArray(schema.bookRecords.status, ["open", "requested"]), isNotNull(schema.bookRecords.followUpOn), lte(schema.bookRecords.followUpOn, until))))
     out.push({ due: r.followUpOn!, label: `Follow up: ${r.title}`, overdue: r.followUpOn! < today });
   return out;

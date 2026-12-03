@@ -73,3 +73,13 @@ describe("Books Spec P2 records", () => {
     expect((await db.select().from(schema.bookBills)).length).toBe(0); // no bill by itself
   });
 });
+
+/* O26 audit sweep follow-up (Dec 3, 2026): addRecordAction and decideRecordAction change the books through a helper that writes the Activity log
+   (bookAudit, with who and what; before and after where something is changed). The sweep reads only the action's own
+   text, so this proves the record is written. */
+describe("every change above is in the Activity log", () => {
+  it("has the audit rows", async () => {
+    const acts = (await db.select().from(schema.auditLog)).map((a) => a.action);
+    for (const a of ["books.record_added", "books.record_approved"]) expect(acts).toContain(a);
+  });
+});

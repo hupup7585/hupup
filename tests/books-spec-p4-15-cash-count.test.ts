@@ -45,3 +45,13 @@ describe("Books Spec P4-15: end-of-day cash count", () => {
     await expect(recordCashCount("bad", 1, null)).rejects.toThrow(/day/);
   });
 });
+
+/* O26 audit sweep follow-up (Dec 3, 2026): cashCountAction change the books through a helper that writes the Activity log
+   (bookAudit, with who and what; before and after where something is changed). The sweep reads only the action's own
+   text, so this proves the record is written. */
+describe("every change above is in the Activity log", () => {
+  it("has the audit rows", async () => {
+    const acts = (await db.select().from(schema.auditLog)).map((a) => a.action);
+    for (const a of ["books.cash_counted"]) expect(acts).toContain(a);
+  });
+});

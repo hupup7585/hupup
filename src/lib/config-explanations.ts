@@ -1397,6 +1397,21 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; it only changes which bookings are listed.",
     askAccountant: true,
   },
+  booksRenewRemindDays: {
+    what: "Empty (today): 30 days. A number from 1 to 180: the reminder shows on Overview that many days before the end date.",
+    where: "Bookkeeping, Overview reminders and Settings records. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it only changes when the reminder shows.",
+  },
+  booksAlertsDays: {
+    what: "Empty (today): 7 days. A number from 1 to 90: the alerts on Overview cover that many days back.",
+    where: "Bookkeeping, Overview alerts. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it only changes which entries are shown.",
+  },
+  booksYearCloseExtra: {
+    what: "Empty (today): the five year-end steps only. Lines: your own extra steps, one per line, up to 10; each must be ticked before the year closes.",
+    where: "Bookkeeping, Settings, Close the Year. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; a year already closed is not changed.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

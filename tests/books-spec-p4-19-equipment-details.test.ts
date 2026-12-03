@@ -39,3 +39,13 @@ describe("Books Spec P4-1, P4-19: equipment details", () => {
     expect(r).toMatchObject({ serial: "TR-99", location: "Yard", salvageCents: null });
   });
 });
+
+/* O26 audit sweep follow-up (Dec 3, 2026): equipmentDetailsAction change the books through a helper that writes the Activity log
+   (bookAudit, with who and what; before and after where something is changed). The sweep reads only the action's own
+   text, so this proves the record is written. */
+describe("every change above is in the Activity log", () => {
+  it("has the audit rows", async () => {
+    const acts = (await db.select().from(schema.auditLog)).map((a) => a.action);
+    for (const a of ["books.equipment_details_set"]) expect(acts).toContain(a);
+  });
+});

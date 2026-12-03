@@ -1677,6 +1677,7 @@ async function CloseYear() {
   const Y = await import("@/lib/books-year-close");
   const year = Number(todayISO().slice(0, 4)) - 1;
   const st = await Y.yearCloseStatus(year);
+  const steps = await Y.yearCloseSteps(); // the five, then the Owner's own (Books Options)
   const fact: Record<string, string> = {
     months: `${st.lockedMonths} of 12 locked now.`,
     bank: st.unmatchedBankLines ? `${st.unmatchedBankLines} line${st.unmatchedBankLines === 1 ? "" : "s"} of ${year} not matched.` : "All matched.",
@@ -1685,16 +1686,16 @@ async function CloseYear() {
     opening: `Cash in the books on ${year}-12-31: ${money(st.closingCashCents)}. Opening balance set: ${st.nextOpening.date ? `${money(st.nextOpening.cents)} on ${st.nextOpening.date}` : "not set"}.`,
   };
   return (
-    <Card title={`Close the Year ${year}`} note="Tick each step when it is done. When all five are ticked, Close the Year locks every month of the year; corrections are then dated in an open month.">
+    <Card title={`Close the Year ${year}`} note="Tick each step when it is done. When every step is ticked, Close the Year locks every month of the year; corrections are then dated in an open month.">
       {st.allLocked ? (
         <p className="text-sm font-bold text-[#1F7A3D]" data-year-closed>{year} is closed: all twelve months are locked.</p>
       ) : (
         <form action={A.closeYearAction} className="space-y-2" data-close-year>
           <input type="hidden" name="year" value={year} />
-          {Y.YEAR_CLOSE_STEPS.map((x) => (
+          {steps.map((x) => (
             <label key={x.key} className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="step" value={x.key} className="mt-1" />
-              <span>{x.label}. <span className="text-muted">{fact[x.key]}</span></span>
+              <span>{x.label}{x.own ? "" : "."} {fact[x.key] && <span className="text-muted">{fact[x.key]}</span>}</span>
             </label>
           ))}
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="confirm" value="yes" /> Yes, Close the Year</label>
@@ -1819,6 +1820,7 @@ async function DisasterExport() {
 
 /** Books Spec P2-22, P2-45, P2-57 to P2-60: the Books Records register (only with "Books Records" on). */
 async function BooksRecords() {
+  const renewDays = await (await import("@/lib/books-records")).renewRemindDays(); // Books Options, empty = 30
   const R = await import("@/lib/books-records");
   if (!(await R.recordsOn())) return null;
   const list = await R.listRecords(Object.keys(R.RECORD_KINDS));
@@ -1836,7 +1838,7 @@ async function BooksRecords() {
             <Field label="Booking Number" hint="If it belongs to a booking."><input name="orderId" className="input" /></Field>
             <Field label="Amount ($)" hint="Reimbursement, premium or claim amount."><input name="amount" inputMode="decimal" className="input" /></Field>
             <Field label="Starts On"><input type="date" name="startsOn" className="input" /></Field>
-            <Field label="Ends On" hint="Policies and permits: a reminder shows 30 days before."><input type="date" name="endsOn" className="input" /></Field>
+            <Field label="Ends On" hint={`Policies and permits: a reminder shows ${renewDays} days before.`}><input type="date" name="endsOn" className="input" /></Field>
             <Field label="Check Back On"><input type="date" name="followUpOn" className="input" /></Field>
             <Field label="File (PDF or Photo)"><FileInput /></Field>
             {Object.entries(R.FIELD_LABEL).map(([k, label]) => (
@@ -1918,10 +1920,12 @@ async function BooksSetup({ today }: { today: string }) {
 /** Books Spec P5-14: the Owner's alerts (only with an Alert Amount set). */
 async function BooksAlerts({ today }: { today: string }) {
   if ((await (await import("@/lib/auth")).currentStaff())?.role !== "owner") return null;
-  const list = await (await import("@/lib/books-alerts")).booksAlerts(today);
+  const AL = await import("@/lib/books-alerts");
+  const list = await AL.booksAlerts(today);
   if (!list) return null;
+  const back = await AL.alertDays(); // Books Options, empty = 7
   return (
-    <Card title={`Alerts (${list.length})`} note="The last 7 days: large expenses, bills and refunds, refunds that failed, the cash forecast below zero, and vendor details entered again. Shown here only; nothing is sent or changed.">
+    <Card title={`Alerts (${list.length})`} note={`The last ${back} days: large expenses, bills and refunds, refunds that failed, the cash forecast below zero, and vendor details entered again. Shown here only; nothing is sent or changed.`}>
       <div data-books-alerts>
         <Table head={["Date", "What", "Amount", "Open"]} empty="No alerts." minWidth={560} rows={list.map((x, i) => [x.date, x.label, x.cents == null ? "" : money(x.cents), <Link key={i} className="text-navy underline" href={x.href}>Open</Link>])} />
       </div>
