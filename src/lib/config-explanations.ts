@@ -764,6 +764,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Settings and Overview reminders. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing is signed up for or turned on.",
   },
+  booksBankFileTypes: {
+    what: "Empty (today): CSV only. CSV, OFX and QFX: the Quicken and Money downloads most banks offer are read too; the same file imported twice adds nothing.",
+    where: "Bookkeeping, Bank and Card, Import a Statement. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once for the next file; lines already imported stay.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

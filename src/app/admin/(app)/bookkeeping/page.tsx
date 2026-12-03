@@ -629,6 +629,7 @@ async function StripeFees({ from, to }: { from: string; to: string }) {
 }
 
 async function Bank({ cats }: { cats: string[] }) {
+  const ofxOn = (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileTypes")) === "csvOfx"; // Books Spec P1-21
   // A25: the latest 300, plus every line still waiting to be matched, however old
   const latestLines = await db.select().from(schema.bookBankLines).orderBy(desc(schema.bookBankLines.lineDate), desc(schema.bookBankLines.id)).limit(300);
   const seenLines = new Set(latestLines.map((l) => l.id));
@@ -643,7 +644,11 @@ async function Bank({ cats }: { cats: string[] }) {
           <Field label="Account" hint="Which statement this is.">
             <select name="account" className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select>
           </Field>
-          <Field label="CSV File" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv" className="input py-2 text-sm" required /></Field>
+          {ofxOn ? (
+            <Field label="Bank File (CSV, OFX or QFX)" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv,.ofx,.qfx" className="input py-2 text-sm" required data-ofx-on /></Field>
+          ) : (
+            <Field label="CSV File" hint="The file downloaded from the bank."><input type="file" name="file" accept=".csv,text/csv" className="input py-2 text-sm" required /></Field>
+          )}
           <Save label="Upload and Match" />
         </form>
         <form action={A.autoMatchAction} className="mt-3"><button className="text-sm font-bold text-navy underline">Try Matching Again</button></form>

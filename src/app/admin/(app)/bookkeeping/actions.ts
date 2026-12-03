@@ -610,7 +610,12 @@ export async function importStatementAction(f: FormData) {
     const file = f.get("file");
     if (!(file instanceof File) || !file.size) throw new BooksError("Choose a CSV file.");
     if (file.size > MAX_FILE) throw new BooksError("That file is too large.");
-    const lines = parseStatementCsv(await file.text());
+    const text = await file.text();
+    // Books Spec P1-21 (Dec 3, 2026): OFX and QFX too, when Books Options allows them (CSV only to start)
+    const O = await import("@/lib/bank-ofx");
+    const ofx = O.looksLikeOfx(file.name, text);
+    if (ofx && (await (await import("@/lib/books-options")).booksOptionNow("booksBankFileTypes")) !== "csvOfx") throw new BooksError("OFX and QFX files are off. Turn them on in Books Options (Bank File Types), or download a CSV from the bank.");
+    const lines = ofx ? O.parseStatementOfx(text) : parseStatementCsv(text);
     if (!lines.length) throw new BooksError("No transactions found in that file.");
     const account = s(f, "account") === "card" ? "card" : "bank";
     // Skip lines already imported (same date, description and amount). Deep check Nov 30 11:58 B26: by count, so two
