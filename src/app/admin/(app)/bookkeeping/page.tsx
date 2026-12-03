@@ -655,7 +655,7 @@ async function UnplacedTowns({ year }: { year: number }) {
   const counties = [...new Set([...Object.keys((await import("@/lib/books")).COUNTY_TOWNS), ...Object.keys(extra)])];
   const townOf = (a: string | null) => (a ?? "").split(",").map((x) => x.trim()).filter(Boolean).slice(-2, -1)[0] ?? "";
   return (
-    <Card title="Sales With a Town We Could Not Place" note="These sales count as Orange (check) until you say which county the town is in. Choosing it adds the town to the list.">
+    <Card title="Sales with a Town We Could Not Place" note="These sales count as Orange (check) until you say which county the town is in. Choosing it adds the town to the list.">
       <div data-unplaced-towns>
         <Table
           head={["Booking", "Address", "This Town Is In"]}

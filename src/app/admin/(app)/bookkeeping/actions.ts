@@ -760,7 +760,7 @@ export async function placeTownAction(f: FormData) {
     list[key] = [...new Set([...(list[key] ?? []), town])];
     const next = formatCountyTowns(list);
     if (parseCountyTowns(next) === null) throw new BooksError("The added towns list is full (up to 10 counties, 60 towns each). Edit it in Bookkeeping, Settings.");
-    await saveSetting("booksCountyTowns" as never, next as never, userId, "Bookkeeping: Sales With a Town We Could Not Place");
+    await saveSetting("booksCountyTowns" as never, next as never, userId, "Bookkeeping: Sales with a Town We Could Not Place");
     await db.insert(schema.auditLog).values({ userId, action: "settings.books_town_placed", entityType: "settings", entityId: "booksCountyTowns", before: { booksCountyTowns: before }, after: { booksCountyTowns: next, town, county: key } });
     return `${town.replace(/\b\w/g, (c) => c.toUpperCase())} is now in ${key} County for sales tax.`;
   });
