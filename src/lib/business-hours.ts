@@ -175,7 +175,8 @@ export function customerServiceHours(s: HoursSettings = hoursDefaults()): string
  * (Customer service), one row per day group. Display only: the phone and bookings keep their own hours.
  */
 export function websiteCsHoursLines(s: HoursSettings = hoursDefaults()): string[] {
-  return customerServiceLines(effectiveLine(loadHours(s), "cs").schedule);
+  const own = String((s as Record<string, unknown>).siteSeasonCloseWords ?? "").trim(); // audit Dec 3: editable in Admin
+  return customerServiceLines(effectiveLine(loadHours(s), "cs").schedule, own || undefined);
 }
 
 const SCHEMA_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;

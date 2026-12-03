@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1525 keys.
+1517 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -43,7 +43,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | backupWeekday | Weekly backup day | System | its own page |
 | blockedCallers | Blocked callers | Phone: ringing | its own page |
 | blockPickupDay | Pickup Day Counts as Booked | Bookings | All Settings |
-| bookingAlertPhones | New Booking Texts: More Staff Phones (Costs Money per Text) | Phone: call log | All Settings |
 | bookingsRangeOn | Bookings by Date: Date Range, Print and Download CSV | Bookings | All Settings |
 | bookOpeningCashCents | Book Opening Cash Cents | Bookkeeping | its own page |
 | bookOpeningDate | Book Opening Date | Bookkeeping | its own page |
@@ -619,7 +618,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | offlineBankTransferOn | Bank Transfer as a Way to Record a Payment | Payments | All Settings |
 | offlineReferenceRequired | Reference Number for Offline Payments | Payments | All Settings |
 | oldSolaSalesMode | Sola Sales From Before Nov 29 Not on Their Order | Payments | All Settings |
-| onTheWayAutoTemplate | Out for Delivery: Automatic Text Template | Phone: call log | All Settings |
 | operatorAcceptPrompt | Operator Accept Prompt | Phone: ringing | its own page |
 | operatorAcceptText | Old staff accept words (not in use) | Phone: ringing | not changeable |
 | operatorMode | Operator Mode | Phone: ringing | its own page |
@@ -711,7 +709,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paymentRemindersOn | Payment Reminder Emails | Payments | All Settings |
 | paymentReminderSubject | Payment reminder email subject (approved) | Payments | its own page |
 | paymentReminderSubjectDraft | Payment reminder email subject (draft) | Payments | its own page |
-| paymentReminderTextWords | Payment Reminder: Text Words (Empty = Email Only) | Phone: call log | All Settings |
 | paymentReminderWords | Payment reminder email words (approved) | Payments | its own page |
 | paymentReminderWordsDraft | Payment reminder email words (draft) | Payments | its own page |
 | paymentTestNumbers | Card payment test numbers | Payments | its own page |
@@ -1016,14 +1013,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sameDayHoursFar | Same Day Hours Far | Hours and calendar | its own page |
 | savedCardWaitsForSola | Saved Card Charge: Wait for Sola's Records (Card Approved) | Payments | All Settings |
 | savedVenuesOn | Orders: link an order to one of its customer's saved venues | Customers | All Settings |
-| scheduledTextsOn | Messages: Send Later | Phone: call log | All Settings |
 | schedulerCron | Scheduler (free Cloudflare): how often it calls the site (applied at the next live build) | System | All Settings |
 | screenSafetyMode | Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only) | Phone: menus | All Settings |
 | searchKindsOff | Search: kinds of results switched off | Orders | its own page |
 | seasonalJoinConfirmOn | Seasonal offers: sign-up confirmation text | Texts and promotions | All Settings |
 | seasonalJoinConfirmScope | Sign-up confirmation switch covers: JOIN/START texts and the phone line (asBuilt), or every channel with the website (all) | Texts and promotions | All Settings |
 | secondDayLineDate | Date on the Second Day Line | Payments | All Settings |
-| secondPhoneTextsOn | Texts: a Customer's Extra Phones | Phone: call log | All Settings |
 | sensitiveSwitchGuard | Safety check before turning on recording, Google voice, card payments, Stripe or live refunds | Sign-in | not changeable |
 | seoHomeDescription | Home page: description in Google | Website: search listing | All Settings |
 | seoHomeTitle | Home page: title in Google and the browser tab | Website: search listing | All Settings |
@@ -1049,9 +1044,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | shabbesSaveMinutes | Shabbes Save Minutes | Hours and calendar | its own page |
 | shabbosTimesByCategory | Closed Day Kept From the Day Before: Times by Category | Offers | All Settings |
 | sharedNumbers | Business numbers: shared numbers | Phone | its own page |
-| shiftReminderLines | Shift Reminder Texts: Workers and Start Times | Phone: call log | All Settings |
-| shiftReminderMinutes | Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text) | Phone: call log | All Settings |
-| shortNoticeAlertHours | Short-Notice Booking Text: Hours Ahead (0 = Off) | Phone: call log | All Settings |
 | signatureAtDelivery | Deliveries: customer signature on the driver's phone (off, optional, required before Delivered) | Delivery | All Settings |
 | signatureWordsApproved | Deliveries: signature words approved (only then is the signature box shown) | Customer words | All Settings |
 | signatureWordsDraft | Deliveries: the words the customer signs under (draft) | Customer words | All Settings |
@@ -1276,6 +1268,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteSchemaPriceRange | Google business details: the price range (empty = left out) | Website: Google business details | All Settings |
 | siteSchemaProfileLinks | Google business details: profile links, one per line (empty = none) | Website: Google business details | All Settings |
 | siteSchemaTown | Google business details: the town | Website: Google business details | All Settings |
+| siteSeasonCloseWords | Hours: the words for a day that ends at the season's closing time (empty = your words: the season's closing time) | Website: words | All Settings |
 | siteSectionBreaks | Home page: section breaks with the logo (spots 1 to 9, comma separated; empty = none) | Website: switches | All Settings |
 | siteServiceAreaDeliveryNote | Service Area: delivery note in the Kiryas Joel box | Website: home page | All Settings |
 | siteShowMiddletown | Service Area: show Middletown on the website (off = never shown, the standing rule) | Website: look | All Settings |
@@ -1407,7 +1400,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | termsSwitchScope | Legal pages: what the Terms switch controls (website only, all four places, or separate switches) | Website: legal pages | All Settings |
 | textBudgetDollars | Text budget per month in dollars, for the 50/75/90% emails (blank = none) | System | All Settings |
 | textingNumber | Texting Number Said in the Opted-Out Line | Phone: voice | All Settings |
-| textingRegistryCheckOn | Texting Registration: Check Status | Phone: call log | All Settings |
 | threeDigitDate | Typed Dates: Three Digits | Phone: dates | All Settings |
 | thuSunRepriceOn | Show Reprice of Unpaid Thursday to Sunday Bookings | Offers | All Settings |
 | thuSunTimes | Thursday to Sunday: times the rental | Offers and discounts | its own page |

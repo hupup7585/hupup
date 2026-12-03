@@ -6393,6 +6393,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/photo-crop.ts",
   "lib/setting-choices.ts"
  ],
+ "siteSeasonCloseWords": [
+  "lib/business-hours.ts",
+  "lib/hours-schedule.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",
