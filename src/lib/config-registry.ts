@@ -290,6 +290,7 @@ const EXACT: Record<string, Spec> = {
   packageUnpackOn: { mode: "edit", label: "Change a Package on One Order Only", group: "Bookings", type: "bool" },
   packageChoices: { mode: "edit", label: "Package Choices, One a Line (Party Pack: Castle Bounce House | Princess Bounce House)", group: "Bookings", type: "list", rule: (v) => checkPackageChoices(v) },
   packingListPartsOn: { mode: "edit", label: "Packing List Shows Accessories and Package Contents", group: "Delivery", type: "bool" },
+  packageContentsOrder: { mode: "edit", label: "Order of Each Package's Items on the Packing List, One a Line (Party Pack: Maze, Slide)", group: "Delivery", type: "list", rule: (v) => (v.length <= 4000 && !/[<>]/.test(v) && v.split("\n").every((l) => !l.trim() || /^.+?:\s*.+$/.test(l.trim())) ? null : "One package a line: its name, a colon and its items with commas, without < or >.") },
   variationsOn: { mode: "edit", label: "Versions of One Product (Sizes and Models)", group: "Bookings", type: "bool" },
   itemVariations: { mode: "edit", label: "Product Versions, One Product a Line (Castle Bounce House: Small = #12, Large = #13)", group: "Bookings", type: "list", rule: (v) => checkVariations(v) },
   priceFormulaOn: { mode: "edit", label: "Price by Hand Box Works Out a Short Sum (3 * 85 - 10%)", group: "Payments", type: "bool" },

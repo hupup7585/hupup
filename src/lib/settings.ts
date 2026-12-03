@@ -824,6 +824,7 @@ export const SETTING_DEFAULTS = {
   packageUnpackOn: false, // A245, A246: a package's contents changed on one order only; Off = refused
   packageChoices: "", // one a line: Party Pack: Castle Bounce House | Princess Bounce House
   packingListPartsOn: false, // A208, A247: the packing list also shows accessories and package contents; Off = items only
+  packageContentsOrder: "", // A247: the order of a package's items on the packing list, one a line: Party Pack: Maze, Slide
   variationsOn: false, // A199: versions of one product (sizes, models); Off = each item on its own
   itemVariations: "", // one a line: Castle Bounce House: Small = #12, Large = #13
   priceFormulaOn: false, // A135: a short sum in the Price by Hand box; Off = a plain amount only

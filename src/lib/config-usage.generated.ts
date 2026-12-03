@@ -2667,6 +2667,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "minOrderMeasure": [
   "app/admin/(app)/pos/actions.ts",
+  "lib/choice-info.ts",
   "lib/order-thresholds.ts"
  ],
  "deliveryMilesOn": [
@@ -2677,10 +2678,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-miles.ts"
  ],
  "deliveryRuleOrder": [
+  "lib/choice-info.ts",
   "lib/delivery-miles.ts"
  ],
  "taxBasis": [
   "lib/books-reports.ts",
+  "lib/choice-info.ts",
   "lib/fees-tax.ts"
  ],
  "taxPerLineOn": [
@@ -2690,6 +2693,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "priceTaxDisplay": [
   "app/admin/(app)/bookkeeping/invoice-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/choice-info.ts",
   "lib/tax-lines.ts"
  ],
  "taxExemptReasonsOn": [
@@ -2726,6 +2730,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "packingListPartsOn": [
   "app/admin/deliveries/page.tsx",
+  "lib/packing-list.ts"
+ ],
+ "packageContentsOrder": [
   "lib/packing-list.ts"
  ],
  "variationsOn": [
