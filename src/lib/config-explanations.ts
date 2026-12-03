@@ -815,6 +815,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing changes.",
   },
+  booksBusinessReports: {
+    what: "Empty (today): not shown. On: Reports shows repeat customers, quote conversion and item utilization for the dates chosen. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

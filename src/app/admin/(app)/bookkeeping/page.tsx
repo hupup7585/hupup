@@ -125,6 +125,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <MissingOrders sp={sp as Record<string, string | undefined>} />}
       {tab === "reports" && <DepositsHeld from={from} to={to} />}
       {tab === "reports" && <UnitValues />}
+      {tab === "reports" && <BusinessReports from={from} to={to} />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
@@ -1323,6 +1324,43 @@ async function MoneyExceptions({ today }: { today: string }) {
             empty="No money in these days."
             minWidth={560}
             rows={days.map((d) => [d.day, money(d.bookedCents), money(d.payoutsCents), d.payoutsUnmatched ? String(d.payoutsUnmatched) : "", money(d.bankDepositsCents)])}
+          />
+        </div>
+      </Card>
+    </>
+  );
+}
+
+/** Website-First p8 to p9 (Books plan B9, N14; Dec 3, 2026): repeat customers, quote conversion, item utilization. */
+async function BusinessReports({ from, to }: { from: string; to: string }) {
+  const R = await import("@/lib/books-business-reports");
+  if (!(await R.businessReportsOn())) return null;
+  const [rc, qc, util] = await Promise.all([R.repeatCustomers(from, to), R.quoteConversion(from, to), R.itemUtilization(from, to)]);
+  return (
+    <>
+      <Card title="Repeat Customers" note={`Customers with an event from ${from} to ${to}. A repeat customer booked before, or more than once in these dates. Paid is after refunds.`}>
+        <div data-repeat-customers className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Customers" value={String(rc.customers)} />
+          <Stat label="Repeat Customers" value={`${rc.repeat} (${rc.ratePct}%)`} />
+          <Stat label="Paid by Repeat Customers" value={money(rc.repeatPaidCents)} />
+          <Stat label="Paid by New Customers" value={money(rc.newPaidCents)} />
+        </div>
+      </Card>
+      <Card title="Quote Conversion" note={`Bookings made from ${from} to ${to}: booked (confirmed, delivered, picked up or paid) against lost (hold ran out, or cancelled unpaid). Lost ones are never counted as sales.`}>
+        <div data-quote-conversion className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Bookings Made" value={String(qc.bookingsMade)} />
+          <Stat label="Booked" value={`${qc.booked} (${qc.bookedPct}%)`} note={money(qc.bookedValueCents)} />
+          <Stat label="Lost" value={String(qc.lost)} note={qc.stillOpen ? `${qc.stillOpen} still open` : undefined} />
+          <Stat label="Books Quotes Turned Into Invoices" value={`${qc.quotesTurned} of ${qc.quotes} (${qc.quotesPct}%)`} />
+        </div>
+      </Card>
+      <Card title="Item Utilization" note={`Unit-days rented from ${from} to ${to} against the unit-days each item could have been rented (its units, or its quantity, times the days). Cancelled and expired bookings are left out.`}>
+        <div data-item-utilization>
+          <Table
+            head={["Item", "Units", "Rented Unit-Days", "Possible Unit-Days", "Used"]}
+            empty="No items."
+            minWidth={520}
+            rows={util.map((r) => [r.name, String(r.units), String(r.rentedUnitDays), String(r.possibleUnitDays), `${r.pct}%`])}
           />
         </div>
       </Card>

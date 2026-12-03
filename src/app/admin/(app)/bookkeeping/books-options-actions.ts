@@ -18,6 +18,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksBookkeeperRole: true,
   booksDocCategories: true,
   booksUnitValues: true,
+  booksBusinessReports: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
