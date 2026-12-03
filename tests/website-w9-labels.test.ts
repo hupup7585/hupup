@@ -46,7 +46,8 @@ describe("website Phase W9: labels and footer headings in Admin", () => {
   });
   it("the home page reads the labels from Admin", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
-    for (const f of ["callCard", "customerService", "business", "phone", "email", "area", "hours"]) expect(page, f).toContain(`{titleCase(w.labels.${f})}`);
+    // customerService: no longer shown on the home page (Abraham, Dec 3, 2026: the hours card shows the customer service hours only)
+    for (const f of ["callCard", "business", "phone", "email", "area", "hours"]) expect(page, f).toContain(`{titleCase(w.labels.${f})}`);
     expect(readFileSync("src/components/site/SiteFooter.tsx", "utf8")).toContain("headings={{ explore: c.words.labels.footerExplore, rentals: c.words.labels.footerRentals, contact: c.words.labels.footerContact }}");
   });
 });
