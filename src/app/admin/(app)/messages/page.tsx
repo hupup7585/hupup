@@ -39,6 +39,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
         <div>
           <h1 className="mb-1 text-2xl font-black sm:text-3xl">Messages</h1>
           <p className="text-muted">Texts to and from customers on the hotline number. Times are Eastern time.</p>
+          {staff.role === "owner" && switches.bulkOrderTextsOn === true && <Link href="/admin/messages/bulk" className="mt-1 inline-block text-sm font-semibold underline" data-bulk-link>Text a Group of Orders</Link>}
         </div>
         <form className="flex w-full gap-2 sm:w-96" role="search" data-search>
           {view !== "conversations" && <input type="hidden" name="v" value={view} />}

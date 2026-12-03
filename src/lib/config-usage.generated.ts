@@ -2890,6 +2890,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/slow-queries.ts"
  ],
+ "bulkOrderTextsOn": [
+  "app/admin/(app)/messages/bulk/actions.ts",
+  "app/admin/(app)/messages/bulk/page.tsx",
+  "app/admin/(app)/messages/page.tsx",
+  "lib/bulk-order-texts.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

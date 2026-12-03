@@ -44,6 +44,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/inquiries | yes | yes |  |
 | /admin/keys | yes |  |  |
 | /admin/message-triggers | yes |  |  |
+| /admin/messages/bulk | yes |  |  |
 | /admin/messages | yes | yes |  |
 | /admin/offers | yes |  |  |
 | /admin/orders/[id] | yes | yes |  |
