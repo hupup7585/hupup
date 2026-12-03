@@ -23,6 +23,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/message-files/[id] | GET | staff sign-in |
 | /api/admin/music/[id] | GET | staff sign-in |
 | /api/admin/order-changes/[id] | GET | staff sign-in |
+| /api/admin/order-docs/[orderId] | GET | staff sign-in |
 | /api/admin/orders.csv | GET | staff sign-in |
 | /api/admin/photos/[id] | GET | staff sign-in |
 | /api/admin/promo-pictures/[id]/original | GET | staff sign-in |

@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 122 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 124 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -670,6 +670,23 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | yiddish_last_name | text | yes | '' |  |
 | yiddish_first_name | text | yes | '' |  |
 | sort_order | double precision |  |  |  |
+
+## doc_templates
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('doc_templates_id_seq') |  |
+| kind | text | yes |  |  |
+| name | text | yes |  |  |
+| sections | jsonb | yes | '[]' |  |
+| fields | jsonb | yes | '[]' |  |
+| options | jsonb | yes | '{}' |  |
+| version | integer | yes | 1 |  |
+| link_token | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| updated_at | timestamp with time zone | yes | now() |  |
+| removed_at | timestamp with time zone |  |  |  |
 
 ## driver_action_ids
 
@@ -1474,6 +1491,33 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | device_id | integer |  |  |  |
 | new_device | boolean | yes | false |  |
 | alert_pending | boolean | yes | false |  |
+
+## signed_docs
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('signed_docs_id_seq') |  |
+| template_id | integer | yes |  |  |
+| template_version | integer | yes |  |  |
+| order_id | integer |  |  |  |
+| kind | text | yes |  |  |
+| title | text | yes |  |  |
+| sections | jsonb | yes | '[]' |  |
+| fields | jsonb | yes | '[]' |  |
+| content_hash | text | yes |  |  |
+| token | text | yes |  |  |
+| status | text | yes | 'waiting' |  |
+| signer_name | text |  |  |  |
+| signer_data | jsonb | yes | '{}' |  |
+| signed_at | timestamp with time zone |  |  |  |
+| signed_how | text |  |  |  |
+| countersigned_by | integer |  |  |  |
+| countersigned_at | timestamp with time zone |  |  |  |
+| paper_received_at | timestamp with time zone |  |  |  |
+| paper_note | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| voided_at | timestamp with time zone |  |  |  |
 
 ## site_visit_days
 

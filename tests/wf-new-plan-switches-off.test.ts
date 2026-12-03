@@ -37,6 +37,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   problemTypesOn: "CR-2-9 kinds of driver problems, injury Owner only",
   payQrOn: "CR-8-2 pay link QR code on the order page",
   returnChecklistOn: "CR-12-7 pickup return checklist per unit",
+  signDocsOn: "WF-168 CR-B107 CR-B108 CR-B125 A388-A412 A340-A342 documents to sign",
   itemTotalsOn: "A771 totals under the item list",
   itemBulkOn: "A233 bulk edit items: category, turn off, add a tag",
   itemImportOn: "A232 add items from spreadsheet rows",

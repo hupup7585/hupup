@@ -746,6 +746,7 @@ const EXACT: Record<string, Spec> = {
   itemImportOn: { mode: "edit", label: "Item Tools: Add Items From a Spreadsheet", group: "Catalog", type: "bool", }, // new plan A232
   itemBulkOn: { mode: "edit", label: "Item Tools: Change Many Items", group: "Catalog", type: "bool", }, // new plan A233
   itemTotalsOn: { mode: "edit", label: "Item Tools: Totals", group: "Catalog", type: "bool", }, // new plan A771
+  signDocsOn: { mode: "edit", label: "Documents to Sign", group: "Orders", type: "bool", }, // new plan WF-168
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318

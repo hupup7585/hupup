@@ -874,6 +874,34 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {/* new plan (Abraham's list, Dec 3, 2026): coordinator, lost, checklist, files, team notes; each switch Off */}
         <OrderExtrasBox orderId={o.id} customerId={o.customerId ?? null} role={staff.role} st={(await getSettings()) as unknown as Record<string, unknown>} />
         {staff.role !== "delivery" && (await (async () => {
+          // New plan documents (Dec 3, 2026): make a document from a template for this order, its list and the download;
+          // signDocsOn (Off). Nothing is sent from here: staff open the document to sign in person.
+          const D = await import("@/lib/sign-docs");
+          if (!D.signDocsOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const { makeDocAction } = await import("../../documents/actions");
+          const templates = await D.listTemplates();
+          const docs = await D.docsForOrders([o.id]);
+          const cancellable = [...new Set(templates.flatMap((t) => t.sections.filter((x) => x.cancellation).map((x) => x.title)))];
+          return (
+            <section id="documents" className="card mb-5 p-4 text-sm" data-order-documents>
+              <h2 className="mb-2 text-lg font-extrabold">Documents</h2>
+              <ul className="mb-2 space-y-1">
+                {docs.map((d) => <li key={d.id}><Link className="font-semibold text-navy underline" href={`/admin/documents/${d.id}`}>{d.title}</Link> · {D.statusLabel(d)}</li>)}
+                {docs.length === 0 && <li className="text-muted">No documents yet.</li>}
+              </ul>
+              {templates.length > 0 && (
+                <form action={makeDocAction} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <label className="block"><span className="label">Template</span><select name="templateId" className="input">{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+                  {staff.role === "owner" && cancellable.map((c) => <label key={c} className="flex items-center gap-1"><input type="checkbox" name="leaveOut" value={c} /> Leave Out {c}</label>)}
+                  <button className="btn-ghost" type="submit">Make Document</button>
+                </form>
+              )}
+              {docs.length > 0 && <a className="mt-2 inline-block text-navy underline" href={`/api/admin/order-docs/${o.id}`}>Download All Documents</a>}
+            </section>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
           // New plan A301 / A303 (Dec 3, 2026): make a Catalog item from a custom line (Owner), and things to bring that are
           // not charged; serviceToItemOn and pullOnlyOn (both Off). Money and the invoice are never changed here.
           const LT = await import("@/lib/order-line-tools");

@@ -2557,3 +2557,51 @@ export const itemExtras = pgTable("item_extras", {
   inspection: text("inspection"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** New plan documents (Dec 3, 2026): the Owner's templates for contracts, waivers and other signable documents (signDocsOn). */
+export type DocSection = { title: string; body: string; initials?: boolean; required?: boolean; cancellation?: boolean; onlyIfItem?: string };
+export type DocField = { label: string; required?: boolean };
+export const docTemplates = pgTable("doc_templates", {
+  id: serial("id").primaryKey(),
+  kind: text("kind").notNull(),
+  name: text("name").notNull(),
+  sections: jsonb("sections").$type<DocSection[]>().notNull().default([]),
+  fields: jsonb("fields").$type<DocField[]>().notNull().default([]),
+  options: jsonb("options").$type<Record<string, unknown>>().notNull().default({}),
+  version: integer("version").notNull().default(1),
+  linkToken: text("link_token"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
+/** Each document made from a template: its exact words (sections) are kept with a fingerprint, then signed. Never deleted. */
+export const signedDocs = pgTable(
+  "signed_docs",
+  {
+    id: serial("id").primaryKey(),
+    templateId: integer("template_id").notNull(),
+    templateVersion: integer("template_version").notNull(),
+    orderId: integer("order_id"),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    sections: jsonb("sections").$type<DocSection[]>().notNull().default([]),
+    fields: jsonb("fields").$type<DocField[]>().notNull().default([]),
+    contentHash: text("content_hash").notNull(),
+    token: text("token").notNull(),
+    status: text("status").notNull().default("waiting"),
+    signerName: text("signer_name"),
+    signerData: jsonb("signer_data").$type<Record<string, unknown>>().notNull().default({}),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+    signedHow: text("signed_how"),
+    countersignedBy: integer("countersigned_by"),
+    countersignedAt: timestamp("countersigned_at", { withTimezone: true }),
+    paperReceivedAt: timestamp("paper_received_at", { withTimezone: true }),
+    paperNote: text("paper_note"),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("signed_docs_token_idx").on(t.token), index("signed_docs_order_idx").on(t.orderId)],
+);

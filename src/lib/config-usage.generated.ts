@@ -358,6 +358,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/item-tools/page.tsx",
   "lib/item-tools.ts"
  ],
+ "signDocsOn": [
+  "app/admin/(app)/documents/[id]/page.tsx",
+  "app/admin/(app)/documents/actions.ts",
+  "app/admin/(app)/documents/page.tsx",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/api/admin/order-docs/[orderId]/route.ts",
+  "lib/db/schema.ts",
+  "lib/sign-docs.ts"
+ ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
