@@ -8352,6 +8352,42 @@ async function errorEnding(err: VR, ctx: Omit<Ctx, "session">) {
   }
   await errorRedirect(err, ctx, line, e.action, "System error");
 }
+/**
+ * Deep check Dec 2 item 4 (H): Twilio waits 15 seconds for a step, then plays its own error and hangs up. With
+ * phoneStepDeadlineSeconds set (0 = off, today), a step still working at that time answers on its own: a short pause
+ * and the same step once more (rt=1); a cart or payment step goes to the cart instead (never added or charged twice);
+ * a second slow answer (rt=1) plays the system error lines. The slow run keeps going (`keep` lets the route finish it).
+ */
+const NO_REPEAT = (action: string) => CART_ADD_ACTIONS.has(action) || /^(pay|phonepay|paylink|finalize|sola|card)/.test(action);
+export async function handleVoiceWithDeadline(input: Omit<Ctx, "session" | "prompts">, keep: (p: Promise<unknown>) => void = () => undefined): Promise<string> {
+  const run = handleVoice(input);
+  const st = (await getSettings().catch(() => ({}))) as Record<string, unknown>;
+  const n = Number(st.phoneStepDeadlineSeconds ?? 0);
+  const secs = Number.isFinite(n) && n >= 1 && n <= 14 ? n : 0;
+  if (!secs) return run;
+  const started = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), secs * 1000)));
+  const xml = await Promise.race([run, late]);
+  clearTimeout(timer);
+  if (xml !== null) return xml;
+  keep(run.catch(() => undefined));
+  console.error(`[voice] step over deadline: ${input.action} ${Date.now() - started} ms`);
+  const vr = new twilio.twiml.VoiceResponse();
+  if (input.query.get("rt") === "1") {
+    const prompts = await loadPromptOverrides().catch(() => ({}) as PromptOverrides);
+    await errorEnding(vr, { ...input, prompts });
+    return vr.toString();
+  }
+  vr.pause({ length: 1 });
+  if (NO_REPEAT(input.action)) vr.redirect({ method: "POST" }, url("cart", { rt: 1 }));
+  else {
+    const q = Object.fromEntries(input.query.entries()) as Record<string, string>;
+    vr.redirect({ method: "POST" }, url(input.action, { ...q, rt: 1 }));
+  }
+  return vr.toString();
+}
+
 async function errorRedirect(vr: VR, ctx: Omit<Ctx, "session">, line: string, action: ErrorAction, why: string) {
   if (line) sp(vr, ctx, line as PromptKey);
   await track(ctx.callSid, "step", `${why}: ${action === "voicemail" ? "voicemail" : action === "operator" ? "ring the operator" : action === "menu" ? "the main menu" : "call ended"}`).catch(() => undefined);

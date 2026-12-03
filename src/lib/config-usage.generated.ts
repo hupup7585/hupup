@@ -1811,6 +1811,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/error-steps.ts"
  ],
+ "phoneStepDeadlineSeconds": [
+  "lib/ivr/flow.ts"
+ ],
  "phoneUnknownStepLine": [
   "app/admin/(app)/phone/settings/error-actions.ts",
   "app/admin/(app)/phone/settings/page.tsx",

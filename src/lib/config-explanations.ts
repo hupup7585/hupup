@@ -196,6 +196,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Any call where a step fails.",
     ifChanged: "Callers hear the chosen line instead of today's technical problem line.",
   },
+  phoneStepDeadlineSeconds: {
+    what: "Twilio waits 15 seconds for each phone step. With a number here (11 is a good choice), a step that is still working after that many seconds answers on its own: a one-second pause, then the same step once more (a cart or payment step goes to the cart instead, so nothing is added twice); a second slow answer plays the system error lines. 0 = off, as today.",
+    where: "Every phone call, only when a step is slow (a slow database or address lookup).",
+    ifChanged: "Callers keep the call instead of hearing Twilio's own error and being cut off. 0 turns it off.",
+  },
   phoneErrorAction: {
     what: "What the phone does after that line: hang up (default, after the goodbye lines), ring the operator, voicemail or the main menu. If the next step fails again in the same call, the call ends.",
     where: "Any call where a step fails.",

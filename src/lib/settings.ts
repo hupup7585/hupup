@@ -579,6 +579,7 @@ export const SETTING_DEFAULTS = {
   /** 9C item 31 (Dec 2, 2026): system errors (src/lib/error-steps.ts); defaults today's */
   phoneErrorLine: "tech_error",
   phoneErrorAction: "hangup",
+  phoneStepDeadlineSeconds: "0", // deep check Dec 2 item 4: 0 = off (today)
   phoneUnknownStepLine: "went_wrong",
   phoneUnknownStepAction: "menu",
   /** 9C item 25 (Dec 2, 2026): checkout steps the Owner can switch off (src/lib/checkout-steps.ts); all on as today */
