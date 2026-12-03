@@ -3522,6 +3522,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/usage-display.ts"
  ],
+ "budgetAlertsOn": [
+  "app/api/cron/frequent/route.ts",
+  "lib/budget-alerts.ts"
+ ],
+ "textBudgetDollars": [
+  "lib/budget-alerts.ts"
+ ],
  "connectionsPanelOn": [
   "app/admin/(app)/status/page.tsx",
   "lib/connections.ts"

@@ -1085,6 +1085,10 @@ export const SETTING_DEFAULTS = {
   emailDnsCheckOn: false,
   /** O22: System Status shows the database size and the largest tables (off = today). */
   usageDisplayOn: false,
+  /** Plan O60 (Dec 3, 2026): Owner emails at 50/75/90% of the free database and email limits (off = today). */
+  budgetAlertsOn: false,
+  /** Plan O60: a monthly dollar amount for texts ("" = no text budget alert; Abraham sets it). */
+  textBudgetDollars: "",
   /** O21: System Status lists which outside services have their keys set (names only; off = today). */
   connectionsPanelOn: false,
   /** O38: the Owner can download every texting consent record for a number as one file (off = today). */
