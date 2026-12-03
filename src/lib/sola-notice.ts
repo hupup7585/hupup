@@ -62,7 +62,10 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
     if (cents !== null && cents > 0) {
       const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
       const masked = field(fields, "xMaskedCardNumber") ?? "";
-      await (await import("@/lib/sola-wait")).keepPhoneNotice(st, { refNum: field(fields, "xRefNum") ?? "", amountCents: cents, invoice: inv, last4: /\d{4}$/.test(masked) ? masked.slice(-4) : null, cardType: field(fields, "xCardType") ?? null }).catch((e) => console.error("[sola webhook] keep phone notice", (e as Error).message));
+      const kept = { refNum: field(fields, "xRefNum") ?? "", amountCents: cents, invoice: inv, last4: /\d{4}$/.test(masked) ? masked.slice(-4) : null, cardType: field(fields, "xCardType") ?? null };
+      await (await import("@/lib/sola-wait"))
+        .keepPhoneNotice(st, kept)
+        .catch((e) => console.error("[sola webhook] keep phone notice failed", (e as Error).message));
     }
     return new Response("ok (phone payment)");
   }
