@@ -170,7 +170,7 @@ describe("the invoice design", () => {
     const page = readFileSync("src/app/invoice/[id]/page.tsx", "utf8");
     expect(page).toContain("<InvoiceDocument");
     const send = readFileSync("src/lib/invoice-send.ts", "utf8");
-    expect(send).toContain("invoiceCustomerLink(inv.id)");
+    expect(send).toContain("currentInvoiceLink(inv.id)");
     const admin = readFileSync("src/app/admin/(app)/bookkeeping/invoice/[id]/page.tsx", "utf8");
     expect(admin).toContain("<InvoiceDocument");
   });

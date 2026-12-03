@@ -14,7 +14,7 @@ import { SITE_WORD_DEFAULTS, siteWordsFrom } from "@/lib/site-words";
 
 describe("home page sections", () => {
   it("nothing published: today's page, every section on in today's order (R5)", () => {
-    expect(homeSections(undefined).map((s) => `${s.key}${s.on ? "" : " off"}`)).toEqual(["top", "rentals", "why", "how", "area", "call", "hours", "contact", "stay"]);
+    expect(homeSections(undefined).map((s) => `${s.key}${s.on ? "" : " off"}`)).toEqual(["top", "rentals", "why", "reviews", "how", "area", "call", "hours", "contact", "stay"]); // + deep check W-10 (reviews: shows nothing until turned on)
     expect(HOME_SECTIONS_DEFAULT.split("\n")).toEqual(HOME_SECTIONS.map((s) => s.key));
   });
 
@@ -25,6 +25,7 @@ describe("home page sections", () => {
       { key: "top", on: true },
       { key: "how", on: true },
       { key: "rentals", on: true },
+      { key: "reviews", on: true }, // deep check W-10: not in the stored list, so added at its usual place (shows nothing until turned on)
       { key: "why", on: false },
       { key: "area", on: true },
       { key: "call", on: true },
@@ -35,7 +36,7 @@ describe("home page sections", () => {
   });
 
   it("a section left out comes back at its usual place, on (a new section never disappears)", () => {
-    expect(homeSections("top\nrentals\nhow\narea\ncall\nhours\ncontact\nstay").map((s) => s.key)).toEqual(["top", "rentals", "why", "how", "area", "call", "hours", "contact", "stay"]);
+    expect(homeSections("top\nrentals\nhow\narea\ncall\nhours\ncontact\nstay").map((s) => s.key)).toEqual(["top", "rentals", "why", "reviews", "how", "area", "call", "hours", "contact", "stay"]);
   });
 
   it("locked, and the page says why (R7): top first and on; Stay Informed last; no unknown or repeated names", () => {
@@ -53,7 +54,7 @@ describe("home page sections", () => {
     expect(configExplanation("siteHomeSections")!.what).toMatch(/top stays first and on/);
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(page).toContain('homeSections((await getSettings())["siteHomeSections" as never])');
-    expect(page).toContain('sectionList.filter((x) => x.on && x.key !== "stay").map((x) => (');
+    expect(page).toContain('sectionList.filter((x) => x.on && x.key !== "stay").map((x, i, shown) => ('); // WB-37: section breaks between shown sections
     expect(page).toContain('sectionList.some((x) => x.key === "stay" && x.on) && SECTIONS.stay');
     for (const k of HOME_SECTIONS.map((s) => s.key)) expect(page, k).toMatch(new RegExp(`\\n    ${k}: \\(`));
     expect(page.match(/<h1/g)).toHaveLength(1); // still one main heading, in the top section

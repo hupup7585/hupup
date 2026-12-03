@@ -26,7 +26,7 @@ describe("the Owner's pages", () => {
 
   it("blocks become pages, in order, with paragraphs, on/off and menu", () => {
     expect(checkSitePages(TWO)).toBeNull();
-    expect(sitePages(TWO)).toEqual([
+    expect(sitePages(TWO).map(({ blocks: _b, ...p }) => p)).toEqual([
       { slug: "party-tips", title: "Party Tips", on: true, inMenu: true, paragraphs: ["Book early for summer Sundays.", "We deliver across Orange County."] },
       { slug: "winter", title: "Winter Hours", on: false, inMenu: false, paragraphs: ["Closed on Shabbos and Yom Tov."] },
     ]);

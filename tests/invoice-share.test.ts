@@ -21,8 +21,9 @@ describe("invoice printing and sharing", () => {
       expect(p).toMatch(/<InvoiceDocument d=\{d\}( h1)? \/>/);
       expect(p).toContain("<PrintButton />");
     }
-    expect(pub).toContain("robots: { index: false, follow: false }");
-    expect(pub).toContain("verifyInvoiceLink(id, t)");
+    expect(pub).toContain(`pageMeta("invoice"`); // WB-43: details from page-meta, still noindex
+    expect(readFileSync("src/lib/page-meta.ts", "utf8")).toContain(`invoice: { title: "Your Invoice · Hup Up Attractions", robots: { index: false, follow: false } }`);
+    expect(pub).toContain("verifyInvoiceLink(id, t, v, e)");
     expect(admin).toContain('label="Copy Customer Link"');
   });
   it("emailing the link uses Abraham's approved wording (Nov 15, 2026); every word spelled out", () => {

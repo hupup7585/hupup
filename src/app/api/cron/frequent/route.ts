@@ -48,6 +48,8 @@ export async function GET(req: Request) {
       // Deep check Nov 29 14:58 V28: invoice emails held over Shabbes / Yom Tov (and other scheduled emails now due) go
       // out with the same wake right after it ends (they waited for the 3-hourly run, up to 3 hours late)
       out.scheduledEmails = await runJob("Scheduled emails (when due)", () => sendScheduledEmails());
+      // Deep check W-03: order emails held over Shabbos / Yom Tov go out with the same wake right after it ends
+      out.heldEmails = await runJob("Order emails held for Shabbos (when due)", async () => (await import("@/lib/held-emails")).sendHeldEmails());
     }
     // Q24 (Abraham, Dec 2, 2026): Sola checks 5, 10 and 60 minutes after a caller hung up during a phone card payment
     // Payments deep check Dec 2 items 19, 20, 22, 24: the Sola health check (every 15 minutes) and the daily payment
@@ -85,6 +87,7 @@ export async function GET(req: Request) {
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)
   const scheduledEmails = await runJob("Scheduled emails (every 3 hours)", () => sendScheduledEmails());
+  await runJob("Order emails held for Shabbos (every 3 hours)", async () => (await import("@/lib/held-emails")).sendHeldEmails());
   // Extra check G7 (Nov 27, 2026): the JOIN invitation also runs here, in the daytime runs; the daily run is at 4-5 AM,
   // outside promo hours, so it could never send one. Still switched off until Abraham picks the wording.
   const joinInvites = await runJob("JOIN invitations (every 3 hours)", async () => (await import("@/lib/join-invite")).sendJoinInvites());

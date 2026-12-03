@@ -21,6 +21,7 @@ import { dualDate } from "@/lib/dual-date";
 import { callAnalytics } from "@/lib/call-analytics";
 import CallsCard from "./CallsCard";
 import JourneyCard from "./JourneyCard";
+import VisitsCard from "./VisitsCard";
 import { journeyStats } from "@/lib/call-journey";
 import { solaMissing } from "@/lib/sola";
 import { orderPath } from "@/lib/order-path";
@@ -184,6 +185,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>}
 
       {!on("calls") ? null : calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline Calls" reason={calls.reason} />}
+      <VisitsCard days={range === "week" ? 7 : range === "year" ? 365 : 30} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} />
       {!on("journey") ? null : journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What Callers Ask For" reason={journey.reason} />}
 
       {on("upcoming") && <div className="card overflow-x-auto p-5">

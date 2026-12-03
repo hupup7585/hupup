@@ -224,7 +224,7 @@ describe("website request, staff restrictions, A2P off", () => {
   });
   it("staff: Owner writes/approves, Secretary sends approved campaigns; Delivery has no campaign access", () => {
     const actions = readFileSync("src/app/admin/(app)/campaigns/actions.ts", "utf8");
-    expect(actions.match(/await requireOwner\(\)/g)).toHaveLength(7); // + the JOIN invite text (Q60), + 3 Owner-only promo rules (new plan item 36)
+    expect(actions.match(/await requireOwner\(\)/g)).toHaveLength(8); // + WB-54 keep-offers asks (Owner); + the JOIN invite text (Q60), + 3 Owner-only promo rules (new plan item 36)
     expect(actions).toContain('requireStaff(["owner", "secretary"])');
     expect(readFileSync("src/app/admin/(app)/campaigns/page.tsx", "utf8")).toContain('requireStaff(["owner", "secretary"])');
     expect(readFileSync("src/app/admin/(app)/staff/page.tsx", "utf8")).toContain("data-staff-permissions");

@@ -73,6 +73,7 @@ export async function runWhileAwake(): Promise<void> {
   const { sendScheduledEmails } = await import("@/lib/inbox");
   await runJob("Voicemail alerts safety net (while in use)", () => notifyStragglers());
   await runJob("Scheduled emails (while in use)", () => sendScheduledEmails());
+  await runJob("Order emails held for Shabbos (while in use)", async () => (await import("@/lib/held-emails")).sendHeldEmails());
   // Q24: Sola checks after a caller hung up during a phone card payment, when due
   await runJob("Phone hang-up checks (while in use)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
   // Payments deep check Dec 2 item 1.3 (Admin switch, Off by default): phone card charges not on any order

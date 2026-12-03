@@ -106,15 +106,8 @@ export async function legalOverride(page: LegalPageKey): Promise<{ blocks: Legal
  * an effective date) or the Owner's switch. Used by the website's /terms page, footer link and sitemap.
  */
 export async function termsLiveNow(): Promise<boolean> {
-  const { termsActive } = await import("@/lib/rental-terms");
-  if (termsActive()) return true;
-  try {
-    const { getSettings } = await import("@/lib/settings");
-    const v = ((await getSettings()) as Record<string, unknown>).termsLiveOn;
-    return v === true || v === "on" || v === "true";
-  } catch {
-    return false;
-  }
+  // WB-49: the website's part of the Terms switch (terms-scope.ts)
+  return (await import("@/lib/terms-scope")).termsOnFor("website");
 }
 
 /**

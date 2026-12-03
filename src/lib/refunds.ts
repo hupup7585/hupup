@@ -401,7 +401,7 @@ async function solaRefundOnly(ref: string, amount: number, fetcher: typeof fetch
 async function alertOwner(o: Ord, amount: number, reason: string) {
   const owner = process.env.ADMIN_EMAIL;
   if (!owner) return;
-  await sendEmail(owner, `Refund failed on order #${orderNumber(o.id)}`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} didn't go through.\n\nReason: ${reason}\n\nNothing was refunded. Open the order: ${config.baseUrl()}${orderPath(o.id)}`).catch(() => null);
+  await sendEmail(owner, `Refund failed on order #${orderNumber(o.id)}`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} didn't go through.\n\nReason: ${reason}\n\nNothing was refunded. Open the order: ${config.baseUrl()}${orderPath(o.id)}`, [], { hold: "ownerMoney" }).catch(() => null);
 }
 
 /**
@@ -468,7 +468,7 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
       await db.update(schema.orderRefunds).set({ status: "unknown", error: `${e.message} Check ${company} before refunding again.`.slice(0, 300) }).where(eq(schema.orderRefunds.id, reserved.id));
       await db.insert(schema.auditLog).values({ userId, action: "payment.refund_unknown", entityType: "order", entityId: String(o.id), after: { amountCents: amount, provider: pay.provider, reason: e.message } });
       const owner = process.env.ADMIN_EMAIL;
-      if (owner) await sendEmail(owner, `Refund on order #${orderNumber(o.id)}: no answer from ${company}`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} got no answer from ${company} (${e.message}). It may or may not have gone through.\n\nCheck the transaction in ${company} before refunding again.\n\n${config.baseUrl()}${orderPath(o.id)}`).catch(() => null);
+      if (owner) await sendEmail(owner, `Refund on order #${orderNumber(o.id)}: no answer from ${company}`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} got no answer from ${company} (${e.message}). It may or may not have gone through.\n\nCheck the transaction in ${company} before refunding again.\n\n${config.baseUrl()}${orderPath(o.id)}`, [], { hold: "ownerMoney" }).catch(() => null);
       throw new RefundError(`No answer from ${company}. The refund may have gone through: check ${company} before trying again. The Owner was emailed.`);
     }
     const reason = e instanceof RefundError ? e.message : plainReason(e instanceof StripeError || e instanceof Error ? e.message : String(e));
@@ -486,7 +486,7 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
     await db.update(schema.orderRefunds).set({ status: r.status === "pending" ? "pending" : "succeeded", stripeRefundId: r.id, error: `Refunded at the card company, but not fully saved here: ${err}`.slice(0, 300) }).where(eq(schema.orderRefunds.id, reserved.id)).catch(() => undefined);
     await db.insert(schema.auditLog).values({ userId, action: "payment.refund_save_failed", entityType: "order", entityId: String(o.id), after: { amountCents: amount, provider: pay.provider, refundId: r.id, error: err } }).catch(() => undefined);
     const owner = process.env.ADMIN_EMAIL;
-    if (owner) await sendEmail(owner, `Refund on order #${orderNumber(o.id)} went through but was not fully saved`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} WENT THROUGH at ${pay.provider === "stripe" ? "Stripe" : "Sola"} (${r.id}), but saving it in Admin failed (${err}).\n\nDo not refund it again. Check the order's refunded amount and Bookkeeping.\n\n${config.baseUrl()}${orderPath(o.id)}`).catch(() => null);
+    if (owner) await sendEmail(owner, `Refund on order #${orderNumber(o.id)} went through but was not fully saved`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} WENT THROUGH at ${pay.provider === "stripe" ? "Stripe" : "Sola"} (${r.id}), but saving it in Admin failed (${err}).\n\nDo not refund it again. Check the order's refunded amount and Bookkeeping.\n\n${config.baseUrl()}${orderPath(o.id)}`, [], { hold: "ownerMoney" }).catch(() => null);
     throw new RefundError(`The refund went through (${r.id}), but it could not be fully saved here. Do not refund again; the Owner was emailed to check the books.`);
   }
 }
@@ -509,7 +509,7 @@ export async function reverseFailedRefund(refundId: string, reason: string, char
     .orderBy(asc(schema.orderRefunds.id));
   if (!rows.length) {
     const fallback = chargeOrIntent ? (await db.execute(sql`SELECT order_id FROM order_refunds WHERE stripe_refund_id LIKE ${`stripe-charge:${chargeOrIntent}:%`} LIMIT 1`)).rows[0] as { order_id: number } | undefined : undefined;
-    if (fallback && owner) await sendEmail(owner, `A Stripe refund failed on order #${orderNumber(Number(fallback.order_id))}: check it`, `Stripe says refund ${refundId} failed (${reason}). It was recorded from the charge total, so it could not be matched to one refund automatically.\n\nCheck the order's refunded amount and Bookkeeping.\n\n${config.baseUrl()}${orderPath(Number(fallback.order_id))}`).catch(() => null);
+    if (fallback && owner) await sendEmail(owner, `A Stripe refund failed on order #${orderNumber(Number(fallback.order_id))}: check it`, `Stripe says refund ${refundId} failed (${reason}). It was recorded from the charge total, so it could not be matched to one refund automatically.\n\nCheck the order's refunded amount and Bookkeeping.\n\n${config.baseUrl()}${orderPath(Number(fallback.order_id))}`, [], { hold: "ownerMoney" }).catch(() => null);
     return null;
   }
   let first: typeof schema.orderRefunds.$inferSelect | null = null;
@@ -536,7 +536,7 @@ export async function reverseFailedRefund(refundId: string, reason: string, char
       for (const e of entries) await reverseEntry(Number(e.id), `Stripe refund ${refundId} failed (${reason})`, null).catch((err) => console.error("[refund reverse]", err));
     }
     await db.insert(schema.auditLog).values({ action: "payment.refund_failed_later", entityType: "order", entityId: String(row.orderId), before: { status: row.status }, after: { refundId: partId, reason, amountCents: row.amountCents } });
-    if (owner) await sendEmail(owner, `Refund failed on order #${orderNumber(row.orderId)}`, `Stripe says the refund of ${money(row.amountCents)} on order #${orderNumber(row.orderId)} (${refundId}) failed after it was recorded (${reason}). The money did not go back to the customer.\n\nThe order and Bookkeeping were corrected. Decide whether to refund again.\n\n${config.baseUrl()}${orderPath(row.orderId)}`).catch(() => null);
+    if (owner) await sendEmail(owner, `Refund failed on order #${orderNumber(row.orderId)}`, `Stripe says the refund of ${money(row.amountCents)} on order #${orderNumber(row.orderId)} (${refundId}) failed after it was recorded (${reason}). The money did not go back to the customer.\n\nThe order and Bookkeeping were corrected. Decide whether to refund again.\n\n${config.baseUrl()}${orderPath(row.orderId)}`, [], { hold: "ownerMoney" }).catch(() => null);
   }
   return first;
 }

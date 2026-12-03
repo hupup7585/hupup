@@ -580,7 +580,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
   "app/admin/(app)/settings/page.tsx",
-  "lib/recording-flags.ts"
+  "lib/recording-flags.ts",
+  "lib/website-hold.ts"
  ],
  "payStartMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
@@ -1188,6 +1189,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "messageDates": [
   "app/admin/(app)/message-triggers/DatesTab.tsx",
+  "app/paid/file/route.ts",
   "lib/feature-switches.ts",
   "lib/message-dates.ts",
   "lib/paid-summary.ts",
@@ -1207,7 +1209,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "adminLinkHoldMinutes": [
   "app/admin/(app)/settings/hold-actions.ts",
-  "app/admin/(app)/settings/page.tsx"
+  "app/admin/(app)/settings/page.tsx",
+  "lib/website-hold.ts"
  ],
  "catalogTextPicture2": [
   "app/admin/(app)/catalog/actions.ts",
@@ -1864,6 +1867,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/CalendarSettingsForm.tsx",
   "app/admin/(app)/settings/calendar-keys.ts",
   "lib/business-hours.ts",
+  "lib/google-friday.ts",
   "lib/hours-schedule.ts"
  ],
  "hoursSunday": [
@@ -2545,6 +2549,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/feature-switches.ts",
   "lib/seasonal-confirm.ts"
  ],
+ "seasonalJoinConfirmScope": [
+  "lib/seasonal-confirm.ts"
+ ],
+ "startReplyMode": [
+  "app/admin/(app)/message-triggers/RulesTab.tsx",
+  "lib/start-reply.ts"
+ ],
+ "unprovenSignupMode": [
+  "lib/unproven-signups.ts"
+ ],
+ "unprovenAskText": [
+  "lib/unproven-signups.ts"
+ ],
+ "firstTextEndingMode": [
+  "lib/sms.ts"
+ ],
  "payClosedNotice": [
   "app/admin/(app)/owner-settings/payment-link/page.tsx",
   "lib/payments-closed.ts"
@@ -2729,45 +2749,270 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/catalog-request.ts",
   "lib/website-preview.ts"
  ],
+ "siteLogoSkyHeader": [
+  "lib/site-logo-look.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoSkyFooter": [
+  "lib/site-logo-look.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoSkyTab": [
+  "lib/site-logo-look.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaCardStyle": [
+  "lib/site-logo-look.ts",
+  "lib/website-preview.ts"
+ ],
+ "adminExportExcelOn": [
+  "lib/export-buttons.ts"
+ ],
+ "adminExportSheetsOn": [
+  "lib/export-buttons.ts"
+ ],
+ "signupCodeMode": [
+  "lib/signup-code-mode.ts",
+  "lib/website-preview.ts"
+ ],
+ "signupCodeOwnWords": [
+  "lib/signup-code-mode.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoSource": [
+  "lib/logo-upload.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLogoUploaded": [
+  "app/admin/(app)/website/logo-actions.ts",
+  "lib/logo-upload.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSectionBreaks": [
+  "app/page.tsx",
+  "lib/section-breaks.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogTextMode": [
+  "lib/catalog-text-mode.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogReplyAskText": [
+  "lib/catalog-text-mode.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogReplyAskedLine": [
+  "app/catalog-actions.ts",
+  "lib/website-preview.ts"
+ ],
+ "webConsentMarketingWeb": [
+  "lib/website-preview.ts",
+  "lib/website-promo-consent.ts"
+ ],
+ "webConsentMarketingWebOn": [
+  "lib/website-preview.ts",
+  "lib/website-promo-consent.ts"
+ ],
+ "siteTextsPerDayMax": [
+  "lib/website-preview.ts",
+  "lib/website-text-cap.ts"
+ ],
+ "guardPhraseStyle": [
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/switch-guard.ts"
+ ],
+ "siteFormDownLine": [
+  "lib/form-down-line.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteFormDownLineOwn": [
+  "lib/form-down-line.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGoogleFriday": [
+  "lib/google-friday.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaLineMode": [
+  "lib/area-line.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAreaLineOwn": [
+  "lib/area-line.ts",
+  "lib/website-preview.ts"
+ ],
+ "receiptLastLine": [
+  "lib/phone-receipt.ts"
+ ],
+ "siteInvoiceTitleStyle": [
+  "lib/page-meta.ts"
+ ],
+ "siteUnsubscribeDescription": [
+  "lib/page-meta.ts"
+ ],
+ "sitePayDescription": [
+  "lib/page-meta.ts"
+ ],
+ "siteInvoiceDescription": [
+  "lib/page-meta.ts"
+ ],
+ "paidCalendarOn": [
+  "lib/paid-extras.ts"
+ ],
+ "paidReceiptPdfOn": [
+  "lib/paid-extras.ts"
+ ],
+ "paidCalendarLabel": [
+  "lib/paid-extras.ts"
+ ],
+ "paidReceiptPdfLabel": [
+  "lib/paid-extras.ts"
+ ],
+ "siteReviewsOn": [
+  "lib/site-reviews.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteReviews": [
+  "lib/site-reviews.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteReviewsTitle": [
+  "app/page.tsx",
+  "lib/website-preview.ts"
+ ],
+ "siteVisitsOn": [
+  "components/site/VisitBeacon.tsx",
+  "lib/site-visits.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemPagesOn": [
+  "lib/seo-landing.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteTownPagesOn": [
+  "lib/seo-landing.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemPageSizeOn": [
+  "app/rentals/[item]/page.tsx",
+  "lib/website-preview.ts"
+ ],
+ "sitePageItemPricesOn": [
+  "app/p/[slug]/page.tsx",
+  "app/rentals/[item]/page.tsx",
+  "lib/website-preview.ts"
+ ],
+ "helpReplyUsesSiteContact": [
+  "lib/sms-inbound.ts"
+ ],
+ "invoiceLinkDays": [
+  "lib/invoice-link.ts"
+ ],
+ "invoiceLinkExpiredOn": [
+  "lib/invoice-link.ts"
+ ],
+ "invoiceLinkExpiredText": [
+  "lib/invoice-link.ts"
+ ],
+ "emailHoldRestOn": [
+  "lib/held-emails.ts"
+ ],
+ "payLinkRealOpenOnly": [
+  "app/pay/[orderId]/LinkSeen.tsx",
+  "app/pay/[orderId]/page.tsx",
+  "app/pay/[orderId]/seen/route.ts",
+  "lib/pay-link-open.ts"
+ ],
+ "siteA11yExtrasOn": [
+  "app/layout.tsx",
+  "lib/site-a11y.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBookPathTarget": [
+  "app/book/page.tsx",
+  "lib/website-preview.ts"
+ ],
+ "siteOnlineBooking": [
+  "lib/online-booking.ts"
+ ],
+ "websiteHoldMode": [
+  "lib/website-hold.ts"
+ ],
+ "websiteHoldMinutes": [
+  "lib/website-hold.ts"
+ ],
  "sitePages": [
   "app/p/[slug]/page.tsx",
   "app/sitemap.ts",
   "lib/config-versions.ts",
   "lib/site-content.ts",
   "lib/site-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "siteLogoUrl": [
-  "lib/site-content.ts",
+  "lib/logo-upload.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalPrivacyText": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalPrivacyDate": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalTermsText": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalTermsDate": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
   "lib/website-preview.ts"
  ],
  "legalSmsTermsText": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
+  "lib/sms-terms-lock.ts",
   "lib/website-preview.ts"
  ],
  "legalSmsTermsDate": [
   "lib/legal-pages.ts",
+  "lib/sitemap-dates.ts",
+  "lib/sms-terms-lock.ts",
   "lib/website-preview.ts"
  ],
  "termsLiveOn": [
   "lib/legal-pages.ts",
+  "lib/terms-scope.ts",
   "lib/website-preview.ts"
+ ],
+ "termsSwitchScope": [
+  "lib/terms-scope.ts"
+ ],
+ "termsLivePayOn": [
+  "lib/terms-scope.ts"
+ ],
+ "termsLiveBookingOn": [
+  "lib/terms-scope.ts"
+ ],
+ "termsLivePhoneOn": [
+  "lib/terms-scope.ts"
+ ],
+ "payReviewPageMode": [
+  "app/pay/[orderId]/page.tsx"
+ ],
+ "smsTermsLock": [
+  "app/admin/(app)/config/page.tsx",
+  "lib/sms-terms-lock.ts"
  ],
  "disconnectSilenceMinutes": [
   "app/admin/(app)/phone/settings/after-pay-actions.ts",

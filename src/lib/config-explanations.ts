@@ -1986,9 +1986,374 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors, at hupupattractions.com/p/name for each page that is on; a page with menu is added at the end of the menu links. Off = the page is not shown (its address shows the page-unavailable screen) and kept here.",
     ifChanged: "Visitors see the change within about a minute of publishing. Customer words: publishing needs the Owner's \"I approve these exact words\". Undo puts back the version before.",
   },
+  siteSchemaDescription: {
+    what: "The short description of the business that Google may show. Now today's text. It must not mention Middletown.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Customer words: publishing needs the Owner's \"I approve these exact words\". Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
+  siteSchemaTown: {
+    what: "The town in the business address Google reads. Now Kiryas Joel.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
+  siteSchemaPriceRange: {
+    what: "How expensive the rentals are, for Google: $ to $$$$, or a range like $150 - $600. Empty (now): left out.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
+  siteSchemaProfileLinks: {
+    what: "Links to the business's own pages on other websites (Google Business Profile, Yelp, and so on), one per line, each starting with https://. Empty (now): none.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
+  siteSchemaMapPinOn: {
+    what: "Adds the business's map pin (the same location the Shabbos times use) to the details Google reads. Off (now): left out.",
+    where: "Google: the business details it reads from the home page (not shown on the page itself).",
+    ifChanged: "Google reads the change the next time it visits the website (usually within days). Every change is in the history and Undo puts back the value before.",
+  },
+  webConsentMarketingWeb: {
+    what: "The words next to the promotions box on the Text Updates page and in Stay Informed on the home page. Today's words still say a person is signed up only after replying YES, but the website box signs people up right away (decision 17), so new words are needed. They must keep STOP, HELP, message and data rates, and that consent is not a condition of purchase, and must not mention a YES reply. A suggested start: Yes, sign me up for Hup Up Attractions text offers: seasonal offers, discount codes, and rental deals, up to 5 per calendar year. Consent is not a condition of purchase. Message and data rates may apply. Reply STOP to cancel, or HELP for help. See our text message terms and Privacy Policy. Empty (now): today's words.",
+    where: "Website visitors who sign up for text offers (Text Updates page and the home page). Each sign-up records the exact words and their version.",
+    ifChanged: "Customer words: publishing needs the Owner's \"I approve these exact words\". The box changes only when \"use the new words\" is also on. The texting approval (A2P registration) may need the new words too.",
+  },
+  webConsentMarketingWebOn: {
+    what: "Shows the new promotions box words (above) instead of today's. Off (now): today's words. Turn on only after the new words are approved and published.",
+    where: "Website visitors who sign up for text offers.",
+    ifChanged: "The box changes within about a minute. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteTextsPerDayMax: {
+    what: "The most texts the website may make us send in 24 hours, all visitors together: text sign-ups, sign-up codes and Text me the catalog. Each number and each internet address already has its own limit; this one stops a flood from many addresses at once, since every text costs money. 0 (now): no limit, as today. At the limit visitors see the usual try again later line and the Owner gets one email that day.",
+    where: "Website visitors who sign up for texts or ask for the catalog by text.",
+    ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
+  },
+  guardPhraseStyle: {
+    what: "How the words you type to turn on a sensitive switch (call recording, the paid Google voice, PhonePay, Stripe, live refunds) are shown. caps (now): TURN ON CALL RECORDING. title: Turn on Call Recording, as the capitals style guide asks. You can type them in any case either way.",
+    where: "Admin, on the pages with those switches.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteFormDownLine: {
+    what: "What the text sign-up and catalog forms say if our system fails while a visitor sends them. today (now): the website's error page, as today. draft: Sorry, we could not finish that right now. Please try again in a few minutes or call us at our number. own: your own line from the box below. errorpage: the approved error-page sentence (Please try again in a few minutes. For reservations or any questions, please call us at our number). The visitor stays on the form either way except today.",
+    where: "Website visitors using the text sign-up or the catalog card, only when something fails.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteFormDownLineOwn: {
+    what: "Your own line for the sign-up and catalog forms when something fails, used only with own. {phone} becomes our number. Empty (now): as today.",
+    where: "Website visitors, only when something fails.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteGoogleFriday: {
+    what: "Whether Friday is in the business hours Google reads from the website. out (now): Friday is left out, as it closes at chatzos, which moves every week. earliest: Friday from the office's Friday opening until the earliest chatzos of the coming year (never later than the real time). weekly: Friday until this week's chatzos, worked out again at least every hour. No Google key or paid service is needed.",
+    where: "Google's listing (business hours); visitors see no change on the page.",
+    ifChanged: "The website's data changes within about an hour; Google reads it on its next visit. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAreaLineMode: {
+    what: "The line under the towns in the Service Area section. kept (now): All in Orange County, NY. Delivery fee applies, call for pricing. removed: Delivery fee applies, call for pricing. own: your own line from the box below (until you write it, today's line stays).",
+    where: "The home page's Service Area section.",
+    ifChanged: "The home page changes within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteAreaLineOwn: {
+    what: "Your own line under the Service Area towns, used only when the choice above is own. Empty (now): today's line.",
+    where: "The home page's Service Area section.",
+    ifChanged: "The home page changes within about an hour. Every change is in the history and Undo puts back the words before.",
+  },
+  receiptLastLine: {
+    what: "The last line of the payment receipt email. due (now): Total due, as today. paid: when the order is paid in full, Total paid instead (with a balance left it still says Total due). both: paid in full, Total due and then a Total paid line. Total paid is new wording: pick paid or both once you approve it.",
+    where: "Customers' payment receipt emails.",
+    ifChanged: "Applies to the next receipt. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInvoiceTitleStyle: {
+    what: "The title in the browser tab of a customer's invoice page. dot (now): Your Invoice · Hup Up Attractions. bar: Your Invoice | Hup Up Attractions, like every other page. number: Invoice and its number, like Invoice INV-1001 | Hup Up Attractions (only on a link that opens the invoice).",
+    where: "Customers who open their invoice link. The page is never on Google.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteUnsubscribeDescription: {
+    what: "A short description of the unsubscribe page, used when a link to it is shared. Empty (now): none, as today. The page is never on Google. New words: fill in once you approve them.",
+    where: "The unsubscribe page.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  sitePayDescription: {
+    what: "A short description of the payment page, used when a payment link is shared or previewed. Empty (now): none, as today. The page is never on Google. New words: fill in once you approve them.",
+    where: "The payment page.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteInvoiceDescription: {
+    what: "A short description of the customer's invoice page, used when the link is shared or previewed. Empty (now): none, as today. A draft to consider: Your invoice from Hup Up Attractions. View or print it here. The page is never on Google.",
+    where: "The customer's invoice page.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  paidCalendarOn: {
+    what: "After paying, a link on the thank-you page and a file with the confirmation email that put the delivery and pickup days into the customer's phone calendar (all-day entries with the times, the items and the address). Off (now): none. The link's words are a draft: turn on once you approve them.",
+    where: "Customers who paid by the payment link, and their confirmation email.",
+    ifChanged: "Applies to the next payment. Every change is in the history and Undo puts back the setting before.",
+  },
+  paidReceiptPdfOn: {
+    what: "After paying, a link on the thank-you page and a file with the confirmation email: a printable file of the receipt (order number, items, delivery and pickup, paid and balance). Off (now): none. The link's words are a draft: turn on once you approve them.",
+    where: "Customers who paid by the payment link, and their confirmation email.",
+    ifChanged: "Applies to the next payment. Every change is in the history and Undo puts back the setting before.",
+  },
+  paidCalendarLabel: {
+    what: "The words of the Add to Calendar link on the thank-you page. Draft until you approve it.",
+    where: "The thank-you page after paying, while Add to Calendar is on.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  paidReceiptPdfLabel: {
+    what: "The words of the receipt file link on the thank-you page. Draft until you approve it.",
+    where: "The thank-you page after paying, while the receipt file is on.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  siteReviewsOn: {
+    what: "A What Customers Say section on the home page with the reviews you paste in below (only real reviews, only the ones you mark on). Off (now): no section. On: the section shows where it is in Home page sections, and Google gets the star rating of the reviews shown. With no reviews marked on, nothing shows even when on.",
+    where: "Home page visitors and Google.",
+    ifChanged: "The home page changes within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteReviews: {
+    what: "The reviews for the What Customers Say section, one per line: the person's name or initials, the stars (1 to 5), the review in their words, the date (like 2026-11-30), where it came from (Google, a text, an email), and on or off. Only paste real reviews, word for word, with the person's OK.",
+    where: "The home page, while the section is on.",
+    ifChanged: "Changes within about an hour. Every change is in the history and Undo puts back the reviews before.",
+  },
+  siteReviewsTitle: {
+    what: "The title above the reviews. Draft until you approve it.",
+    where: "The home page, while the section is on.",
+    ifChanged: "Changes within about an hour. Every change is in the history and Undo puts back the words before.",
+  },
+  siteVisitsOn: {
+    what: "Counts how the website is used, as daily totals only: page views, taps on the phone number, taps on the texting number, and text sign-ups. No cookies, and nothing about who visited is kept. Off (now): nothing is counted. On: the totals show on the Dashboard (Website Visits). Previews and Admin pages are never counted.",
+    where: "The Dashboard; visitors see nothing different.",
+    ifChanged: "Counting starts or stops within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemPagesOn: {
+    what: "A page of its own for each catalog item, at /rentals/ and the item's name, with its picture, its description, and a Call to Book button, so people who search for that item can find it. Off (now): no item pages. On: the pages show and are listed for Google. The titles and descriptions below are drafts: turn on once you approve them.",
+    where: "Website visitors and Google.",
+    ifChanged: "The pages appear or go within a minute; Google sees the change within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteTownPagesOn: {
+    what: "A page of its own for each town we serve (Kiryas Joel and the Service Area towns), at /areas/ and the town's name, with a short line, links to our rentals and a Call to Book button. Middletown never gets a page. Off (now): no town pages. On: the pages show and are listed for Google. The words below are drafts: turn on once you approve them.",
+    where: "Website visitors and Google.",
+    ifChanged: "The pages appear or go within a minute; Google sees the change within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemPageSizeOn: {
+    what: "Whether the item pages show the item's size (from the catalog). Off (now): no size, as sizes are not on the website yet.",
+    where: "Visitors to the item pages.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemPageTitle: {
+    what: "The title of each item page (shown on the page and on Google). {item} becomes the item's name. Draft until you approve it.",
+    where: "Item pages, while they are on.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the words before.",
+  },
+  siteItemPageDescription: {
+    what: "The short description Google shows for each item page. {item} becomes the item's name. Also shown on the page when the item has no description of its own. Draft until you approve it.",
+    where: "Item pages, while they are on.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the words before.",
+  },
+  siteTownPageTitle: {
+    what: "The title of each town page (shown on the page and on Google). {town} becomes the town's name. Draft until you approve it.",
+    where: "Town pages, while they are on.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the words before.",
+  },
+  siteTownPageDescription: {
+    what: "The line on each town page, also the short description Google shows. {town} becomes the town's name. Draft until you approve it.",
+    where: "Town pages, while they are on.",
+    ifChanged: "Applies within a minute. Every change is in the history and Undo puts back the words before.",
+  },
+  sitePageItemPricesOn: {
+    what: "Your own website pages can list the items of a category with [Items: Category name]. Off (now): each item with its picture and name, no price, as the website shows no prices today. On: the price under each item.",
+    where: "Visitors to your own pages that use the Items block.",
+    ifChanged: "The pages change within a minute. Every change is in the history and Undo puts back the setting before.",
+  },
+  helpReplyUsesSiteContact: {
+    what: "The phone number and email in the automatic answer to a HELP text. Off (now): the fixed answer, (845) 777-7585 and our public email, exactly as in our texting registration. On: the same sentence with the phone and email from Website, Business details, so changing them there changes the answer too. The words stay the same.",
+    where: "Anyone who texts HELP (or one of your extra HELP words) to our texting number.",
+    ifChanged: "Applies to the next HELP text. Every change is in the history and Undo puts back the setting before.",
+  },
+  invoiceLinkDays: {
+    what: "How long the link to a customer's invoice page keeps working, counted from when it is sent or copied. 0 (now): it never stops, as today. A forwarded old link can also be stopped at any time with Make a New Customer Link on the invoice. Links sent before you set a number keep working.",
+    where: "Customers who open their invoice from the link we send.",
+    ifChanged: "Applies to links sent or copied after the change. Every change is in the history and Undo puts back the number before.",
+  },
+  invoiceLinkExpiredOn: {
+    what: "What a customer sees when their invoice link has stopped working. Off (now): the usual page not found. On: the expired-link words below. These are new words: turn on once you approve them.",
+    where: "Customers who open an invoice link that has stopped working.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  invoiceLinkExpiredText: {
+    what: "The words shown when an invoice link has stopped working, only while the switch above is on. {phone} becomes our phone number. Draft until you approve it.",
+    where: "Customers who open an invoice link that has stopped working.",
+    ifChanged: "Applies at once. Every change is in the history and Undo puts back the words before.",
+  },
+  emailHoldRestOn: {
+    what: "Order emails that would go out during Shabbos or Yom Tov wait and go out by themselves right after it ends, at the time the phone and the payment links open again. On (now), as you decided on November 30. The sign-in codes, the catalog people ask for and the automatic replies are never held. Off: they go out at once, as before.",
+    where: "Customers and the Owner, for the emails ticked under Which emails.",
+    ifChanged: "Applies to the next email. Emails already waiting still go out after Shabbos or Yom Tov. Every change is in the history and Undo puts back the setting before.",
+  },
+  emailHoldRestKinds: {
+    what: "Which order emails are held over Shabbos and Yom Tov, one per line. receipt: payment receipts and order confirmations. payLink: payment links sent by email. latePayment: late payment notices. orderText: order texts sent by email when there is no text consent. ownerOrder: new order emails to the Owner. ownerMoney: payment and refund problem emails to the Owner. All are on the list now; take one off to let it go out at once.",
+    where: "Only while Hold order emails over Shabbos and Yom Tov is on.",
+    ifChanged: "Applies to the next email. Every change is in the history and Undo puts back the list before.",
+  },
+  payLinkRealOpenOnly: {
+    what: "Texting apps (iPhone Messages, Android Messages, WhatsApp) open a payment link by themselves the moment the text arrives, to draw its little preview. Off (now): that counts as the customer opening the link, as today, so the hold is kept and a link refused for Shabbos gets its held hour even if the customer never looked. On: those preview robots get an empty page and change nothing, and the link counts as opened only once the page is really on the customer's screen and they touch, scroll or type (or, when the link goes straight on to the secure card page, as soon as it is on screen). Nothing new is shown to customers.",
+    where: "Customers who get a payment link by text or email, and the holds on their items.",
+    ifChanged: "The pay page follows the new setting within about a minute. Every change is in the history and Undo puts back the setting before.",
+  },
+  payLinkPreviewBots: {
+    what: "The names of link-preview robots whose visits to a payment link are ignored while Count it as opened only when the customer really opens it is on. One per line; a visit whose browser name contains any of them is ignored. A visit with no browser name at all is always ignored.",
+    where: "Only visits to payment links, and only while that switch is on.",
+    ifChanged: "Applies within about a minute. Every change is in the history and Undo puts back the list before.",
+  },
+  siteA11yExtrasOn: {
+    what: "Two helps for visitors who use a keyboard or a screen reader. A Skip to Main Content link is the first thing the Tab key reaches (hidden until then), so they do not have to go through the whole menu. And the light-grey sample number in the phone boxes is read aloud as Example: 845-415-7585, so it is not taken for a typed number. Off (now): neither. These are new words: turn on once you approve them.",
+    where: "Website visitors who use a keyboard or a screen reader; nothing changes on screen for others.",
+    ifChanged: "The website changes within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteBookPathTarget: {
+    what: "Where the booking addresses people may type go: /book, /booking, /reserve and /order. The website has no online booking (reservations are by phone). unavailable (now): the page that says it is temporarily unavailable, with the phone number. home: the top of the home page, with Call to Book. contact: the Contact Us section. rentals: the Our Rentals section.",
+    where: "Website visitors who type one of those addresses.",
+    ifChanged: "Visitors go to the new place right after publishing. Not customer words (every choice uses pages already on the website); every change is in the history and Undo puts back the choice before.",
+  },
+  siteOnlineBooking: {
+    what: "Online booking, first step. off (now): the website has no online booking (reservations are by phone). preview: only the Owner, signed in, can try it at Admin > Website > Online Booking Preview: pick a date, see every item with how many are free that day, choose items and an address, and see the same total the New Booking screen gives. The preview never saves an order, holds an item or takes a payment. Opening it to customers comes in a later step, after you approve its words.",
+    where: "Only the Owner's Admin screens; customers see nothing either way.",
+    ifChanged: "The preview page opens or closes right away. Every change is in the history and Undo puts back the choice before.",
+  },
+  websiteHoldMode: {
+    what: "For when the website takes orders (not yet: the online booking preview holds nothing). How long a website order holds its items before it is paid. phone (now): the same as a payment link from the phone line (Payment link hold, phone line, 10 minutes). admin: the same as Admin New booking (25 minutes). own: the minutes in Website orders: own hold. continue: nothing is held until the customer presses Continue to Secure Payment, then the phone line's minutes.",
+    where: "Website orders, once a website checkout exists. Nothing changes today.",
+    ifChanged: "Takes effect for website orders made after the change. Every change is in the history and Undo puts back the choice before.",
+  },
+  websiteHoldMinutes: {
+    what: "The minutes a website order holds its items when Website orders: how long items are held is set to own. 2 to 240. Now 10.",
+    where: "Website orders, once a website checkout exists.",
+    ifChanged: "Takes effect for website orders made after the change. Every change is in the history and Undo puts back the number before.",
+  },
+  seasonalJoinConfirmScope: {
+    what: "What the Seasonal offers sign-up confirmation switch covers. asBuilt (now): JOIN and START texts and the phone line; a sign-up on the website always gets the confirmation (the first time the number ever signs up). all: the switch covers the website too, so with the switch off nobody gets it.",
+    where: "New sign-ups for seasonal offers: by text, by phone and on the website.",
+    ifChanged: "Takes effect for sign-ups after the change. Every change is in the history and Undo puts back the choice before.",
+  },
+  firstTextEndingMode: {
+    what: "The ending on the first text a number gets. today (now): a number we never texted gets the short ending (Reply STOP to stop, or HELP for help.); a number texted before gets the long ending (Msg frequency varies. Msg and data rates may apply. Reply STOP to opt out, HELP for help. Terms: link) on its first order text after it agrees to texts. long: the long ending both times. short: the short ending both times. Both endings are your approved words, edited at Hotline prompts > Texts and emails.",
+    where: "Customer texts: the first catalog, order or payment text to a number, and the first order text after a texting consent.",
+    ifChanged: "Takes effect for texts sent after the change. Every change is in the history and Undo puts back the choice before.",
+  },
+  termsSwitchScope: {
+    what: "What the Terms and Conditions switch controls. The Terms stay a draft until you fill the blanks, so every switch is off now. website (now): the switch covers the website only (the Terms page and its links); the payment page's Terms box, New booking's Terms question and the phone line's Terms step keep today's rule. all: the one switch covers all four. separate: one switch each (the website switch plus the three below), with a Turn All On button at Admin > Website. When a place is on through a switch, the acceptance records the Terms text you published, word for word.",
+    where: "Customers on the website, the payment page and the phone line, and staff on New booking.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
+  },
+  termsLivePayOn: {
+    what: "Only with separate Terms switches: the Terms box on the payment page (the customer ticks it before paying). Off (now): no Terms box. Turn the website switch on too, so the Terms link opens.",
+    where: "Customers on the payment page.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the switch before.",
+  },
+  termsLiveBookingOn: {
+    what: "Only with separate Terms switches: New booking asks how the customer accepted the Terms. Off (now): no Terms question.",
+    where: "Staff on Admin New booking.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the switch before.",
+  },
+  termsLivePhoneOn: {
+    what: "Only with separate Terms switches: the phone line's Terms step before checkout (press pound to accept). Off (now): no Terms step.",
+    where: "Callers booking on the phone line.",
+    ifChanged: "Takes effect for calls after the change. Every change is in the history and Undo puts back the switch before.",
+  },
+  payReviewPageMode: {
+    what: "What a payment link opens while the payment page has no Terms box. direct (now): an order with no delivery address goes straight to the secure card page, so the Setup box is not shown (an order with a delivery address already shows our page with the billing box). review: our review page always shows first, with the Setup box and no Terms box, then the customer continues to the secure card page. To show the Terms box too, publish the Terms and turn them on for the payment page (Legal pages: what the Terms switch controls).",
+    where: "Customers who open a payment link.",
+    ifChanged: "Takes effect for links opened after the change. Every change is in the history and Undo puts back the choice before.",
+  },
+  smsTermsLock: {
+    what: "A lock on the texting terms page, which our texting approval lists. editable (now): edited with versions like the other legal pages. locked: its text and date cannot be changed (no draft, publish, Undo or Reset) until you set this back to editable; a change needs re-submission to the carriers. confirm: only you can change it, and publishing needs the typed words Change the texting terms; Undo and Reset are off for it.",
+    where: "Admin, All settings: the texting terms page's text and date. Customers see no change.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
+  },
+  siteCatalogTextMode: {
+    what: "How Text Me the Catalog on the website checks that the number is the person's own. today (now): the ticked box, then the catalog texts. code: we text a 6-digit code first and the catalog goes once the right code is typed (one more text; 10 minutes, 5 wrong tries; its words are the sign-up code box's, so on the live site it starts once you approve those). email: Text Me the Catalog is turned off and Email Me the Catalog stays. reply: we text one short line asking to reply CATALOG, and the catalog goes only after that reply, within a day (its words are the two boxes below; until you fill them, the live site keeps today's way).",
+    where: "Website visitors, on the catalog card (home page).",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
+  },
+  siteCatalogReplyAskText: {
+    what: "For the reply way only: the text that asks the person to reply CATALOG. Empty (now) = not approved, so the live site does not use the reply way. A draft for you to review: Hup Up Attractions: To get our catalog by text, reply CATALOG.",
+    where: "Texted to the number typed on the catalog card, in the reply way.",
+    ifChanged: "Takes effect right away. New customer words: publish only once you approve them.",
+  },
+  siteCatalogReplyAskedLine: {
+    what: "For the reply way only: the line on the page after that text is sent. Empty (now) = the usual sent line. A draft for you to review: We texted you. Reply CATALOG to that text to get our catalog.",
+    where: "Website visitors, on the catalog card.",
+    ifChanged: "Takes effect right away. New customer words: publish only once you approve them.",
+  },
+  unprovenSignupMode: {
+    what: "Website promotions sign-ups saved before the phone code check, so the number was never proven (listed at Admin > Campaigns). leave (now): as today. ask: you can send each one, once, a short text asking to reply YES to keep getting offers (a button on Campaigns; never by itself); a YES within 7 days proves the number. exclude: they get no promotional text until they sign up again with a code, JOIN, START or YES.",
+    where: "Promotional texts to those numbers, and the Campaigns page.",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
+  },
+  unprovenAskText: {
+    what: "For ask only: the text asking an unproven website sign-up to reply YES. Empty (now) = not approved, so nothing can be sent. It must say how to stop. A draft for you to review: Hup Up Attractions: You signed up for our offers on our website. Reply YES to keep getting them. Reply STOP to stop.",
+    where: "Texted once to each unproven number, when you press the button on Campaigns.",
+    ifChanged: "Used the next time you press the button. New customer words: publish only once you approve them.",
+  },
+  startReplyMode: {
+    what: "Twilio's own automatic reply to START and JOIN is set in the Twilio console, not here, and still says reply YES. This records what it should say and shows the exact words on Messages and triggers > Text rules, for Hark or you to paste in the console. console (now): leave it as it is. approved: your approved sign-up confirmation. short: a shorter reply for START and JOIN (a draft, waiting for your OK). app: turn the console reply off, so only our own confirmation goes (once per number, the first time it ever signs up).",
+    where: "People who text START or JOIN to our texting number.",
+    ifChanged: "Nothing changes for customers until the console is changed by hand. Every change is in the history and Undo puts back the choice before.",
+  },
+  siteSectionBreaks: {
+    what: "A thin break with the logo between home page sections. Empty (now): none. Otherwise the spots, comma separated, 1 to 9: spot 1 is right after the first section shown, spot 2 after the second, and so on (Stay Informed, always last, is not counted). With today's order, 2 is between Our Rentals and Why Choose Hup Up Attractions (the suggested spot). Several spots are fine, for example 2, 5.",
+    where: "Website visitors, on the home page (phones and computers).",
+    ifChanged: "The home page changes within about a minute of publishing. Not customer words; every change is in the history and Undo puts back the spots before.",
+  },
+  siteLogoSkyHeader: {
+    what: "Shows the logo on a light-blue rounded tile in the website header. Off (now): the logo straight on the white header, as today.",
+    where: "Website visitors, at the top of every page.",
+    ifChanged: "The website changes within about a minute of publishing. Not customer words; every change is in the history and Undo puts back the switch before.",
+  },
+  siteLogoSkyFooter: {
+    what: "Shows the logo on a light-blue rounded tile in the website footer, instead of the written name Hup Up Attractions. Off (now): the written name, as today.",
+    where: "Website visitors, at the bottom of every page.",
+    ifChanged: "The website changes within about a minute of publishing. Not customer words; every change is in the history and Undo puts back the switch before.",
+  },
+  siteLogoSkyTab: {
+    what: "Uses the logo on a light-blue square as the small icon in the browser tab (and when saved to a phone's home screen). Off (now): today's icon.",
+    where: "Website visitors, in the browser tab.",
+    ifChanged: "Browsers may keep the old icon for a while. Every change is in the history and Undo puts back the switch before.",
+  },
+  siteAreaCardStyle: {
+    what: "The look of the two Service Area cards. today (now): Option C, the hero card style you approved (even navy border, solid navy shadow). A: soft white cards with a light shadow. B: outlined cards with a yellow top accent. The words stay the same. All three can be seen at Admin > Mock-ups > Service Area.",
+    where: "Website visitors, on the home page Service Area section.",
+    ifChanged: "The home page changes within about a minute of publishing. Not customer words; every change is in the history and Undo puts back the style before.",
+  },
+  adminExportExcelOn: {
+    what: "Adds a Download Excel button on All Orders, beside Download CSV: the same list, with the same columns, as an Excel file. Off (now): CSV only, as today.",
+    where: "The Owner, on Admin > All Orders.",
+    ifChanged: "The button shows or hides right away. Every change is in the history and Undo puts back the switch before.",
+  },
+  adminExportSheetsOn: {
+    what: "Adds Google Sheets buttons to every report on Reports: a file made for Google Sheets and a link that opens a new Google Sheet (then File, Import, Upload). No Google account link or key is needed. Off (now): Excel and CSV only, as today.",
+    where: "Staff who can see Reports.",
+    ifChanged: "The buttons show or hide right away. Every change is in the history and Undo puts back the switch before.",
+  },
+  signupCodeMode: {
+    what: "The website text sign-up code box. today (now): the live site keeps the open sign-up with no code until the code box words are approved; the preview checks the phone with a code. draft: the live site checks the phone with a 6-digit code, with the draft words. own: the same, with your own words (Text sign-up code box: your own words). off: the homepage Stay Informed sign-up box is hidden on the live site (the Text Updates page, catalog and order texts stay as they are).",
+    where: "Website visitors who sign up for texts: the homepage and the Text Updates page.",
+    ifChanged: "The website changes within about a minute of publishing. Every change is in the history and Undo puts back the choice before.",
+  },
+  signupCodeOwnWords: {
+    what: "Your own words for the code box, one name and its words per line, for example label: Code From Our Text. There is a name for each of the ten lines of the box (the line saying the code was sent must keep the phone place marker); a wrong name is refused and the message lists the names. A name left out keeps the draft words. Used only when the code box is set to own.",
+    where: "Website visitors who sign up for texts: the code step.",
+    ifChanged: "The website changes within about a minute of publishing. Undo puts back the words before.",
+  },
+  siteLogoSource: {
+    what: "Where the website logo comes from. url (now): the logo link box; empty = today's logo. upload: a picture you upload at Admin > Website (PNG, JPG or WebP, at most 1 MB, kept in the same free storage as the catalog photos); none uploaded = today's logo. both: the uploaded picture when there is one, else the link.",
+    where: "Website visitors: the header logo on every page.",
+    ifChanged: "The website changes within about a minute of publishing. Every change is in the history and Undo puts back the choice before.",
+  },
+  siteLogoUploaded: {
+    what: "The uploaded logo picture, set by Upload Logo at Admin > Website. Empty (now) = none. Used only when Website logo is upload or both.",
+    where: "Website visitors: the header logo on every page.",
+    ifChanged: "The website changes within about a minute. Undo puts back the picture before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
-    where: "Website visitors, on the home page. The menu links to a hidden section simply scroll nowhere, so hide only what you do not want.",
+    where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",
     ifChanged: "The home page changes within about a minute of publishing. Not customer words, so no word approval is needed; every change is in the history and Undo puts back the order before.",
   },
   siteCatalogCardOn: {

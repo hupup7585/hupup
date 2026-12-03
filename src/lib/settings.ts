@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { SCHEMA_DEFAULTS } from "@/lib/site-schema";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
 import { DEFAULT_LOCATION, rememberLocation } from "@/lib/business-location";
@@ -9,6 +10,9 @@ import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 import { SEO_DEFAULTS } from "@/lib/site-seo";
 import { HOME_SECTIONS_DEFAULT } from "@/lib/home-sections";
 import { COLORS_DEFAULT_TEXT } from "@/lib/site-colors";
+import { PREVIEW_BOTS_DEFAULT } from "@/lib/pay-link-bots";
+import { HOLD_KINDS_DEFAULT } from "@/lib/held-email-kinds";
+import { LANDING_DEFAULTS } from "@/lib/seo-landing-defaults";
 
 /** Admin-editable settings with defaults. Stored in app_settings (key -> jsonb). */
 export const SETTING_DEFAULTS = {
@@ -799,6 +803,11 @@ export const SETTING_DEFAULTS = {
   /** Admin plan Phase 2 (Nov 28, 2026): the seasonal offers sign-up confirmation text (approved and on since Nov 27,
    *  2026) was switched on in code; now an Owner setting, at today's value (on). */
   seasonalJoinConfirmOn: true,
+  seasonalJoinConfirmScope: "asBuilt", // WB-45: website sign-ups always get the confirmation (today)
+  startReplyMode: "console", // WB-35: the Twilio console reply unchanged (today)
+  unprovenSignupMode: "leave", // WB-54: as today
+  unprovenAskText: "", // WB-54 ask: the Owner's approved words (empty = nothing can be sent)
+  firstTextEndingMode: "today", // WB-47: short ending for brand-new numbers, long footer on the first order text after consent
   /** Admin plan (Nov 28, 2026): the pay page's notice from the Shabbes / Yom Tov cut-off until the phone reopens. Starts
    *  as today's placeholder (PAYMENTS_CLOSED_PLACEHOLDER, not approved); the Owner can publish his own exact words. */
   payClosedNotice: "Payments are closed at this time.",
@@ -863,10 +872,65 @@ export const SETTING_DEFAULTS = {
    *  catalog sends from one internet address in 24 hours (10, as today). */
   siteCatalogCardOn: true,
   siteCatalogSendsPerAddressPerDay: "10",
+  siteLogoSkyHeader: false, // WB-38: logo on light blue, each a switch (off = today)
+  siteLogoSkyFooter: false,
+  siteLogoSkyTab: false,
+  siteAreaCardStyle: "today", // WB-38: Service Area cards in today's hero style (Option C)
+  adminExportExcelOn: false, // WB-38: All Orders Excel button (off = today, CSV only)
+  adminExportSheetsOn: false, // WB-38: Reports Google Sheets buttons (off = today)
+  signupCodeMode: "today", // WB-34: the code box (today = open sign-up on the live site until the words are approved)
+  signupCodeOwnWords: "", // WB-34: own code box words (name: words per line)
+  siteLogoSource: "url", // WB-51: the logo link field (today)
+  siteLogoUploaded: "", // WB-51: set by Upload Logo (Admin > Website)
+  siteSectionBreaks: "", // WB-37: no section break (today); 2 = between Our Rentals and Why Choose
+  siteCatalogTextMode: "today", // WB-36: the ticked box, then the catalog texts (today)
+  siteCatalogReplyAskText: "", // WB-36 reply way: the Owner's approved words (empty = off on the live site)
+  siteCatalogReplyAskedLine: "",
   /** Website plan items 67-69 (Abraham, Dec 2, 2026), each starting as today's website: the home page sections in
    *  order, the Owner's own pages (none), the logo (today's) and brand colors (today's), the legal pages' own text and
    *  effective date (empty = today's) and Terms on the live website (off, as today). */
   siteHomeSections: HOME_SECTIONS_DEFAULT,
+  ...SCHEMA_DEFAULTS, // deep check W-05: Google business details (today's structured data)
+  webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
+  webConsentMarketingWebOn: false,
+  siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  guardPhraseStyle: "caps", // WB-42: TURN ON CALL RECORDING (today)
+  siteFormDownLine: "today", // WB-46: as today (the error page)
+  siteFormDownLineOwn: "", // WB-46: none yet
+  siteGoogleFriday: "out", // WB-53: Friday left out of Google's hours (today)
+  siteAreaLineMode: "kept", // WB-39: today's line
+  siteAreaLineOwn: "", // WB-39: none yet
+  receiptLastLine: "due", // WB-48: Total due (today)
+  siteInvoiceTitleStyle: "dot", // WB-43: today's title
+  siteUnsubscribeDescription: "", // WB-44: none (today)
+  sitePayDescription: "", // WB-44: none (today)
+  siteInvoiceDescription: "", // WB-44: none (today); draft: Your invoice from Hup Up Attractions. View or print it here.
+  paidCalendarOn: false, // deep check W-15: no calendar file (today)
+  paidReceiptPdfOn: false, // deep check W-15: no receipt PDF (today)
+  paidCalendarLabel: "Add to Calendar", // deep check W-15: draft
+  paidReceiptPdfLabel: "Download Receipt (PDF)", // deep check W-15: draft
+  siteReviewsOn: false, // deep check W-10: no reviews section (today)
+  siteReviews: "", // deep check W-10: none until Abraham pastes them in
+  siteReviewsTitle: "What Customers Say", // deep check W-10: draft
+  siteVisitsOn: false, // deep check W-09: no counting (today)
+  siteItemPagesOn: false, // deep check W-08: no item pages (today)
+  siteTownPagesOn: false, // deep check W-08: no town pages (today)
+  siteItemPageSizeOn: false, // deep check W-08: sizes are not on the website yet
+  ...LANDING_DEFAULTS, // deep check W-08: draft titles and descriptions
+  sitePageItemPricesOn: false, // deep check W-06: no prices on the website, as today
+  helpReplyUsesSiteContact: false, // deep check W-13: today's fixed HELP reply
+  invoiceLinkDays: "0", // deep check W-04: never (today)
+  invoiceLinkExpiredOn: false, // deep check W-04: the not-found page until Abraham approves the words
+  invoiceLinkExpiredText: "This invoice link has expired. Please call us at {phone}.", // draft (W-04), needs approval
+  emailHoldRestOn: true, // deep check W-03: Abraham decided On (Nov 30, 2026, 4:09 PM ET)
+  emailHoldRestKinds: HOLD_KINDS_DEFAULT, // deep check W-03: every order email kind ticked
+  payLinkRealOpenOnly: false, // deep check W-02: any open counts, as today
+  payLinkPreviewBots: PREVIEW_BOTS_DEFAULT, // deep check W-02: the robots ignored once the switch is on
+  siteA11yExtrasOn: false, // deep check W-11: Off until Abraham approves the words
+  siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
+  siteOnlineBooking: "off", // W-07: today no online booking; preview = Owner-only try-out page, never saves an order
+  websiteHoldMode: "phone", // WB-41: as a phone-line link (10 minutes) until a website checkout exists
+  websiteHoldMinutes: "10", // WB-41: used only when websiteHoldMode is "own"
   sitePages: "",
   siteLogoUrl: "",
   siteColors: COLORS_DEFAULT_TEXT,
@@ -877,6 +941,12 @@ export const SETTING_DEFAULTS = {
   legalSmsTermsText: "",
   legalSmsTermsDate: "",
   termsLiveOn: false,
+  termsSwitchScope: "website", // WB-49: the Terms switch covers the website only (today)
+  termsLivePayOn: false, // WB-49: separate switches only
+  termsLiveBookingOn: false,
+  termsLivePhoneOn: false,
+  payReviewPageMode: "direct", // WB-52: today, with no Terms box and no delivery address the link goes straight to the card page
+  smsTermsLock: "editable", // WB-50: the texting terms page is edited with versions like the other legal pages (today)
   /** Search listing (website Phase W3, Nov 27, 2026): each public page's title and description, starting as today's. */
   ...(SEO_DEFAULTS as Record<"seoHomeTitle" | "seoHomeDescription" | "seoPrivacyTitle" | "seoPrivacyDescription" | "seoTermsTitle" | "seoTermsDescription" | "seoSmsTermsTitle" | "seoSmsTermsDescription" | "seoTextAlertsTitle" | "seoTextAlertsDescription", string>),
   disconnectSilenceMinutes: "3",

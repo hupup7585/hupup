@@ -573,7 +573,7 @@ export async function handleLatePayment(orderId: number, cents: number, method: 
     ).catch((e) => console.error("[late payment] owner email failed:", e));
   if (!stillFree && (LATE_EMAIL_APPROVED || env.VERCEL_ENV !== "production")) {
     const full = await getOrderWithItems(orderId);
-    if (full?.customer?.email) await sendEmail(full.customer.email, LATE_EMAIL.subject(num), LATE_EMAIL.body(num)).catch(() => null);
+    if (full?.customer?.email) await sendEmail(full.customer.email, LATE_EMAIL.subject(num), LATE_EMAIL.body(num), [], { hold: "latePayment" }).catch(() => null);
   }
 }
 

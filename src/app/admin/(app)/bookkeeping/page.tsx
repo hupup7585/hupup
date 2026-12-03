@@ -1,4 +1,5 @@
 import ConfirmSubmit from "@/components/ConfirmSubmit";
+import { shownPhrase } from "@/lib/switch-phrase";
 import Link from "next/link";
 import DualDate from "@/components/DualDate";
 import NotActive from "@/components/NotActive";
@@ -958,7 +959,7 @@ async function RefundSwitches() {
             refund worked.
           </span>
         </div>
-        {s.sensitiveSwitchGuard && !on(s.liveRefundsOn) && <SwitchConfirm sw="liveRefundsOn" label={SENSITIVE_SWITCHES.liveRefundsOn.label} phrase={SENSITIVE_SWITCHES.liveRefundsOn.phrase} />}
+        {s.sensitiveSwitchGuard && !on(s.liveRefundsOn) && <SwitchConfirm sw="liveRefundsOn" label={SENSITIVE_SWITCHES.liveRefundsOn.label} phrase={shownPhrase(SENSITIVE_SWITCHES.liveRefundsOn.phrase, (s as Record<string, unknown>).guardPhraseStyle)} />}
         <div className="flex items-start gap-2 text-sm">
           <Segmented name="invoiceEmailOn" defaultOn={on(s.invoiceEmailOn)} ariaLabel="Email invoices to customers" />
           <span>

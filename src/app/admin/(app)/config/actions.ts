@@ -40,7 +40,7 @@ export async function saveDraftAction(f: FormData) {
 export async function publishAction(f: FormData) {
   const key = String(f.get("key") ?? "");
   const version = Number(f.get("version"));
-  await run(key, (u) => publishDraft(key, version, u, { approveWords: f.get("approveWords") === "on" }), "published");
+  await run(key, (u) => publishDraft(key, version, u, { approveWords: f.get("approveWords") === "on", confirmPhrase: String(f.get("confirmPhrase") ?? "") }), "published");
 }
 export async function discardAction(f: FormData) {
   const key = String(f.get("key") ?? "");

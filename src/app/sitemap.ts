@@ -18,5 +18,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch {
     own = [];
   }
-  return ["", "/privacy", ...((await (await import("@/lib/legal-pages")).termsLiveNow()) ? ["/terms"] : []), "/sms-terms", "/text-alerts", ...own].map((p) => ({ url: `${base}${p}`, changeFrequency: "monthly", priority: p ? 0.3 : 1 }));
+  // deep check W-08: item and town pages, only while they are switched on
+  let landing: string[] = [];
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    landing = await (await import("@/lib/seo-landing")).landingPaths((await getSettings()) as Record<string, unknown>);
+  } catch {
+    landing = [];
+  }
+  const paths = ["", "/privacy", ...((await (await import("@/lib/legal-pages")).termsLiveNow()) ? ["/terms"] : []), "/sms-terms", "/text-alerts", ...own, ...landing];
+  // deep check W-12: each page's last change, from its newest Admin publish (none = no date, as before)
+  const { pageKeys, lastPublished } = await import("@/lib/sitemap-dates");
+  const { SITE_WORD_KEYS } = await import("@/lib/site-words");
+  return Promise.all(
+    paths.map(async (p) => {
+      const at = await lastPublished(pageKeys(p, SITE_WORD_KEYS));
+      return { url: `${base}${p}`, ...(at ? { lastModified: at } : {}), changeFrequency: "monthly" as const, priority: p ? 0.3 : 1 };
+    }),
+  );
 }

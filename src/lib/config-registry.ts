@@ -1,5 +1,11 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { PA_CHOICES } from "@/lib/pa-options";
+import { checkOwnCodeWords } from "@/lib/signup-code-mode";
+import { checkAreaLine } from "@/lib/area-line";
+import { checkPageDescription } from "@/lib/page-meta";
+import { checkReviews } from "@/lib/site-reviews";
+import { checkLandingTemplate } from "@/lib/seo-landing";
+import { checkHoldKinds } from "@/lib/held-email-kinds";
 import { checkCountiesSetting, checkMapUrlSetting, checkZoneListSetting } from "@/lib/delivery-zone-list";
 import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
@@ -10,6 +16,8 @@ import { checkHomeSections } from "@/lib/home-sections";
 import { checkSitePages } from "@/lib/site-pages";
 import { checkColors, checkLogoUrl } from "@/lib/site-colors";
 import { checkLegalDate, checkLegalText } from "@/lib/legal-pages";
+import { checkWebPromoConsent } from "@/lib/website-promo-consent";
+import { checkPriceRange, checkProfileLinks, checkSchemaDescription, checkSchemaTown } from "@/lib/site-schema";
 import { SEO_KEYS, SEO_PAGES, checkSeo, seoPageOf } from "@/lib/site-seo";
 import { WORD_SECTIONS, checkWords, isWordKey, wordDef } from "@/lib/customer-words";
 import { checkTemplatesSetting } from "@/lib/message-templates";
@@ -22,6 +30,7 @@ import { checkTrustedList } from "@/lib/email-auto-reply-trust";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
+import { checkSectionBreaks } from "@/lib/section-breaks";
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
 const slotOrNone: Rule = (v) => (v.trim() === "none" || v.trim() in PROMPTS ? null : "Enter a recording slot name from Hotline prompts (for example no_choice), or none.");
@@ -540,6 +549,90 @@ EXACT.siteCatalogCardOn = { mode: "edit", label: "Home page: catalog card (Email
 EXACT.siteCatalogSendsPerAddressPerDay = { mode: "edit", label: "Catalog card: most sends from one internet address in 24 hours", group: "Website: switches", type: "int", min: 1, max: 100 };
 
 /** Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, order and on/off (Owner; not words) */
+// Deep check W-05 (Dec 2, 2026): the business details in Google's structured data
+EXACT.siteSchemaDescription = { mode: "edit", label: "Google business details: the description", group: "Website: Google business details", type: "text", wording: true, rule: (v) => checkSchemaDescription(String(v)) };
+EXACT.siteSchemaTown = { mode: "edit", label: "Google business details: the town", group: "Website: Google business details", type: "text", rule: (v) => checkSchemaTown(String(v)) };
+EXACT.siteSchemaPriceRange = { mode: "edit", label: "Google business details: the price range (empty = left out)", group: "Website: Google business details", type: "text", rule: (v) => checkPriceRange(String(v)) };
+EXACT.siteSchemaProfileLinks = { mode: "edit", label: "Google business details: profile links, one per line (empty = none)", group: "Website: Google business details", type: "list", rule: (v) => checkProfileLinks(String(v)) };
+EXACT.siteSchemaMapPinOn = { mode: "edit", label: "Google business details: include the map pin", group: "Website: Google business details", type: "bool" };
+// Deep check W-01 / WB-33 (Dec 2, 2026): the website promotions box words (no YES reply), Off until approved
+EXACT.webConsentMarketingWeb = { mode: "edit", label: "Website promotions box: the new words (no YES reply)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkWebPromoConsent(String(v)) };
+EXACT.webConsentMarketingWebOn = { mode: "edit", label: "Website promotions box: use the new words", group: "Website: text updates page", type: "bool" };
+EXACT.siteTextsPerDayMax = { mode: "edit", label: "Most texts the website may make us send in a day (0 = no limit)", group: "Website: switches", type: "int", min: 0, max: 100000 };
+EXACT.siteA11yExtrasOn = { mode: "edit", label: "Keyboard and screen-reader helps (skip link, sample number read as an example)", group: "Website: switches", type: "bool" };
+// WB-42 (Dec 2, 2026): how the typed safety words are shown (caps = today); any case is accepted
+EXACT.guardPhraseStyle = { mode: "edit", label: "Safety words for sensitive switches: shown in capitals (today) or Title Case", group: "Sign-in", type: "choice", choices: ["caps", "title"] };
+// WB-46 (Dec 2, 2026): what the sign-up and catalog forms say when something fails (today = the error page)
+EXACT.siteFormDownLine = { mode: "edit", label: "Sign-up and catalog forms: the line when something fails (today, draft, own, errorpage)", group: "Website: switches", type: "choice", choices: ["today", "draft", "own", "errorpage"] };
+EXACT.siteFormDownLineOwn = { mode: "edit", label: "Sign-up and catalog forms: your own line when something fails ({phone} = our number)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 200 ? "Keep it to 200 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };
+// WB-53 (Dec 2, 2026): Friday in Google's business hours (out = left out, today)
+EXACT.siteGoogleFriday = { mode: "edit", label: "Google business hours: Friday (out = today, earliest chatzos of the year, weekly = this week's chatzos)", group: "Website: Google business details", type: "choice", choices: ["out", "earliest", "weekly"] };
+// WB-39 (Dec 2, 2026): the line under the Service Area towns (kept = today)
+EXACT.siteAreaLineMode = { mode: "edit", label: "Service Area: the line under the towns (kept = today, removed, own)", group: "Website: switches", type: "choice", choices: ["kept", "removed", "own"] };
+EXACT.siteAreaLineOwn = { mode: "edit", label: "Service Area: your own line under the towns (used with own)", group: "Website: switches", type: "text", wording: true, rule: (v) => checkAreaLine(String(v)) };
+// WB-48 (Dec 2, 2026): the receipt email's last line (due = today's Total due)
+EXACT.receiptLastLine = { mode: "edit", label: "Receipt email: the last line (due = Total due, paid = Total paid when paid in full, both)", group: "Texts and emails", type: "choice", choices: ["due", "paid", "both"] };
+// WB-43 / WB-44 (Dec 2, 2026): never-indexed pages: the invoice title style and Google descriptions (defaults = today)
+EXACT.siteInvoiceTitleStyle = { mode: "edit", label: "Invoice page: the title (dot = today, bar, number)", group: "Website: search listing", type: "choice", choices: ["dot", "bar", "number"] };
+EXACT.siteUnsubscribeDescription = { mode: "edit", label: "Unsubscribe page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };
+EXACT.sitePayDescription = { mode: "edit", label: "Pay page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };
+EXACT.siteInvoiceDescription = { mode: "edit", label: "Invoice page: the description for Google (empty = none)", group: "Website: search listing", type: "text", wording: true, rule: (v) => checkPageDescription(String(v)) };
+// Deep check W-15 (Dec 2, 2026): Add to Calendar and the receipt PDF on /paid and in the receipt email, Off; words are drafts
+EXACT.paidCalendarOn = { mode: "edit", label: "Paid page and receipt email: Add to Calendar file", group: "Payments", type: "bool" };
+EXACT.paidReceiptPdfOn = { mode: "edit", label: "Paid page and receipt email: receipt PDF", group: "Payments", type: "bool" };
+EXACT.paidCalendarLabel = { mode: "edit", label: "Paid page: the Add to Calendar link's words", group: "Payments", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 40 ? "3 to 40 characters" : null) };
+EXACT.paidReceiptPdfLabel = { mode: "edit", label: "Paid page: the receipt PDF link's words", group: "Payments", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 40 ? "3 to 40 characters" : null) };
+// Deep check W-10 (Dec 2, 2026): reviews Abraham pastes in, Off; the title is a draft
+EXACT.siteReviewsOn = { mode: "edit", label: "Reviews: show the What Customers Say section", group: "Website: reviews", type: "bool" };
+EXACT.siteReviews = { mode: "edit", label: "Reviews: one per line (Name | stars | review | date | source | on or off)", group: "Website: reviews", type: "list", wording: true, rule: (v) => checkReviews(String(v)) };
+EXACT.siteReviewsTitle = { mode: "edit", label: "Reviews: the section's title", group: "Website: reviews", type: "text", wording: true, rule: (v) => (String(v).trim().length < 3 || String(v).length > 60 ? "3 to 60 characters" : /[<>]/.test(String(v)) ? "Plain words only" : null) };
+// Deep check W-09 (Dec 2, 2026): website visit numbers (cookie-free daily totals), Off
+EXACT.siteVisitsOn = { mode: "edit", label: "Count website visits (daily totals, no cookies)", group: "Website: switches", type: "bool" };
+// Deep check W-08 (Dec 2, 2026): item pages and town pages, Off; their titles and descriptions are drafts
+EXACT.siteItemPagesOn = { mode: "edit", label: "Item pages: a page for each catalog item (/rentals/name)", group: "Website: pages", type: "bool" };
+EXACT.siteTownPagesOn = { mode: "edit", label: "Town pages: a page for each served town (/areas/name)", group: "Website: pages", type: "bool" };
+EXACT.siteItemPageSizeOn = { mode: "edit", label: "Item pages: show the item's size", group: "Website: pages", type: "bool" };
+EXACT.siteItemPageTitle = { mode: "edit", label: "Item pages: the title ({item} = the item)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{item}", 60) };
+EXACT.siteItemPageDescription = { mode: "edit", label: "Item pages: the description for Google ({item} = the item)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{item}", 170) };
+EXACT.siteTownPageTitle = { mode: "edit", label: "Town pages: the title ({town} = the town)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{town}", 60) };
+EXACT.siteTownPageDescription = { mode: "edit", label: "Town pages: the description for Google ({town} = the town)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkLandingTemplate(String(v), "{town}", 170) };
+// Deep check W-06 (Dec 2, 2026): the Items block on the Owner's pages shows prices only when this is on (Off = no prices)
+EXACT.sitePageItemPricesOn = { mode: "edit", label: "Your pages: show prices in the Items block", group: "Website: pages", type: "bool" };
+// Deep check W-13 (Dec 2, 2026): the HELP reply's phone and email from Website > Business details (Off = today)
+EXACT.helpReplyUsesSiteContact = { mode: "edit", label: "Text rules: the HELP reply uses the website's phone and email", group: "Texts and emails", type: "bool" };
+// Deep check W-04 (Dec 2, 2026): invoice links can stop working after a number of days (0 = never, today)
+EXACT.invoiceLinkDays = { mode: "edit", label: "Invoice links stop working after (days, 0 = never)", group: "Payments", type: "int", min: 0, max: 3650 };
+EXACT.invoiceLinkExpiredOn = { mode: "edit", label: "Invoice links: show the expired-link words (instead of the not-found page)", group: "Payments", type: "bool" };
+EXACT.invoiceLinkExpiredText = { mode: "edit", label: "Invoice links: the expired-link words", group: "Payments", type: "text", wording: true, rule: (v) => (String(v).trim().length < 5 ? "Write the words" : null) };
+// Deep check W-03 (Dec 2, 2026; Abraham's decision Nov 30, 4:09 PM ET): order emails held over Shabbos and Yom Tov (On)
+EXACT.emailHoldRestOn = { mode: "edit", label: "Hold order emails over Shabbos and Yom Tov", group: "Texts and emails", type: "bool" };
+EXACT.emailHoldRestKinds = { mode: "edit", label: "Hold order emails: which emails (one per line)", group: "Texts and emails", type: "list", rule: (v) => checkHoldKinds(v) };
+// Deep check W-02 (Dec 2, 2026): a texting app's link preview no longer counts as opening the payment link (Off = today)
+EXACT.payLinkRealOpenOnly = { mode: "edit", label: "Payment link: count it as opened only when the customer really opens it", group: "Payments", type: "bool" };
+EXACT.payLinkPreviewBots = { mode: "edit", label: "Payment link: link-preview robots to ignore (one per line)", group: "Payments", type: "list", rule: (v) => (String(v).split(/[\n,]/).some((x) => x.trim().length === 1) ? "Each name needs at least two letters" : null) };
+EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
+EXACT.siteLogoSkyHeader = { mode: "edit", label: "Logo on light blue: in the website header", group: "Website: switches", type: "bool" };
+EXACT.siteLogoSkyFooter = { mode: "edit", label: "Logo on light blue: in the website footer (instead of the written name)", group: "Website: switches", type: "bool" };
+EXACT.siteLogoSkyTab = { mode: "edit", label: "Logo on light blue: as the browser tab icon", group: "Website: switches", type: "bool" };
+EXACT.siteAreaCardStyle = { mode: "edit", label: "Service Area: card style (today = hero style C, A = soft white, B = yellow top accent)", group: "Website: switches", type: "choice", choices: ["today", "A", "B"] };
+EXACT.adminExportExcelOn = { mode: "edit", label: "Admin downloads: Download Excel button on All Orders", group: "Admin", type: "bool" };
+EXACT.adminExportSheetsOn = { mode: "edit", label: "Admin downloads: Google Sheets buttons on Reports", group: "Admin", type: "bool" };
+EXACT.signupCodeMode = { mode: "edit", label: "Text sign-up code box: today (open sign-up on the live site), draft (code check with the draft words), own (code check with your own words), off (homepage sign-up box hidden)", group: "Website: text updates page", type: "choice", choices: ["today", "draft", "own", "off"] };
+EXACT.signupCodeOwnWords = { mode: "edit", label: "Text sign-up code box: your own words, one \"name: words\" per line (used with own; empty = today)", group: "Website: text updates page", type: "text", wording: true, rule: (v) => checkOwnCodeWords(String(v)) };
+EXACT.siteLogoSource = { mode: "edit", label: "Website logo: by link (today), by upload, or both (upload first)", group: "Website: business details", type: "choice", choices: ["url", "upload", "both"] };
+EXACT.siteLogoUploaded = { mode: "edit", label: "Website logo: the uploaded picture (set by Upload Logo at Admin > Website; empty = none)", group: "Website: business details", type: "text", rule: (v) => (!String(v).trim() || /^\/api\/catalog-photo\/catalog\/logo\/[a-z0-9-]+\.(jpg|png|webp)$/.test(String(v).trim()) ? null : "Use Upload Logo at Admin > Website, or leave it empty.") };
+EXACT.siteSectionBreaks = { mode: "edit", label: "Home page: section breaks with the logo (spots 1 to 9, comma separated; empty = none)", group: "Website: switches", type: "text", rule: (v) => checkSectionBreaks(v) };
+EXACT.siteCatalogTextMode = { mode: "edit", label: "Catalog card: how Text Me the Catalog checks the number (today, code, email only, reply)", group: "Website: switches", type: "choice", choices: ["today", "code", "email", "reply"] };
+EXACT.siteCatalogReplyAskText = { mode: "edit", label: "Catalog card, reply way: the text asking to reply CATALOG (empty = not approved yet)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 320 ? "Keep it to 320 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };
+EXACT.siteCatalogReplyAskedLine = { mode: "edit", label: "Catalog card, reply way: the line on the page after that text is sent (empty = not approved yet)", group: "Website: switches", type: "text", wording: true, rule: (v) => (String(v).length > 200 ? "Keep it to 200 characters or fewer." : /[<>]/.test(String(v)) ? "Plain words only" : null) };
+EXACT.siteOnlineBooking = { mode: "edit", label: "Online booking (phase 1: off, or a preview only the Owner can try)", group: "Website: switches", type: "choice", choices: ["off", "preview"] };
+EXACT.seasonalJoinConfirmScope = { mode: "edit", label: "Sign-up confirmation switch covers: JOIN/START texts and the phone line (asBuilt), or every channel with the website (all)", group: "Texts and promotions", type: "choice", choices: ["asBuilt", "all"] };
+EXACT.startReplyMode = { mode: "edit", label: "Twilio's own START and JOIN reply: leave (console), approved confirmation, shorter draft, or off (app only)", group: "Texts and promotions", type: "choice", choices: ["console", "approved", "short", "app"] };
+EXACT.unprovenSignupMode = { mode: "edit", label: "Unproven website sign-ups: leave (today), ask them to reply YES (Owner sends), or keep them out of promotions", group: "Texts and promotions", type: "choice", choices: ["leave", "ask", "exclude"] };
+EXACT.unprovenAskText = { mode: "edit", label: "Unproven website sign-ups: the text asking to reply YES (empty = not approved, nothing sent)", group: "Texts and promotions", type: "text", wording: true, rule: (v) => (String(v).length > 320 ? "Keep it to 320 characters or fewer." : String(v).trim() && !/\bSTOP\b/.test(String(v)) ? "Keep how to stop in the text (Reply STOP to stop)." : null) };
+EXACT.firstTextEndingMode = { mode: "edit", label: "First text ending: short for new numbers and long after consent (today), long both times, or short both times", group: "Texts and promotions", type: "choice", choices: ["today", "long", "short"] };
+EXACT.websiteHoldMode = { mode: "edit", label: "Website orders: how long items are held before payment (once a website checkout exists)", group: "Payments", type: "choice", choices: ["phone", "admin", "own", "continue"] };
+EXACT.websiteHoldMinutes = { mode: "edit", label: "Website orders: own hold (minutes)", group: "Payments", type: "int", min: 2, max: 240 };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };
 
 /** Website plan item 69 (Abraham, Dec 2, 2026): the legal pages' text and effective date (customer words), Terms on/off */
@@ -548,6 +641,12 @@ for (const [k, label] of [["Privacy", "Privacy Policy"], ["Terms", "Terms and Co
   EXACT[`legal${k}Date`] = { mode: "edit", label: `Legal pages: the ${label} page's effective date (empty = today's)`, group: "Website: legal pages", type: "text", wording: true, rule: (v) => checkLegalDate(v) };
 }
 EXACT.termsLiveOn = { mode: "edit", label: "Legal pages: Terms and Conditions on the live website", group: "Website: legal pages", type: "bool" };
+EXACT.termsSwitchScope = { mode: "edit", label: "Legal pages: what the Terms switch controls (website only, all four places, or separate switches)", group: "Website: legal pages", type: "choice", choices: ["website", "all", "separate"] };
+EXACT.termsLivePayOn = { mode: "edit", label: "Legal pages: Terms box on the payment page (separate switches only)", group: "Website: legal pages", type: "bool" };
+EXACT.termsLiveBookingOn = { mode: "edit", label: "Legal pages: Terms question on New booking (separate switches only)", group: "Website: legal pages", type: "bool" };
+EXACT.termsLivePhoneOn = { mode: "edit", label: "Legal pages: Terms step on the phone line (separate switches only)", group: "Website: legal pages", type: "bool" };
+EXACT.payReviewPageMode = { mode: "edit", label: "Payment link: straight to the secure card page while there is no Terms box (direct), or always our review page with the Setup box (review)", group: "Payments", type: "choice", choices: ["direct", "review"] };
+EXACT.smsTermsLock = { mode: "edit", label: "Legal pages: lock the texting terms page (editable, locked, or Owner with typed confirm)", group: "Website: legal pages", type: "choice", choices: ["editable", "locked", "confirm"] };
 
 /** Website plan item 68 (Abraham, Dec 2, 2026): the logo and the brand colors (Owner; previewed first; not words) */
 EXACT.siteLogoUrl = { mode: "edit", label: "Business details: the logo (a secure link to a picture; empty = today's logo)", group: "Website: business details", type: "text", rule: (v) => checkLogoUrl(v) };

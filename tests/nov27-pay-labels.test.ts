@@ -111,7 +111,7 @@ describe("pay page labels", () => {
     const fs = await import("node:fs");
     const flow = fs.readFileSync("src/lib/ivr/flow.ts", "utf8");
     // deep check Nov 30 11:58 B10: the same grouping, in written spelling (Shabbos)
-    expect(flow).toContain('sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\\n\\n${grouped}`))');
+    expect(flow).toContain('sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\\n\\n${grouped}`), [], { hold: "payLink" })'); // + deep check W-03: held over Shabbos
     expect(fs.readFileSync("src/lib/phone-receipt.ts", "utf8")).toContain("receiptGrouping(input.orderId, input.amountCents)");
   });
 });

@@ -124,14 +124,24 @@ export async function emailDocAction(f: FormData) {
     const d = await docDetail(id);
     if (!d?.doc.customerEmail) throw new BooksError("This invoice has no customer email.");
     if (d.doc.status === "draft" || d.doc.status === "void") throw new BooksError("Issue the invoice first.");
-    const { invoiceCustomerLink } = await import("@/lib/signed-link");
+    const { currentInvoiceLink } = await import("@/lib/invoice-link");
     const num = d.doc.number ?? String(d.doc.id);
     // Deep check Nov 30 15:00 C5: on Shabbos / Yom Tov kept and sent by itself right after, as the order page's Send invoice
     const { sendOrHoldInvoiceEmail } = await import("@/lib/invoice-send");
-    const r = await sendOrHoldInvoiceEmail({ to: d.doc.customerEmail, subject: INVOICE_EMAIL_DRAFT.subject(num), body: INVOICE_EMAIL_DRAFT.body(num, invoiceCustomerLink(d.doc.id)), userId });
+    const r = await sendOrHoldInvoiceEmail({ to: d.doc.customerEmail, subject: INVOICE_EMAIL_DRAFT.subject(num), body: INVOICE_EMAIL_DRAFT.body(num, await currentInvoiceLink(d.doc.id)), userId });
     const { db, schema } = await import("@/lib/db");
     await db.insert(schema.auditLog).values({ userId, action: "invoice.emailed", entityType: "book_invoice", entityId: String(id), after: { to: d.doc.customerEmail, sent: r.sent, held: r.held?.toISOString() ?? null } });
     const when = r.held?.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit" });
     return { msg: r.held ? `It is Shabbos or Yom Tov: invoice ${num} goes to ${d.doc.customerEmail} by itself ${when}.` : `Emailed to ${d.doc.customerEmail}.`, to: `/admin/bookkeeping/invoice/${id}` };
+  });
+}
+
+/** Deep check W-04: "Make a New Customer Link": the links sent before for this invoice stop working (logged). */
+export async function newInvoiceLinkAction(f: FormData) {
+  const id = Number(s(f, "id"));
+  return run(async (userId) => {
+    const { makeNewInvoiceLink } = await import("@/lib/invoice-link");
+    await makeNewInvoiceLink(id, userId);
+    return { msg: "A new customer link was made. The links sent before no longer open this invoice.", to: `/admin/bookkeeping/invoice/${id}` };
   });
 }

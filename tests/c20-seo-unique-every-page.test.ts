@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { FIXED_PAGE_TITLES, SEO_PAGES, checkSeo, seoFor, type SeoPage } from "@/lib/site-seo";
+import { PAGE_META_DEFAULTS } from "@/lib/page-meta";
 
 /*
  * C20 (deep check Nov 30, 3:00 PM list; CLAUDE.md SEO rule: a unique title and meta description per page). D19 already
@@ -10,11 +11,15 @@ import { FIXED_PAGE_TITLES, SEO_PAGES, checkSeo, seoFor, type SeoPage } from "@/
  * listing are read with today's values (published or starting); the others from their static metadata.
  */
 const APP = join(process.cwd(), "src/app");
+const BOOK_PATHS = ["book", "booking", "reserve", "order"];
 const pageFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
     // the Owner's own pages (website plan item 67, /p/name) take their titles from Admin: checked below
-    if (statSync(p).isDirectory()) return n === "admin" || n === "api" || n === "p" ? [] : pageFiles(p);
+    // deep check W-08: item and town pages take their titles from Admin templates (tests/website-w08-landing-pages)
+    // long list item 8: /book, /booking, /reserve and /order never show a page of their own (they send the visitor on,
+    // or show the not-found page, which has its own title)
+    if (statSync(p).isDirectory()) return n === "admin" || n === "api" || n === "p" || n === "rentals" || n === "areas" || BOOK_PATHS.includes(n) ? [] : pageFiles(p);
     return n === "page.tsx" || n === "not-found.tsx" ? [p] : [];
   });
 
@@ -27,6 +32,9 @@ function metaOf(file: string, s: Record<string, unknown> = {}): Meta {
     expect(Object.keys(SEO_PAGES), `${rel}: unknown search-listing page "${seo[1]}"`).toContain(seo[1]);
     return { file: rel, ...seoFor(seo[1] as SeoPage, s) };
   }
+  // WB-43 / WB-44: never-indexed pages whose details come from Admin, starting with today's (src/lib/page-meta.ts)
+  const pm = src.match(/pageMeta\("(\w+)"/);
+  if (pm) return { file: rel, title: PAGE_META_DEFAULTS[pm[1] as keyof typeof PAGE_META_DEFAULTS].title, description: null };
   const block = src.match(/export const metadata[^=]*=\s*\{([\s\S]*?)\};/);
   expect(block, `${rel}: no title of its own (it would show the home page's)`).toBeTruthy();
   const title = block![1].match(/title:\s*"([^"]+)"/)?.[1];
@@ -93,5 +101,13 @@ describe("C20 for the Owner's own pages (website plan item 67)", () => {
     expect(checkSitePages("privacy-copy | Privacy Policy | on | no menu\nSome text here.")).toMatch(/its own title/);
     expect(checkSitePages("thanks | Thank You | on | no menu\nSome text here.")).toMatch(/its own title/);
     expect(checkSitePages("a | Party Tips | on | menu\nText one.\n---\nb | Party Tips | off | no menu\nText two.")).toMatch(/its own title/);
+  });
+  it("the booking addresses never show a page of their own (so they need no title)", () => {
+    for (const n of BOOK_PATHS) {
+      let src = readFileSync(join(APP, n, "page.tsx"), "utf8");
+      if (src.includes('from "../book/page"')) src = readFileSync(join(APP, "book", "page.tsx"), "utf8"); // the same page as /book
+      expect(src, n).toContain("notFound();");
+      expect(src, n).not.toMatch(/return \(/);
+    }
   });
 });

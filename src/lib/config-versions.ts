@@ -59,6 +59,10 @@ async function refuseSeoClash(key: string, value: string) {
 export async function saveDraft(key: string, raw: string, userId: number | null, reason = "") {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
+  {
+    const refused = await (await import("@/lib/sms-terms-lock")).smsTermsGuard(key, "draft");
+    if (refused) throw new ConfigError(refused); // WB-50
+  }
   const v = validateConfig(def, raw);
   if (!v.ok) throw new ConfigError(v.error);
   await refuseSeoClash(key, String(v.value));
@@ -79,9 +83,13 @@ export async function saveDraft(key: string, raw: string, userId: number | null,
  * approved). Refused when the draft is gone or not the current one, when the setting changed since the draft was made,
  * or when the value no longer passes its check. All or nothing.
  */
-export async function publishDraft(key: string, versionId: number, userId: number | null, opts: { approveWords?: boolean } = {}) {
+export async function publishDraft(key: string, versionId: number, userId: number | null, opts: { approveWords?: boolean; confirmPhrase?: string } = {}) {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
+  {
+    const refused = await (await import("@/lib/sms-terms-lock")).smsTermsGuard(key, "publish", opts.confirmPhrase ?? "");
+    if (refused) throw new ConfigError(refused); // WB-50
+  }
   // D19: checked before the locked step (reads the other pages' live values)
   const [waiting] = await db.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key)));
   if (waiting) await refuseSeoClash(key, String(unwrap(waiting.value) ?? ""));
@@ -168,6 +176,10 @@ export async function discardDraft(key: string, versionId: number, userId: numbe
 export async function undoLast(key: string, userId: number | null) {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
+  {
+    const refused = await (await import("@/lib/sms-terms-lock")).smsTermsGuard(key, "undo");
+    if (refused) throw new ConfigError(refused); // WB-50
+  }
   return inTx(async (tx) => {
     const [waiting] = await tx.select({ id: schema.configVersions.id }).from(schema.configVersions).where(and(eq(schema.configVersions.key, key), eq(schema.configVersions.status, "draft"))).limit(1);
     if (waiting) throw new ConfigError("A draft is waiting for this setting. Publish or discard it first.");
@@ -208,6 +220,10 @@ export async function undoLast(key: string, userId: number | null) {
 export async function resetToOriginal(key: string, userId: number | null) {
   const def = configDef(key);
   if (!def) throw new ConfigError("Unknown setting.");
+  {
+    const refused = await (await import("@/lib/sms-terms-lock")).smsTermsGuard(key, "reset");
+    if (refused) throw new ConfigError(refused); // WB-50
+  }
   const { SETTING_DEFAULTS } = await import("@/lib/settings");
   const { isWordKey, wordDef } = await import("@/lib/customer-words");
   if (!(key in SETTING_DEFAULTS) && !isWordKey(key)) throw new ConfigError("This setting has no original value to go back to.");

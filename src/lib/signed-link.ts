@@ -32,18 +32,36 @@ export function verifyPromptRecordingLink(id: number, sig: string | null): boole
   return want.length === got.length && timingSafeEqual(want, got);
 }
 
-/** The customer's own invoice page (Abraham, Nov 15, 2026): a fixed signed link, no sign-in, not guessable. */
-const signInvoice = (id: number) => createHmac("sha256", signingSecret()).update(`invoice:${id}`).digest("hex").slice(0, 32);
+/**
+ * The customer's own invoice page (Abraham, Nov 15, 2026): a signed link, no sign-in, not guessable.
+ * Deep check W-04 (Dec 2, 2026): the signature also covers the invoice's link version (v, raised by "Make a New Customer
+ * Link", so older links stop working) and, when Bookkeeping sets a number of days, the time it stops working (e). With
+ * version 0 and no days the link is exactly today's.
+ */
+const signInvoice = (id: number, v = 0, e = 0) => createHmac("sha256", signingSecret()).update(`invoice:${id}${v ? `:v${v}` : ""}${e ? `:e${e}` : ""}`).digest("hex").slice(0, 32);
 
-export function invoiceCustomerLink(id: number): string {
-  return `${config.siteUrl()}/invoice/${id}?t=${signInvoice(id)}`; // the real site address (item 7, Nov 25, 2026)
+export function invoiceCustomerLink(id: number, opts: { version?: number; exp?: number } = {}): string {
+  const v = opts.version ?? 0;
+  const e = opts.exp ?? 0;
+  return `${config.siteUrl()}/invoice/${id}?t=${signInvoice(id, v, e)}${v ? `&v=${v}` : ""}${e ? `&e=${e}` : ""}`; // the real site address (item 7, Nov 25, 2026)
 }
 
-export function verifyInvoiceLink(id: number, t: string | null | undefined): boolean {
-  if (!Number.isInteger(id) || id <= 0 || !t) return false;
-  const want = Buffer.from(signInvoice(id));
+/** Is the signature right (for this version and end time)? The version and end time are checked by invoiceLinkState. */
+export function verifyInvoiceLink(id: number, t: string | null | undefined, v: string | number | null | undefined = 0, e: string | number | null | undefined = 0): boolean {
+  const vn = Number(v ?? 0) || 0;
+  const en = Number(e ?? 0) || 0;
+  if (!Number.isInteger(id) || id <= 0 || !t || !Number.isInteger(vn) || vn < 0 || !Number.isInteger(en) || en < 0) return false;
+  const want = Buffer.from(signInvoice(id, vn, en));
   const got = Buffer.from(t);
   return want.length === got.length && timingSafeEqual(want, got);
+}
+
+/** W-04: "ok", "bad" (not ours, or an older version), or "expired" (signed, the right version, past its end time). */
+export function invoiceLinkState(id: number, q: { t?: string | null; v?: string | null; e?: string | null }, currentVersion: number, now = Date.now()): "ok" | "bad" | "expired" {
+  if (!verifyInvoiceLink(id, q.t, q.v, q.e)) return "bad";
+  if ((Number(q.v ?? 0) || 0) !== currentVersion) return "bad";
+  const e = Number(q.e ?? 0) || 0;
+  return e && e < now / 1000 ? "expired" : "ok";
 }
 
 /**
