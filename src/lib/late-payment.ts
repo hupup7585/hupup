@@ -2,7 +2,7 @@ import { codeSwitch } from "@/lib/code-switches";
 import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { lockStock } from "@/lib/stock-lock";
 import { db, schema } from "@/lib/db";
-import { checkBookable, getUsage, pickupDateFor, usedOn, lastHeldDay } from "@/lib/availability";
+import { checkBookable, getUsage, pickupDateFor, usedOn, lastHeldDay, lastCountedDay } from "@/lib/availability";
 import { addDays, todayISO } from "@/lib/dates";
 import { nearbyDays, nearestSize } from "@/lib/alternatives";
 import { dayInfo, nextOpenDay, sameDayOpen } from "@/lib/jewish-calendar";
@@ -587,6 +587,8 @@ export async function handleLatePayment(orderId: number, cents: number, method: 
   }
 }
 
+const maxISO = (a: string, b: string) => (a > b ? a : b);
+
 /**
  * For a "Needs staff attention" order (its own claim counts while it waits): are its items free again, meaning no
  * day is booked past the stock with this order included?
@@ -595,9 +597,10 @@ export async function attentionItemsFree(orderId: number, exec: Pick<typeof db, 
   const [o] = await exec.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return false;
   const items = await exec.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
-  // Nov 24, 2026: the order holds its units from the event day through the day before pickup
-  const last = lastHeldDay(o.eventDate, o.pickupDate);
-  const usage = await getUsage(o.eventDate, last, items.map((i) => i.productId), exec);
+  // Nov 24, 2026: the order holds its units from the event day through the day before pickup (WF-19 blockPickupDay On:
+  // through the pickup day, as getUsage counted it)
+  const usage = await getUsage(o.eventDate, maxISO(lastHeldDay(o.eventDate, o.pickupDate), o.pickupDate ?? o.eventDate), items.map((i) => i.productId), exec);
+  const last = lastCountedDay(usage, o.eventDate, o.pickupDate);
   for (const i of items) {
     const [p] = await exec.select().from(schema.products).where(eq(schema.products.id, i.productId)).limit(1);
     if (!p) return false;

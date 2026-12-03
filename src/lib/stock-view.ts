@@ -31,6 +31,8 @@ export async function stockView(from: string, days = 14): Promise<{ days: string
     name: p.name,
     days: dayList.map((d) => {
       const u = usage.get(p.id)?.get(d);
+      // WF-19 (blockPickupDay On): the pickup day's units are inside `between` (a cart hold's also in `held`), so Free and
+      // Booked match the booking check on that day too; Off = as today
       const used = u ? u.event + (u.between ?? 0) : 0;
       const k = kept.get(`${p.id}|${d}`) ?? 0;
       const held = u?.held ?? 0;

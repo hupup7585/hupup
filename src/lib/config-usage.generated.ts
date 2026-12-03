@@ -2040,6 +2040,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/packages.ts",
   "lib/stock-rules-edit.ts"
  ],
+ "blockPickupDay": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/accessory-stock.ts",
+  "lib/availability.ts",
+  "lib/late-payment.ts",
+  "lib/packages.ts",
+  "lib/rental-buffers.ts",
+  "lib/stock-view.ts"
+ ],
  "orderFieldHistoryOn": [
   "app/admin/(app)/orders/[id]/customer-card-actions.ts",
   "app/admin/(app)/orders/[id]/page.tsx",
