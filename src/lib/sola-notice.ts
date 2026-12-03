@@ -174,7 +174,10 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
       const { sendEmail } = await import("@/lib/notify");
       await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("phone_payment_check", to, subject, text).catch(() => null);
     };
-    for (const d of days) await voidUnclearAfterPaid(d.order.id, ref, mail).catch((e) => console.error("[sola webhook] unclear phone charges", (e as Error).message));
+    const { getSettings } = await import("@/lib/settings");
+    const st = (await getSettings()) as Record<string, unknown>;
+    const voidOn = st.linkPayVoidPhoneCharges === true || st.linkPayVoidPhoneCharges === "true";
+    for (const d of days) await voidUnclearAfterPaid(d.order.id, ref, mail, undefined, { voidOn }).catch((e) => console.error("[sola webhook] unclear phone charges", (e as Error).message));
   }
   return new Response("ok");
 }

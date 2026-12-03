@@ -641,7 +641,10 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
  * another order's payment, never the link's own charge). Each void is written on the order (status history) and in the
  * audit log; a void that fails, or Sola that cannot be checked, alerts the Owner by email.
  */
-export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mail: (subject: string, text: string) => Promise<void>, fetcher?: typeof fetch) {
+export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mail: (subject: string, text: string) => Promise<void>, fetcher?: typeof fetch, opts: { voidOn?: boolean } = {}) {
+  // Long list item 8 (Dec 2, 2026): after a link payment the void runs only when the Owner's switch is on
+  // (linkPayVoidPhoneCharges, Off by default); Off: the same charges are found and listed for the Owner, nothing voided
+  const voidOn = opts.voidOn !== false;
   const tries = (await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.orderId, orderId))).filter(
     // Hotline deep check B item 10 (Dec 1, 2026): a declined try too (Sola approved it late after it was recorded
     // declined, then the next try was paid: that late charge is voided, never a double charge)
@@ -696,6 +699,12 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
       const { orderNumber } = await import("@/lib/orders");
       lines.push(`Sola reference ${ref}: also unclear on order #${orderNumber(otherOrder.get(ref)!)} (it may be that caller's payment), so it was left alone; please check it in Sola`);
     }
+    else if (!voidOn) {
+      const amount = `$${(t.amountCents / 100).toFixed(2)}`;
+      lines.push(`${amount} (Sola reference ${ref}): NOT voided (the Owner's switch "void unconfirmed phone charges after a link payment" is off); please check it in Sola and void or refund it if the customer was charged twice`);
+      failed = true;
+      await note(`Unconfirmed phone charge ${amount} not voided (switch off; reference ${ref}): Owner emailed`, { ref, cents: t.amountCents, paidRef, voided: false, reason: "switch_off" });
+    }
     else {
       const v = await solaVoid(ref, fetcher);
       const amount = `$${(t.amountCents / 100).toFixed(2)}`;
@@ -704,7 +713,7 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
       await note(v.ok ? `Unconfirmed phone charge ${amount} voided in Sola (reference ${ref}); paid by the link (${paidRef})` : `Unconfirmed phone charge ${amount} could NOT be voided in Sola (reference ${ref}): Owner emailed`, { ref, cents: t.amountCents, paidRef, voided: v.ok, error: v.error });
     }
   }
-  if (approved) await db.update(schema.phonepayAttempts).set({ unclearRefs: null }).where(inArray(schema.phonepayAttempts.id, tries.map((a) => a.id)));
+  if (approved && voidOn) await db.update(schema.phonepayAttempts).set({ unclearRefs: null }).where(inArray(schema.phonepayAttempts.id, tries.map((a) => a.id)));
   await mail(
     failed ? `Hup Up Attractions: phone charge NOT voided, order #${orderNumber(orderId)}` : `Hup Up Attractions: unclear phone payment checked, order #${orderNumber(orderId)}`,
     `Order #${orderNumber(orderId)} was paid by the link (Sola reference ${paidRef}). The earlier phone charges that could not be confirmed:\n\n${lines.join("\n")}`,

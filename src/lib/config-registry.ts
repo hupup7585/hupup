@@ -95,6 +95,7 @@ const EXACT: Record<string, Spec> = {
   payAddWarnMinutes: { mode: "edit", label: "Payment link: show the button when this many minutes are left", group: "Payments", type: "int", min: 1, max: 30 },
   savedCardWaitsForSola: { mode: "edit", label: "Saved card charge: wait for Sola's records (Card Approved)", group: "Payments", type: "bool" },
   cardApprovedShowPaid: { mode: "edit", label: "Card Approved: show the payment line as Paid (staff screens)", group: "Payments", type: "bool" },
+  linkPayVoidPhoneCharges: { mode: "edit", label: "After a Link Payment: Void Unconfirmed Phone Charges in Sola", group: "Payments", type: "bool" },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   payDeclineMinutes: { mode: "edit", label: "Payment link: minutes added after a declined card", group: "Payments", type: "int", min: 0, max: 60 },
   phoneHangupCheck1Minutes: { mode: "edit", label: "Caller hung up during a phone card payment: first Sola check (minutes after the hang-up)", group: "Payments", type: "int", min: 1, max: 60 },

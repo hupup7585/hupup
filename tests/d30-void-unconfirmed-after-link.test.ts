@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* Decision D30 (Abraham, Sun Nov 29, 2026, 3:03 PM ET): when a phone card payment could not be confirmed and the
    customer then pays by the link (also when the items were taken meanwhile and the order is refunded or moved), every
@@ -17,6 +17,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { invoiceFor } from "@/lib/sola";
 import { POST as solaWebhook } from "@/app/api/sola/webhook/route";
+import { saveSetting } from "@/lib/settings";
 
 process.env.SOLA_WEBHOOK_PIN = "pin";
 process.env.SOLA_API_KEY = "test";
@@ -60,6 +61,8 @@ beforeEach(() => {
 });
 
 describe("D30: unconfirmed phone charges voided after the link payment", () => {
+  // long list item 8 (Dec 2, 2026): the Owner's switch, Off by default; these tests run with it On
+  beforeAll(async () => saveSetting("linkPayVoidPhoneCharges" as never, true as never));
   it("the items were taken meanwhile (the link payment lands as Needs attention): the phone charge is still voided, and logged", async () => {
     const { o, p } = await booking("+18455550301", -1); // the hold ran out
     const [other] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "POS", eventDate: day(20), pickupDate: day(21), subtotalCents: 15000, totalCents: 15000 }).returning();
@@ -103,5 +106,29 @@ describe("D30: unconfirmed phone charges voided after the link payment", () => {
     await db.insert(schema.phonepayAttempts).values({ orderId: null, callSid: "CAother", amountCents: 15000, startedAt: new Date(start.getTime() + 30_000), tryNumber: 1, callerPhone: "+18455550399", result: "paid" });
     await post({ xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "LINK-D", xAmount: "150.00", xInvoice: invoiceFor(o.id), xMaskedCardNumber: "4xxxxxxxxxxx1111" });
     expect(h.voids).toEqual([]);
+  });
+});
+
+describe("D30 switch (long list item 8): Off by default, nothing voided", () => {
+  beforeAll(async () => saveSetting("linkPayVoidPhoneCharges" as never, false as never));
+  it("Off: the charge is found and listed for the Owner, never voided; written on the order; kept as unclear", async () => {
+    const { o } = await booking("+18455550305");
+    h.report = [charge("PH-E", "8455550305")];
+    await db.insert(schema.phonepayAttempts).values({ orderId: o.id, callSid: "CAd30e", amountCents: 15000, startedAt: new Date(Date.now() - 6 * 60_000), endedAt: new Date(Date.now() - 4 * 60_000), tryNumber: 1, callerPhone: "+18455550305", result: "unclear", unclearRefs: "PH-E" });
+    await post({ xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "LINK-E", xAmount: "150.00", xInvoice: invoiceFor(o.id), xMaskedCardNumber: "4xxxxxxxxxxx1111" });
+    expect(h.voids).toEqual([]);
+    expect(h.emails.some((s) => s.includes("phone charge NOT voided"))).toBe(true);
+    expect((await history(o.id)).some((x) => /not voided \(switch off; reference PH-E\)/.test(x))).toBe(true);
+    expect((await audits(o.id))[0].after).toMatchObject({ ref: "PH-E", voided: false, reason: "switch_off" });
+    const [t] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.callSid, "CAd30e"));
+    expect(t.unclearRefs).toBe("PH-E");
+    const [paid] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
+    expect(paid.paidCents).toBe(15000); // the link payment itself is counted as before
+  });
+
+  it("the default with no saved setting is Off", async () => {
+    await db.delete(schema.appSettings).where(eq(schema.appSettings.key, "linkPayVoidPhoneCharges"));
+    const { getSettings } = await import("@/lib/settings");
+    expect((await getSettings() as Record<string, unknown>).linkPayVoidPhoneCharges).toBe(false);
   });
 });
