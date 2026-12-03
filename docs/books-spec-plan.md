@@ -272,8 +272,8 @@ Each phase is pushed as soon as its tests pass, and goes live with main's next m
 | P5-32 | D20 | Approval separation: the one who enters a high-risk bill or refund is not its only approver. | New | Option, Off. |
 | P5-33 | D20 | Timestamps in New York time; original dates kept. | Exists | Regression test. |
 | P5-34 | D21 | Original A to T checklist statuses after testing. | Not code | Table in `docs/books-inventory.md`. |
-| P5-35 | D23 | The 24 acceptance tests. | Partly | `tests/books-spec-acceptance.test.ts`, one test per item. |
-| P5-36 | R6 | The 9 financial security tests. | Partly | `tests/books-spec-security.test.ts`. |
+| P5-35 | D23 | The 24 acceptance tests. | Done (Books part) | `tests/books-spec-acceptance.test.ts`: 11, 12, 20 and 23. The other twenty are Booking, Payments, Texts and website items (sent to main). |
+| P5-36 | R6 | The 9 financial security tests. | Done | `tests/books-spec-security.test.ts`: each test names its proof file; test 9 also checked directly. |
 | P5-37 | R7 | Developer written confirmation (8 points). | Not code | Written after the tests pass. |
 | P5-38 | D24 | Sign-off before launch. | Not code | Abraham and the accountant. |
 | P5-39 | D25 | Cost reference notes. | Not code | Costs table above. |
@@ -541,4 +541,4 @@ Each built item has its own Books Options switch, set to today's behavior to sta
 | Not applicable | P2-41 (no vendor bank or payment details are stored) |
 | Parked for Abraham | P1-15, P2-49, P2-52 (recipient copies are made by the accountant with the W-9s, Q13) and the P1-14 EIN (Q13: tax IDs and W-9 forms stored here or kept with the accountant; the Books Records refuse tax ID numbers meanwhile); P2-42 (Q15: how a supplier credit posts, ask the accountant); P5-22 deleting old files (Q14); P3-1, P3-3, P3-5 to P3-10 (Plaid costs money: Q5); P3-11, P3-12 (QuickBooks Online: D1); P2-54 (time clock: no time tracking was asked for); a one-time code by text (texts cost money) |
 | Other sections | P2-25 tax by place, date and item (X3, Pricing); P2-13 receipt transaction number and balance left (the customer receipt is Payments' and its words are customer-facing; sent to main as FOR Payments); P5-16 time-limited accountant sign-in, P5-18, P5-20 (Admin sign-in and devices); P5-25, P5-26 (all screens) |
-| Remaining, in this order | P2-12, P2-47, P3-16, P4-12, P5-1 to P5-3, P5-29, P5-35, P5-36 |
+| Remaining, in this order | P2-12, P2-47, P3-16, P4-12, P5-1 to P5-3, P5-29 |
