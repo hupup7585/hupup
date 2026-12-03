@@ -24,7 +24,7 @@ export default async function PaymentExceptionsCard() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div><div className="text-sm font-semibold text-muted">Payments Due</div><div className="text-2xl font-black">{formatMoney(n.paymentsDueCents)}</div><div className="text-xs text-muted">{n.paymentsDueCount} order{n.paymentsDueCount === 1 ? "" : "s"} with a balance</div></div>
         <div><div className="text-sm font-semibold text-muted">Deposits Received</div><div className="text-2xl font-black">{formatMoney(n.depositsReceivedCents)}</div><div className="text-xs text-muted">Last 30 days</div></div>
-        <div><div className="text-sm font-semibold text-muted">Offline Payments Awaiting Review</div><div className="text-2xl font-black">{n.offlineAwaitingReview ?? "—"}</div><div className="text-xs text-muted">{n.offlineAwaitingReview === null ? "Not tracked yet" : "Cash, check and other"}</div></div>
+        <div><div className="text-sm font-semibold text-muted">Offline Payments Awaiting Review</div><div className="text-2xl font-black">{n.offlineAwaitingReview ?? "—"}</div><div className="text-xs text-muted">{n.offlineAwaitingReview === null ? "Review Mark Is Off" : "Cash, check and other"}</div></div>
         <Link href="/admin/payments/exceptions" className="hover:underline"><div className="text-sm font-semibold text-muted">Payment Exceptions</div><div className={`text-2xl font-black ${n.exceptionsCount ? "text-coral-dark" : ""}`}>{n.exceptionsCount}</div><div className="text-xs text-muted">To check →</div></Link>
       </div>
     </div>

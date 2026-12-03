@@ -71,3 +71,73 @@ export async function runWeatherAlerts(deps: { fetcher?: typeof fetch; now?: Dat
   }
   return { checked: alerts.length, emailed };
 }
+
+/**
+ * Plan O52 wind (Dec 3, 2026; checklist "wind alerts, e.g. 15 mph"): the free hourly forecast (api.weather.gov). When
+ * the wind or its gusts on a booked day reach weatherWindMph (blank = no wind alert, as today; Abraham: 15, 20 or his
+ * own number?), the Owner gets one email per day. Staff only: nothing is sent to customers, nothing is canceled.
+ */
+export function windMphOf(v: unknown): number | null {
+  const s = String(v ?? "").trim();
+  if (!/^\d+$/.test(s)) return null;
+  const n = Number(s);
+  return n >= 5 && n <= 80 ? n : null;
+}
+export const checkWindMph = (v: string) => (!v.trim() || windMphOf(v) !== null ? null : "Write a whole number of miles per hour from 5 to 80, or leave it blank (no wind alert).");
+
+/** The highest number in "10 to 15 mph" / "20 mph" (0 when none). */
+export const mphIn = (t: unknown) => Math.max(0, ...[...String(t ?? "").matchAll(/\d+/g)].map((m) => Number(m[0])));
+
+/** Gusts come as "25 mph" or as { unitCode: "wmoUnit:km_h-1", value: 40 }. */
+function gustMph(g: unknown): number {
+  if (g && typeof g === "object") {
+    const v = Number((g as { value?: unknown }).value);
+    if (!Number.isFinite(v)) return 0;
+    return String((g as { unitCode?: unknown }).unitCode ?? "").includes("km_h") ? Math.round(v * 0.621371) : Math.round(v);
+  }
+  return mphIn(g);
+}
+
+export type WindHour = { day: string; mph: number };
+export async function fetchWind(lat: number, lon: number, fetcher: typeof fetch = fetch): Promise<WindHour[]> {
+  const get = async (url: string) => {
+    const r = await fetcher(url, { headers: { Accept: "application/geo+json", "User-Agent": "rental-weather-check" }, signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) throw new Error(`Weather service ${r.status}`);
+    return (await r.json()) as { properties?: Record<string, unknown> };
+  };
+  const point = await get(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`);
+  const url = String(point.properties?.forecastHourly ?? "");
+  if (!url.startsWith("https://api.weather.gov/")) throw new Error("Weather service: no hourly forecast for this place");
+  const periods = ((await get(url)).properties?.periods ?? []) as { startTime?: string; windSpeed?: string; windGust?: unknown }[];
+  return periods
+    .filter((p) => p.startTime)
+    .map((p) => ({ day: day(new Date(p.startTime!)), mph: Math.max(mphIn(p.windSpeed), gustMph(p.windGust)) }));
+}
+
+export async function runWindAlerts(deps: { fetcher?: typeof fetch; now?: Date } = {}): Promise<{ days: number; emailed: number } | null> {
+  const { getSettings } = await import("@/lib/settings");
+  const s = (await getSettings()) as unknown as Record<string, unknown>;
+  const limit = windMphOf(s.weatherWindMph);
+  if (s.weatherAlertsOn !== true || limit === null) return null;
+  const now = deps.now ?? new Date();
+  const lat = Number(s.calendarLatitude), lon = Number(s.calendarLongitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const ahead = Math.min(7, Math.max(1, Math.floor(Number(s.weatherAlertDays)) || 3));
+  const days = Array.from({ length: ahead + 1 }, (_, k) => day(new Date(now.getTime() + k * 86_400_000)));
+  const windy = new Map<string, number>();
+  for (const h of await fetchWind(lat, lon, deps.fetcher)) if (days.includes(h.day) && h.mph >= limit) windy.set(h.day, Math.max(windy.get(h.day) ?? 0, h.mph));
+  let emailed = 0;
+  for (const [d, mph] of [...windy].sort()) {
+    const [b] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.orders).where(and(gte(schema.orders.eventDate, d), lte(schema.orders.eventDate, d), inArray(schema.orders.status, [...LIVE])));
+    if (!b?.n) continue;
+    const key = `windAlert:${d}`; // once per day (a failed email is tried again, as above)
+    const claimed = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${key}, to_jsonb(${now.toISOString()}::text), now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now() WHERE app_settings.value = to_jsonb('failed'::text) RETURNING key`);
+    if (!claimed.rows.length) continue;
+    const { sendEmail } = await import("@/lib/notify");
+    const { config } = await import("@/lib/config");
+    const r = await sendEmail(config.adminEmail(), `Hup Up Attractions: wind up to ${mph} mph on a booked day (${d})`, `The National Weather Service forecast shows wind or gusts up to ${mph} mph on ${d} (your alert is set at ${limit} mph). ${b.n} booking${b.n === 1 ? "" : "s"} that day.\n\nNothing was sent to customers and nothing was changed.\n${config.baseUrl()}/admin/orders`, [], { kind: "auto" });
+    if (r.sent) emailed++;
+    else await db.execute(sql`UPDATE app_settings SET value = to_jsonb('failed'::text), updated_at = now() WHERE key = ${key}`);
+  }
+  return { days: windy.size, emailed };
+}

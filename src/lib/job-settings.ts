@@ -17,6 +17,7 @@ export const JOB_LIST = [
   // Sola auto-match (Abraham, Dec 3, 2026): its own switch is in Payments (Sola Auto-Match, On)
   { name: "Sola auto-match", locked: "Matches a Card Approved order to its Sola sale; protects money. It has its own switch in Payments; never moves money." },
   { name: "Card Approved banners on orders paid in full", locked: "" },
+  { name: "info@ emails digest text", locked: "" }, // decided item A25 (does nothing unless a digest is chosen)
   { name: "Voicemail alerts safety net", locked: "" },
   { name: "Erase deleted voicemails after 30 days", locked: "" },
   { name: "Held promotional texts", locked: "" },
@@ -32,6 +33,8 @@ export const JOB_LIST = [
   { name: "Failed texts and emails report", locked: "" }, // audit Dec 2, 2026: it ran but could not be turned off
   { name: "No email received at info@", locked: "" }, // O-13 (its alert is off by default)
   { name: "Weather alerts on booked days", locked: "" }, // O52 (off by default: weatherAlertsOn)
+  { name: "Wind alerts on booked days", locked: "" }, // plan O52 wind (off by default: weatherAlertsOn + weatherWindMph)
+  { name: "Budget alerts", locked: "" }, // plan O60 (off by default: budgetAlertsOn)
   { name: "Problems summary and error log clean-up", locked: "" }, // O-21 (the summary is off by default)
   { name: "Daily money summary", locked: "" }, // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts)
   { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options)

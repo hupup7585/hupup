@@ -82,7 +82,9 @@ describe("the approved order fixes", () => {
     expect(withTime("7:12 PM", "8:10 PM")).toBe("8:10 PM");
   });
   it("run during the live deploy only, after the database updates, never stopping it", () => {
-    expect(JSON.parse(readFileSync("package.json", "utf8")).scripts["vercel-build"]).toContain("tsx scripts/seed.ts && (tsx scripts/data-fixes.ts || true) &&");
+    // WF-6 (Dec 3, 2026): the steps are in scripts/vercel-build.mjs; data fixes run after the seed and never stop the deploy
+    const vb = readFileSync("scripts/vercel-build.mjs", "utf8");
+    expect(vb).toContain('["tsx scripts/seed.ts", false],\n  ["tsx scripts/data-fixes.ts", true],');
     expect(readFileSync("scripts/data-fixes.ts", "utf8")).toContain("dbWriteSkipReason()");
   });
 });

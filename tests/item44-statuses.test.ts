@@ -58,7 +58,7 @@ describe("Item 44: statuses and stages", () => {
     expect(readFileSync("src/app/admin/(app)/orders/page.tsx", "utf8")).toContain('shownStatuses("order"');
     expect(readFileSync("src/app/admin/(app)/units/page.tsx", "utf8")).toContain('shownStatuses("unit"');
     expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("stagesOff");
-    expect(readFileSync("src/app/admin/deliveries/actions.ts", "utf8")).toContain('statusOn("stage"');
+    expect(readFileSync("src/lib/delivery-stop-steps.ts", "utf8")).toContain('statusOn("stage"');
     expect(readFileSync("src/app/admin/(app)/owner-settings/statuses/StatusListsEditor.tsx", "utf8")).toContain("Undo the Last Change");
   });
 });

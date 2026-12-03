@@ -47,6 +47,30 @@ describe("M1: payment on an order staff cancelled", () => {
     await markPaid(id, 23247, "sola", "REF-M1b");
     expect((await get(id)).status).toBe("CONFIRMED");
   });
+  it("decided item A32: cash in full revives it (default); with Ask Before Reviving on, it waits for staff", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    const a = await order("PENDING_PAYMENT");
+    await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, a));
+    await markPaid(a, 23247, "cash");
+    expect((await get(a)).status).toBe("CONFIRMED");
+    await saveSetting("askBeforeRevive", true);
+    try {
+      const b = await order("PENDING_PAYMENT");
+      await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, b));
+      await markPaid(b, 23247, "cash");
+      const o = await get(b);
+      expect([o.status, o.paidCents]).toEqual(["NEEDS_ATTENTION", 23247]);
+      expect(o.notes).toContain("Paid in full in cash after it was cancelled automatically: check it and confirm it to bring it back (Ask Before Reviving is on).");
+      expect(o.notes).not.toContain("still free, confirmed");
+      // a card payment is not changed by it
+      const c = await order("PENDING_PAYMENT");
+      await db.update(schema.orders).set({ status: "CANCELLED" }).where(eq(schema.orders.id, c));
+      await markPaid(c, 23247, "sola", "REF-A32");
+      expect((await get(c)).status).toBe("CONFIRMED");
+    } finally {
+      await saveSetting("askBeforeRevive", false);
+    }
+  });
 });
 
 describe("M6: Record payment", () => {

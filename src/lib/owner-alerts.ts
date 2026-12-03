@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config } from "@/lib/config";
 import { formatPhone, toE164 } from "@/lib/phone";
-import { nameLastFirst } from "@/lib/name-last-first";
+import { nameForAlerts } from "@/lib/name-last-first";
 import { sendEmail, sendSms } from "@/lib/notify";
 import { getSettings } from "@/lib/settings";
 import { alertDateTime, mainBox, textingActive } from "@/lib/voicemail";
@@ -16,7 +16,7 @@ async function callerWho(phone: string | null) {
   if (!phone) return "a withheld number";
   const e = toE164(phone);
   const [c] = e ? await db.select({ name: schema.customers.name }).from(schema.customers).where(eq(schema.customers.phone, e)).limit(1) : [];
-  return c?.name ? `${nameLastFirst(c.name)} ${formatPhone(phone)}` : formatPhone(phone); // last name first (Dec 1, 2026)
+  return c?.name ? `${await nameForAlerts(c.name)} ${formatPhone(phone)}` : formatPhone(phone); // last name first (Dec 1, 2026)
 }
 
 /** Which key the caller pressed last, in words, e.g. "Key 0 (no one answered)". */

@@ -19,6 +19,9 @@ export async function refundAction(orderId: number, kind: "full" | "part", amoun
   // Books Spec rule 4 (Dec 3, 2026): the Owner's own click is the approval of this exact refund; no one else (a section
   // opened to a Secretary does not count) unless the Owner chose the earlier rule in Books Options
   if (s.role !== "owner" && (await (await import("@/lib/refund-requests")).mustRequest(s))) return { ok: false, message: "Not refunded: only the Owner approves a refund. Use the Refund box to send the Owner a request." };
+  // new plan EA-3 (reauthOn, Off): the password again first when the last proof is too old; nothing is refunded
+  const ra = await (await import("@/lib/reauth")).reauthRefusal(s, orderPath(orderId));
+  if (ra) return { ok: false, message: ra };
   const cents = kind === "full" ? "full" : parseMoneyToCents(amount);
   if (cents === null) return { ok: false, message: "Enter the amount to refund." };
   // Website-First (Dec 3, 2026): a refund needs a reason (Admin switch refundReasonRequired, Off = today)
@@ -46,6 +49,9 @@ export async function refundPaymentAction(orderId: number, key: string, amount: 
   if (!(await canRefund(s))) return { ok: false, message: "Not refunded: only the Owner (or a Secretary the Owner allowed) can refund." };
   const { isDbId } = await import("@/lib/db-id");
   if (!isDbId(orderId) || typeof key !== "string") return { ok: false, message: "Order not found" };
+  // new plan EA-3 (reauthOn, Off): the password again first when the last proof is too old; nothing is refunded
+  const ra = await (await import("@/lib/reauth")).reauthRefusal(s, orderPath(orderId));
+  if (ra) return { ok: false, message: ra };
   const cents = parseMoneyToCents(String(amount ?? ""));
   if (cents === null) return { ok: false, message: "Enter the amount to refund (at least $0.01)." };
   // Books Spec rule 4 (Dec 3, 2026): anyone but the Owner prepares a request; nothing is refunded until the Owner approves it

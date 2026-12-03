@@ -20,8 +20,12 @@ const NAME_MAX = 40;
 
 async function mayDo(key: string) {
   const s = await requireOwner("/admin/staff");
-  if (s.role === "owner") return s;
-  return (await (await import("@/lib/staff-perms")).can(s, key)) ? s : null;
+  const ok = s.role === "owner" || (await (await import("@/lib/staff-perms")).can(s, key));
+  if (!ok) return null;
+  // new plan EA-3 (reauthOn, Off): role and staff changes need the password again when the last proof is too old
+  const ra = await (await import("@/lib/reauth")).reauthRefusal(s, "/admin/staff");
+  if (ra) return { reauth: ra };
+  return s;
 }
 
 async function log(userId: number | null, action: string, entityId: string | number, before: unknown, after: unknown) {
@@ -46,7 +50,7 @@ const done = (message: string): RoleResult => {
 /** A new role with any name; it starts with the ticks of Secretary, Delivery, a ready-made Manager or Bookkeeping start (WF-13-2/4), or nothing. */
 export async function createRoleAction(name: string, startFrom: "secretary" | "delivery" | "manager" | "bookkeeping" | "none"): Promise<RoleResult> {
   const me = await mayDo("action:manageRoles");
-  if (!me) return NOT_ALLOWED;
+  if (!me || "reauth" in me) return me ? { ok: false, message: me.reauth } : NOT_ALLOWED;
   const n = cleanName(name);
   if (!n) return { ok: false, message: `Type a role name (up to ${NAME_MAX} characters).` };
   if (/^owner$/i.test(n)) return { ok: false, message: "Owner is not a role: the Owner can always do everything." };
@@ -65,7 +69,7 @@ export async function createRoleAction(name: string, startFrom: "secretary" | "d
 
 export async function renameRoleAction(roleId: number, name: string): Promise<RoleResult> {
   const me = await mayDo("action:manageRoles");
-  if (!me) return NOT_ALLOWED;
+  if (!me || "reauth" in me) return me ? { ok: false, message: me.reauth } : NOT_ALLOWED;
   if (!isDbId(roleId)) return { ok: false, message: "Role not found." };
   const n = cleanName(name);
   if (!n) return { ok: false, message: `Type a role name (up to ${NAME_MAX} characters).` };
@@ -81,7 +85,7 @@ export async function renameRoleAction(roleId: number, name: string): Promise<Ro
 /** A role the Owner made can be removed; its people go back to the preset of their kind. The two presets stay. */
 export async function removeRoleAction(roleId: number): Promise<RoleResult> {
   const me = await mayDo("action:manageRoles");
-  if (!me) return NOT_ALLOWED;
+  if (!me || "reauth" in me) return me ? { ok: false, message: me.reauth } : NOT_ALLOWED;
   if (!isDbId(roleId)) return { ok: false, message: "Role not found." };
   const [r] = await db.select().from(schema.staffRoles).where(eq(schema.staffRoles.id, roleId)).limit(1);
   if (!r) return { ok: false, message: "Role not found." };
@@ -95,7 +99,7 @@ export async function removeRoleAction(roleId: number): Promise<RoleResult> {
 /** Save a role's ticks (screens and actions). */
 export async function saveRolePermsAction(roleId: number, perms: string[]): Promise<RoleResult> {
   const me = await mayDo("action:manageRoles");
-  if (!me) return NOT_ALLOWED;
+  if (!me || "reauth" in me) return me ? { ok: false, message: me.reauth } : NOT_ALLOWED;
   if (!isDbId(roleId)) return { ok: false, message: "Role not found." };
   const [r] = await db.select().from(schema.staffRoles).where(eq(schema.staffRoles.id, roleId)).limit(1);
   if (!r) return { ok: false, message: "Role not found." };
@@ -108,7 +112,7 @@ export async function saveRolePermsAction(roleId: number, perms: string[]): Prom
 /** Choose a person's role (never the Owner's own account; the Owner can always do everything). */
 export async function setPersonRoleAction(userId: number, roleId: number): Promise<RoleResult> {
   const me = await mayDo("action:manageRoles");
-  if (!me) return NOT_ALLOWED;
+  if (!me || "reauth" in me) return me ? { ok: false, message: me.reauth } : NOT_ALLOWED;
   if (!isDbId(userId) || !isDbId(roleId)) return { ok: false, message: "Not found. Reload the page." };
   if (me.userId === userId && me.role !== "owner") return { ok: false, message: "Your own role is changed by the Owner." };
   const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
@@ -126,7 +130,7 @@ export async function setPersonRoleAction(userId: number, roleId: number): Promi
 /** One person's own change on top of their role: "role" (as the role says), "allow" or "deny". */
 export async function setPersonOverrideAction(userId: number, key: string, value: "role" | "allow" | "deny"): Promise<RoleResult> {
   const me = await mayDo("action:manageRoles");
-  if (!me) return NOT_ALLOWED;
+  if (!me || "reauth" in me) return me ? { ok: false, message: me.reauth } : NOT_ALLOWED;
   if (!isDbId(userId) || !isPerm(key) || !["role", "allow", "deny"].includes(value)) return { ok: false, message: "Not found. Reload the page." };
   if (me.userId === userId && me.role !== "owner") return { ok: false, message: "Your own permissions are changed by the Owner." };
   const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
@@ -147,7 +151,7 @@ export async function setPersonOverrideAction(userId: number, key: string, value
 /** A staff record's email and PIN (phone and username are on the same record's Save). A blank PIN keeps the old one. */
 export async function saveStaffContactAction(userId: number, email: string, pin: string, clearPin = false): Promise<RoleResult> {
   const me = await mayDo("action:manageStaff");
-  if (!me) return NOT_ALLOWED;
+  if (!me || "reauth" in me) return me ? { ok: false, message: me.reauth } : NOT_ALLOWED;
   if (!isDbId(userId)) return { ok: false, message: "Staff member not found." };
   const [u] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, userId)).limit(1);
   if (!u) return { ok: false, message: "Staff member not found." };

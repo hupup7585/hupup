@@ -32,8 +32,16 @@ export function noticeSigned(secret: string, h: { id: string | null; timestamp: 
 
 type Notice = { type?: string; data?: { to?: string[] | string; subject?: string; bounce?: { type?: string; message?: string; subType?: string } } };
 
-/** Keep one notice (the same notice twice is kept once). */
+/** Plan O48: "opened" and "clicked" notices, kept only while the switch emailReadReceiptsOn is on (off by default). */
+export const READ_TYPES = ["email.opened", "email.clicked"];
+async function readReceiptsOn(): Promise<boolean> {
+  const { getSettings } = await import("@/lib/settings");
+  return ((await getSettings()) as unknown as Record<string, unknown>).emailReadReceiptsOn === true;
+}
+
+/** Keep one notice (the same notice twice is kept once). An open or click is not kept while read receipts are off. */
 export async function keepNotice(noticeId: string, n: Notice) {
+  if (READ_TYPES.includes(String(n.type)) && !(await readReceiptsOn())) return 0;
   const to = Array.isArray(n.data?.to) ? n.data!.to : n.data?.to ? [n.data.to] : [];
   const detail = n.data?.bounce ? [n.data.bounce.type, n.data.bounce.subType, n.data.bounce.message].filter(Boolean).join(": ").slice(0, 300) : null;
   let kept = 0;
@@ -78,4 +86,11 @@ export async function clearAddress(email: string, userId: number | null) {
 export async function recentProblems(now = new Date()) {
   const since = new Date(now.getTime() - 30 * 86_400_000);
   return db.select().from(schema.emailEvents).where(and(gte(schema.emailEvents.at, since), inArray(schema.emailEvents.type, SHOWN_TYPES))).orderBy(desc(schema.emailEvents.at)).limit(200);
+}
+
+/** System Status (plan O48): opens and clicks in the last 30 days, newest first (none while read receipts are off). */
+export async function recentOpens(now = new Date()) {
+  if (!(await readReceiptsOn())) return [];
+  const since = new Date(now.getTime() - 30 * 86_400_000);
+  return db.select().from(schema.emailEvents).where(and(gte(schema.emailEvents.at, since), inArray(schema.emailEvents.type, READ_TYPES))).orderBy(desc(schema.emailEvents.at)).limit(200);
 }

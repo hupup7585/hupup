@@ -73,3 +73,28 @@ export function daySums(rentals: DayBooking[]): { count: number; totalCents: num
     cancelled: rentals.length - live.length,
   };
 }
+
+/**
+ * Decided item A15 (Dec 1, 2026): one date is the decision. The listed alternatives, a date range and print / export,
+ * are a switch (bookingsRangeOn, Off). A range is up to RANGE_MAX_DAYS days; each day is listed as on its own page.
+ */
+export const RANGE_MAX_DAYS = 31;
+export const rangeOn = (st: Record<string, unknown>) => st.bookingsRangeOn === true;
+/** The range from..to (to on or after from, at most RANGE_MAX_DAYS days), or null when it is not a real range. */
+export function rangeDays(from: string, to: string | undefined): string[] | null {
+  if (!isValidISO(from) || !to || !isValidISO(to) || to < from) return null;
+  const days: string[] = [];
+  for (let d = from; d <= to && days.length < RANGE_MAX_DAYS; d = addDays(d, 1)) days.push(d);
+  return days;
+}
+export async function bookingsForRange(days: string[]): Promise<{ day: string; rentals: DayBooking[]; pickups: DayBooking[] }[]> {
+  const out = [];
+  for (const day of days) out.push({ day, ...(await bookingsForDay(day)) });
+  return out;
+}
+/** The rows for Download CSV: one row per rental and pickup, with its date and whether it is a rental or a pickup. */
+export function rangeSheet(list: { day: string; rentals: DayBooking[]; pickups: DayBooking[] }[], orderNo: (id: number) => string): { header: string[]; rows: string[][] } {
+  const header = ["Date", "Kind", "Order Number", "Customer", "Phone", "Items", "Delivery Time", "Address", "Total", "Paid", "Status"];
+  const row = (day: string, kind: string, b: DayBooking) => [day, kind, orderNo(b.id), b.customer_name ?? "", b.customer_phone ?? "", b.items ?? "", b.delivery_time ?? "", b.delivery_address ?? "", (orderTotal(b) / 100).toFixed(2), (b.paid_cents / 100).toFixed(2), b.status];
+  return { header, rows: list.flatMap((d) => [...d.rentals.map((b) => row(d.day, "Rental", b)), ...d.pickups.map((b) => row(d.day, "Pickup", b))]) };
+}

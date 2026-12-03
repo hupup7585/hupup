@@ -30,6 +30,9 @@ export async function refundOfferAction(orderId: number, upToCents?: number): Pr
 export async function confirmRefundOfferAction(orderId: number, amounts: { ref: string; cents: number }[], mode: RefundMode): Promise<R> {
   const s = await requireRefunder();
   if (!isDbId(orderId) || !modeOk(mode) || !Array.isArray(amounts)) return { ok: false, message: "Order not found" };
+  // new plan EA-3 (reauthOn, Off): the password again first when the last proof is too old; nothing is refunded
+  const ra = await (await import("@/lib/reauth")).reauthRefusal(s, `/admin/orders/${orderId}`);
+  if (ra) return { ok: false, message: ra };
   // Books Spec rule 4 (Dec 3, 2026): anyone but the Owner sends the Owner a request for each card; nothing is refunded yet
   const RR = await import("@/lib/refund-requests");
   if (await RR.mustRequest(s)) {

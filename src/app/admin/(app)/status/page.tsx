@@ -223,6 +223,30 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         );
       })()}
       {await (async () => {
+        // plan O48: opens and clicks, only while the switch emailReadReceiptsOn is on
+        const rows = await (await import("@/lib/email-events")).recentOpens().catch(() => []);
+        const on = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).emailReadReceiptsOn === true;
+        if (!on) return null;
+        return (
+          <section className="card mb-5 p-5" id="email-opens" data-email-opens>
+            <h2 className="mb-1 text-lg font-bold">Emails Opened (Last 30 Days)</h2>
+            <p className="mb-2 text-sm text-muted">From Resend&rsquo;s notices (open and click tracking also has to be on in Resend). Some email apps hide opens, so a missing line does not mean it was not read.</p>
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted">None.</p>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {rows.map((r) => (
+                  <li key={r.id} data-email-open>
+                    <b>{r.type === "email.clicked" ? "Link clicked" : "Opened"}</b> · {r.email} · <span className="text-muted">{r.at.toLocaleString("en-US", { timeZone: "America/New_York" })}</span>
+                    {r.subject ? <span className="block text-xs text-muted">{r.subject}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
+      {await (async () => {
         // O-21: problems the code hit in the last 7 days (kept 60 days), in plain words
         const rows = await (await import("@/lib/error-log")).recentProblems(7).catch(() => []);
         return (

@@ -15,7 +15,7 @@ vi.mock("@/lib/notify", async (orig) => ({
 }));
 
 import { db, schema } from "@/lib/db";
-import { nameLastFirst } from "@/lib/name-last-first";
+import { nameFirstFirst, nameLastFirst } from "@/lib/name-last-first";
 import { voicemailAlert, mainBox } from "@/lib/voicemail";
 import { callerName } from "@/lib/vm-boxes";
 import { alertMissedCall } from "@/lib/owner-alerts";
@@ -57,5 +57,22 @@ describe("caller names last name first", () => {
     expect(h.emails.length).toBeGreaterThan(0);
     expect(h.emails[0].subject).toContain("Missed call from Gluck, Mordche (845) 555-0161");
     expect(h.emails[0].body).toContain("Caller: Gluck, Mordche (845) 555-0161");
+  });
+  it("decided item A47's alternative: first name first, an Owner switch (Off by default); the same places change", async () => {
+    expect(nameFirstFirst("Gluck, Mordche")).toBe("Mordche Gluck");
+    expect(nameFirstFirst("Mrs. Klein")).toBe("Mrs. Klein");
+    const a = voicemailAlert({ fromNumber: PHONE, durationSec: 12, transcription: null, urgent: false, createdAt: new Date("2026-12-01T21:00:00Z") }, { callerName: "Gluck, Mordche", box: "Main", playLink: "https://x", attached: true, firstFirst: true });
+    expect(a.email).toContain("Caller: Mordche Gluck (845) 555-0161");
+    await saveSetting("alertNamesFirstFirst", true);
+    try {
+      expect(await callerName(PHONE)).toBe("Mordche Gluck");
+      expect(await callerName(DIR_PHONE)).toBe("Mordche Gluck");
+      h.emails.length = 0;
+      await alertMissedCall({ callSid: "CAnames2", from: PHONE, at: new Date("2026-12-01T21:05:00Z"), how: "voicemail_no_message", data: null });
+      expect(h.emails[0].subject).toContain("Missed call from Mordche Gluck (845) 555-0161");
+    } finally {
+      await saveSetting("alertNamesFirstFirst", false);
+    }
+    expect(await callerName(PHONE)).toBe("Gluck, Mordche");
   });
 });

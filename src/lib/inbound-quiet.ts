@@ -1,4 +1,4 @@
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /**
@@ -36,8 +36,8 @@ export async function inboundQuietAlert(now = new Date()): Promise<{ alerted: bo
   if (!(await quietAlertOn())) return { alerted: false, quiet: false };
   const q = await inboundQuiet(now);
   if (!q.quiet) return { alerted: false, quiet: false };
-  const [recent] = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, QUIET_ALERT_ACTION), gte(schema.auditLog.createdAt, new Date(now.getTime() - 86_400_000)))).limit(1);
-  if (recent) return { alerted: false, quiet: true };
+  const [recent] = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, QUIET_ALERT_ACTION), gte(schema.auditLog.createdAt, new Date(now.getTime() - 86_400_000)), sql`(${schema.auditLog.after}->>'sent') = 'true'`)).limit(1);
+  if (recent) return { alerted: false, quiet: true }; // only a SENT alert counts: a failed send is tried again next run
   const { ownerAlertEmail } = await import("@/lib/owner-alert-routes");
   const { dualDateTime } = await import("@/lib/dual-date");
   const r = await ownerAlertEmail("no_inbound_email", process.env.ADMIN_EMAIL || "", `No email has reached info@ for ${q.days} days`,

@@ -35,6 +35,6 @@ describe("W-09: website visit numbers", () => {
     expect(r.headers.get("set-cookie")).toBeNull();
     const src = readFileSync("src/components/site/VisitBeacon.tsx", "utf8");
     expect(src).not.toMatch(/document\.cookie|localStorage|sessionStorage/);
-    expect(src).toContain('path.startsWith("/admin")');
+    expect(src).toContain('/^\\/(admin|pay|paid|invoice|unsubscribe)(\\/|$)/');
   });
 });

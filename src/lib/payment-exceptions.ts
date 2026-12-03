@@ -57,7 +57,7 @@ export type PaymentDashboardNumbers = {
   paymentsDueCents: number;
   paymentsDueCount: number;
   depositsReceivedCents: number;
-  /** Offline payments awaiting review: not stored yet (another piece adds it); null until then. */
+  /** Offline payments awaiting the Owner's review mark; null while Admin "offlineAwaitingReview" is Off (no marks are made). */
   offlineAwaitingReview: number | null;
   exceptionsCount: number;
 };

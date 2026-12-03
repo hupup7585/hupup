@@ -58,7 +58,7 @@ export async function landingItems(): Promise<LandingItem[]> {
     .orderBy(asc(schema.categories.sortOrder), asc(schema.products.sortOrder), asc(schema.products.id));
   const used = new Set<string>();
   return rows
-    .filter((r) => !/\bmiddletown\b/i.test(`${r.p.name} ${r.p.description}`))
+    .filter((r) => !/\bmiddletown\b/i.test(`${r.p.name} ${r.p.description} ${r.p.dimensions ?? ""} ${r.c.name} ${r.c.description ?? ""}`)) // audit Dec 3: size and category too
     .map((r) => {
       let slug = slugify(r.p.name) || `item-${r.p.id}`;
       if (used.has(slug)) slug = `${slug}-${r.p.id}`;

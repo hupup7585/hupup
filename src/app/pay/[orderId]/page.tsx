@@ -303,6 +303,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         <ul className="mt-3 text-sm">
           <li className="flex justify-between border-t pt-2 text-base font-bold"><span>{titleCase(BREAKDOWN_LABELS.totalDue)}</span><span>{money(balance ? balance.cents : due)}</span></li>
         </ul>
+        {/* New plan CR-A-315 (customerNoteOn, Off): the staff's note for the customer, as typed; staff notes never show */}
+        {(await import("@/lib/customer-note")).customerNotesFor((await getSettings()) as unknown as Record<string, unknown>, liveDays.map((d) => d.order)).map((n) => <p key={n} data-customer-note className="mt-3 whitespace-pre-line rounded-lg bg-hu-tint px-3 py-2 text-sm">{n}</p>)}
         {depositLine && <p data-deposit-words className="mt-3 whitespace-pre-line rounded-lg bg-hu-tint px-3 py-2 text-sm font-semibold">{depositLine}</p>}
         <p data-rental-window className="mt-3 rounded-lg bg-hu-tint px-3 py-2 text-sm">
           {DELIVERY_SENTENCE} {pickupLine}

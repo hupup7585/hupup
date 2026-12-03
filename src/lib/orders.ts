@@ -491,12 +491,16 @@ export async function addOnChargeCents(orderId: number, productId: number): Prom
  * Books B4 (Dec 3, 2026): the part of this order's rentals that is not taxed (catalog items on the Owner's untaxedItems
  * list, by product number or exact name). Blank list (today): 0, every item taxed.
  */
+// New plan WF-34 (taxCategoriesOn, Off = today): items whose tax category is "not taxed" are left out too
 export async function orderUntaxedCents(tx: { execute: typeof db.execute }, orderId: number, capCents: number): Promise<number> {
-  const raw = ((await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'untaxedItems' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
-  if (!String(raw ?? "").trim()) return 0;
-  const r = await tx.execute(sql`SELECT oi.product_id, oi.qty, oi.unit_price_cents, p.name FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId}`);
+  const rows = (await tx.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('untaxedItems', 'taxCategoriesOn', 'taxCategoryList')`)).rows as { key: string; value: unknown }[];
+  const st: Record<string, unknown> = {};
+  for (const x of rows) st[x.key] = x.value && typeof x.value === "object" && "value" in (x.value as object) ? (x.value as { value: unknown }).value : x.value;
+  const { untaxedActive } = await import("@/lib/tax-categories");
+  if (!untaxedActive(st)) return 0;
+  const r = await tx.execute(sql`SELECT oi.product_id, oi.qty, oi.unit_price_cents, p.name, p.details->>'_taxCategory' AS tax_category FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId}`);
   const { untaxedCents } = await import("@/lib/y-options");
-  return untaxedCents((r.rows as { product_id: number; qty: number; unit_price_cents: number; name: string }[]).map((x) => ({ productId: Number(x.product_id), name: String(x.name ?? ""), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents) })), { untaxedItems: raw }, capCents);
+  return untaxedCents((r.rows as { product_id: number; qty: number; unit_price_cents: number; name: string; tax_category: string | null }[]).map((x) => ({ productId: Number(x.product_id), name: String(x.name ?? ""), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents), taxCategory: x.tax_category ?? null })), st, capCents);
 }
 
 /**
@@ -517,6 +521,10 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
   // sets are worked out again, as with the switch off); only a later catalog, rule or offer change is kept out
   const frozen = !opts.itemsEdited && (await pricesFrozen(tx, orderId));
   if (!frozen) await repriceLaserAddOns(tx, orderId);
+  // Main plan row 24 (WF-28 / WF-29): day and season prices and customer price lists on item lines, after the laser and
+  // paddle boat prices and before the hand price and the one offer. Both switches Off (default) = no read beyond one
+  // settings row, no write: today's prices. Kept in its own module: src/lib/rule-types/line-prices.ts
+  if (!frozen) await (await import("@/lib/rule-types/line-prices")).applyLineRulesInTx(tx, orderId);
   // Price on an order by hand (new plan item 58, Dec 2, 2026): the Owner's rentals amount, no offer on top; the sales
   // tax below is worked out on it as usual. Null = the usual price.
   const handRow = (await tx.execute(sql`SELECT hand_price_cents FROM orders WHERE id = ${orderId}`)).rows[0] as { hand_price_cents: number | null } | undefined;
@@ -542,6 +550,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
       updated_at = now()
     WHERE id = ${orderId}
   `);
+  // New plan WF-27 (switch priceRuleVersionsOn, Off = nothing written): each line keeps the rule and version that priced it
+  await (await import("@/lib/price-rules")).stampLineRules(tx, orderId);
   // Audit H2 (Nov 24, 2026): an order already priced keeps its total in step with its rentals: the same delivery fee,
   // sales tax on the new amount. A changed offer can change the delivery fee (the 4th Sunday), so it is priced again.
   const r = await tx.execute(sql`SELECT subtotal_cents, delivery_fee_cents, tax_percent, total_cents FROM orders WHERE id = ${orderId}`);
@@ -564,6 +574,8 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number, opts: 
   // Custom-amount services (Nov 26, 2026) stay in the total and the sales tax
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: String(o.tax_percent), taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId, tx as typeof db));
   await tx.execute(sql`UPDATE orders SET tax_cents = ${w.taxCents}, total_cents = ${w.totalCents}, services_cents = ${w.servicesCents}, services_tax_cents = ${w.servicesTaxCents} WHERE id = ${orderId}`);
+  // New plan CR-12 (switch pricingOrderSpec71, Off = nothing): the document's pricing order
+  await (await import("@/lib/price-pipeline")).applyPricingOrderSpec71(tx, orderId);
   // New plan WF-37: a sales tax set by hand (taxOverrideOn) stays after the tax is worked out again, like the hand price
   await (await import("@/lib/tax-override")).reapplyTaxOverride(tx, orderId);
 }
@@ -664,6 +676,9 @@ export async function createOrderWithItems(opts: {
         await tx.insert(schema.orderServices).values(autoFees.map((f) => ({ orderId: orderId!, name: f.name, amountCents: f.amountCents, taxable: f.taxed })));
         await tx.update(orders).set({ servicesCents: autoFees.reduce((n, f) => n + f.amountCents, 0) }).where(eq(orders.id, orderId!));
       }
+      // Main plan row 24 (WF-33 / CR-14): the Owner's damage waiver line (damageWaiverOn, Owner only, default Off = none,
+      // as today; no line until the Owner approves its name). src/lib/rule-types/damage-waiver.ts
+      await (await import("@/lib/rule-types/damage-waiver")).addWaiverInTx(tx, orderId!);
       return { ok: true as const, orderId: orderId! };
     });
   } catch (e) {
@@ -736,6 +751,58 @@ class RollbackSignal extends Error {
   }
 }
 
+export type TryResult = { ok: true } | (Exclude<ReserveResult, { ok: true }> & { productId?: number });
+
+/**
+ * CR-17 (outage import), the dry run: each order in the list is tried in turn with the same checks, locks and
+ * reserveInTx as createOrderWithItems (stock groups, laser pools, blocks, buffers, accessories, packages), so an earlier
+ * order in the list counts against a later one. Everything is undone at the end: nothing is saved. `productId` names
+ * the item that was short.
+ */
+export async function tryOrdersUndone(list: { items: { productId: number; qty: number }[]; eventDate: string; pickupDate: string }[]): Promise<TryResult[]> {
+  const out: TryResult[] = [];
+  // the maze rule for each whole order first, as createOrderWithItems does (read only)
+  const needsMaze: boolean[] = [];
+  for (const o of list) {
+    let addon = false;
+    for (const it of o.items) if (await isLaserAddon(db, it.productId)) addon = true;
+    needsMaze.push(addon && !(await productsHaveMaze(db, o.items.map((it) => it.productId))) && (await (await import("@/lib/laser-addon-rules")).addonsNeedMaze(db)));
+  }
+  class Undo extends Error {}
+  try {
+    await db.transaction(async (tx) => {
+      for (const [n, o] of list.entries()) {
+        if (needsMaze[n]) {
+          out.push({ ok: false, reason: "needs_maze" });
+          continue;
+        }
+        const items = [...o.items].filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId);
+        let at: number | undefined;
+        try {
+          await tx.transaction(async (sp) => {
+            await lockStock(sp, items.map((it) => it.productId));
+            let orderId: number | null = null;
+            for (const it of items) {
+              at = it.productId;
+              const r = await reserveInTx(sp as Tx, { mazeChecked: true, orderId, productId: it.productId, qty: it.qty, eventDate: o.eventDate, pickupDate: o.pickupDate, channel: "POS", status: "CONFIRMED" });
+              if (!r.ok) throw new RollbackSignal(r);
+              orderId = r.orderId;
+            }
+          });
+          out.push({ ok: true });
+        } catch (e) {
+          if (!(e instanceof RollbackSignal)) throw e;
+          out.push({ ...(e.result as Exclude<ReserveResult, { ok: true }>), productId: at });
+        }
+      }
+      throw new Undo("dry run");
+    });
+  } catch (e) {
+    if (!(e instanceof Undo)) throw e;
+  }
+  return out;
+}
+
 export async function upsertCustomer(
   tx: Tx | typeof db,
   c: { name: string; phone?: string | null; email?: string | null; address?: string | null },
@@ -775,6 +842,8 @@ export async function getOrderWithItems(orderId: number) {
       productId: orderItems.productId,
       qty: orderItems.qty,
       unitPriceCents: orderItems.unitPriceCents,
+      // WF-27: the rule and version that priced the line (null = not recorded)
+      priceRule: orderItems.priceRule,
       name: products.name,
       // Nov 28, 2026 (Abraham, 8:03 PM): "<Category> - <Item>" and the item's photo where staff and receipts show
       // them; `name` stays the item alone for the texts and phone lines that use it
@@ -960,10 +1029,22 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       }
     }
   }
-  const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (deposit ? "CONFIRMED" : staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
+  let status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (deposit ? "CONFIRMED" : staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
+  // Decided item A32 (Abraham, Dec 2, 2026, 9:28 AM ET): a cash payment in full brings an automatically cancelled order
+  // back to Confirmed (the decision, as for 1103). The alternative, "Ask Before Reviving" (askBeforeRevive, Owner, Off):
+  // it goes to Needs staff attention instead, with a note, and staff confirm it themselves.
+  let askNote = "";
+  if (status === "CONFIRMED" && o.status === "CANCELLED" && !staffCancelled && method === "cash") {
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (st.askBeforeRevive === true) {
+      status = "NEEDS_ATTENTION";
+      askNote = "Paid in full in cash after it was cancelled automatically: check it and confirm it to bring it back (Ask Before Reviving is on). ";
+    }
+  }
   const dueLeft = staffPartial ? `; $${((owed - paid) / 100).toFixed(2)} still due (a partial card payment staff chose)` : "";
   const depositNote = deposit && planFirst ? `Payment plan: $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} left, next part due ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : deposit ? `Deposit $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} due by ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : "";
-  const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : deposit ? depositNote : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
+  const shortNote0 = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : deposit ? depositNote : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
+  const shortNote = shortNote0 + askNote;
   const [updated] = await db
     .update(orders)
     .set({
@@ -973,7 +1054,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       updatedAt: new Date(),
       notes:
         late || shortNote
-          ? sql`COALESCE(${orders.notes}, '') || ${(late ? (stillFree && (!short || deposit) ? "Payment arrived after the hold ended; the items were still free, confirmed. " : stillFree ? "Payment arrived after the hold ended. " : "Payment arrived after the hold ended; the items were taken, needs staff attention. ") : "") + shortNote}`
+          ? sql`COALESCE(${orders.notes}, '') || ${(late ? (stillFree && (!short || deposit) && !askNote ? "Payment arrived after the hold ended; the items were still free, confirmed. " : stillFree ? "Payment arrived after the hold ended. " : "Payment arrived after the hold ended; the items were taken, needs staff attention. ") : "") + shortNote}`
           : sql`${orders.notes}`,
     })
     // Deep check Nov 27 (A3): only while no later payment was added on top of this one; a later payment works the

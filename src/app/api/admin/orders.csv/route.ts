@@ -20,9 +20,12 @@ async function dashFilter(u: URL) {
 
 export async function GET(req: Request) {
   const staff = await currentStaff();
+  // new plan EA-3 (reauthOn, Off): downloads ask for the password again when the last proof is too old
+  const reauth = staff ? await (await import("@/lib/reauth")).reauthRedirect(staff, req) : null;
+  if (reauth) return reauth;
   if (!staff) return new Response("Unauthorized", { status: 401 });
   // deep check A-03 (Dec 3, 2026): the Owner, or someone the Owner ticked for Books
-  if (!(await (await import("@/lib/books")).canUseBooks(staff))) return new Response("Forbidden: finances are owner-only", { status: 403 });
+  if (!(await (await import("@/lib/books")).canUseBooks(staff))) return new Response("Forbidden: the orders download is for the Owner and staff with the Books tick", { status: 403 });
   const u = new URL(req.url);
   const dash = await dashFilter(u);
   const list = await listOrders({
@@ -32,7 +35,8 @@ export async function GET(req: Request) {
     to: u.searchParams.get("to") || undefined,
     // Deep audit (Dec 1, 2026): the Placed By filter too, so the file holds exactly the orders the list shows
     placedBy: u.searchParams.get("placedBy") || undefined,
-    showCancelled: u.searchParams.get("cancelled") === "1", // Q70: the same as the list (cancelled only with Show Cancelled)
+    showCancelled: u.searchParams.get("cancelled") === "1" || u.searchParams.get("archived") === "1", // Q70: the same as the list (cancelled only with Show Cancelled)
+    showArchived: u.searchParams.get("archived") === "1", // CR-4: the same as the list (only while orderArchiveOn is on)
     limit: 10000,
     dash,
   });
