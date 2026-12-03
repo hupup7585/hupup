@@ -65,6 +65,15 @@ export function parseCountyTowns(raw: unknown): Record<string, string[]> | null 
 }
 export const countyTowns = (st: St) => parseCountyTowns(st?.booksCountyTowns) ?? {};
 
+/** Books audit Dec 2, 2026: the fiscal year start month (Bookkeeping, Ledger setup); 1 (January) when not set. */
+export function fiscalStartMonth(st: St): number {
+  const n = Number(String(st?.glFiscalYearStartMonth ?? "").trim());
+  return Number.isInteger(n) && n >= 1 && n <= 12 ? n : 1;
+}
+export async function fiscalStart(): Promise<number> {
+  return fiscalStartMonth(await booksSettings());
+}
+
 export const law1099Cents = (year: number) => (year >= 2026 ? 200_000 : 60_000);
 
 /** The 1099 amount used: the Owner's amount only when the accountant's OK is ticked; otherwise the law's. */

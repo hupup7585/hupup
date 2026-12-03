@@ -19,7 +19,10 @@ export default async function CardStatuses({ from, to }: { from: string; to: str
     .where(and(inArray(schema.orders.paymentResult, ["card_approved", "declined", "approved"]), sql`(${schema.orders.paymentResultAt} AT TIME ZONE 'America/New_York')::date BETWEEN ${from}::date AND ${to}::date`))
     .orderBy(desc(schema.orders.paymentResultAt), desc(sql`${schema.orders.id}`))
     .limit(300);
-  const list = rows.map((r) => ({ ...r, card: cardStatusOf(r) })).filter((r) => r.card);
+  // the books keep a confirmed card sale as Order Confirmed after the delivery and pickup too (the badge then shows
+  // Delivered / Picked up as usual)
+  const confirmedLater = (r: (typeof rows)[number]) => r.paymentResult === "approved" && Boolean(r.solaRefNum) && (r.status === "DELIVERED" || r.status === "PICKED_UP");
+  const list = rows.map((r) => ({ ...r, card: cardStatusOf(r) ?? (confirmedLater(r) ? ("ORDER_CONFIRMED" as const) : null) })).filter((r) => r.card);
   const when = (d: Date | null) => (d ? d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—");
   return (
     <div data-card-statuses>

@@ -90,3 +90,19 @@ describe("payments audit: plain zone codes use the built-in zones' rates", () =>
     expect(taxPercentFor("kj", { salesTaxPercent: "8.125", taxRatesByZone: "" })).toBe("8.125");
   });
 });
+
+describe("item 51: staff-added fees connected to the order page (Admin's 5a9e43ad)", () => {
+  it("Added by Staff on an Order shows as connected (Add Service); Every Order and dates fees still wait", async () => {
+    const { feeStatus, FEE_PENDING, FEE_MANUAL_CONNECTED } = await import("@/lib/fees-tax");
+    expect(feeStatus({ when: "manual", on: true })).toEqual({ connected: true, label: FEE_MANUAL_CONNECTED });
+    expect(feeStatus({ when: "manual", on: false })).toEqual({ connected: true, label: `${FEE_MANUAL_CONNECTED} (Off)` });
+    expect(feeStatus({ when: "every_order", on: true })).toEqual({ connected: false, label: "Waiting: Automatic Added Fees Is Off" }); // deep check A-22: added by itself once the switch is on
+    expect(FEE_PENDING).toBeTruthy();
+    expect(feeStatus({ when: "dates", on: true }, true)).toEqual({ connected: true, label: "Added to New Bookings" });
+    const page = readFileSync("src/app/admin/(app)/settings/FeesTaxSection.tsx", "utf8");
+    expect(page).toContain("data-fee-connected");
+    expect(page).toContain("data-fee-pending");
+    // the order page's Add Service list really lists them (Admin's side)
+    expect(readFileSync("src/app/admin/(app)/orders/[id]/ServicesPanel.tsx", "utf8")).toContain('optgroup label="Added Fees"');
+  });
+});

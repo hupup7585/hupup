@@ -282,6 +282,7 @@ export const SETTING_DEFAULTS = {
   deliveryPhotoDrivers: "", // AD-09 (d): names of the staff who need the photo; empty = everyone (today)
   latePaymentClaimMinutes: "4", // deep check A-14 (Dec 3, 2026): the short hold while a late payment is checked // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
   cardApprovedShowPaid: false,
+  savedCardWaitsForSola: false,
   /** Decision 15 (Abraham, Nov 30, 2026, 10:48 / 10:49 PM ET): a 13th-and-up jumping balloon on the phone; off, the
    *  phone stays at its 12 balloon keys (src/lib/ivr/balloon-menu.ts). On does nothing until Abraham approves the words
    *  for those balloons (no line for them exists yet). */
@@ -631,6 +632,8 @@ export const SETTING_DEFAULTS = {
   phoneAddressLookupOn: true,
   /** Deep audit (item 25): an address with units in the directory must type a unit (today); off = asks 1 unit, 2 none */
   phoneUnitRequiredOn: true,
+  /** Audit (item 25): the order texts question (Box 49) before the delivery instructions (Box 34); off = Box 34 first (today) */
+  phoneCheckoutSmsFirst: false,
   /** 9C item 28 (Dec 2, 2026): welcome back (src/lib/welcome-back.ts); defaults are today's */
   phoneWelcomeBackOn: true,
   phoneWelcomeBackCalls: "1",

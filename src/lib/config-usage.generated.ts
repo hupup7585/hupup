@@ -781,6 +781,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/pay-label.ts"
  ],
+ "savedCardWaitsForSola": [
+  "lib/saved-card.ts"
+ ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
   "lib/sms-auto-replies.ts"
@@ -1963,6 +1966,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "lib/checkout-steps.ts"
  ],
+ "phoneCheckoutSmsFirst": [
+  "app/admin/(app)/phone/settings/checkout-actions.ts",
+  "app/admin/(app)/phone/settings/page.tsx",
+  "lib/checkout-steps.ts"
+ ],
  "phoneWelcomeBackOn": [
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/phone/settings/welcome-actions.ts",
@@ -2326,6 +2334,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "glFiscalYearStartMonth": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-reports.ts",
+  "lib/books-settings.ts",
   "lib/gl.ts"
  ],
  "glAccountingMethod": [

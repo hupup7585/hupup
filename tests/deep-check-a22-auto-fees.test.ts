@@ -36,7 +36,7 @@ describe("A-22: automatic added fees", () => {
     const f = parseFees(FEES);
     expect(autoFeesFor(f, "2031-04-05").map((x) => x.name)).toEqual(["Cleaning Fee", "Holiday Fee"]);
     expect(autoFeesFor(f, "2031-04-11").map((x) => x.name)).toEqual(["Cleaning Fee"]);
-    expect(feeStatus(f[2], false)).toEqual({ connected: true, label: "Staff Add It on an Order" });
+    expect(feeStatus(f[2], false).connected).toBe(true); // the live label: On the Order Page: Add Service
     expect(feeStatus(f[0], false).connected).toBe(false);
     expect(feeStatus(f[0], true)).toEqual({ connected: true, label: "Added to New Bookings" });
   });

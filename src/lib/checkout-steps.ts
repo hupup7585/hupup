@@ -16,5 +16,8 @@ export function checkoutSteps(s: Record<string, unknown> | undefined) {
     /** Deep audit (item 25, "the unit question required or not"): on (today) = an address with units in the directory
         must type a unit; off = it gets the approved "has a unit number, press 1; if not, press 2" question */
     unitRequired: on(x.phoneUnitRequiredOn),
+    /** Audit (item 25, the order of the steps): the order texts question (Box 49) before the delivery instructions
+        (Box 34); off (default) = Box 34 first, as today */
+    smsFirst: x.phoneCheckoutSmsFirst === true || x.phoneCheckoutSmsFirst === "true",
   };
 }

@@ -194,6 +194,14 @@ export async function checkAutoReply(input: AutoReplyInput, id: number | null): 
   // STOP, START, HELP and the other carrier words stay the legal replies: never a custom trigger, on texts or emails
   const fixed = words.filter((w) => FIXED_KEYWORDS.includes(w));
   if (fixed.length) return `${fixed.join(", ")} is a carrier word: it is always answered the usual way and cannot be an auto-reply.`;
+  // audit (Dec 2, 2026): the Owner's extra STOP, HELP and NOPROMO words (Text rules) are answered as those keywords,
+  // so a text auto-reply on one of them would never go out
+  if (channel === "sms") {
+    const { extraKeywords } = await import("@/lib/text-rules");
+    const x = await extraKeywords();
+    const taken = words.filter((w) => [...x.stop, ...x.help, ...x.nopromo].includes(w));
+    if (taken.length) return `${taken.join(", ")} is already an extra STOP, HELP or NOPROMO word (Messages and triggers > Text rules), so it cannot be an auto-reply.`;
+  }
   if (!input.isCatalog && !input.reply.trim() && !input.fileId) return "Type the reply (or attach a file).";
   if (channel === "email" && (input.emailSubject ?? "").length > 200) return "Please keep the email subject under 200 characters.";
   if (input.activeHours && !(input.activeHours in ACTIVE_HOURS)) return "Choose when the reply is active.";
