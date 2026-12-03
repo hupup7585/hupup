@@ -2150,6 +2150,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "dashboardFiltersOn": [
   "app/admin/(app)/page.tsx",
+  "app/api/admin/orders.csv/route.ts",
   "lib/dashboard-filters.ts"
  ],
  "catalogHistoryOn": [
