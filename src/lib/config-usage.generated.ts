@@ -172,10 +172,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/books-settings.ts"
  ],
  "booksCountyTowns": [
+  "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts",
-  "lib/books.ts"
+  "lib/county-towns.ts",
+  "lib/fees-tax.ts"
  ],
  "books1099Cents": [
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
@@ -195,6 +197,80 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
+ ],
+ "booksQuickbooksAccounts": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/api/admin/books/export/route.ts",
+  "lib/books-options.ts"
+ ],
+ "booksSolaMatchTolerance": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksSolaBatchDays": [
+  "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksSolaFees": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-options.ts"
+ ],
+ "booksReuseExemptCert": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/tax-exempt.ts"
+ ],
+ "booksFilesBackup": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-files-backup.ts",
+  "lib/books-options.ts"
+ ],
+ "salesTaxByCounty": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/fees-tax.ts",
+  "lib/order-pricing.ts"
+ ],
+ "salesTaxCountyRates": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/fees-tax.ts"
+ ],
+ "booksOptionsAccountantOk": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts"
+ ],
+ "booksCancelFeeTax": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/cancel-refund.ts"
+ ],
+ "booksEstimatedTax": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksMoveDueDates": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksGovHolidays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
+ "booksCountyTownsAll": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-options.ts",
+  "lib/books-settings.ts",
+  "lib/fees-tax.ts"
  ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
@@ -2255,11 +2331,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "solaFeePercent": [
   "app/admin/(app)/bookkeeping/actions.ts",
-  "app/admin/(app)/bookkeeping/page.tsx"
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books.ts"
  ],
  "solaFeeCents": [
   "app/admin/(app)/bookkeeping/actions.ts",
-  "app/admin/(app)/bookkeeping/page.tsx"
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books.ts"
  ],
  "bookReminderDays": [
   "app/admin/(app)/bookkeeping/actions.ts",

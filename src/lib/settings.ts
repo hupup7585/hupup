@@ -68,6 +68,27 @@ export const SETTING_DEFAULTS = {
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksQuickbooksAccounts: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSolaMatchTolerance: "",
+  booksSolaBatchDays: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSolaFees: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksReuseExemptCert: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksFilesBackup: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  salesTaxByCounty: "",
+  salesTaxCountyRates: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksOptionsAccountantOk: "",
+  booksCancelFeeTax: "",
+  booksEstimatedTax: "",
+  booksMoveDueDates: "",
+  booksGovHolidays: "",
+  booksCountyTownsAll: "",
   /** Item 46 (Abraham, Dec 2, 2026): a deposit confirms the order (src/lib/deposit-rules.ts). Off to start, as today. */
   depositOn: "no",
   depositKind: "percent",

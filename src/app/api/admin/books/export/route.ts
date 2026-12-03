@@ -1,8 +1,8 @@
 import { csvCell } from "@/lib/csv-cell";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { currentStaff } from "@/lib/auth";
-import { bookAudit, canUseBooks } from "@/lib/books";
-import { BOOK_REPORTS, buildBookReport, entriesBetween, quickbooksCsv, quickbooksIif, type BookReport } from "@/lib/books-reports";
+import { bookAudit, canExportBooks, canUseBooks } from "@/lib/books";
+import { BOOK_REPORTS, buildBookReport, entriesBetween, quickbooksCsv, quickbooksIif, quickbooksJournalRows, type BookReport } from "@/lib/books-reports";
 import { XLSX_MIME, buildXlsx, type Cell } from "@/lib/xlsx";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,8 @@ const iso = (v: string | null, d: string) => (v && isValidISO(v) ? v : d);
 /** GET /api/admin/books/export?report=&from=&to=&group=&format=xlsx|csv|qbo|iif (Owner only). */
 export async function GET(req: Request) {
   const s = await currentStaff();
-  if (!s || !(await canUseBooks(s))) return new Response("Not allowed", { status: 403 });
+  // Books deep check B-01: downloads need "Books: download reports" (the Owner always)
+  if (!s || !(await canUseBooks(s)) || !(await canExportBooks(s))) return new Response("Not allowed", { status: 403 });
   const u = new URL(req.url);
   const report = (u.searchParams.get("report") ?? "ledger") as BookReport;
   // item 71 (Dec 2, 2026): the Owner's own bookkeeping reports ("custom-<id>"), Excel or CSV
@@ -28,13 +29,20 @@ export async function GET(req: Request) {
   const format = u.searchParams.get("format") ?? "xlsx";
   const name = `hup-up-${report}-${from}-to-${to}`;
   await bookAudit(s.userId, "export", "report", report, { from, to, format });
+  // Books deep check B-18: the Owner's QuickBooks account names (nothing changed = the same file as before)
+  const qbNames = (await import("@/lib/books-reports")).parseQbAccounts((await import("@/lib/books-options")).booksOption((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "booksQuickbooksAccounts")) ?? undefined;
+  if (format === "qbj") {
+    const j = quickbooksJournalRows(await entriesBetween(from, to), qbNames);
+    const xlsx = buildXlsx([{ name: "Journal", header: j.header, rows: j.rows as Cell[][] }]);
+    return new Response(new Uint8Array(xlsx), { headers: { "Content-Type": XLSX_MIME, "Content-Disposition": `attachment; filename="${name}-quickbooks-online-journal.xlsx"`, "Cache-Control": "no-store" } });
+  }
   if (own && (format === "qbo" || format === "iif")) return new Response("Your own reports download as Excel or CSV.", { status: 400 });
   if (format === "qbo") {
     const body = quickbooksCsv(await entriesBetween(from, to)).map((r) => r.map((c) => csvCell(c)).join(",")).join("\n");
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-online.csv"`, "Cache-Control": "no-store" } });
   }
   if (format === "iif") {
-    return new Response(quickbooksIif(await entriesBetween(from, to)), { headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-desktop.iif"`, "Cache-Control": "no-store" } });
+    return new Response(quickbooksIif(await entriesBetween(from, to), qbNames), { headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": `attachment; filename="${name}-quickbooks-desktop.iif"`, "Cache-Control": "no-store" } });
   }
   const sheets = own ? await (await import("@/lib/custom-book-reports")).buildCustomBookReport(own, from, to, group) : await buildBookReport(report, from, to, group);
   if (format === "csv") {
