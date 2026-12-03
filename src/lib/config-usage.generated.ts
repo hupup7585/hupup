@@ -748,6 +748,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "helpReplyByApp": [
   "lib/sms-inbound.ts"
  ],
+ "inboundQuietDays": [
+  "lib/inbound-quiet.ts",
+  "lib/owner-alert-routes.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",

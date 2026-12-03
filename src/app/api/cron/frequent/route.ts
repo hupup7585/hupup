@@ -83,6 +83,8 @@ export async function GET(req: Request) {
   // Extra check G7 (Nov 27, 2026): the JOIN invitation also runs here, in the daytime runs; the daily run is at 4-5 AM,
   // outside promo hours, so it could never send one. Still switched off until Abraham picks the wording.
   const joinInvites = await runJob("JOIN invitations (every 3 hours)", async () => (await import("@/lib/join-invite")).sendJoinInvites());
+  // O-13: no info@ email for the days set: the Owner's alert (off by default; once a day at most)
+  await runJob("No email received at info@ (every 3 hours)", async () => (await import("@/lib/inbound-quiet")).inboundQuietAlert());
   // O-02: the next full run is written only now, after the batch finished (a run cut off midway is tried again)
   const { jobSettings } = await import("@/lib/job-settings");
   await markFullJobsDone(new Date(), fullHoursOf((await jobSettings()).fullJobsEveryHours)).catch(() => undefined);

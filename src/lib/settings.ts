@@ -281,6 +281,8 @@ export const SETTING_DEFAULTS = {
   // O-10 (Dec 2, 2026): Twilio has no API for its HELP reply; on = the app answers HELP itself with the words above
   // (turn Twilio's HELP reply off in the Console first, or the customer gets two). Off = today: Twilio answers HELP.
   helpReplyByApp: false,
+  // O-13 (Dec 2, 2026): days without an info@ email before the Owner's "no email received" alert (alert off by default)
+  inboundQuietDays: "3",
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",
