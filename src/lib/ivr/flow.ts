@@ -2459,7 +2459,10 @@ export async function renewPaymentHold(ids: number[], minutes: number): Promise<
     // S45 gap (Hark's hand-off, Dec 2026): held means truly held. The renewal only touches orders still Payment pending,
     // and they are read back: an order the 3-hourly run released between the read above and this renewal, or one
     // "claimed back" without being put back to Payment pending, counts as taken (never "your items have been reserved")
-    await db.update(orders).set({ holdExpiresAt: minutesFromNow(minutes), updatedAt: new Date() }).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")));
+    // Payments deep check Dec 2 item 2: never shortens a longer hold (Card Approved keep, the watcher's keep while a try
+    // is open, the closing-line hold, a staff extension): the later of the two end times
+    const renewTo = minutesFromNow(minutes);
+    await db.update(orders).set({ holdExpiresAt: sql`GREATEST(COALESCE(${orders.holdExpiresAt}, ${renewTo}), ${renewTo})`, updatedAt: new Date() }).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")));
     const held = new Set((await db.select({ id: orders.id }).from(orders).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")))).map((r) => r.id));
     for (const id of ok) if (!held.has(id)) taken.push(id);
   }
