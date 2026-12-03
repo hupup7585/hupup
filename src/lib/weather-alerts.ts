@@ -58,13 +58,16 @@ export async function runWeatherAlerts(deps: { fetcher?: typeof fetch; now?: Dat
       .groupBy(schema.orders.eventDate);
     if (!booked.length) continue;
     // once per alert
-    const claimed = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${`weatherAlert:${a.id.slice(-120)}`}, to_jsonb(${now.toISOString()}::text), now()) ON CONFLICT (key) DO NOTHING RETURNING key`);
+    // audit Dec 3, 2026: an alert whose email failed is marked "failed" and claimed again by the next run
+    const key = `weatherAlert:${a.id.slice(-120)}`;
+    const claimed = await db.execute(sql`INSERT INTO app_settings (key, value, updated_at) VALUES (${key}, to_jsonb(${now.toISOString()}::text), now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now() WHERE app_settings.value = to_jsonb('failed'::text) RETURNING key`);
     if (!claimed.rows.length) continue;
     const { sendEmail } = await import("@/lib/notify");
     const { config } = await import("@/lib/config");
     const list = booked.map((b) => `${b.d}: ${b.n} booking${b.n === 1 ? "" : "s"}`).join("\n");
-    const r = await sendEmail(process.env.ADMIN_EMAIL || "", `Hup Up Attractions: weather alert (${a.event}) on booked days`, `${a.headline}\n\nBooked days it covers:\n${list}\n\nThis is the National Weather Service alert for the business area. Nothing was sent to customers.\n${config.baseUrl()}/admin/orders`, [], { kind: "auto" });
+    const r = await sendEmail(config.adminEmail(), `Hup Up Attractions: weather alert (${a.event}) on booked days`, `${a.headline}\n\nBooked days it covers:\n${list}\n\nThis is the National Weather Service alert for the business area. Nothing was sent to customers.\n${config.baseUrl()}/admin/orders`, [], { kind: "auto" });
     if (r.sent) emailed++;
+    else await db.execute(sql`UPDATE app_settings SET value = to_jsonb('failed'::text), updated_at = now() WHERE key = ${key}`);
   }
   return { checked: alerts.length, emailed };
 }
