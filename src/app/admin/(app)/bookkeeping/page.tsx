@@ -94,6 +94,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "income" && <Income cats={activeCats} />}
+      {tab === "payments" && <PaymentsTab from={from} to={to} group={(["day", "week", "month", "year"].includes(sp.group ?? "") ? sp.group : "day") as "day"} />}
       {tab === "invoices" && <Invoices today={today} />}
       {tab === "expenses" && <Expenses cats={activeCats} />}
       {tab === "bills" && <Bills cats={activeCats} today={today} />}
@@ -728,6 +729,11 @@ async function TaxExemptList({ year }: { year: number }) {
 async function Tax({ year }: { year: number }) {
   const periods = salesTaxPeriods(year, salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>));
   const sums = await Promise.all(periods.map((p) => salesTaxSummary(p.from, p.to)));
+  // Books deep check B-31 (Dec 3, 2026): paid for each period, still owed, and filed
+  const TF = await import("@/lib/books-tax-filings");
+  const owed = await TF.taxOwedByPeriod(periods);
+  const today = todayISO();
+  const toLock = await Promise.all(periods.map((p, i) => (owed[i].filing ? TF.monthsToLock(p, today) : Promise.resolve([] as string[]))));
   return (
     <>
       <Steps steps={["Choose the year and press Show.", "Each quarter shows taxable sales, tax exempt sales and the sales tax collected, by county.", "Before the due date, open Printable filing summary and use those numbers to file on NY Business Online Services.", "Tax exempt sales need the customer's certificate on file."]} />
@@ -744,6 +750,36 @@ async function Tax({ year }: { year: number }) {
             <Stat label="Taxable Sales" value={money(sums[i].taxableCents)} />
             <Stat label="Tax-Exempt Sales" value={money(sums[i].exemptCents)} />
             <Stat label="Sales Tax Collected" value={money(sums[i].taxCents)} />
+            <Stat label="Tax Paid for This Period" value={money(owed[i].paidCents)} />
+            <Stat label="Still Owed" value={money(owed[i].owedCents)} />
+          </div>
+          <div className="mb-3" data-tax-filed={owed[i].filing ? "yes" : "no"}>
+            {owed[i].filing ? (
+              <p className="text-sm">
+                <span className="mr-2 rounded bg-[#1F7A3D] px-2 py-0.5 text-xs font-bold text-white">Filed</span>
+                Filed on {owed[i].filing!.filedOn}
+                {owed[i].filing!.confirmation ? `, confirmation ${owed[i].filing!.confirmation}` : ""}, paid {money(owed[i].filing!.amountCents)}.
+                {toLock[i].length > 0 && (
+                  <span className="ml-2 inline-flex flex-wrap gap-2">
+                    {toLock[i].map((m) => (
+                      <form key={m} action={A.lockMonthAction} className="inline">
+                        <input type="hidden" name="month" value={m} />
+                        <button className="text-xs font-bold text-navy underline">Lock {m}</button>
+                      </form>
+                    ))}
+                  </span>
+                )}
+              </p>
+            ) : p.to < today ? (
+              <form action={A.markTaxFiledAction} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="period" value={p.label} />
+                <input type="hidden" name="year" value={year} />
+                <Field label="Date Filed"><input type="date" name="filedOn" className="input" defaultValue={today} required /></Field>
+                <Field label="Confirmation Number"><input name="confirmation" className="input w-40" /></Field>
+                <Field label="Amount Paid ($)"><input name="amount" inputMode="decimal" className="input w-28" defaultValue={owed[i].owedCents > 0 ? (owed[i].owedCents / 100).toFixed(2) : "0.00"} /></Field>
+                <button className="btn-dark">Mark as Filed and Paid</button>
+              </form>
+            ) : null}
           </div>
           <Table head={["County", "Taxable Sales", "Tax-Exempt Sales", "Non-Taxable Sales", "Tax Collected"]} empty="No sales in this period." rows={sums[i].rows.map((r) => [r.county, money(r.taxableCents), money(r.exemptCents), money(r.nonTaxableCents), money(r.taxCents)])} />
           {sums[i].nonTaxable.length > 0 && <p className="mt-2 text-sm text-muted" data-non-taxable>Non-taxable sales are bookings with no sales tax that are not tax exempt: {[...new Set(sums[i].nonTaxable.map((n) => n.reason))].join("; ")}.</p>}
@@ -874,6 +910,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
   const byCat = expensesByCategory(entries);
   const byCh = await incomeByChannel(entries);
   const byItem = await incomeByItem(entries);
+  // Books deep check B-30 (Dec 3, 2026): income by category, the same spread as Income by Item
+  const byCategory = await (await import("@/lib/books-reports")).incomeByCategory(entries, group, await fiscalStart());
   // Books deep check B-32 (Dec 3, 2026): money received by method, by day (or month or year), refunds minus
   const byMethod = paymentsByMethod(entries, group === "year" ? "year" : group === "quarter" ? "month" : "day");
   // Deep check Nov 30 15:00 C16: a past period shows the invoices open on its last day, as the balance sheet does
@@ -928,7 +966,54 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         </Card>
         <Card title="Receivables Aging" note="Open invoices customers still owe."><Table head={["Invoice", "Customer", "Still Owed", "How Late"]} empty="Nothing owed." minWidth={400} rows={ar.map((i) => [<a key="i" className="text-navy underline" href={`/admin/bookkeeping/invoice/${i.id}`}>Invoice {i.id}</a>, i.customerName, money(i.balanceCents), agingName(i.bucket)])} /></Card>
       </div>
+      <Card title="Income by Category" note="Rentals by category (what customers really paid, spread over the items as in Income by Item), services and delivery. Adds up to the rental, delivery and services income in Profit and Loss.">
+        <div data-income-by-category>
+          <Table head={["Category", ...byCategory.periods, "Total"]} empty="No booking income in this range." minWidth={560} rows={[...byCategory.rows.map((r) => [r.name, ...byCategory.periods.map((p) => money(r.byPeriod[p])), <b key="t">{money(r.totalCents)}</b>]), ...(byCategory.rows.length ? [[<b key="l">Total</b>, ...byCategory.periods.map((p) => money(byCategory.rows.reduce((t, r) => t + r.byPeriod[p], 0))), <b key="t">{money(byCategory.totalCents)}</b>]] : [])]} />
+        </div>
+      </Card>
       <Card title="Income by Item" note="What customers really paid for each rental item (after offers and discounts, with the second day), minus repairs, in this period."><Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
+    </>
+  );
+}
+
+/**
+ * Books deep check B-32 (Dec 3, 2026): Money in, Payments: money received by method for each day, week, month or year
+ * (each payment by its own method; refunds as minus), from the entries, with the download.
+ */
+async function PaymentsTab({ from, to, group }: { from: string; to: string; group: "day" | "week" | "month" | "year" }) {
+  const entries = await entriesBetween(from, to);
+  const b = paymentsByMethod(entries, group);
+  const sum = (f: (r: (typeof b.rows)[number]) => number) => b.rows.reduce((t, r) => t + f(r), 0);
+  const dl = (f: string) => `/api/admin/books/export?report=by-method&from=${from}&to=${to}&group=${group}&format=${f}`;
+  return (
+    <>
+      <RangeForm
+        tab="payments"
+        from={from}
+        to={to}
+        group={group}
+        extra={
+          <Field label="Group By">
+            <select name="group" defaultValue={group} className="input"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select>
+          </Field>
+        }
+      />
+      <Card title="Payments by Method" note="Money received by how it was paid, refunds as minus. Net is what came in after refunds.">
+        <div data-payments-tab>
+          <Table
+            head={["Period", ...b.methods, "Refunds", "Net"]}
+            empty="No payments in this range."
+            minWidth={560}
+            rows={[
+              ...b.rows.map((r) => [r.period, ...b.methods.map((m) => money(r.byMethod[m] ?? 0)), money(r.refundsCents), <b key="n">{money(r.netCents)}</b>]),
+              ...(b.rows.length ? [[<b key="t">Total</b>, ...b.methods.map((m) => <b key={m}>{money(sum((r) => r.byMethod[m] ?? 0))}</b>), <b key="r">{money(sum((r) => r.refundsCents))}</b>, <b key="n">{money(sum((r) => r.netCents))}</b>]] : []),
+            ]}
+          />
+        </div>
+        <p className="mt-3 text-sm">
+          Download: <a className="text-navy underline" href={dl("xlsx")}>Excel</a> · <a className="text-navy underline" href={dl("csv")}>CSV</a> · <a className="text-navy underline" href={`/api/admin/books/export?report=payments-received&from=${from}&to=${to}&format=xlsx`}>Each Payment (Excel)</a>
+        </p>
+      </Card>
     </>
   );
 }

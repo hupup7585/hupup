@@ -528,6 +528,20 @@ export async function saveRefundSwitchesAction(f: FormData) {
   });
 }
 
+/** Books deep check B-31 (Dec 3, 2026): a sales tax return marked filed and paid (a record; no money moves). */
+export async function markTaxFiledAction(f: FormData) {
+  return run("tax", async (userId) => {
+    const { findTaxPeriod, markTaxFiled } = await import("@/lib/books-tax-filings");
+    const { booksSettings, salesTaxFrequency } = await import("@/lib/books-settings");
+    const label = s(f, "period");
+    const period = findTaxPeriod(label, Number(s(f, "year")) || Number(todayISO().slice(0, 4)), salesTaxFrequency(await booksSettings()));
+    if (!period) throw new BooksError("Choose a sales tax period.");
+    const amountCents = optMoney(f, "amount");
+    await markTaxFiled({ period, filedOn: s(f, "filedOn"), confirmation: s(f, "confirmation"), amountCents, method: s(f, "method") || "bank" }, userId);
+    return `${period.label} is marked filed${amountCents ? ` and paid (${formatMoney(amountCents)}, entered as a Sales tax payment)` : ""}.`;
+  });
+}
+
 export async function lockMonthAction(f: FormData) {
   return run("settings", async (userId) => {
     const month = s(f, "month");

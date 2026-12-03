@@ -147,6 +147,7 @@ export const WORD_DEFS: WordDef[] = [
   W("bookwords", "bookmethod.other", "Other (payment method)", "Other", "How the money was paid, in Bookkeeping.", "Other", 40),
   W("booktabs", "booktab.overview", "Overview tab", "Overview", "Money in: the summary of income, expenses and what is owed.", "Overview", 40),
   W("booktabs", "booktab.income", "Income tab", "Income", "Money in: every payment received.", "Income", 40),
+  W("booktabs", "booktab.payments", "Payments tab", "Payments", "Money in: payments by method, each day, week, month or year.", "Payments", 40),
   W("booktabs", "booktab.invoices", "Invoices tab", "Invoices", "Money in: invoices, quotes and credit notes.", "Invoices", 40),
   W("booktabs", "booktab.expenses", "Expenses tab", "Expenses", "Money out: what the business spent.", "Expenses", 40),
   W("booktabs", "booktab.bills", "Bills I owe tab", "Bills I owe", "Money out: bills still to pay.", "Bills I owe", 40),

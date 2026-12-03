@@ -239,6 +239,74 @@ export async function incomeByItem(entries: Entry[]) {
   return [...m.values()].map((r) => ({ ...r, profitCents: r.incomeCents - r.repairsCents - r.costCents })).sort((a, b) => b.incomeCents - a.incomeCents);
 }
 
+/**
+ * Books deep check B-30 (Dec 3, 2026): income by category (Jumping Balloons, Ocean Balls, Laser Tag, ...), Services
+ * and Delivery, per month, quarter or year. Each booking payment's rentals are spread over its items' categories the
+ * same way as Income by Item (B-05: list price with the second day, largest remainder to the cent), so every column
+ * adds up to the P&L's rental, delivery and services for the same dates. Rentals with no item list are "Other rentals".
+ */
+export async function incomeByCategory(entries: Entry[], group: "month" | "quarter" | "year" = "month", start = 1) {
+  const paid = entries.filter((e) => e.kind === "income" && (e.rentalCents || e.deliveryCents || e.servicesCents));
+  const ids = [...new Set(paid.map((e) => e.orderId).filter((x): x is number => x != null))];
+  const items = ids.length
+    ? await db
+        .select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, unit: schema.orderItems.unitPriceCents, name: schema.products.name, categoryName: sql<string | null>`(SELECT c.name FROM categories c WHERE c.id = ${schema.products.categoryId})` })
+        .from(schema.orderItems)
+        .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
+        .where(inArray(schema.orderItems.orderId, ids))
+    : [];
+  const orders = ids.length ? await db.select({ id: schema.orders.id, subtotalCents: schema.orders.subtotalCents, offerNote: schema.orders.offerNote, offerDiscountCents: schema.orders.offerDiscountCents, eventDate: schema.orders.eventDate }).from(schema.orders).where(inArray(schema.orders.id, ids)) : [];
+  const { secondDayItemLines } = await import("@/lib/second-day");
+  // each order's weight per category (list price plus its second day), as Income by Item spreads it
+  const weights = new Map<number, [string, number][]>();
+  for (const o of orders) {
+    const mine = items.filter((i) => i.orderId === o.id);
+    const sd = secondDayItemLines(mine.map((i) => ({ qty: i.qty, name: i.name, unitPriceCents: i.unit, categoryName: i.categoryName })), o);
+    const sdLeft = [...(sd?.lines ?? [])];
+    const w = new Map<string, number>();
+    for (const i of mine) {
+      const at = sdLeft.findIndex((l) => l.name === i.name && l.qty === i.qty);
+      const second = at >= 0 ? sdLeft.splice(at, 1)[0].cents : 0;
+      const cat = i.categoryName || "Other rentals";
+      w.set(cat, (w.get(cat) ?? 0) + i.qty * i.unit + second);
+    }
+    weights.set(o.id, [...w.entries()]);
+  }
+  const spread = (cents: number, w: [string, number][]): [string, number][] => {
+    const total = w.reduce((t, [, v]) => t + v, 0);
+    if (!w.length || total <= 0) return [["Other rentals", cents]];
+    const raw = w.map(([, v]) => (cents * v) / total);
+    const got = raw.map(Math.floor);
+    let rest = cents - got.reduce((t, c) => t + c, 0);
+    for (const k of raw.map((v, k) => [v - Math.floor(v), k] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, k]) => k)) {
+      if (rest <= 0) break;
+      got[k]++;
+      rest--;
+    }
+    return w.map(([name], k) => [name, got[k]]);
+  };
+  const cells = new Map<string, Map<string, number>>();
+  const add = (name: string, period: string, cents: number) => {
+    if (!cents) return;
+    const r = cells.get(name) ?? (cells.set(name, new Map()), cells.get(name)!);
+    r.set(period, (r.get(period) ?? 0) + cents);
+  };
+  for (const e of paid) {
+    const k = periodKey(e.entryDate, group, start);
+    for (const [name, c] of spread(e.rentalCents, (e.orderId && weights.get(e.orderId)) || [])) add(name, k, c);
+    add("Services", k, e.servicesCents);
+    add("Delivery", k, e.deliveryCents);
+  }
+  const periods = [...new Set(paid.map((e) => periodKey(e.entryDate, group, start)))].sort();
+  const last = new Set(["Other rentals", "Services", "Delivery"]);
+  const names = [...cells.keys()].sort((a, b) => Number(last.has(a)) - Number(last.has(b)) || (last.has(a) ? [...last].indexOf(a) - [...last].indexOf(b) : a.localeCompare(b)));
+  const rows = names.map((name) => {
+    const byPeriod = Object.fromEntries(periods.map((p) => [p, cells.get(name)!.get(p) ?? 0]));
+    return { name, byPeriod, totalCents: Object.values(byPeriod).reduce((t, v) => t + v, 0) };
+  });
+  return { periods, rows, totalCents: rows.reduce((t, r) => t + r.totalCents, 0) };
+}
+
 export async function receivablesAging(today = todayISO(), asOf?: string) {
   const edges = agingDays(await booksSettings());
   return (await openInvoices(asOf)).filter((i) => i.balanceCents > 0).map((i) => ({ ...i, bucket: agingBucket(i.dueDate, today, edges) }));
@@ -483,7 +551,7 @@ export function datePresets(today: string, start = 1): { key: string; label: str
 
 const $ = (c: number) => Math.round(c) / 100;
 
-export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt"] as const;
+export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt", "by-category"] as const;
 export type BookReport = (typeof BOOK_REPORTS)[number];
 export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   ledger: "All entries (ledger)",
@@ -501,6 +569,7 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   "payments-received": "Payments received",
   "by-method": "Payments by method",
   "tax-exempt": "Tax-exempt sales",
+  "by-category": "Income by category",
 };
 
 /**
@@ -585,7 +654,7 @@ export function paymentsByMethod(entries: Entry[], group: "day" | "week" | "mont
   return { methods, rows: list };
 }
 
-export async function buildBookReport(report: BookReport, from: string, to: string, group: "month" | "quarter" | "year" = "month"): Promise<Sheet[]> {
+export async function buildBookReport(report: BookReport, from: string, to: string, group: "month" | "quarter" | "year" = "month", payGroup?: "day" | "week"): Promise<Sheet[]> {
   await (await import("@/lib/customer-words")).loadWords(); // B-26: the Owner's Bookkeeping words
   const entries = await entriesBetween(from, to);
   switch (report) {
@@ -597,6 +666,10 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
           rows: entries.map((e) => [e.id, e.entryDate, bookKindName(e.kind), e.category, e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
         },
       ];
+    case "by-category": {
+      const c = await incomeByCategory(entries, group, await fiscalStart());
+      return [{ name: "Income by category", header: ["Category", ...c.periods, "Total"], rows: [...c.rows.map((r) => [r.name, ...c.periods.map((p) => $(r.byPeriod[p])), $(r.totalCents)]), ["Total", ...c.periods.map((p) => $(c.rows.reduce((t, r) => t + r.byPeriod[p], 0))), $(c.totalCents)]] }];
+    }
     case "pnl": {
       const rows = pnl(entries, group, await fiscalStart());
       const cats = [...new Set(rows.flatMap((r) => Object.keys(r.expenses)))].sort();
@@ -656,7 +729,8 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
       ];
     case "by-method": {
       const g = group === "quarter" ? "month" : group;
-      const b = paymentsByMethod(entries, g === "month" || g === "year" ? g : "day");
+      // B-32: the Payments tab downloads by day or week too
+      const b = paymentsByMethod(entries, payGroup ?? (g === "month" || g === "year" ? g : "day"));
       return [{ name: "Payments by method", header: ["Period", ...b.methods, "Refunds", "Net"], rows: b.rows.map((r) => [r.period, ...b.methods.map((m) => $(r.byMethod[m] ?? 0)), $(r.refundsCents), $(r.netCents)]) }];
     }
     case "by-channel":

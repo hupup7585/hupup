@@ -950,6 +950,8 @@ export const bookEntries = pgTable(
     fileId: integer("file_id"),
     /** Task Manager project this expense belongs to (Abraham DD) */
     projectId: integer("project_id"),
+    /** Books deep check B-31: the sales tax return a "Sales tax" payment is for, like "Mar - May 2027" */
+    taxPeriod: text("tax_period"),
     /** auto | manual */
     source: text("source").notNull().default("manual"),
     correctsId: integer("corrects_id"),
@@ -1990,4 +1992,22 @@ export const configVersions = pgTable(
     publishedAt: timestamp("published_at", { withTimezone: true }),
   },
   (t) => [index("config_versions_key_idx").on(t.key, t.createdAt)],
+);
+
+/** Books deep check B-31 (Dec 3, 2026): a sales tax return marked filed and paid (one per period). */
+export const bookTaxFilings = pgTable(
+  "book_tax_filings",
+  {
+    id: serial("id").primaryKey(),
+    periodLabel: text("period_label").notNull(),
+    periodFrom: date("period_from", { mode: "string" }).notNull(),
+    periodTo: date("period_to", { mode: "string" }).notNull(),
+    filedOn: date("filed_on", { mode: "string" }).notNull(),
+    confirmation: text("confirmation"),
+    amountCents: integer("amount_cents").notNull().default(0),
+    entryId: integer("entry_id"),
+    filedBy: integer("filed_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("book_tax_filings_period_idx").on(t.periodLabel)],
 );
