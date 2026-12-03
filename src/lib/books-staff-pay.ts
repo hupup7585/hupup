@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
@@ -49,6 +50,7 @@ const nyDate = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/N
 export async function clock(staffId: number, what: "in" | "breakStart" | "breakEnd" | "out", userId: number | null, now = new Date()) {
   const { BooksError, bookAudit } = await import("@/lib/books");
   if (!(await timeClockOn())) throw new BooksError("The time clock is off. Books Options, Time Clock, turns it on.");
+  if (!isDbId(staffId)) throw new BooksError("Staff member not found.");
   const [u] = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.id, staffId));
   if (!u) throw new BooksError("Staff member not found.");
   const open = await openShift(staffId);
@@ -86,6 +88,7 @@ export async function fixShift(id: number, o: { clockIn: string; clockOut: strin
   const { BooksError, bookAudit } = await import("@/lib/books");
   if (s.role !== "owner") throw new BooksError("Only the Owner can fix a shift.");
   if (!o.reason.trim()) throw new BooksError("Say why the shift is fixed.");
+  if (!isDbId(id)) throw new BooksError("Shift not found.");
   const [r] = await db.select().from(schema.bookRecords).where(and(eq(schema.bookRecords.id, id), eq(schema.bookRecords.kind, SHIFT)));
   if (!r) throw new BooksError("Shift not found.");
   const a = Date.parse(o.clockIn);

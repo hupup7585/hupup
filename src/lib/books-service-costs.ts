@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
@@ -71,6 +72,7 @@ async function guard() {
 export async function saveMeter(m: Meter, s: { role: string; userId: number | null }) {
   const BooksError = await guard();
   if (s.role !== "owner") throw new BooksError("Only the Owner can change the paid services.");
+  if (!isDbId(m.serviceId)) throw new BooksError("Service not found.");
   const [svc] = await db.select().from(schema.paidServices).where(eq(schema.paidServices.id, m.serviceId));
   if (!svc) throw new BooksError("Service not found.");
   if (!(m.billedFor in BILLED_FOR)) throw new BooksError("Choose which site it is billed for.");
@@ -88,6 +90,7 @@ export async function recordUsage(o: { serviceId: number; month: string; used: n
   const { BooksError, bookAudit } = await import("@/lib/books");
   if (!(await usageAlertsOn())) throw new BooksError("Usage alerts are off. Books Options, Usage Alerts, turns them on.");
   if (!/^\d{4}-\d{2}$/.test(o.month)) throw new BooksError("Enter the month like 2026-12.");
+  if (!isDbId(o.serviceId)) throw new BooksError("Service not found.");
   if (!Number.isFinite(o.used) || o.used < 0) throw new BooksError("Enter the usage as a number of zero or more.");
   const [svc] = await db.select().from(schema.paidServices).where(eq(schema.paidServices.id, o.serviceId));
   if (!svc) throw new BooksError("Service not found.");
