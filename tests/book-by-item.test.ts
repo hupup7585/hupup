@@ -98,6 +98,19 @@ describe("key 1: booking by item", () => {
     await set(false);
   });
 
+  it("P43 (Admin phoneSayChanukahDay, off): a call reads the Chanukah day only when switched on", async () => {
+    const { clearSettingsCache } = await import("@/lib/settings");
+    const set = async (v: boolean) => {
+      await db.insert(schema.appSettings).values({ key: "phoneSayChanukahDay", value: v as never }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value: v as never } });
+      clearSettingsCache();
+    };
+    const SUN = "2026-12-06"; // the second day of Chanukah 2026
+    expect(said(await call("date-ask", {}, `p=${medium}&d=${SUN}`))[0]).toMatch(/ for Sunday, December sixth, press 1\.$/);
+    await set(true);
+    expect(said(await call("date-ask", {}, `p=${medium}&d=${SUN}`))[0]).toMatch(/ for Sunday, December sixth, the second day of Hanukkah, press 1\.$/);
+    await set(false);
+  });
+
   it("available: straight on to the current booking steps", async () => {
     const xml = await call("qty", {}, `p=${medium}&d=${TUE}`);
     expect(redirect(xml)).toBe(`add?p=${medium}&d=${TUE}&q=1`);
