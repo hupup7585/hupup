@@ -160,7 +160,7 @@ describe("I3: a repeated recording callback keeps the staff message's number", (
   });
 });
 
-describe("I4: Phone settings refuse an after-hours window that never rings", () => {
+describe("I4: Phone settings refuse an after-hours window that never rings (same From and Until)", () => {
   const form = (from: string, to: string, key = "6") => {
     const f = new FormData();
     for (const [k, v] of Object.entries({ ringKey: key, targets: "", afterHours: "on", afterFrom: from, afterTo: to, erevTo: "", erevToSummer: "", erevBefore: "0" })) f.set(k, v);
@@ -169,16 +169,19 @@ describe("I4: Phone settings refuse an after-hours window that never rings", () 
   beforeEach(() => {
     for (const k of Object.keys(saved)) delete saved[k];
   });
-  it("Until earlier than From (6:00 PM until 1:00 AM) is not saved, with the reason", async () => {
+  it("Phone Line audit Dec 3: a window past midnight (6:00 PM until 1:00 AM) is saved, as it rings (Hotline A item 24)", async () => {
     const { saveRoutingAction } = await import("@/app/admin/(app)/settings/routing-actions");
     const r = await saveRoutingAction(null, form("18:00", "01:00"));
-    expect(r.ok).toBe(false);
-    expect(r.message).toMatch(/Until time must be later than From/);
-    expect(saved).toEqual({});
+    expect(r.ok).toBe(true);
+    expect(saved.ringAfterFrom6).toBe("18:00");
+    expect(saved.ringAfterTo6).toBe("01:00");
   });
-  it("the same time for both is not saved either", async () => {
+  it("the same time for both is not saved, with the reason", async () => {
     const { saveRoutingAction } = await import("@/app/admin/(app)/settings/routing-actions");
-    expect((await saveRoutingAction(null, form("08:00", "08:00"))).ok).toBe(false);
+    const r = await saveRoutingAction(null, form("08:00", "08:00"));
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/From and Until times are the same/);
+    expect(saved).toEqual({});
   });
   it("a normal window (8:00 AM until 10:30 PM) and an empty window save as before, key 8 included", async () => {
     const { saveRoutingAction } = await import("@/app/admin/(app)/settings/routing-actions");

@@ -956,7 +956,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "main_menu": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/screen-drafts.ts"
  ],
  "menu_cart": [],
  "menu_category": [],

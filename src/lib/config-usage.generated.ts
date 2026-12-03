@@ -112,6 +112,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/business-numbers/actions.ts",
   "app/admin/(app)/owner-settings/business-numbers/page.tsx",
   "lib/business-numbers.ts",
+  "lib/click-to-call.ts",
   "lib/ivr/flow.ts"
  ],
  "sharedNumbers": [
@@ -5148,6 +5149,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "callerPopupMinutes": [
   "lib/caller-popup.ts"
+ ],
+ "clickToCallOn": [
+  "app/admin/(app)/phone/live/page.tsx",
+  "lib/click-to-call.ts"
+ ],
+ "clickToCallRingSeconds": [
+  "lib/click-to-call.ts"
  ],
  "callRecordingKeepDays": [
   "lib/call-recording.ts"
