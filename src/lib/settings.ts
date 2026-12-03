@@ -88,6 +88,8 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksFreeToSpendDays: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksYearCloseExtra: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksRenewRemindDays: "",
@@ -475,6 +477,7 @@ export const SETTING_DEFAULTS = {
   deliveryTaxFree: false, // Y20: delivery is taxed
   untaxedItems: "", // Books B4: catalog items with no sales tax (blank = every item taxed)
   cardApprovedKeepMinutes: "60",
+  solaAutoMatchOn: true, // Abraham, Dec 3, 2026, 10:46 AM ET (decided): a Card Approved order is matched to its Sola sale right away, by Sola's reference
   websiteLinkHoldMinutes: "", // Y23: website payment link hold (blank = as today, the phone hold)
   payReopenHolidayOverrides: "", // Y26: per closure "name = minutes" or "name = nextMorning" (blank = as today)
   payRefusedShabbesOrder: "payAfter", // Y28: payAfter (today) or cancel
@@ -761,6 +764,7 @@ export const SETTING_DEFAULTS = {
   customServicePricesTick: false,
   /** Deep check A-22 (Dec 2, 2026): fees marked Every Order or Between Two Dates are added to new bookings (Off = never) */
   autoFeesOn: false,
+  taxOverrideOn: false, // new plan WF-37 (Dec 3, 2026): On = the Owner (or the tick "Change an Order's Sales Tax by Hand") can set an order's sales tax by hand, with a reason; Off = as today
   taxExemptRulesOn: false, // new plan WF-6 (Dec 3, 2026): On = marking an order tax-exempt needs the tick "Mark Orders Tax-Exempt" (not the Owner) and a certificate number; Off = as today
   ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
   orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened

@@ -206,13 +206,20 @@ export async function requestPromoByCustomer(phone: string, how: string): Promis
   if (!r.sendConfirmation) return { sent: false, reason: r.reason };
   const res = await sendMessage({ to: phone, body: promoConfirmRequestSms(), kind: "system", event: "promo_confirm_request", customerId: c.id });
   if ((res as { sent?: boolean } | undefined)?.sent !== false) return { sent: true, reason: r.reason };
-  // Main's finding (Dec 3, 2026): the YES text was blocked or failed, so the waiting request is closed as "failed"
-  // (never deleted) and the person can ask again; the reason is logged
-  const { and: andd } = await import("drizzle-orm");
-  await d
-    .update(s.smsReenrollRequests)
-    .set({ status: "canceled", resolvedAt: new Date(), resolution: `YES text not sent: ${String(res.error ?? "unknown").slice(0, 200)}` })
-    .where(andd(eqq(s.smsReenrollRequests.phone, phone), eqq(s.smsReenrollRequests.scope, "marketing"), eqq(s.smsReenrollRequests.status, "pending")));
-  await d.insert(s.auditLog).values({ action: "sms.promo_confirm_not_sent", entityType: "customer", entityId: String(c.id), after: { phoneLast4: phone.slice(-4), error: String(res.error ?? "unknown").slice(0, 200), how: how.slice(0, 200) } }).catch(() => null);
+  await promoConfirmNotSent(phone, c.id, (res as { error?: string }).error, how);
   return { sent: false, reason: "send_failed" };
+}
+
+/**
+ * Main's finding (Dec 3, 2026): the "reply YES" promotions text was blocked or failed, so its waiting request is closed
+ * ("canceled", with the reason; never deleted) and logged, and the person can ask again. Used by every path that sends it.
+ */
+export async function promoConfirmNotSent(phone: string, customerId: number | null, error: string | undefined, how: string): Promise<void> {
+  const why = String(error ?? "unknown").slice(0, 200);
+  const { db } = await import("@/lib/db");
+  await db
+    .update(schema.smsReenrollRequests)
+    .set({ status: "canceled", resolvedAt: new Date(), resolution: `YES text not sent: ${why}` })
+    .where(and(eq(schema.smsReenrollRequests.phone, phone), eq(schema.smsReenrollRequests.scope, "marketing"), eq(schema.smsReenrollRequests.status, "pending")));
+  await db.insert(schema.auditLog).values({ action: "sms.promo_confirm_not_sent", entityType: "customer", entityId: customerId ? String(customerId) : null, after: { phoneLast4: phone.slice(-4), error: why, how: how.slice(0, 200) } }).catch(() => null);
 }

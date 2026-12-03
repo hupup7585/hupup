@@ -1384,6 +1384,7 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   const client = getTwilio();
   const from = process.env.TWILIO_PHONE_NUMBER;
   if (!client || !from) return false;
+  if ((await import("@/lib/preview-write-guard")).previewRefuses("outgoing staff ring call")) return false; // WF-4
   const s = await getSession(callerSid);
   const list = ringListFor(settings, k, s?.data?.ringFirst);
   const targets = ringableTargets(list, s?.fromNumber);

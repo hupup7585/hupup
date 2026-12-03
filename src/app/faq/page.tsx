@@ -19,7 +19,7 @@ async function load() {
 
 export async function generateMetadata() {
   const { s, page } = await load();
-  if (!page) return { robots: { index: false, follow: false } };
+  if (!page) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null }; // as the other pages that are off
   return {
     title: brandTitle(titleCase(page.words.heading), s),
     description: cutAtWord(page.words.intro),

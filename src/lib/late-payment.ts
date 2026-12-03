@@ -430,6 +430,7 @@ export async function removedWithOptions(primaryId: number): Promise<RemovedWith
  * nothing else, or a new order joins the same payment), held again, and everything is re-priced before paying.
  */
 export async function chooseLinkOption(primaryId: number, index: number, productId: number, date: string, now = new Date()): Promise<boolean> {
+  if ((await import("@/lib/preview-write-guard")).previewRefuses(`chooseLinkOption #${primaryId}`)) return false; // WF-4
   const entry = (await removedWithOptions(primaryId)).find((r) => r.index === index);
   if (!entry?.options.some((x) => x.productId === productId && x.date === date)) return false;
   const cal = await getSettings();

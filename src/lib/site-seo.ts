@@ -71,6 +71,8 @@ export function checkSeo(key: string, v: string): string | null {
   if (!t) return "It cannot be empty.";
   if (/[<>]/.test(t)) return "Plain words only: no < or > signs.";
   if (t.includes("\n")) return "One line only (no line breaks).";
+  // CLAUDE.md: Middletown is served but never shown on the public website (Google's listing included; audit Dec 3)
+  if (/\bmiddletown\b/i.test(t)) return "Middletown is served but never shown on the website: please leave it out.";
   if (key.endsWith("Title")) {
     if (t.length < 10 || t.length > 75) return `A title is 10 to 75 characters, so Google shows it whole (now ${t.length}).`;
     if (!t.includes("Hup Up Attractions")) return 'Keep the business name "Hup Up Attractions" in the title.';

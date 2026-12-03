@@ -1,3 +1,4 @@
+import { cutAtWord } from "@/lib/meta-description";
 import { notFound } from "next/navigation";
 import { brandTitle } from "@/lib/title-style";
 import type { Metadata } from "next";
@@ -23,7 +24,7 @@ async function find(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ item: string }> }): Promise<Metadata> {
   const f = await find((await params).item);
   if (!f) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
-  return { title: brandTitle(titleCase(itemTitle(f.s, f.item.name)), f.s as Record<string, unknown>), description: itemDescription(f.s, f.item.name), alternates: { canonical: `/rentals/${f.item.slug}` } };
+  return { title: brandTitle(titleCase(itemTitle(f.s, f.item.name)), f.s as Record<string, unknown>), description: cutAtWord(itemDescription(f.s, f.item.name)), alternates: { canonical: `/rentals/${f.item.slug}` } };
 }
 
 /** One catalog item's page (Website: item pages, Off by default). */

@@ -25,6 +25,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | NEXT_PUBLIC_HOTLINE_DISPLAY | lib/config.ts |
 | NEXT_PUBLIC_HOTLINE_E164 | lib/config.ts |
 | NODE_ENV | lib/config.ts, middleware.ts |
+| PREVIEW_WRITE_GUARD | lib/preview-write-guard.ts |
 | PUBLIC_BASE_URL | lib/config.ts |
 | PUBLIC_SITE_URL | lib/config.ts |
 | RESEND_API_KEY | app/api, lib/config.ts, lib/notify.ts |
@@ -49,5 +50,5 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | TWILIO_PHONE_NUMBER | app/admin, lib/ivr, lib/screen-keys.ts, lib/settings.ts, lib/sms-auto-replies.ts, lib/sms-inbound.ts, lib/sms.ts, lib/sola-phonepay.ts |
 | TWO_STEP_OFF | lib/auth.ts, lib/two-step.ts |
 | VERCEL | lib/http |
-| VERCEL_ENV | app/admin, app/api, app/catalog-actions.ts, app/page.tsx, app/text-alerts, lib/config.ts, lib/ivr, lib/sms.ts |
+| VERCEL_ENV | app/admin, app/api, app/catalog-actions.ts, app/page.tsx, app/text-alerts, lib/config.ts, lib/ivr, lib/preview-write-guard.ts, lib/sms.ts |
 | VITEST | lib/cron-schedule.ts, lib/delivery-areas.ts, lib/ivr, lib/phonepay-watch.ts, lib/saved-card.ts, lib/settings.ts, lib/voicemail.ts |

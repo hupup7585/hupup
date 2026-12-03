@@ -509,6 +509,7 @@ describe("Deep check A-09 (Dec 3, 2026): a failure in the middle of an edit chan
     expect(r.message).toMatch(/^Not saved, and the order could not be put back on .* because that day is no longer free\. It stays on .* with the new items\./);
     const after = await get(id);
     expect([after.eventDate, after.status, after.paidCents]).toEqual([NEW, "NEEDS_ATTENTION", before.paidCents]);
+    expect(after.totalCents).not.toBeNull(); // priced for the items it now has
     expect(after.notes).toMatch(/could not be put back on 2027-12-14: Edit Castle is no longer free on that day/);
     const onOld = await db.select({ orderId: schema.orderItems.orderId }).from(schema.orderItems).innerJoin(schema.orders, eq(schema.orders.id, schema.orderItems.orderId)).where(eq(schema.orders.eventDate, OLD));
     expect(onOld.map((x) => x.orderId)).toEqual([other]);
@@ -535,6 +536,20 @@ describe("audit (Dec 3, 2026): a save that changes no item, day or address", () 
     expect(src).toContain("for (const k of PAYMENT_FIELDS) delete order[k];");
     expect(src).toContain("SELECT id FROM orders WHERE id = ${o.id} FOR UPDATE");
     expect(src).toMatch(/PAYMENT_FIELDS = \["status", "paidCents", "refundedCents", "refundDueAgainCents"/);
+  });
+});
+
+describe("audit (Dec 3, 2026): putting the order back fails too", () => {
+  it("staff are not told that nothing was changed", async () => {
+    const id = await paidBooking([{ productId: slide, qty: 1 }], "2028-02-01");
+    const pricing = await import("@/lib/order-pricing");
+    const units = await import("@/lib/units");
+    const spy = vi.spyOn(pricing, "ensurePriced").mockRejectedValueOnce(new Error("pricing down"));
+    const spy2 = vi.spyOn(units, "releaseUnits").mockRejectedValueOnce(new Error("units down"));
+    const r = await editOrderAction(id, await input(id, { items: { [slide]: 2 } }));
+    spy.mockRestore();
+    spy2.mockRestore();
+    expect(r).toEqual({ ok: false, message: "Not saved, and the order could not be put back as it was. Open the order and check its items, day and total." });
   });
 });
 

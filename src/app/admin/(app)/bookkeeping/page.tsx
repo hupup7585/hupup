@@ -1026,7 +1026,7 @@ async function Planning({ today, month }: { today: string; month: string }) {
       <Card title="Free to Spend (Estimate)" note={fr.warning}>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" data-free-to-spend>
           <Stat label="Cash in the Books" value={money(fr.cashCents)} />
-          <Stat label="Bills Due in 30 Days" value={money(fr.billsCents)} />
+          <Stat label={`Bills Due in ${fr.billDays} Days`} value={money(fr.billsCents)} />
           <Stat label="Sales Tax Not Paid" value={money(fr.taxCents)} />
           <Stat label="Deposits Held" value={money(fr.heldCents)} />
           <Stat label="Cushion" value={money(fr.cushionCents)} />
