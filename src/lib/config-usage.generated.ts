@@ -2264,6 +2264,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "emailHoldRestOn": [
+  "lib/held-emails.ts"
+ ],
  "payLinkRealOpenOnly": [
   "app/pay/[orderId]/LinkSeen.tsx",
   "app/pay/[orderId]/page.tsx",

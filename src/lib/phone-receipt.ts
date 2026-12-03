@@ -28,7 +28,7 @@ export function phoneReceipt(input: { orderId: number; paidAt: Date; amountCents
 export async function sendPhoneReceipt(to: string | null | undefined, input: Parameters<typeof phoneReceipt>[0], approved = RECEIPT_APPROVED) {
   if (!approved || !to) return { sent: false };
   const r = phoneReceipt({ ...input, grouped: input.grouped ?? (await receiptGrouping(input.orderId, input.amountCents).catch(() => null)) }, await loadPromptOverrides());
-  return sendEmail(to, r.subject, r.text);
+  return sendEmail(to, r.subject, r.text, [], { hold: "receipt" });
 }
 
 /** The receipt's grouped lines: the days paid, Discount, Partial payment (paid before this payment) and Total due. */

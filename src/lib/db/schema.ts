@@ -1979,3 +1979,20 @@ export const configVersions = pgTable(
   },
   (t) => [index("config_versions_key_idx").on(t.key, t.createdAt)],
 );
+
+/** Deep check W-03 (Dec 2, 2026): order emails kept over Shabbos / Yom Tov, sent right after it ends (drizzle/0121). */
+export const heldEmails = pgTable("held_emails", {
+  id: serial("id").primaryKey(),
+  toAddress: text("to_address").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  attachments: jsonb("attachments").$type<{ filename: string; content: string }[]>().notNull().default([]),
+  opts: jsonb("opts").$type<Record<string, unknown>>().notNull().default({}),
+  holdKind: text("hold_kind").notNull(),
+  sendAt: timestamp("send_at", { withTimezone: true }).notNull(),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  tries: integer("tries").notNull().default(0),
+  error: text("error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

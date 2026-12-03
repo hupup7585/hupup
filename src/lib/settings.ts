@@ -9,6 +9,7 @@ import { SEO_DEFAULTS } from "@/lib/site-seo";
 import { HOME_SECTIONS_DEFAULT } from "@/lib/home-sections";
 import { COLORS_DEFAULT_TEXT } from "@/lib/site-colors";
 import { PREVIEW_BOTS_DEFAULT } from "@/lib/pay-link-bots";
+import { HOLD_KINDS_DEFAULT } from "@/lib/held-email-kinds";
 
 /** Admin-editable settings with defaults. Stored in app_settings (key -> jsonb). */
 export const SETTING_DEFAULTS = {
@@ -731,6 +732,8 @@ export const SETTING_DEFAULTS = {
   webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
   webConsentMarketingWebOn: false,
   siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  emailHoldRestOn: true, // deep check W-03: Abraham decided On (Nov 30, 2026, 4:09 PM ET)
+  emailHoldRestKinds: HOLD_KINDS_DEFAULT, // deep check W-03: every order email kind ticked
   payLinkRealOpenOnly: false, // deep check W-02: any open counts, as today
   payLinkPreviewBots: PREVIEW_BOTS_DEFAULT, // deep check W-02: the robots ignored once the switch is on
   siteA11yExtrasOn: false, // deep check W-11: Off until Abraham approves the words

@@ -1853,6 +1853,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  emailHoldRestOn: {
+    what: "Order emails that would go out during Shabbos or Yom Tov wait and go out by themselves right after it ends, at the time the phone and the payment links open again. On (now), as you decided on November 30. The sign-in codes, the catalog people ask for and the automatic replies are never held. Off: they go out at once, as before.",
+    where: "Customers and the Owner, for the emails ticked under Which emails.",
+    ifChanged: "Applies to the next email. Emails already waiting still go out after Shabbos or Yom Tov. Every change is in the history and Undo puts back the setting before.",
+  },
+  emailHoldRestKinds: {
+    what: "Which order emails are held over Shabbos and Yom Tov, one per line. receipt: payment receipts and order confirmations. payLink: payment links sent by email. latePayment: late payment notices. orderText: order texts sent by email when there is no text consent. ownerOrder: new order emails to the Owner. ownerMoney: payment and refund problem emails to the Owner. All are on the list now; take one off to let it go out at once.",
+    where: "Only while Hold order emails over Shabbos and Yom Tov is on.",
+    ifChanged: "Applies to the next email. Every change is in the history and Undo puts back the list before.",
+  },
   payLinkRealOpenOnly: {
     what: "Texting apps (iPhone Messages, Android Messages, WhatsApp) open a payment link by themselves the moment the text arrives, to draw its little preview. Off (now): that counts as the customer opening the link, as today, so the hold is kept and a link refused for Shabbos gets its held hour even if the customer never looked. On: those preview robots get an empty page and change nothing, and the link counts as opened only once the page is really on the customer's screen and they touch, scroll or type (or, when the link goes straight on to the secure card page, as soon as it is on screen). Nothing new is shown to customers.",
     where: "Customers who get a payment link by text or email, and the holds on their items.",

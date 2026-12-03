@@ -225,7 +225,7 @@ async function backupFound(r: Rec) {
     rebooked ? "The same order was booked again with the same items, dates, address and price. Nothing was sent to the customer." : "Something on the order was booked by someone else meanwhile, so it is marked Needs attention. Please take care of it or refund it. Nothing was refunded automatically and nothing was sent to the customer.",
   ].filter((l) => l !== "");
   const { sendEmail } = await import("@/lib/notify");
-  await sendEmail(to, `Late phone payment found: order #${orderNumber(r.orderId)} ${rebooked ? "rebooked" : "not available, needs your care or refund"}`, lines.join("\n")).catch(() => null);
+  await sendEmail(to, `Late phone payment found: order #${orderNumber(r.orderId)} ${rebooked ? "rebooked" : "not available, needs your care or refund"}`, lines.join("\n"), [], { hold: "ownerMoney" }).catch(() => null);
 }
 
 /** For tests and Admin: the checks still waiting. */

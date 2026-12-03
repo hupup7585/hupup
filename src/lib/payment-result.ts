@@ -96,7 +96,7 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
   // To the order's text number (Nov 25, 2026: a different number chosen on box 148 gets every update)
   const textTo = before.order.textPhone || before.customer?.phone;
   if (textTo) await sendSms(textTo, msg, { kind: "transactional", event: "payment_confirmation", orderId, customerId: before.customer?.id });
-  if (before.customer?.email && !opts.skipCustomerEmail) await sendEmail(before.customer.email, `Order #${num} confirmed`, msg0, [], { card: { html: paidSummaryHtml(summary), text: paidSummaryText(summary) } });
+  if (before.customer?.email && !opts.skipCustomerEmail) await sendEmail(before.customer.email, `Order #${num} confirmed`, msg0, [], { card: { html: paidSummaryHtml(summary), text: paidSummaryText(summary) }, hold: "receipt" });
   if (process.env.ADMIN_PHONE) {
     const ownerDate = await (await import("@/lib/message-dates")).dateFor("owner_paid");
     await sendSms(process.env.ADMIN_PHONE, `New paid order #${num}: $${(cents / 100).toFixed(2)} for ${ownerDate(days[0].order.eventDate)}${days.length > 1 ? ` and ${days.length - 1} more day${days.length > 2 ? "s" : ""}` : ""}.`, { kind: "system", event: "owner_alert" });
@@ -107,7 +107,7 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
     const ownerEmailHebrew = (await import("@/lib/message-dates")).hebrewOn("owner_email", (await getSettings().catch(() => null))?.messageDates);
     for (const d of days) {
       const mail = businessOrderEmail(d, days.length > 1 ? (d.order.totalCents ?? d.order.subtotalCents) : cents, ownerEmailHebrew);
-      await sendEmail(config.adminEmail(), mail.subject, mail.text);
+      await sendEmail(config.adminEmail(), mail.subject, mail.text, [], { hold: "ownerOrder" });
     }
   }
 }
