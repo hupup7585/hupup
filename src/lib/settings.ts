@@ -730,6 +730,7 @@ export const SETTING_DEFAULTS = {
   webConsentMarketingWeb: "", // deep check W-01: the new box words (empty = today's)
   webConsentMarketingWebOn: false,
   siteTextsPerDayMax: "0", // deep check W-14: no business-wide cap (today)
+  siteA11yExtrasOn: false, // deep check W-11: Off until Abraham approves the words
   siteBookPathTarget: "unavailable", // long list item 8: today's "temporarily unavailable" page
   sitePages: "",
   siteLogoUrl: "",

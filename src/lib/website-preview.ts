@@ -9,7 +9,7 @@ import { SEO_KEYS, SEO_PAGES, seoFor, type SeoPage } from "@/lib/site-seo";
  * listing and the website switches as they are live now, beside how they will be once the open drafts are published.
  * It only reads: nothing is saved, published or shown to the public.
  */
-export const PREVIEW_KEYS = [...SITE_WORD_KEYS, ...SEO_KEYS, "siteCatalogCardOn", "siteCatalogSendsPerAddressPerDay", "siteHomeSections", "siteBookPathTarget", "siteTextsPerDayMax", "webConsentMarketingWeb", "webConsentMarketingWebOn", "siteSchemaDescription", "siteSchemaTown", "siteSchemaPriceRange", "siteSchemaProfileLinks", "siteSchemaMapPinOn", "sitePages", "siteLogoUrl", "siteColors",
+export const PREVIEW_KEYS = [...SITE_WORD_KEYS, ...SEO_KEYS, "siteCatalogCardOn", "siteCatalogSendsPerAddressPerDay", "siteHomeSections", "siteBookPathTarget", "siteTextsPerDayMax", "siteA11yExtrasOn", "webConsentMarketingWeb", "webConsentMarketingWebOn", "siteSchemaDescription", "siteSchemaTown", "siteSchemaPriceRange", "siteSchemaProfileLinks", "siteSchemaMapPinOn", "sitePages", "siteLogoUrl", "siteColors",
   // website plan item 69 (audit Dec 2, 2026): the legal pages' text, dates and the Terms switch, with their drafts
   "legalPrivacyText", "legalPrivacyDate", "legalTermsText", "legalTermsDate", "legalSmsTermsText", "legalSmsTermsDate", "termsLiveOn"] as const;
 

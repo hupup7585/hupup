@@ -2264,6 +2264,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts",
   "lib/website-text-cap.ts"
  ],
+ "siteA11yExtrasOn": [
+  "app/layout.tsx",
+  "lib/site-a11y.ts",
+  "lib/website-preview.ts"
+ ],
  "siteBookPathTarget": [
   "app/book/page.tsx",
   "lib/website-preview.ts"

@@ -25,13 +25,14 @@ export default async function TextAlerts() {
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
-      <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+      <main id="main-content" className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
         <h1 className="text-4xl font-extrabold">{titleCase(c.words.textUpdatesHeading)}</h1>
         <p className="mt-3 text-lg leading-relaxed">{keepName(c.words.textUpdatesIntro)}</p>
         <div className="mt-8">
           <SignUpForm
             transactionalText={copy.transactional}
             marketingText={promoWords}
+            phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null}
             smsNumber={smsNumberDisplay()}
             disabledReason={await signUpsDisabledReason()}
             v3={smsTermsV2Active()}

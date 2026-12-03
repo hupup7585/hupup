@@ -1853,6 +1853,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Website visitors who sign up for texts or ask for the catalog by text.",
     ifChanged: "The limit applies right after publishing. Every change is in the history and Undo puts back the number before.",
   },
+  siteA11yExtrasOn: {
+    what: "Two helps for visitors who use a keyboard or a screen reader. A Skip to Main Content link is the first thing the Tab key reaches (hidden until then), so they do not have to go through the whole menu. And the light-grey sample number in the phone boxes is read aloud as Example: 845-415-7585, so it is not taken for a typed number. Off (now): neither. These are new words: turn on once you approve them.",
+    where: "Website visitors who use a keyboard or a screen reader; nothing changes on screen for others.",
+    ifChanged: "The website changes within about an hour. Every change is in the history and Undo puts back the setting before.",
+  },
   siteBookPathTarget: {
     what: "Where the booking addresses people may type go: /book, /booking, /reserve and /order. The website has no online booking (reservations are by phone). unavailable (now): the page that says it is temporarily unavailable, with the phone number. home: the top of the home page, with Call to Book. contact: the Contact Us section. rentals: the Our Rentals section.",
     where: "Website visitors who type one of those addresses.",

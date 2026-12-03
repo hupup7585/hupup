@@ -418,7 +418,7 @@ export default async function Home() {
       <>
         {/* Stay Informed (Abraham, SMS v3): promo sign-up above the footer, only with the v3 SMS Terms */}
         {smsTermsV2Active() && (
-          <StayInformed marketingText={(await (await import("@/lib/website-promo-consent")).websitePromoConsent()).marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
+          <StayInformed phoneExample={(await (await import("@/lib/site-a11y")).a11yExtrasOn()) ? (await import("@/lib/site-a11y")).PHONE_EXAMPLE_WORDS : null} marketingText={(await (await import("@/lib/website-promo-consent")).websitePromoConsent()).marketing} smsNumber={smsNumberDisplay()} notActive={smsSignupNotActive()} disabledReason={await signUpsDisabledReason()} done={{ title: c.words.signupDoneTitle, line: c.words.signupDoneLine }} words={{ kicker: c.words.stayKicker, title: c.words.stayTitle, intro: c.words.stayIntro }} joinedLine={c.words.promoJoinedLine} />
         )}
       </>
     ),
@@ -428,7 +428,7 @@ export default async function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <SiteHeader logoUrl={c.logoUrl} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
 
-      <main>
+      <main id="main-content">
         {sectionList.filter((x) => x.on && x.key !== "stay").map((x) => (
           <Fragment key={x.key}>{SECTIONS[x.key]}</Fragment>
         ))}

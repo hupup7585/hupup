@@ -13,7 +13,7 @@ import { SITE_WORD_DEFAULTS } from "@/lib/site-words";
 const SIGNUP_DONE_DEFAULT = { title: SITE_WORD_DEFAULTS.siteSignupDoneTitle, line: SITE_WORD_DEFAULTS.siteSignupDoneLine };
 import ConsentText from "@/components/ConsentText";
 
-type Props = { done?: { title: string; line: string }; joinedLine?: string; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null };
+type Props = { phoneExample?: string | null; done?: { title: string; line: string }; joinedLine?: string; transactionalText: string; marketingText: string; smsNumber: string; disabledReason: string | null; v3?: boolean; notActive?: string | null };
 
 /**
  * Website SMS enrollment. Two separate checkboxes, both unchecked by default; neither is required by the other,
@@ -60,7 +60,7 @@ function DoneView({ state, done, smsNumber, joinedLine = PROMO_JOINED_LINE }: { 
   );
 }
 
-function SignUpRound({ transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT, joinedLine, onStartOver }: Props & { onStartOver: () => void }) {
+function SignUpRound({ phoneExample = null, transactionalText, marketingText, smsNumber, disabledReason, v3 = false, notActive = null, done = SIGNUP_DONE_DEFAULT, joinedLine, onStartOver }: Props & { onStartOver: () => void }) {
   const [state, action, pending] = useActionState<SignUpState, FormData>(signUpForTexts, {});
   // Phone check (Abraham, Nov 30, 2026, 10:14 PM ET): nothing is signed up until the code texted to the number is typed
   if (state.ok) return <DoneView state={state} done={done} smsNumber={smsNumber} joinedLine={joinedLine} />;
@@ -77,7 +77,8 @@ function SignUpRound({ transactionalText, marketingText, smsNumber, disabledReas
       )}
       <label className="block">
         <span className="font-bold">Mobile Phone Number</span>
-        <input name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={SAMPLE_PHONE_PLACEHOLDER} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
+        {phoneExample && <span id="signup-phone-example" className="sr-only">{phoneExample}</span>}
+        <input name="phone" aria-describedby={phoneExample ? "signup-phone-example" : undefined} type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={SAMPLE_PHONE_PLACEHOLDER} className={`mt-1 block w-full rounded-xl border-2 border-hu-deep/30 px-4 py-3 text-lg focus:border-hu-deep focus:outline-none ${SAMPLE_PHONE_CLASS}`} />
       </label>
       <label className="block">
         <span className="font-bold">First Name</span> <span className="opacity-70">(Optional)</span>
