@@ -174,6 +174,8 @@ export async function synthesize(text: string, voiceName: string, fetcher: typeo
   const { audioContent } = (await res.json()) as { audioContent?: string };
   const data = Buffer.from(audioContent ?? "", "base64");
   if (!data.length) throw new Error("Google voice sent back no audio.");
+  // M11 alternative (Dec 3, 2026): every Google voice call adds its characters to the tally (the alert is the Owner's switch)
+  await (await import("@/lib/tts-tally")).addTtsChars(text.length);
   return data;
 }
 

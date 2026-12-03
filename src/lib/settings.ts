@@ -304,6 +304,11 @@ export const SETTING_DEFAULTS = {
   /** M8 alternative (Owner options, Dec 3, 2026): a pause length per menu, as JSON (menu -> milliseconds). Blank = every
    *  menu keeps today's half-second pause. Per line: Phone screens; every menu: Phone timing. src/lib/ivr/menu-pauses.ts */
   menuPauseMs: "",
+  /** M11 alternative (Owner options, Dec 3, 2026): the Google voice characters used (the tally; each Google voice call adds
+   *  to it, Admin can correct it), and an alert email to the Owner at a chosen percent of 999,000 (off). src/lib/tts-tally.ts */
+  ttsCharsUsed: "0",
+  ttsAlertOn: false,
+  ttsAlertPercent: "90",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

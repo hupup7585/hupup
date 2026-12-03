@@ -817,6 +817,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/menu-pauses.ts"
  ],
+ "ttsCharsUsed": [
+  "lib/config-versions.ts",
+  "lib/tts-tally.ts"
+ ],
+ "ttsAlertOn": [
+  "lib/config-versions.ts",
+  "lib/tts-tally.ts"
+ ],
+ "ttsAlertPercent": [
+  "lib/config-versions.ts",
+  "lib/tts-tally.ts"
+ ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
   "app/admin/(app)/orders/page.tsx",

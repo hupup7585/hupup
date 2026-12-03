@@ -140,7 +140,7 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     const r = await (await import("@/lib/delivery-areas")).reloadDeliveryMap(fetch, String(unwrap(waiting.value) ?? ""));
     if (!r.ok) throw new ConfigError(`${r.message} The map link was not changed.`);
   }
-  return inTx(async (tx) => {
+  const published = await inTx(async (tx) => {
     const [draft] = await tx.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key))).for("update");
     if (!draft || draft.status !== "draft") throw new ConfigError("This draft is no longer waiting (it was published, discarded or replaced). Nothing changed. Review the page again.");
     const live = await rawSetting(key, tx);
@@ -154,6 +154,9 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     await tx.insert(schema.auditLog).values({ userId, action: def.wording ? "config.words_approved_published" : "config.published", entityType: "config", entityId: key, before: { value: live }, after: { value: check.value, version: draft.id } });
     return draft.id;
   });
+  // M11 alternative (Dec 3, 2026): a corrected tally, alert line or alert switch is checked at once (one email at most)
+  if (["ttsCharsUsed", "ttsAlertPercent", "ttsAlertOn"].includes(key)) await (await import("@/lib/tts-tally")).checkTtsAlert().catch((e) => console.error("[tts alert]", e));
+  return published;
 }
 
 export async function discardDraft(key: string, versionId: number, userId: number | null) {
