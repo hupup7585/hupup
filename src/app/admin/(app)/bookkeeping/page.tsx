@@ -997,6 +997,7 @@ async function ProfitBy({ from, to, dim }: { from: string; to: string; dim?: str
         </label>
         <button className="btn-secondary">Show</button>
       </form>
+      <PlanDownloads report="profit-by" from={from} to={to} />
       <Table head={[P.PROFIT_DIMENSIONS[d], "Bookings", "Money In", "Costs", "Profit"]} empty="No bookings in these dates." minWidth={520} rows={[...r.rows, ...(r.rows.length ? [r.total] : [])].map((x) => [x.name, x.bookings, money(x.incomeCents), money(x.costCents), money(x.profitCents)])} />
     </Card>
   );
@@ -2275,6 +2276,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
         )}
       </Card>
       <Card title="Reconciliations Done" note="Each record is kept for good. Reopening is Owner only, with a reason; the record stays.">
+        <PlanDownloads report="reconciliations" from="2000-01-01" to={todayISO()} />
         <div data-reconciliations>
           <Table
             head={["Account", "Dates", "Ending Balance", "Adjustment", "Status", "View", ...(owner ? ["Reopen"] : [])]}
