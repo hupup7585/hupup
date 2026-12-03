@@ -652,6 +652,16 @@ export async function setChargebackStatusAction(f: FormData) {
   });
 }
 
+/** Books Spec P2-20: a chargeback's case (deadline, proof checklist, day sent). */
+export async function saveChargebackCaseAction(f: FormData) {
+  return run("refunds", async (userId) => {
+    const C = await import("@/lib/books-chargeback-cases");
+    if (!(await C.casesOn())) throw new BooksError("Chargeback Cases is off in Books Options.");
+    const k = await C.saveCase({ chargebackId: Number(s(f, "id")), deadline: s(f, "deadline"), submittedOn: s(f, "submitted"), have: f.getAll("have").map(String), note: s(f, "note") }, userId);
+    return `Case saved: ${k.have.length} of ${C.EVIDENCE.length} proofs ticked${k.submittedOn ? `, sent ${k.submittedOn}` : k.deadline ? `, due ${k.deadline}` : ""}.`;
+  });
+}
+
 /** Books deep check B-33 (Dec 3, 2026): the cash and checks ticked went to the bank in one deposit (a record). */
 export async function makeDepositAction(f: FormData) {
   return run("payments", async (userId) => {

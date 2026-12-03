@@ -1311,6 +1311,8 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
   const C = await import("@/lib/books-chargebacks");
   const { refundsReport } = await import("@/lib/books-reports");
   const list = await C.listChargebacks();
+  const K = await import("@/lib/books-chargeback-cases"); // Books Spec P2-20
+  const cases = (await K.casesOn()) ? await K.casesFor(list.map((c) => c.id)) : null;
   const rows = await refundsReport(await entriesBetween(from, to));
   const provider = (p: string) => (p === "sola" ? "Sola" : p === "stripe" ? "Stripe" : "Other");
   return (
@@ -1330,6 +1332,39 @@ async function RefundsTab({ from, to }: { from: string; to: string }) {
           <Save />
         </form>
       </Card>
+      {cases && list.some((c) => c.status === "open") && (
+        <Card title="Chargeback Cases" note="The card company's deadline for proof, the proof you have, and the day it was sent. Send the proof on the card company's site; nothing is sent from here.">
+          <div className="space-y-4" data-chargeback-cases>
+            {list
+              .filter((c) => c.status === "open")
+              .map((c) => {
+                const k = cases.get(c.id);
+                return (
+                  <form key={c.id} action={A.saveChargebackCaseAction} className="space-y-2 border-b border-line pb-4">
+                    <input type="hidden" name="id" value={c.id} />
+                    <div className="font-bold">
+                      Chargeback {c.id}: {money(c.amountCents)} on {c.disputeDate}
+                      {c.orderId ? `, Booking Number ${orderNumber(c.orderId)}` : ""}
+                    </div>
+                    <Grid>
+                      <Field label="Deadline for Proof"><input type="date" name="deadline" defaultValue={k?.deadline ?? ""} className="input" /></Field>
+                      <Field label="Proof Sent On"><input type="date" name="submitted" defaultValue={k?.submittedOn ?? ""} className="input" /></Field>
+                    </Grid>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                      {K.EVIDENCE.map(([v, label]) => (
+                        <label key={v} className="flex items-center gap-1">
+                          <input type="checkbox" name="have" value={v} defaultChecked={k?.have.includes(v) ?? false} /> {label}
+                        </label>
+                      ))}
+                    </div>
+                    <Field label="Note" wide><input name="note" defaultValue={k?.note ?? ""} className="input" /></Field>
+                    <Save />
+                  </form>
+                );
+              })}
+          </div>
+        </Card>
+      )}
       <Card title="Chargebacks">
         <div data-chargebacks>
           <Table

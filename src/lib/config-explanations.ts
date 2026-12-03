@@ -1062,6 +1062,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Invoices, a customer's statement. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; the balance due is the same in every style.",
   },
+  booksChargebackCases: {
+    what: "Empty (today): not shown. On: each open chargeback has a case with the deadline for proof, a checklist and the day the proof was sent; Overview reminds 7 days before.",
+    where: "Bookkeeping, Money Out, Refunds, Chargebacks. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; cases already saved are kept when it is turned off.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
