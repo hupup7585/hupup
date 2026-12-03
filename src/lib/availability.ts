@@ -39,6 +39,9 @@ export type Usage = {
   between?: number;
   /** units in a HOLD (live phone cart) */
   held: number;
+  /** WF-16: units of this accessory taken by bookings of items that need it, already included in `event` / `between`;
+   *  only while accessoryStockCheck is on */
+  accessory?: number;
 };
 
 export type UsageMap = Map<number, Map<string, Usage>>; // productId -> day -> usage
@@ -90,6 +93,8 @@ export async function getUsage(
     byDay.set(r.day, u);
     map.set(r.product_id, byDay);
   }
+  // WF-16 (accessoryStockCheck, Off = nothing read, the map is unchanged): accessories taken by the items that need them
+  await (await import("@/lib/accessory-stock")).addAccessoryUse(map, fromISO, toISO, productIds, exec);
   return map;
 }
 
@@ -222,15 +227,27 @@ export function applyLaserPools(usage: UsageMap, info: LaserPoolInfo): void {
  */
 export async function checkBookable(productId: number, quantity: number, eventDate: string, exec: Executor = db, pickupDate?: string) {
   const pickup = pickupDate ?? pickupDateFor(eventDate, await getSettings());
+  const usage = await sharedUsage(productId, eventDate, pickup, exec);
+  const free = bookableQty(quantity, usage, productId, eventDate, pickup);
+  // WF-16 (accessoryStockCheck, Off = no limit): no more units than its accessories allow on every day it is out
+  const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(exec, productId, free, eventDate, lastHeldDay(eventDate, pickup));
+  return acc ? Math.min(free, acc.limit) : free;
+}
+
+/**
+ * The use of one product from `fromISO` through `toISO` as its shared stock sees it: a laser item's pools (maze,
+ * six-packs, four-packs), or the whole stock group's use added onto this item, day by day; just its own otherwise.
+ */
+export async function sharedUsage(productId: number, fromISO: string, toISO: string, exec: Executor = db): Promise<UsageMap> {
   // A laser item: what is left of its shared pools (maze, six-packs, four-packs) on every day it is out
   const laser = await laserPoolInfo(exec);
   if (laser.items.has(productId)) {
-    const usage = await getUsage(eventDate, pickup, [...laser.items.keys()], exec);
+    const usage = await getUsage(fromISO, toISO, [...laser.items.keys()], exec);
     applyLaserPools(usage, laser);
-    return bookableQty(quantity, usage, productId, eventDate, pickup);
+    return usage;
   }
   const ids = await stockGroupIds(productId, exec);
-  const usage = await getUsage(eventDate, pickup, ids, exec);
+  const usage = await getUsage(fromISO, toISO, ids, exec);
   if (ids.length > 1) {
     // Add the whole group's use onto this item, day by day
     const merged = new Map<string, Usage>();
@@ -241,5 +258,5 @@ export async function checkBookable(productId: number, quantity: number, eventDa
       }
     usage.set(productId, merged);
   }
-  return bookableQty(quantity, usage, productId, eventDate, pickup);
+  return usage;
 }

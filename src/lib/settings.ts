@@ -426,6 +426,10 @@ export const SETTING_DEFAULTS = {
   phoneScreensOldChangesOn: true,
   /** New plan WF-35 (Website-First p7, p10 test 9): a confirmed or paid order keeps its line prices and offer when prices change later. Off = today (repriced). */
   lockLinePricesWhenConfirmed: false,
+  /** New plan WF-16 (Website-First p6 §5, plan item 8): accessories that are limited stock (a blower for every bounce house) count in availability and the locked booking step. Off = today. */
+  accessoryStockCheck: false,
+  /** WF-16: JSON, item product id -> [{ accessoryProductId, qtyPerUnit }] (e.g. {"12": [{"accessoryProductId": 30, "qtyPerUnit": 1}]}). Empty = no needs. */
+  accessoryNeeds: "",
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */

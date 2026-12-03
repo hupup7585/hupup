@@ -1300,6 +1300,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "lockLinePricesWhenConfirmed": [
   "lib/orders.ts"
  ],
+ "accessoryStockCheck": [
+  "lib/accessory-stock.ts",
+  "lib/availability.ts",
+  "lib/orders.ts",
+  "lib/stock-lock.ts"
+ ],
+ "accessoryNeeds": [
+  "lib/accessory-needs.ts",
+  "lib/accessory-stock.ts"
+ ],
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/ivr/flow.ts"
