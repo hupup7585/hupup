@@ -38,9 +38,9 @@ describe("known caller rings their own staff member or driver first", () => {
     expect(ringListFor(base, "4", first).targets.map((t) => t.label)).toEqual(["Leah", "Avi"]);
     expect(await ringFirstFor({ ...S, assignedStaffRoute: "last_staff" }, "+18455550999", "4", NOW)).toBeNull(); // not a saved customer
   });
-  it("event day: the driver rings first on key 6 only, or every line; not on another day", async () => {
-    const st = { ...S, eventDayDriverRoute: "key6", assignedStaffRoute: "last_staff" };
-    expect(await ringFirstFor(st, "+18455550111", "6", NOW)).toBe("+18455559300");
+  it("event day: the driver rings first on the delivery key (5) only, or every line; not on another day", async () => {
+    const st = { ...S, eventDayDriverRoute: "delivery_key", assignedStaffRoute: "last_staff" };
+    expect(await ringFirstFor(st, "+18455550111", "5", NOW)).toBe("+18455559300");
     expect(await ringFirstFor(st, "+18455550111", "4", NOW)).toBe("+18455559202");
     expect(await ringFirstFor({ ...S, eventDayDriverRoute: "all_keys" }, "+18455550111", "4", NOW)).toBe("+18455559300");
     expect(await ringFirstFor({ ...S, eventDayDriverRoute: "all_keys" }, "+18455550111", "4", new Date("2027-01-20T17:00:00Z"))).toBeNull();

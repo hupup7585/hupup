@@ -6,8 +6,8 @@ import { toE164, usPhone } from "@/lib/phone";
 /**
  * New plan F9 and F10 (Rental spec 10.2, checklist #2 and #3), both off by default (today: the line's own list).
  * The phone that rings first for a known caller (a saved customer by caller ID):
- * - F10 "eventDayDriverRoute": on the customer's delivery or pickup day, that stop's driver. "key6": only on main-menu
- *   key 6 (deliveries); "all_keys": every line. Comes before F9.
+ * - F10 "eventDayDriverRoute": on the customer's delivery or pickup day, that stop's driver. "delivery_key": only on main-menu
+ *   key 5 (delivery and pickup); "all_keys": every line. Comes before F9.
  * - F9 "assignedStaffRoute": "last_staff" = the staff member who placed the customer's latest order; "by_hand" = the
  *   Owner's list "customer phone | staff phone" (assignedStaffList).
  * Only active staff phones; null = none (the line rings as today).
@@ -15,7 +15,7 @@ import { toE164, usPhone } from "@/lib/phone";
 export async function ringFirstFor(st: Record<string, unknown>, fromRaw: string | null | undefined, key: string, now = new Date()): Promise<string | null> {
   const driverMode = String(st.eventDayDriverRoute ?? "off");
   const staffMode = String(st.assignedStaffRoute ?? "off");
-  const wantDriver = driverMode === "all_keys" || (driverMode === "key6" && key === "6");
+  const wantDriver = driverMode === "all_keys" || (driverMode === "delivery_key" && key === "5");
   if (!wantDriver && staffMode === "off") return null;
   const from = usPhone(fromRaw ?? "");
   if (!from) return null;

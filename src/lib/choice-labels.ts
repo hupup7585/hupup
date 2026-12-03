@@ -291,7 +291,7 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
   },
   eventDayDriverRoute: {
     off: { label: "Off", note: "As today." },
-    key6: { label: "Key 6 Only", note: "On the delivery or pickup day, the driver rings first on key 6." },
+    delivery_key: { label: "Delivery Key Only (Key 5)", note: "On the delivery or pickup day, the driver rings first on key 5." },
     all_keys: { label: "Every Line", note: "On the delivery or pickup day, the driver rings first on every line." },
   },
   ttsFallbackVoice: {
