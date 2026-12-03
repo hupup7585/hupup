@@ -2,7 +2,7 @@ import { firstParams } from "@/lib/filter-params";
 import { after } from "next/server";
 import { runWhileAwake } from "@/lib/cron-schedule";
 import { prefillFor } from "@/lib/pay-prefill";
-import { PAY_HEADING, closedNoticeParts, holdRefusedLinkForShabbes, paymentsClosed } from "@/lib/payments-closed";
+import { PAY_HEADING, closedNoticeParts, holdRefusedLinkForShabbes, payLinkClosed } from "@/lib/payments-closed";
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { notFound, redirect } from "next/navigation";
 import { PAYMENT_UNAVAILABLE, onlinePaymentReady, paymentLink } from "@/lib/sola";
@@ -59,7 +59,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // the phone reopens after Shabbes / Yom Tov: a closed notice, no card form
   // Deep check 06:00 M39: an expired link (every day released, so nothing shows as due) is closed too, so it never
   // shows a "Check availability again" button that does nothing until Shabbes / Yom Tov is over
-  const closed = before.due > 0 || (linkRulesActive() && (await linkExpired(before.orders))) ? await paymentsClosed() : null;
+  const closed = before.due > 0 || (linkRulesActive() && (await linkExpired(before.orders))) ? await payLinkClosed() : null;
   if (closed) {
     // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for exactly one hour (its items held)
     if (closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until);

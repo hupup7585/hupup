@@ -182,6 +182,8 @@ export const SETTING_DEFAULTS = {
   payAddWarnMinutes: "1",
   payDeclineMinutes: "10",
   cardApprovedKeepMinutes: "60",
+  payLinkCutoffMode: "atCutoff",
+  payLinkCloseBeforeCutoffMinutes: "0",
   phonePayMatchByOrder: false,
   payLinkTextFailEmail: false,
   pciReminderMonth: "",

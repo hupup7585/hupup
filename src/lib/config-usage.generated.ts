@@ -532,6 +532,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "payLinkCutoffMode": [
+  "lib/payments-closed.ts"
+ ],
+ "payLinkCloseBeforeCutoffMinutes": [
+  "lib/payments-closed.ts"
+ ],
  "phonePayMatchByOrder": [
   "lib/sola-phonepay.ts"
  ],

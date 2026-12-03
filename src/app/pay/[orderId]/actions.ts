@@ -18,8 +18,8 @@ import { LINK_TEXT, chooseLinkOption, linkOptionsActive, holdAgain, linkExpired,
 /** Customer checked the (unchecked-by-default) box: record the acceptance, then continue to Sola. */
 export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }, billingSame?: boolean, saveCard = false): Promise<{ error: string } | void> {
   {
-    const { paymentsClosed, holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
-    const closed = await paymentsClosed();
+    const { payLinkClosed, holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
+    const closed = await payLinkClosed(); // PA-01: the Admin lead minutes before the cut-off (0 = today)
     if (closed) {
       // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for one hour (its items held)
       if (closed.until && verifyPayToken(orderId, token)) {
