@@ -1,0 +1,43 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * O26 (Phase 1; Complete Rental System p15 "every change is audited"): a scan of every Admin server action (the
+ * buttons and forms that change something) for a record of the change: an audit log row, the settings history
+ * (saveSetting), or a helper known to write one. A heuristic over the action's own text, so a helper that logs inside
+ * can show as a finding. Used by tests/o26-audit-sweep.test.ts.
+ */
+export type ActionFinding = { file: string; action: string; changes: boolean; recorded: boolean };
+
+const CHANGES = /\.(insert|update|delete)\(|db\.execute\(|saveSetting|set[A-Z]\w*\(|record\w*\(|send\w*\(|revoke|remove\w*\(|create\w*\(|cancel\w*\(|refund\w*\(|charge\w*\(/;
+const RECORDS = /auditLog|audit\(|\baudit[A-Z]\w*\(|saveSetting|logAudit|writeAudit|settingHistory|signOutEverywhere|recordConsent|clearEmailAddress|rerunJob|history/;
+
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(n) ? [p] : [];
+  });
+}
+
+/** Split a "use server" file into its exported async functions (text up to the next export). */
+export function auditSweep(root = "src/app/admin"): ActionFinding[] {
+  const out: ActionFinding[] = [];
+  for (const f of files(root)) {
+    const src = readFileSync(f, "utf8");
+    if (!/^\s*["']use server["']/m.test(src.slice(0, 200))) continue;
+    const parts = src.split(/\n(?=export async function )/);
+    for (const p of parts.slice(1)) {
+      const name = p.match(/^export async function (\w+)/)?.[1];
+      if (!name) continue;
+      out.push({ file: f, action: name, changes: CHANGES.test(p), recorded: RECORDS.test(p) });
+    }
+  }
+  return out;
+}
+
+if (process.argv[1]?.endsWith("audit-sweep.ts")) {
+  const all = auditSweep();
+  const gaps = all.filter((x) => x.changes && !x.recorded);
+  console.log(`${all.length} actions, ${all.filter((x) => x.changes).length} change something, ${gaps.length} with no record found:`);
+  for (const g of gaps) console.log(`${g.file} ${g.action}`);
+}
