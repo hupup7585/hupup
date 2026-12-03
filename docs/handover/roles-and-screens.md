@@ -13,6 +13,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/bookkeeping/statement | yes | if given Books |  |
 | /admin/calendar | yes | yes |  |
 | /admin/calendar/weather | yes | yes |  |
+| /admin/calendar-sync | yes |  |  |
 | /admin/calls | yes | yes |  |
 | /admin/campaigns/links | yes |  |  |
 | /admin/campaigns | yes | yes |  |

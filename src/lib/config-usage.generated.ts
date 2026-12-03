@@ -2836,6 +2836,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "damageWaiverWordsApproved": [
   "lib/damage-waiver.ts"
  ],
+ "calendarSyncOn": [
+  "app/admin/(app)/calendar-sync/page.tsx",
+  "app/api/cron/frequent/route.ts",
+  "lib/google-calendar.ts",
+  "lib/job-settings.ts"
+ ],
+ "calendarCompanyId": [
+  "app/admin/(app)/calendar-sync/page.tsx",
+  "lib/google-calendar.ts"
+ ],
+ "calendarStaffOn": [
+  "app/admin/(app)/calendar-sync/page.tsx",
+  "lib/google-calendar.ts"
+ ],
  "bugReportOn": [
   "app/admin/report-problem/actions.ts",
   "app/admin/report-problem/page.tsx",

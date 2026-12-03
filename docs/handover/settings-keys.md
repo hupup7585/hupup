@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1369 keys.
+1372 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -173,12 +173,15 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | budgetAlertsOn | Email me at 50%, 75% and 90% of the free database and email limits (and the text budget) | System | All Settings |
 | bugReportOn | Report a Problem: staff can send a problem report from Admin | System | All Settings |
 | businessHotline | Business numbers: the hotline | Phone | its own page |
+| calendarCompanyId | Google Calendar sync: the company calendar id | System | All Settings |
 | calendarDayExtras | Your own days: names and which lines | Hours and calendar | its own page |
 | calendarEnabled | Shabbos and Yom Tov closing | Hours and calendar | not changeable |
 | calendarLatitude | Calendar Latitude | Hours and calendar | its own page |
 | calendarLongitude | Calendar Longitude | Hours and calendar | its own page |
 | calendarOverrides | Dates opened or closed by hand | Hours and calendar | its own page |
 | calendarSpansOff | Calendar: week lengths switched off | Orders | its own page |
+| calendarStaffOn | Google Calendar sync: also each driver's own calendar | System | All Settings |
+| calendarSyncOn | Google Calendar sync: on (deliveries and pickups on the company calendar) | System | All Settings |
 | callbackCallerId | Business numbers: number shown when calling a customer back | Phone | its own page |
 | callbackVerify | Call-Back Line: Identity Check Before Using the Saved Order | Phone: welcome | All Settings |
 | callerPopup | Calls on the Line (Caller Pop-Up) | Phone: call log | All Settings |

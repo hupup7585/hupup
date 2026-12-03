@@ -902,6 +902,9 @@ export const SETTING_DEFAULTS = {
   damageWaiverCoverDollars: "", // A848: damage covered up to this amount (blank = not set)
   damageWaiverWordsDraft: "", // A848: the words customers would see (draft)
   damageWaiverWordsApproved: false, // A848
+  calendarSyncOn: false, // CR-B133 / A786: Google Calendar sync (company calendar)
+  calendarCompanyId: "", // A786: the company calendar id, shared with the service account
+  calendarStaffOn: false, // A787: also each driver's own Google calendar
   /** New plan A846 (Dec 3, 2026): Admin > Report a Problem for every staff member (Off = as today). */
   bugReportOn: false,
   /** New plan A41 (Dec 3, 2026): "Save as Customer" on a text conversation with no customer name (Off = as today). */

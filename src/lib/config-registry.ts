@@ -315,6 +315,9 @@ const EXACT: Record<string, Spec> = {
   damageWaiverCoverDollars: { mode: "edit", label: "Damage waiver: damage covered up to (dollars)", group: "Payments", type: "text", rule: (v) => (!v.trim() || (/^\$?\d+(\.\d{1,2})?$/.test(v.trim()) && Number(v.trim().replace(/^\$/, "")) >= 1) ? null : "Write a dollar amount such as 500, or leave it blank.") }, // A848
   damageWaiverWordsDraft: { mode: "edit", label: "Damage waiver: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A848
   damageWaiverWordsApproved: { mode: "edit", label: "Damage waiver: words approved", group: "Customer words", type: "bool" }, // A848
+  calendarSyncOn: { mode: "edit", label: "Google Calendar sync: on (deliveries and pickups on the company calendar)", group: "System", type: "bool" }, // A786
+  calendarCompanyId: { mode: "edit", label: "Google Calendar sync: the company calendar id", group: "System", type: "text", rule: (v) => (!v.trim() || /^[\w.+-]+@[\w.-]+$/.test(v.trim()) ? null : "Paste the calendar id from Google Calendar settings (it looks like an email address), or leave it blank.") }, // A786
+  calendarStaffOn: { mode: "edit", label: "Google Calendar sync: also each driver's own calendar", group: "System", type: "bool" }, // A787
   customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   shortNoticeHours: { mode: "edit", label: "Owner alerts: hours before an order's day that make it a short-notice order", group: "Texts and emails", type: "int", min: 1, max: 72 },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },

@@ -15,6 +15,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | DB_POOL_MAX | lib/db |
 | EMAIL_FROM | lib/email-dns.ts |
 | FORWARD_PHONE | lib/config.ts |
+| GOOGLE_CALENDAR_SA_JSON | app/admin, lib/google-calendar.ts |
 | GOOGLE_MAPS_API_KEY | app/admin, lib/delivery-areas.ts |
 | GOOGLE_TTS_API_KEY | app/admin, app/api, lib/config-versions.ts, lib/ivr, lib/phone-health.ts, lib/prompt-recordings.ts, lib/slot-voices.ts |
 | HUP_CALENDAR_NOW | lib/clock.ts |

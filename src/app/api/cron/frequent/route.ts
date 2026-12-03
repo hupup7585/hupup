@@ -116,6 +116,8 @@ export async function GET(req: Request) {
   await runJob("Staff shift reminders (every 3 hours)", async () => (await import("@/lib/shift-reminders")).runShiftReminders());
   // A530, A533, A538: survey, add-on suggestion and referral invitation after a sale (each Off; words draft until approved)
   await runJob("After-sale messages (every 3 hours)", async () => (await import("@/lib/after-sale")).runAfterSale());
+  // CR-B133, A786-A788: deliveries and pickups to Google Calendar (switch calendarSyncOn, off = nothing)
+  await runJob("Google Calendar sync (every 3 hours)", async () => (await import("@/lib/google-calendar")).runCalendarSync());
   // O-13: no info@ email for the days set: the Owner's alert (off by default; once a day at most)
   await runJob("No email received at info@ (every 3 hours)", async () => (await import("@/lib/inbound-quiet")).inboundQuietAlert());
   // O-02: the next full run is written only now, after the batch finished (a run cut off midway is tried again)
