@@ -719,7 +719,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "solaHealthCheck": [
   "app/admin/(app)/status/page.tsx",
-  "lib/payments-daily.ts"
+  "lib/payments-daily.ts",
+  "lib/sola-phonepay.ts"
  ],
  "solaDownAutoLinkOnly": [
   "lib/payments-daily.ts",
