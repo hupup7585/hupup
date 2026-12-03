@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { cutoffMinutesBeforeCandles as cutoffMinutesBeforeCandlesSync } from "@/lib/closing-line";
 import { addDaysISO, bookingCutoff, erevCandleLighting, isShabbosOrYomTov, kinds, localISO, type CalendarSettings } from "@/lib/jewish-calendar";
 import { effectiveLine, loadHours, scheduleOpenNow } from "@/lib/hours-schedule";
@@ -285,7 +286,9 @@ function lastCutoffStart(at: Date, st: CalendarSettings & Record<string, unknown
   return null;
 }
 
-let stretching = false;
+// Long list A audit (Dec 3, 2026): "already inside" is kept per request (AsyncLocalStorage), not in one module flag; the
+// flag made a second request running at the same time skip the Shabbos hold and release a link order it should keep
+const stretching = new AsyncLocalStorage<true>();
 
 /**
  * Q18, option b (Abraham, Tue Dec 1, 2026, 10:58 PM ET): a payment link sent before the Shabbos (or Yom Tov) cut-off and
@@ -299,9 +302,12 @@ let stretching = false;
  * are still free. Returns the orders held. Nothing is done outside the closed time and its window.
  */
 export async function holdSentLinksOverShabbes(at: Date = calendarNow()): Promise<number[]> {
-  if (stretching) return []; // the stock check below (claimIfStillFree) must not start this again
-  stretching = true;
-  try {
+  if (stretching.getStore()) return []; // the stock check below (claimIfStillFree) must not start this again
+  return stretching.run(true, () => stretchHolds(at));
+}
+
+async function stretchHolds(at: Date): Promise<number[]> {
+  {
     const closed = (await paymentsClosed(at)) ?? null;
     const st = (await getSettings()) as CalendarSettings & Record<string, unknown>;
     // in the window after Shabbos ends the payments are open again: the window is the one that just ended
@@ -338,8 +344,6 @@ export async function holdSentLinksOverShabbes(at: Date = calendarNow()): Promis
       await db.insert(schema.auditLog).values({ action: "order.hold_extended", entityType: "order", entityId: String(o.id), after: { why: `Payment link sent before the ${before!.reason === "Shabbes" ? "Shabbos" : "Yom Tov"} cut-off: the items stay held until the link stops working after ${before!.reason === "Shabbes" ? "Shabbos" : "Yom Tov"}`, from: o.holdExpiresAt!.toISOString(), until: until.toISOString() } });
     }
     return held;
-  } finally {
-    stretching = false;
   }
 }
 
