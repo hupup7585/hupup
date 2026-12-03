@@ -80,6 +80,9 @@ describe("WF-4.4-7/8 Save as Quote", () => {
     const page = readFileSync("src/app/admin/(app)/pos/page.tsx", "utf8");
     expect(page).toContain("pq.posQuotesOn(settings as unknown as Record<string, unknown>)");
     expect(page).toContain("quotes={quotesOn ? { prefill: quotePrefill } : undefined}");
-    expect(readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8")).toContain("{props.quotes && !edit && (");
+    const form = readFileSync("src/app/admin/(app)/pos/PosForm.tsx", "utf8");
+    expect(form).toContain("{props.quotes && !edit && (");
+    // after a booking, the next customer starts a new quote
+    expect(form.slice(form.indexOf("if (r.ok) {\n        setReadBackOpen(false);"))).toMatch(/^[\s\S]{0,800}setSavedQuote\(null\)/);
   });
 });

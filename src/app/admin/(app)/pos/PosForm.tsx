@@ -315,6 +315,9 @@ export default function PosForm(props: {
         setExempt({ on: false, number: "" });
         setBilling(null);
         setExemptFile(null);
+        // New plan WF-4.4-7: the next customer starts a new quote, never a version of this one
+        setSavedQuote(null);
+        setQuoteResult(null);
       }
     });
 

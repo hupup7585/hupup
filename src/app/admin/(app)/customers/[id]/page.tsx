@@ -194,7 +194,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           {eraseOn && (
             <form action={erasePersonalAction} className="mt-3 space-y-2" data-customer-erase>
               <input type="hidden" name="customerId" value={c.id} />
-              <p>Erase personal details: the name, phone, email, address and notes, and the orders&rsquo; text number and delivery address. Orders, payments, invoices and the consent history are kept. To confirm, type: <b>{privacy.eraseConfirmWords(c.id)}</b></p>
+              <p>Erase personal details: the name, phone, email, address and notes, the other contacts, and the orders&rsquo; text number and delivery address. Orders, payments, invoices and the consent history are kept. To confirm, type: <b>{privacy.eraseConfirmWords(c.id)}</b></p>
               <input name="confirm" className="input" autoComplete="off" aria-label="Type to confirm" />
               <button className="btn-ghost text-coral">Erase Personal Details</button>
             </form>

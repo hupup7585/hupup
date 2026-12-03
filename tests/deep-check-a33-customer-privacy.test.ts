@@ -21,12 +21,13 @@ beforeAll(async () => {
   cid = (await db.insert(schema.customers).values({ name: "Private Person", phone: "+18455556001", email: "p@example.com", address: "9 Quiet Ln", notes: "gate code" }).returning())[0].id;
   oid = (await db.insert(schema.orders).values({ status: "PICKED_UP", channel: "POS", customerId: cid, eventDate: "2027-01-10", pickupDate: "2027-01-11", deliveryAddress: "9 Quiet Ln", textPhone: "+18455556001", totalCents: 15000, paidCents: 15000 }).returning())[0].id;
   await db.insert(schema.smsConsents).values({ customerId: cid, phone: "+18455556001", scope: "transactional", action: "opt_in", source: "keyword" });
+  await db.insert(schema.customerContacts).values({ customerId: cid, kind: "phone", value: "+18455556002", label: "Office" }); // new plan WF-4.2-3
 });
 
 describe("A-33: customer data request", () => {
   it("download: the record, orders, texts, consents, terms and invoices, one sheet each", async () => {
     const sheets = (await customerSheets(cid))!;
-    expect(sheets.map((s) => s.name)).toEqual(["Customer", "Orders", "Texts", "Text Consents", "Terms Records", "Invoices"]);
+    expect(sheets.map((s) => s.name)).toEqual(["Customer", "Orders", "Texts", "Text Consents", "Terms Records", "Invoices", "Other Contacts"]);
     expect(sheets[0].rows[0]).toContain("Private Person");
     expect(sheets[1].rows).toHaveLength(1);
     expect(sheets[3].rows).toHaveLength(1);
@@ -48,6 +49,8 @@ describe("A-33: customer data request", () => {
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, oid));
     expect([o.textPhone, o.deliveryAddress, o.totalCents, o.paidCents, o.status]).toEqual([null, null, 15000, 15000, "PICKED_UP"]);
     expect((await db.select().from(schema.smsConsents).where(eq(schema.smsConsents.customerId, cid))).length).toBe(1);
+    const [k] = await db.select().from(schema.customerContacts).where(eq(schema.customerContacts.customerId, cid));
+    expect([k.value, k.label, k.removedAt !== null]).toEqual(["Erased", null, true]);
     const [log] = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "customer.erased"));
     expect(JSON.stringify(log.after)).not.toContain("Private Person");
   });

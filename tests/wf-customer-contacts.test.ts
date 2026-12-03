@@ -95,6 +95,15 @@ describe("WF-4.2-3/4 contacts on a customer", () => {
       await saveSetting("customerContactsOn" as never, false as never);
     }
   });
+  it("merging customers moves the other contacts and keeps a customer type", async () => {
+    const { mergeCustomers } = await import("@/lib/duplicate-customers");
+    const a = (await db.insert(schema.customers).values({ name: "Keep Cc", phone: "+18455550721" }).returning())[0].id;
+    const b = (await db.insert(schema.customers).values({ name: "Other Cc", phone: "+18455550722", customerType: "School" }).returning())[0].id;
+    await addContact(b, "person", "Principal Cc", "", null);
+    expect((await mergeCustomers(a, [b], null)).ok).toBe(true);
+    expect((await listContacts(a)).map((x) => x.value)).toEqual(["Principal Cc"]);
+    expect((await db.select().from(schema.customers).where(eq(schema.customers.id, a)))[0].customerType).toBe("School");
+  });
   it("the customer page shows the box only while the switch is on", () => {
     const page = readFileSync("src/app/admin/(app)/customers/[id]/page.tsx", "utf8");
     expect(page).toContain("cc.contactsOn(ccSettings)");
