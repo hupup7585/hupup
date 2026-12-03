@@ -580,6 +580,8 @@ export const SETTING_DEFAULTS = {
   phoneErrorLine: "tech_error",
   phoneErrorAction: "hangup",
   phoneStepDeadlineSeconds: "0", // deep check Dec 2 item 4: 0 = off (today)
+  closedGreetingSaysDate: false, // deep check Dec 2 item 10 (draft words)
+  reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
   phoneUnknownStepLine: "went_wrong",
   phoneUnknownStepAction: "menu",

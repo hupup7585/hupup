@@ -1006,10 +1006,18 @@ function spLines(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pr
  * (the evening after Shabbos) is "Mutze Shabbes" when spoken; Hark's check (5:10 PM ET): on Shabbes callers heard "we
  * will be open again on Saturday at 8:15 PM". An opening on a Saturday evening is always after Shabbos.
  */
-export function reopenDay(opens: Date): string {
+export function reopenDay(opens: Date, afterYomTov = false): string {
   const day = opens.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
-  const hour = Number(opens.toLocaleTimeString("en-US", { hour: "numeric", hour12: false, timeZone: "America/New_York" }));
-  return day === "Saturday" && hour >= 12 ? "Mutze Shabbes" : day;
+  // ICU can give "24" for midnight: hour 24 is 0
+  const hour = Number(opens.toLocaleTimeString("en-US", { hour: "numeric", hour12: false, timeZone: "America/New_York" })) % 24;
+  if (day === "Saturday" && hour >= 12) return "Mutze Shabbes";
+  // Deep check Dec 2 item 10: the evening a weekday Yom Tov ends is "Mutze Yom Tov" when the Owner chose it
+  return afterYomTov && hour >= 12 ? "Mutze Yom Tov" : day;
+}
+/** "December fifth" (Eastern) for a spoken date after the day name. */
+function spokenMonthDay(d: Date): string {
+  const long = spokenLongDate(d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
+  return long.slice(long.indexOf(",") + 1).trim();
 }
 
 /**
@@ -1019,7 +1027,11 @@ export function reopenDay(opens: Date): string {
  */
 async function hotlineClosed(ctx: Ctx, vr: VR, n = 0, over?: { locked: boolean; reason: "Shabbes" | "Yom Tov" | null; opensAt: Date | null }): Promise<VR | null> {
   const lock = over ?? bookingLock(calendarNow(), await getSettings());
-  const closedKey = lock.reason === "Yom Tov" ? "closed_yomtov_greeting" : "closed_shabbos_greeting";
+  const st = (await getSettings()) as Record<string, unknown>;
+  // Deep check Dec 2 item 10: the closed greeting with the date (draft until Abraham approves it; off by default)
+  const datedKey = lock.reason === "Yom Tov" ? "closed_yomtov_greeting_dated" : "closed_shabbos_greeting_dated";
+  const dated = st.closedGreetingSaysDate === true && !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, datedKey));
+  const closedKey = dated ? datedKey : lock.reason === "Yom Tov" ? "closed_yomtov_greeting" : "closed_shabbos_greeting";
   if (!lock.locked) return null;
   if (process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, closedKey)) {
     // Deep check Dec 2 item 9: the closed greeting still waits for Abraham's OK: the Owner's choice (Phone settings):
@@ -1032,7 +1044,8 @@ async function hotlineClosed(ctx: Ctx, vr: VR, n = 0, over?: { locked: boolean; 
   }
   const opens = lock.opensAt ?? new Date();
   const vars = {
-    day: reopenDay(opens),
+    day: reopenDay(opens, lock.reason === "Yom Tov" && String(st.reopenNameAfterYomTov ?? "weekday") === "mutzeYomTov"),
+    date: spokenMonthDay(opens),
     time: opens.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }),
   };
   await updateSession(ctx.callSid, { outcome: "voicemail", data: { missed: "closed" } }, ctx.session);
@@ -5331,13 +5344,13 @@ const handlers: Record<string, Handler> = {
     const n = ctx.query.get("n") ?? undefined;
     const oq = ctx.query.get("o") ?? undefined;
     const L = n === "cart" ? listOf(ctx) : {}; // HU8
-    if (!date) return (await callOrders(ctx)).length ? back(vr, "cart") : back(vr, "cats"); // phone audit: no date (a cut-off link)
     const next = () => (n === "resume" ? back(vr, "resume-added", { d: date, n: 1 }) : n === "cart" ? back(vr, "cart", L) : back(vr, "added-menu", { n: 1 }));
     const k = ctx.body.Digits ?? "";
     // star: one step back, to the screen that offered the balls
     if (k === "*") return n === "cart" ? back(vr, "cart", L) : n === "resume" ? back(vr, "resume-added", { d: date, o: date }) : back(vr, "added-menu", { o: date });
     if (k === "0") return back(vr, "cart", L);
     if (!k) return noInput(vr, ctx, "ocean", { d: date, n, o: oq, ...L });
+    if (!date) return (await callOrders(ctx)).length ? back(vr, "cart") : back(vr, "cats"); // phone audit: no date (a cut-off link)
     const sets = await oceanSetsFree(ctx, date); // E13: the sets the menu offered
     const pick = /^[1-3]$/.test(k) ? (sets[Number(k) - 1] ?? undefined) : undefined;
     if (!pick) {

@@ -1814,6 +1814,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneStepDeadlineSeconds": [
   "lib/ivr/flow.ts"
  ],
+ "closedGreetingSaysDate": [
+  "lib/ivr/flow.ts"
+ ],
+ "reopenNameAfterYomTov": [
+  "lib/ivr/flow.ts"
+ ],
  "closedGreetingFallback": [
   "lib/ivr/flow.ts"
  ],

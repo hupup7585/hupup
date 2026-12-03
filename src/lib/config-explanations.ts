@@ -196,6 +196,16 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Any call where a step fails.",
     ifChanged: "Callers hear the chosen line instead of today's technical problem line.",
   },
+  closedGreetingSaysDate: {
+    what: "On Shabbos and Yom Tov the closed greeting says the day we open again (\"Sunday at 7:45 PM\"). On, it also says the date (\"Sunday, December sixth, at 7:45 PM\"). The words with the date are a draft: the live line uses them only once Abraham approves them; until then it plays today's greeting.",
+    where: "Callers on Shabbos and Yom Tov.",
+    ifChanged: "Callers hear the date too, which helps over a long Yom Tov.",
+  },
+  reopenNameAfterYomTov: {
+    what: "How the closed greeting names the evening a weekday Yom Tov ends: \"weekday\" (today, for example \"Tuesday\") or \"mutzeYomTov\" (\"Mutze Yom Tov\"). The evening after Shabbos is always \"Mutze Shabbes\".",
+    where: "Callers on a weekday Yom Tov.",
+    ifChanged: "Callers hear \"Mutze Yom Tov\" instead of the weekday.",
+  },
   closedGreetingFallback: {
     what: "On Shabbos and Yom Tov the phone plays the closed greeting, but only once Abraham has approved its words. Until then: \"menu\" (today) lets the call go on to the menus (nothing rings and no booking can be finished); \"voicemail\" sends the caller to the general voicemail with its own approved greeting and the tone.",
     where: "Callers on Shabbos or Yom Tov, only while the closed greeting is not approved.",

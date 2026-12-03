@@ -478,7 +478,13 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "closed_shabbos_greeting": [
   "lib/ivr/flow.ts"
  ],
+ "closed_shabbos_greeting_dated": [
+  "lib/ivr/flow.ts"
+ ],
  "closed_yomtov_greeting": [
+  "lib/ivr/flow.ts"
+ ],
+ "closed_yomtov_greeting_dated": [
   "lib/ivr/flow.ts"
  ],
  "closing_line": [
