@@ -33,7 +33,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
   if (!f) notFound();
   const { s, cat } = f;
   const c = await getSiteContent();
-  const items = (await landingItems()).filter((i) => i.category === cat.name);
+  const items = (await landingItems()).filter((i) => (i.categoryId ?? null) === cat.id || (i.categoryId == null && i.category === cat.name)); // by id: two categories with one name never mix
   const links = itemPagesOn(s);
   return (
     <div className="font-display text-hu-deep">

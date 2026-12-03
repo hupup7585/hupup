@@ -44,7 +44,7 @@ export function landingTowns(area: { main: string; towns: string[] }, notServed:
     .filter((t) => t.slug && !seen.has(t.slug) && (seen.add(t.slug), true));
 }
 
-export type LandingItem = { id: number; name: string; slug: string; description: string; dimensions: string; priceCents: number; imageUrl: string | null; category: string };
+export type LandingItem = { id: number; name: string; slug: string; description: string; dimensions: string; priceCents: number; imageUrl: string | null; category: string; categoryId?: number };
 
 /** The catalog items that get a page: active, not in Garbage, in an active category; slugs unique (id added if shared). */
 export async function landingItems(): Promise<LandingItem[]> {
@@ -63,7 +63,7 @@ export async function landingItems(): Promise<LandingItem[]> {
       let slug = slugify(r.p.name) || `item-${r.p.id}`;
       if (used.has(slug)) slug = `${slug}-${r.p.id}`;
       used.add(slug);
-      return { id: r.p.id, name: r.p.name, slug, description: r.p.description, dimensions: r.p.dimensions, priceCents: r.p.priceCents, imageUrl: r.p.imageUrl, category: r.c.name };
+      return { id: r.p.id, name: r.p.name, slug, description: r.p.description, dimensions: r.p.dimensions, priceCents: r.p.priceCents, imageUrl: r.p.imageUrl, category: r.c.name, categoryId: r.c.id };
     });
 }
 
