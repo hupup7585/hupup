@@ -229,7 +229,9 @@ describe("disconnect ending: items in the cart, silent", () => {
   });
   it("Line 7 plays only at the end of a paid call (after Line 8), never on a silent or dropped call", () => {
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(flow.match(/"disconnect_goodbye"/g)).toHaveLength(1);
+    // PH-19 (Dec 2, 2026): a second use only when the Owner picks the paid goodbye for unpaid exits (default: never)
+    expect(flow.match(/"disconnect_goodbye"/g)).toHaveLength(2);
+    expect(flow).toContain('if (how === "disconnect") sp(vr, ctx, "disconnect_goodbye");');
     expect(flow).toMatch(/async goodbye\(ctx, vr\)[\s\S]{0,1800}group\?\.paid && !attention\) sp\(vr, ctx, "disconnect_goodbye"\)/); // Hark's 2nd check A2: only after a real payment (Hotline A item 2: never on a Needs attention order)
   });
 });
