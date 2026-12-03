@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -111,6 +111,17 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "", label: "Off: download only (today)" },
       { value: "weekly", label: "Weekly: with the backup email" },
     ],
+  },
+  {
+    key: "booksReuseExemptCert",
+    label: "Reuse a Customer's Exempt Certificate",
+    help: "When a booking is marked tax exempt. Off: each booking needs its own certificate, and the form is sent (today). Same number: the certificate on file from the customer's booking with the same exempt number is attached. Any: the customer's latest certificate on file is attached. Ask your accountant how long a certificate counts.",
+    choices: [
+      { value: "", label: "Off: a certificate for each booking (today)" },
+      { value: "same-number", label: "Same exempt number: reuse it" },
+      { value: "customer", label: "Any: the customer's latest certificate" },
+    ],
+    accountant: true,
   },
 ];
 

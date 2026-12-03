@@ -94,12 +94,38 @@ export async function setTaxExempt(orderId: number, on: boolean, numberRaw: stri
   }
   // the certificate of the booking counts for every day of it
   if (on && before.exemptFileId) await db.update(schema.orders).set({ exemptFileId: before.exemptFileId }).where(inArray(schema.orders.id, days));
+  // Books deep check B-15 (Dec 3, 2026): with "Reuse a Customer's Certificate" on (Off to start), the certificate already
+  // on file for this customer is attached (for "same number" only when the exempt number matches), so no new form is sent
+  let reused: { fileId: number; fromOrder: number } | null = null;
+  if (on && !before.exemptFileId && before.customerId) reused = await reuseCertificate(before.customerId, orderId, number, days);
   const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
-  await audit(userId, orderId, "order.tax_exempt", { taxExempt: on, exemptNumber: number, taxBefore: before.taxCents, taxAfter: after.taxCents, totalBefore: before.totalCents, totalAfter: after.totalCents, days });
+  await audit(userId, orderId, "order.tax_exempt", { taxExempt: on, exemptNumber: number, taxBefore: before.taxCents, taxAfter: after.taxCents, totalBefore: before.totalCents, totalAfter: after.totalCents, days, ...(reused ? { certificateReused: reused } : {}) });
   if (on) await sendFormIfNeeded(orderId, userId);
   const paidNote = after.paidCents > (after.totalCents ?? Infinity) ? " The order is now paid more than its total: refund the difference." : "";
-  return { ok: true, message: (on ? "Saved: tax exempt, no sales tax." : "Saved: sales tax is charged again.") + paidNote };
+  const reusedNote = reused ? ` The customer's certificate on file (order ${orderNumber(reused.fromOrder)}) is attached.` : "";
+  return { ok: true, message: (on ? "Saved: tax exempt, no sales tax." : "Saved: sales tax is charged again.") + reusedNote + paidNote };
 }
+
+/**
+ * The customer's latest certificate on file (another booking, not cancelled), attached to every day of this booking.
+ * "same-number": only from a booking with this exempt number (and only when one is given). Off: nothing.
+ */
+export async function reuseCertificate(customerId: number, orderId: number, number: string | null, days: number[]): Promise<{ fileId: number; fromOrder: number } | null> {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const mode = await booksOptionNow("booksReuseExemptCert");
+  if (!mode || (mode === "same-number" && !number)) return null;
+  const rows = await db
+    .select({ id: schema.orders.id, fileId: schema.orders.exemptFileId, number: schema.orders.exemptNumber })
+    .from(schema.orders)
+    .where(and(eq(schema.orders.customerId, customerId), sql`${schema.orders.exemptFileId} IS NOT NULL`, sql`${schema.orders.id} <> ${orderId}`))
+    .orderBy(sql`${schema.orders.id} DESC`)
+    .limit(50);
+  const hit = rows.find((r) => r.fileId && (mode === "customer" || r.number === number));
+  if (!hit?.fileId) return null;
+  await db.update(schema.orders).set({ exemptFileId: hit.fileId, ...(number ? {} : hit.number ? { exemptNumber: hit.number } : {}), updatedAt: new Date() }).where(inArray(schema.orders.id, days));
+  return { fileId: hit.fileId, fromOrder: hit.id };
+}
+
 
 /** Attach the certificate file (PDF or photo, up to 4 MB). Logged. */
 export async function attachExemptFile(orderId: number, file: { name: string; type: string; bytes: Buffer }, userId: number | null): Promise<{ ok: boolean; message: string }> {
