@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1497 keys.
+1510 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -373,6 +373,16 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | discountCombine | Which discounts may combine | Offers and discounts | its own page |
 | discountEndRule | Customer Discount After Its End Date | Offers | All Settings |
 | discountRules | Discounts for groups and everyone (list) | Offers and discounts | its own page |
+| docAccentColor | Invoices and Quotes: Accent Color | Payments | All Settings |
+| docFontSize | Invoices and Quotes: Print Size | Payments | All Settings |
+| docHideLineDetailOn | Invoices and Quotes: Hide the Line Under Each Item | Payments | All Settings |
+| docHidePriceQtyOn | Invoices and Quotes: Hide Quantity and Price Columns | Payments | All Settings |
+| docItemPhotosOn | Quotes: Item Photos on the Printed Quote | Payments | All Settings |
+| docLanguage | Invoices and Quotes: Language of the Headings | Payments | All Settings |
+| docMarksOn | Documents: Bold and Highlight Marks | Orders | All Settings |
+| docPrintDetails | Invoices and Quotes: Item Details That Print (One a Line) | Payments | All Settings |
+| docShowEventOn | Invoices and Quotes: Show Guest Count and Event Type | Payments | All Settings |
+| docShowSenderOn | Invoices and Quotes: Show Who Prepared It | Payments | All Settings |
 | dollarDiscountDays | Dollar Customer Discount on a Booking of Several Days | Offers | All Settings |
 | driverActionIdsOn | Deliveries: a Button Press Sent Twice Is Done Once | Delivery | All Settings |
 | duplicateGuardMinutes | Texts and emails: do not send the same message to the same person again within (minutes; 0 = today) | Texts and emails | All Settings |
@@ -406,6 +416,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | errorAfterPaid | Technical Error After a Payment Went Through | Phone: errors | All Settings |
 | eventDayDriverRoute | Event Day: The Driver Rings First | Phone: ringing | All Settings |
 | eventDetailsOn | Orders: event details box (venue, on-site contact and phone, event type, surface, power, guests) | Orders | All Settings |
+| eventPlanFormOn | Quotes: Event Planning Form on the Customer's Quote | Bookings | All Settings |
 | explicitSave | Save Button Instead of Saving at Once | System | All Settings |
 | extMainKey | Added Extensions: Main Menu Key | Phone: ringing | All Settings |
 | extraBalloonsMode | Extra Balloons on the Phone (Past the 12 Recorded) | Phone: booking | All Settings |
@@ -872,6 +883,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | quoteExpiryDays | Quote Tools: Days a Quote Stays Open | Bookings | All Settings |
 | quoteExpiryFrom | Quote Tools: Count the Days From | Bookings | All Settings |
 | quoteExpiryLineDraft | Quote Tools: End Date Line (Draft) | Bookings | All Settings |
+| quoteExpiryListOn | Quotes: All Upcoming End Dates in One List | Bookings | All Settings |
+| quoteHoldsInquiryOn | Quotes: Quote Holds a Website Inquiry | Bookings | All Settings |
 | quoteReminderDays | Quote Tools: Remind Days Before the End | Bookings | All Settings |
 | quoteSendOn | Calculator Quote: Send Quotes to Customers by Email | Bookings | All Settings |
 | quoteSubjectDraft | Quote email subject (draft words) | Customer words | All Settings |

@@ -6,6 +6,7 @@ import { trustedMsg } from "@/lib/url-message";
 import { dualDateTime } from "@/lib/dual-date";
 import { orderPath } from "@/lib/order-path";
 import { docStepAction, signInPersonAction } from "../actions";
+import MarkedText from "@/components/MarkedText";
 
 export const metadata = { title: "Document · Admin" };
 
@@ -16,7 +17,9 @@ export const metadata = { title: "Document · Admin" };
 export default async function DocumentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dm?: string; dms?: string }> }) {
   const staff = await requireStaff(["owner", "secretary"]);
   const D = await import("@/lib/sign-docs");
-  if (!D.signDocsOn((await getSettings()) as unknown as Record<string, unknown>)) notFound();
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  if (!D.signDocsOn(st)) notFound();
+  const marks = (await import("@/lib/doc-marks")).docMarksOn(st); // A405 (Off = the words as typed)
   const { id } = await params;
   if (!/^\d{1,9}$/.test(id)) notFound();
   const d = await D.docById(Number(id));
@@ -42,7 +45,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
         {d.sections.map((s, i) => (
           <section key={i}>
             {s.title && <h2 className="font-bold">{s.title}</h2>}
-            <p className="whitespace-pre-wrap text-sm">{s.body}</p>
+            <p className="whitespace-pre-wrap text-sm"><MarkedText text={s.body} on={marks} /></p>
             {(s as { photos?: string[] }).photos?.length ? (
               <div className="mt-2 flex flex-wrap gap-2">{(s as { photos?: string[] }).photos!.map((p) => <img key={p} src={p} alt="" className="h-16 w-16 rounded object-cover" />)}</div>
             ) : null}

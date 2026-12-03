@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { DocField, DocSection } from "@/lib/db/schema";
+import { marksToHtml } from "@/lib/doc-marks";
 
 /**
  * New plan, Abraham's list of Dec 3, 2026, 2:52 PM ET (Admin, documents): WF-168 CR-B107 CR-B108 CR-B125 A388 A389 A390
@@ -256,10 +257,11 @@ export const statusLabel = (d: Pick<typeof schema.signedDocs.$inferSelect, "stat
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** A403: every document of an order in one file to save or print. */
-export function bundleHtml(docs: (typeof schema.signedDocs.$inferSelect)[], heading: string): string {
+/** A405: `marks` (docMarksOn) shows **bold** and ==highlight==; false = exactly as before. */
+export function bundleHtml(docs: (typeof schema.signedDocs.$inferSelect)[], heading: string, marks = false): string {
   const one = (d: (typeof docs)[number]) =>
     `<section style="page-break-after:always"><h2>${esc(d.title)}</h2><p><b>${esc(statusLabel(d))}</b>${d.signerName ? `, ${esc(d.signerName)}` : ""}${d.signedAt ? `, ${esc(d.signedAt.toISOString())}` : ""}</p>` +
-    d.sections.map((s, i) => `<h3>${esc(s.title)}</h3><p style="white-space:pre-wrap">${esc(s.body)}</p>${(d.signerData as { initials?: Record<string, string> }).initials?.[String(i)] ? `<p>Initials: ${esc(String((d.signerData as { initials: Record<string, string> }).initials[String(i)]))}</p>` : ""}`).join("") +
+    d.sections.map((s, i) => `<h3>${esc(s.title)}</h3><p style="white-space:pre-wrap">${marksToHtml(s.body, marks)}</p>${(d.signerData as { initials?: Record<string, string> }).initials?.[String(i)] ? `<p>Initials: ${esc(String((d.signerData as { initials: Record<string, string> }).initials[String(i)]))}</p>` : ""}`).join("") +
     `<p style="font-size:11px;color:#555">Fingerprint ${esc(d.contentHash)}</p></section>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(heading)}</title></head><body style="font-family:sans-serif"><h1>${esc(heading)}</h1>${docs.map(one).join("")}</body></html>`;
 }

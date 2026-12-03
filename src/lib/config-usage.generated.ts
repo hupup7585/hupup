@@ -210,6 +210,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/sales-reps/actions.ts",
   "app/admin/(app)/sales-reps/page.tsx",
+  "lib/doc-view.ts",
   "lib/sales-reps.ts"
  ],
  "orderDuplicateOn": [
@@ -376,6 +377,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/sign-docs.ts"
  ],
+ "docMarksOn": [
+  "app/admin/(app)/documents/[id]/page.tsx",
+  "app/api/admin/order-docs/[orderId]/route.ts",
+  "app/terms/page.tsx",
+  "components/MarkedText.tsx",
+  "components/site/LegalText.tsx",
+  "lib/doc-marks.ts",
+  "lib/sign-docs.ts"
+ ],
  "calendarRevenueOn": [
   "app/admin/(app)/calendar/page.tsx",
   "lib/calendar-reports.ts"
@@ -437,6 +447,23 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/quote-tools/page.tsx",
   "app/invoice/[id]/page.tsx",
   "lib/quote-accept.ts"
+ ],
+ "quoteExpiryListOn": [
+  "app/admin/(app)/quote-tools/page.tsx",
+  "lib/quote-extras.ts"
+ ],
+ "quoteHoldsInquiryOn": [
+  "app/admin/(app)/inquiries/page.tsx",
+  "app/admin/(app)/quote-tools/actions.ts",
+  "app/admin/(app)/quote-tools/page.tsx",
+  "lib/quote-extras.ts"
+ ],
+ "eventPlanFormOn": [
+  "app/admin/(app)/quote-tools/actions.ts",
+  "app/admin/(app)/quote-tools/page.tsx",
+  "app/invoice/[id]/actions.ts",
+  "app/invoice/[id]/page.tsx",
+  "lib/quote-extras.ts"
  ],
  "scanOn": [
   "app/admin/(app)/scan/actions.ts",
@@ -2231,6 +2258,36 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "invoiceBadgeOn": [
   "lib/money-alternatives.ts"
+ ],
+ "docItemPhotosOn": [
+  "lib/doc-view.ts"
+ ],
+ "docHidePriceQtyOn": [
+  "lib/doc-view.ts"
+ ],
+ "docHideLineDetailOn": [
+  "lib/doc-view.ts"
+ ],
+ "docShowEventOn": [
+  "lib/doc-view.ts"
+ ],
+ "docShowSenderOn": [
+  "lib/doc-view.ts"
+ ],
+ "docPrintDetails": [
+  "lib/doc-view.ts"
+ ],
+ "docAccentColor": [
+  "lib/choice-info.ts",
+  "lib/doc-view.ts"
+ ],
+ "docFontSize": [
+  "lib/choice-info.ts",
+  "lib/doc-view.ts"
+ ],
+ "docLanguage": [
+  "lib/choice-info.ts",
+  "lib/doc-view.ts"
  ],
  "oldSolaSalesMode": [
   "lib/choice-info.ts",

@@ -100,6 +100,7 @@ export const SETTING_DEFAULTS = {
   itemBulkOn: false, // new plan A233 bulk edit items: category, turn off, add a tag
   itemTotalsOn: false, // new plan A771 totals under the item list
   signDocsOn: false, // new plan WF-168 CR-B107 CR-B108 CR-B125 A388-A412 A340-A342 documents to sign
+  docMarksOn: false, // new plan A405 bold and highlight marks in documents and terms
   calendarRevenueOn: false, // new plan A369 daily sales on the Calendar
   calendarJobsOn: false, // new plan A370 coloured job counts per day
   calendarHoverParts: "", // new plan A371 what the Calendar hover shows
@@ -116,6 +117,9 @@ export const SETTING_DEFAULTS = {
   quoteReminderDays: "0", // new plan A422 days before the end to remind
   quoteExpiryLineDraft: "", // new plan A424 draft expiry line for the quote email
   quoteAcceptOnlineOn: false, // new plan A413 A415 A426 accept a quote online (conflict with Part 0: Off)
+  quoteExpiryListOn: false, // new plan A425 every open quote with its end date, soonest first
+  quoteHoldsInquiryOn: false, // new plan A427 a quote holds a website inquiry
+  eventPlanFormOn: false, // new plan A430 customer event planning form on the quote link (draft words)
   scanOn: false, // new plan A278-A289 CR-B104 ED-15 A849 scanning and labels
   routePlannerOn: false, // new plan WF-146 CR-B98 CR-B100 CR-B101 CR-B127 A543-A588 route planner
   routeAvgMph: "30", // new plan A587 average speed for drive estimates
@@ -641,6 +645,15 @@ export const SETTING_DEFAULTS = {
   invoiceAfterChangeStyle: "today", // Y49: one invoice, Paid lines then Total due (today)
   invoiceCreditNoteWords: "", // Y49: draft words for the credit note line (empty = today)
   invoiceBadgeOn: true, // Y50: Paid or Unpaid badge on invoices (today)
+  docItemPhotosOn: false, // new plan A418 item photos on printed quotes
+  docHidePriceQtyOn: false, // new plan A435 hide unit price and quantity on invoices and quotes
+  docHideLineDetailOn: false, // new plan A436 hide the line under each item on invoices and quotes
+  docShowEventOn: false, // new plan A439 guest count and event type on invoices and quotes
+  docShowSenderOn: false, // new plan A440 sales rep or sender name on invoices and quotes
+  docPrintDetails: "", // new plan A442 which equipment details print under each item
+  docAccentColor: "today", // new plan A443 accent color on documents from a fixed list
+  docFontSize: "normal", // new plan A443 print size on documents
+  docLanguage: "english", // new plan A444 document headings language (draft translations)
   oldSolaSalesMode: "list",
   cardApprovedShowPaidWho: "everyone",
   declinedLineStyle: "today",

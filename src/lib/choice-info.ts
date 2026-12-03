@@ -100,6 +100,22 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     prechecked: { label: "Shown, Ticked", note: "The box shows already ticked; the customer can untick it." },
     hidden: { label: "Hidden", note: "No box; Sola asks for the billing address." },
   },
+  docAccentColor: {
+    today: { label: "Navy (Today)", note: "The navy title and lines of today." },
+    teal: { label: "Teal", note: "The title and the two dividing lines in teal." },
+    purple: { label: "Purple", note: "The title and the two dividing lines in purple." },
+    green: { label: "Green", note: "The title and the two dividing lines in green." },
+    red: { label: "Red", note: "The title and the two dividing lines in red." },
+  },
+  docFontSize: {
+    normal: { label: "Normal (Today)", note: "The print size of today." },
+    large: { label: "Large", note: "The small print is a step bigger, easier to read." },
+  },
+  docLanguage: {
+    english: { label: "English (Today)", note: "The headings in English, as today." },
+    spanish: { label: "Spanish (Draft)", note: "Draft Spanish headings, shown in Admin only until Abraham approves them." },
+    french: { label: "French (Draft)", note: "Draft French headings, shown in Admin only until Abraham approves them." },
+  },
   invoiceAfterChangeStyle: {
     today: { label: "One Invoice", note: "One invoice with the paid lines, then the total due (today)." },
     creditNote: { label: "Credit Note Line", note: "Adds a credit note line, once its draft words are approved." },

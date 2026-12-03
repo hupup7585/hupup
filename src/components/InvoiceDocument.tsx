@@ -2,7 +2,8 @@ import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/order-number";
 import { CANCELLED_BADGE_DRAFT, CANCELLED_CREDIT_NOTE_DRAFT, CANCELLED_REFUND_DUE_DRAFT, CANCELLED_VOID_BADGE_DRAFT, type DocKind, type docDetail } from "@/lib/invoices";
 import { titleCase } from "@/lib/title-case";
-import { word } from "@/lib/customer-words";
+import { word as baseWord } from "@/lib/customer-words";
+import type { DocView } from "@/lib/doc-view";
 
 /** The title by kind, in the Owner's words (Settings > Wording, Nov 28, 2026). */
 const TITLE: Record<DocKind, string> = { invoice: "invoice.titleInvoice", quote: "invoice.titleQuote", credit_note: "invoice.titleCredit" };
@@ -21,7 +22,7 @@ export function invoicePaidLines(d: { payments?: { id: number; kind: string; amo
 /** `h1`: the customer's own invoice page uses the title as its one H1 (deep check 0600; Admin pages have their own). */
 /** The delivery line(s): shown in the totals, not with the items (Abraham, Nov 29, 2026: "Delivery stays inside the totals"). */
 export function isDeliveryLine(l: { lineKind?: string | null; description: string }) {
-  return l.lineKind === "delivery" || (!l.lineKind && l.description.trim() === word("receipt.delivery"));
+  return l.lineKind === "delivery" || (!l.lineKind && l.description.trim() === baseWord("receipt.delivery"));
 }
 
 /**
@@ -35,10 +36,21 @@ export function isDeliveryLine(l: { lineKind?: string | null; description: strin
  * Payments decisions Y49 and Y50 alternatives (both as today unless changed in Admin): `badge` false leaves out the Paid or
  * Unpaid badge; `creditNoteWords` (empty = today) adds one line for the amount paid over the new total, as a minus.
  */
-export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNullable<Awaited<ReturnType<typeof docDetail>>> & { view?: { badge?: boolean; creditNoteWords?: string } }; h1?: boolean; badge?: boolean; creditNoteWords?: string }) {
+/**
+ * New plan document view options (src/lib/doc-view.ts, each Off = today): photos on quotes (A418), no Quantity and Price
+ * columns (A435), no small line under items (A436), guest count and event type (A439), the sender (A440), item details
+ * (A442), a fixed accent color and larger print (A443), draft headings in another language (A444).
+ */
+export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNullable<Awaited<ReturnType<typeof docDetail>>> & { view?: { badge?: boolean; creditNoteWords?: string } & DocView }; h1?: boolean; badge?: boolean; creditNoteWords?: string }) {
   // the pages put the Admin options on d.view (invoiceViewOptions); nothing there = today
   const badge = opts.badge ?? d.view?.badge ?? true;
   const creditNoteWords = opts.creditNoteWords ?? d.view?.creditNoteWords ?? "";
+  const v: DocView = d.view ?? {};
+  const lang = v.lang;
+  // A444: the chosen language's draft heading, else the Owner's words (Settings > Wording), as today
+  const word = (k: string, vars?: Record<string, string | number>) => lang?.[k] ?? baseWord(k, vars);
+  const pq = !v.hidePriceQty;
+  const accent = v.accent ? { borderColor: v.accent } : undefined;
   const { doc } = d;
   const title = word(TITLE[doc.kind as DocKind] ?? "invoice.titleInvoice");
   const items = d.lines.filter((l) => !isDeliveryLine(l));
@@ -47,7 +59,9 @@ export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNull
   const paid = doc.kind === "invoice" && d.balanceCents <= 0;
   const fromBooking = Boolean(doc.orderId); // made from a booking: its address is the order's delivery address
   return (
-    <article className="card bg-white p-8 print:p-0 print:shadow-none" data-invoice>
+    <article className="card bg-white p-8 print:p-0 print:shadow-none" data-invoice {...(v.large ? { "data-doc-large": "" } : {})}>
+      {/* A443: fixed sizes only (never typed by staff) */}
+      {v.large && <style>{"[data-doc-large] .text-sm{font-size:1rem;line-height:1.6rem}[data-doc-large] .text-xs{font-size:.875rem;line-height:1.35rem}"}</style>}
       <header className="mb-5 flex items-start justify-between gap-4 border-b border-line pb-5" data-invoice-header>
         <div className="text-sm leading-6">
           <div className="text-2xl font-black" data-invoice-business>{word("invoice.businessName")}</div>
@@ -63,7 +77,7 @@ export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNull
       <section className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            {h1 ? <h1 className="text-2xl font-black tracking-wide">{titleCase(title)}</h1> : <div className="text-2xl font-black tracking-wide">{titleCase(title)}</div>}
+            {h1 ? <h1 className="text-2xl font-black tracking-wide" style={v.accent ? { color: v.accent } : undefined}>{titleCase(title)}</h1> : <div className="text-2xl font-black tracking-wide" style={v.accent ? { color: v.accent } : undefined}>{titleCase(title)}</div>}
             {doc.kind === "invoice" && d.cancelled ? (
               // a cancelled booking (draft, shown only once Abraham approves; Books audit Dec 2, 2026)
               <span className="rounded bg-[#6B7280] px-2 py-0.5 text-sm font-black text-white" data-invoice-badge={d.cancelledMode === "voidCredit" ? "void" : "cancelled"}>{d.cancelledMode === "voidCredit" ? CANCELLED_VOID_BADGE_DRAFT : CANCELLED_BADGE_DRAFT}</span>
@@ -79,6 +93,8 @@ export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNull
           {doc.orderId && <div className="font-bold" data-order-number>{word("invoice.order", { order: orderNumber(doc.orderId) })}</div>}
           <div>{word("invoice.date", { date: doc.issueDate })}</div>
           {doc.kind === "invoice" && <div>{word("invoice.due", { date: doc.dueDate })}</div>}
+          {v.event?.map((r) => <div key={r.label} data-doc-event>{r.label}: {r.value}</div>)}
+          {v.sender && <div data-doc-sender>{v.sender.label}: {v.sender.value}</div>}
         </div>
       </section>
       <section className="mb-6 text-sm leading-6">
@@ -99,18 +115,21 @@ export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNull
       )}
       <div className="text-xs font-bold tracking-wider text-muted" data-invoice-items-heading>{word("invoice.itemsHeading")}</div>
       <table className="mb-6 w-full text-sm">
-        <thead><tr className="border-b-2 border-navy text-left"><th className="py-2">{word("invoice.colDescription")}</th><th className="py-2 text-right">{word("invoice.colQty")}</th><th className="py-2 text-right">{word("invoice.colPrice")}</th><th className="py-2 text-right">{word("invoice.colAmount")}</th></tr></thead>
+        <thead><tr className="border-b-2 border-navy text-left" style={accent}><th className="py-2">{word("invoice.colDescription")}</th>{pq && <th className="py-2 text-right">{word("invoice.colQty")}</th>}{pq && <th className="py-2 text-right">{word("invoice.colPrice")}</th>}<th className="py-2 text-right">{word("invoice.colAmount")}</th></tr></thead>
         <tbody>
           {d.lines.length ? items.map((l) => (
             <tr key={l.id} className="border-b border-line" data-invoice-line={l.lineKind ?? "line"}>
               <td className="py-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {v.photos?.[l.id] && <img src={v.photos[l.id]} alt={l.description} width={64} height={64} className="mb-1 h-16 w-16 rounded object-cover" data-doc-photo />}
                 <div>{l.description}</div>
-                {l.detail && <div className="text-xs text-muted" data-invoice-line-detail>{l.detail}</div>}
+                {l.detail && !v.hideLineDetail && <div className="text-xs text-muted" data-invoice-line-detail>{l.detail}</div>}
+                {v.lineDetails?.[l.id]?.map((t) => <div key={t} className="text-xs text-muted" data-doc-item-detail>{t}</div>)}
               </td>
-              <td className="py-2 text-right align-top">{l.qty}</td><td className="py-2 text-right align-top">{m(l.unitCents)}</td><td className="py-2 text-right align-top">{m(l.lineCents)}</td>
+              {pq && <td className="py-2 text-right align-top">{l.qty}</td>}{pq && <td className="py-2 text-right align-top">{m(l.unitCents)}</td>}<td className="py-2 text-right align-top">{m(l.lineCents)}</td>
             </tr>
           )) : (
-            <tr className="border-b border-line"><td className="py-2">{doc.notes || word("invoice.rentalServices")}</td><td className="py-2 text-right">1</td><td className="py-2 text-right">{m(doc.amountCents)}</td><td className="py-2 text-right">{m(doc.amountCents)}</td></tr>
+            <tr className="border-b border-line"><td className="py-2">{doc.notes || word("invoice.rentalServices")}</td>{pq && <td className="py-2 text-right">1</td>}{pq && <td className="py-2 text-right">{m(doc.amountCents)}</td>}<td className="py-2 text-right">{m(doc.amountCents)}</td></tr>
           )}
         </tbody>
       </table>
@@ -120,7 +139,7 @@ export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: NonNull
         {doc.subtotalCents !== null && <div className="flex justify-between"><span>{word("invoice.subtotal")}</span><span>{m(doc.subtotalCents)}</span></div>}
         {doc.discountCents > 0 && <div className="flex justify-between"><span>{word("invoice.discount")}</span><span>-{m(doc.discountCents)}</span></div>}
         {doc.subtotalCents !== null && <div className="flex justify-between"><span>{word("invoice.salesTax")}</span><span>{m(doc.taxCents)}</span></div>}
-        <div className="flex justify-between border-t-2 border-navy pt-1 text-base font-black"><span>{word("invoice.total")}</span><span>{m(doc.amountCents)}</span></div>
+        <div className="flex justify-between border-t-2 border-navy pt-1 text-base font-black" style={accent}><span>{word("invoice.total")}</span><span>{m(doc.amountCents)}</span></div>
         {doc.kind === "invoice" && (
           <>
             {doc.depositRequiredCents > 0 && <div className="flex justify-between"><span>{word("invoice.deposit")}</span><span>{m(doc.depositRequiredCents)}</span></div>}

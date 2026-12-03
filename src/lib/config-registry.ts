@@ -482,6 +482,15 @@ const EXACT: Record<string, Spec> = {
   invoiceAfterChangeStyle: { mode: "edit", label: "Invoice After a Change", group: "Payments", type: "choice", choices: ["today", "creditNote"] },
   invoiceCreditNoteWords: { mode: "edit", label: "Invoice After a Change: Credit Note Line Words (Draft)", group: "Payments", type: "text", wording: true, rule: (v) => (v.length <= 80 ? null : "Up to 80 characters.") },
   invoiceBadgeOn: { mode: "edit", label: "Paid or Unpaid Badge on Invoices", group: "Payments", type: "bool" },
+  docItemPhotosOn: { mode: "edit", label: "Quotes: Item Photos on the Printed Quote", group: "Payments", type: "bool", }, // new plan A418
+  docHidePriceQtyOn: { mode: "edit", label: "Invoices and Quotes: Hide Quantity and Price Columns", group: "Payments", type: "bool", }, // new plan A435
+  docHideLineDetailOn: { mode: "edit", label: "Invoices and Quotes: Hide the Line Under Each Item", group: "Payments", type: "bool", }, // new plan A436
+  docShowEventOn: { mode: "edit", label: "Invoices and Quotes: Show Guest Count and Event Type", group: "Payments", type: "bool", }, // new plan A439
+  docShowSenderOn: { mode: "edit", label: "Invoices and Quotes: Show Who Prepared It", group: "Payments", type: "bool", }, // new plan A440
+  docPrintDetails: { mode: "edit", label: "Invoices and Quotes: Item Details That Print (One a Line)", group: "Payments", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A442
+  docAccentColor: { mode: "edit", label: "Invoices and Quotes: Accent Color", group: "Payments", type: "choice", choices: ["today", "teal", "purple", "green", "red"], }, // new plan A443
+  docFontSize: { mode: "edit", label: "Invoices and Quotes: Print Size", group: "Payments", type: "choice", choices: ["normal", "large"], }, // new plan A443
+  docLanguage: { mode: "edit", label: "Invoices and Quotes: Language of the Headings", group: "Payments", type: "choice", choices: ["english", "spanish", "french"], }, // new plan A444
   oldSolaSalesMode: { mode: "edit", label: "Sola Sales From Before Nov 29 Not on Their Order", group: "Payments", type: "choice", choices: ["list", "auto", "button"] },
   liveRefundsWho: { mode: "edit", label: "Live Refunds: Who May Refund", group: "Payments", type: "choice", choices: ["permitted", "owner"] },
   payLinkQrOn: { mode: "edit", label: "Payment Link QR Code on the Order Page", group: "Payments", type: "bool" },
@@ -795,6 +804,7 @@ const EXACT: Record<string, Spec> = {
   itemBulkOn: { mode: "edit", label: "Item Tools: Change Many Items", group: "Catalog", type: "bool", }, // new plan A233
   itemTotalsOn: { mode: "edit", label: "Item Tools: Totals", group: "Catalog", type: "bool", }, // new plan A771
   signDocsOn: { mode: "edit", label: "Documents to Sign", group: "Orders", type: "bool", }, // new plan WF-168
+  docMarksOn: { mode: "edit", label: "Documents: Bold and Highlight Marks", group: "Orders", type: "bool", }, // new plan A405
   calendarRevenueOn: { mode: "edit", label: "Calendar: Sales per Day", group: "Calendar", type: "bool", }, // new plan A369
   calendarJobsOn: { mode: "edit", label: "Calendar: Job Colors per Day", group: "Calendar", type: "bool", }, // new plan A370
   calendarHoverParts: { mode: "edit", label: "Calendar: Hover Details", group: "Calendar", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A371
@@ -811,6 +821,9 @@ const EXACT: Record<string, Spec> = {
   quoteReminderDays: { mode: "edit", label: "Quote Tools: Remind Days Before the End", group: "Bookings", type: "int", min: 0, max: 1000, }, // new plan A422
   quoteExpiryLineDraft: { mode: "edit", label: "Quote Tools: End Date Line (Draft)", group: "Bookings", type: "text", }, // new plan A424
   quoteAcceptOnlineOn: { mode: "edit", label: "Quotes: Customer Can Accept Online", group: "Bookings", type: "bool", }, // new plan A413
+  quoteExpiryListOn: { mode: "edit", label: "Quotes: All Upcoming End Dates in One List", group: "Bookings", type: "bool", }, // new plan A425
+  quoteHoldsInquiryOn: { mode: "edit", label: "Quotes: Quote Holds a Website Inquiry", group: "Bookings", type: "bool", }, // new plan A427
+  eventPlanFormOn: { mode: "edit", label: "Quotes: Event Planning Form on the Customer's Quote", group: "Bookings", type: "bool", }, // new plan A430
   scanOn: { mode: "edit", label: "Scanning and Labels", group: "Deliveries", type: "bool", }, // new plan A278-A289
   routePlannerOn: { mode: "edit", label: "Route Planner", group: "Deliveries", type: "bool", }, // new plan WF-146
   routeAvgMph: { mode: "edit", label: "Route Planner: Average Speed (Miles an Hour)", group: "Deliveries", type: "int", min: 0, max: 1000, }, // new plan A587
