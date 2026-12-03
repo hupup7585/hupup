@@ -10,7 +10,7 @@ import { parseDays, parseLabelList, parseUnusualExpense } from "@/lib/books-list
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations", "booksDocPriceQty", "booksDocDescriptions", "booksDocEventInfo", "booksDocSender", "booksDocCustomFields", "booksDocLanguage", "booksDocWordsApproved", "booksUsageAlerts", "booksUsageAlertLevels", "booksCostPackets", "booksGiftCards", "booksTipSplit", "booksVendorContracts", "booksVendorEmails"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations", "booksDocPriceQty", "booksDocDescriptions", "booksDocEventInfo", "booksDocSender", "booksDocCustomFields", "booksDocLanguage", "booksDocWordsApproved", "booksUsageAlerts", "booksUsageAlertLevels", "booksCostPackets", "booksGiftCards", "booksTipSplit", "booksVendorContracts", "booksVendorEmails", "booksPdfAttach", "booksRptInventory", "booksDocItemPhotos"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -1082,6 +1082,33 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     choices: [
       { value: "", label: "Off (today)" },
       { value: "on", label: "On" },
+    ],
+  },
+  {
+    key: "booksPdfAttach",
+    label: "Attach the Document as a PDF",
+    help: "New plan A441. Link only (today): the invoice or quote email carries the link to the customer's page. Also a PDF: it also carries the document as a PDF, in the same words (Settings, Wording). An email kept for after Shabbos or Yom Tov goes with the link only.",
+    choices: [
+      { value: "", label: "Link only (today)" },
+      { value: "on", label: "Also a PDF" },
+    ],
+  },
+  {
+    key: "booksRptInventory",
+    label: "Inventory Download",
+    help: "New plan A236. Off (today). On: Reports has an Inventory download (Excel or CSV) with every item's category, units owned, price, size and image link.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "on", label: "On" },
+    ],
+  },
+  {
+    key: "booksDocItemPhotos",
+    label: "Document Item Photos",
+    help: "New plan A418. Not shown (today): items are listed by name. Shown: each item's photo shows beside its line on invoices and quotes (the logo is on every document already).",
+    choices: [
+      { value: "", label: "Not shown (today)" },
+      { value: "shown", label: "Shown" },
     ],
   },
   {

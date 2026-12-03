@@ -5,7 +5,7 @@ import type { Sheet } from "@/lib/xlsx";
  * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
  * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
  */
-export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by", "pay"] as const;
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by", "pay", "inventory"] as const;
 export type PlanReport = (typeof PLAN_REPORTS)[number];
 export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
 
@@ -51,6 +51,11 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     if (report === "fees-tips") return [{ name: "Delivery Fees and Tips", header: ["Month", "Delivery Fees", "Tips"], rows: (await M.feesTipsReport(from, to)).map((r) => [r.month, $(r.deliveryCents), $(r.tipCents)]) }];
     const y = await M.yearCompare(Number(to.slice(0, 4)));
     return [{ name: "Year Against Year", header: ["Month", String(y.year), String(y.year - 1), "Change"], rows: y.rows.map((r) => [r.month, $(r.thisYearCents), $(r.lastYearCents), $(r.changeCents)]) }];
+  }
+  if (report === "inventory") {
+    // New plan A236 (Books Options "Inventory Download", Off to start): every item with its units, price and image link
+    if ((await (await import("@/lib/books-options")).booksOptionNow("booksRptInventory")) !== "on") return null;
+    return [{ name: "Inventory", header: ["Category", "Item", "Units Owned", "Price", "Active", "Size", "Image Link"], rows: (await inventoryRows()).map((r) => [r.category, r.item, r.units, $(r.priceCents), r.active ? "Yes" : "No", r.size, r.image]) }];
   }
   if (report === "pay") {
     // Y3: Owner only, read only
@@ -106,4 +111,18 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     return [{ name: "Quote Conversion", header: ["Bookings Made", "Booked", "Lost", "Still Open", "Booked %", "Booked Value", "Books Quotes", "Turned Into Invoices", "Quotes %"], rows: [[q.bookingsMade, q.booked, q.lost, q.stillOpen, q.bookedPct, $(q.bookedValueCents), q.quotes, q.quotesTurned, q.quotesPct]] }];
   }
   return [{ name: "Item Utilization", header: ["Item", "Units", "Rented Unit-Days", "Possible Unit-Days", "Used %"], rows: (await R.itemUtilization(from, to)).map((r) => [r.name, r.units, r.rentedUnitDays, r.possibleUnitDays, r.pct]) }];
+}
+
+/** A236: the inventory with absolute image links (a relative image path gets the site's address). */
+export async function inventoryRows() {
+  const { db, schema } = await import("@/lib/db");
+  const { asc, eq } = await import("drizzle-orm");
+  const { config } = await import("@/lib/config");
+  const base = config.baseUrl().replace(/\/$/, "");
+  const rows = await db
+    .select({ item: schema.products.name, category: schema.categories.name, units: schema.products.quantity, priceCents: schema.products.priceCents, active: schema.products.active, size: schema.products.dimensions, image: schema.products.imageUrl })
+    .from(schema.products)
+    .innerJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
+    .orderBy(asc(schema.categories.name), asc(schema.products.name));
+  return rows.map((r) => ({ ...r, image: !r.image ? "" : /^https?:\/\//.test(r.image) ? r.image : `${base}${r.image.startsWith("/") ? "" : "/"}${r.image}` }));
 }

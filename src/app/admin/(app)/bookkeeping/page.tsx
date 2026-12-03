@@ -117,6 +117,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "income" && <Income cats={activeCats} />}
       {tab === "payments" && <PaymentsTab from={from} to={to} group={(["day", "week", "month", "year"].includes(sp.group ?? "") ? sp.group : "day") as "day"} />}
       {tab === "invoices" && <Invoices today={today} />}
+      {tab === "invoices" && <N.QuotesExpiring today={today} />}
       {tab === "expenses" && <Expenses cats={activeCats} />}
       {tab === "bills" && <Bills cats={activeCats} today={today} />}
       {tab === "refunds" && <RefundsTab from={from} to={to} />}
@@ -144,6 +145,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
       {tab === "reports" && <N.GiftCards to={to} />}
       {tab === "reports" && <N.TipSplit from={from} to={to} />}
+      {tab === "reports" && <N.InventoryDownload />}
       {tab === "ledger" && <Ledger from={from} to={to} expcat={sp.expcat} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <TaxIds show={sp.taxid} />}

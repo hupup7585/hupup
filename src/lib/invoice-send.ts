@@ -65,7 +65,7 @@ export async function sendOrderInvoice(orderId: number, userId: number | null, n
   const { currentInvoiceLink } = await import("@/lib/invoice-link");
   const subject = INVOICE_EMAIL_DRAFT.subject(number);
   const body = INVOICE_EMAIL_DRAFT.body(number, await currentInvoiceLink(inv.id));
-  const { held, sent } = await sendOrHoldInvoiceEmail({ to, subject, body, userId, now });
+  const { held, sent } = await sendOrHoldInvoiceEmail({ to, subject, body, userId, now, invoiceId: inv.id });
   await db.insert(schema.auditLog).values({ userId, action: "invoice.sent", entityType: "order", entityId: String(orderId), after: { invoiceId: inv.id, number, how: "email", to, held: held?.toISOString() ?? null, sent } });
   return { number, invoiceId: inv.id, how: "email", to, held, sent };
 }
@@ -87,7 +87,7 @@ export async function invoiceSends(orderId: number) {
  * scheduled send, which never sends then). Used by the order page's Send invoice and Bookkeeping's Email (deep check
  * Nov 30 15:00 C5: Bookkeeping's button sent at once on Shabbos). A failed send throws, so nothing is logged as sent.
  */
-export async function sendOrHoldInvoiceEmail(input: { to: string; subject: string; body: string; userId: number | null; now?: Date }): Promise<{ held: Date | null; sent: boolean }> {
+export async function sendOrHoldInvoiceEmail(input: { to: string; subject: string; body: string; userId: number | null; now?: Date; invoiceId?: number }): Promise<{ held: Date | null; sent: boolean }> {
   const now = input.now ?? new Date();
   const { bookingLock } = await import("@/lib/jewish-calendar");
   const { getSettings } = await import("@/lib/settings");
@@ -100,7 +100,9 @@ export async function sendOrHoldInvoiceEmail(input: { to: string; subject: strin
     return { held, sent: false };
   }
   const { sendEmail } = await import("@/lib/notify");
-  const sent = Boolean((await sendEmail(input.to, input.subject, input.body))?.sent);
+  // New plan A441 (Books Options "Attach the Document as a PDF", Off = the link only, as today)
+  const pdf = input.invoiceId ? await (await import("@/lib/books-doc-pdf")).docPdfAttachment(input.invoiceId).catch(() => null) : null;
+  const sent = Boolean((await sendEmail(input.to, input.subject, input.body, pdf ? [pdf] : []))?.sent);
   if (!sent) throw new BooksError("The email could not be sent. Nothing was logged as sent; please try again.");
   return { held: null, sent };
 }

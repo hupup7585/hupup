@@ -224,3 +224,30 @@ export async function VendorTemplates({ use, vendor, to, today }: { use?: string
     </Card>
   );
 }
+
+/** A236: the inventory download (Books Options "Inventory Download"). */
+export async function InventoryDownload() {
+  if ((await (await import("@/lib/books-options")).booksOptionNow("booksRptInventory")) !== "on") return null;
+  const q = (f: string) => `/api/admin/books/export?report=inventory&format=${f}`;
+  return (
+    <Card title="Inventory" note="Every item with its category, units owned, price, size and a link to its image.">
+      <div className="flex gap-3 text-sm" data-plan-downloads="inventory">
+        <a className="font-bold text-navy underline" href={q("xlsx")}>Excel</a>
+        <a className="font-bold text-navy underline" href={q("csv")}>CSV</a>
+      </div>
+    </Card>
+  );
+}
+
+/** A425: all open quotes with their good-until dates in one list (while quotes expire on their date). */
+export async function QuotesExpiring({ today }: { today: string }) {
+  const list = await (await import("@/lib/books-documents")).quotesExpiring(today);
+  if (!list) return null;
+  return (
+    <Card title="Quotes and When They Expire" note="Every sent quote not yet accepted, soonest first.">
+      <div data-quotes-expiring>
+        <Table head={["Quote", "Customer", "Good Until", "Amount"]} empty="No open quotes." minWidth={480} rows={list.map((q) => [q.number ?? `#${q.id}`, q.customer, q.expired ? <b key="e" className="text-[#C83A2F]">{q.goodUntil} (expired)</b> : q.goodUntil, money(q.cents)])} />
+      </div>
+    </Card>
+  );
+}

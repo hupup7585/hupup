@@ -120,6 +120,8 @@ export type DocView = {
   topLines: string[];
   customLines: { label: string; value: string }[];
   lang: "" | "es" | "fr";
+  /** A418: the item's photo by product (only when Document Item Photos is on) */
+  photos?: Record<number, string>;
 };
 
 export const TODAY_VIEW: DocView = { hidePriceQty: false, hideDetails: false, topLines: [], customLines: [], lang: "" };
@@ -145,7 +147,9 @@ export async function docView(doc: { id: number; orderId: number | null; created
     if (u?.name?.trim()) topLines.push(t("preparedBy", DOC_DRAFT_WORDS.sender.preparedBy, { name: u.name.trim() }));
   }
   const customLines = (await booksOptionNow("booksDocCustomFields")) === "" ? [] : [...parseFieldLines(await booksOptionNow("booksDocCustomFields")).lines, ...(await docFields(doc.id))];
+  const photos = (await booksOptionNow("booksDocItemPhotos")) === "shown" ? await itemPhotos(doc.id) : undefined;
   return {
+    ...(photos ? { photos } : {}),
     hidePriceQty: (await booksOptionNow("booksDocPriceQty")) === "hidden",
     hideDetails: (await booksOptionNow("booksDocDescriptions")) === "hidden",
     topLines,
@@ -175,4 +179,27 @@ export async function saveDocFields(invoiceId: number, text: string, userId: num
   else await db.insert(schema.bookRecords).values({ kind: DOC_FIELDS_KIND, title, details: { lines }, createdBy: userId });
   await bookAudit(userId, "doc_fields_saved", "book_invoice", invoiceId, { before: { lines: String(old?.details.lines ?? "") }, after: { lines } });
   return p.lines;
+}
+
+/** A418 (Books Options "Document Item Photos", Off): each line's product photo, by product. */
+async function itemPhotos(invoiceId: number): Promise<Record<number, string>> {
+  const { inArray } = await import("drizzle-orm");
+  const ids = [...new Set((await db.select({ p: schema.bookInvoiceLines.productId }).from(schema.bookInvoiceLines).where(eq(schema.bookInvoiceLines.invoiceId, invoiceId))).map((r) => r.p).filter((x): x is number => typeof x === "number"))];
+  if (!ids.length) return {};
+  const out: Record<number, string> = {};
+  for (const p of await db.select({ id: schema.products.id, img: schema.products.imageUrl }).from(schema.products).where(inArray(schema.products.id, ids))) if (p.img) out[p.id] = p.img;
+  return out;
+}
+
+/** A425: every quote still open with its good-until date, soonest first (expired ones first, marked). */
+export async function quotesExpiring(today: string) {
+  const { quoteExpiryOn } = await import("@/lib/invoices");
+  if (!(await quoteExpiryOn())) return null;
+  const { asc, isNull } = await import("drizzle-orm");
+  const rows = await db
+    .select({ id: schema.bookInvoices.id, number: schema.bookInvoices.number, customer: schema.bookInvoices.customerName, goodUntil: schema.bookInvoices.dueDate, cents: schema.bookInvoices.amountCents })
+    .from(schema.bookInvoices)
+    .where(and(eq(schema.bookInvoices.kind, "quote"), eq(schema.bookInvoices.status, "open"), isNull(schema.bookInvoices.relatedInvoiceId)))
+    .orderBy(asc(schema.bookInvoices.dueDate));
+  return rows.map((r) => ({ ...r, expired: r.goodUntil < today }));
 }

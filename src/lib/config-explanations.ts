@@ -1614,6 +1614,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing is sent from here.",
   },
+  booksPdfAttach: {
+    what: "Link only (today): the invoice or quote email carries the link to the customer's page. Also a PDF: the email also carries the document as a PDF in the same words.",
+    where: "Customers: invoice and quote emails. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next email sent carries the PDF; emails kept for after Shabbos go with the link only.",
+  },
+  booksRptInventory: {
+    what: "Off (today). On: Reports has an inventory download with every item's category, units owned, price, size and image link.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing changes.",
+  },
+  booksDocItemPhotos: {
+    what: "Not shown (today). Shown: each item's photo shows beside its line on invoices and quotes.",
+    where: "Customers: invoices and quotes they open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the photos at once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

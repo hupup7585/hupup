@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1433 keys.
+1436 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -90,6 +90,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksDocCustomFields | Bookkeeping: document custom fields | Bookkeeping | its own page |
 | booksDocDescriptions | Bookkeeping: document line details | Bookkeeping | its own page |
 | booksDocEventInfo | Bookkeeping: guest count and event type on documents | Bookkeeping | its own page |
+| booksDocItemPhotos | Bookkeeping: item photos on documents | Bookkeeping | its own page |
 | booksDocLanguage | Bookkeeping: document language | Bookkeeping | its own page |
 | booksDocPriceQty | Bookkeeping: document prices and quantities | Bookkeeping | its own page |
 | booksDocSender | Bookkeeping: who made the document | Bookkeeping | its own page |
@@ -137,6 +138,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksOverpaymentName | Bookkeeping: name for money paid above the total | Bookkeeping | its own page |
 | booksPaidServices | Bookkeeping: paid services register | Bookkeeping | its own page |
 | booksPayback | Bookkeeping: item payback | Bookkeeping | its own page |
+| booksPdfAttach | Bookkeeping: attach the document as a PDF | Bookkeeping | its own page |
 | booksPhoneCardCustom | Bookkeeping: my own name for card payments by phone | Bookkeeping | its own page |
 | booksPhoneCardWord | Bookkeeping: name for card payments by phone | Bookkeeping | its own page |
 | booksPlanning | Bookkeeping: budget and cash forecast | Bookkeeping | its own page |
@@ -161,6 +163,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksRptCustomers | Bookkeeping: customers report | Bookkeeping | its own page |
 | booksRptExpected | Bookkeeping: money expected report | Bookkeeping | its own page |
 | booksRptFeesTips | Bookkeeping: delivery fees and tips report | Bookkeeping | its own page |
+| booksRptInventory | Bookkeeping: inventory download | Bookkeeping | its own page |
 | booksRptItems | Bookkeeping: items rented report | Bookkeeping | its own page |
 | booksRptJobCost | Bookkeeping: profit per event report | Bookkeeping | its own page |
 | booksRptKpi | Bookkeeping: business kpis by month | Bookkeeping | its own page |

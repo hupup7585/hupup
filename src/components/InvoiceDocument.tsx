@@ -114,6 +114,8 @@ export default function InvoiceDocument({ d, h1 = false, ...opts }: { d: Omit<No
           {d.lines.length ? items.map((l) => (
             <tr key={l.id} className="border-b border-line" data-invoice-line={l.lineKind ?? "line"}>
               <td className="py-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {l.productId && v.photos?.[l.productId] && <img src={v.photos[l.productId]} alt={l.description} width={64} height={64} className="mb-1 h-16 w-16 rounded object-cover" data-invoice-line-photo />}
                 <div>{l.description}</div>
                 {l.detail && !v.hideDetails && <div className="text-xs text-muted" data-invoice-line-detail>{l.detail}</div>}
               </td>

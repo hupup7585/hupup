@@ -363,6 +363,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksPdfAttach": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-doc-pdf.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptInventory": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-options.ts",
+  "lib/books-plan-exports.ts"
+ ],
+ "booksDocItemPhotos": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
  "booksDocPriceQty": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-documents.ts",
@@ -375,26 +391,31 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "booksDocEventInfo": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
   "lib/books-documents.ts",
   "lib/books-options.ts"
  ],
  "booksDocSender": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
   "lib/books-documents.ts",
   "lib/books-options.ts"
  ],
  "booksDocCustomFields": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
   "lib/books-documents.ts",
   "lib/books-options.ts"
  ],
  "booksDocLanguage": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
   "lib/books-documents.ts",
   "lib/books-options.ts"
  ],
  "booksDocWordsApproved": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
   "lib/books-documents.ts",
   "lib/books-options.ts"
  ],
