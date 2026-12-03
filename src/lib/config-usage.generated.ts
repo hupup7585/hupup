@@ -1608,6 +1608,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/notify.ts",
   "lib/sms.ts"
  ],
+ "jobRerunButtons": [
+  "app/admin/(app)/status/page.tsx",
+  "app/admin/(app)/status/rerun-actions.ts",
+  "lib/job-rerun.ts"
+ ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
   "lib/notify.ts",

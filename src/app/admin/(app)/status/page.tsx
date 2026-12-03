@@ -5,6 +5,10 @@ import { blockers, scanForTestData } from "@/lib/system-status";
 import { recentJobRuns } from "@/lib/jobs";
 import { dualDateTime } from "@/lib/dual-date";
 import JobsForm from "./JobsForm";
+import { rerunJobAction } from "./rerun-actions";
+import { RERUNNABLE } from "@/lib/job-rerun";
+import { jobBase } from "@/lib/job-settings";
+import { getSettings as statusSettings } from "@/lib/settings";
 import { JOB_LIST, WEEKDAY_NAMES, backupDay, jobsOff, voicemailKeepDays } from "@/lib/job-settings";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +30,8 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
     }
   }
   const { recentWebhookHits } = await import("@/lib/sola-webhook-log");
+  // O18: "Run Again" on a failed job (switch jobRerunButtons, off = today)
+  const rerunOn = ((await statusSettings()) as unknown as Record<string, unknown>).jobRerunButtons === true;
   const [list, found, jobs, hits] = await Promise.all([blockers(), scanForTestData(), recentJobRuns(30).catch(() => []), recentWebhookHits(25).catch(() => [])]);
   return (
     <div className="w-full" data-status>
@@ -148,7 +154,15 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
                 <tr key={j.id}>
                   <td className="td">{j.name}</td>
                   <td className="td">{dualDateTime(j.startedAt)}</td>
-                  <td className={`td font-semibold ${j.ok ? "text-[#13895C]" : j.ok === false ? "text-[#C83A2F]" : "text-muted"}`}>{j.ok ? "Done" : j.ok === false ? `Failed: ${j.error ?? ""}` : "Running"}</td>
+                  <td className={`td font-semibold ${j.ok ? "text-[#13895C]" : j.ok === false ? "text-[#C83A2F]" : "text-muted"}`}>
+                    {j.ok ? "Done" : j.ok === false ? `Failed: ${j.error ?? ""}` : "Running"}
+                    {rerunOn && j.ok === false && jobBase(j.name) in RERUNNABLE && (
+                      <form action={rerunJobAction} className="mt-1" data-rerun-job>
+                        <input type="hidden" name="job" value={j.name} />
+                        <button className="btn-ghost text-xs">Run Again</button>
+                      </form>
+                    )}
+                  </td>
                   <td className="td">{j.attempts}</td>
                 </tr>
               ))}
