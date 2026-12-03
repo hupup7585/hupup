@@ -166,6 +166,11 @@ export async function backupConnector(env: Record<string, string | undefined> = 
 
 /** Stripe's API with the saved secret key. */
 export async function backupStripeApi<T = Record<string, unknown>>(method: "GET" | "POST", path: string, params: Record<string, unknown> = {}, opts: { idempotencyKey?: string; fetcher?: typeof fetch; key?: string } = {}): Promise<T> {
+  if (method === "POST") {
+    // Website-First rule 4 (Admin switch, Off): a preview site never creates or captures a Stripe payment
+    const pm = await import("@/lib/preview-money");
+    if (await pm.previewBlocksMoney()) throw new StripeError(pm.PREVIEW_MONEY_MESSAGE);
+  }
   const key = opts.key ?? (await backupSecret("secret"));
   if (!key) throw new StripeError("The Stripe secret key is not saved in Admin yet.");
   const body = formEncode(params).join("&");

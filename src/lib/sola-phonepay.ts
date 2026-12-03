@@ -48,6 +48,8 @@ export function paymentTestList(s: Partial<PhonePaySettings>, env: Record<string
 /** Is PhonePay offered to this caller right now? Off by default; Owner-test only by default. */
 export function phonePayOffered(caller: string | null | undefined, s: Partial<PhonePaySettings>, env: Record<string, string | undefined> = process.env): boolean {
   if (!s.solaPhonePayOn) return false;
+  // Website-First rule 4 (Admin switch, Off): never on a preview site
+  if (env.VERCEL_ENV === "preview" && (s as Record<string, unknown>).previewNoMoney === true) return false;
   // Payments deep check item 20 (Admin switch, Off): Sola marked down by the health check = the payment link instead
   // (review fix, Dec 3, 2026: only while the health check is on; with it off nothing can clear the mark)
   if (s.solaDownAutoLinkOnly === true && s.solaHealthDown === true && (s as Record<string, unknown>).solaHealthCheck === true) return false;
@@ -373,6 +375,8 @@ export function isPhonePayInvoice(invoice: string | null | undefined): boolean {
 
 /** Void a Sola charge (Sola gateway, cc:void). Only used for a PhonePay charge that is not the order total. */
 export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env, timeoutMs = paymentTiming("payVoidTimeoutMs")): Promise<{ ok: boolean; error: string | null }> {
+  const pm = await import("@/lib/preview-money");
+  if (await pm.previewBlocksMoney(env)) return { ok: false, error: pm.PREVIEW_MONEY_MESSAGE };
   const key = env.SOLA_API_KEY;
   if (!key) return { ok: false, error: "SOLA_API_KEY isn't in Vercel." };
   try {

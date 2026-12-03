@@ -116,6 +116,8 @@ export async function savedCardFor(orderId: number): Promise<{ last4: string | n
  * only if it is still exactly the balance due for the added items. Recorded like a Sola payment.
  */
 export async function chargeSavedCard(orderId: number, cents: number, ownerId: number | null, fetcher: typeof fetch = fetch): Promise<{ ok: boolean; message: string }> {
+  const pm = await import("@/lib/preview-money");
+  if (await pm.previewBlocksMoney()) return { ok: false, message: pm.PREVIEW_MONEY_MESSAGE };
   if (!(await savedCardOn())) return { ok: false, message: "Charging a saved card is turned off (Settings > Payments)." };
   const [r] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, keyFor(orderId))).limit(1);
   const v = r?.value as Stored | null;

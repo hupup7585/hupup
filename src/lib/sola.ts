@@ -20,6 +20,7 @@ import { payToken } from "@/lib/rental-terms";
  */
 
 import { MAX_ORDER_NUMBER, ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
+import { previewBlocksMoneyNow } from "@/lib/preview-money";
 
 export function invoiceFor(orderId: number) {
   return `HU-${orderNumber(orderId)}`;
@@ -48,7 +49,8 @@ export const PAYMENT_UNAVAILABLE = "Online payment is not available right now. P
 export const devPaymentFallbackAllowed = (env: Record<string, string | undefined> = process.env) => !env.VERCEL && env.NODE_ENV !== "production";
 
 /** Online card payment can be offered: the Sola page name is set (or a developer's own computer). */
-export const onlinePaymentReady = (env: Record<string, string | undefined> = process.env) => Boolean(env.SOLA_PAYMENTSITE_NAME) || devPaymentFallbackAllowed(env);
+// (Website-First rule 4: never on a preview site with the Preview Site Never Moves Money switch On)
+export const onlinePaymentReady = (env: Record<string, string | undefined> = process.env) => !previewBlocksMoneyNow(env) && (Boolean(env.SOLA_PAYMENTSITE_NAME) || devPaymentFallbackAllowed(env));
 
 /** The Sola settings that are missing, for the red warning in Admin. */
 export function solaMissing(env: Record<string, string | undefined> = process.env): string[] {

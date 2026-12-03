@@ -790,6 +790,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "solaSweepLookbackDays": [
   "lib/sola-sweep.ts"
  ],
+ "previewNoMoney": [
+  "lib/preview-money.ts",
+  "lib/sola-phonepay.ts"
+ ],
  "payWindowEndRule": [
   "lib/late-payment.ts"
  ],

@@ -256,6 +256,7 @@ export const SETTING_DEFAULTS = {
   solaPhonePayOwnerNumberOnly: false,
   latePayClaimHoldMinutes: "4",
   solaSweepLookbackDays: "45",
+  previewNoMoney: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",
   oldSolaSalesMode: "list",
