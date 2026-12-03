@@ -247,6 +247,16 @@ export const hasStopAndHelp = (body: string) => /\bSTOP\b/.test(body) && /\bHELP
 export function withFirstTextLine(body: string, ending: string = FIRST_TEXT_STOP_HELP): string {
   return `${body.trimEnd()} ${ending.trim()}`;
 }
+/** WB-47: which ending a number's first text gets (Admin, Texts and promotions); today's by default. */
+async function firstTextEndingMode(): Promise<"today" | "long" | "short"> {
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    const v = String(((await getSettings()) as Record<string, unknown>).firstTextEndingMode ?? "today");
+    return v === "long" || v === "short" ? v : "today";
+  } catch {
+    return "today";
+  }
+}
 /** The ending as the Owner set it (Hotline prompts > Texts and emails, msg_first_text_stop_help), else the approved words. */
 async function firstTextEnding(): Promise<string> {
   try {
@@ -406,10 +416,13 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   // lines say only "Message and data rates may apply."). Catalog, order and payment link texts to a number that never
   // got a text from us end with exactly " Reply STOP to stop, or HELP for help."; later texts do not.
   const first = !input.mmsResend && FIRST_TEXT_KINDS(kind, input.event) && !hasStopAndHelp(input.body) && (await neverTexted(to));
-  if (first) input = { ...input, body: withFirstTextLine(input.body, await firstTextEnding()) };
+  // WB-47 (deep check website, Dec 2, 2026): today = the short ending for brand-new numbers and the long footer on the
+  // first order text after consent; long = the long footer both times; short = the short ending both times
+  const endMode = first || (kind === "transactional" && !input.mmsResend) ? await firstTextEndingMode() : "today";
+  if (first) input = { ...input, body: endMode === "long" ? `${input.body.trim()} ${await consentFooter()}` : withFirstTextLine(input.body, await firstTextEnding()) };
   else if (kind === "transactional" && !input.mmsResend) {
     // The first text after a texting consent carries the full disclosure and the terms link (Abraham, Nov 24, 2026)
-    const footer = (await needsConsentFooter(to)) ? await consentFooter() : null;
+    const footer = (await needsConsentFooter(to)) ? (endMode === "short" ? (hasStopAndHelp(input.body) ? "" : (await firstTextEnding()).trim()) : await consentFooter()) : null;
     input = { ...input, body: footer ? `${input.body.trim()} ${footer}` : withOrderStopLine(input.body, await needsOrderStopLine(to, input.now)) };
   }
 

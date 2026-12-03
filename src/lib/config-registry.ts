@@ -505,6 +505,7 @@ EXACT.payLinkPreviewBots = { mode: "edit", label: "Payment link: link-preview ro
 EXACT.siteBookPathTarget = { mode: "edit", label: "Booking addresses (/book, /booking, /reserve, /order): where they go", group: "Website: switches", type: "choice", choices: ["unavailable", "home", "contact", "rentals"] };
 EXACT.siteOnlineBooking = { mode: "edit", label: "Online booking (phase 1: off, or a preview only the Owner can try)", group: "Website: switches", type: "choice", choices: ["off", "preview"] };
 EXACT.seasonalJoinConfirmScope = { mode: "edit", label: "Sign-up confirmation switch covers: JOIN/START texts and the phone line (asBuilt), or every channel with the website (all)", group: "Texts and promotions", type: "choice", choices: ["asBuilt", "all"] };
+EXACT.firstTextEndingMode = { mode: "edit", label: "First text ending: short for new numbers and long after consent (today), long both times, or short both times", group: "Texts and promotions", type: "choice", choices: ["today", "long", "short"] };
 EXACT.websiteHoldMode = { mode: "edit", label: "Website orders: how long items are held before payment (once a website checkout exists)", group: "Payments", type: "choice", choices: ["phone", "admin", "own", "continue"] };
 EXACT.websiteHoldMinutes = { mode: "edit", label: "Website orders: own hold (minutes)", group: "Payments", type: "int", min: 2, max: 240 };
 EXACT.siteHomeSections = { mode: "edit", label: "Home page: the sections, in order (add off to hide one)", group: "Website: switches", type: "list", rule: (v) => checkHomeSections(v) };

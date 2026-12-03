@@ -2081,6 +2081,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "seasonalJoinConfirmScope": [
   "lib/seasonal-confirm.ts"
  ],
+ "firstTextEndingMode": [
+  "lib/sms.ts"
+ ],
  "payClosedNotice": [
   "app/admin/(app)/owner-settings/payment-link/page.tsx",
   "lib/payments-closed.ts"

@@ -2058,6 +2058,11 @@ const OTHER: Record<string, Explanation> = {
     where: "New sign-ups for seasonal offers: by text, by phone and on the website.",
     ifChanged: "Takes effect for sign-ups after the change. Every change is in the history and Undo puts back the choice before.",
   },
+  firstTextEndingMode: {
+    what: "The ending on the first text a number gets. today (now): a number we never texted gets the short ending (Reply STOP to stop, or HELP for help.); a number texted before gets the long ending (Msg frequency varies. Msg and data rates may apply. Reply STOP to opt out, HELP for help. Terms: link) on its first order text after it agrees to texts. long: the long ending both times. short: the short ending both times. Both endings are your approved words, edited at Hotline prompts > Texts and emails.",
+    where: "Customer texts: the first catalog, order or payment text to a number, and the first order text after a texting consent.",
+    ifChanged: "Takes effect for texts sent after the change. Every change is in the history and Undo puts back the choice before.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",

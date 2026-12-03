@@ -662,6 +662,7 @@ export const SETTING_DEFAULTS = {
    *  2026) was switched on in code; now an Owner setting, at today's value (on). */
   seasonalJoinConfirmOn: true,
   seasonalJoinConfirmScope: "asBuilt", // WB-45: website sign-ups always get the confirmation (today)
+  firstTextEndingMode: "today", // WB-47: short ending for brand-new numbers, long footer on the first order text after consent
   /** Admin plan (Nov 28, 2026): the pay page's notice from the Shabbes / Yom Tov cut-off until the phone reopens. Starts
    *  as today's placeholder (PAYMENTS_CLOSED_PLACEHOLDER, not approved); the Owner can publish his own exact words. */
   payClosedNotice: "Payments are closed at this time.",
