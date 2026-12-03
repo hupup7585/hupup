@@ -1041,6 +1041,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing is changed.",
   },
+  booksQuoteExpiry: {
+    what: "Empty (today): quotes never expire. Due date: a quote is good until its due date, then shows Expired and does not become an invoice.",
+    where: "Bookkeeping, Invoices. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once for every open quote.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

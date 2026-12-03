@@ -323,6 +323,8 @@ async function Invoices({ today }: { today: string }) {
   // turned off there is not offered (nothing set = all offered, as before)
   const recordOff = await recordMethodsOff();
   const docs = await listDocs();
+  const quoteExpiry = await (await import("@/lib/invoices")).quoteExpiryOn(); // Books Spec P2-11
+  const todayQ = todayISO();
   const invoices = docs.filter((d) => d.kind === "invoice");
   const ar = await receivablesAging(today);
   const buckets = agingBuckets(agingDays((await getSettings()) as unknown as Record<string, unknown>)); // item 72
@@ -400,10 +402,10 @@ async function Invoices({ today }: { today: string }) {
             KIND_NAME[d.kind as DocKind] ?? d.kind,
             <a key="c" className="underline" href={`/admin/bookkeeping/statement?c=${encodeURIComponent(d.customerName)}`}>{d.customerName}</a>,
             d.issueDate,
-            d.kind === "invoice" ? d.dueDate : "—",
+            d.kind === "invoice" ? d.dueDate : quoteExpiry && d.kind === "quote" ? `Good until ${d.dueDate}` : "—",
             money(d.amountCents),
             d.kind === "invoice" ? <b key="b">{money(d.balanceCents)}</b> : "—",
-            <span key="s" className={d.display === "Overdue" ? "font-bold text-[#C83A2F]" : d.display === "Paid" ? "font-bold text-[#13895C]" : ""}>{d.display}</span>,
+            quoteExpiry && d.kind === "quote" && d.display === "Sent" && d.dueDate < todayQ ? <span key="s" className="font-bold text-muted" data-quote-expired>Expired</span> : <span key="s" className={d.display === "Overdue" ? "font-bold text-[#C83A2F]" : d.display === "Paid" ? "font-bold text-[#13895C]" : ""}>{d.display}</span>,
             d.kind === "invoice" && d.status === "open" && d.balanceCents > 0 ? (
               <form key="p" action={A.payInvoiceAction} className="flex flex-wrap gap-1">
                 <input type="hidden" name="invoiceId" value={d.id} />

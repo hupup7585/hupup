@@ -61,6 +61,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksHealthCheck: true,
   booksRetentionYears: true,
   booksCustomerGroups: true,
+  booksQuoteExpiry: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
