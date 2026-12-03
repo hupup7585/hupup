@@ -114,6 +114,39 @@ export function rolesAndScreens(root = "."): string {
   return out;
 }
 
+/** O65: every API address, its methods and how it checks the caller (read from each route file). */
+export function apiRoutes(root = "."): string {
+  const base = join(root, "src/app/api");
+  let out = HEAD(
+    "API Routes",
+    "Every address under /api, the methods it answers, and how it checks who is calling, read from each route file. There is no public API for customers (Abraham's rule): these serve the website, Admin, the phone line, payment and email providers, and the scheduler.",
+  );
+  out += "\n| Address | Methods | Caller check |\n| --- | --- | --- |\n";
+  const checks: [RegExp, string][] = [
+    [/cronAuthorized\(/, "scheduler secret"],
+    [/bridgeKeyOk\(|x-admin-api-key|apiKeyOk\(/i, "API key header"],
+    [/readTwilioRequest\(/, "Twilio signature"],
+    [/refuseBadInboundSecret\(/, "inbound email secret"],
+    [/verifyWatch\(|verifyPayToken\(|unsubscribe\(u\./, "signed link"],
+    [/unguessable token/i, "unguessable token"],
+    [/state.*cookie|googleState|oauth/i, "Google sign-in (state check)"],
+    [/validateRequest|twilioSignature|verifyTwilio|twilioValid/i, "Twilio signature"],
+    [/noticeSigned\(|svix/i, "Resend signature"],
+    [/stripe.*(constructEvent|signature)|webhooks\.constructEvent/i, "Stripe signature"],
+    [/sola.*(verify|signature|secret)|SOLA_WEBHOOK/i, "Sola check"],
+    [/require(Owner|Staff|Admin|Books)\(|currentStaff\(/, "staff sign-in"],
+    [/verify\w*Link\(|verifySigned|signedLink|verifyToken|hmac\(|signed-link/i, "signed link"],
+  ];
+  for (const f of files(base, /^route\.ts$/).sort()) {
+    const src = readFileSync(f, "utf8");
+    const addr = `/api/${relative(base, f).replace(/\/?route\.ts$/, "")}`;
+    const methods = [...src.matchAll(/export (?:async )?(?:function|const) (GET|POST|PUT|PATCH|DELETE)\b/g)].map((m) => m[1]);
+    const how = checks.filter(([re]) => re.test(src)).map(([, w]) => w);
+    out += `| ${addr} | ${[...new Set(methods)].join(", ") || "(none)"} | ${how.join(", ") || "open (public)"} |\n`;
+  }
+  return out;
+}
+
 export async function allHandoverDocs(q: Q, root = "."): Promise<Record<string, string>> {
   return {
     "docs/handover/database-dictionary.md": await databaseDictionary(q),
@@ -121,5 +154,6 @@ export async function allHandoverDocs(q: Q, root = "."): Promise<Record<string, 
     "docs/handover/migration-history.md": migrationHistory(root),
     "docs/handover/environment-variables.md": environmentVariables(root),
     "docs/handover/roles-and-screens.md": rolesAndScreens(root),
+    "docs/handover/api-routes.md": apiRoutes(root),
   };
 }
