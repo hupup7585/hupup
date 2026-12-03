@@ -12,6 +12,10 @@ import { BooksError, bookAudit } from "@/lib/books";
  *  - P2-58 insurance claims (incident, booking, claim number, amounts, status).
  *  - P2-59 permits, inspections, certifications, vehicle registrations and certificates, with renewal dates.
  *  - P2-60 reminders before a policy, permit or registration ends (Overview reminders, 30 days ahead) and follow-ups.
+ *  - P2-36 vendors: payment terms, default expense category, the date a W-9 is on file (the form itself is kept with
+ *    the accountant: tax IDs are not stored here, question Q13), and whether the vendor gets a 1099.
+ *  - P2-43 purchase orders: vendor, items, number, amount; open until received; the bill is entered in Bills by a
+ *    person after checking what came (nothing becomes a bill by itself).
  */
 export const RECORD_KINDS = {
   collection: { label: "Collection Note", fields: ["how", "said", "promised"] },
@@ -19,6 +23,8 @@ export const RECORD_KINDS = {
   insurance: { label: "Insurance Policy", fields: ["company", "agent", "number", "coverage", "limits", "deductible", "premium"] },
   claim: { label: "Insurance Claim", fields: ["incident", "number", "policy"] },
   permit: { label: "Permit, Inspection, Certificate or Registration", fields: ["type", "number", "issuer"] },
+  vendor: { label: "Vendor", fields: ["terms", "account", "w9", "is1099"] },
+  purchase_order: { label: "Purchase Order", fields: ["vendorName", "items", "number"] },
 } as const;
 export type RecordKind = keyof typeof RECORD_KINDS;
 export const FIELD_LABEL: Record<string, string> = {
@@ -38,6 +44,12 @@ export const FIELD_LABEL: Record<string, string> = {
   policy: "Policy",
   type: "Type",
   issuer: "Issued By",
+  terms: "Payment Terms",
+  account: "Default Expense Category",
+  w9: "W-9 on File (Date)",
+  is1099: "Gets a 1099 (Yes or No)",
+  vendorName: "Vendor",
+  items: "Items Ordered",
 };
 
 export async function recordsOn(): Promise<boolean> {
@@ -56,6 +68,9 @@ export async function addRecord(input: { kind: string; title: string; details: R
   for (const k of fields) if (input.details[k]?.trim()) details[k] = input.details[k].trim().slice(0, 500);
   assertNoCardNumber(title, ...Object.values(details));
   if (input.kind === "reimbursement" && !(input.amountCents && input.amountCents > 0)) throw new BooksError("Enter the amount to pay back.");
+  if (details.is1099 && !/^(yes|no)$/i.test(details.is1099)) throw new BooksError("Gets a 1099: write Yes or No.");
+  if (details.w9 && !/^\d{4}-\d{2}-\d{2}$/.test(details.w9)) throw new BooksError("W-9 on file: write the date like 2026-12-03.");
+  if (/\b\d{2}-\d{7}\b|\b\d{3}-\d{2}-\d{4}\b/.test(Object.values(details).join(" ") + " " + title)) throw new BooksError("Tax ID numbers are not stored here. Keep them with the accountant.");
   const s = iso(input.startsOn), e = iso(input.endsOn);
   if (s && e && e < s) throw new BooksError("The end date can't be before the start date.");
   const [r] = await db

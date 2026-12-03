@@ -60,4 +60,16 @@ describe("Books Spec P2 records", () => {
     const { readFileSync } = await import("node:fs");
     expect(readFileSync("src/lib/books-records.ts", "utf8")).not.toMatch(/\.delete\(/);
   });
+  it("vendors and purchase orders (P2-36, P2-43); tax ID numbers are never stored", async () => {
+    const v = await addRecord({ kind: "vendor", title: "Fuel Co", details: { terms: "Net 30", account: "Fuel", w9: "2026-01-05", is1099: "No" }, userId: null });
+    expect(v.details).toEqual({ terms: "Net 30", account: "Fuel", w9: "2026-01-05", is1099: "No" });
+    await expect(addRecord({ kind: "vendor", title: "X", details: { is1099: "maybe" }, userId: null })).rejects.toThrow(/Yes or No/);
+    await expect(addRecord({ kind: "vendor", title: "X", details: { w9: "Jan 5" }, userId: null })).rejects.toThrow(/W-9/);
+    await expect(addRecord({ kind: "vendor", title: "X", details: { terms: "EIN 12-3456789" }, userId: null })).rejects.toThrow(/Tax ID/);
+    await expect(addRecord({ kind: "vendor", title: "SSN 123-45-6789", details: {}, userId: null })).rejects.toThrow(/Tax ID/);
+    const po = await addRecord({ kind: "purchase_order", title: "Spring stakes", details: { vendorName: "Hardware Store", items: "200 stakes", number: "PO-7" }, amountCents: 30000, userId: null });
+    expect(po.status).toBe("open");
+    await decideRecord(po.id, "closed", { role: "manager", userId: 2 }, "Received, bill entered");
+    expect((await db.select().from(schema.bookBills)).length).toBe(0); // no bill by itself
+  });
 });

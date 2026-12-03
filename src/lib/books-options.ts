@@ -690,7 +690,7 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   {
     key: "booksRecords",
     label: "Books Records",
-    help: "One list on Settings for collection notes, staff reimbursement requests (the Owner approves; paying is recorded in Expenses as usual), insurance policies and claims, and permits, inspections, certificates and vehicle registrations, with reminders 30 days before one ends. Nothing renews, pays or claims by itself.",
+    help: "One list on Settings for collection notes, staff reimbursement requests (the Owner approves; paying is recorded in Expenses as usual), insurance policies and claims, permits, inspections, certificates and vehicle registrations, vendors (terms, W-9 date, 1099) and purchase orders, with reminders 30 days before one ends. Nothing renews, pays or claims by itself.",
     choices: [
       { value: "", label: "Not shown (today)" },
       { value: "on", label: "Shown on Settings, with reminders" },
