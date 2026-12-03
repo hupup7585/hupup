@@ -141,6 +141,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "settings" && <BooksSetup today={today} />}
       {tab === "settings" && <BooksRecords />}
       {tab === "settings" && staff.role === "owner" && <DisasterExport />}
+      {tab === "settings" && staff.role === "owner" && <RetentionReview today={today} />}
       {tab === "settings" && <CloseChecklist month={(sp as Record<string, string | undefined>).closeMonth} />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
@@ -1482,6 +1483,19 @@ async function MoneyDashboard({ today }: { today: string }) {
 }
 
 /** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
+/** Books Spec P5-22: Books files older than the retention years, for the Owner's review (never deleted here). */
+async function RetentionReview({ today }: { today: string }) {
+  const r = await (await import("@/lib/books-retention")).filesPastRetention(today);
+  if (!r) return null;
+  return (
+    <Card title={`Files Older Than ${r.years} Years (${r.rows.length})`} note={`Receipts and certificates saved before ${r.cutoff}. For review only: nothing is deleted here. Ask the accountant before throwing any away.`}>
+      <div data-retention-review>
+        <Table head={["File", "Saved", "Size", "Open"]} empty="None yet." minWidth={480} rows={r.rows.map((f) => [f.name, f.createdAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" }), `${Math.ceil(f.sizeBytes / 1024)} KB`, <a key="o" className="text-navy underline" href={`/admin/bookkeeping/files/${f.id}`} target="_blank">View</a>])} />
+      </div>
+    </Card>
+  );
+}
+
 /** Books Spec P5-30: the full Books export with a data dictionary (Owner only, with the option on). */
 async function DisasterExport() {
   if (!(await (await import("@/lib/books-disaster-export")).disasterExportOn())) return null;

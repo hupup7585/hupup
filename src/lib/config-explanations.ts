@@ -1030,6 +1030,12 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing is changed.",
   },
+  booksRetentionYears: {
+    what: "Empty (today): files are kept for good and nothing is listed. Years: Settings lists the Owner the receipts and certificates older than that, for review; nothing is deleted.",
+    where: "Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is deleted.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
