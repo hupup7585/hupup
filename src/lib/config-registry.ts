@@ -135,6 +135,7 @@ const EXACT: Record<string, Spec> = {
   emailSkipBadAddresses: { mode: "edit", label: "Emails: skip addresses that bounced or marked us as spam", group: "Texts and emails", type: "bool" },
   uptimeAlertsOn: { mode: "edit", label: "Email me when the website stops answering (and when it is back)", group: "System", type: "bool" },
   duplicateGuardMinutes: { mode: "edit", label: "Texts and emails: do not send the same message to the same person again within (minutes; 0 = today)", group: "Texts and emails", type: "int", min: 0, max: 1440 },
+  connectionsPanelOn: { mode: "edit", label: "System Status: show which outside services are connected", group: "System", type: "bool" },
   usageDisplayOn: { mode: "edit", label: "System Status: show the database size and the largest tables", group: "System", type: "bool" },
   emailDnsCheckOn: { mode: "edit", label: "System Status: check the email domain (SPF, DKIM and DMARC)", group: "System", type: "bool" },
   jobRerunButtons: { mode: "edit", label: "System Status: a Run Again button on a failed timed job", group: "System", type: "bool" },

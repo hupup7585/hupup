@@ -1621,6 +1621,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/usage-display.ts"
  ],
+ "connectionsPanelOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/connections.ts"
+ ],
  "duplicateGuardMinutes": [
   "lib/duplicate-guard.ts",
   "lib/notify.ts",

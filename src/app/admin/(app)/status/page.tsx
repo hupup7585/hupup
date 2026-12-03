@@ -75,6 +75,29 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         );
       })()}
       {await (async () => {
+        // O21: which services are connected, from key names only (switch connectionsPanelOn, off = today)
+        if (((await statusSettings()) as unknown as Record<string, unknown>).connectionsPanelOn !== true) return null;
+        const list = (await import("@/lib/connections")).connections();
+        return (
+          <section className="card mb-5 p-5" data-connections>
+            <h2 className="mb-1 text-lg font-bold">Connections</h2>
+            <p className="mb-3 text-sm text-muted">Which outside services have their keys in Vercel. Only whether each key is set is shown, never a key.</p>
+            <table className="w-full text-sm">
+              <thead><tr><th className="th">Service</th><th className="th">Used for</th><th className="th">Keys set</th></tr></thead>
+              <tbody>
+                {list.map((c) => (
+                  <tr key={c.service}>
+                    <td className="td font-semibold">{c.service}</td>
+                    <td className="td">{c.use}</td>
+                    <td className={`td ${c.set === c.keys.length ? "text-[#13895C]" : c.set === 0 ? "text-muted" : "text-[#C83A2F]"}`}>{c.set} of {c.keys.length}{c.set < c.keys.length ? ` (missing: ${c.keys.filter((k) => !process.env[k]?.trim()).join(", ")})` : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        );
+      })()}
+      {await (async () => {
         // O22: how full the free database is, and the largest tables (switch usageDisplayOn, off = today)
         if (((await statusSettings()) as unknown as Record<string, unknown>).usageDisplayOn !== true) return null;
         const { databaseBytes } = await import("@/lib/inbox");

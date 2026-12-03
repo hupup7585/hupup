@@ -572,6 +572,8 @@ export const SETTING_DEFAULTS = {
   emailDnsCheckOn: false,
   /** O22: System Status shows the database size and the largest tables (off = today). */
   usageDisplayOn: false,
+  /** O21: System Status lists which outside services have their keys set (names only; off = today). */
+  connectionsPanelOn: false,
   /** O42: the same text or email to the same person within this many minutes is not sent again (0 = today). */
   duplicateGuardMinutes: "0",
   smsTestNumbers: "+18457777585\n+18457990925",
