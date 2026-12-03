@@ -17,6 +17,7 @@ import { db, schema } from "@/lib/db";
 import { addDays, todayISO } from "@/lib/dates";
 import { orderNumber } from "@/lib/order-number";
 import { getSettings } from "@/lib/settings";
+import { minutesOf } from "@/lib/shift-reminders";
 
 export const EXCLUDED_KEY = "calendar_excluded_orders";
 export const STATE_KEY = "calendar_sync_state";
@@ -43,7 +44,9 @@ export function eventsFor(o: OrderRow, calendarId: string, stops: ("d" | "p")[] 
   const where = o.deliveryAddress ?? "";
   for (const s of stops) {
     const day = s === "d" ? o.eventDate : o.pickupDate;
-    const t = s === "d" && o.deliveryTime && /^\d{1,2}:\d{2}$/.test(o.deliveryTime) ? o.deliveryTime.padStart(5, "0") : null;
+    // audit (Dec 3, 2026): a typed time like "9:00 AM" or "2pm" is read too (was only "10:00"); unreadable = all day
+    const mins = s === "d" ? minutesOf(o.deliveryTime) : 24 * 60;
+    const t = mins < 24 * 60 ? `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}` : null;
     const when = t ? { start: { dateTime: `${day}T${t}:00`, timeZone: "America/New_York" }, end: { dateTime: `${day}T${plusHour(t)}:00`, timeZone: "America/New_York" } } : { start: { date: day }, end: { date: addDays(day, 1) } };
     out.push({ calendarId, eventId: eventId(o.id, s, calendarId), body: { summary: `${s === "d" ? "Delivery" : "Pickup"}: order #${num}`, location: where, description: `Hup Up Attractions order #${num} (${o.status.toLowerCase().replace(/_/g, " ")}). Details in Admin.`, ...when } });
   }

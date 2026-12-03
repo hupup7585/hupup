@@ -49,6 +49,11 @@ describe("Google Calendar sync", () => {
     const ev = eventsFor({ id: order, status: "CONFIRMED", eventDate: "2026-12-10", pickupDate: "2026-12-11", deliveryAddress: "1 Test Rd", deliveryTime: "9:30", deliveryDriverId: null, pickupDriverId: null }, "co@group.calendar.google.com");
     expect(ev[0].body.start).toEqual({ dateTime: "2026-12-10T09:30:00", timeZone: "America/New_York" });
     expect(ev[1].body.start).toEqual({ date: "2026-12-11" });
+    // audit (Dec 3): typed times with AM/PM are timed events too; unreadable text stays all day
+    const at = (t: string) => eventsFor({ id: order, status: "CONFIRMED", eventDate: "2026-12-10", pickupDate: "2026-12-11", deliveryAddress: "1 Test Rd", deliveryTime: t, deliveryDriverId: null, pickupDriverId: null }, "c")[0].body.start;
+    expect(at("2:15 PM")).toEqual({ dateTime: "2026-12-10T14:15:00", timeZone: "America/New_York" });
+    expect(at("9am")).toEqual({ dateTime: "2026-12-10T09:00:00", timeZone: "America/New_York" });
+    expect(at("morning")).toEqual({ date: "2026-12-10" });
     expect(ev[1].body.end).toEqual({ date: "2026-12-12" });
     expect(JSON.stringify(ev)).not.toMatch(/8455550100|t@example\.com/);
     expect(eventId(order, "d", "x")).toMatch(/^[a-v0-9]{5,1024}$/);
