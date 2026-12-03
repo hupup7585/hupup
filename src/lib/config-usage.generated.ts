@@ -228,6 +228,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksRenewRemindDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-records.ts"
+ ],
+ "booksAlertsDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-alerts.ts",
+  "lib/books-options.ts"
+ ],
  "booksChargebackRemindDays": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-chargeback-cases.ts",

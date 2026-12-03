@@ -21,11 +21,17 @@ export async function alertAmount(): Promise<number | null> {
   return parseAlertAmount(await (await import("@/lib/books-options")).booksOptionNow("booksAlertsOver"));
 }
 
+/** How many days back the alerts look: Books Options, empty = 7 (rule R2). */
+export async function alertDays(): Promise<number> {
+  const { parseDays } = await import("@/lib/books-list-parse");
+  return parseDays(await (await import("@/lib/books-options")).booksOptionNow("booksAlertsDays"), 1, 90).days ?? 7;
+}
+
 export async function booksAlerts(today: string): Promise<BooksAlert[] | null> {
   const over = await alertAmount();
   if (over === null) return null;
   const { addDaysISO } = await import("@/lib/jewish-calendar");
-  const since = addDaysISO(today, -7);
+  const since = addDaysISO(today, -(await alertDays()));
   const out: BooksAlert[] = [];
   const books = (tab: string) => `/admin/bookkeeping?tab=${tab}`;
   for (const e of await db.select().from(schema.bookEntries).where(gte(schema.bookEntries.entryDate, since))) {

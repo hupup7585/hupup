@@ -1819,6 +1819,7 @@ async function DisasterExport() {
 
 /** Books Spec P2-22, P2-45, P2-57 to P2-60: the Books Records register (only with "Books Records" on). */
 async function BooksRecords() {
+  const renewDays = await (await import("@/lib/books-records")).renewRemindDays(); // Books Options, empty = 30
   const R = await import("@/lib/books-records");
   if (!(await R.recordsOn())) return null;
   const list = await R.listRecords(Object.keys(R.RECORD_KINDS));
@@ -1836,7 +1837,7 @@ async function BooksRecords() {
             <Field label="Booking Number" hint="If it belongs to a booking."><input name="orderId" className="input" /></Field>
             <Field label="Amount ($)" hint="Reimbursement, premium or claim amount."><input name="amount" inputMode="decimal" className="input" /></Field>
             <Field label="Starts On"><input type="date" name="startsOn" className="input" /></Field>
-            <Field label="Ends On" hint="Policies and permits: a reminder shows 30 days before."><input type="date" name="endsOn" className="input" /></Field>
+            <Field label="Ends On" hint={`Policies and permits: a reminder shows ${renewDays} days before.`}><input type="date" name="endsOn" className="input" /></Field>
             <Field label="Check Back On"><input type="date" name="followUpOn" className="input" /></Field>
             <Field label="File (PDF or Photo)"><FileInput /></Field>
             {Object.entries(R.FIELD_LABEL).map(([k, label]) => (
@@ -1918,10 +1919,12 @@ async function BooksSetup({ today }: { today: string }) {
 /** Books Spec P5-14: the Owner's alerts (only with an Alert Amount set). */
 async function BooksAlerts({ today }: { today: string }) {
   if ((await (await import("@/lib/auth")).currentStaff())?.role !== "owner") return null;
-  const list = await (await import("@/lib/books-alerts")).booksAlerts(today);
+  const AL = await import("@/lib/books-alerts");
+  const list = await AL.booksAlerts(today);
   if (!list) return null;
+  const back = await AL.alertDays(); // Books Options, empty = 7
   return (
-    <Card title={`Alerts (${list.length})`} note="The last 7 days: large expenses, bills and refunds, refunds that failed, the cash forecast below zero, and vendor details entered again. Shown here only; nothing is sent or changed.">
+    <Card title={`Alerts (${list.length})`} note={`The last ${back} days: large expenses, bills and refunds, refunds that failed, the cash forecast below zero, and vendor details entered again. Shown here only; nothing is sent or changed.`}>
       <div data-books-alerts>
         <Table head={["Date", "What", "Amount", "Open"]} empty="No alerts." minWidth={560} rows={list.map((x, i) => [x.date, x.label, x.cents == null ? "" : money(x.cents), <Link key={i} className="text-navy underline" href={x.href}>Open</Link>])} />
       </div>
