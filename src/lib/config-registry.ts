@@ -29,6 +29,8 @@ import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 import { checkTrustedList } from "@/lib/email-auto-reply-trust";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
+import { checkSlotVoices } from "@/lib/slot-voices";
+import { checkMenuPauses } from "@/lib/ivr/menu-pauses";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
 import { checkSectionBreaks } from "@/lib/section-breaks";
 
@@ -117,6 +119,15 @@ const EXACT: Record<string, Spec> = {
   takenOldSlots: { mode: "edit", label: "Item taken, key 2: the older nearest-day lines (as_today = they play, retire = never played and the newer lines play, fallback = the newer line when it has a recording)", group: "Phone: voice", type: "choice", choices: ["as_today", "retire", "fallback"] },
   screenSafetyMode: { mode: "edit", label: "Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only)", group: "Phone: menus", type: "choice", choices: ["block", "block_critical", "warn"] },
   voiceSwitchMode: { mode: "edit", label: "Hotline voice for each part (puck_until_all = as today, achird_fixed_puck_live = recordings for fixed lines and Puck for changing parts, achird_everywhere = Achird everywhere, needs the paid Google voice already on)", group: "Phone: voice", type: "choice", choices: ["puck_until_all", "achird_fixed_puck_live", "achird_everywhere"] },
+  officeDraftPrompts: { mode: "edit", label: "Hotline prompts: Secretary may draft prompt wording (not publish)", group: "Phone: voice", type: "bool" },
+  makeRecordingOn: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Make Recording button (paid Google voice; switched only on the Recording text list with the safety check)", type: "bool" }),
+  slotVoices: { mode: "edit", label: "Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list", group: "Phone: voice", type: "json", rule: (v) => checkSlotVoices(v) },
+  checkUploadsOn: { mode: "edit", label: "Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not)", group: "Phone: voice", type: "bool" },
+  missingClipMode: { mode: "edit", label: "A missing number, letter or street clip (computer_word = that word in the computer voice, as today, skip_word = leave the word out, whole_line = the whole line in the computer voice)", group: "Phone: voice", type: "choice", choices: ["computer_word", "skip_word", "whole_line"] },
+  menuPauseMs: { mode: "edit", label: "Pause length per menu, in milliseconds (empty = half a second, as today; a pause after one line is on Phone screens, the half pause for every menu on Phone timing)", group: "Phone: menus", type: "json", rule: (v) => checkMenuPauses(v) },
+  ttsCharsUsed: { mode: "edit", label: "Google voice characters used (the tally; the limit is 999,000)", group: "Phone: voice", type: "int", min: 0, max: 100000000 },
+  ttsAlertOn: { mode: "edit", label: "Email me when the Google voice tally passes the alert percent", group: "Phone: voice", type: "bool" },
+  ttsAlertPercent: { mode: "edit", label: "Google voice alert at this percent of 999,000", group: "Phone: voice", type: "int", min: 1, max: 100 },
   payStartMinutes: { mode: "edit", label: "Payment link: minutes when the customer starts paying", group: "Payments", type: "int", min: 1, max: 60 },
   payStartEachTime: { mode: "edit", label: "Payment link: the start-paying minutes each time (off = once per link)", group: "Payments", type: "bool" },
   payAddMinutes: { mode: "edit", label: "Payment link: minutes the \"add more time\" button adds", group: "Payments", type: "int", min: 1, max: 30 },

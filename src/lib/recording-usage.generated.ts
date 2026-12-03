@@ -9,13 +9,15 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "addr_house": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "addr_not_found": [
   "lib/ivr/flow.ts"
  ],
  "addr_outside": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "addr_price": [],
  "addr_rb_address": [],
@@ -40,17 +42,21 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "addr_street_menu": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "addr_unit": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "addr_unit_ask": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "addr_unit_skip": [],
  "addr_zip": [
   "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts",
   "lib/zip-menu.ts"
  ],
  "addr_zip_bad": [
@@ -69,7 +75,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "after_hours_closed": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "after_hours_message": [
   "lib/ivr/flow.ts"
@@ -106,7 +113,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "attraction_choice": [
   "app/admin/(app)/phone/settings/page.tsx",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "attraction_menu_back": [],
  "automated_only": [],
@@ -240,7 +248,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "book_date_prompt": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "book_intro": [],
  "book_note": [
@@ -254,7 +263,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "book_r2": [
   "lib/ivr/flow.ts",
-  "lib/ivr/menu-order.ts"
+  "lib/ivr/menu-order.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "book_r3a": [
   "lib/ivr/flow.ts",
@@ -275,7 +285,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/recording-slots.ts"
  ],
  "box108a_ask": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "box108a_saved": [
   "lib/ivr/flow.ts"
@@ -296,7 +307,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "box18_other_date": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "box18_second": [
   "lib/ivr/flow.ts"
@@ -362,7 +374,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "cart_key": [
   "lib/ivr/flow.ts",
-  "lib/ivr/menu-order.ts"
+  "lib/ivr/menu-order.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "cart_ocean": [
   "lib/ivr/flow.ts"
@@ -397,11 +410,13 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "catalog_emailed": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "catalog_ending": [
   "lib/email-endings.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "catalog_final": [
   "lib/ivr/flow.ts"
@@ -416,7 +431,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "catalog_menu": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "catalog_offer": [
   "lib/ivr/flow.ts",
@@ -435,7 +451,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "catalog_texted": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "category_empty": [
   "lib/ivr/flow.ts"
@@ -464,7 +481,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "closed_book_it": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "closed_day_get": [
   "lib/ivr/flow.ts"
@@ -624,7 +642,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "instr_menu": [
   "app/admin/(app)/phone/settings/page.tsx",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "instr_paddle": [
   "lib/attraction-lines.ts",
@@ -711,7 +730,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "lookup_intro": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "lookup_manual": [
   "lib/ivr/flow.ts"
@@ -732,7 +752,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "lookup_phone_enter": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "lookup_press": [
   "lib/ivr/flow.ts"
@@ -1112,6 +1133,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "product_options": [
   "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts",
   "lib/recording-slots.ts"
  ],
  "promo_ask": [
@@ -1155,7 +1177,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "remove_enter": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "remove_item": [
   "lib/ivr/flow.ts"
@@ -1296,7 +1319,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "text_which": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
  ],
  "thanks_order": [],
  "thusun_price": [

@@ -1044,7 +1044,48 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
+  "lib/slot-voices.ts",
   "lib/voice-mode.ts"
+ ],
+ "officeDraftPrompts": [
+  "lib/prompt-drafters.ts"
+ ],
+ "makeRecordingOn": [
+  "app/admin/(app)/phone/prompts/slots/MakeRecordingSwitch.tsx",
+  "app/admin/(app)/phone/prompts/slots/actions.ts",
+  "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "lib/make-recording.ts",
+  "lib/switch-guard.ts"
+ ],
+ "slotVoices": [
+  "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "lib/config-versions.ts",
+  "lib/ivr/flow.ts",
+  "lib/slot-voices.ts"
+ ],
+ "checkUploadsOn": [
+  "lib/audio-check.ts",
+  "lib/prompt-recordings.ts"
+ ],
+ "missingClipMode": [
+  "lib/choice-info.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "menuPauseMs": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/menu-pauses.ts"
+ ],
+ "ttsCharsUsed": [
+  "lib/config-versions.ts",
+  "lib/tts-tally.ts"
+ ],
+ "ttsAlertOn": [
+  "lib/config-versions.ts",
+  "lib/tts-tally.ts"
+ ],
+ "ttsAlertPercent": [
+  "lib/config-versions.ts",
+  "lib/tts-tally.ts"
  ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
@@ -1703,6 +1744,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/config-versions.ts",
   "lib/feature-switches.ts",
   "lib/ivr/prompts.ts",
+  "lib/make-recording.ts",
+  "lib/slot-voices.ts",
   "lib/switch-guard.ts"
  ],
  "smsTestOnly": [

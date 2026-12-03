@@ -68,6 +68,46 @@ export async function googleLiveSwitchAction(on: boolean, confirm?: { code: stri
   return done(on ? "Google Achird for the changing parts is on." : "Google Achird for the changing parts is off.");
 }
 
+/**
+ * M3 alternative (Dec 3, 2026): the Make Recording switch. Owner only, off by default. It costs money (Google voice), so
+ * turning it on needs the Google key and, with the safety check on, a fresh code and the typed words. Off is never blocked.
+ */
+export async function makeRecordingSwitchAction(on: boolean, confirm?: { code: string; typed: string }): Promise<R> {
+  const s = await requireOwner();
+  if (s.role !== "owner") return { ok: false, message: "Only the Owner can switch Make Recording." };
+  if (on && !process.env.GOOGLE_TTS_API_KEY) return { ok: false, message: "GOOGLE_TTS_API_KEY is not in Vercel, so this can't be turned on yet." };
+  const { getSettings } = await import("@/lib/settings");
+  const { sensitiveRefusal } = await import("@/lib/switch-guard");
+  const was = (await getSettings()).makeRecordingOn;
+  const form = new Map<string, string>([["switchCode", confirm?.code ?? ""], ["switchTyped", confirm?.typed ?? ""]]);
+  const refusal = await sensitiveRefusal(s.userId ?? null, "makeRecordingOn", on && !was, form);
+  if (refusal) return { ok: false, message: `Not turned on. ${refusal}` };
+  await saveSetting("makeRecordingOn", on, s.userId);
+  await db.insert(schema.auditLog).values({ userId: s.userId, action: on ? "voice.make_recording_on" : "voice.make_recording_off", entityType: "settings", entityId: "makeRecordingOn" });
+  return done(on ? "Make Recording is on. Each confirmed slot shows the button." : "Make Recording is off.");
+}
+
+/** M3 alternative: make one slot's recording with the Google voice. It waits on the slot for Use This One. Owner only. */
+export async function makeSlotRecordingAction(key: string): Promise<R> {
+  const s = await requireOwner();
+  if (s.role !== "owner") return { ok: false, message: "Only the Owner can make a recording." };
+  const { makeSlotRecording } = await import("@/lib/make-recording");
+  const r = await makeSlotRecording(key, s.userId ?? null);
+  if (!r.ok) return r;
+  return done("Made. Listen to it below; it plays on the phone only after you press Use This One.");
+}
+
+/** M4 alternative (Dec 3, 2026): the voice for one slot (Default = today, Puck, Achird only with the paid Google voice on). */
+export async function setSlotVoiceAction(key: string, choice: string): Promise<R> {
+  const s = await requireOwner();
+  if (s.role !== "owner") return { ok: false, message: "Only the Owner can choose a slot's voice." };
+  const { setSlotVoice } = await import("@/lib/slot-voices");
+  const r = await setSlotVoice(key, choice, s.userId ?? null);
+  if (!r.ok) return r;
+  await db.insert(schema.auditLog).values({ userId: s.userId, action: "recording_slot.voice", entityType: "recording_slot", entityId: key, after: { voice: choice } });
+  return done(r.message);
+}
+
 /** Add a new slot (Abraham, Nov 23, 2026). Audited. A duplicate lookup key warns and is not saved. */
 export async function addSlotAction(form: FormData): Promise<R> {
   const s = await requireOwner();

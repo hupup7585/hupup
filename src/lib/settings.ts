@@ -354,6 +354,30 @@ export const SETTING_DEFAULTS = {
    *  recordings for fixed parts, the computer voice (Puck) for every changing part; "achird_everywhere" = Achird for every
    *  part with no recording, only with the paid Google voice already on (Admin refuses it otherwise). src/lib/voice-mode.ts */
   voiceSwitchMode: "puck_until_all" as "puck_until_all" | "achird_fixed_puck_live" | "achird_everywhere",
+  /** M1 alternative (Owner options, Dec 3, 2026): a Secretary may save draft wording on Hotline prompts (never approve or
+   *  publish). Off = today: only the Owner drafts and approves. src/lib/prompt-drafters.ts */
+  officeDraftPrompts: false,
+  /** M3 alternative (Owner options, Dec 3, 2026): a Make Recording button on each confirmed slot (Google Text-to-Speech,
+   *  saved waiting for Use This One). Costs money: off, turned on only on the slots page with the safety check.
+   *  Off = today: Hark makes every recording outside the app. src/lib/make-recording.ts */
+  makeRecordingOn: false,
+  /** M4 alternative (Owner options, Dec 3, 2026): the voice per slot for a line with no recording, as JSON (slot -> puck or
+   *  achird; achird only while the paid Google voice is already on). Blank = default for every slot = today. src/lib/slot-voices.ts */
+  slotVoices: "",
+  /** M5 alternative (Owner options, Dec 3, 2026): check each upload automatically (the file loads and has a sensible
+   *  length); a failed file is kept and its slot shows a warning. Off = today: Hark verifies every upload plays. src/lib/audio-check.ts */
+  checkUploadsOn: false,
+  /** M7 alternative (Owner options, Dec 3, 2026): a changing part with a missing word clip. "computer_word" = that word in
+   *  the computer voice (today); "skip_word" = left out; "whole_line" = the whole line the usual way. src/lib/ivr/prompts.ts */
+  missingClipMode: "computer_word" as "computer_word" | "skip_word" | "whole_line",
+  /** M8 alternative (Owner options, Dec 3, 2026): a pause length per menu, as JSON (menu -> milliseconds). Blank = every
+   *  menu keeps today's half-second pause. Per line: Phone screens; every menu: Phone timing. src/lib/ivr/menu-pauses.ts */
+  menuPauseMs: "",
+  /** M11 alternative (Owner options, Dec 3, 2026): the Google voice characters used (the tally; each Google voice call adds
+   *  to it, Admin can correct it), and an alert email to the Owner at a chosen percent of 999,000 (off). src/lib/tts-tally.ts */
+  ttsCharsUsed: "0",
+  ttsAlertOn: false,
+  ttsAlertPercent: "90",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

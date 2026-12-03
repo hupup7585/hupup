@@ -87,6 +87,8 @@ const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", 
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
 import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
 import { lastPhoneDate, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
+import { parseMenuPauses } from "@/lib/ivr/menu-pauses";
+import { PUCK_VOICE, parseSlotVoices, slotVoiceNow } from "@/lib/slot-voices";
 import { liveVoiceLink, nameVoiceLink, voicemailPlayLink } from "@/lib/signed-link";
 import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
@@ -145,6 +147,8 @@ let VOICE_NOW: string | null = null;
 /** MN-08: the Owner's voice answer for this request's prompts (as today when not set). */
 const VOICE_MODE = new WeakMap<PromptOverrides, VoiceMode>();
 const voiceModeNow = (prompts: PromptOverrides): VoiceMode => effectiveVoiceMode(VOICE_MODE.get(prompts) ?? "puck_until_all", googleLiveOn(prompts));
+/** M4 alternative: the Owner's voice per slot (slotVoices; no entry = today's). */
+const SLOT_VOICE = new WeakMap<PromptOverrides, Record<string, "puck" | "achird">>();
 /** 9C item 30: the speaking speed for lines with no recording (Phone settings; 1 = normal, today). */
 let RATE_NOW = 1;
 /** 0.75 to 1.5 in steps of 0.05; anything else is normal speed (1). */
@@ -244,6 +248,23 @@ function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pro
     if (lead !== null) return byeSplit(target, ctx, key, lead);
   }
   if (audio) return void target.play(audio);
+  // M4 alternative (Dec 3, 2026): the Owner's voice for this slot (no entry, the starting value: today's below)
+  const slotVoice = slotVoiceNow(SLOT_VOICE.get(ctx.prompts)?.[key], googleLiveOn(ctx.prompts));
+  if (slotVoice === "achird") {
+    liveLine(ctx.prompts, key);
+    return void target.play(liveVoiceLink(spokenSpelling(promptText(ctx.prompts, key, vars))));
+  }
+  if (slotVoice === "puck") {
+    liveLine(ctx.prompts, key);
+    const was = VOICE_NOW;
+    VOICE_NOW = PUCK_VOICE;
+    try {
+      if (isGather(target) && process.env.IVR_OPTION_PAUSES !== "off") return sayOptions(target, promptText(ctx.prompts, key, vars));
+      return say(target, promptText(ctx.prompts, key, vars));
+    } finally {
+      VOICE_NOW = was;
+    }
+  }
   // MN-08: the Owner's voice answer (today's unless changed; achird_everywhere only with the paid Google voice on)
   const vm = voiceModeNow(ctx.prompts);
   // Achird for the whole line (Owner switch): put together from Hark's recordings when every part is recorded
@@ -296,6 +317,8 @@ const isGather = (t: VR | Gather): t is Gather => t.constructor?.name === "Gathe
 export const _speakForTests = (target: VR | Gather, prompts: PromptOverrides, key: PromptKey, vars?: Record<string, string | number>) => sp(target, { prompts }, key, vars);
 /** For tests: the Owner's voice answer (MN-08) for these prompts, as handleVoice sets it from the settings. */
 export const _setVoiceModeForTests = (prompts: PromptOverrides, mode: VoiceMode) => void VOICE_MODE.set(prompts, mode);
+/** For tests: the Owner's voice per slot (M4), as handleVoice sets it from the settings. */
+export const _setSlotVoicesForTests = (prompts: PromptOverrides, raw: unknown) => void SLOT_VOICE.set(prompts, parseSlotVoices(raw));
 
 /** A line ending with "Bye for now!": its lead (recording, else the computer voice), a 0.3 s gap, the shared piece. */
 export const BYE_GAP_FILE = "/audio/pause-300ms.wav";
@@ -488,6 +511,23 @@ const LAST_GATHER = new WeakMap<VR, Gather>();
  * its half pause, "pause" = a half pause).
  */
 function menuRun(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts: readonly string[]) {
+  // M8 alternative (Dec 3, 2026): this menu's own pause length, when the Owner set one (none: today's half pause)
+  const was = MENU_PAUSE_NOW;
+  MENU_PAUSE_NOW = MENU_PAUSE.get(ctx.prompts)?.[id] ?? null;
+  try {
+    menuRunInner(g, ctx, id, parts);
+  } finally {
+    MENU_PAUSE_NOW = was;
+  }
+}
+/** M8 alternative: the Owner's pause length per menu (menuPauseMs), and the one of the menu playing now. */
+const MENU_PAUSE = new WeakMap<PromptOverrides, Record<string, number>>();
+let MENU_PAUSE_NOW: number | null = null;
+/** For tests: the Owner's pause per menu (M8), as handleVoice sets it from the settings. */
+export const _setMenuPausesForTests = (prompts: PromptOverrides, raw: unknown) => void MENU_PAUSE.set(prompts, parseMenuPauses(raw));
+/** For tests: a menu run (M8). */
+export const _menuRunForTests = (g: Gather, prompts: PromptOverrides, id: string, parts: readonly string[]) => menuRun(g, { prompts }, id, parts);
+function menuRunInner(g: Gather, ctx: { prompts: PromptOverrides }, id: string, parts: readonly string[]) {
   const whole = `whole_${id}` as PromptKey;
   const combo = MENU_COMBOS[id];
   // The Owner's order, on/off and added lines for this menu (Admin > Phone > Screens), else exactly as built
@@ -2442,6 +2482,7 @@ function linePause(target: VR | Gather, part: string) {
 /** Abraham (Nov 11, 2026 menu): pauses between greeting and menu lines are half a second or less. */
 export const HALF_PAUSE_FILE = "/audio/pause-500ms.wav";
 function halfPause(target: VR | Gather) {
+  if (MENU_PAUSE_NOW !== null) return void target.play(`${config.baseUrl()}${silencePath(MENU_PAUSE_NOW)}`); // M8 alternative
   target.play(`${config.baseUrl()}${pauseFile(target, "timerHalfPauseMs", HALF_PAUSE_FILE)}`);
 }
 
@@ -8587,6 +8628,8 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
   const prompts = await loadPromptOverrides();
   VOICE_MODE.set(prompts, voiceModeOf(allSettings.voiceSwitchMode)); // MN-08
+  SLOT_VOICE.set(prompts, parseSlotVoices(allSettings.slotVoices)); // M4 alternative: blank = today
+  MENU_PAUSE.set(prompts, parseMenuPauses(allSettings.menuPauseMs)); // M8 alternative: blank = today
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));
