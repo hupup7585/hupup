@@ -887,6 +887,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing changes.",
   },
+  booksRestoreTest: {
+    what: "Empty (today): no reminder. Quarterly: Overview reminds every 3 months after the last restore test day (or now if none) to test restoring the books from a backup.",
+    where: "Bookkeeping, Overview reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing is restored by itself.",
+  },
+  booksRestoreTestedOn: {
+    what: "The day of the last restore test (like 2026-12-03); the next reminder is 3 months later.",
+    where: "Bookkeeping, Settings, Books Options (when the reminder is on).",
+    ifChanged: "At once.",
+  },
+  booksBackupPlan: {
+    what: "Free text for the record: most work that could be lost, how fast the books must be back, where copies are, who tests them.",
+    where: "Bookkeeping, Settings, Books Options (when the reminder is on).",
+    ifChanged: "At once; a record only.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

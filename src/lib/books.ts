@@ -570,7 +570,7 @@ export function estimatedTaxDates(year: number, schedule: string = "") {
   ];
 }
 
-export type Reminder = { kind: "bill" | "sales_tax" | "estimated_tax" | "invoice" | "recurring" | "service"; due: string; label: string; overdue: boolean; cents?: number };
+export type Reminder = { kind: "bill" | "sales_tax" | "estimated_tax" | "invoice" | "recurring" | "service" | "backup"; due: string; label: string; overdue: boolean; cents?: number };
 
 /** What's due soon (or overdue): bills, sales tax returns, estimated tax, overdue invoices, recurring expenses. */
 export async function reminders(days: number, today = todayISO()): Promise<Reminder[]> {
@@ -610,6 +610,12 @@ export async function reminders(days: number, today = todayISO()): Promise<Remin
   }
   for (const r of await db.select().from(schema.bookRecurring).where(eq(schema.bookRecurring.active, true))) {
     if (r.nextDate <= until) out.push({ kind: "recurring", due: r.nextDate, label: `${r.vendor} (${r.frequency})`, overdue: r.nextDate < today, cents: r.amountCents });
+  }
+  // Books Spec P0-11: the quarterly backup restore test (only while its reminder is on)
+  if (booksOption(st, "booksRestoreTest") === "quarterly") {
+    const last = String(booksOption(st, "booksRestoreTestedOn") ?? "").trim();
+    const next = /^\d{4}-\d{2}-\d{2}$/.test(last) ? addDays(last, 91) : today;
+    if (next <= until) out.push({ kind: "backup", due: next, label: last ? `Backup restore test (last one ${last})` : "Backup restore test (none recorded yet)", overdue: next < today });
   }
   // Books Spec Phase 0: paid service trials ending and renewals (only while the register is shown)
   for (const s of await (await import("@/lib/paid-services")).serviceReminders(today)) out.push({ kind: "service", ...s });
