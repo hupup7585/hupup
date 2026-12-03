@@ -23,7 +23,7 @@ column): M10/Pay1 (aab70a0), M12 second half (f9890e6), M19 (d8fa854), M27 catal
 | Card payment not confirmed: slot `card_not_confirmed` ("Card payment not confirmed"), second Sola look with hold music, staff alert held over Shabbes, key 1 link with a Sola re-check (no double charge), no key 5 s ends | bb0af00 (live in 75388d7) |
 | Shabbes cut-off slots `shabbes_cutoff_part1` / `part2`, `clear_cart_confirm`, `voicemail_off`, M66 (same-day re-check), M64 phone side | live |
 | Delivery charges slot `delivery_charges` + flat delivery pricing | live |
-| Ocean balls second day at 50% off: dated per-item second-day lines live; **the ocean balls half day HELD until decision 29 (menu words)**, one switch; no Shabbes/Yom Tov date printed (decision 30); Shabbes into Yom Tov uses the Yom Tov rule on the pay page (Hark 1:55 AM) | 1cf686d + next |
+| Ocean balls second day at 50% off: dated per-item second-day lines live; the ocean balls half day is LIVE (decision 29 answered; OCEAN_SECOND_DAY_LIVE = true, checked by Phone Line Dec 3, 2026); no Shabbes/Yom Tov date printed (decision 30); Shabbes into Yom Tov uses the Yom Tov rule on the pay page (Hark 1:55 AM) | 1cf686d + next |
 | Payment link page: heading, Shabbes words with times, one-hour reopen after Shabbes, Owner text `payShabbesNotice` | next commit |
 
 ## Main phone session (owns `src/lib/ivr/*`, `src/lib/sola-phonepay.ts`, `src/lib/offers.ts`, `src/lib/holiday-rentals.ts`, `src/lib/second-day.ts`, `src/lib/delivery-flat.ts`, `src/app/pay/**`, `src/lib/payments-closed.ts`)

@@ -223,6 +223,8 @@ export const SETTING_DEFAULTS = {
    *  what comes next) reach the phone line only when this is on. Off: the phone line plays exactly as today, including
    *  every change already made live on Phone screens. */
   phoneScreensEditorOn: false,
+  /** Open question built both ways (Dec 2, 2026): when a payment link refused for Shabbos or Yom Tov opens again. "q21" = right after the last closed day ends (today); "next_working_day" = when business hours start on the first open day. */
+  payLinkReopenRule: "q21" as "q21" | "next_working_day",
   /** Open question (Dec 2, 2026), built both ways: what the editor switch covers. "new" = only the new-plan controls (today); "all" = every Phone screens change (off = the phone exactly as built). */
   phoneScreensEditorScope: "new" as "new" | "all",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
