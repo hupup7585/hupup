@@ -180,13 +180,13 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
             {packing.out.length > 0 && (
               <>
                 <p className="mt-2 text-sm font-bold">Going Out ({packing.out.reduce((a, r) => a + r.qty, 0)})</p>
-                <ul className="text-sm" data-packing-out>{packing.out.map((r) => <li key={r.name}>☐ {r.qty} × {r.name}</li>)}</ul>
+                <ul className="text-sm" data-packing-out>{packing.out.map((r) => <li key={r.name}><span aria-hidden className="mr-1 inline-block h-3 w-3 border border-current align-middle" /> {r.qty} × {r.name}</li>)}</ul>
               </>
             )}
             {packing.back.length > 0 && (
               <>
                 <p className="mt-2 text-sm font-bold">Coming Back ({packing.back.reduce((a, r) => a + r.qty, 0)})</p>
-                <ul className="text-sm" data-packing-back>{packing.back.map((r) => <li key={r.name}>☐ {r.qty} × {r.name}</li>)}</ul>
+                <ul className="text-sm" data-packing-back>{packing.back.map((r) => <li key={r.name}><span aria-hidden className="mr-1 inline-block h-3 w-3 border border-current align-middle" /> {r.qty} × {r.name}</li>)}</ul>
               </>
             )}
           </section>

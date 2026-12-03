@@ -29,15 +29,16 @@ import {
 import { payPageLink } from "@/lib/rental-terms";
 import { TERMS_TEXT } from "@/lib/terms-content";
 import { sendEmail, sendSms } from "@/lib/notify";
-import { getSettings as getSettingsRaw, unwrapValue } from "@/lib/settings";
+import { getSettings as getSettingsBase, unwrapValue } from "@/lib/settings";
+import { applyOptionRules } from "@/lib/setting-options";
 import { withSafeSwitches } from "@/lib/ivr/settings-bools";
 /** Phone Line audit (Dec 3, 2026): every switch read on the phone counts "false" and "0" as Off (settings-bools.ts). */
-// deep check addendum (Dec 2, 2026): the Owner's option rules for the Phone Line channel apply to every call step
-const getSettings = async () => {
-  const raw = await getSettingsRaw();
-  const { applyOptionRules } = await import("@/lib/setting-options");
-  return withSafeSwitches(applyOptionRules(raw as unknown as Record<string, unknown>, { channel: "phone" }) as unknown as typeof raw);
+// deep check addendum (Dec 2, 2026): the Owner's option rules for the Phone Line channel apply to every call step (none = as today)
+const getSettingsRaw = async () => {
+  const base = await getSettingsBase();
+  return applyOptionRules(base as unknown as Record<string, unknown>, { channel: "phone" }) as unknown as typeof base;
 };
+const getSettings = async () => withSafeSwitches(await getSettingsRaw());
 import { totalsWithFee } from "@/lib/pricing";
 import { deliveryQuote, fallbackQuote, type DeliveryQuote } from "@/lib/delivery-areas";
 import { DEFAULT_ZIP, townForZip } from "@/lib/orange-zips";

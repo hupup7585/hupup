@@ -28,13 +28,13 @@ async function currentRules() {
 }
 
 export async function addRuleAction(f: FormData) {
-  const owner = await requireOwner("/admin/config");
+  const owner = await requireOwner("/admin/config/options");
   const key = String(f.get("key") ?? "");
   const { buildRule } = await import("@/lib/setting-options-check");
   const r = buildRule({
     key,
     value: f.get("valueType") === "bool" ? (f.get("value") === "on" ? "on" : "off") : String(f.get("value") ?? ""),
-    on: f.get("on") === "on",
+    on: f.get("ruleOn") === "on",
     channels: all(f, "channels"),
     categoryIds: all(f, "categoryIds"),
     productIds: all(f, "productIds"),
@@ -59,7 +59,7 @@ export async function addRuleAction(f: FormData) {
 }
 
 async function changeRule(f: FormData, fn: (list: Awaited<ReturnType<typeof currentRules>>, i: number) => void, done: string) {
-  const owner = await requireOwner("/admin/config");
+  const owner = await requireOwner("/admin/config/options");
   const key = String(f.get("key") ?? "");
   const id = String(f.get("id") ?? "");
   try {
@@ -92,7 +92,7 @@ export async function moveRuleAction(f: FormData) {
 
 /** Who may change this setting besides the Owner (default: nobody). */
 export async function saveWhoAction(f: FormData) {
-  const owner = await requireOwner("/admin/config");
+  const owner = await requireOwner("/admin/config/options");
   const key = String(f.get("key") ?? "");
   try {
     const { rawSetting, saveSetting } = await import("@/lib/settings");
@@ -115,7 +115,7 @@ export async function saveWhoAction(f: FormData) {
 
 /** Set the value right here: saved and published at once (the Owner); customer words stay a draft on All Settings. */
 export async function saveValueAction(f: FormData) {
-  const owner = await requireOwner("/admin/config");
+  const owner = await requireOwner("/admin/config/options");
   const key = String(f.get("key") ?? "");
   const raw = f.get("valueType") === "bool" ? (f.get("value") === "on" ? "on" : "off") : String(f.get("value") ?? "");
   try {

@@ -24,7 +24,9 @@ export const JOB_LIST = [
   { name: "Address re-checks", locked: "" },
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },
-  { name: "Failed texts and emails report", locked: "" }, // audit Dec 2, 2026: it ran but could not be turned off
+  { name: "Failed texts and emails report", locked: "" },
+  { name: "Time-limited staff access", locked: "Ends staff access on the last day the Owner set; turning it off would leave that access open." }, // new plan WF-13-6
+  { name: "Scheduled prices", locked: "" }, // new plan WF-6-1 // audit Dec 2, 2026: it ran but could not be turned off
 ] as const;
 
 /** "Release ended holds (every 3 hours)" -> "Release ended holds". */

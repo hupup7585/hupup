@@ -29,7 +29,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
  * Shabbos and Yom Tov), and who may change it. Nothing changes until the Owner saves something here.
  */
 export default async function SettingOptionsPage({ searchParams }: { searchParams: Promise<{ key?: string; m?: string; ms?: string; err?: string; errs?: string }> }) {
-  await requireOwner("/admin/config");
+  await requireOwner("/admin/config/options");
   const sp = await searchParams;
   const ok = trustedMsg(sp.m, sp.ms);
   const err = trustedMsg(sp.err, sp.errs);
@@ -161,7 +161,7 @@ export default async function SettingOptionsPage({ searchParams }: { searchParam
               <fieldset className="flex flex-wrap gap-3"><legend className="font-semibold">Days of the Week (none ticked = every day)</legend>{DAYS.map((d, i) => <label key={d} className="flex items-center gap-1"><input type="checkbox" name="weekdays" value={i} /> {d}</label>)}</fieldset>
               <label className="grid gap-1"><span className="font-semibold">Shabbos and Yom Tov</span><select name="shabbos" defaultValue="any" className="input w-auto">{SHABBOS_CHOICES.map((c) => <option key={c} value={c}>{SHABBOS_LABEL[c]}</option>)}</select></label>
               <label className="grid gap-1"><span className="font-semibold">Note (Staff Only)</span><input name="note" className="input" maxLength={200} /></label>
-              <label className="flex items-center gap-2 font-semibold"><input type="checkbox" name="on" defaultChecked={!money} /> Rule On{money ? " (starts Off for money settings)" : ""}</label>
+              <label className="flex items-center gap-2 font-semibold"><input type="checkbox" name="ruleOn" defaultChecked={!money} /> Rule On{money ? " (starts Off for money settings)" : ""}</label>
               <div><SubmitButton>Add Rule</SubmitButton></div>
             </form>
           </>
