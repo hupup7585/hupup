@@ -1571,7 +1571,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "paymentExceptionsOn": [
   "app/admin/(app)/PaymentExceptionsCard.tsx",
   "app/admin/(app)/payments/exceptions/page.tsx",
-  "lib/payment-exceptions.ts"
+  "lib/payment-exceptions.ts",
+  "lib/reports.ts"
  ],
  "paymentExceptionsDays": [
   "lib/payment-exceptions.ts"
@@ -1672,6 +1673,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "liveRefundsWho": [
   "lib/choice-info.ts",
+  "lib/refunds.ts"
+ ],
+ "refundOwnerAboveDollars": [
   "lib/refunds.ts"
  ],
  "chargeCardAnyAmountOn": [
