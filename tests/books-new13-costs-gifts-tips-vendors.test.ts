@@ -1,0 +1,131 @@
+import { describe, expect, it, vi } from "vitest";
+
+/* New plan CR-B161, CR-B164, CR-B165, A100, A626, A833, A835 (approved Dec 3, 2026, 2:52 PM ET): each a Books Option,
+   Off to start; nothing bought, sent, paid or deleted. */
+vi.mock("@/lib/db", async () => {
+  const { createMemoryDb } = await import("./helpers/memory-db");
+  const m = await createMemoryDb();
+  return { db: m.db, schema: m.schema };
+});
+
+import { db, schema } from "@/lib/db";
+import { saveSetting } from "@/lib/settings";
+import * as C from "@/lib/books-service-costs";
+import * as G from "@/lib/books-gift-cards";
+import * as T from "@/lib/books-tips";
+import * as V from "@/lib/books-vendors";
+import { booksAlerts } from "@/lib/books-alerts";
+import { salesTaxSummary } from "@/lib/books-reports";
+
+const set = (k: string, v: string) => saveSetting(k as never, v as never);
+const owner = { role: "owner", userId: null };
+
+describe("CR-B161, CR-B164, CR-B165: usage alerts and cost packets", () => {
+  it("off (today): nothing to save, no alerts", async () => {
+    const [s] = await db.insert(schema.paidServices).values({ name: "Test Texts", monthlyCents: 2000, overage: "per text", cancellation: "any time" }).returning();
+    await expect(C.saveMeter({ serviceId: s.id, unit: "texts", limit: 1000, baseCents: 0, perOrderCents: 0, freeOrders: 0, billedFor: "both", privacy: "" }, owner)).rejects.toThrow(/off/);
+    expect(await C.usageAlerts("2026-12-15")).toEqual([]);
+    expect(await booksAlerts("2026-12-15")).toBeNull();
+  });
+
+  it("on: alert at the highest level reached (50, 75, 90 by default), in the Books alerts; Owner only", async () => {
+    await set("booksUsageAlerts", "on");
+    const s = (await db.select().from(schema.paidServices)).find((x) => x.name === "Test Texts")!;
+    await expect(C.saveMeter({ serviceId: s.id, unit: "texts", limit: 1000, baseCents: 0, perOrderCents: 0, freeOrders: 0, billedFor: "both", privacy: "" }, { role: "secretary", userId: null })).rejects.toThrow(/Only the Owner/);
+    await C.saveMeter({ serviceId: s.id, unit: "texts", limit: 1000, baseCents: 2000, perOrderCents: 5, freeOrders: 100, billedFor: "production", privacy: "Message logs kept 400 days" }, owner);
+    await C.recordUsage({ serviceId: s.id, month: "2026-12", used: 400, userId: null });
+    expect(await C.usageAlerts("2026-12-15")).toEqual([]);
+    await C.recordUsage({ serviceId: s.id, month: "2026-12", used: 780, userId: null });
+    const a = await C.usageAlerts("2026-12-15");
+    expect(a).toHaveLength(1);
+    expect(a[0].label).toContain("78%");
+    expect(a[0].label).toContain("alert at 75%");
+    expect((await booksAlerts("2026-12-15"))!.map((x) => x.kind)).toEqual(["usage"]);
+    await set("booksUsageAlertLevels", "60, 80");
+    expect((await C.usageReport("2026-12"))[0].level).toBe(60);
+    expect(C.parseLevels("50, 200").error).toBeTruthy();
+    expect((await C.usageReport("2026-12"))[0].billedFor).toBe("production");
+  });
+
+  it("monthly usage review marked once by the Owner, logged", async () => {
+    await expect(C.markReviewed("2026-12", { role: "manager", userId: null })).rejects.toThrow(/Owner/);
+    await C.markReviewed("2026-12", owner);
+    expect(await C.reviewedOn("2026-12")).toBeTruthy();
+    await expect(C.markReviewed("2026-12", owner)).rejects.toThrow(/already/);
+    expect((await db.select().from(schema.auditLog)).some((x) => x.action === "books.usage_review_done")).toBe(true);
+  });
+
+  it("cost packet: base fee plus the rate for each order over the free tier, at 100, 500 and 1,000 orders", async () => {
+    const p = (await C.costPackets()).find((x) => x.privacy === "Message logs kept 400 days")!;
+    expect(p.scenarios).toEqual([
+      { orders: 100, cents: 2000 },
+      { orders: 500, cents: 2000 + 400 * 5 },
+      { orders: 1000, cents: 2000 + 900 * 5 },
+    ]);
+    expect(p.overage).toBe("per text");
+    expect(p.privacy).toBe("Message logs kept 400 days");
+  });
+});
+
+describe("A100: gift cards taxed when used", () => {
+  it("today: a gift card sold is in the sales tax report; taxed when used (accountant OK): left out and shown as still to be used", async () => {
+    await db.insert(schema.bookEntries).values({ entryDate: "2026-11-05", kind: "income", category: "Gift Card Sale", amountCents: 5000, taxCents: 0, source: "manual" } as never);
+    await db.insert(schema.bookEntries).values({ entryDate: "2026-11-06", kind: "income", category: "Rentals", amountCents: 3000, taxCents: 0, method: "gift_card", source: "manual" } as never);
+    const before = await salesTaxSummary("2026-11-01", "2026-11-30", "paid");
+    expect(before.exemptCents + before.taxableCents).toBe(8000);
+    await set("booksGiftCards", "atRedemption");
+    expect(await G.giftAtRedemption()).toBe(false); // needs the accountant's tick
+    await set("booksOptionsAccountantOk", "booksGiftCards");
+    expect(await G.giftAtRedemption()).toBe(true);
+    const after = await salesTaxSummary("2026-11-01", "2026-11-30", "paid");
+    expect(after.exemptCents + after.taxableCents).toBe(3000);
+    expect(await G.giftCardBalance("2026-11-30")).toEqual({ soldCents: 5000, usedCents: 3000, outstandingCents: 2000 });
+  });
+});
+
+describe("A626: tip split (a report only)", () => {
+  it("off (today): no report; evenly or to the delivery crew; a booking with nobody on it stays unassigned", async () => {
+    expect(await T.tipSplitReport("2026-10-01", "2026-10-31")).toBeNull();
+    const [d1] = await db.insert(schema.adminUsers).values({ name: "Driver A", phone: "+18455550201", role: "delivery" } as never).returning();
+    const [d2] = await db.insert(schema.adminUsers).values({ name: "Driver B", phone: "+18455550202", role: "delivery" } as never).returning();
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "ADMIN", eventDate: "2026-10-10", pickupDate: "2026-10-11", subtotalCents: 0, deliveryDriverId: d1.id, pickupDriverId: d2.id } as never).returning();
+    const [o2] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "ADMIN", eventDate: "2026-10-12", pickupDate: "2026-10-13", subtotalCents: 0 } as never).returning();
+    await db.insert(schema.bookEntries).values({ entryDate: "2026-10-10", kind: "income", category: "Rentals", amountCents: 20001, tipCents: 1001, orderId: o.id, source: "order" } as never);
+    await db.insert(schema.bookEntries).values({ entryDate: "2026-10-12", kind: "income", category: "Rentals", amountCents: 10500, tipCents: 500, orderId: o2.id, source: "order" } as never);
+    const even = (await T.tipSplitReport("2026-10-01", "2026-10-31", "even"))!;
+    expect(even.rows.map((r) => [r.name, r.cents])).toEqual([["Driver A", 501], ["Driver B", 500]]);
+    expect(even.unassignedCents).toBe(500);
+    expect(even.totalCents).toBe(1501);
+    const del = (await T.tipSplitReport("2026-10-01", "2026-10-31", "delivery"))!;
+    expect(del.rows.map((r) => [r.name, r.cents])).toEqual([["Driver A", 1001]]);
+    expect([...T.splitCents(-3, [1, 2]).values()]).toEqual([-2, -1]);
+  });
+});
+
+describe("A833, A835: vendor contracts and email templates", () => {
+  it("off (today) refused; contracts kept, ending soon listed, ending keeps them", async () => {
+    const c = { vendor: "Tent Co", covers: "Tent cleaning", startsOn: "2026-01-01", endsOn: "2026-12-31", cents: 120000, renewal: "Yearly", notes: "" };
+    await expect(V.addContract(c, null)).rejects.toThrow(/off/);
+    await set("booksVendorContracts", "on");
+    const r = await V.addContract(c, null);
+    await expect(V.addContract({ ...c, endsOn: "2025-01-01" }, null)).rejects.toThrow(/before the start/);
+    expect((await V.contractsEndingSoon("2026-12-10")).map((x) => x.id)).toEqual([r.id]);
+    expect(await V.contractsEndingSoon("2026-10-01")).toEqual([]);
+    await V.endContract(r.id, null);
+    expect(await V.contractsEndingSoon("2026-12-10")).toEqual([]);
+    expect(await V.listContracts()).toHaveLength(1);
+  });
+
+  it("templates: the Owner's words filled in, opened as a mail link; nothing is sent", async () => {
+    await expect(V.saveTemplate({ name: "Order", subject: "Order for {vendor}", body: "Hi {vendor}" }, null)).rejects.toThrow(/off/);
+    await set("booksVendorEmails", "on");
+    const id = await V.saveTemplate({ name: "Order", subject: "Order for {vendor}", body: "Hi {vendor}, from {business} on {date}." }, null);
+    const [t] = await V.listTemplates();
+    const f = V.fillTemplate(t.details as { subject: string; body: string }, { vendor: "Tent Co", date: "2026-12-03", business: "Hup Up Attractions", to: "orders@tentco.example" });
+    expect(f.body).toBe("Hi Tent Co, from Hup Up Attractions on 2026-12-03.");
+    expect(f.mailto.startsWith("mailto:orders@tentco.example?subject=Order%20for%20Tent%20Co")).toBe(true);
+    expect(V.fillTemplate(t.details as { subject: string; body: string }, { vendor: "X", date: "", business: "", to: "bad address" }).mailto.startsWith("mailto:?")).toBe(true);
+    await V.retireTemplate(id, null);
+    expect(await V.listTemplates()).toEqual([]);
+  });
+});

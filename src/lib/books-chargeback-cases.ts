@@ -23,10 +23,13 @@ export type EvidenceKey = string;
 /** The proof checklist: Books Options "Chargeback Proof Checklist" (one per line), or the six above when empty. A line
  * with the same words as one above keeps its key, so its ticks stay; a new line starts unticked. */
 export async function evidenceList(): Promise<[string, string][]> {
-  const { parseLabelList, labelKey } = await import("@/lib/books-list-parse");
+  const { parseLabelList, labelKeys } = await import("@/lib/books-list-parse");
   const own = parseLabelList(await (await import("@/lib/books-options")).booksOptionNow("booksChargebackEvidence")).list;
   if (!own.length) return EVIDENCE.map(([k, l]) => [k, l]);
-  return own.map((l) => [EVIDENCE.find(([, d]) => d.toLowerCase() === l.toLowerCase())?.[0] ?? labelKey(l), l]);
+  const builtIn = own.map((l) => EVIDENCE.find(([, d]) => d.toLowerCase() === l.toLowerCase())?.[0] ?? null);
+  const ownKeys = labelKeys(own.filter((_, i) => !builtIn[i]), EVIDENCE.map(([k]) => k));
+  let j = 0;
+  return own.map((l, i) => [builtIn[i] ?? ownKeys[j++], l]);
 }
 const KIND = "chargeback_case";
 const ISO = /^\d{4}-\d{2}-\d{2}$/;

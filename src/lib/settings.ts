@@ -111,6 +111,63 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksOrderListDue: "",
+  booksRptFulfillment: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksIncomeByCategory: "",
+  booksPoExport: "",
+  booksTaxOverrideFlag: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTimeClock: "",
+  booksStaffItemCost: "",
+  booksCommissions: "",
+  booksContractorSplit: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPdfAttach: "",
+  booksRptInventory: "",
+  booksDocItemPhotos: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDocPriceQty: "",
+  booksDocDescriptions: "",
+  booksDocEventInfo: "",
+  booksDocSender: "",
+  booksDocCustomFields: "",
+  booksDocLanguage: "",
+  booksDocWordsApproved: "",
+  booksUsageAlerts: "",
+  booksUsageAlertLevels: "",
+  booksCostPackets: "",
+  booksGiftCards: "",
+  booksTipSplit: "",
+  booksVendorContracts: "",
+  booksVendorEmails: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksLocations: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBankFeed: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksAccountingSync: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptPay: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRetentionRemove: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTaxIds: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTelecomTwilio: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSupplierCredits: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksUnitValuesWho: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksAlertsEmail: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksQbDiscountLines: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDailyReconInvoices: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksSettingsWho: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksDuplicateDays: "",
   booksDuplicatePayDays: "",
   booksUnusualExpense: "",

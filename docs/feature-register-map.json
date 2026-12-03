@@ -4584,10 +4584,10 @@
   "note": "Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53)"
  },
  "A765": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Books"
+  "status": "Behind switch",
+  "where": "booksOrderListDue; src/app/admin/(app)/orders/page.tsx",
+  "test": "tests/books-register-proof-c.test.ts",
+  "note": "amount due under each booking's payment status on the Orders list"
  },
  "A766": {
   "status": "Behind switch",
@@ -4608,10 +4608,10 @@
   "note": "Books plan (docs/books-spec-plan.md) N52 (B8 equipment value and repairs)"
  },
  "A769": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Books"
+  "status": "Behind switch",
+  "where": "booksRptFulfillment; src/lib/books-accounting-extras.ts",
+  "test": "tests/books-register-proof-c.test.ts",
+  "note": "Reports: Fulfillment download, items going out and coming back each day"
  },
  "A770": {
   "status": "Included",
@@ -4620,10 +4620,10 @@
   "note": "Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53)"
  },
  "A771": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Books"
+  "status": "Behind switch",
+  "where": "booksRptInventory; src/lib/books-plan-exports.ts",
+  "test": "tests/books-register-proof-c.test.ts",
+  "note": "totals row on the Inventory download"
  },
  "A772": {
   "status": "Behind switch",
@@ -4639,9 +4639,9 @@
  },
  "A774": {
   "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Books plan (docs/books-spec-plan.md) Y2 / D1: QuickBooks Online sync"
+  "where": "booksAccountingSync; src/lib/books-accounting-sync.ts",
+  "test": "tests/books-d1-sync-preview.test.ts, tests/books-register-proof-b.test.ts",
+  "note": "preview, sync log and exception list built; live QuickBooks Online sync costs about $38+ a month and waits on Abraham's yes"
  },
  "A775": {
   "status": "Included",
@@ -4650,52 +4650,52 @@
   "note": "Books plan (docs/books-spec-plan.md) N55: QuickBooks Desktop IIF download"
  },
  "A776": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12"
+  "status": "Behind switch",
+  "where": "booksIncomeByCategory; src/lib/books-accounting-extras.ts",
+  "test": "tests/books-register-proof-c.test.ts",
+  "note": "Reports: Income by Account download; QuickBooks files unchanged"
  },
  "A777": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12"
+  "status": "Included",
+  "where": "qbSplits; src/lib/books-reports.ts",
+  "test": "tests/books-long-7-tax-rounding.test.ts",
+  "note": "deposits and every payment method post to their accounts in the QuickBooks files"
  },
  "A778": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12"
+  "status": "Behind switch",
+  "where": "booksQbDiscountLines; src/lib/books-reports.ts",
+  "test": "tests/books-q12-qb-discount-lines.test.ts",
+  "note": "discount as its own line, with the accountant's tick"
  },
  "A779": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open"
+  "status": "Behind switch",
+  "where": "booksPoExport; src/lib/books-accounting-extras.ts",
+  "test": "tests/books-register-proof-c.test.ts",
+  "note": "Reports: Purchase Orders download for the accountant"
  },
  "A780": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open"
+  "status": "Included",
+  "where": "qbSplits; src/lib/books-reports.ts",
+  "test": "tests/bookkeeping.test.ts",
+  "note": "paid expenses go to their category accounts in the QuickBooks files"
  },
  "A781": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open"
+  "status": "Behind switch",
+  "where": "booksTaxOverrideFlag; src/lib/books-accounting-extras.ts",
+  "test": "tests/books-register-proof-c.test.ts",
+  "note": "Reports: Tax Overrides download; live sync is paid and waits on Abraham's yes"
  },
  "A782": {
   "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open"
+  "where": "booksAccountingSync; src/lib/books-accounting-sync.ts",
+  "test": "tests/books-d1-sync-preview.test.ts",
+  "note": "Xero preview built; live Xero sync costs about $27+ a month and waits on Abraham's yes"
  },
  "A783": {
   "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Books plan (docs/books-spec-plan.md) N21: TaxCloud costs money"
+  "where": "src/lib/paid-services.ts",
+  "test": "tests/books-plan-current-vendors.test.ts",
+  "note": "TaxCloud listed only; about $19+ a month, not bought, waits on Abraham's yes"
  },
  "A784": {
   "status": "Included",

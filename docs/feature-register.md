@@ -788,25 +788,25 @@ Status words:
 | A762 | Books | Expected revenue for a quarter (GS) | Behind switch | `booksRptExpected` |  | Books plan (docs/books-spec-plan.md) N46, N47 |
 | A763 | Books | Client activity report (payments with status) (GS) | Included | `src/app/admin/(app)/bookkeeping/statement` |  | Books plan (docs/books-spec-plan.md) N48: the customer statement |
 | A764 | Books | Accounting reports built in (GS) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53) |
-| A765 | Books | Amount due column on order list (GS) | Needs section check |  |  | Owner: Books |
+| A765 | Books | Amount due column on order list (GS) | Behind switch | `booksOrderListDue`; `src/app/admin/(app)/orders/page.tsx` | `tests/books-register-proof-c.test.ts` | amount due under each booking's payment status on the Orders list |
 | A766 | Books | Overpaid orders list (GS) | Behind switch | `booksRptOverpaid` |  | Books plan (docs/books-spec-plan.md) N50 |
 | A767 | Books | Exclude lost quotes from sales dashboard (GS) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53) |
 | A768 | Books | Insurance report (equipment list for insurer) (IO) | Behind switch | `booksUnitValues` |  | Books plan (docs/books-spec-plan.md) N52 (B8 equipment value and repairs) |
-| A769 | Books | Fulfillment report (items to pick up/deliver in range) (BQ) | Needs section check |  |  | Owner: Books |
+| A769 | Books | Fulfillment report (items to pick up/deliver in range) (BQ) | Behind switch | `booksRptFulfillment`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Fulfillment download, items going out and coming back each day |
 | A770 | Books | Export orders, customers, inventory, reports (BQ, IO, GS) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) Exists (N27, N28, N34, N44, N45, N49, N51, N53) |
-| A771 | Books | Inventory column footers (totals) (GS) | Needs section check |  |  | Owner: Books |
+| A771 | Books | Inventory column footers (totals) (GS) | Behind switch | `booksRptInventory`; `src/lib/books-plan-exports.ts` | `tests/books-register-proof-c.test.ts` | totals row on the Inventory download |
 | A772 | Books | Simple profit tracking per item (IO) | Behind switch | `booksPayback` |  | Books plan (docs/books-spec-plan.md) N37 (P4-5 item payback) |
 | A773 | Books | Expense tracking and job costing per event (GS) | Behind switch | `booksRptJobCost` |  | Books plan (docs/books-spec-plan.md) N54 profit per event |
-| A774 | Books | QuickBooks Online sync (invoices, payments, customers) (IO, ERS, GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) Y2 / D1: QuickBooks Online sync |
+| A774 | Books | QuickBooks Online sync (invoices, payments, customers) (IO, ERS, GS) | Owner decision | `booksAccountingSync`; `src/lib/books-accounting-sync.ts` | `tests/books-d1-sync-preview.test.ts`; `tests/books-register-proof-b.test.ts` | preview, sync log and exception list built; live QuickBooks Online sync costs about $38+ a month and waits on Abraham's yes |
 | A775 | Books | QuickBooks Desktop sync (IO) | Included | `src/app/admin/(app)/bookkeeping` |  | Books plan (docs/books-spec-plan.md) N55: QuickBooks Desktop IIF download |
-| A776 | Books | Map items to revenue accounts (ERS, GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12 |
-| A777 | Books | Deposits and offline payments in accounting (GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12 |
-| A778 | Books | Discounts posted correctly (GS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N56, N57 parked: Q12 |
-| A779 | Books | Vendor purchase orders to accounting (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A780 | Books | Vendor expenses imported (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A781 | Books | Tax overrides in accounting sync (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A782 | Books | Xero sync (BQ) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N58, N59, N20: D1 open |
-| A783 | Books | TaxCloud sales tax service (ERS) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N21: TaxCloud costs money |
+| A776 | Books | Map items to revenue accounts (ERS, GS) | Behind switch | `booksIncomeByCategory`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Income by Account download; QuickBooks files unchanged |
+| A777 | Books | Deposits and offline payments in accounting (GS) | Included | `qbSplits`; `src/lib/books-reports.ts` | `tests/books-long-7-tax-rounding.test.ts` | deposits and every payment method post to their accounts in the QuickBooks files |
+| A778 | Books | Discounts posted correctly (GS) | Behind switch | `booksQbDiscountLines`; `src/lib/books-reports.ts` | `tests/books-q12-qb-discount-lines.test.ts` | discount as its own line, with the accountant's tick |
+| A779 | Books | Vendor purchase orders to accounting (IO) | Behind switch | `booksPoExport`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Purchase Orders download for the accountant |
+| A780 | Books | Vendor expenses imported (IO) | Included | `qbSplits`; `src/lib/books-reports.ts` | `tests/bookkeeping.test.ts` | paid expenses go to their category accounts in the QuickBooks files |
+| A781 | Books | Tax overrides in accounting sync (IO) | Behind switch | `booksTaxOverrideFlag`; `src/lib/books-accounting-extras.ts` | `tests/books-register-proof-c.test.ts` | Reports: Tax Overrides download; live sync is paid and waits on Abraham's yes |
+| A782 | Books | Xero sync (BQ) | Owner decision | `booksAccountingSync`; `src/lib/books-accounting-sync.ts` | `tests/books-d1-sync-preview.test.ts` | Xero preview built; live Xero sync costs about $27+ a month and waits on Abraham's yes |
+| A783 | Books | TaxCloud sales tax service (ERS) | Owner decision | `src/lib/paid-services.ts` | `tests/books-plan-current-vendors.test.ts` | TaxCloud listed only; about $19+ a month, not bought, waits on Abraham's yes |
 | A784 | Books | Sales tax rounding and display rules (BQ) | Included | `taxRoundPerBooking` |  | Books plan (docs/books-spec-plan.md) N60 |
 | A785 | Books | Phone and text usage costs (IO) | Behind switch | `booksRptTelecom` |  | Books plan (docs/books-spec-plan.md) N61 typed-in bills; reading Twilio usage waits for Q11 |
 | A786 | Other | Google Calendar sync (company) (IO, GS, BQ) | Needs section check |  |  | Owner: Other |
@@ -878,13 +878,13 @@ Status words:
 
 | Status | Items |
 |---|---|
-| Included | 122 |
-| Behind switch | 150 |
+| Included | 124 |
+| Behind switch | 157 |
 | NA | 1 |
 | Deferred (future phase) | 84 |
-| Owner decision | 34 |
+| Owner decision | 28 |
 | Rejected | 50 |
-| Needs section check | 408 |
+| Needs section check | 405 |
 | **Total** | **849** |
 
 ## Counts per Section
@@ -895,5 +895,5 @@ Status words:
 | Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
 | Admin | 77 | 86 | 0 | 38 | 7 | 1 | 317 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
-| Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
+| Books | 16 | 26 | 0 | 0 | 3 | 0 | 0 | 45 |
 | Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |

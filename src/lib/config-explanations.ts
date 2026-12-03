@@ -1474,6 +1474,208 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, the Books Check on Overview. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing in the books changes.",
   },
+  booksSettingsWho: {
+    what: "Empty (today): any Books staff who can add entries may change the Sola rate and fee, reminder days and invoice terms. Owner only: only the Owner. The opening cash is always Owner only.",
+    where: "Staff only: Bookkeeping, Settings, Sola Rate and Reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; the values saved do not change.",
+  },
+  booksDailyReconInvoices: {
+    what: "Empty (today): the daily reconciliation shows the books, card payouts and bank deposits. On: also invoices issued and invoice payments received each day. Read only.",
+    where: "Staff only: Bookkeeping, Overview, Daily Reconciliation and its download. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
+  booksQbDiscountLines: {
+    what: "Empty (today): the QuickBooks files show what was paid. On (with the accountant's tick): a booking's offer discount is its own line on its first payment, rentals at the full price and the discount to Discounts Given.",
+    where: "Staff only: the QuickBooks downloads in Bookkeeping, Reports, and the year-end and month-end packages. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next QuickBooks download uses it; the books do not change.",
+    askAccountant: true,
+  },
+  booksAlertsEmail: {
+    what: "Empty (today): the alerts are shown on Bookkeeping, Overview only. Daily: the new ones are also emailed to the Owner once a day, never on Shabbos or Yom Tov.",
+    where: "The Owner's Admin email, from the daily job. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next daily run sends the alerts that are new.",
+  },
+  booksUnitValuesWho: {
+    what: "Empty (today): a unit's cost and replacement value are entered when the unit is added. Owner, or office staff who can add Books entries: also as a list under Equipment Value and Repairs.",
+    where: "Staff only: Bookkeeping, Reports, Equipment Value and Repairs. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; values already entered do not change.",
+  },
+  booksSupplierCredits: {
+    what: "Empty (today): a supplier credit is recorded by hand the way the accountant says. On (with the accountant's tick): each open bill has an Add Credit box that lowers what is still owed on it.",
+    where: "Staff only: Bookkeeping, Bills, and every place bills are counted. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; credits already added keep counting.",
+    askAccountant: true,
+  },
+  booksTelecomTwilio: {
+    what: "Empty (today): the Phone and Text Costs report shows the bills typed in. Also: it also reads Twilio's monthly usage report, read only and free.",
+    where: "Staff only: Bookkeeping, Reports, Phone and Text Costs. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing at Twilio changes.",
+  },
+  booksTaxIds: {
+    what: "Empty (today): tax numbers (the business employer number and the numbers on contractors' W-9 forms) are kept with the accountant. Stored: the Owner can keep them here, encrypted, last 4 digits shown, each full view logged.",
+    where: "Owner only: Bookkeeping, Settings, the tax numbers card. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; numbers kept stay encrypted if it is turned off.",
+    askAccountant: true,
+  },
+  booksRetentionRemove: {
+    what: "Empty (today): Books files are kept for good. After review: the Owner may remove one file older than the years kept by typing the word remove; its record stays.",
+    where: "Owner only: Bookkeeping, Settings, Files Older Than. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is removed by itself.",
+  },
+  booksRptPay: {
+    what: "Empty (today): no pay report. On: the Owner sees contractor payments and wage expenses by person and month. A report only; it never pays anyone.",
+    where: "Owner only: Bookkeeping, Reports, Pay by Person. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
+  booksAccountingSync: {
+    what: "Empty (today): the books go to the accountant as downloaded files. QuickBooks Online or Xero: Reports shows a preview of what a sync would send. Nothing is connected or sent; a sync is a paid subscription and waits for Abraham's yes.",
+    where: "Staff only: Bookkeeping, Reports, Sync Preview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is sent anywhere.",
+    askAccountant: true,
+  },
+  booksBankFeed: {
+    what: "Empty (today): bank and card statements are uploaded as files. Plaid files: Upload a Statement also reads a Plaid transactions file. A live Plaid connection costs money and waits for Abraham's yes.",
+    where: "Staff only: Bookkeeping, Bank, Upload a Statement. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; lines already uploaded stay.",
+  },
+  booksLocations: {
+    what: "Empty (today): one location. Lines: each location, up to 10; the Add forms ask which one each entry is for and Reports shows By Location with the combined total.",
+    where: "Staff only: Bookkeeping, the Add forms and Reports, By Location. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; entries already saved show as Not Chosen.",
+  },
+  booksDocPriceQty: {
+    what: "Shown (today): invoices, quotes and credit notes show each line's quantity and price. Hidden: only each line's amount and the totals.",
+    where: "Customers: invoices, quotes and credit notes they open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the change at once; nothing in the books changes.",
+  },
+  booksDocDescriptions: {
+    what: "Shown (today): the small line under each item (its date or second-day note). Hidden: the item name only.",
+    where: "Customers: invoices, quotes and credit notes they open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the change at once; nothing in the books changes.",
+  },
+  booksDocEventInfo: {
+    what: "Not shown (today). Shown: a document made from a booking shows its guest count and event type, in draft words that wait for Abraham's approval.",
+    where: "Customers: invoices, quotes and credit notes made from a booking. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows only once the words are approved; nothing in the books changes.",
+  },
+  booksDocSender: {
+    what: "Not shown (today). Shown: the name of the staff member who made the invoice, quote or credit note, in draft words that wait for Abraham's approval.",
+    where: "Customers: invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows only once the words are approved; nothing in the books changes.",
+  },
+  booksDocCustomFields: {
+    what: "Empty (today): none. The Owner's own lines, like Permit number: 12345, printed on every invoice, quote and credit note; each document can add its own lines.",
+    where: "Customers: invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the lines at once; nothing in the books changes.",
+  },
+  booksDocLanguage: {
+    what: "English (today). Spanish or French: the fixed words on invoices, quotes and credit notes in that language, in draft translations that wait for Abraham's approval.",
+    where: "Customers: invoices, quotes and credit notes. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows only once that language's words are approved; nothing in the books changes.",
+  },
+  booksDocWordsApproved: {
+    what: "Empty (today): no draft document words approved, so documents stay in today's words. The groups Abraham approved: event, sender, es (Spanish) or fr (French).",
+    where: "Customers: invoices, quotes and credit notes, only for the choices above. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The approved words show at once on every document whose choice is on.",
+  },
+  booksUsageAlerts: {
+    what: "Off (today). On: each paid service can have a monthly limit and the site it is billed for; each month's usage is typed in and an alert shows at each level reached, before the limit. The Owner marks the monthly review done.",
+    where: "Staff only: Bookkeeping, Overview, Settings and the Books alerts. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is bought or changed at any service.",
+  },
+  booksUsageAlertLevels: {
+    what: "Empty: 50, 75 and 90 percent of a service's monthly limit. Or the Owner's own, up to 5.",
+    where: "Staff only: the usage alerts on Bookkeeping, Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next look at the alerts uses the new levels.",
+  },
+  booksCostPackets: {
+    what: "Not shown (today). Shown: one printable card per paid service with its base fee, rate per order, free tier, the monthly cost at 100, 500 and 1,000 orders, overage, cancellation and privacy.",
+    where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Shows at once; nothing is bought or turned on.",
+  },
+  booksGiftCards: {
+    what: "Like any money in (today). Taxed when used: money in under the category Gift Card Sale is left out of the sales tax report and shown as gift cards still to be used. Needs the accountant's OK.",
+    where: "Staff only: Bookkeeping, the sales tax report and Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every period is counted again at once; no entry changes. Ask the accountant first.",
+    askAccountant: true,
+  },
+  booksTipSplit: {
+    what: "Not split (today): tips stay in the books as the business's money. Evenly, or to the delivery crew: Reports shows each person's share of the tips on the bookings they worked.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "A report only: nothing is paid and nothing goes to payroll by itself.",
+  },
+  booksVendorContracts: {
+    what: "Off (today). On: each supplier contract is kept (what it covers, dates, amount, renewal, notes); contracts ending within 30 days show on Overview.",
+    where: "Staff only: Bookkeeping, Settings and Overview. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; ending a contract keeps it.",
+  },
+  booksVendorEmails: {
+    what: "Off (today). On: the Owner's own email wordings for suppliers, filled in with the vendor's name and the date, open in the Owner's own email program.",
+    where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is sent from here.",
+  },
+  booksPdfAttach: {
+    what: "Link only (today): the invoice or quote email carries the link to the customer's page. Also attached: the email also carries the document as a printable file, in the same words.",
+    where: "Customers: invoice and quote emails. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The next email sent carries the printable file; emails kept for after Shabbos go with the link only.",
+  },
+  booksRptInventory: {
+    what: "Off (today). On: Reports has an inventory download with every item's category, units owned, price, size and image link.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing changes.",
+  },
+  booksDocItemPhotos: {
+    what: "Not shown (today). Shown: each item's photo shows beside its line on invoices and quotes.",
+    where: "Customers: invoices and quotes they open and print. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Every document shows the photos at once; nothing in the books changes.",
+  },
+  booksTimeClock: {
+    what: "Off (today). On: Settings has a time clock for staff hours (clock in, breaks, clock out); only the Owner fixes a shift, with a reason. Never payroll by itself.",
+    where: "Staff only: Bookkeeping, Settings. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The time clock shows at once; turning it off keeps the hours already kept.",
+  },
+  booksStaffItemCost: {
+    what: "Off (today). On: Reports shows the Owner each day's clocked hours at each person's rate, shared over that day's items.",
+    where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows at once; nothing in the books changes.",
+  },
+  booksCommissions: {
+    what: "Empty (today): none. Lines like Sarah: 5% show the Owner each person's commission on the bookings they took. A report only.",
+    where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows at once; nothing is paid.",
+  },
+  booksContractorSplit: {
+    what: "Empty (today): none. Lines like Castle: Moshe: 30% show the Owner each rule's share of that item's rentals. A report only.",
+    where: "Owner only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows at once; nothing is paid.",
+  },
+  booksIncomeByCategory: {
+    what: "Empty (today): all rentals go to one income account. Lines like Bounce Houses: Bounce House Income add a download that splits rentals over those accounts.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; the books and the QuickBooks files stay as they are.",
+  },
+  booksPoExport: {
+    what: "Off (today). On: Reports has a Purchase Orders download for the accountant.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing in the books changes.",
+    askAccountant: true,
+  },
+  booksTaxOverrideFlag: {
+    what: "Off (today). On: Reports has a download listing booking payments with no sales tax, for the accountant to check.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing in the books changes.",
+    askAccountant: true,
+  },
+  booksOrderListDue: {
+    what: "Off (today). On: the Orders list shows what is still due under each booking's payment status.",
+    where: "Staff only: Admin, Orders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The Orders list shows it at once; nothing in the books changes.",
+  },
+  booksRptFulfillment: {
+    what: "Off (today). On: Reports has a download of the items going out and coming back each day.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The download shows at once; nothing changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

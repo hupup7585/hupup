@@ -560,3 +560,67 @@ Each fix keeps today's behavior until the Owner changes it, and has its own test
 | R6 | Every Books action that changes something leaves an Activity record the audit sweep can see; the Order Totals Check record now names who pressed it, with before and after | books-audit-sweep-helpers, books-deep-b04 |
 | Reliability | One scheduled report that fails to build no longer stops the other report emails | books-spec-p3-16 |
 | Merge checks | Title Case, the Jobs list, the supplies index in schema.ts, labels on 27 Books fields | b17, item70, o17, o67 |
+
+## Approved build (Abraham, Dec 3, 2026, 1:39 PM: "keeping only money, and new customer words for your yes")
+
+Every open question is now built as a Books Options switch or list set to today's behavior (Bookkeeping, Settings,
+Books Options); Abraham changes it with one click. Each has its own test.
+
+| Question | Built | Switch (today first) | Test |
+|---|---|---|---|
+| Q19 Sola Rate and Reminders | bf81caa0 | Who May Change Sola Rate and Reminders: Any Books staff (today) / Owner only | books-q19-settings-who |
+| D5 Invoices in the daily reconciliation | 2e2ff2e2 | Daily Reconciliation Invoices: Books, payouts and bank only (today) / Also invoices | books-d5-recon-invoices |
+| Q12 Discounts as their own QuickBooks line | 5de2c847 | QuickBooks Discount Lines (accountant tick): What was paid (today) / Discount as its own line | books-q12-qb-discount-lines |
+| Q17 Alerts by email | 21bd72d2 | Email the Owner's Alerts: Shown only (today) / Also emailed once a day (to the Owner only; never on Shabbos or Yom Tov) | books-q17-alerts-email |
+| Q10 Who enters replacement values | 3f526734 | Who Enters Equipment Values: When a unit is added (today) / Owner as a list / Office staff as a list | books-q10-unit-values-who |
+| Q15 Supplier credits | a21b9f3e | Supplier Credits on Bills (accountant tick): By hand (today) / Taken off the bill | books-q15-supplier-credits |
+| Q11 Twilio usage report | 9b09b7a4 | Phone and Text Costs From Twilio: Typed-in bills (today) / Also Twilio's usage report (read only, free) | books-q11-twilio-usage |
+| Q13 Tax ID numbers | e4799d95 | Tax ID Numbers: With the accountant (today) / Kept here, encrypted, Owner only, each view logged | books-q13-tax-ids |
+| Q14 Old files | 4e502e1b | Remove Old Files After Review: Kept for good (today) / Owner removes one at a time, typing the word remove (record kept) | books-q14-remove-after-review |
+| Y3 Pay reports | 3eb03332 | Pay Report: None (today) / Pay by Person, Owner only (never pays anyone) | books-y3-pay-report |
+| Q18 Locations | 6a909aca | Locations: empty = one location (today) / a list: entries get a location, Reports By Location (migration 0177, empty column) | books-q18-locations |
+| D1 Accounting sync | 780155ea | Accounting Sync: Downloaded files (today) / Preview for QuickBooks Online / Preview for Xero. Preview only | books-d1-sync-preview |
+| Q5 Bank feed | f1889352 | Bank Feed: Statement files (today) / Also Plaid transactions files. No Plaid connection | books-q5-plaid-file |
+
+Already covered, nothing new to build: D2 (Labor, or Payroll and Contractors: both choices built in B7), D3
+(depreciation: the equipment list already has cost, life, yearly depreciation, book value and disposal), D4 (every later
+report is built, each behind its switch).
+
+Waiting on money (built as far as it is free; nothing signed up for):
+- D1 live sync: QuickBooks Online Simple Start $38 a month or Essentials $85 a month; Xero Early $27, Growing $59 or
+  Established $97 a month (listed prices, December 2026). The preview shows exactly what would be sent.
+- Q5 live bank feed: Plaid, per connected account each month or a monthly plan (prices on request). Plaid files and the
+  free CSV, OFX and QFX uploads already work.
+- Y1 refunds under an amount without the Owner's approval: not built. The standing rule is that the Owner approves every
+  refund, each time; this is a money rule for Abraham's yes.
+
+Drafts waiting on words (office only until Abraham approves the exact text):
+- Q16 the two statement styles: "Balance forward" and "Invoice due (date)".
+- A cancelled booking's invoice: the three new wordings (Nothing owed, Void with a credit, Refund due) stay drafts.
+
+## New-plan items found missing (Abraham, Dec 3, 2026, 2:52 PM ET)
+
+The 13 Books items Hark's audit found in no plan, each built behind a Books Option set to today's behavior (Off). Commit
+7cbf49dca; tests `books-new13-documents` and `books-new13-costs-gifts-tips-vendors`.
+
+| Item | Books Option: today / new | Status |
+|---|---|---|
+| CR-B161 Usage report with alerts before limits | Usage Alerts: Off (today) / On: per-service monthly limit, usage typed in each month, alerts at 50, 75, 90% (Usage Alert Levels) on Overview and in the Books alerts | Built, Off |
+| CR-B164 Cost approval packet | Cost Approval Packets: Not shown (today) / Shown: base fee, rate per order, free tier, cost at 100, 500 and 1,000 orders a month, overage, cancellation, privacy | Built, Off |
+| CR-B165 Spend limits, live and test billing, monthly review | Usage Alerts (as CR-B161): the limit is a spend limit or a quota; each service marked Live, Test or both; the Owner marks the monthly usage review done (logged) | Built, Off |
+| A100 Gift cards not taxed at sale | Gift Cards (accountant tick): Like any money in (today) / Category Gift Card Sale left out of the sales tax report, Reports shows gift cards still to be used | Built, Off |
+| A435 Show or hide unit price and quantity | Document Prices and Quantities: Shown (today) / Hidden | Built, Off |
+| A436 Hide item descriptions | Document Line Details: Shown (today) / Hidden | Built, Off |
+| A439 Guest count and event type | Document Event Details: Not shown (today) / Shown (draft words) | Built, Off, draft |
+| A440 Sender name | Document Sender: Not shown (today) / Shown (draft words) | Built, Off, draft |
+| A442 Document custom fields | Document Custom Fields: none (today) / the Owner's own lines on every document, plus lines per document | Built, Off |
+| A444 English, Spanish or French | Document Language: English (today) / Spanish / French (draft translations) | Built, Off, draft |
+| A626 Driver and worker tips | Tip Split: Not split (today) / Evenly among the crew / To the delivery crew. A report; pays nothing | Built, Off |
+| A833 Vendor contracts | Vendor Contracts: Off (today) / On: kept with dates, amount, renewal; ending within 30 days on Overview | Built, Off |
+| A835 Vendor email templates | Vendor Email Templates: Off (today) / On: the Owner's own words, opened as a mail link; nothing is sent | Built, Off |
+
+Costs: none. Nothing here buys, signs up for or turns on a paid service.
+
+Drafts waiting on words: A439 ("Guests: {guests}", "Event: {eventType}"), A440 ("Prepared by {name}") and A444 (the
+Spanish and French invoice words, listed on Settings, Document Words). They show only once Abraham writes the group
+(event, sender, es, fr) in Books Options, Document Words Approved.
