@@ -178,7 +178,7 @@ export default async function MorePaymentToolsPage({ searchParams }: { searchPar
           <h2 className="text-lg font-bold">Words for Customers (Drafts)</h2>
           <DraftWordsForm id="invoicePoLabel" title={DRAFT_WORDS.invoicePoLabel.title} help={DRAFT_WORDS.invoicePoLabel.help} {...draftWordsState("invoicePoLabel", st)} />
           <DraftWordsForm id="combinedSummaryTitle" title={DRAFT_WORDS.combinedSummaryTitle.title} help={DRAFT_WORDS.combinedSummaryTitle.help} {...draftWordsState("combinedSummaryTitle", st)} />
-          {(["offlineReceiptSubject", "offlineReceipt", "giftCardPayPage", "tipLineName"] as const).map((id) => (
+          {(["offlineReceiptSubject", "offlineReceipt", "giftCardPayPage", "giftCardPayPageDone", "giftCardPayPageNo", "tipLineName"] as const).map((id) => (
             <DraftWordsForm key={id} id={id} title={DRAFT_WORDS[id].title} help={DRAFT_WORDS[id].help} {...draftWordsState(id, st)} />
           ))}
         </section>

@@ -593,6 +593,10 @@ export const SETTING_DEFAULTS = {
   giftCardPayPageOn: false, // A97: a gift card code box on the payment page (Off = none; also needs gift cards On and approved words)
   giftCardPayPageWordsDraft: "", // A97: draft words above the box
   giftCardPayPageWords: "", // A97: approved words (empty = no box)
+  giftCardPayPageDoneDraft: "", // A97: draft line after a gift card is used ({amount})
+  giftCardPayPageDone: "", // A97: approved (empty = no box)
+  giftCardPayPageNoDraft: "", // A97: draft line when a gift card cannot be used
+  giftCardPayPageNo: "", // A97: approved (empty = no box)
   damageWaiverGiveBackOn: false, // A108: Owner button to give back the damage waiver as a discount on the order (Off = none)
   orderTipsOn: false, // A109: a tip line on the order, amount only, no tax (Off = none; also needs an approved line name)
   tipLineNameDraft: "", // A109: draft name of the tip line customers see

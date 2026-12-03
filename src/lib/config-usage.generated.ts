@@ -2032,6 +2032,26 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/draft-words.ts",
   "lib/payments-parked.ts"
  ],
+ "giftCardPayPageDoneDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "giftCardPayPageDone": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "giftCardPayPageNoDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "giftCardPayPageNo": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
  "damageWaiverGiveBackOn": [
   "lib/payments-parked.ts"
  ],

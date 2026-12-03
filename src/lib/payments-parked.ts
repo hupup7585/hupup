@@ -27,7 +27,9 @@ export const cashPerOrderOn = (s: S) => on(s.cashPerOrderOn);
 export const giveBackWaiverOn = (s: S) => on(s.damageWaiverGiveBackOn);
 export const orderTipsOn = (s: S) => on(s.orderTipsOn);
 /** A97: the box shows only with both switches On and the words approved. */
-export const giftCardBoxWords = (s: S): string => (on(s.giftCardPayPageOn) && on(s.giftCardsOn) ? cleanWords(s.giftCardPayPageWords) : "");
+export const giftCardBoxWords = (s: S): string => (on(s.giftCardPayPageOn) && on(s.giftCardsOn) && cleanWords(s.giftCardPayPageDone) && cleanWords(s.giftCardPayPageNo) ? cleanWords(s.giftCardPayPageWords) : "");
+/** A97: the approved result lines (only used while the box shows). */
+export const giftCardBoxLines = (s: S) => ({ done: cleanWords(s.giftCardPayPageDone), no: cleanWords(s.giftCardPayPageNo) });
 /** A109: the approved tip line name, or "" (no tip line). */
 export const tipLineName = (s: S): string => (orderTipsOn(s) ? cleanWords(s.tipLineName).replace(/\s+/g, " ").slice(0, 60) : "");
 

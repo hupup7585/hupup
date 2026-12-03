@@ -189,6 +189,9 @@ describe("A97 gift card on the payment page", () => {
     await set("giftCardPayPageOn", true);
     expect((await payGiftCardAction(C, payToken(C), "X", "")).ok).toBe(false); // words not approved
     await set("giftCardPayPageWords", "Have a gift card? Type its code.");
+    expect((await payGiftCardAction(C, payToken(C), "X", "")).ok).toBe(false); // the result lines are not approved yet
+    await set("giftCardPayPageDone", "{amount} from your gift card was applied.");
+    await set("giftCardPayPageNo", "That gift card could not be used.");
     expect((await moreAction("giftIssue", { amount: "30.00" })).ok).toBe(true);
     const [g] = await db.select().from(schema.giftCards);
     expect((await payGiftCardAction(C, "bad-token", g.code, "10")).ok).toBe(false);
@@ -199,7 +202,9 @@ describe("A97 gift card on the payment page", () => {
     expect((await order(C)).paidCents).toBe(before + 1000);
     expect((await db.select().from(schema.giftCards).where(eq(schema.giftCards.id, g.id)))[0].balanceCents).toBe(2000);
     for (let i = 0; i < 5; i++) expect((await payGiftCardAction(C, payToken(C), "WRONG-CODE-0000", "1")).ok).toBe(false);
-    expect((await payGiftCardAction(C, payToken(C), g.code, "1.00")).message).toContain("Too many tries");
+    const locked = await payGiftCardAction(C, payToken(C), g.code, "1.00");
+    expect(locked.ok).toBe(false);
+    expect(locked.message).toBe("That gift card could not be used.");
     expect((await db.select().from(schema.giftCards).where(eq(schema.giftCards.id, g.id)))[0].balanceCents).toBe(2000);
   });
   it("the box is on the page only through giftCardBoxWords", () => {

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1454 keys.
+1458 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -422,6 +422,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | geoBackupOsmOn | Address check backup 2: OpenStreetMap | Delivery | its own page |
 | geoGoogleOn | Addresses: ask Google Maps first (needs GOOGLE_MAPS_API_KEY; can cost money) | Delivery | All Settings |
 | geoOrder | Address checks: the order the map services are asked (google_census_osm = today) | Delivery | All Settings |
+| giftCardPayPageDone | Gift card used line (approved) | Payments | its own page |
+| giftCardPayPageDoneDraft | Gift card used line (draft) | Payments | its own page |
+| giftCardPayPageNo | Gift card not used line (approved) | Payments | its own page |
+| giftCardPayPageNoDraft | Gift card not used line (draft) | Payments | its own page |
 | giftCardPayPageOn | Gift Card Box on the Payment Page | Payments | All Settings |
 | giftCardPayPageWords | Gift card box words (approved) | Payments | its own page |
 | giftCardPayPageWordsDraft | Gift card box words (draft) | Payments | its own page |
