@@ -1,10 +1,13 @@
 import { afterHoursLine, announcementNow, closuresNow } from "@/lib/announcements";
+import * as siteWidgets from "@/lib/site-widgets";
+import AnnouncementPopup from "@/components/site/AnnouncementPopup";
 import { inquiryFormOn, inquiryWordsFor } from "@/lib/inquiries";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { Fragment } from "react";
 import { seoMetadata } from "@/lib/site-seo";
 import type { Metadata } from "next";
-import { customerServiceHours, websiteHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
+import { websiteCsHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
+import VisitorCityLine from "@/components/site/VisitorCityLine";
 import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Star, Store, Truck } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import { config } from "@/lib/config";
@@ -13,7 +16,7 @@ import { theme } from "@/lib/theme";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import ServiceAreaC from "@/components/site/ServiceAreaC";
-import { catalogLineMode as catalogLineModeFor, csHidden as csHiddenFor, greyLineFor, hoursShown as hoursShownLines, mutzeLine as mutzeLineFor, samplePhoneOn } from "@/lib/decided-alternatives";
+import { catalogLineMode as catalogLineModeFor, greyLineFor, hoursShown as hoursShownLines, mutzeLine as mutzeLineFor, samplePhoneOn } from "@/lib/decided-alternatives";
 import { SMS_GREY_LINE as SMS_GREY_LINE_SHORT } from "@/lib/sms-grey-line";
 import { sitePhotos as sitePhotosList } from "@/lib/logo-upload";
 import StayInformed from "@/components/site/StayInformed";
@@ -56,6 +59,8 @@ export default async function Home() {
   const settings = await getSettings();
   // The home page's words from Admin (website Phase W2): the published values, starting as Abraham's approved text
   const w = c.words;
+  // New plan CF-1: the slogan in capitals only when Admin's switch is on (Off = Title Case, today)
+  const slogan = (await import("@/lib/slogan-caps")).sloganShown(titleCase(w.slogan), settings as unknown as Record<string, unknown>);
   /** The line under the slogan, split after its first sentence (wording unchanged). */
   const INTRO_FIRST = w.intro.slice(0, w.intro.indexOf("!") + 1);
   const INTRO_REST = w.intro.slice(w.intro.indexOf("!") + 1).trim();
@@ -88,7 +93,7 @@ export default async function Home() {
     // listed in the Hours section; closed Shabbes, Yom Tov and the night after them).
     // WB-53: Friday too when Admin chose so (out = left out, as today)
     openingHoursSpecification: await (async () => {
-      const base = websiteOpeningHoursSpec(settings);
+      const base = websiteOpeningHoursSpec(settings, "cs"); // Abraham, Dec 3, 2026: the website shows customer service hours only
       const st = settings as unknown as Record<string, unknown>;
       const fri = await (await import("@/lib/google-friday")).googleFridaySpec(st);
       return fri ? [...base, fri] : base;
@@ -120,7 +125,7 @@ export default async function Home() {
           <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pb-8 pt-10 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-14 lg:pb-12 lg:pt-16">
             <div>
               <span className="hu-sticker -rotate-2">{titleCase(w.sections.heroSticker)}</span>
-              <h1 className="mt-5 text-[2.15rem] min-[360px]:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.1rem]">{titleCase(w.slogan)}</h1>
+              <h1 className="mt-5 text-[2.15rem] min-[360px]:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.1rem]" {...(slogan.label ? { "aria-label": slogan.label } : {})}>{slogan.text}</h1>
               {/* Abraham's exact wording, in sentence case (capitals guide, Nov 30, 2026: no ALL CAPS); the first sentence stays on one line on desktop */}
               <p data-hero-subtitle className="mt-5 max-w-xl text-base font-semibold leading-relaxed min-[400px]:text-[17px] xl:max-w-none xl:text-base">
                 <span className="xl:block xl:whitespace-nowrap">{INTRO_FIRST}</span> {keepName(INTRO_REST)}
@@ -298,6 +303,7 @@ export default async function Home() {
     area: (
       <>
         {/* SERVICE AREA: main area first and prominent, nearby towns clearly secondary */}
+        {(settings as unknown as Record<string, unknown>).siteVisitorCityOn === true && <VisitorCityLine />}
         <ServiceAreaC c={c} />
       </>
     ),
@@ -352,7 +358,9 @@ export default async function Home() {
               </a>
             </div>
             <ul data-hours-list className="divide-y-2 divide-hu-deep/10 rounded-2xl border-2 border-hu-deep/10 bg-white px-5 text-lg">
-              {[...hoursShownLines(websiteHoursLines(settings), settings as never), ...(mutzeLineFor(settings as never) ? [mutzeLineFor(settings as never)!] : [])].map(writtenShabbos).map((line) => { /* written: Shabbos (Abraham, Nov 30, 2026, 12:42 AM ET); the phone speaks the same list with Shabbes */
+              {/* Abraham, Dec 3, 2026: "Make the hour should only shows the customer service open hours": the card lists only the
+                  customer service hours (Hours page, Customer service), one row per day group; no separate Customer Service row */}
+              {[...hoursShownLines(websiteCsHoursLines(settings), settings as never), ...(mutzeLineFor(settings as never) ? [mutzeLineFor(settings as never)!] : [])].map(writtenShabbos).map((line) => { /* written: Shabbos (Abraham, Nov 30, 2026, 12:42 AM ET); the phone speaks the same list with Shabbes */
                 const i = line.indexOf(": ");
                 return (
                   <li key={line} className="py-3">
@@ -361,14 +369,8 @@ export default async function Home() {
                   </li>
                 );
               })}
-              {/* Abraham, Nov 25, 2026 (item 10 and 4:50 PM): customer service hours, from the same Hours page setting
-                  the phone rings by; the same on Chanukah and Chol Hamoed */}
               {/* New plan P1-12 (off by default; Abraham's decision today: no holidays on the website) */}
               {closuresNow(settings as Record<string, unknown>).map((t) => <li key={`closure-${t}`} className="py-3 font-bold" data-hours-closure>{t}</li>)}
-              {!csHiddenFor(settings as never) && <li className="py-3" data-hours-cs>
-                <span className="block text-sm font-bold tracking-wider opacity-70">{titleCase(w.labels.customerService)}</span>
-                <span className="block whitespace-pre-line font-semibold">{keepTimesTogether(customerServiceHours(settings))}</span>
-              </li>}
             </ul>
             {afterHoursLine(settings as Record<string, unknown>) && <p data-hours-after className="text-lg font-semibold md:col-start-2">{afterHoursLine(settings as Record<string, unknown>)}</p>}
           </div>
@@ -466,12 +468,15 @@ export default async function Home() {
   return (
     <div id="top" className="font-display text-hu-deep">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
-      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
+      <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
 
       <main id="main-content">
         {/* New plan P1-10: a seasonal announcement between its dates (off by default) */}
         {(() => {
           const note = announcementNow(settings as Record<string, unknown>);
+          // new plan (choice siteAnnouncementStyle): the same words in a popup, once per visit; banner = today
+          const sw = siteWidgets.widgetWords(settings as Record<string, unknown>);
+          if (note && sw && siteWidgets.announcementStyle(settings as Record<string, unknown>) === "popup") return <AnnouncementPopup text={note} close={titleCase(sw.close)} />;
           return note ? <p role="note" data-announcement className="bg-hu-yellow px-4 py-3 text-center text-lg font-bold text-hu-deep">{note}</p> : null;
         })()}
         {(() => {

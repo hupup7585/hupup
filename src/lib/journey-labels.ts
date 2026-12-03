@@ -201,6 +201,8 @@ export const SHORT_STEP: Record<string, string> = {
   "balloon-extra-choice": "Added balloon choice",
   "cart-clear": "Clear the cart?",
   "cart-clear-choice": "Clear the cart answer",
+  "coupon-enter": "Type a coupon code", // A175
+  "coupon-entered": "Coupon code typed",
   "key8-choice": "Key 8 menu choice",
   "pay-unconfirmed": "Card payment not confirmed",
   "pay-unconfirmed-key": "Card not confirmed: key pressed",

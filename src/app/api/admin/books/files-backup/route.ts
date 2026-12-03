@@ -11,6 +11,9 @@ export const maxDuration = 60;
  */
 export async function GET(req: Request) {
   const s = await currentStaff();
+  // new plan EA-3 (reauthOn, Off): Books downloads ask for the password again when the last proof is too old
+  const reauth = s ? await (await import("@/lib/reauth")).reauthRedirect(s, req) : null;
+  if (reauth) return reauth;
   if (!s) return new Response("Unauthorized", { status: 401 });
   if (s.role !== "owner") return new Response("Forbidden: backups are owner-only", { status: 403 });
   if (new URL(req.url).searchParams.get("saved") === "1") {

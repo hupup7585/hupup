@@ -29,6 +29,8 @@ const pick = <T extends string>(v: unknown, list: readonly T[], d: T): T => ((li
 const on = (v: unknown) => v === true || v === "on" || v === "true";
 
 export const ICON_STYLES = ["regular", "bold", "thin"] as const;
+/** New plan, document difference 4 (D1 p10: simple black-and-white icons): color (today) or black and white. */
+export const ICON_COLORS = ["color", "mono"] as const;
 export const AREA_LAYOUTS = ["grid", "list"] as const;
 export const NAV_LAYOUTS = ["even", "left"] as const;
 export const CATALOG_PRESETS = ["today", "compact", "bright"] as const;
@@ -36,6 +38,7 @@ export const GREY_LINES = ["short", "long"] as const;
 
 export type DecidedLook = {
   iconStyle: (typeof ICON_STYLES)[number];
+  iconColor?: (typeof ICON_COLORS)[number];
   logoPct: number;
   areaLayout: (typeof AREA_LAYOUTS)[number];
   navLayout: (typeof NAV_LAYOUTS)[number];
@@ -46,6 +49,7 @@ export function decidedLook(s: Record<string, unknown>): DecidedLook {
   const pct = Math.round(Number(s.siteLogoSizePct ?? 100));
   return {
     iconStyle: pick(s.siteIconStyle, ICON_STYLES, "regular"),
+    iconColor: pick(s.siteIconColor, ICON_COLORS, "color"),
     logoPct: Number.isFinite(pct) && pct >= 60 && pct <= 160 ? pct : 100,
     areaLayout: pick(s.siteAreaLayout, AREA_LAYOUTS, "grid"),
     navLayout: pick(s.siteNavLayout, NAV_LAYOUTS, "even"),
@@ -57,6 +61,7 @@ export function decidedLook(s: Record<string, unknown>): DecidedLook {
 export function decidedCss(l: DecidedLook): string {
   const css: string[] = [];
   if (l.iconStyle !== "regular") css.push(`svg.lucide{stroke-width:${l.iconStyle === "bold" ? 2.75 : 1.5}}`);
+  if (l.iconColor === "mono") css.push(`[data-icon-tile]{background:#FFFFFF!important;color:#111111!important;border-color:#111111!important}`);
   if (l.logoPct !== 100) css.push(`[data-logo-white] img,[data-logo-sky] img{zoom:${(l.logoPct / 100).toFixed(2)}}`);
   if (l.navLayout === "left") css.push(`nav[aria-label="Main"]{justify-content:flex-start;gap:1.75rem}`);
   if (l.areaLayout === "list") css.push(`[data-town-grid]{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto}`);

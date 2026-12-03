@@ -140,8 +140,9 @@ describe("item 10 and 4:50 PM: the website's customer service line", () => {
     expect(officeOpenNow(at("2026-12-08T03:15:00Z"), S)).toBe(true);
     const { readFileSync } = await import("node:fs");
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toContain("{titleCase(w.labels.customerService)}</span>"); // website W9: from Admin, starting "Customer Service"
-    expect(page).toContain("customerServiceHours(settings)");
+    // Abraham, Dec 3, 2026: the whole Our Hours card is customer service hours now, so the separate row is gone
+    expect(page).not.toContain("data-hours-cs");
+    expect(page).toContain("websiteCsHoursLines(settings)");
   });
   it("the Admin Hours page: Owner only, Saved, live now., every line listed, groups", async () => {
     const { readFileSync } = await import("node:fs");

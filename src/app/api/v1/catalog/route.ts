@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { publicCategoryColumns, publicItemColumns } from "@/lib/public-catalog";
 import { priceLine } from "@/lib/price-display";
+import { shownOnWebsite } from "@/lib/website-hidden-items";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function GET() {
   const ids = new Set(cats.map((c) => c.id));
   const items = (
     await db.select(publicItemColumns).from(schema.products).where(and(eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.sortOrder), asc(schema.products.name))
-  ).filter((i) => i.categoryId !== null && ids.has(i.categoryId) && shown(`${i.name} ${i.description ?? ""}`));
+  ).filter((i) => i.categoryId !== null && ids.has(i.categoryId) && shown(`${i.name} ${i.description ?? ""}`) && shownOnWebsite(s, i.name)); // coverage A238
   return Response.json(
     {
       version: 1,

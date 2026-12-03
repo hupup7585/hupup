@@ -350,7 +350,9 @@ export async function docDetail(id: number, approved = CANCELLED_INVOICE_APPROVE
   const view = mode && doc.kind === "invoice" ? cancelledInvoiceView(mode, doc.amountCents, paidCents, creditCents, order) : null;
   const balanceCents = doc.kind === "invoice" ? (view ? view.balanceCents : doc.amountCents - paidCents - creditCents) : 0;
   const extras = await invoiceExtras();
-  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, cancelledMode: mode, extras, creditNoteCents: view?.creditNoteCents ?? 0, refundDueCents: view?.refundDueCents ?? 0, status: displayStatus(doc, paidCents, creditCents) };
+  // New plan A435-A444 (Dec 3, 2026): how the document looks (Books Options; today's look while they are empty)
+  const docView = await (await import("@/lib/books-documents")).docView(doc);
+  return { docView, doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, cancelledMode: mode, extras, creditNoteCents: view?.creditNoteCents ?? 0, refundDueCents: view?.refundDueCents ?? 0, status: displayStatus(doc, paidCents, creditCents) };
 }
 
 export function displayStatus(doc: Invoice, paidCents: number, creditCents: number, today = todayISO()): DisplayStatus {

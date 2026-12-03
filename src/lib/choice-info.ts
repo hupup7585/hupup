@@ -463,6 +463,12 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     "12": { label: "Every 12 Hours", note: "The full set of jobs runs every 12 hours." },
     "24": { label: "Every 24 Hours", note: "The full set of jobs runs every 24 hours." },
   },
+  catalogPhotoCrop: {
+    off: { label: "Off", note: "New photos keep their own shape (today)." },
+    "4:3": { label: "4:3", note: "Cut to the website card shape, from the middle." },
+    "1:1": { label: "1:1 Square", note: "Cut to a square, from the middle." },
+    "16:9": { label: "16:9 Wide", note: "Cut to a wide shape, from the middle." },
+  },
   setupPriceMode: {
     tiered: { label: "Tiered", note: "A price for the first item, then a price for each additional item." },
     flat: { label: "Flat", note: "One setup price whatever the item count." },
@@ -759,6 +765,17 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     none: { label: "No Check", note: "The saved order is used at once, as today." },
     order: { label: "Last Four Digits of the Order Number", note: "The caller types them first; plays once its words are approved." },
     house: { label: "House Number", note: "The caller types the house number first; plays once its words are approved." },
+  },
+  phoneCouponKey: {
+    "5": { label: "Key 5", note: "Free in the cart." },
+    "6": { label: "Key 6", note: "Free in the cart." },
+    "7": { label: "Key 7", note: "To start." },
+    "8": { label: "Key 8", note: "Free in the cart." },
+    "0": { label: "Key 0", note: "Free in the cart." },
+  },
+  clickToCallWho: {
+    owner: { label: "Owner Only", note: "Only the Owner sees the Call form (to start)." },
+    owner_secretary: { label: "Owner and Secretary", note: "The secretary can also place calls that show the business number; each call costs money." },
   },
   staffDndWho: {
     owner: { label: "Owner Only", note: "Only the Owner changes the list." },

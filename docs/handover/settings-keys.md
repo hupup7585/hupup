@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1458 keys.
+1561 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | addressRecheckEarlyMinutes | Address re-check every (minutes) at first | Delivery | its own page |
 | addressRecheckLaterMinutes | Address re-check every (minutes) after that | Delivery | its own page |
 | addressTriesBeforeMenu | Address tries before going back to the address menu | Phone: menus | All Settings |
+| adminCallTransferOn | Move a Call to Another Line (Calls on the Line) | Phone: call log | All Settings |
 | adminExportExcelOn | Admin downloads: Download Excel button on All Orders | Admin | All Settings |
 | adminExportSheetsOn | Admin downloads: Google Sheets buttons on Reports | Admin | All Settings |
 | adminIpAllowList | Admin: the Secretary may use Admin only from these internet addresses (one per line; blank = anywhere) | System | All Settings |
@@ -48,12 +49,15 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | bookReminderDays | Book Reminder Days | Bookkeeping | its own page |
 | books1099AccountantOk | Bookkeeping: the accountant said OK to the 1099 amount | Bookkeeping | its own page |
 | books1099Cents | Bookkeeping: 1099 amount (cents; empty = the law's) | Bookkeeping | its own page |
+| booksAccountingSync | Bookkeeping: accounting sync preview | Bookkeeping | its own page |
 | booksAccountPanel | Bookkeeping: customer account panel | Bookkeeping | its own page |
 | booksAgingDays | Bookkeeping: aging days (where each days-late group ends) | Bookkeeping | its own page |
 | booksAlertsDays | Bookkeeping: days back the Owner's alerts look | Bookkeeping | its own page |
+| booksAlertsEmail | Bookkeeping: email the Owner's Books alerts | Bookkeeping | its own page |
 | booksAlertsOver | Bookkeeping: alert amount | Bookkeeping | its own page |
 | booksBackupPlan | Bookkeeping: backup plan (RPO and RTO) | Bookkeeping | its own page |
 | booksBankBalance | Bookkeeping: bank balance from your statement | Bookkeeping | its own page |
+| booksBankFeed | Bookkeeping: bank feed | Bookkeeping | its own page |
 | booksBankFileDetails | Bookkeeping: bank file details | Bookkeeping | its own page |
 | booksBankFileTypes | Bookkeeping: bank file types | Bookkeeping | its own page |
 | booksBankLineTools | Bookkeeping: bank line tools | Bookkeeping | its own page |
@@ -72,16 +76,28 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksChargebackRemindDays | Bookkeeping: days before a chargeback deadline to remind | Bookkeeping | its own page |
 | booksChartLock | Bookkeeping: chart and opening cash after the accountant approves | Bookkeeping | its own page |
 | booksCloseChecklist | Bookkeeping: month close checklist | Bookkeeping | its own page |
+| booksCommissions | Bookkeeping: commissions | Bookkeeping | its own page |
 | booksConfirmAgain | Bookkeeping: confirm again before reopening | Bookkeeping | its own page |
+| booksContractorSplit | Bookkeeping: contractor split by item | Bookkeeping | its own page |
 | booksCorrectionDate | Bookkeeping: corrections may use the original date | Bookkeeping | its own page |
+| booksCostPackets | Bookkeeping: cost approval packets | Bookkeeping | its own page |
 | booksCountyTowns | Bookkeeping: towns added to the sales tax county list | Bookkeeping | its own page |
 | booksCountyTownsAll | Bookkeeping: towns and their counties (the whole list) | Bookkeeping | its own page |
 | booksCustomerGroups | Bookkeeping: customer groups | Bookkeeping | its own page |
+| booksDailyReconInvoices | Bookkeeping: invoices in the daily reconciliation | Bookkeeping | its own page |
 | booksDba | Bookkeeping: doing business as | Bookkeeping | its own page |
 | booksDepositCategory | Bookkeeping: deposits in the books | Bookkeeping | its own page |
 | booksDepositRecognition | Bookkeeping: deposits for future events | Bookkeeping | its own page |
 | booksDisasterExport | Bookkeeping: full books export | Bookkeeping | its own page |
 | booksDocCategories | Bookkeeping: document expense categories | Bookkeeping | its own page |
+| booksDocCustomFields | Bookkeeping: document custom fields | Bookkeeping | its own page |
+| booksDocDescriptions | Bookkeeping: document line details | Bookkeeping | its own page |
+| booksDocEventInfo | Bookkeeping: guest count and event type on documents | Bookkeeping | its own page |
+| booksDocItemPhotos | Bookkeeping: item photos on documents | Bookkeeping | its own page |
+| booksDocLanguage | Bookkeeping: document language | Bookkeeping | its own page |
+| booksDocPriceQty | Bookkeeping: document prices and quantities | Bookkeeping | its own page |
+| booksDocSender | Bookkeeping: who made the document | Bookkeeping | its own page |
+| booksDocWordsApproved | Bookkeeping: document words approved by Abraham | Bookkeeping | its own page |
 | booksDuplicateBills | Bookkeeping: duplicate bill check | Bookkeeping | its own page |
 | booksDuplicateDays | Bookkeeping: days apart for a possible duplicate bill or invoice | Bookkeeping | its own page |
 | booksDuplicatePayDays | Bookkeeping: days apart for a possible duplicate payment | Bookkeeping | its own page |
@@ -95,10 +111,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksExtraKinds | Bookkeeping: the Owner's own entry types | Bookkeeping | its own page |
 | booksFilesBackup | Bookkeeping: back up the Books files | Bookkeeping | its own page |
 | booksFreeToSpendDays | Bookkeeping: days of bills taken off Free to Spend | Bookkeeping | its own page |
+| booksGiftCards | Bookkeeping: gift cards and sales tax | Bookkeeping | its own page |
 | booksGoals | Bookkeeping: monthly goals | Bookkeeping | its own page |
 | booksGovHolidays | Bookkeeping: government holidays for due dates | Bookkeeping | its own page |
 | booksHealthCheck | Bookkeeping: books check | Bookkeeping | its own page |
 | booksImportUndo | Bookkeeping: undo a statement upload | Bookkeeping | its own page |
+| booksIncomeByCategory | Bookkeeping: income account by category | Bookkeeping | its own page |
 | booksInterestOwnerMoney | Bookkeeping: bank interest and owner money in the sales tax report | Bookkeeping | its own page |
 | booksInvoiceFooter | Invoices: footer | Bookkeeping | its own page |
 | booksInvoicePrefixes | Bookkeeping: invoice number prefixes | Bookkeeping | its own page |
@@ -108,6 +126,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksInvoiceYear | Bookkeeping: year in the invoice number | Bookkeeping | its own page |
 | booksLateFee | Bookkeeping: late fee on overdue invoices | Bookkeeping | its own page |
 | booksLegalName | Bookkeeping: business legal name | Bookkeeping | its own page |
+| booksLocations | Bookkeeping: business locations | Bookkeeping | its own page |
 | booksMatchSuggestions | Bookkeeping: match suggestions | Bookkeeping | its own page |
 | booksMilestones | Bookkeeping: payment milestones on an invoice | Bookkeeping | its own page |
 | booksMissingOrders | Bookkeeping: orders missing from the books | Bookkeeping | its own page |
@@ -118,16 +137,20 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksMoveDueDates | Bookkeeping: move due dates off weekends and holidays | Bookkeeping | its own page |
 | booksNotSalesCategories | Bookkeeping: categories that are bank interest or owner money | Bookkeeping | its own page |
 | booksOptionsAccountantOk | Bookkeeping: Books options the accountant said OK for | Bookkeeping | its own page |
+| booksOrderListDue | Bookkeeping: amount due on the order list | Bookkeeping | its own page |
 | booksOverpaidExtra | Bookkeeping: money paid above the total | Bookkeeping | its own page |
 | booksOverpaymentCustom | Bookkeeping: the accountant's name for overpayments | Bookkeeping | its own page |
 | booksOverpaymentName | Bookkeeping: name for money paid above the total | Bookkeeping | its own page |
 | booksPaidServices | Bookkeeping: paid services register | Bookkeeping | its own page |
 | booksPayback | Bookkeeping: item payback | Bookkeeping | its own page |
+| booksPdfAttach | Bookkeeping: attach the document as a PDF | Bookkeeping | its own page |
 | booksPhoneCardCustom | Bookkeeping: my own name for card payments by phone | Bookkeeping | its own page |
 | booksPhoneCardWord | Bookkeeping: name for card payments by phone | Bookkeeping | its own page |
 | booksPlanning | Bookkeeping: budget and cash forecast | Bookkeeping | its own page |
+| booksPoExport | Bookkeeping: purchase orders in accounting downloads | Bookkeeping | its own page |
 | booksProfitBy | Bookkeeping: profit by customer, channel, staff, offer, season or category | Bookkeeping | its own page |
 | booksProtectAccounts | Bookkeeping: protect accounts in use | Bookkeeping | its own page |
+| booksQbDiscountLines | Bookkeeping: discounts as their own line in the QuickBooks files | Bookkeeping | its own page |
 | booksQuickbooksAccounts | Bookkeeping: QuickBooks account names | Bookkeeping | its own page |
 | booksQuoteExpiry | Bookkeeping: quotes expire | Bookkeeping | its own page |
 | booksReceiptOver | Bookkeeping: ask for a receipt over | Bookkeeping | its own page |
@@ -139,17 +162,21 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksReportEmails | Bookkeeping: scheduled report emails | Bookkeeping | its own page |
 | booksRestoreTest | Bookkeeping: backup restore test reminder | Bookkeeping | its own page |
 | booksRestoreTestedOn | Bookkeeping: last backup restore test day | Bookkeeping | its own page |
+| booksRetentionRemove | Bookkeeping: remove old Books files after review | Bookkeeping | its own page |
 | booksRetentionYears | Bookkeeping: keep books files for | Bookkeeping | its own page |
 | booksReuseExemptCert | Bookkeeping: reuse a customer's exempt certificate | Bookkeeping | its own page |
 | booksReview1099 | Bookkeeping: 1099 review | Bookkeeping | its own page |
 | booksRptCustomers | Bookkeeping: customers report | Bookkeeping | its own page |
 | booksRptExpected | Bookkeeping: money expected report | Bookkeeping | its own page |
 | booksRptFeesTips | Bookkeeping: delivery fees and tips report | Bookkeeping | its own page |
+| booksRptFulfillment | Bookkeeping: fulfillment download | Bookkeeping | its own page |
+| booksRptInventory | Bookkeeping: inventory download | Bookkeeping | its own page |
 | booksRptItems | Bookkeeping: items rented report | Bookkeeping | its own page |
 | booksRptJobCost | Bookkeeping: profit per event report | Bookkeeping | its own page |
 | booksRptKpi | Bookkeeping: business kpis by month | Bookkeeping | its own page |
 | booksRptOverdue | Bookkeeping: overdue balances report | Bookkeeping | its own page |
 | booksRptOverpaid | Bookkeeping: overpaid bookings report | Bookkeeping | its own page |
+| booksRptPay | Bookkeeping: pay by person report | Bookkeeping | its own page |
 | booksRptRouteCost | Bookkeeping: delivery day costs report | Bookkeeping | its own page |
 | booksRptStaff | Bookkeeping: sales by staff report | Bookkeeping | its own page |
 | booksRptTelecom | Bookkeeping: phone and text costs report | Bookkeeping | its own page |
@@ -157,24 +184,37 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksRptYearCompare | Bookkeeping: year against year report | Bookkeeping | its own page |
 | booksSalesTaxFrequency | Bookkeeping: how often sales tax is filed | Bookkeeping | its own page |
 | booksSeasonReport | Bookkeeping: income by season | Bookkeeping | its own page |
+| booksSettingsWho | Bookkeeping: who may change the Sola rate and reminders | Bookkeeping | its own page |
 | booksSetupHelper | Bookkeeping: books setup helper | Bookkeeping | its own page |
 | booksSimpleMode | Bookkeeping: view | Bookkeeping | its own page |
 | booksSolaBatchDays | Bookkeeping: days a Sola batch can cover | Bookkeeping | its own page |
 | booksSolaFees | Bookkeeping: Sola fees in the books | Bookkeeping | its own page |
 | booksSolaMatchTolerance | Bookkeeping: Sola deposit match tolerance | Bookkeeping | its own page |
+| booksStaffItemCost | Bookkeeping: staff cost per item | Bookkeeping | its own page |
 | booksStatementStyles | Bookkeeping: statement styles | Bookkeeping | its own page |
+| booksSupplierCredits | Bookkeeping: supplier credits taken off their bill | Bookkeeping | its own page |
 | booksSupplies | Bookkeeping: supplies stock | Bookkeeping | its own page |
 | booksTaxAccountantOk | Bookkeeping: the accountant said OK to the sales tax filing | Bookkeeping | its own page |
 | booksTaxBasis | Bookkeeping: count sales tax by date paid or rental date | Bookkeeping | its own page |
 | booksTaxChecklist | Bookkeeping: sales tax pre-filing checklist | Bookkeeping | its own page |
 | booksTaxFilingDetails | Bookkeeping: sales tax filing details | Bookkeeping | its own page |
+| booksTaxIds | Bookkeeping: keep tax ID numbers here | Bookkeeping | its own page |
+| booksTaxOverrideFlag | Bookkeeping: flag tax overrides | Bookkeeping | its own page |
 | booksTaxPeriodEdit | Bookkeeping: sales tax filing period can be changed | Bookkeeping | its own page |
+| booksTelecomTwilio | Bookkeeping: phone and text costs from Twilio | Bookkeeping | its own page |
+| booksTimeClock | Bookkeeping: time clock | Bookkeeping | its own page |
+| booksTipSplit | Bookkeeping: tip split | Bookkeeping | its own page |
 | booksTrackDeposits | Bookkeeping: track cash and checks until deposited | Bookkeeping | its own page |
 | booksUnitValues | Bookkeeping: equipment value and repairs report | Bookkeeping | its own page |
+| booksUnitValuesWho | Bookkeeping: who enters equipment values | Bookkeeping | its own page |
 | booksUnusualExpense | Bookkeeping: when an expense is unusual | Bookkeeping | its own page |
+| booksUsageAlertLevels | Bookkeeping: usage alert levels | Bookkeeping | its own page |
+| booksUsageAlerts | Bookkeeping: usage alerts for paid services | Bookkeeping | its own page |
 | booksUseTaxCategories | Bookkeeping: use tax categories | Bookkeeping | its own page |
 | booksUseTaxRate | Bookkeeping: use tax rate | Bookkeeping | its own page |
 | booksVehicleCategories | Bookkeeping: vehicle expense categories | Bookkeeping | its own page |
+| booksVendorContracts | Bookkeeping: vendor contracts | Bookkeeping | its own page |
+| booksVendorEmails | Bookkeeping: vendor email templates | Bookkeeping | its own page |
 | booksWorkerRecords | Bookkeeping: worker records | Bookkeeping | its own page |
 | booksYearCloseExtra | Bookkeeping: extra year-end close steps | Bookkeeping | its own page |
 | bridgeVoidUnderGuard | Money Guard Also Covers the Admin-Key Sola Void Tool | Payments | All Settings |
@@ -195,6 +235,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | callRecording | Call recording | Phone: ringing | not changeable |
 | callRecordingKeepDays | Call Recordings: Days Kept (0 = Keep) | Phone: call log | All Settings |
 | callStatsMore | Dashboard: Staff Calls Card | Phone: call log | All Settings |
+| callTranscriptionOn | Call Transcription (Costs Money per Minute) | Phone: call log | All Settings |
 | candleLightingMinutes | Candle Lighting Minutes | Hours and calendar | its own page |
 | cardApprovedCountsPaid | Card Approved Counts as Paid in the Balance (Owner's Screens) | Payments | All Settings |
 | cardApprovedKeepMinutes | Card Approved: minutes the items stay held while Sola's records are checked | Payments | All Settings |
@@ -220,6 +261,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | catalogJoinInviteWords | Catalog by text: the JOIN invite words (blank = the approved invite) | Texts and emails | All Settings |
 | catalogName | Catalog name (in the email subject) | Texts and emails | its own page |
 | catalogOldLinkMode | Old catalog links: open the current catalog (today) or show a notice with the new link | Catalog | All Settings |
+| catalogPhotoBgRemoveOn | Catalog photos: remove the background with remove.bg (a paid service: about $9 a month for 40 photos; Off = photos kept as uploaded, today) | Catalog | All Settings |
+| catalogPhotoCrop | Catalog photos: cut each new photo to one shape from its middle (off = kept as uploaded, today) | Catalog | All Settings |
 | catalogTextItems | Catalog pictures for texts | Texts and emails | its own page |
 | catalogTextMaxPictures | Catalog by text: the most pictures sent (blank = all, as today; 1 to 10) | Texts and emails | All Settings |
 | catalogTextMissingAt | Last catalog text asked for with no pictures | Texts and emails | not changeable |
@@ -233,6 +276,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | checkUploadsOn | Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not) | Phone: voice | All Settings |
 | clickToCallOn | Click-to-Call (Owner Only; Costs Money per Call) | Phone: call log | All Settings |
 | clickToCallRingSeconds | Click-to-Call: Seconds the Customer's Phone Rings | Phone: call log | All Settings |
+| clickToCallWho | Click-to-Call: Who May Call | Phone: call log | All Settings |
 | closeAreasField | Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide) | Delivery | All Settings |
 | closeChanukah | Close Chanukah | Hours and calendar | its own page |
 | closeCholHamoed | Close Chol Hamoed | Hours and calendar | its own page |
@@ -480,6 +524,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | incomingTextEmail | Email copy of incoming texts | Texts and emails | its own page |
 | infoAlertPhone | Business numbers: info@ email alerts by text (moved to Owner Alerts) | Phone | not changeable |
 | infoTextMode | info@ Email Texts: Each Email, a Digest, or Once a Day | Texts and emails | All Settings |
+| inquiryTasksOn | Website Inquiries: add follow-up tasks and appointments to an inquiry (Off = today) | Website: inquiry forms | All Settings |
 | inspectOnReturnOn | Inspect every unit after pickup before it is booked again (waiting for Abraham's choice; keep Off) | Bookings | All Settings |
 | invoiceAfterChangeStyle | Invoice After a Change | Payments | All Settings |
 | invoiceBadgeOn | Paid or Unpaid Badge on Invoices | Payments | All Settings |
@@ -743,6 +788,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneCheckoutDirectionsOn | Checkout: delivery instructions question (box 34) | Phone: checkout | its own page |
 | phoneCheckoutSmsFirst | Order texts question before the delivery instructions | Phone: checkout | its own page |
 | phoneClosingMinutes | Shabbos closing line: minutes before shkiah the phone closes orders and payments | Phone: timing | All Settings |
+| phoneCouponKey | Coupon by Phone Keypad: Cart Key | Phone: booking | All Settings |
+| phoneCouponOn | Coupon by Phone Keypad | Phone: booking | All Settings |
 | phoneCutoffMinutes | Phone Cutoff Minutes | Hours and calendar | its own page |
 | phoneDepositOn | Phone Card Payment Takes the Deposit | Payments | All Settings |
 | phoneDiscountSay | Phone Says the Customer Discount (Box 156): When | Offers | All Settings |
@@ -1064,9 +1111,15 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteA11yExtrasOn | Keyboard and screen-reader helps (skip link, sample number read as an example) | Website: switches | All Settings |
 | siteA11yStatement | Accessibility statement: your words (empty = the draft, shown on the preview site only) | Website: pages | All Settings |
 | siteA11yStatementOn | Accessibility statement page (/accessibility) | Website: pages | All Settings |
+| siteAdsId | Google Ads code (AW-...), empty = none | Website: switches | All Settings |
 | siteAfterHoursLine | After-hours line under the hours (your words; empty = none) | Website: pages | All Settings |
+| siteAnalyticsOn | Google Analytics, Google Ads or Meta pixel, after a cookie notice (free; live site only; Off = none, today) | Website: switches | All Settings |
 | siteAnnouncements | Seasonal announcements: one per line, start date \| end date \| words | Website: pages | All Settings |
 | siteAnnouncementsOn | Seasonal announcements on the home page (each shows only between its dates) | Website: pages | All Settings |
+| siteAnnouncementStyle | Announcements: a banner at the top (today) or a popup window once per visit | Website: pages | All Settings |
+| siteApiPartnerPerHour | Partner access: questions per partner key per hour | Website: pages | All Settings |
+| siteApiPartners | Partner access: one partner per line as partner name \| key (key 24 to 100 letters, digits, - or _) | Website: pages | All Settings |
+| siteApiPartnersOn | Partner access: partners with a key may ask whether an item is free on a date (/api/v1/availability; Off = not available, today) | Website: pages | All Settings |
 | siteAreaAlsoTitle | Service Area: small label in the second card | Website: home page | All Settings |
 | siteAreaCardStyle | Service Area: card style (today = hero style C, A = soft white, B = yellow top accent) | Website: switches | All Settings |
 | siteAreaKicker | Service Area: small label above the title | Website: home page | All Settings |
@@ -1082,6 +1135,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteAreaUnsupported | Service area: places not served, never shown or promised on the website (one per line; empty = none) | Website: words | All Settings |
 | siteAreaZipLabel | Service area: your words before the ZIP codes (empty = the draft, preview site only) | Website: words | All Settings |
 | siteAreaZips | Service area: ZIP codes served, shown under the towns (empty = none, today) | Website: words | All Settings |
+| siteAvailabilityInfoOn | Item pages: a Check a Date box that says likely free or likely booked, only as a guide (Off = availability never shown, today) | Website: pages | All Settings |
+| siteAvailabilityWords | Check a Date box: your words (label, button, free, booked, note, badDate), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
+| siteBlogOn | Blog: a Party Ideas and News page (/blog) listing your pages marked as posts (Off = no page, today) | Website: pages | All Settings |
+| siteBlogPosts | Blog posts: one per line, the page's address from Your pages \| its date (for example summer-party-ideas \| 2026-12-03) | Website: pages | All Settings |
+| siteBlogWords | Blog page: your words (heading, intro, more), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteBookPathTarget | Booking addresses (/book, /booking, /reserve, /order): where they go | Website: switches | All Settings |
 | siteBusinessAddress | Business details: the address the website shows (empty = none) | Website: business details | All Settings |
 | siteBusinessEmail | Business details: the email address the website shows | Website: business details | All Settings |
@@ -1107,19 +1165,25 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteCatalogTextButton | Catalog card: text button | Website: catalog card | All Settings |
 | siteCatalogTextMode | Catalog card: how Text Me the Catalog checks the number (today, code, email only, reply) | Website: switches | All Settings |
 | siteCatalogTextSent | Catalog card: message after the catalog is texted | Website: catalog card | All Settings |
+| siteCatalogToolsOn | Category pages: search, sort, list or grid view, badges and featured items (Off = the plain list, today) | Website: pages | All Settings |
+| siteCatalogToolsWords | Category page tools: your words (search, searchButton, sort, sortOrder, sortName, sortPrice, view, grid, list, none, featured), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteCategoryPagesOn | Category pages: a page for each active catalog category (/categories/name) | Website: pages | All Settings |
 | siteCategorySeo | Category pages: category name \| search title \| search description, one per line | Website: pages | All Settings |
 | siteClosures | Closures: one per line, start date \| end date \| words (shown in the hours list between those dates) | Website: pages | All Settings |
 | siteClosuresOn | Hours section: holiday and temporary closure lines with dates, and an after-hours line (today: none, the phone handles holidays) | Website: pages | All Settings |
+| siteCollections | Collections: one per line as Collection name \| address-word \| item, item, item | Website: pages | All Settings |
+| siteCollectionsOn | Collections: pages for hand-picked groups of rentals (Off = no collection pages, today) | Website: pages | All Settings |
 | siteColors | Business details: the brand colors (name and code, one per line) | Website: business details | All Settings |
 | siteContactAddressLabel | Contact Us: label above the address | Website: home page | All Settings |
 | siteContactAreaLabel | Contact Us: label above the service area | Website: home page | All Settings |
 | siteContactBusinessLabel | Contact Us: label above the business name | Website: home page | All Settings |
+| siteContactButtonOn | A Text Us and Call Us button in the corner of every page (opens the phone's own text or call screen) | Website: pages | All Settings |
 | siteContactEmailLabel | Contact Us: label above the email address | Website: home page | All Settings |
 | siteContactHoursLabel | Contact Us: label above the hours | Website: home page | All Settings |
 | siteContactKicker | Contact Us: small label above the title | Website: home page | All Settings |
 | siteContactPhoneLabel | Contact Us: label above the phone number | Website: home page | All Settings |
 | siteContactTitle | Contact Us: title | Website: home page | All Settings |
+| siteCookieWords | Cookie notice: your words (text, accept, decline), one per line as name: words (empty = nothing shows or loads) | Website: switches | All Settings |
 | siteCustomerServiceLabel | Our Hours: label above customer service's hours | Website: home page | All Settings |
 | siteErrorHeadingOwn | Page not found: your own heading (empty = Abraham's words) | Website: look | All Settings |
 | siteErrorTextOwn | Page not found: your own line before the phone number (empty = Abraham's words) | Website: look | All Settings |
@@ -1137,36 +1201,55 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteFooterRentals | Footer: second column heading | Website: footer | All Settings |
 | siteFormDownLine | Sign-up and catalog forms: the line when something fails (today, draft, own, errorpage) | Website: switches | All Settings |
 | siteFormDownLineOwn | Sign-up and catalog forms: your own line when something fails ({phone} = our number) | Website: switches | All Settings |
+| siteFunnelOn | Website Inquiries: show the website funnel (visits, inquiries, orders, sources; last 30 days) | Website: inquiry forms | All Settings |
+| siteGa4Id | Google Analytics 4 code (G-...), empty = none | Website: switches | All Settings |
 | siteGoogleFriday | Google business hours: Friday (out = today, earliest chatzos of the year, weekly = this week's chatzos) | Website: Google business details | All Settings |
 | siteHeroCallButton | Home page: the Call button at the top | Website: home page | All Settings |
 | siteHeroDelivery | Home page: delivery line in the Call to book card | Website: home page | All Settings |
 | siteHeroExploreButton | Home page: the button to Our Rentals at the top | Website: home page | All Settings |
 | siteHeroSticker | Hero: yellow sticker above the slogan | Website: home page | All Settings |
+| siteHiddenItems | Items kept off the website (one item name per line; still in the catalog and on the phone; empty = every active item shows, today) | Website: pages | All Settings |
 | siteHomeSections | Home page: the sections, in order (add off to hide one) | Website: switches | All Settings |
 | siteHoursHidden | Our Hours: lines to hide (names before the colon, one per line; empty = none) | Website: look | All Settings |
 | siteHoursKicker | Our Hours: small label above the title | Website: home page | All Settings |
 | siteHoursNote | Our Hours: the box beside the hours | Website: home page | All Settings |
 | siteHoursTitle | Our Hours: title | Website: home page | All Settings |
+| siteHoverPreviewOn | Category pages: show an item's description when the mouse is over it or it is selected (Off = names, photos and prices only, today) | Website: pages | All Settings |
 | siteHowItWorksDelivery | How It Works: delivery sentence under the steps | Website: home page | All Settings |
 | siteHowKicker | How It Works: small label above the title | Website: home page | All Settings |
 | siteHowTitle | How It Works: title | Website: home page | All Settings |
+| siteIconColor | Website icons: color (today) or black and white (the rental system document's version) | Website: look | All Settings |
 | siteIconStyle | Website icons: line weight (regular = today, bold, thin) | Website: look | All Settings |
 | siteInquiryDuplicateDays | Inquiry forms: a form from the same phone or email within this many days is linked to the first (no second alert) | Website: inquiry forms | All Settings |
+| siteInquiryExtraOn | Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today) | Website: inquiry forms | All Settings |
+| siteInquiryExtraWords | Contact form extra questions: your words, one per line as name: words (empty = the draft, preview site only) | Website: inquiry forms | All Settings |
 | siteInquiryFormOn | Contact inquiry form (/contact): a lead only, never a booking | Website: inquiry forms | All Settings |
 | siteInquiryOrgFormOn | Schools, corporate and organizations inquiry form (/contact/organizations) | Website: inquiry forms | All Settings |
 | siteInquiryPerIpHour | Inquiry forms: most forms from one internet address in an hour | Website: inquiry forms | All Settings |
 | siteInquiryPerPhoneHour | Inquiry forms: most forms from one phone number in an hour | Website: inquiry forms | All Settings |
+| siteInquiryPhotosOn | Contact form: customers may add up to 3 photos, seen only by staff (kept in the free photo storage; Off = no files, today) | Website: pages | All Settings |
+| siteInquiryPhotoWords | Contact form photos: your words (label, help, tooBig, notPhoto), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteInquiryWords | Inquiry forms: your words, one per line as name: words (empty = the draft, shown on the preview site only) | Website: inquiry forms | All Settings |
 | siteIntro | Home page: line under the slogan | Website: home page | All Settings |
 | siteInvoiceDescription | Invoice page: the description for Google (empty = none) | Website: search listing | All Settings |
 | siteInvoiceTitleStyle | Invoice page: the title (dot = today, bar, number) | Website: search listing | All Settings |
+| siteItemBadges | Category pages: badges and featured items, one per line: item name \| badge words \| featured (both optional) | Website: pages | All Settings |
 | siteItemDetailLabels | Item details: your field names, one per line as field: name (empty = the draft names, preview site only) | Website: pages | All Settings |
 | siteItemDetails | Item details: one block per item (the item's name, then field: words lines), blocks separated by --- | Website: pages | All Settings |
 | siteItemDetailsOn | Item pages: public details (capacity, ages, space, power, surface, wet or dry, safety, included, add-ons, getting ready, conditions) | Website: pages | All Settings |
+| siteItemFilterAllLabel | Filters: the show-all pill, your words (empty = the draft, preview site only) | Website: pages | All Settings |
+| siteItemFilters | Item tags for the filters: one "Item name \| Tag, Tag" per line | Website: pages | All Settings |
+| siteItemFiltersOn | Category pages: filter pills from your item tags (Off = no filters, today) | Website: pages | All Settings |
 | siteItemPageDescription | Item pages: the description for Google ({item} = the item) | Website: pages | All Settings |
 | siteItemPageSizeOn | Item pages: show the item's size | Website: pages | All Settings |
 | siteItemPagesOn | Item pages: a page for each catalog item (/rentals/name) | Website: pages | All Settings |
 | siteItemPageTitle | Item pages: the title ({item} = the item) | Website: pages | All Settings |
+| siteItemQuantityOn | Item pages: show how many of the rental you own (never how many are free; Off = hidden, today) | Website: pages | All Settings |
+| siteItemQuantityWords | Item count label: your words (empty = the draft, preview site only) | Website: pages | All Settings |
+| siteItemVideos | Item videos: one per line as item name \| YouTube or Vimeo link | Website: pages | All Settings |
+| siteItemVideosOn | Item pages: show the video listed for an item (YouTube or Vimeo; Off = photos only, today) | Website: pages | All Settings |
+| siteLeadPagesOn | Website Inquiries: note how many website pages the visitor saw before asking (Off = today) | Website: inquiry forms | All Settings |
+| siteLeadScoreOn | Website Inquiries: show a lead score (Hot, Warm, Cool) on each inquiry | Website: inquiry forms | All Settings |
 | siteLogoSizePct | Website logo: size in percent (100 = today) | Website: look | All Settings |
 | siteLogoSkyFooter | Logo on light blue: in the website footer (instead of the written name) | Website: switches | All Settings |
 | siteLogoSkyHeader | Logo on light blue: in the website header | Website: switches | All Settings |
@@ -1176,6 +1259,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteLogoUrl | Business details: the logo (a secure link to a picture; empty = today's logo) | Website: business details | All Settings |
 | siteMediaDetails | Media library details (filled in by Upload Photo) | Website: look | All Settings |
 | siteMediaLibraryOn | Media library at Admin > Website (title, type, size, width and height, upload date, where used) | Website: look | All Settings |
+| siteMegaMenuLabel | Categories menu entry: your words (empty = the draft, preview site only) | Website: pages | All Settings |
+| siteMegaMenuOn | Menu: a list of your category pages (Off = today's menu) | Website: pages | All Settings |
+| siteMetaPixelId | Meta (Facebook) pixel code (numbers), empty = none | Website: switches | All Settings |
 | siteMotzeiLineOn | Our Hours: show the Mutze Shabbos customer service line | Website: look | All Settings |
 | siteNavLayout | Website menu: spread evenly (today) or to the left | Website: look | All Settings |
 | siteNavLinks | Menu links: name \| address, one per line (top of every page and the footer) | Website: menu links | All Settings |
@@ -1205,6 +1291,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sitePickupOffItems | Website checkout: items with no pickup (item numbers, comma separated) | Payments | All Settings |
 | sitePickupOn | Website checkout: customer pickup, no delivery charge (Owner only) | Payments | All Settings |
 | sitePickupTimes | Website checkout: pickup times (customer words) | Payments | All Settings |
+| sitePortfolio | Past events photos: one per line as photo link \| caption | Website: pages | All Settings |
+| sitePortfolioOn | Past events page: your photos of past events with captions (/past-events; Off = no page, today) | Website: pages | All Settings |
+| sitePortfolioWords | Past events page: your words (heading, intro), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | sitePriceCallWords | Prices: your words for Call for pricing (empty = the draft, shown on the preview site only) | Website: pages | All Settings |
 | sitePriceDisplay | Prices on item pages and the Items block: as the prices switch (today), none, Call for pricing, From and the price, or the exact price | Website: pages | All Settings |
 | sitePriceFromWord | Prices: your word before a starting price, such as From (empty = the draft, shown on the preview site only) | Website: pages | All Settings |
@@ -1226,6 +1315,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteSignupDoneTitle | Text updates page: first line after signing up | Website: text updates page | All Settings |
 | siteSignupJoinedLine | Text sign-up: line after the right code (promotions joined) | Website: text updates page | All Settings |
 | siteSlogan | Home page: big heading (slogan) | Website: home page | All Settings |
+| siteSloganCapsOn | Slogan: show it in capitals (the documents' version; Off = Title Case, today) | Website: look | All Settings |
+| siteSoldOutItems | Booked up items: one item name per line | Website: pages | All Settings |
+| siteSoldOutLabel | Booked up badge: your words (empty = the draft, preview site only) | Website: pages | All Settings |
+| siteSoldOutOn | Category pages: a badge on items you mark as booked up (Off = no badge, today) | Website: pages | All Settings |
 | siteStayIntro | Stay Informed (home page): line under the title | Website: home page | All Settings |
 | siteStayKicker | Stay Informed (home page): small label above the title | Website: home page | All Settings |
 | siteStayTitle | Stay Informed (home page): title | Website: home page | All Settings |
@@ -1235,6 +1328,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteStep2Word | How It Works: step 2 word | Website: home page | All Settings |
 | siteStep3Text | How It Works: step 3 sentence | Website: home page | All Settings |
 | siteStep3Word | How It Works: step 3 word | Website: home page | All Settings |
+| siteSubCategories | Sub-categories: one line per parent as Parent category: Sub-category, Sub-category | Website: pages | All Settings |
+| siteSubCategoriesOn | Category pages: sub-categories under a parent category (Off = every category stands alone, today) | Website: pages | All Settings |
 | siteTextsPerDayMax | Most texts the website may make us send in a day (0 = no limit) | Website: switches | All Settings |
 | siteTextUpdatesHeading | Text updates page: heading | Website: text updates page | All Settings |
 | siteTextUpdatesIntro | Text updates page: line under the heading | Website: text updates page | All Settings |
@@ -1242,11 +1337,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteTownPageDescription | Town pages: the description for Google ({town} = the town) | Website: pages | All Settings |
 | siteTownPagesOn | Town pages: a page for each served town (/areas/name) | Website: pages | All Settings |
 | siteTownPageTitle | Town pages: the title ({town} = the town) | Website: pages | All Settings |
+| siteTranslateOn | Website translation with Weglot (a paid service: free up to 2,000 words, then from $17 a month; Off = English only, today) | Website: pages | All Settings |
 | siteUnsubscribeDescription | Unsubscribe page: the description for Google (empty = none) | Website: search listing | All Settings |
+| siteUtmOn | Website Inquiries: keep the campaign codes (utm_source, utm_medium, utm_campaign) of the page a form was sent from | Website: inquiry forms | All Settings |
+| siteVisitDetailOn | Website visits: also count each page's views and which links are tapped (Off = the four daily totals only, today) | Website: switches | All Settings |
+| siteVisitorCityOn | Home page: a line for the visitor's town (we deliver there, or where we deliver; Off = nothing shown, today) | Website: pages | All Settings |
+| siteVisitorCityWords | Visitor's town line: your words (inArea with {town}, outArea), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteVisitsOn | Count website visits (daily totals, no cookies) | Website: switches | All Settings |
 | siteVisitsPerIpHour | Visit counter: most counts from one internet address in an hour | Website: switches | All Settings |
+| siteWeglotCode | Weglot project code (wg_ and 32 letters or digits; from your own Weglot account) | Website: pages | All Settings |
 | siteWhyList | Home page: Why Choose list (one item per line) | Website: home page | All Settings |
 | siteWhyTitle | Why Choose: title | Website: home page | All Settings |
+| siteWidgetWords | Popup and corner button: your words (close, text, call), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | slotVoices | Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list | Phone: voice | All Settings |
 | slowStepAlertSeconds | Keep Phone Steps Slower Than (Seconds, 0 = Off) | System | All Settings |
 | smsCatalogRepeatDays | Text auto-replies: do not send the catalog again for (days) | Texts and emails | All Settings |
@@ -1261,6 +1363,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | smsTermsLock | Legal pages: lock the texting terms page (editable, locked, or Owner with typed confirm) | Website: legal pages | All Settings |
 | smsTestNumbers | Texting test numbers | Texts and emails | its own page |
 | smsTestOnly | Customer texts to test numbers only | Texts and emails | its own page |
+| softphoneOn | Phone Bar in Admin (Costs Money per Minute) | Phone: call log | All Settings |
 | solaAutoMatchOn | Sola Auto-Match: Match a Card Approved Order to Its Sola Sale Right Away | Payments | All Settings |
 | solaDownAutoLinkOnly | Sola Down: Payment Link Only | Payments | All Settings |
 | solaFeeCents | Sola Fee Cents | Bookkeeping | its own page |
