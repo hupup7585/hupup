@@ -994,7 +994,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
   "lib/delivery-flat.ts",
-  "lib/pricing.ts"
+  "lib/pricing.ts",
+  "lib/site-content.ts"
  ],
  "deliveryBounceKjCents": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -1078,7 +1079,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/delivery-areas.ts",
   "lib/delivery-flat.ts",
-  "lib/pricing.ts"
+  "lib/pricing.ts",
+  "lib/site-content.ts"
  ],
  "deliveryZoneList": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
@@ -1326,11 +1328,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-flat.ts",
   "lib/pa-options.ts"
  ],
+ "deliveryTwoZoneSiteWords": [
+  "lib/site-content.ts"
+ ],
  "deliveryTwoZoneOceanFree": [
   "lib/delivery-flat.ts"
  ],
  "deliveryTwoZoneOnly": [
-  "lib/delivery-flat.ts"
+  "lib/delivery-flat.ts",
+  "lib/site-content.ts"
  ],
  "deliveryPromoWaivesExtraItem": [
   "lib/delivery-flat.ts"

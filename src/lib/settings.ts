@@ -431,6 +431,7 @@ export const SETTING_DEFAULTS = {
   deliveryOtherKjCents: "1000", // PA-20: their own price in Kiryas Joel (only with "own")
   deliveryOtherOutCents: "1500", // PA-20: their own price outside Kiryas Joel (only with "own")
   deliveryLaserPackExtra: "each", // PA-21: every laser set and pack counts for the extra item amount
+  deliveryTwoZoneSiteWords: "", // WF-31: the website delivery charges words while the two-zone fee is on (empty = the box is not shown; no unapproved words)
   deliveryTwoZoneOceanFree: false, // WF-31 open question for Abraham: with the two-zone fee on, an ocean balls only booking stays free (Off = it pays the zone fee)
   deliveryTwoZoneOnly: false, // WF-31 (Main's plan, Dec 3, 2026): one two-zone delivery fee per booking (Off = today's per-item rules)
   deliveryPromoWaivesExtraItem: false, // PA-21: the promo does not waive the extra item amount

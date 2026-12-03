@@ -204,8 +204,15 @@ describe("the phone line after the address (no extras: one price; extra boats: t
     } finally {
       await saveSetting("deliveryTwoZoneOnly" as never, false as never);
     }
-    // POS and saved orders price through the same order-pricing path (bookingDeliveryCents -> bookingFlatDelivery)
     const { readFileSync } = await import("node:fs");
+    // the website: the per-item list while Off; while On, the Owner's own words ({kj} {area}) or no list at all
+    const { twoZoneChargeLines, deliveryChargeLines } = await import("@/lib/site-copy");
+    expect(twoZoneChargeLines("", 1000, 1500)).toEqual({ title: "", lines: [] });
+    expect(twoZoneChargeLines("Delivery:\nKiryas Joel {kj}, nearby towns {area}.\n", 1000, 1250)).toEqual({ title: "Delivery:", lines: ["Kiryas Joel $10, nearby towns $12.50."] });
+    expect(deliveryChargeLines({ bounce: { kj: 1000, out: 1500 }, laser: { kj: 1500, out: 2000 }, paddle: { kj: 1000, out: 1500 }, extraBoat: 500 }).lines[1]).toContain("Laser tag: $15");
+    const site = readFileSync("src/lib/site-content.ts", "utf8");
+    expect(site).toContain("twoZoneChargeLines(ds.deliveryTwoZoneSiteWords");
+    // POS and saved orders price through the same order-pricing path (bookingDeliveryCents -> bookingFlatDelivery)
     expect(readFileSync("src/app/admin/(app)/pos/actions.ts", "utf8")).toContain("ensurePriced");
     expect(readFileSync("src/lib/order-pricing.ts", "utf8")).toContain("bookingFlatDelivery(lines");
   });

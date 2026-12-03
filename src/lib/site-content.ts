@@ -170,7 +170,15 @@ export async function getSiteContent(): Promise<SiteContent> {
     deliveryCharges: await (async () => {
       try {
         const { flatPrices } = await import("@/lib/delivery-flat");
-        return deliveryChargeLines(flatPrices((await getSettings()) as never));
+        const ds = (await getSettings()) as unknown as Record<string, unknown>;
+        // WF-31 (Off to start): the two-zone fee shows the Owner's own words, or no list while they are empty
+        if (ds.deliveryTwoZoneOnly === true || ds.deliveryTwoZoneOnly === "true") {
+          const { twoZoneChargeLines } = await import("@/lib/site-copy");
+          const kj = Number(ds.deliveryFeeKjCents);
+          const area = Number(ds.deliveryFeeAreaCents);
+          return twoZoneChargeLines(ds.deliveryTwoZoneSiteWords, Number.isInteger(kj) && kj >= 0 ? kj : 1000, Number.isInteger(area) && area >= 0 ? area : 1500);
+        }
+        return deliveryChargeLines(flatPrices(ds as never));
       } catch {
         return DELIVERY_CHARGES;
       }
