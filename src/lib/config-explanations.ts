@@ -1452,6 +1452,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, the Books Check on Overview. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; nothing in the books changes.",
   },
+  booksSettingsWho: {
+    what: "Empty (today): any Books staff who can add entries may change the Sola rate and fee, reminder days and invoice terms. Owner only: only the Owner. The opening cash is always Owner only.",
+    where: "Staff only: Bookkeeping, Settings, Sola Rate and Reminders. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; the values saved do not change.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

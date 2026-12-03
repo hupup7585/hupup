@@ -93,6 +93,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksDuplicateDays: true,
   booksDuplicatePayDays: true,
   booksUnusualExpense: true,
+  booksSettingsWho: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

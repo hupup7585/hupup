@@ -588,6 +588,9 @@ export async function toggleCategoryAction(f: FormData) {
 
 export async function saveBookSettingsAction(f: FormData) {
   return run("settings", async (userId) => {
+    // Q19 (built, Abraham's choice): Books Options "Who May Change Sola Rate and Reminders"; empty = any Books staff (today)
+    if ((await (await import("@/lib/books-options")).booksOptionNow("booksSettingsWho")) === "owner" && (await (await import("@/lib/auth")).currentStaff())?.role !== "owner")
+      throw new BooksError("Only the Owner can change these settings.");
     const pct = s(f, "solaFeePercent");
     const fixed = parseMoney(s(f, "solaFeeFixed") || "0");
     const days = Number(s(f, "bookReminderDays"));
