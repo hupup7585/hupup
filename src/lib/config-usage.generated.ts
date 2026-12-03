@@ -1310,6 +1310,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/accessory-needs.ts",
   "lib/accessory-stock.ts"
  ],
+ "rentalBuffersOn": [
+  "lib/availability.ts",
+  "lib/rental-buffers.ts"
+ ],
+ "rentalBufferDays": [
+  "lib/rental-buffer-days.ts",
+  "lib/rental-buffers.ts"
+ ],
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/ivr/flow.ts"

@@ -42,6 +42,9 @@ export type Usage = {
   /** WF-16: units of this accessory taken by bookings of items that need it, already included in `event` / `between`;
    *  only while accessoryStockCheck is on */
   accessory?: number;
+  /** CR-7: units held for cleaning or turnaround after their pickup, already included in `between`; only while
+   *  rentalBuffersOn is on */
+  buffer?: number;
 };
 
 export type UsageMap = Map<number, Map<string, Usage>>; // productId -> day -> usage
@@ -95,6 +98,8 @@ export async function getUsage(
   }
   // WF-16 (accessoryStockCheck, Off = nothing read, the map is unchanged): accessories taken by the items that need them
   await (await import("@/lib/accessory-stock")).addAccessoryUse(map, fromISO, toISO, productIds, exec);
+  // CR-7 (rentalBuffersOn, Off = nothing read, the map is unchanged): cleaning or turnaround days after each pickup
+  await (await import("@/lib/rental-buffers")).addRentalBuffers(map, fromISO, toISO, productIds, exec);
   return map;
 }
 
@@ -227,8 +232,11 @@ export function applyLaserPools(usage: UsageMap, info: LaserPoolInfo): void {
  */
 export async function checkBookable(productId: number, quantity: number, eventDate: string, exec: Executor = db, pickupDate?: string) {
   const pickup = pickupDate ?? pickupDateFor(eventDate, await getSettings());
-  const usage = await sharedUsage(productId, eventDate, pickup, exec);
-  const free = bookableQty(quantity, usage, productId, eventDate, pickup);
+  // CR-7 (rentalBuffersOn, Off = 0 days): the new booking's own buffer days after its pickup must be free too
+  const bufferDays = await (await import("@/lib/rental-buffers")).bufferDaysFor(exec, productId);
+  const usage = await sharedUsage(productId, eventDate, bufferDays > 0 ? addDays(pickup, bufferDays) : pickup, exec);
+  let free = bookableQty(quantity, usage, productId, eventDate, pickup);
+  if (bufferDays > 0) for (let d = pickup > eventDate ? pickup : addDays(eventDate, 1); d <= addDays(pickup, bufferDays); d = addDays(d, 1)) free = Math.min(free, freeOnDay(quantity, usage, productId, d));
   // WF-16 (accessoryStockCheck, Off = no limit): no more units than its accessories allow on every day it is out
   const acc = await (await import("@/lib/accessory-stock")).accessoryCheck(exec, productId, free, eventDate, lastHeldDay(eventDate, pickup));
   return acc ? Math.min(free, acc.limit) : free;
