@@ -491,3 +491,18 @@ Other questions:
   - Xero (United States, from Oct 1, 2026): Early $27, Growing $59, Established $97 a month.
   - TaxCloud: Starter about $19 a month (usage based); Premium about $79; filing about $45 per return outside SST states.
 - Current vendor accounts (Vercel, Neon, Twilio, Resend, Sola, Cloudflare, Google Maps, the domain): prices come from each billing page, entered by you in Paid Services (B5). Sola fees come from the merchant agreement (W p11).
+
+## Phase 1 status (Dec 3, 2026; Abraham: "It should work even they have questions": open questions are parked, the rest is built, every switch Off)
+
+| # | Done in | Switch (Bookkeeping, Settings, Books Options) | Open question parked |
+|---|---|---|---|
+| B1 Download log | 9d6beb59 | Always on (it only adds Activity log lines, like the report downloads since D23) | — |
+| B2 No financial deletes | 061fd021 | A test only | — |
+| B3 Money exceptions and daily reconciliation | 9d58a373 | Money Exceptions and Daily Reconciliation (Off) | D5: add invoices to the daily check? |
+| B4 Money dashboard | 29711ca9 | Money Dashboard (Off) | — |
+| B5 Vendor accounts in Paid Services | 5a79e70b | Paid Services Register (Off) | Prices: the Owner enters them from each billing page |
+| B6 Bookkeeper role | 09dee45b | Bookkeeper Role (Not offered) | — |
+| B7 Document expense categories | 5daa108b | Document Expense Categories (Nothing added) | D2: "Labor" (Website-First) or "Payroll" and "Contractors" (Complete Rental System): both built as choices |
+| B8 Equipment value and repairs | 4108450b | Equipment Value and Repairs (Off) | Q10: who enters replacement values; D3: depreciation fields |
+| B9 Repeat customers, quote conversion, utilization | b1ba8e54 | Business Reports (Off) | — |
+| B10 Downloads (Excel, CSV; PDF by printing) | c3fc6c1c | Follows each report's switch | — |
