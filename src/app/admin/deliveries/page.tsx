@@ -74,7 +74,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     const n = await deliveryInstructionsFor(id, staff).catch(() => []);
     if (n.length) notesBy.set(id, n);
   }
-  const driverNames = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.role, "delivery"))).map((d) => [d.id, d.name]));
+  // deep check A-06 (Dec 3, 2026): the name of whoever has the stop, also a Secretary or custom role who drives
+  const driverNames = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers)).map((d) => [d.id, d.name]));
   const custIds = rows.map((r) => r.customerId).filter((x): x is number => Boolean(x));
   const customers = custIds.length ? await db.select().from(schema.customers).where(inArray(schema.customers.id, custIds)) : [];
   const stops = rows

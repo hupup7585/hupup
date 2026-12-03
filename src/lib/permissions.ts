@@ -83,6 +83,8 @@ export const ACTIONS: Perm[] = [
   { key: "action:manageStaff", label: "Add and change staff (email, phone, username, PIN)", group: "Staff" },
   { key: "action:manageRoles", label: "Roles and permissions", group: "Staff" },
   { key: "action:liftLock", label: "Lift Sign-In Lock", group: "Staff" },
+  // deep check A-06 (Dec 3, 2026): anyone with this tick is in the driver lists (Delivery logins always are, as before)
+  { key: "action:driver", label: "Can Be Assigned Delivery Stops", group: "Deliveries" },
   { key: "action:renameMenus", label: "Rename phone menu names (call log)", group: "Phone System" },
 ];
 
@@ -93,7 +95,7 @@ export const isPerm = (k: string) => KNOWN.has(k);
 /** What the preset roles start with: what each could do before roles existed, plus Leah's approvals (Q61). */
 export const PRESET_PERMS: Record<"secretary" | "delivery", string[]> = {
   secretary: [...SECTIONS.filter((s) => s.before.includes("secretary")).map((s) => s.key), "action:editOrderAdd", "action:approveOrders", "action:approveWording", "action:approveSettings"],
-  delivery: SECTIONS.filter((s) => s.before.includes("delivery")).map((s) => s.key),
+  delivery: [...SECTIONS.filter((s) => s.before.includes("delivery")).map((s) => s.key), "action:driver"],
 };
 
 /** The section an Admin address belongs to (the longest matching one), or null (not a section: sign-in, account, API). */
