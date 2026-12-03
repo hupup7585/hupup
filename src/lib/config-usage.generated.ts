@@ -3502,6 +3502,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
+ "transferLineSilentLines": [
+  "lib/ivr/flow.ts"
+ ],
  "staffDndPhones": [
   "app/admin/(app)/phone/dnd/actions.ts",
   "lib/ivr/routing.ts"

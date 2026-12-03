@@ -1102,6 +1102,7 @@ export const SETTING_DEFAULTS = {
   phoneSayChanukahDay: false, // P43 (decided Nov 21, never built): on = a Chanukah date is read with its day; off until Abraham confirms, since the slots approved word for word on Nov 25-26 read the date only
   phoneBox18NoKeyBooks: false, // P18 alternative: no key on Box 18 (book, next day, other date) books the item for that date, as key 1; off = asks again
   phoneKey9Mode: "voicemail", // P8 alternative: "voicemail" (today, the feedback box 24/7) or "ring_in_hours" (office open: rings customer service; closed: the feedback box)
+  transferLineSilentLines: "", // P22 alternative: line numbers (0, 4, 5, 6, 8 ...) that ring without the connecting line first; empty = every line says it (today)
   staffDndPhones: "", // New plan (RS #9): Do Not Disturb, staff phones never rung (one per line); empty = today
   staffDndWho: "owner", // New plan (RS #9): who may turn Do Not Disturb on: "owner" (Owner only) or "staff" (each staff member for their own phone)
   /** Disconnect ending (Abraham, Nov 26, 2026): minutes of silence with items in the cart before the disconnect check, and seconds to wait for a key. */

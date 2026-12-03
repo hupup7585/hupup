@@ -91,3 +91,15 @@ describe("Board 34: customer service on the night a weekday Yom Tov ends = Satur
     expect(rings(await ring(ny("2027-05-06T21:30")))).toBe(true); // Thursday May 6: its own 7:30-10 PM
   });
 });
+
+describe("P22 alternative: lines that ring with no connecting line (Admin transferLineSilentLines)", () => {
+  it("empty (today) says the line; listing line 4 rings straight away with no words", async () => {
+    await saturdayNight({ from: "20:00", to: "23:00" });
+    expect(rings(await ring(ny("2027-05-01T22:30")))).toBe(true);
+    await saveSetting("transferLineSilentLines", "4", null);
+    const xml = await ring(ny("2027-05-01T22:30"));
+    expect(/<Dial\b/.test(xml)).toBe(true);
+    expect(say(xml)).not.toContain("connecting you");
+    await saveSetting("transferLineSilentLines", "", null);
+  });
+});

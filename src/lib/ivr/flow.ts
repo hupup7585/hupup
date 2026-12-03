@@ -720,6 +720,11 @@ const CALL_OPTS = new AsyncLocalStorage<CallOpts>();
 export const withCallOpts = <T>(opts: CallOpts, fn: () => T): T => CALL_OPTS.run(opts, fn);
 
 /** Booking steps (Abraham, Nov 11): no key pressed -> the same step again; 9 minutes idle the warning, 10 minutes end. */
+/** P22: the line numbers (one per line or comma) that ring with no "One moment, please" line first. */
+export function silentTransferLine(s: Record<string, unknown>, k: string | number): boolean {
+  return String(s.transferLineSilentLines ?? "").split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).includes(String(k));
+}
+
 function bookNoInput(vr: VR, ctx: Ctx, retryAction: string, retryParams: Record<string, string | number | undefined> = {}) {
   return idleNoKey(vr, ctx, retryAction, retryParams);
 }
@@ -8662,7 +8667,8 @@ const handlers: Record<string, Handler> = {
     const rangNow = list.targets.map((t) => ({ label: t.label, phone: t.phone, line: String(k), at: Date.now() })); // new plan RS #28
     await updateSession(ctx.callSid, { outcome: ctx.session?.outcome === "carted" ? "carted" : "forwarded", data: { ringStart: Date.now(), ringLine: k, staffQueueDone: undefined, firstRingAt: ctx.session?.data.firstRingAt ?? Date.now(), rang: [...(ctx.session?.data.rang ?? []), ...rangNow].slice(-40) } }, ctx.session);
     // Abraham, Nov 27, 2026, 1:20 AM: customer service (main menu key 3, bookings key 0) has its own connecting line
-    sp(vr, ctx, k === "4" ? "transfer_connecting_cs" : "transfer_connecting");
+    // P22 alternative (Admin "transferLineSilentLines", empty = today): the lines listed skip the connecting line
+    if (!silentTransferLine(settings as Record<string, unknown>, k)) sp(vr, ctx, k === "4" ? "transfer_connecting_cs" : "transfer_connecting");
     // Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM; Owner switch): the caller waits in a private
     // queue with the "Waiting for staff" songs; staff phones are called from the hotline number
     if (settings.staffHoldMusicOn && holdMusicLine(settings, k) && (await staffHoldReady())) {

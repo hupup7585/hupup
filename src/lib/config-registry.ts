@@ -346,6 +346,7 @@ const EXACT: Record<string, Spec> = {
   phoneSayChanukahDay: { mode: "edit", label: "Dates on Chanukah: Say the Day of Chanukah", group: "Phone: voice", type: "bool" }, // P43
   phoneBox18NoKeyBooks: { mode: "edit", label: "Box 18: No Key Books the Date", group: "Phone: bookings", type: "bool" }, // P18
   phoneKey9Mode: { mode: "edit", label: "Main Menu Key 9: Feedback and Comments", group: "Phone: menus", type: "choice", choices: ["voicemail", "ring_in_hours"] }, // P8
+  transferLineSilentLines: { mode: "edit", label: "Lines That Ring with No Connecting Line", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => /^\d{1,2}$/.test(x)) ? null : "One line number per line, for example 4.") }, // P22
   staffDndPhones: { mode: "edit", label: "Do Not Disturb: Staff Phones Not Rung", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => x.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10) ? null : "One US phone number per line, for example (845) 555-1234.") }, // new plan RS #9
   staffDndWho: { mode: "edit", label: "Do Not Disturb: Who May Turn It On", group: "Phone: ringing", type: "choice", choices: ["owner", "staff"] }, // new plan RS #9
   closedDayOfferOn: { mode: "edit", label: "Closed day: offer keeping it from the day before to the day after", group: "Offers and discounts", type: "choice", choices: ["yes", "no"] }, // item 47
