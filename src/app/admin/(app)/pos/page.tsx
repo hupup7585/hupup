@@ -186,6 +186,11 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
               cardLast4={editing.cardLast4}
               paidCents={editing.paidCents}
             />
+            {/* New plan A542 (pastCustomerPromoOn, Off): a suggestion only; staff give it with Add Discount below */}
+            {await (async () => {
+              const past = await (await import("@/lib/marketing-extras")).pastCustomerSuggestion(editStatus.customerId, (await getSettings()) as unknown as Record<string, unknown>, editing.orderId);
+              return past ? <p className="mt-4 text-sm" data-past-customer-suggestion><b>Suggestion:</b> this customer has {past.pastOrders} past orders, so the Owner&apos;s rule suggests {past.percent} percent off. To give it, use Add Discount. Nothing is applied by itself.</p> : null;
+            })()}
             {/* Add Discount on Edit Order (Abraham, Dec 2, 2026) */}
             {await (async () => {
               const DiscountPanel = (await import("../orders/[id]/DiscountPanel")).default;

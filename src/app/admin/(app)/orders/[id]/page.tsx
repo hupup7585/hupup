@@ -958,6 +958,42 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           );
         })())}
         {staff.role !== "delivery" && (await (async () => {
+          // New plan A511 / A530 / A542 (orderEmailHistoryOn, upsellAfterBookingOn, pastCustomerPromoOn; all Off = nothing here)
+          const st = (await getSettings()) as unknown as Record<string, unknown>;
+          const ME = await import("@/lib/msg-extras");
+          const MK = await import("@/lib/marketing-extras");
+          const history = ME.orderEmailHistoryOn(st) ? await ME.orderEmailHistory(o.id) : null;
+          const upsell = MK.upsellAfterBookingOn(st) ? await MK.upsellForOrder(o.id, st) : [];
+          const past = await MK.pastCustomerSuggestion(o.customerId, st, o.id);
+          if (!history && !upsell.length && !past) return null;
+          const { dualDateTime } = await import("@/lib/dual-date");
+          return (
+            <section id="order-extras" className="card mb-5 p-4 text-sm" data-order-extras>
+              {past && (
+                <p className="mb-2" data-past-customer-suggestion><b>Suggestion:</b> this customer has {past.pastOrders} past orders, so the Owner&apos;s rule suggests {past.percent} percent off. Staff decide; to give it, use Add Discount. Nothing is applied by itself.</p>
+              )}
+              {upsell.length > 0 && (
+                <div className="mb-2" data-upsell-suggestion>
+                  <b>Add-on Offer (Draft, Not Sent):</b>
+                  <ul>{upsell.map((r, i) => <li key={i}>{MK.draftWords(MK.UPSELL_AFTER_BOOKING_DRAFT, r)}</li>)}</ul>
+                </div>
+              )}
+              {history && (
+                <div data-order-email-history>
+                  <h2 className="mb-1 text-lg font-extrabold">Email History</h2>
+                  {history.length === 0 ? <p className="text-muted">No emails about this order on record.</p> : (
+                    <ul className="space-y-1">
+                      {history.slice(0, 60).map((h, i) => (
+                        <li key={i}>{dualDateTime(h.at)} · {h.source === "sent" ? `To ${h.to}: ${h.subject}` : h.source === "delivery" ? `${h.to}: ${h.subject}` : h.subject} · {h.result}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
           // Repeat Orders (recurringOrdersOn, Off): each date checked like New Booking; held, never charged or sent
           const st = (await getSettings()) as unknown as Record<string, unknown>;
           if (st.recurringOrdersOn !== true && st.recurringOrdersOn !== "true") return null;
