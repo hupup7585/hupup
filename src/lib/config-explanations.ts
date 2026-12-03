@@ -1004,6 +1004,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Equipment, and Overview reminders. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing is ordered by itself.",
   },
+  booksTaxFilingDetails: {
+    what: "Empty (today): date, confirmation and amount. On: also who prepared and reviewed the return, a proof file, and amended returns recorded next to the original (never replacing it).",
+    where: "Bookkeeping, Tax, each filed period. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing is filed or paid.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

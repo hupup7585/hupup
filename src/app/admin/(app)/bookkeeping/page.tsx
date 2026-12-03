@@ -885,6 +885,43 @@ async function Planning({ today, month }: { today: string; month: string }) {
   );
 }
 
+/** Books Spec P2-31, P2-34: who prepared and reviewed a filed return, its proof, and amended returns. */
+async function FilingExtras({ period }: { period: string }) {
+  const x = await (await import("@/lib/books-tax-amend")).filingExtras(period);
+  return (
+    <div className="mt-2 space-y-2" data-filing-extras>
+      {x.proofs.map((r) => (
+        <span key={r.id} className="block text-xs">Prepared by {r.details.preparedBy}{r.details.reviewedBy ? `, reviewed by ${r.details.reviewedBy}` : ""}{r.fileId ? <> · <a className="text-navy underline" href={`/admin/bookkeeping/files/${r.fileId}`} target="_blank">Proof</a></> : null}</span>
+      ))}
+      {x.amended.map((r) => (
+        <span key={r.id} className="block text-xs" data-amended-return>Amended on {r.startsOn}: {r.details.reason}{r.details.confirmation ? `, confirmation ${r.details.confirmation}` : ""}, change in tax {money(r.amountCents ?? 0)}{r.fileId ? <> · <a className="text-navy underline" href={`/admin/bookkeeping/files/${r.fileId}`} target="_blank">Proof</a></> : null}</span>
+      ))}
+      <details className="text-xs">
+        <summary className="cursor-pointer font-bold text-navy">Add Filing Details</summary>
+        <form action={A.taxProofAction} className="mt-1 flex flex-wrap items-end gap-2">
+          <input type="hidden" name="period" value={period} />
+          <Field label="Prepared By"><input name="preparedBy" className="input w-36" required /></Field>
+          <Field label="Reviewed By"><input name="reviewedBy" className="input w-36" /></Field>
+          <Field label="Proof (Confirmation Page)"><FileInput /></Field>
+          <Save label="Save Details" />
+        </form>
+      </details>
+      <details className="text-xs">
+        <summary className="cursor-pointer font-bold text-navy">Record an Amended Return</summary>
+        <form action={A.amendedReturnAction} className="mt-1 flex flex-wrap items-end gap-2">
+          <input type="hidden" name="period" value={period} />
+          <Field label="Date Filed"><input type="date" name="filedOn" className="input" required /></Field>
+          <Field label="Reason"><input name="reason" className="input w-48" required /></Field>
+          <Field label="Confirmation Number"><input name="confirmation" className="input w-36" /></Field>
+          <Field label="Change in Tax ($)" hint="Minus for less."><input name="change" className="input w-28" placeholder="0.00" /></Field>
+          <Field label="Proof"><FileInput /></Field>
+          <Save label="Save Amended Return" />
+        </form>
+      </details>
+    </div>
+  );
+}
+
 /** Books Spec P2-30, P2-35: what to check before filing a period (read only). */
 async function TaxChecklist({ from, to, note }: { from: string; to: string; note: string | null }) {
   const items = await (await import("@/lib/books-tax-checklist")).preFilingChecklist(from, to);
@@ -911,6 +948,7 @@ async function Tax({ year }: { year: number }) {
   const toLock = await Promise.all(periods.map((p, i) => (owed[i].filing ? TF.monthsToLock(p, today) : Promise.resolve([] as string[]))));
   const TC = await import("@/lib/books-tax-checklist"); // Books Spec P2-30, P2-35
   const checklist = await TC.taxChecklistOn();
+  const taxDetails = await (await import("@/lib/books-tax-amend")).taxDetailsOn(); // Books Spec P2-31, P2-34
   return (
     <>
       <Steps steps={["Choose the year and press Show.", "Each quarter shows taxable sales, tax exempt sales and the sales tax collected, by county.", "Before the due date, open Printable filing summary and use those numbers to file on NY Business Online Services.", "Tax exempt sales need the customer's certificate on file."]} />
@@ -933,10 +971,11 @@ async function Tax({ year }: { year: number }) {
           </div>
           <div className="mb-3" data-tax-filed={owed[i].filing ? "yes" : "no"}>
             {owed[i].filing ? (
-              <p className="text-sm">
+              <div className="text-sm">
                 <span className="mr-2 rounded bg-[#1F7A3D] px-2 py-0.5 text-xs font-bold text-white">Filed</span>
                 Filed on {owed[i].filing!.filedOn}
                 {owed[i].filing!.confirmation ? `, confirmation ${owed[i].filing!.confirmation}` : ""}, paid {money(owed[i].filing!.amountCents)}.
+                {taxDetails && <FilingExtras period={p.label} />}
                 {toLock[i].length > 0 && (
                   <span className="ml-2 inline-flex flex-wrap gap-2">
                     {toLock[i].map((m) => (
@@ -947,7 +986,7 @@ async function Tax({ year }: { year: number }) {
                     ))}
                   </span>
                 )}
-              </p>
+              </div>
             ) : p.to < today ? (
               <>
               {checklist && <TaxChecklist from={p.from} to={p.to} note={TC.noSalesNote(sums[i].taxableCents, sums[i].exemptCents, sums[i].taxCents)} />}

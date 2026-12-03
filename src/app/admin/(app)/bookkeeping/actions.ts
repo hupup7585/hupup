@@ -676,6 +676,29 @@ export async function markTaxFiledAction(f: FormData) {
   });
 }
 
+/** Books Spec P2-31, P2-34: filing proof and amended returns (Books Options, off to start). */
+export async function taxProofAction(f: FormData) {
+  return run("tax", async (userId) => {
+    const T = await import("@/lib/books-tax-amend");
+    if (!(await T.taxDetailsOn())) throw new BooksError("Turn on Sales Tax Filing Details in Books Options first.");
+    const fileId = await saveFile(f, "file", userId);
+    await T.addFilingProof({ period: s(f, "period"), preparedBy: s(f, "preparedBy"), reviewedBy: s(f, "reviewedBy"), fileId, userId });
+    return "Filing details saved.";
+  });
+}
+
+export async function amendedReturnAction(f: FormData) {
+  return run("tax", async (userId) => {
+    const T = await import("@/lib/books-tax-amend");
+    if (!(await T.taxDetailsOn())) throw new BooksError("Turn on Sales Tax Filing Details in Books Options first.");
+    const change = (await import("@/lib/books")).parseMoney(s(f, "change") || "0");
+    if (change === null) throw new BooksError("Enter the change in tax (minus for less).");
+    const fileId = await saveFile(f, "file", userId);
+    await T.addAmendedReturn({ period: s(f, "period"), filedOn: s(f, "filedOn"), reason: s(f, "reason"), confirmation: s(f, "confirmation"), changeCents: change, fileId, userId });
+    return "Amended return recorded next to the original. Enter any extra payment as a Sales tax payment.";
+  });
+}
+
 /** Books deep check B-43 (Dec 3, 2026): close the year (every step ticked and confirmed) = lock its twelve months. */
 export async function closeYearAction(f: FormData) {
   return run("settings", async (userId) => {
