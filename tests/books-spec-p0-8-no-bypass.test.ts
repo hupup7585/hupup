@@ -8,7 +8,7 @@ import { join } from "node:path";
  * this test until it is reviewed and added with its own check.
  */
 const CALLERS: Record<string, { calls: RegExp; guard: RegExp[] }> = {
-  "src/app/admin/(app)/orders/[id]/stripe-actions.ts": { calls: /\b(refundOrder|refundPayment)\(/, guard: [/requireOwner\(\)/, /mustRequest/] },
+  "src/app/admin/(app)/orders/[id]/stripe-actions.ts": { calls: /\b(refundOrder|refundPayment)\(/, guard: [/requireOwner\(("[^"]*")?\)/, /mustRequest/] },
   "src/app/admin/(app)/orders/[id]/cancel-refund-actions.ts": { calls: /confirmRefundOffer\(/, guard: [/mustRequest\(s\)/] },
   "src/lib/cancel-refund.ts": { calls: /refundOrder\(/, guard: [] }, // only reached from the action above
   "src/lib/refund-anytime.ts": { calls: /refundOrder\(/, guard: [] }, // refundPayment: only reached from the actions and requests
