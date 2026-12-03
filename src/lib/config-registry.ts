@@ -416,6 +416,7 @@ const EXACT: Record<string, Spec> = {
   receiptRefLineOn: { mode: "edit", label: "Receipt Shows the Transaction Number and Balance", group: "Payments", type: "bool" },
   phoneDepositOn: { mode: "edit", label: "Phone Card Payment Takes the Deposit", group: "Payments", type: "bool" },
   paymentPlanOn: { mode: "edit", label: "Payment Plans in Parts (Owner Only)", group: "Payments", type: "bool" },
+  paymentPlanLinkPart: { mode: "edit", label: "Payment Plan: Payment Link Takes the Next Part", group: "Payments", type: "bool" },
   offlineBankTransferOn: { mode: "edit", label: "Bank Transfer as a Way to Record a Payment", group: "Payments", type: "bool" },
   offlineReferenceRequired: { mode: "edit", label: "Reference Number for Offline Payments", group: "Payments", type: "choice", choices: ["never", "checkAndBank", "allOffline"] },
   offlineAwaitingReview: { mode: "edit", label: "Offline Payments Wait for Owner Review", group: "Payments", type: "bool" },

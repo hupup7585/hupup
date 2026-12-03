@@ -1572,6 +1572,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payment-plan.ts",
   "lib/payment-reminders.ts"
  ],
+ "paymentPlanLinkPart": [
+  "lib/payment-plan.ts"
+ ],
  "paymentRemindersOn": [
   "lib/payment-reminder-rules.ts"
  ],

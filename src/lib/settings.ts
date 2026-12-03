@@ -496,6 +496,7 @@ export const SETTING_DEFAULTS = {
   receiptRefLineOn: false, // Books P2-13: the receipt shows the transaction number and the balance left (Off = today)
   phoneDepositOn: false, // B-20 phone: the phone card payment takes the deposit (Off = today: the full amount; needs the spoken deposit line approved)
   paymentPlanOn: false, // NEW PLAN Phase 1: payment plans in parts, Owner only (Off = today: no plans)
+  paymentPlanLinkPart: false, // question (c), Dec 3, 2026: while a plan is active, the payment link takes the next part (Off = today: the whole balance)
   /** Payment reminder emails (Complete Rental System #75-#79): Off to start; messages only, never a charge (src/lib/payment-reminders.ts) */
   paymentRemindersOn: false,
   paymentReminderDays: "3,1",

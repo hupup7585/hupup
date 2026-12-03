@@ -753,7 +753,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 </label>
                 <button className="btn-dark mt-2">Save Payment Plan</button>
               </form>
-              <p className="mt-2 text-xs text-muted">The parts must add up to the order total ({formatMoney(PP.planTotal(o))}). Leave the box empty to remove the plan. A plan never charges a card. The payment link still asks for the whole balance due, not one part.</p>
+              <p className="mt-2 text-xs text-muted">The parts must add up to the order total ({formatMoney(PP.planTotal(o))}). Leave the box empty to remove the plan. A plan never charges a card. {PP.planLinkOn((await gs()) as unknown as Record<string, unknown>) ? "The payment link asks for the next part still open; the first part paid confirms the order." : "The payment link still asks for the whole balance due, not one part."}</p>
             </section>
           );
         })())}
