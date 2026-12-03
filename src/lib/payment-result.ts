@@ -95,7 +95,9 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
   // Order/service text only with order-text consent (checked in sendMessage); the email copy goes out as before.
   // To the order's text number (Nov 25, 2026: a different number chosen on box 148 gets every update)
   const textTo = before.order.textPhone || before.customer?.phone;
-  if (textTo) await sendSms(textTo, msg, { kind: "transactional", event: "payment_confirmation", orderId, customerId: before.customer?.id });
+  // PA-02: during Shabbos or Yom Tov, Admin's choice (default: send at once, today); the payment is recorded either way
+  const hold = textTo ? await (await import("@/lib/sms")).paymentTextHold(((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).paymentReceivedTextOnShabbos) : null;
+  if (textTo && hold !== "none") await sendSms(textTo, msg, { kind: "transactional", event: "payment_confirmation", orderId, customerId: before.customer?.id, ...(hold ? { holdUntil: hold } : {}) });
   if (before.customer?.email && !opts.skipCustomerEmail) await sendEmail(before.customer.email, `Order #${num} confirmed`, msg0, [], { card: { html: paidSummaryHtml(summary), text: paidSummaryText(summary) } });
   if (process.env.ADMIN_PHONE) {
     const ownerDate = await (await import("@/lib/message-dates")).dateFor("owner_paid");
