@@ -412,7 +412,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/custom-offers.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
-  "lib/offers.ts"
+  "lib/offers.ts",
+  "lib/thu-sun-reprice.ts"
  ],
  "offersIntro": [
   "app/admin/(app)/offers/actions.ts",
@@ -614,6 +615,120 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "mutzeDeliveryLabelDraft": [
   "lib/pa-options.ts"
+ ],
+ "deliveryPriceBase": [
+  "lib/order-pricing.ts",
+  "lib/y-options.ts"
+ ],
+ "deliveryChargeDays": [
+  "lib/ivr/flow.ts",
+  "lib/order-pricing.ts",
+  "lib/y-options.ts"
+ ],
+ "deliveryFreeOverCents": [
+  "lib/y-options.ts"
+ ],
+ "deliveryCustomerCents": [
+  "lib/y-options.ts"
+ ],
+ "deliveryOwnerOverrideOn": [
+  "lib/delivery-override.ts"
+ ],
+ "zoneLinePrice": [
+  "lib/delivery-areas.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayDeliveryTimes": [
+  "lib/y-options.ts"
+ ],
+ "fourthSundayFreeDelivery": [
+  "lib/y-options.ts"
+ ],
+ "fourthSundayReward": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayPercent": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayFrom": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "fourthSundayTo": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "secretaryDiscountMaxPercent": [
+  "app/admin/(app)/customers/give-discount/actions.ts",
+  "app/admin/(app)/customers/give-discount/page.tsx",
+  "lib/y-options.ts"
+ ],
+ "promoCodesOn": [
+  "lib/y-options.ts"
+ ],
+ "dollarDiscountDays": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "laserPackCount": [
+  "lib/orders.ts",
+  "lib/y-options.ts"
+ ],
+ "laserPackHolidayOff": [
+  "lib/orders.ts"
+ ],
+ "paddleTierTable": [
+  "lib/orders.ts"
+ ],
+ "oceanSecondDay": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "twoDayAddons": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "shabbosTimesByCategory": [
+  "lib/offers.ts"
+ ],
+ "friMutzeDates": [
+  "lib/offers.ts",
+  "lib/y-options.ts"
+ ],
+ "closedDayTimesByType": [
+  "lib/offers.ts"
+ ],
+ "thuSunRepriceOn": [
+  "app/admin/(app)/offers/page.tsx",
+  "lib/thu-sun-reprice.ts"
+ ],
+ "setupPriceByCategory": [
+  "lib/setup-addon.ts",
+  "lib/y-options.ts"
+ ],
+ "setupTempCents": [
+  "lib/y-options.ts"
+ ],
+ "setupTempUntil": [
+  "lib/y-options.ts"
+ ],
+ "salesTaxNewPercent": [
+  "lib/y-options.ts"
+ ],
+ "salesTaxNewFrom": [
+  "lib/y-options.ts"
+ ],
+ "deliveryTaxFree": [
+  "lib/orders.ts",
+  "lib/y-options.ts"
+ ],
+ "untaxedItems": [
+  "lib/ivr/flow.ts",
+  "lib/order-pricing.ts",
+  "lib/orders.ts",
+  "lib/y-options.ts"
  ],
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
@@ -1090,7 +1205,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/pricing-actions.ts",
   "lib/fees-tax.ts",
   "lib/order-pricing.ts",
-  "lib/pricing.ts"
+  "lib/pricing.ts",
+  "lib/y-options.ts"
  ],
  "zoneKjPlaces": [
   "app/admin/(app)/delivery-settings/page.tsx",

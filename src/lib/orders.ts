@@ -7,6 +7,7 @@ import { checkBookable, pickupDateFor } from "@/lib/availability";
 import { getSettings } from "@/lib/settings";
 import type { Channel, OrderStatus } from "@/lib/db/schema";
 import { orderPath } from "@/lib/order-path";
+import { paddleTableSplit } from "@/lib/y-options";
 
 const { orders, orderItems, products, customers } = schema;
 
@@ -277,6 +278,16 @@ export async function laserAddonPrices(tx: { execute: typeof db.execute }, rows:
   // phone, the third one). The set halved is the one added third, so the price the caller hears is the price charged
   // (this replaces the Nov 25, 5:06 PM "cheapest set" choice for gun sets).
   const sets = [...(hasMaze ? fullSets : []), ...addons, ...plainSets].sort((x, y) => x.key - y.key);
+  // Payments decision Y8: "wholeOrder" counts every set of the booking together, in the order added, and the Nth set
+  // (full sets too) gets the lower price ("perGroup" = gun sets and full sets each counted on their own, below, today)
+  const countRow = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'laserPackCount' LIMIT 1`)).rows[0] as { value?: unknown } | undefined;
+  const { yChoice } = await import("@/lib/y-options");
+  if (yChoice("laserPackCount", { laserPackCount: countRow?.value }) === "wholeOrder") {
+    sets.forEach((a, i) => {
+      if (i % rule.every === rule.every - 1) out.set(a.key, cut(out.get(a.key) ?? a.priceCents));
+    });
+    return out;
+  }
   // Q30: every Nth pack (Admin, 3 to start) at the Admin percent off (50 to start): with a maze, off the Additional
   // pack price ($37.50 for a 6-pack, $25 for a 4-pack); without one, off the guns-only price ($55, $37.50)
   sets.forEach((a, i) => {
@@ -349,6 +360,12 @@ async function repricePaddleBoats(tx: Tx | typeof db, orderId: number) {
     .filter((x) => isPaddleCat(String(x.cat)))
     .map((x) => ({ id: Number(x.id), productId: Number(x.product_id), qty: Number(x.qty), price: Number(x.unit_price_cents), catalog: Number(x.price_cents) }));
   if (!rows.length) return;
+  // Payments decision Y10: the Owner's paddle boat price table (blank = the two prices below, today)
+  const table = await paddleTableFor(tx, orderId);
+  if (table) {
+    for (const [productId, want] of paddleTableSplit(rows, table, (pid) => rows.find((x) => x.productId === pid)!.catalog)) await setPaddleLines(tx, orderId, productId, rows.filter((x) => x.productId === productId), want.map((w) => ({ qty: w.qty, price: w.cents })));
+    return;
+  }
   const rule = await paddleTierRule(tx);
   for (const [productId, t] of paddleSplit(rows, rule)) {
     const mine = rows.filter((x) => x.productId === productId);
@@ -367,14 +384,50 @@ async function repricePaddleBoats(tx: Tx | typeof db, orderId: number) {
   }
 }
 
+/**
+ * Payments decision Y8: with the Owner's switch laserPackHolidayOff (off to start), no every Nth pack price on a booking
+ * in a Chanukah or Chol Hamoed week. Returns false then (the pack price is off), else undefined (the usual switch).
+ */
+export async function laserPackHolidayHalf(tx: { execute: typeof db.execute }, eventDate: string | null | undefined): Promise<false | undefined> {
+  if (!eventDate) return undefined;
+  const r = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'laserPackHolidayOff' LIMIT 1`)).rows[0] as { value?: unknown } | undefined;
+  const { yOn } = await import("@/lib/y-options");
+  if (!yOn(r?.value)) return undefined;
+  const { holidayWeek } = await import("@/lib/holiday-rentals");
+  return holidayWeek(String(eventDate).slice(0, 10)) ? false : undefined;
+}
+
+/** Payments decision Y10: the price table's tiers for this order's date, or null (blank table = today's two prices). */
+export async function paddleTableFor(tx: { execute: typeof db.execute }, orderIdOrDate: number | string): Promise<import("@/lib/y-options").PaddleTier[] | null> {
+  const raw = ((await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'paddleTierTable' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
+  if (!String(raw ?? "").trim()) return null;
+  const date = typeof orderIdOrDate === "string" ? orderIdOrDate : String(((await tx.execute(sql`SELECT event_date::text AS d FROM orders WHERE id = ${orderIdOrDate}`)).rows[0] as { d?: string } | undefined)?.d ?? "");
+  const { paddleTiersFor } = await import("@/lib/y-options");
+  const tiers = paddleTiersFor(raw, date.slice(0, 10));
+  return tiers.length ? tiers : null;
+}
+
+/** One boat item's lines made to match `want` (ids kept; extra lines taken off, missing ones added). */
+async function setPaddleLines(tx: Tx | typeof db, orderId: number, productId: number, mine: { id: number; qty: number; price: number }[], want: { qty: number; price: number }[]) {
+  if (mine.length === want.length && mine.every((m, i) => m.qty === want[i].qty && m.price === want[i].price)) return;
+  for (let i = 0; i < Math.max(mine.length, want.length); i++) {
+    const m = mine[i];
+    const w = want[i];
+    if (m && w) await tx.execute(sql`UPDATE order_items SET qty = ${w.qty}, unit_price_cents = ${w.price} WHERE id = ${m.id}`);
+    else if (m) await tx.execute(sql`DELETE FROM order_items WHERE id = ${m.id}`);
+    else if (w) await tx.execute(sql`INSERT INTO order_items (order_id, product_id, qty, unit_price_cents) VALUES (${orderId}, ${productId}, ${w.qty}, ${w.price})`);
+  }
+}
+
 async function repriceLaserAddOns(tx: Tx | typeof db, orderId: number) {
   await repricePaddleBoats(tx, orderId);
+  const day = (await tx.execute(sql`SELECT event_date::text AS d FROM orders WHERE id = ${orderId}`)).rows[0] as { d?: string } | undefined;
   const r = await tx.execute(sql`
     SELECT oi.id, oi.unit_price_cents, p.id AS product_id, p.name, p.price_cents, c.name AS cat
     FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
     WHERE oi.order_id = ${orderId}`);
   const rows = r.rows as { id: number; unit_price_cents: number; product_id: number; name: string; price_cents: number; cat: string }[];
-  const targets = await laserAddonPrices(tx, rows.map((x) => ({ key: x.id, name: x.name, cat: x.cat, priceCents: x.price_cents, productId: Number(x.product_id) })));
+  const targets = await laserAddonPrices(tx, rows.map((x) => ({ key: x.id, name: x.name, cat: x.cat, priceCents: x.price_cents, productId: Number(x.product_id) })), await laserPackHolidayHalf(tx, day?.d));
   for (const a of rows) {
     const target = targets.get(a.id);
     if (target !== undefined && target !== a.unit_price_cents) await tx.execute(sql`UPDATE order_items SET unit_price_cents = ${target} WHERE id = ${a.id}`);
@@ -409,6 +462,18 @@ export async function addOnChargeCents(orderId: number, productId: number): Prom
     return p?.price ?? 0;
   }
   return out;
+}
+
+/**
+ * Books B4 (Dec 3, 2026): the part of this order's rentals that is not taxed (catalog items on the Owner's untaxedItems
+ * list, by product number or exact name). Blank list (today): 0, every item taxed.
+ */
+export async function orderUntaxedCents(tx: { execute: typeof db.execute }, orderId: number, capCents: number): Promise<number> {
+  const raw = ((await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'untaxedItems' LIMIT 1`)).rows[0] as { value?: unknown } | undefined)?.value;
+  if (!String(raw ?? "").trim()) return 0;
+  const r = await tx.execute(sql`SELECT oi.product_id, oi.qty, oi.unit_price_cents, p.name FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId}`);
+  const { untaxedCents } = await import("@/lib/y-options");
+  return untaxedCents((r.rows as { product_id: number; qty: number; unit_price_cents: number; name: string }[]).map((x) => ({ productId: Number(x.product_id), name: String(x.name ?? ""), qty: Number(x.qty), unitPriceCents: Number(x.unit_price_cents) })), { untaxedItems: raw }, capCents);
 }
 
 export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
@@ -448,7 +513,10 @@ export async function recalcSubtotal(tx: Tx | typeof db, orderId: number) {
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
   const sub = Number(o.subtotal_cents);
   const fee = Number(o.delivery_fee_cents);
-  const tax = taxOn(sub + fee, String(o.tax_percent));
+  // Payments decision Y20: delivery untaxed only with the Owner's switch (off = taxed, as today)
+  const free = (await tx.execute(sql`SELECT value FROM app_settings WHERE key = 'deliveryTaxFree' LIMIT 1`)).rows[0] as { value?: unknown } | undefined;
+  const { taxedDelivery } = await import("@/lib/y-options");
+  const tax = taxOn(sub - (await orderUntaxedCents(tx, orderId, sub)) + taxedDelivery(fee, { deliveryTaxFree: free?.value }), String(o.tax_percent));
   // Custom-amount services (Nov 26, 2026) stay in the total and the sales tax
   const w = withServices({ subtotalCents: sub, deliveryFeeCents: fee, taxPercent: String(o.tax_percent), taxCents: tax, totalCents: sub + fee + tax }, await serviceSumsFor(orderId, tx as typeof db));
   await tx.execute(sql`UPDATE orders SET tax_cents = ${w.taxCents}, total_cents = ${w.totalCents}, services_cents = ${w.servicesCents}, services_tax_cents = ${w.servicesTaxCents} WHERE id = ${orderId}`);

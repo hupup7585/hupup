@@ -937,7 +937,8 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/item-types.ts",
   "lib/ivr/flow.ts",
   "lib/offers.ts",
-  "lib/recording-flags.ts"
+  "lib/recording-flags.ts",
+  "lib/y-options.ts"
  ],
  "ocean_offer": [
   "lib/ivr/flow.ts"

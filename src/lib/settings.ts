@@ -206,6 +206,38 @@ export const SETTING_DEFAULTS = {
   friMutzeFactorWords: "fixed", // PA-27: Friday plus Mutze Shabbos words as today
   mutzeDeliveryLabel: "today", // PA-29: "Mutze Shabbos, delivery from 8:10 PM" as today
   mutzeDeliveryLabelDraft: "Mutze Shabbos delivery: from {time}", // PA-29: draft words (not used until chosen)
+  /** Payments decisions Y1-Y20 (section A, Dec 3, 2026; src/lib/y-options.ts): each starts at today's behavior */
+  deliveryPriceBase: "flat", // Y1: one flat delivery charge by item kind (map = the zone price on the delivery map)
+  deliveryChargeDays: "perOrder", // Y1: one delivery charge per booking (perDay = on every day)
+  deliveryFreeOverCents: "0", // Y1: free delivery from this rentals amount (0 = off)
+  deliveryCustomerCents: "", // Y1: a customer's own delivery price by phone number (blank = none)
+  deliveryOwnerOverrideOn: false, // Y2: the Owner may set an order's delivery price by hand, with a reason
+  zoneLinePrice: "lower", // Y2: a house on a zone line pays the lower price
+  fourthSundayDeliveryTimes: "1", // Y3: the free 4th Sunday's delivery at the usual price
+  fourthSundayFreeDelivery: false, // Y4: the free 4th Sunday does not make delivery free
+  fourthSundayReward: "free", // Y4: the 4th Sunday's rental is free (percent = a percent off)
+  fourthSundayPercent: "50", // Y4: the percent off (only with "percent")
+  fourthSundayFrom: "", // Y4: the free 4th Sunday from this date (blank = always)
+  fourthSundayTo: "", // Y4: until this date (blank = always)
+  secretaryDiscountMaxPercent: "0", // Y6: 0 = only the Owner gives discounts
+  promoCodesOn: false, // Y6: coupon codes from the Discounts page are not checked (no box for customers yet)
+  dollarDiscountDays: "perDay", // Y7: a dollar customer discount comes off each day order, as the code does today
+  laserPackCount: "perGroup", // Y8: gun sets and full sets are each counted on their own for the every Nth pack
+  laserPackHolidayOff: false, // Y8: the every Nth pack price stays on in Chanukah and Chol Hamoed
+  paddleTierTable: "", // Y10: blank = the two paddle boat prices
+  oceanSecondDay: "halfOff", // Y12: ocean balls' second day at half off
+  twoDayAddons: "fullDays", // Y13: two full days for every item
+  shabbosTimesByCategory: "", // Y14: times by category for a closed day kept from the day before (blank = the one number)
+  friMutzeDates: "", // Y15: blank = today's Friday plus Mutze Shabbos rule
+  closedDayTimesByType: "", // Y17: times by item type for a closed day (blank = the one number)
+  thuSunRepriceOn: false, // Y18: the Owner's reprice of unpaid Thursday to Sunday bookings is hidden
+  setupPriceByCategory: "", // Y19: Setup price per item by category (blank = first plus additional)
+  setupTempCents: "", // Y19: a temporary Setup first-item price (blank = off)
+  setupTempUntil: "", // Y19: its last day
+  salesTaxNewPercent: "", // Y20: a new sales tax rate (blank = off)
+  salesTaxNewFrom: "", // Y20: from this date
+  deliveryTaxFree: false, // Y20: delivery is taxed
+  untaxedItems: "", // Books B4: catalog items with no sales tax (blank = every item taxed)
   cardApprovedKeepMinutes: "60",
   websiteLinkHoldMinutes: "", // Y23: website payment link hold (blank = as today, the phone hold)
   payReopenMode: "window", // Y26: window (today) or nextMorning

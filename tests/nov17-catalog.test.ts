@@ -44,7 +44,8 @@ describe("free delivery promo counts by the delivery date", () => {
     expect(zoneFee("area", on, "2026-11-30")).toBe(1500);
     // the delivery date decides the promo; one delivery charge per booking: the first day's date (flat delivery, Nov 27)
     expect(readFileSync("src/lib/order-pricing.ts", "utf8")).toContain("bookingFlatDelivery(lines, q.kind ?? \"outside\", s, eventDate)");
-    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain('quote.kind ?? "outside", settings, firstDay.eventDate)');
+    // Payments decisions Y1-Y4 (Dec 3, 2026): the phone checkout uses the same booking delivery step, by the first day's date
+    expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).toContain("bookingDeliveryCents(ds.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote, settings, ds[0].order.eventDate");
   });
 });
 

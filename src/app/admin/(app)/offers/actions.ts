@@ -189,3 +189,18 @@ export async function saveOfferWordsDraftAction(fd: FormData) {
   revalidatePath("/admin/offers");
   redirect(`/admin/offers?${msgQuery("Draft saved. Customers still see today's words until Abraham approves.", "ok")}#offer-words`);
 }
+
+/**
+ * Payments decision Y18 alternative (MONEY, Owner only, off to start): reprice the unpaid Thursday to Sunday bookings the
+ * Owner ticked, after the offer was turned off. Never runs by itself; only orders with nothing paid; logged per order.
+ */
+export async function thuSunRepriceAction(fd: FormData) {
+  const owner = await requireOwner();
+  if (owner.role !== "owner") redirect(`/admin/offers?${msgQuery("Only the Owner can reprice bookings.")}`);
+  if (fd.get("confirm") !== "yes") redirect(`/admin/offers?${msgQuery("Tick the box to confirm first. Nothing changed.")}`);
+  const ids = fd.getAll("id").map((v) => Number(v));
+  const { thuSunRepriceApply } = await import("@/lib/thu-sun-reprice");
+  const n = await thuSunRepriceApply(ids, { userId: owner.userId, role: owner.role, name: owner.name });
+  revalidatePath("/admin/offers");
+  redirect(`/admin/offers?${msgQuery(`Repriced ${n} booking${n === 1 ? "" : "s"}. Nothing was charged or refunded.`, "ok")}`);
+}

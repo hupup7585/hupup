@@ -12,18 +12,33 @@ import { getSettings } from "@/lib/settings";
  * Delivery and sales tax on a rentals total (Nov 24, 2026: one place, used by saved orders and the booking screen's
  * live total, so the screen, the payment link, the text and the order page match to the cent). Null = no price.
  */
-export async function totalsFor(subtotalCents: number, offerNote: string | null, address: string | null | undefined, eventDate: string, s: Awaited<ReturnType<typeof getSettings>>, lines: { productId: number; qty: number; day?: string | number }[] = []) {
-  void offerNote; // the 4th Sunday no longer changes delivery (Abraham, Nov 27, 2026, 10:22 AM ET: "Should not be double")
+export async function totalsFor(subtotalCents: number, offerNote: string | null, address: string | null | undefined, eventDate: string, s: Awaited<ReturnType<typeof getSettings>>, lines: { productId: number; qty: number; day?: string | number }[] = [], who: { phone?: string | null; bookingRentalsCents?: number; untaxedCents?: number } = {}) {
+  // the 4th Sunday does not change delivery (Abraham, Nov 27, 2026, 10:22 AM ET: "Should not be double"), unless the
+  // Owner sets the Y3 / Y4 options (bookingDeliveryCents)
   // Where we deliver: the house's zone on the delivery map (outside every zone = no price, never guessed)
   const { deliveryQuote } = await import("@/lib/delivery-areas");
   const q = await deliveryQuote(address, s, undefined, eventDate);
   if (!q.ok) return null;
   // Delivery pricing (Abraham, Nov 27, 2026, 10:13-10:30 AM ET): one flat charge per booking, by its items and whether
   // the house is inside the Kiryas Joel line (src/lib/delivery-flat.ts)
-  const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
   const { totalsWithFee } = await import("@/lib/pricing");
-  const fee = await bookingFlatDelivery(lines, q.kind ?? "outside", s, eventDate);
-  return totalsWithFee(subtotalCents, q.zone, fee.cents, s);
+  const fee = await bookingDeliveryCents(lines, q, s, eventDate, { offerNote, phone: who.phone ?? null, rentalsCents: who.bookingRentalsCents ?? subtotalCents });
+  return totalsWithFee(subtotalCents, q.zone, fee, s, who.untaxedCents ?? 0);
+}
+
+/**
+ * A booking's delivery charge (shared by saved orders, New booking's live total and the phone's checkout). Today: the
+ * flat charge (delivery-flat.ts). Payments decisions Y1, Y3 and Y4 (Owner options, each at today's value to start): the
+ * map zone price instead, a customer's own price, the free 4th Sunday's free delivery or times, free delivery from an
+ * amount. With every option at its start value the result is the flat charge exactly.
+ */
+export async function bookingDeliveryCents(lines: { productId: number; qty: number; day?: string | number }[], q: { kind?: "local" | "area" | "outside"; feeCents: number }, s: Awaited<ReturnType<typeof getSettings>>, eventDate: string, o: { offerNote: string | null; phone: string | null; rentalsCents: number }): Promise<number> {
+  const { yChoice, adjustDelivery } = await import("@/lib/y-options");
+  const sx = s as unknown as Record<string, unknown>;
+  const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
+  const base = yChoice("deliveryPriceBase", sx) === "map" ? q.feeCents : (await bookingFlatDelivery(lines, q.kind ?? "outside", s, eventDate)).cents;
+  const { hasFourthSunday } = await import("@/lib/offers");
+  return adjustDelivery(base, { phone: o.phone, rentalsCents: o.rentalsCents, fourthSunday: hasFourthSunday(o.offerNote) }, sx);
 }
 
 /** Why an address has no delivery price, in words for staff; null = it can be priced. */
@@ -44,8 +59,15 @@ export async function addressProblem(address: string | null | undefined, s: Awai
  * carry the charge; it had none and ensurePriced kept its old price, so its pay link charged no delivery. True when
  * this unpaid day is now the group's first live day, has no delivery charge, and a cancelled day of the group had one.
  */
+/** Payments decision Y1: the Owner's "perDay" delivery choice (one charge per booking, "perOrder", is today). */
+async function deliveryEveryDay(): Promise<boolean> {
+  const { yChoice } = await import("@/lib/y-options");
+  return yChoice("deliveryChargeDays", (await getSettings()) as unknown as Record<string, unknown>) === "perDay";
+}
+
 async function carriesMovedDelivery(o: typeof schema.orders.$inferSelect): Promise<boolean> {
   if (!o.paymentGroupId || o.paidCents > 0 || o.deliveryFeeCents > 0 || o.status === "CANCELLED") return false;
+  if (await deliveryEveryDay()) return false; // Y1 perDay: every day carries its own charge
   const group = await db.select().from(schema.orders).where(eq(schema.orders.paymentGroupId, o.paymentGroupId));
   const live = group.filter((g) => g.status !== "CANCELLED").sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
   if (live[0]?.id !== o.id) return false;
@@ -59,6 +81,7 @@ async function carriesMovedDelivery(o: typeof schema.orders.$inferSelect): Promi
  */
 async function carriesExtraDelivery(o: typeof schema.orders.$inferSelect): Promise<boolean> {
   if (!o.paymentGroupId || o.paidCents > 0 || o.deliveryFeeCents <= 0 || o.status !== "PENDING_PAYMENT") return false;
+  if (await deliveryEveryDay()) return false; // Y1 perDay: the other days keep their own charge
   const group = await db.select().from(schema.orders).where(eq(schema.orders.paymentGroupId, o.paymentGroupId));
   const live = group.filter((g) => g.status !== "CANCELLED").sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
   return live.length > 1 && live[0]?.id !== o.id;
@@ -88,7 +111,8 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   if (!o) return false;
   if (o.totalCents !== null && !(await carriesMovedDelivery(o)) && !(await carriesExtraDelivery(o))) return true;
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): a school or organization with an exempt certificate pays no sales tax
-  const s0 = await getSettings();
+  // Payments decision Y20: the Owner's new rate from its date (blank = the rate as today)
+  const s0 = (await import("@/lib/y-options")).withTaxOn(await getSettings(), o.eventDate);
   const s = o.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "" } : s0; // item 51: no zone rate either
   // Offers first (the customer is on the order now): the rentals total after the one offer (Nov 17, 2026)
   const { refreshOrderTotals } = await import("@/lib/orders");
@@ -98,12 +122,23 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   // has it on its first day, counting every item of the booking; the other days have no delivery charge
   const group = o.paymentGroupId ? await db.select().from(schema.orders).where(eq(schema.orders.paymentGroupId, o.paymentGroupId)) : [o];
   const live = group.filter((g) => g.status !== "CANCELLED").sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
-  const first = (live[0] ?? o).id === o.id;
-  const groupLines = await db.select({ productId: schema.orderItems.productId, qty: schema.orderItems.qty, day: schema.orderItems.orderId }).from(schema.orderItems).where(inArray(schema.orderItems.orderId, (live.length ? live : [o]).map((g) => g.id)));
-  const t0 = await totalsFor(fresh.subtotalCents, fresh.offerNote, o.deliveryAddress, o.eventDate, s, groupLines);
+  // Payments decision Y1 "perDay": every day carries its own delivery charge, for its own items ("perOrder" = today)
+  const everyDay = await deliveryEveryDay();
+  const first = everyDay || (live[0] ?? o).id === o.id;
+  const groupLines = await db.select({ productId: schema.orderItems.productId, qty: schema.orderItems.qty, day: schema.orderItems.orderId }).from(schema.orderItems).where(inArray(schema.orderItems.orderId, (everyDay || !live.length ? [o] : live).map((g) => g.id)));
+  // Y1: a customer's own delivery price (by phone) and free delivery from an amount (the booking's rentals)
+  const phone = o.customerId ? ((await db.select({ phone: schema.customers.phone }).from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1))[0]?.phone ?? null) : null;
+  const others = everyDay ? 0 : live.filter((g) => g.id !== o.id).reduce((n, g) => n + g.subtotalCents, 0);
+  // Books B4: the Owner's untaxed catalog items (blank list = 0, as today)
+  const { orderUntaxedCents } = await import("@/lib/orders");
+  const untaxed = await orderUntaxedCents(db, orderId, fresh.subtotalCents);
+  const t0 = await totalsFor(fresh.subtotalCents, fresh.offerNote, o.deliveryAddress, o.eventDate, s, groupLines, { phone, bookingRentalsCents: fresh.subtotalCents + others, untaxedCents: untaxed });
   if (!t0) return false; // outside every zone, or not found: never guessed (pricingProblem says which)
   const { totalsWithFee } = await import("@/lib/pricing");
-  const t = first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s);
+  // Payments decision Y2: the Owner's delivery price by hand on this order (switch off = never)
+  const { deliveryOverrideFor } = await import("@/lib/delivery-override");
+  const hand = first ? await deliveryOverrideFor(orderId) : null;
+  const t = hand !== null ? totalsWithFee(fresh.subtotalCents, t0.zone, hand, s, untaxed) : first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s, untaxed);
   // Custom-amount services staff added (Nov 26, 2026) count in the total and the sales tax
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
   const w = withServices(t, await serviceSumsFor(orderId));
@@ -134,6 +169,7 @@ async function roundGroupTax(orderIds: number[]) {
   const s = (await getSettings()) as Record<string, unknown>;
   const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
   if (taxRoundingOf(s) !== "perBooking") return;
+  if (String(s.untaxedItems ?? "").trim()) return; // Books B4: with untaxed items listed, the tax stays per day
   const rows = (await db.select().from(schema.orders).where(inArray(schema.orders.id, orderIds)))
     .filter((o) => o.status === "PENDING_PAYMENT" && o.paidCents === 0 && o.totalCents !== null && o.taxPercent && !o.taxExempt)
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
@@ -141,8 +177,9 @@ async function roundGroupTax(orderIds: number[]) {
   // the days' tax as priced per day (services carry their own tax and stay as they are)
   const base = rows.map((o) => ({ id: o.id, subtotalCents: o.subtotalCents, deliveryFeeCents: o.deliveryFeeCents, taxPercent: o.taxPercent!, taxCents: o.taxCents - (o.servicesTaxCents ?? 0), totalCents: o.totalCents! }));
   const { taxOn } = await import("@/lib/pricing");
-  const perDay = base.map((d) => ({ ...d, taxCents: taxOn(d.subtotalCents + d.deliveryFeeCents, d.taxPercent) }));
-  const done = roundTaxPerBooking(perDay);
+  const { taxedDelivery } = await import("@/lib/y-options");
+  const perDay = base.map((d) => ({ ...d, taxCents: taxOn(d.subtotalCents + taxedDelivery(d.deliveryFeeCents, s), d.taxPercent) }));
+  const done = roundTaxPerBooking(perDay, s);
   for (let i = 0; i < done.length; i++) {
     const diff = done[i].taxCents - base[i].taxCents;
     if (!diff) continue;
@@ -189,7 +226,7 @@ export type BookingQuote = {
  */
 export async function quoteBooking(input: { items: { productId: number; qty: number }[]; eventDate: string; thuSun: boolean; phone: string | null; address: string | null; taxExempt?: boolean }): Promise<BookingQuote> {
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): the live total has no sales tax, the same as the saved order
-  const s0 = await getSettings();
+  const s0 = (await import("@/lib/y-options")).withTaxOn(await getSettings(), input.eventDate); // Y20: the rate on that date
   const s = input.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "" } : s0; // item 51: no zone rate either
   const { inArray, sql } = await import("drizzle-orm");
   const items = input.items.filter((i) => i.qty > 0).sort((a, b) => a.productId - b.productId); // the saved order's line order
@@ -202,12 +239,12 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
         .where(inArray(schema.products.id, ids))
     : [];
   const byId = new Map(prods.map((p) => [p.id, p]));
-  const { laserAddonPrices } = await import("@/lib/orders");
+  const { laserAddonPrices, laserPackHolidayHalf, paddleTableFor } = await import("@/lib/orders");
   const known = items.filter((i) => byId.has(i.productId));
   // Laser sets are one line each on the saved order (every third set half price), so they are priced one by one here too
   const isLaser = (id: number) => /laser/i.test(byId.get(id)!.cat);
   const units = known.flatMap((i) => (isLaser(i.productId) ? Array.from({ length: i.qty }, () => ({ productId: i.productId, qty: 1 })) : [i]));
-  const laser = await laserAddonPrices(db, units.map((i, n) => ({ key: n + 1, name: byId.get(i.productId)!.name, cat: byId.get(i.productId)!.cat, priceCents: byId.get(i.productId)!.priceCents, productId: i.productId })));
+  const laser = await laserAddonPrices(db, units.map((i, n) => ({ key: n + 1, name: byId.get(i.productId)!.name, cat: byId.get(i.productId)!.cat, priceCents: byId.get(i.productId)!.priceCents, productId: i.productId })), await laserPackHolidayHalf(db, input.eventDate));
   const priced = units.map((i, n) => ({ id: n + 1, productId: i.productId, qty: i.qty, unitPriceCents: laser.get(n + 1) ?? byId.get(i.productId)!.priceCents, category: byId.get(i.productId)!.cat, categoryId: byId.get(i.productId)!.categoryId ?? null }));
   // Q29 (Abraham, Dec 2, 2026): paddle boats at the first price, then the later price from the Admin boat number on,
   // as the saved order's lines (orders.ts repricePaddleBoats)
@@ -215,7 +252,17 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   const paddles = priced.filter((l) => isPaddleCat(l.category));
   const rule = paddles.length ? await paddleTierRule(db) : null;
   const split = rule ? paddleSplit(paddles, rule) : new Map<number, { first: number; later: number }>();
+  // Payments decision Y10: the Owner's paddle boat price table, as the saved order's lines (blank = the two prices)
+  const table = paddles.length ? await paddleTableFor(db, input.eventDate) : null;
+  const { paddleTableSplit } = await import("@/lib/y-options");
+  const tsplit = table ? paddleTableSplit(paddles, table, (pid) => byId.get(pid)!.priceCents) : null;
   const lines = priced.flatMap((l) => {
+    if (tsplit && isPaddleCat(l.category)) {
+      const want = tsplit.get(l.productId);
+      if (!want) return [];
+      tsplit.delete(l.productId);
+      return want.map((w, k) => ({ ...l, id: l.id + k * 10_000, qty: w.qty, unitPriceCents: w.cents }));
+    }
     const t = split.get(l.productId);
     if (!rule || !t || !isPaddleCat(l.category)) return [l];
     split.delete(l.productId); // one pair of lines per boat item
@@ -235,7 +282,9 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
     ? await offerChoice(db, { id: 0, customerId, eventDate: input.eventDate, pickupDate, spanDays: 0 }, lines, await offerSwitches(db), () => discountForPhone(db as never, input.phone, todayISO()))
     : { discountCents: 0, note: null, applied: [], leftOut: [] };
   const subtotalCents = itemsCents - offer.discountCents;
-  const t = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known) : null;
+  const { untaxedCents } = await import("@/lib/y-options");
+  const untaxed = untaxedCents(lines.map((l) => ({ productId: l.productId, name: byId.get(l.productId)!.name, qty: l.qty, unitPriceCents: l.unitPriceCents })), s as unknown as Record<string, unknown>, subtotalCents); // Books B4
+  const t = lines.length ? await totalsFor(subtotalCents, offer.note, input.address, input.eventDate, s, known, { phone: input.phone, untaxedCents: untaxed }) : null;
   return {
     itemsCents,
     offerCents: offer.discountCents,

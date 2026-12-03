@@ -236,7 +236,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         )}
         {/* Setup (Abraham, Dec 1, 2026, 1:45 PM ET): the Owner's Setup service from Admin > Services, name and price only;
             not shown without an active Setup service with a price, or once nothing is left to pay */}
-        {setup && <SetupChoice orderId={id} token={t!} label={setupLabel(setup, setupItems, setupKj)} chosen={setupChosen} />}
+        {setup && <SetupChoice orderId={id} token={t!} label={setupLabel(setup, setupItems, setupKj, await (await import("@/lib/setup-addon")).setupCentsForOrder(setup, setupDay.order.id, [], setupKj))} chosen={setupChosen} />}
         <ul className="mt-3 text-sm">
           <li className="flex justify-between border-t pt-2 text-base font-bold"><span>{titleCase(BREAKDOWN_LABELS.totalDue)}</span><span>{money(due)}</span></li>
         </ul>

@@ -15,6 +15,7 @@ import OrderActions from "./OrderActions";
 import OrderPaidRefresh from "@/components/staff/OrderPaidRefresh";
 import TaxExemptPanel from "./TaxExemptPanel";
 import HandPricePanel from "./HandPricePanel";
+import DeliveryOverridePanel from "./DeliveryOverridePanel";
 import DeliveryInfoPanel from "./DeliveryInfoPanel";
 import CorrectPaymentPanel from "./CorrectPaymentPanel";
 import ConsentPanel from "./ConsentPanel";
@@ -575,6 +576,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           if (!(await HP.handPriceOn())) return null;
           const hand = o.handPriceCents === null ? null : { cents: o.handPriceCents, reason: o.handPriceReason ?? "", by: o.handPriceBy, at: o.handPriceAt ? (await import("@/lib/dual-date")).dualDateTime(o.handPriceAt) : null };
           return <HandPricePanel orderId={o.id} rentalsCents={o.subtotalCents} hand={hand} blocked={HP.handPriceBlocked(o, items.length > 0)} />;
+        })())}
+        {staff.role === "owner" && (await (async () => {
+          // Payments decision Y2: delivery price by hand, Owner only, while the switch in All settings is on (off to start)
+          const DO = await import("@/lib/delivery-override");
+          if (!(await DO.deliveryOverrideOn())) return null;
+          const hand = await DO.deliveryOverrideEntry(o.id);
+          const blocked = o.status === "CANCELLED" ? "This order is cancelled." : o.paidCents > 0 ? "A payment was made on this order: nothing is charged or refunded here." : null;
+          return <DeliveryOverridePanel orderId={o.id} deliveryCents={o.deliveryFeeCents} hand={hand ? { cents: hand.cents, reason: hand.reason } : null} blocked={blocked} />;
         })())}
         {await (async () => {
           // Delivery info (decision 13 part 4, Nov 30, 2026, 10:44 PM ET): every order, any office staff member

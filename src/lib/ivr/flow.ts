@@ -3159,7 +3159,11 @@ async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: numb
   const { setupTargets } = await import("@/lib/setup-addon");
   const all = (await callOrders(ctx)).map((o) => o.order.id);
   const t = (await setupTargets(all))[0];
-  const cents = setupPriceFor(s, await orderItemCount(first.id, undefined, t?.orderId === first.id ? t.countIds : []), await setupInKj(ctx.session?.data.address ?? null));
+  // Payments decision Y19: the Owner's per-category list (blank = the usual count price, today)
+  const { setupCentsForOrder } = await import("@/lib/setup-addon");
+  void setupPriceFor;
+  void orderItemCount;
+  const cents = await setupCentsForOrder(s, first.id, t?.orderId === first.id ? t.countIds : [], await setupInKj(ctx.session?.data.address ?? null));
   return cents > 0 ? { orderId: first.id, cents } : null;
 }
 
@@ -6298,8 +6302,13 @@ const handlers: Record<string, Handler> = {
       const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
       const lines = (await callOrders(ctx)).flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id })));
       const fee = await bookingFlatDelivery(lines, quote.kind ?? "outside", settings, first?.eventDate ?? todayISO());
-      const key = fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
-      sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? fee.cents : fee.baseCents), extra: spokenMoney(fee.extraCents) });
+      // Payments decisions Y1, Y3 and Y4 (Owner options, off to start): when they change the charge, the approved one-price
+      // line says the charge the booking will really pay (with every option at its start value, nothing changes here)
+      const { bookingDeliveryCents } = await import("@/lib/order-pricing");
+      const orders0 = await callOrders(ctx);
+      const real = await bookingDeliveryCents(lines, quote, settings, first?.eventDate ?? todayISO(), { offerNote: first?.offerNote ?? null, phone: d.phone || usPhone(ctx.from ?? ctx.session?.fromNumber) || null, rentalsCents: orders0.reduce((n, o) => n + o.order.subtotalCents, 0) });
+      const key = real !== fee.cents || fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
+      sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? real : fee.baseCents), extra: spokenMoney(fee.extraCents) });
       // Same-day delivery notice (Abraham, Nov 27, 2026, 12:47 AM): right after the address is saved, when a day in the
       // cart is today: one notice with both ranges; the after-hours version when customer service is closed
       if ((await callOrders(ctx)).some((o) => o.order.eventDate === localISO(calendarNow()))) {
@@ -6612,12 +6621,25 @@ const handlers: Record<string, Handler> = {
     // flat delivery (Nov 27, 2026, 10:13-10:30 AM ET, src/lib/delivery-flat.ts), the same as the pay link and New booking
     const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
     const firstDay = days[0].order;
-    const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
+    void bookingFlatDelivery;
+    // Payments decisions Y1, Y3, Y4 and Y20 (Owner options, each at today's value to start: then exactly the flat charge
+    // on the first day, the rate as today): the same delivery and tax steps as saved orders (order-pricing.ts)
+    const { bookingDeliveryCents } = await import("@/lib/order-pricing");
+    const { yChoice, withTaxOn } = await import("@/lib/y-options");
+    const everyDay = yChoice("deliveryChargeDays", settings as unknown as Record<string, unknown>) === "perDay";
+    const rentals = days.reduce((n, o) => n + o.order.subtotalCents, 0);
+    const feeFor = (ds: typeof days) => bookingDeliveryCents(ds.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote, settings, ds[0].order.eventDate, { offerNote: ds[0].order.offerNote ?? null, phone, rentalsCents: everyDay ? ds[0].order.subtotalCents : rentals });
+    const bookingFee = everyDay ? 0 : await feeFor(days);
+    const dayFees = everyDay ? await Promise.all(days.map((o) => feeFor([o]))) : days.map((_, i) => (i === 0 ? bookingFee : 0));
     // Payments deep check Dec 2 item 12: Admin taxRounding (per day = today, or once per booking, on items + delivery;
     // services keep their own tax)
     const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
-    const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings));
-    const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" ? roundTaxPerBooking(base0) : base0;
+    // Books B4: the Owner's untaxed catalog items (blank list = 0, as today)
+    const { orderUntaxedCents } = await import("@/lib/orders");
+    const untaxedOn = Boolean(String((settings as unknown as Record<string, unknown>).untaxedItems ?? "").trim());
+    const untaxed = untaxedOn ? await Promise.all(days.map((o) => orderUntaxedCents(db, o.order.id, o.order.subtotalCents))) : days.map(() => 0);
+    const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, dayFees[i], withTaxOn(settings, o.order.eventDate), untaxed[i]));
+    const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" && !untaxed.some((u) => u > 0) ? roundTaxPerBooking(base0, settings as unknown as Record<string, unknown>) : base0;
     const perDay = days.map((o, i) => ({ o, t: withServices(base[i], sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
     const keepUntil = data.closingLine?.until ? new Date(data.closingLine.until) : null;

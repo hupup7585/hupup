@@ -1,5 +1,6 @@
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { PA_CHOICES } from "@/lib/pa-options";
+import { Y_CHOICES, centsMapProblem, datesProblem, isRealDate, paddleTiersProblem, phoneCentsProblem, timesMapProblem, untaxedProblem } from "@/lib/y-options";
 import { checkCountiesSetting, checkMapUrlSetting, checkZoneListSetting } from "@/lib/delivery-zone-list";
 import { CONFIG_USAGE } from "@/lib/config-usage.generated";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
@@ -22,6 +23,9 @@ import { checkExtraWords, checkHelpText } from "@/lib/text-rules";
 import { HELP_EMAIL } from "@/lib/help-email";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
+
+/** Payments decisions Y1-Y20: blank, or a real date (YYYY-MM-DD). */
+const dateOrBlank: Rule = (v) => (v.trim() === "" || isRealDate(v.trim()) ? null : "Blank, or a date like 2027-01-22.");
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
 const slotOrNone: Rule = (v) => (v.trim() === "none" || v.trim() in PROMPTS ? null : "Enter a recording slot name from Hotline prompts (for example no_choice), or none.");
@@ -159,6 +163,38 @@ const EXACT: Record<string, Spec> = {
   hangupAutoVoid: { mode: "edit", label: "Hang-Up Check: Void a Charge Found on a Released Order (Money, Owner Only)", group: "Payments", type: "bool" },
   cardApprovedCountsPaid: { mode: "edit", label: "Card Approved Counts as Paid in the Balance (Owner's Screens)", group: "Payments", type: "bool" },
   solaPhonePayOwnerNumberOnly: { mode: "edit", label: "Sola PhonePay: the Owner's Number Only", group: "Payments", type: "bool" },
+  // Payments decisions Y1-Y20 (section A, Dec 3, 2026; src/lib/y-options.ts): each starts at today's behavior
+  deliveryPriceBase: { mode: "edit", label: "Delivery Price Base: Flat by Item or Map Zone", group: "Delivery", type: "choice", choices: [...Y_CHOICES.deliveryPriceBase] },
+  deliveryChargeDays: { mode: "edit", label: "Delivery Charge on a Booking of Several Days", group: "Delivery", type: "choice", choices: [...Y_CHOICES.deliveryChargeDays] },
+  deliveryFreeOverCents: { mode: "edit", label: "Free Delivery From This Rentals Amount (Cents, 0 Is Off)", group: "Delivery", type: "int", min: 0, max: 10000000 },
+  deliveryCustomerCents: { mode: "edit", label: "Delivery Price for One Customer (Phone = Cents)", group: "Delivery", type: "text", rule: (v) => phoneCentsProblem(v) },
+  deliveryOwnerOverrideOn: { mode: "edit", label: "Owner May Set an Order's Delivery Price With a Reason", group: "Delivery", type: "bool" },
+  zoneLinePrice: { mode: "edit", label: "House on a Zone Line: Which Price", group: "Delivery", type: "choice", choices: [...Y_CHOICES.zoneLinePrice] },
+  fourthSundayDeliveryTimes: { mode: "edit", label: "Free 4th Sunday: Times the Delivery Price", group: "Offers", type: "number", min: 1, max: 3 },
+  fourthSundayFreeDelivery: { mode: "edit", label: "Free 4th Sunday Also Gives Free Delivery", group: "Offers", type: "bool" },
+  fourthSundayReward: { mode: "edit", label: "Free 4th Sunday: Free Rental or Percent Off", group: "Offers", type: "choice", choices: [...Y_CHOICES.fourthSundayReward] },
+  fourthSundayPercent: { mode: "edit", label: "Free 4th Sunday: Percent Off", group: "Offers", type: "int", min: 1, max: 100 },
+  fourthSundayFrom: { mode: "edit", label: "Free 4th Sunday: From Date (Blank Is Always)", group: "Offers", type: "text", rule: dateOrBlank },
+  fourthSundayTo: { mode: "edit", label: "Free 4th Sunday: Until Date (Blank Is Always)", group: "Offers", type: "text", rule: dateOrBlank },
+  secretaryDiscountMaxPercent: { mode: "edit", label: "Secretary May Give a Discount up to (Percent, 0 Is Owner Only)", group: "Offers", type: "int", min: 0, max: 100 },
+  promoCodesOn: { mode: "edit", label: "Check Coupon Codes (No Customer Box Yet)", group: "Offers", type: "bool" },
+  dollarDiscountDays: { mode: "edit", label: "Dollar Customer Discount on a Booking of Several Days", group: "Offers", type: "choice", choices: [...Y_CHOICES.dollarDiscountDays] },
+  laserPackCount: { mode: "edit", label: "Laser Every Nth Pack: How Packs Are Counted", group: "Offers", type: "choice", choices: [...Y_CHOICES.laserPackCount] },
+  laserPackHolidayOff: { mode: "edit", label: "Laser Every Nth Pack Off in Chanukah and Chol Hamoed", group: "Offers", type: "bool" },
+  paddleTierTable: { mode: "edit", label: "Paddle Boat Price Table (Blank Is the Two Prices)", group: "Offers", type: "text", rule: (v) => paddleTiersProblem(v) },
+  oceanSecondDay: { mode: "edit", label: "Ocean Balls on the Second Day", group: "Offers", type: "choice", choices: [...Y_CHOICES.oceanSecondDay] },
+  twoDayAddons: { mode: "edit", label: "Two Full Day Bookings: Price of Add-Ons", group: "Offers", type: "choice", choices: [...Y_CHOICES.twoDayAddons] },
+  shabbosTimesByCategory: { mode: "edit", label: "Closed Day Kept From the Day Before: Times by Category", group: "Offers", type: "text", rule: (v) => timesMapProblem(v) },
+  friMutzeDates: { mode: "edit", label: "Friday Plus Mutze Shabbos: Only on These Fridays", group: "Offers", type: "text", rule: (v) => datesProblem(v) },
+  closedDayTimesByType: { mode: "edit", label: "Closed Day Kept From the Day Before: Times by Item Type", group: "Offers", type: "text", rule: (v) => timesMapProblem(v) },
+  thuSunRepriceOn: { mode: "edit", label: "Show Reprice of Unpaid Thursday to Sunday Bookings", group: "Offers", type: "bool" },
+  setupPriceByCategory: { mode: "edit", label: "Setup Price per Item by Category (Category = Cents)", group: "Payments", type: "text", rule: (v) => centsMapProblem(v) },
+  setupTempCents: { mode: "edit", label: "Temporary Setup Price for the First Item (Cents, Blank Is Off)", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || /^\d{1,7}$/.test(v.trim()) ? null : "Blank, or the price in cents (for example 15000).") },
+  setupTempUntil: { mode: "edit", label: "Temporary Setup Price: Last Day", group: "Payments", type: "text", rule: dateOrBlank },
+  salesTaxNewPercent: { mode: "edit", label: "New Sales Tax Rate (Percent, Blank Is Off)", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || (/^\d{1,2}(\.\d{1,4})?$/.test(v.trim()) && Number(v) <= 20) ? null : "Blank, or a percent from 0 to 20 (for example 8.375).") },
+  salesTaxNewFrom: { mode: "edit", label: "New Sales Tax Rate: From Date", group: "Payments", type: "text", rule: dateOrBlank },
+  deliveryTaxFree: { mode: "edit", label: "No Sales Tax on Delivery", group: "Payments", type: "bool" },
+  untaxedItems: { mode: "edit", label: "Catalog Items With No Sales Tax (Number or Exact Name per Line)", group: "Payments", type: "text", rule: (v) => untaxedProblem(v) },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   phoneDiscountSay: { mode: "edit", label: "Phone Says the Customer Discount (Box 156): When", group: "Offers", type: "choice", choices: [...PA_CHOICES.phoneDiscountSay] },
   offerWordsOnNumberChange: { mode: "edit", label: "Offer Words When an Offer Number Changes", group: "Offers", type: "choice", choices: [...PA_CHOICES.offerWordsOnNumberChange] },
