@@ -257,6 +257,8 @@ export const SETTING_DEFAULTS = {
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
   deliveryMarkDaysAhead: "1", // AD-08: a stop can be marked done from the day before (today)
   deliveryPhotoStops: "both", // AD-09: when a photo is needed, for both stops (today)
+  websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
+  websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
   deliveryPhotoDrivers: "", // AD-09 (d): names of the staff who need the photo; empty = everyone (today)
   latePaymentClaimMinutes: "4", // deep check A-14 (Dec 3, 2026): the short hold while a late payment is checked // deep check A-04 (Dec 3, 2026): Off = any office staff may type a service amount, as today
   cardApprovedShowPaid: false,
@@ -878,4 +880,20 @@ export async function linkHoldMinutes(kind: "phone" | "admin"): Promise<number> 
   if (raw === null || raw === undefined || String(raw).trim() === "" || !Number.isFinite(n) || n > 240) return kind === "phone" ? 10 : 25;
   // a stored value below 2 (0, 1, or less) is treated as 2 (Abraham, Dec 1, 2026)
   return Math.max(MIN_LINK_HOLD_MINUTES, n);
+}
+
+/**
+ * Deep check AD-12 (Abraham, Dec 2, 2026, 8:40 PM ET): how long a website order would hold the rentals, if a website
+ * checkout is built (none today, so nothing uses it yet). websiteHoldFrom: "phone" (default, what the code would give
+ * today: the phone link hold), "admin" (New booking's hold) or "own" (websiteHoldMinutes, 2 to 240).
+ */
+export async function websiteHoldMinutes(): Promise<number> {
+  const s = (await getSettings()) as Record<string, unknown>;
+  const from = String(s.websiteHoldFrom ?? "phone");
+  if (from === "admin") return linkHoldMinutes("admin");
+  if (from === "own") {
+    const n = Math.floor(Number(s.websiteHoldMinutes));
+    if (Number.isFinite(n) && n >= MIN_LINK_HOLD_MINUTES && n <= 240) return n;
+  }
+  return linkHoldMinutes("phone");
 }
