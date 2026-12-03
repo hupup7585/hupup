@@ -5,7 +5,7 @@ import type { Sheet } from "@/lib/xlsx";
  * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
  * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
  */
-export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost"] as const;
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom"] as const;
 export type PlanReport = (typeof PLAN_REPORTS)[number];
 export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
 
@@ -49,6 +49,11 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     if (report === "fees-tips") return [{ name: "Delivery Fees and Tips", header: ["Month", "Delivery Fees", "Tips"], rows: (await M.feesTipsReport(from, to)).map((r) => [r.month, $(r.deliveryCents), $(r.tipCents)]) }];
     const y = await M.yearCompare(Number(to.slice(0, 4)));
     return [{ name: "Year Against Year", header: ["Month", String(y.year), String(y.year - 1), "Change"], rows: y.rows.map((r) => [r.month, $(r.thisYearCents), $(r.lastYearCents), $(r.changeCents)]) }];
+  }
+  if (report === "kpi" || report === "telecom") {
+    if (!(await M.moreReport3On(report === "kpi" ? "booksRptKpi" : "booksRptTelecom"))) return null;
+    if (report === "kpi") return [{ name: "KPIs by Month", header: ["Month", "Bookings", "Booked", "Average Order", "New Customers", "Repeat Bookings"], rows: (await M.kpiByMonth(from, to)).map((r) => [r.month, r.bookings, $(r.bookedCents), $(r.averageCents), r.newCustomers, r.repeatBookings]) }];
+    return [{ name: "Phone and Text Costs", header: ["Month", "Bills", "Cost", "Taxes and Fees"], rows: (await M.telecomCosts(from, to)).map((r) => [r.month, r.bills, $(r.costCents), $(r.taxCents)]) }];
   }
   if (report === "job-cost") {
     if (!(await M.jobCostOn())) return null;

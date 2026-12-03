@@ -871,6 +871,17 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing changes.",
   },
+  booksRptKpi: {
+    what: "Empty (today): not shown. On: Per month of event: bookings, booked total, average order, new customers and repeat bookings, for the dates chosen. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+  },
+  booksRptTelecom: {
+    what: "Empty (today): not shown. On: The phone and text bills entered as expenses (a category with phone or telecom in its name) per month, with the taxes and fees on them. Reading Twilio's own usage report is a question for Abraham and is not built. Read only.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; nothing changes.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

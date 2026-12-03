@@ -244,3 +244,56 @@ export async function jobCostReport(from: string, to: string) {
   const costCents = rows.reduce((t, r) => t + r.expenseCents + r.contractorCents + r.feeCents, 0);
   return { rows, incomeCents, costCents, profitCents: incomeCents - costCents };
 }
+
+/* ---- third batch (Dec 3, 2026): KPIs over time (A753, C16; N24, N38) and phone and text costs (A785, A54; N61) ---- */
+export const MORE_REPORTS_3 = { booksRptKpi: "Business KPIs by Month", booksRptTelecom: "Phone and Text Costs" } as const;
+export type MoreReport3Key = keyof typeof MORE_REPORTS_3;
+export async function moreReport3On(key: MoreReport3Key): Promise<boolean> {
+  return (await (await import("@/lib/books-options")).booksOptionNow(key)) === "on";
+}
+
+/** Per month of event: bookings (not cancelled or expired), booked total, average order, new and repeat customers. */
+export async function kpiByMonth(from: string, to: string) {
+  const os = await db
+    .select({ id: schema.orders.id, customerId: schema.orders.customerId, eventDate: schema.orders.eventDate, totalCents: schema.orders.totalCents, subtotalCents: schema.orders.subtotalCents })
+    .from(schema.orders)
+    .where(and(lte(schema.orders.eventDate, to), NOT_DEAD))
+    .orderBy(schema.orders.eventDate, schema.orders.id);
+  const seen = new Set<number>();
+  const m = new Map<string, { month: string; bookings: number; bookedCents: number; newCustomers: number; repeatBookings: number }>();
+  for (const o of os) {
+    if (o.eventDate >= from) {
+      const k = o.eventDate.slice(0, 7);
+      const r = m.get(k) ?? { month: k, bookings: 0, bookedCents: 0, newCustomers: 0, repeatBookings: 0 };
+      r.bookings++;
+      r.bookedCents += o.totalCents ?? o.subtotalCents;
+      if (o.customerId != null) {
+        if (seen.has(o.customerId)) r.repeatBookings++;
+        else r.newCustomers++;
+      }
+      m.set(k, r);
+    }
+    if (o.customerId != null) seen.add(o.customerId);
+  }
+  return [...m.values()].map((r) => ({ ...r, averageCents: r.bookings ? Math.round(r.bookedCents / r.bookings) : 0 })).sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/**
+ * Phone and text costs per month: the expenses entered in a phone or telecom category (its name has "phone" or
+ * "telecom"), with the tax on them (telecom taxes and fees typed in from the bill). Open question Q11: reading Twilio's
+ * own usage report instead is not built (parked for Abraham).
+ */
+export async function telecomCosts(from: string, to: string) {
+  const { entriesBetween } = await import("@/lib/books-reports");
+  const m = new Map<string, { month: string; costCents: number; taxCents: number; bills: number }>();
+  for (const e of await entriesBetween(from, to)) {
+    if (e.kind !== "expense" || !/phone|telecom/i.test(e.category ?? "")) continue;
+    const k = e.entryDate.slice(0, 7);
+    const r = m.get(k) ?? { month: k, costCents: 0, taxCents: 0, bills: 0 };
+    r.costCents += e.amountCents;
+    r.taxCents += e.taxCents;
+    r.bills++;
+    m.set(k, r);
+  }
+  return [...m.values()].sort((a, b) => a.month.localeCompare(b.month));
+}

@@ -1425,6 +1425,24 @@ async function MoreReports({ from, to, today }: { from: string; to: string; toda
       </Card>,
     );
   }
+  if (await R.moreReport3On("booksRptKpi")) {
+    const rows = await R.kpiByMonth(from, to);
+    out.push(
+      <Card key="kpi" title="Business KPIs by Month" note={`Events from ${from} to ${to}, not cancelled or expired. A repeat booking is from a customer who booked before.`}>
+        <PlanDownloads report="kpi" from={from} to={to} />
+        <div data-rpt-kpi><Table head={["Month", "Bookings", "Booked", "Average Order", "New Customers", "Repeat Bookings"]} empty="No bookings." minWidth={560} rows={rows.map((r) => [r.month, String(r.bookings), money(r.bookedCents), money(r.averageCents), String(r.newCustomers), String(r.repeatBookings)])} /></div>
+      </Card>,
+    );
+  }
+  if (await R.moreReport3On("booksRptTelecom")) {
+    const rows = await R.telecomCosts(from, to);
+    out.push(
+      <Card key="tel" title="Phone and Text Costs" note="Bills entered as expenses in a category with phone or telecom in its name, by month, with the taxes and fees on them.">
+        <PlanDownloads report="telecom" from={from} to={to} />
+        <div data-rpt-telecom><Table head={["Month", "Bills", "Cost", "Taxes and Fees"]} empty="No phone or text bills entered in these dates." minWidth={400} rows={rows.map((r) => [r.month, String(r.bills), money(r.costCents), money(r.taxCents)])} /></div>
+      </Card>,
+    );
+  }
   if (await R.jobCostOn()) {
     const j = await R.jobCostReport(from, to);
     out.push(
