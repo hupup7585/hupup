@@ -474,8 +474,9 @@ export async function directorySuggestAction(q: string): Promise<DirectoryHit[]>
   const words = text.replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter((w) => /\p{L}/u.test(w)); // a phone number typed with dashes is not a name
   // B5 (Hark for Abraham, Dec 1, 2026): an address typed ("48 Satmar Dr", "48 Satmar Drive unit 302") is matched by its
   // parts: the house exactly, the street words (short or long form), the unit exactly, the town / zip when typed
-  const { parseAddressQuery, streetWordForms, unitOrder, directoryMatchScore, directorySuggestMax } = await import("@/lib/directory-address-query");
-  const cap = directorySuggestMax((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  const { parseAddressQuery, streetWordForms, unitOrder, directoryMatchScore, directorySuggestMax, directoryFuzzyOn } = await import("@/lib/directory-address-query");
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const cap = directorySuggestMax(st);
   const aq = pd ? null : parseAddressQuery(text);
   let rows: (typeof d.$inferSelect)[];
   if (aq) {
@@ -497,6 +498,20 @@ export async function directorySuggestAction(q: string): Promise<DirectoryHit[]>
     for (const w of words) { const e = likeEscape(w); conds.push(or(ilike(d.lastName, `${e}%`), ilike(d.firstName, `${e}%`), ilike(d.street, `%${e}%`), ilike(d.yiddishLastName, `${e}%`), ilike(d.yiddishFirstName, `${e}%`))!); } // Admin bug 1
     if (!conds.length) return [];
     rows = await db.select().from(d).where(and(...conds)).orderBy(d.lastName, d.firstName, d.id).limit(cap);
+    // decided item A20: fuzzy mode (Off): only when nothing matched, names one or two letters off, closest first
+    if (!rows.length && words.length && !digits && directoryFuzzyOn(st)) {
+      const { fuzzyNameScore } = await import("@/lib/directory-address-query");
+      const firstLetters = [...new Set(words.map((w) => w[0]))];
+      const pool = await db.select().from(d).where(or(...firstLetters.flatMap((l) => [ilike(d.lastName, `${likeEscape(l)}%`), ilike(d.firstName, `${likeEscape(l)}%`)]))!).limit(5000);
+      const scored = pool
+        .map((r) => {
+          const per = words.map((w) => Math.min(...[r.lastName, r.firstName].map((n) => fuzzyNameScore(w, n) ?? 99)));
+          return { r, score: per.every((x) => x < 99) ? per.reduce((t, x) => t + x, 0) : null };
+        })
+        .filter((x): x is { r: (typeof d.$inferSelect); score: number } => x.score !== null);
+      scored.sort((a, b) => a.score - b.score || a.r.lastName.localeCompare(b.r.lastName) || a.r.id - b.r.id);
+      rows = scored.slice(0, cap).map((x) => x.r);
+    }
   }
   const phones = [...new Set(rows.map((r) => r.phone).filter(Boolean))] as string[];
   const counts = new Map<string, number>();

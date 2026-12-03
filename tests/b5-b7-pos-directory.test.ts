@@ -124,3 +124,32 @@ describe("B6 and B7: a pick fills the three fields, last name first", () => {
     expect(cu.name).toBe("Mordche Gluck (cousin)");
   });
 });
+
+describe("decided item A20: fuzzy names (Off by default)", () => {
+  it("Off: a misspelled name finds nobody; On: one letter off finds it, closest first; house numbers are never fuzzy", async () => {
+    const { saveSetting, SETTING_DEFAULTS } = await import("@/lib/settings");
+    expect((SETTING_DEFAULTS as unknown as Record<string, unknown>).directoryFuzzyOn).toBe(false);
+    expect(await directorySuggestAction("Glick")).toEqual([]);
+    await saveSetting("directoryFuzzyOn", true);
+    try {
+      expect((await directorySuggestAction("Glick")).map((h) => h.lastName)).toEqual(["Gluck"]);
+      expect((await directorySuggestAction("Gluk Mordche")).map((h) => h.lastName)).toEqual(["Gluck"]);
+      expect((await directorySuggestAction("Grose")).map((h) => h.lastName)).toEqual(["Gross"]);
+      expect(await directorySuggestAction("Zzzzz")).toEqual([]);
+      // an exact start still wins, with no fuzzy extras
+      expect((await directorySuggestAction("Gluck")).map((h) => h.lastName)).toEqual(["Gluck"]);
+      // an address is matched by its parts, never fuzzy: 49 Satmar Dr is not 48
+      expect(await directorySuggestAction("49 Satmar Dr")).toEqual([]);
+    } finally {
+      await saveSetting("directoryFuzzyOn", false);
+    }
+  });
+  it("the distance rule", async () => {
+    const { fuzzyNameScore, editDistance } = await import("@/lib/directory-address-query");
+    expect(editDistance("Gluck", "Glick")).toBe(1);
+    expect(fuzzyNameScore("Glick", "Gluck")).toBe(1);
+    expect(fuzzyNameScore("Gl", "Gluck")).toBeNull(); // too short to guess
+    expect(fuzzyNameScore("Glxxk", "Gluck")).toBeNull();
+    expect(fuzzyNameScore("Weinberger", "Weinbergre")).toBe(2);
+  });
+});

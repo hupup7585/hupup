@@ -2420,6 +2420,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/actions.ts",
   "lib/directory-address-query.ts"
  ],
+ "directoryFuzzyOn": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/directory-address-query.ts"
+ ],
  "posItemPhotosOn": [
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx",

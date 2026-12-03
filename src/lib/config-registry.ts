@@ -251,6 +251,7 @@ const EXACT: Record<string, Spec> = {
   deliveryPhotoRequired: { mode: "edit", label: "Deliveries: photo required before Delivered / Picked up", group: "Bookings", type: "bool" },
   posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },
   posAvailableSize: { mode: "edit", label: "New booking: size of the \"available\" number", group: "Bookings", type: "choice", choices: ["large", "medium", "small"] },
+  directoryFuzzyOn: { mode: "edit", label: "New Booking: Directory Search Also Finds Names Spelled a Little Differently", group: "Bookings", type: "bool" }, // decided item A20
   directorySuggestMax: { mode: "edit", label: "New Booking: directory suggestions shown", group: "Bookings", type: "int", min: 5, max: 50 },
   askBeforeRevive: { mode: "edit", label: "Ask Before Reviving a Cancelled Order Paid in Cash", group: "Payments", type: "bool" },
   staffHoldMaxDays: { mode: "edit", label: "Put on hold: longest hold staff can set (days)", group: "Bookings", type: "int", min: 1, max: 365 },

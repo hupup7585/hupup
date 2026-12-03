@@ -756,6 +756,7 @@ export const SETTING_DEFAULTS = {
   askBeforeRevive: false, // decided item A32: Off = a cash payment in full revives an automatically cancelled order
   /** Amsterdam fix (Abraham, Dec 2, 2026): how many directory suggestions New Booking shows (5 to 50; 12 as before). */
   directorySuggestMax: "12",
+  directoryFuzzyOn: false, // decided item A20: Off = names matched from their start (the decision)
   /** Settings plan step 4: item photos in New booking's item picker (on: as today). */
   posItemPhotosOn: true,
   /** Settings plan "Not editable yet" (Dec 1, 2026): the size of New booking's "N available" number (large: as today). */
