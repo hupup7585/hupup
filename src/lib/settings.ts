@@ -1221,6 +1221,7 @@ export const SETTING_DEFAULTS = {
   callbackVerify: "none", // New plan (WF p.5): call-back line identity check: "none" (today), "order" (last 4 digits of the order number) or "house" (house number)
   callStatsMore: false, // New plan (RS 10.2, #26-28): dashboard Staff Calls card (answered, answer time, hung up while ringing, per staff); off
   callerPopup: false, // New plan C2 (RS 10.2, #1): Admin > Phone > Calls on the Line, the live call with the matched customer ("identity not confirmed"); off
+  callerPopupMinutes: "15", // audit: Calls on the Line leaves out a call older than this many minutes (5 to 240)
   callRecordingKeepDays: "0", // New plan C3 (RS 10.2): days call recordings are kept; 0 = kept (today; recording itself is off)
   phoneCartLeftTemplate: "", // New plan F7 (RS #49): the Owner's own approved template texted once after a hang-up with items in the cart (order-text consent only); empty = no text (today)
   assignedStaffRoute: "off", // New plan F9 (RS #2): a known caller's own staff member rings first: "off" (today), "last_staff" or "by_hand"

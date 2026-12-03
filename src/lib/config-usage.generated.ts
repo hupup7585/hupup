@@ -4041,6 +4041,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/calls/page.tsx",
   "app/admin/(app)/phone/live/page.tsx"
  ],
+ "callerPopupMinutes": [
+  "lib/caller-popup.ts"
+ ],
  "callRecordingKeepDays": [
   "lib/call-recording.ts"
  ],

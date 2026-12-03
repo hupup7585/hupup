@@ -33,5 +33,10 @@ describe("Calls on the Line (caller pop-up)", () => {
     expect(known.customer?.name).toBe("Test Caller");
     expect(known.orders.map((o) => o.eventDate)).toEqual(["2027-04-01", "2027-03-01", "2027-02-01"]);
     expect(list.find((x) => x.callSid === "CA_live_new")!.customer).toBeNull();
+    // audit: Admin "callerPopupMinutes" keeps a long call (one hour, on hold) listed
+    const { saveSetting } = await import("@/lib/settings");
+    await saveSetting("callerPopupMinutes", "90");
+    expect((await liveCallers(now)).map((x) => x.callSid)).toContain("CA_old");
+    await saveSetting("callerPopupMinutes", "15");
   });
 });
