@@ -747,6 +747,16 @@ const EXACT: Record<string, Spec> = {
   itemBulkOn: { mode: "edit", label: "Item Tools: Change Many Items", group: "Catalog", type: "bool", }, // new plan A233
   itemTotalsOn: { mode: "edit", label: "Item Tools: Totals", group: "Catalog", type: "bool", }, // new plan A771
   signDocsOn: { mode: "edit", label: "Documents to Sign", group: "Orders", type: "bool", }, // new plan WF-168
+  calendarRevenueOn: { mode: "edit", label: "Calendar: Sales per Day", group: "Calendar", type: "bool", }, // new plan A369
+  calendarJobsOn: { mode: "edit", label: "Calendar: Job Colors per Day", group: "Calendar", type: "bool", }, // new plan A370
+  calendarHoverParts: { mode: "edit", label: "Calendar: Hover Details", group: "Calendar", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A371
+  calendarConflictsOn: { mode: "edit", label: "Calendar: Show Over-Booked Days", group: "Calendar", type: "bool", }, // new plan A372
+  parkEventsOn: { mode: "edit", label: "Park Events Mark", group: "Calendar", type: "bool", }, // new plan A367
+  parkPlaces: { mode: "edit", label: "Park Events: Park Names", group: "Calendar", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A367
+  dashboardRolePresetsOn: { mode: "edit", label: "Dashboard: Ready Cards per Role", group: "Dashboard", type: "bool", }, // new plan A378
+  dashboardRolePresets: { mode: "edit", label: "Dashboard: Cards for Each Role", group: "Dashboard", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A378
+  chartShareOn: { mode: "edit", label: "Dashboard: Download Charts", group: "Dashboard", type: "bool", }, // new plan A380
+  deliveryReportOn: { mode: "edit", label: "Reports: Delivery Report", group: "Dashboard", type: "bool", }, // new plan ED-28
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318

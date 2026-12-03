@@ -99,6 +99,16 @@ export const SETTING_DEFAULTS = {
   itemBulkOn: false, // new plan A233 bulk edit items: category, turn off, add a tag
   itemTotalsOn: false, // new plan A771 totals under the item list
   signDocsOn: false, // new plan WF-168 CR-B107 CR-B108 CR-B125 A388-A412 A340-A342 documents to sign
+  calendarRevenueOn: false, // new plan A369 daily sales on the Calendar
+  calendarJobsOn: false, // new plan A370 coloured job counts per day
+  calendarHoverParts: "", // new plan A371 what the Calendar hover shows
+  calendarConflictsOn: false, // new plan A372 over-booked mark on the Calendar
+  parkEventsOn: false, // new plan A367 park events mark
+  parkPlaces: "", // new plan A367 park names, one a line
+  dashboardRolePresetsOn: false, // new plan A378 ready dashboards per role
+  dashboardRolePresets: "", // new plan A378 role: card, card lines
+  chartShareOn: false, // new plan A380 download chart numbers
+  deliveryReportOn: false, // new plan ED-28 delivery report
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer

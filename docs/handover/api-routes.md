@@ -15,6 +15,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/books/year-end | GET | staff sign-in |
 | /api/admin/catalog-pdf/[id] | GET | staff sign-in |
 | /api/admin/catalog-photo/[id] | GET | staff sign-in |
+| /api/admin/chart-data | GET | staff sign-in |
 | /api/admin/consent-evidence | GET | staff sign-in |
 | /api/admin/customers/[id]/export | GET | staff sign-in |
 | /api/admin/directory/export | GET | staff sign-in |

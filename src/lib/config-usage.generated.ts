@@ -367,6 +367,43 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/sign-docs.ts"
  ],
+ "calendarRevenueOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
+ "calendarJobsOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
+ "calendarHoverParts": [
+  "lib/calendar-reports.ts"
+ ],
+ "calendarConflictsOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
+ "parkEventsOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
+ "parkPlaces": [
+  "lib/calendar-reports.ts"
+ ],
+ "dashboardRolePresetsOn": [
+  "lib/calendar-reports.ts"
+ ],
+ "dashboardRolePresets": [
+  "lib/calendar-reports.ts"
+ ],
+ "chartShareOn": [
+  "app/admin/(app)/page.tsx",
+  "app/api/admin/chart-data/route.ts",
+  "lib/calendar-reports.ts"
+ ],
+ "deliveryReportOn": [
+  "app/admin/(app)/reports/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
  "orderLostOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
