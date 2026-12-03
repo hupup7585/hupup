@@ -506,3 +506,20 @@ Other questions:
 | B8 Equipment value and repairs | 4108450b | Equipment Value and Repairs (Off) | Q10: who enters replacement values; D3: depreciation fields |
 | B9 Repeat customers, quote conversion, utilization | b1ba8e54 | Business Reports (Off) | — |
 | B10 Downloads (Excel, CSV; PDF by printing) | c3fc6c1c | Follows each report's switch | — |
+
+## Later phase status (Dec 3, 2026; each its own Books Options switch, Off; read only; Excel and CSV)
+
+| Item | Done in | Switch |
+|---|---|---|
+| N39 customers, N40 top towns (Admin only), N42 sales by staff, N32/N33/N35 items rented and least rented, N46/N47 money expected and booked ahead, N50 overpaid bookings | 5314d501 | Customers, Top Towns, Sales by Staff, Items Rented, Money Expected, Overpaid Bookings |
+| N29 overdue balances, N43 delivery fees and tips, N31 year against year (simple bar chart) | bc11bdea | Overdue Balances, Delivery Fees and Tips, Year Against Year |
+| N54 profit per event (costs entered with the booking number) | 64df012f | Profit per Event |
+| N24/N38 business KPIs by month, N61 phone and text costs (typed-in bills) | 079518be | Business KPIs by Month, Phone and Text Costs |
+| N62 delivery day costs (no rate per mile guessed) | 40e445ac | Delivery Day Costs |
+
+Parked (not built), with the reason:
+- N63 payroll, commissions, contractor pay split, and N64 staff cost per item: no time tracking exists in the system yet (Admin or Other would build it), and Y3/Q9 are open.
+- N61 reading Twilio's usage report: Q11 open (typed-in bills are built).
+- N57 discount lines and N23 extra columns in the QuickBooks files, N56 income account per item: they change how income is booked in the accountant's files. New question Q12: should the QuickBooks files show discounts as their own line? (a) No, as today. (b) Yes, after the accountant approves.
+- N17/N58 vendors and purchase orders, N19/N20/N59 QuickBooks Online or Xero sync: D1 open (and Books Spec P2-36, P2-43 queued).
+- N41 coupon report: already in Discounts Given (per offer per month); N48 client activity: the customer statement.
