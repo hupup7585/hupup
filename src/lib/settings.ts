@@ -1099,6 +1099,7 @@ export const SETTING_DEFAULTS = {
   assignedRingSeconds: "20", // New plan F9/F10: seconds the assigned phone rings before the line's own list (when not already on it)
   phoneSiteQuestions: false, // New plan F12 (RS 10.3): the surface and power questions before the total; off, and silent until Abraham approves the words
   phonePayLinkMode: "send", // New plan F6 (WF p.1, RS p.3): "send" = the payment link (today); "staff_confirm" = staff call back first (draft line)
+  phoneSayChanukahDay: false, // P43 (decided Nov 21, never built): on = a Chanukah date is read with its day; off until Abraham confirms, since the slots approved word for word on Nov 25-26 read the date only
   staffDndPhones: "", // New plan (RS #9): Do Not Disturb, staff phones never rung (one per line); empty = today
   staffDndWho: "owner", // New plan (RS #9): who may turn Do Not Disturb on: "owner" (Owner only) or "staff" (each staff member for their own phone)
   /** Disconnect ending (Abraham, Nov 26, 2026): minutes of silence with items in the cart before the disconnect check, and seconds to wait for a key. */

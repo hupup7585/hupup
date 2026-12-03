@@ -5,7 +5,7 @@ import twilio from "twilio";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config, safeVoice } from "@/lib/config";
-import { TZ, addDays, spokenLongDate, todayISO } from "@/lib/dates";
+import { TZ, addDays, ordinalWord, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
 import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonSlots, balloonSizes, balloonKeyWords, digitWords, slotForKey, slotRecorded } from "@/lib/ivr/balloon-menu";
@@ -87,6 +87,7 @@ async function connectedTries(callSid: string, orderId: number): Promise<number>
 const PHONEPAY_PROMPTS = ["pay_hold_secure", "phonepay_paid", "phonepay_retry", "phonepay_retry_last", "phonepay_failed", "phonepay_unclear"] as const;
 const PAY_PROMPTS = ["pay_start", "pay_card_number", "pay_expiration", "pay_security_code", "pay_postal_code", "pay_processing", "pay_success", "pay_declined"] as const;
 import { countedName, laserSetName, pluralName } from "@/lib/spoken-words";
+import { chanukahDayNumber } from "@/lib/hup-calendar/day-names";
 import { lastPhoneDate, setPhoneWindow, normalizeSpokenAddress, normalizeSpokenEmail, normalizeSpokenName, parseDateInput } from "./parse";
 import { parseMenuPauses } from "@/lib/ivr/menu-pauses";
 import { PUCK_VOICE, parseSlotVoices, slotVoiceNow } from "@/lib/slot-voices";
@@ -707,12 +708,16 @@ function keypad(vr: VR, action: string, opts: { numDigits?: number; timeout?: nu
 export function spokenDate(iso: string): string {
   const base = spokenLongDate(iso);
   // P14 (Admin "spokenDateYear", off: Abraham's decided weekday, month and day): the year for a date in a later year
-  if (CALL_OPTS.getStore()?.dateYear === "next_year" && iso.slice(0, 4) > localISO(calendarNow()).slice(0, 4)) return `${base}, ${iso.slice(0, 4)}`;
-  return base;
+  const year = CALL_OPTS.getStore()?.dateYear === "next_year" && iso.slice(0, 4) > localISO(calendarNow()).slice(0, 4) ? `, ${iso.slice(0, 4)}` : "";
+  // P43 (Abraham, Nov 21, 2026, decided): "Sunday, December sixth, the second day of Chanukah" (said "Hanukkah" by the
+  // pronunciation list); Admin "phoneSayChanukahDay", off until Abraham confirms
+  const n = CALL_OPTS.getStore()?.chanukahDay !== true ? null : chanukahDayNumber(iso);
+  return `${base}${year}${n ? `, the ${ordinalWord(n)} day of Chanukah` : ""}`;
 }
 /** Per-call options read once per step (P14): AsyncLocalStorage, so calls handled at the same time never mix. */
-const CALL_OPTS = new AsyncLocalStorage<{ dateYear: string }>();
-export const withCallOpts = <T>(opts: { dateYear: string }, fn: () => T): T => CALL_OPTS.run(opts, fn);
+type CallOpts = { dateYear: string; chanukahDay?: boolean };
+const CALL_OPTS = new AsyncLocalStorage<CallOpts>();
+export const withCallOpts = <T>(opts: CallOpts, fn: () => T): T => CALL_OPTS.run(opts, fn);
 
 /** Booking steps (Abraham, Nov 11): no key pressed -> the same step again; 9 minutes idle the warning, 10 minutes end. */
 function bookNoInput(vr: VR, ctx: Ctx, retryAction: string, retryParams: Record<string, string | number | undefined> = {}) {
@@ -9602,7 +9607,7 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   // deep check Dec 2 item 28: slow steps and caught errors are kept for System status (both off by default)
   const note = (error?: unknown) => import("@/lib/phone-health").then((m) => m.noteStep({ callSid: raw.callSid, action: raw.action, ms: Date.now() - began, ...(error ? { error: (error as Error)?.message ?? String(error) } : {}) })).catch(() => false);
   try {
-    const opts = { dateYear: "never" }; // P14: filled from the step's own settings load (a failed load stays the tech_error ending)
+    const opts: CallOpts = { dateYear: "never" }; // P14: filled from the step's own settings load (a failed load stays the tech_error ending)
     const xml = starFallthrough(await CALL_OPTS.run(opts, () => handleVoiceInner(raw)));
     await note();
     return xml;
@@ -9675,6 +9680,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   RETIRED.set(prompts, (await import("@/lib/prompt-status")).retiredSlots(allSettings));
   const callOpts = CALL_OPTS.getStore();
   if (callOpts) callOpts.dateYear = String(allSettings.spokenDateYear ?? "never"); // P14
+  if (callOpts) callOpts.chanukahDay = (allSettings as Record<string, unknown>).phoneSayChanukahDay === true; // P43
   if (allSettings.ttsDraftWording === true) DRAFT_TTS.add(prompts); // TTS fallback: off unless the Owner turns it on
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));
   {
