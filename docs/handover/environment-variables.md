@@ -13,6 +13,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | DATABASE_URL | app/admin, lib/db |
 | DB_IDLE_MS | lib/db |
 | DB_POOL_MAX | lib/db |
+| EMAIL_FROM | lib/email-dns.ts |
 | FORWARD_PHONE | lib/config.ts |
 | GOOGLE_MAPS_API_KEY | app/admin, lib/delivery-areas.ts |
 | GOOGLE_TTS_API_KEY | app/admin, app/api, lib/config-versions.ts, lib/ivr, lib/prompt-recordings.ts |
