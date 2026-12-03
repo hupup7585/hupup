@@ -19,7 +19,7 @@ async function gate(orderId: number, cents?: number) {
   return { staff, no, st };
 }
 
-export async function addDiscountAction(orderId: number, input: { type: string; value: string; lineId: string; afterDelivery: boolean; reason: string }): Promise<DiscountResult> {
+export async function addDiscountAction(orderId: number, input: { type: string; value: string; lineId: string; afterDelivery: boolean; reason: string; coupon?: string }): Promise<DiscountResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
   const { staff, no, st } = await gate(orderId);
   if (no) return { ok: false, message: no };
@@ -27,7 +27,7 @@ export async function addDiscountAction(orderId: number, input: { type: string; 
     const d = await import("@/lib/order-discounts");
     const { parseMoneyToCents } = await import("@/lib/money");
     const max = staff.role === "owner" ? null : parseMoneyToCents(String(st?.officeDiscountMax ?? "").replace(/[$,\s]/g, "")) || null;
-    const r = await d.addDiscount(orderId, { type: input.type, value: input.value, lineId: input.lineId, afterDelivery: input.afterDelivery, reason: input.reason }, staff.userId ?? null, { maxCents: max });
+    const r = await d.addDiscount(orderId, { type: input.type, value: input.value, lineId: input.lineId, afterDelivery: input.afterDelivery, reason: input.reason, coupon: String(input.coupon ?? "").slice(0, 40) }, staff.userId ?? null, { maxCents: max });
     revalidatePath(`/admin/orders/${orderId}`);
     return { ok: true, message: `Discount of $${(r.cents / 100).toFixed(2)} added. The total and sales tax are updated; the payment link asks for the new balance.` };
   } catch (e) {

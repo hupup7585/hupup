@@ -458,6 +458,8 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  couponsOn: false, // new plan WF-6-8: coupon codes on Add Discount; Off = no coupon field
+  couponCodes: "", // new plan WF-6-8: the Owner's codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31)
   freeDeliveryOverOn: false, // new plan WF-6-8: free delivery over an amount; Off = as today
   freeDeliveryOverDollars: "", // new plan WF-6-8: the amount (the rentals' price), set by the Owner
   minOrderOn: false, // new plan WF-6-8: a minimum order on New Booking; Off = as today

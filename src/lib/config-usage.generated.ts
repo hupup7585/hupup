@@ -1302,6 +1302,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/page.tsx",
   "lib/dashboard-cards.ts"
  ],
+ "couponsOn": [
+  "app/admin/(app)/orders/[id]/DiscountPanel.tsx",
+  "lib/coupons.ts",
+  "lib/order-discounts.ts"
+ ],
+ "couponCodes": [
+  "lib/coupons.ts"
+ ],
  "freeDeliveryOverOn": [
   "lib/order-thresholds.ts"
  ],
