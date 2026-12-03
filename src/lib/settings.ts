@@ -71,6 +71,8 @@ export const SETTING_DEFAULTS = {
   /** Draft customer words waiting for Abraham's OK, and the approved copy (src/lib/draft-words.ts). Empty to start. */
   depositWordsDraft: "",
   depositWords: "",
+  depositBalanceWordsDraft: "",
+  depositBalanceWords: "",
   orderPrefixWordsDraft: "",
   orderPrefixWords: "",
   booksAgingDays: "",
@@ -351,6 +353,7 @@ export const SETTING_DEFAULTS = {
   solaSweepLookbackDays: "45",
   previewNoMoney: false,
   paymentExceptionsOn: false, // Website-First p5/p7: the Payment Exceptions List and its Dashboard card (Off = today)
+  depositBalanceByLink: false, // B-20 gap: the balance after a deposit paid by the payment link (Off = today: not payable by link)
   paymentPlanOn: false, // NEW PLAN Phase 1: payment plans in parts, Owner only (Off = today: no plans)
   /** Payment reminder emails (Complete Rental System #75-#79): Off to start; messages only, never a charge (src/lib/payment-reminders.ts) */
   paymentRemindersOn: false,

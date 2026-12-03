@@ -70,11 +70,16 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording) on this page at once
   let before = await getPaymentGroup(id);
   if (!before) notFound();
+  // B-20 gap (Dec 3, 2026): Admin "depositBalanceByLink" (Off = today: null). On, with deposits active: the balance after
+  // a deposit on a booking whose days are all confirmed, worked out here on the server; it gets the same guards as today
+  const BL = await import("@/lib/deposit-balance-link");
+  const balanceOf = async (g: NonNullable<typeof before>) => (g.due > 0 ? null : await BL.linkBalance(g.orders, (await getSettings()) as unknown as Record<string, unknown>));
+  const balBefore = await balanceOf(before);
   // Abraham, Nov 27, 2026: payment links do not work from the phone cut-off (15 minutes before candle lighting) until
   // the phone reopens after Shabbes / Yom Tov: a closed notice, no card form
   // Deep check 06:00 M39: an expired link (every day released, so nothing shows as due) is closed too, so it never
   // shows a "Check availability again" button that does nothing until Shabbes / Yom Tov is over
-  const closed = before.due > 0 || (linkRulesActive() && (await linkExpired(before.orders))) ? await payLinkClosed() : null;
+  const closed = before.due > 0 || balBefore || (linkRulesActive() && (await linkExpired(before.orders))) ? await payLinkClosed() : null;
   if (closed) {
     // Abraham, Nov 29, 2026: a link refused for Shabbes opens again at Shabbes end for exactly one hour (its items held)
     if (!defer && closed.until) await holdRefusedLinkForShabbes(before.orders.map((d) => d.order.id), closed.until, new Date(), "payPage");
@@ -101,7 +106,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     if ((await reopenRefusedShabbesLink(before.orders.map((d) => d.order.id))).length) before = (await getPaymentGroup(id)) ?? before;
   }
   // Nov 24, 2026: no online payment without the Sola page name; never a link that skips the card step
-  if (before.due > 0 && !onlinePaymentReady())
+  // (B-20 gap: a balance also respects the preview guard, read fresh)
+  if ((before.due > 0 && !onlinePaymentReady()) || (balBefore && (!onlinePaymentReady() || (await (await import("@/lib/preview-money")).previewBlocksMoney()))))
     return (
       <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep">
         <div className="mx-auto max-w-md rounded-2xl border-2 border-hu-deep bg-white p-6 text-center" data-payment-unavailable>
@@ -118,7 +124,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     if (await recheckUnconfirmedPhoneTries(before.orders.map((d) => d.order.id))) before = (await getPaymentGroup(id)) ?? before;
   }
   // Deep check Nov 30 15:00 C1: a Sola sale on this order whose notice never arrived counts before anything is shown
-  if (before.due > 0 && !before.paid) {
+  if ((before.due > 0 || balBefore) && !before.paid) {
     const { recheckSolaBeforePay } = await import("@/lib/sola-confirm");
     if (await recheckSolaBeforePay(before.orders, id)) before = (await getPaymentGroup(id)) ?? before;
   }
@@ -150,12 +156,14 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const days = payingDays(group.orders, full);
   const o = (days.find((d) => d.order.status === "PENDING_PAYMENT") ?? full).order;
   const due = group.due; // every rental day booked together, one charge
+  const balance = await balanceOf(group); // B-20 gap: null while the switch is Off (today)
   // Books request B-20 (Dec 3, 2026): what the pay button charges (the deposit while deposits are active, else the amount
   // due as today) and, only then, the Owner's approved deposit words (never a draft, never new words)
   const depositSt = (await getSettings()) as unknown as Record<string, unknown>;
   const DR = await import("@/lib/deposit-rules");
-  const charge = DR.linkChargeCents(group.orders, due, depositSt);
-  const depositLine = charge < due ? DR.depositWordsText(depositSt, { depositCents: charge, balanceCents: due - charge, dueDate: DR.balanceDueDate([...group.orders].filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.eventDate).sort()[0] ?? full.order.eventDate, depositSt) }) : null;
+  const charge = balance ? balance.cents : DR.linkChargeCents(group.orders, due, depositSt);
+  // B-20 gap: the balance line only from the Owner's approved balance words (empty = nothing new shown)
+  const depositLine = balance ? BL.balanceWordsText(depositSt, { paidCents: group.orders.filter((d) => balance.orderIds.includes(d.order.id)).reduce((n, d) => n + d.order.paidCents, 0), balanceCents: balance.cents, dueDate: balance.dueDate }) : charge < due ? DR.depositWordsText(depositSt, { depositCents: charge, balanceCents: due - charge, dueDate: DR.balanceDueDate([...group.orders].filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.eventDate).sort()[0] ?? full.order.eventDate, depositSt) }) : null;
   // paid in full and confirmed (no day still waiting): the link is closed
   const paidInFull = (await import("@/lib/pay-link-state")).linkPaidInFull(group);
   // Items someone else booked (taken out when the customer checked availability again), with their nearest options
@@ -168,6 +176,20 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // WB-52: "review" shows this page (with the Setup box) even with no Terms box and no delivery address
   const reviewPage = String(((await getSettings()) as Record<string, unknown>).payReviewPageMode ?? "direct") === "review";
   // B-20: a deposit link always shows this page first (depositLine), so the customer reads the approved deposit words before paying
+  // B-20 gap: the balance after a deposit, the same way (no hold: the items are booked; approved balance words show the page first)
+  if (balance && !depositLine && !reviewPage && !(await (await import("@/lib/terms-scope")).termsOnFor("pay")) && !payDelivery) {
+    const link = paymentLink({ orderId: full.order.id, amountCents: balance.cents, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), prefillSkip: (await getSettings()).payLinkPrefillSkip });
+    if (link) await BL.recordBalanceLinkStart(full.order.id, balance.cents, balance.orderIds); // which days the notice pays
+    if (link && defer)
+      return (
+        <main className="min-h-screen bg-hu-tint px-4 py-10 font-display text-hu-deep" data-to-card-page>
+          <h1 className="text-center text-2xl font-extrabold">{titleCase(PAY_HEADING)}</h1>
+          <noscript><meta httpEquiv="refresh" content={`0;url=${link}`} /></noscript>
+          {seen("card", link)}
+        </main>
+      );
+    if (link) redirect(link);
+  }
   if (!reviewPage && !(await (await import("@/lib/terms-scope")).termsOnFor("pay")) && !payDelivery && o.status === "PENDING_PAYMENT" && due > 0) {
     if (!depositLine && rules && !defer) await holdForCardPage(group.orders.map((d) => d.order.id)); // straight to the card page: 10 minutes there
     const link = depositLine ? null : paymentLink({ orderId: full.order.id, amountCents: charge, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), prefillSkip: (await getSettings()).payLinkPrefillSkip /* Y32: blank = everything, as today */ });
@@ -184,7 +206,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   }
   // Same-day orders (Abraham, Nov 27, 2026, 12:47 AM): the same notice as the phone, by customer service hours
   const sameDay = await (await import("@/lib/same-day-notice")).sameDayNoticeText(days.map((d) => d.order.eventDate));
-  const breakdown = payBreakdown(group.orders);
+  // B-20 gap: the confirmed days with a balance are listed like days still waiting (their lines, Paid So Far, Total Due)
+  const breakdown = payBreakdown(balance ? group.orders.map((d) => (balance.orderIds.includes(d.order.id) ? { ...d, order: { ...d.order, status: "PENDING_PAYMENT" as const } } : d)) : group.orders);
   // One discount per order (Abraham, Dec 2, 2026, 12:04 AM, his approved words): only when a discount was left out
   const liveDays = group.orders.filter((d) => d.order.status !== "CANCELLED");
   const oneDiscount = await (await import("@/lib/discount-combine")).oneDiscountNotice(liveDays.map((d) => d.order.id), liveDays.reduce((n, d) => n + (d.order.totalCents ?? d.order.subtotalCents), 0));
@@ -275,7 +298,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
             not shown without an active Setup service with a price, or once nothing is left to pay */}
         {setup && <SetupChoice orderId={id} token={t!} label={setupLabel(setup, setupItems, setupKj, await (await import("@/lib/setup-addon")).setupCentsForOrder(setup, setupDay.order.id, [], setupKj))} chosen={setupChosen} />}
         <ul className="mt-3 text-sm">
-          <li className="flex justify-between border-t pt-2 text-base font-bold"><span>{titleCase(BREAKDOWN_LABELS.totalDue)}</span><span>{money(due)}</span></li>
+          <li className="flex justify-between border-t pt-2 text-base font-bold"><span>{titleCase(BREAKDOWN_LABELS.totalDue)}</span><span>{money(balance ? balance.cents : due)}</span></li>
         </ul>
         {depositLine && <p data-deposit-words className="mt-3 whitespace-pre-line rounded-lg bg-hu-tint px-3 py-2 text-sm font-semibold">{depositLine}</p>}
         <p data-rental-window className="mt-3 rounded-lg bg-hu-tint px-3 py-2 text-sm">
@@ -327,7 +350,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         <div className="mt-6">
           {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: a link paid in full is closed and shows the paid confirmation (Abraham's
               approved /paid line, Settings > Wording), never the pay form or "not waiting for payment" */}
-          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : o.status === "PENDING_PAYMENT" && due > 0 ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={await (await import("@/lib/terms-scope")).termsOnFor("pay")} billingBox={(await import("@/lib/pay-alternatives")).billingBoxMode((await getSettings()) as Record<string, unknown>)} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
+          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : (o.status === "PENDING_PAYMENT" && due > 0) || balance ? <PayForm orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={await (await import("@/lib/terms-scope")).termsOnFor("pay")} billingBox={(await import("@/lib/pay-alternatives")).billingBoxMode((await getSettings()) as Record<string, unknown>)} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
         </div>
       </div>
     </main>

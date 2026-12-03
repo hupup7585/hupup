@@ -181,6 +181,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/draft-words.ts",
   "lib/feature-switches.ts"
  ],
+ "depositBalanceWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "depositBalanceWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/deposit-balance-link.ts",
+  "lib/draft-words.ts"
+ ],
  "orderPrefixWordsDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"
@@ -471,6 +480,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/pay/[orderId]/actions.ts",
   "lib/books.ts",
   "lib/config-versions.ts",
+  "lib/deposit-balance-link.ts",
   "lib/deposit-balance.ts",
   "lib/deposit-rules.ts",
   "lib/feature-switches.ts",
@@ -1087,6 +1097,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/PaymentExceptionsCard.tsx",
   "app/admin/(app)/payments/exceptions/page.tsx",
   "lib/payment-exceptions.ts"
+ ],
+ "depositBalanceByLink": [
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/deposit-balance-link.ts",
+  "lib/orders.ts"
  ],
  "paymentPlanOn": [
   "app/admin/(app)/orders/[id]/page.tsx",

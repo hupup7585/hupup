@@ -24,6 +24,8 @@ export default async function DepositPage() {
       <DepositForm initial={{ on: r.on, kind: r.kind, value: r.kind === "amount" ? (r.value / 100).toFixed(2) : String(r.value), days: String(r.balanceDaysBefore) }} connected={DEPOSIT_CONNECTED} wordsApproved={approvedDepositWords(st) !== ""} />
       {/* Abraham, Dec 2, 2026: "It should work even they have questions": the words wait as a draft for his OK */}
       <DraftWordsForm id="deposit" title={DRAFT_WORDS.deposit.title} help={DRAFT_WORDS.deposit.help} {...draftWordsState("deposit", (await getSettings()) as unknown as Record<string, unknown>)} />
+      {/* B-20 gap (Dec 3, 2026): the line shown when the rest is paid by the link; nothing is shown until approved */}
+      <DraftWordsForm id="depositBalance" title={DRAFT_WORDS.depositBalance.title} help={DRAFT_WORDS.depositBalance.help} {...draftWordsState("depositBalance", st)} />
     </div>
   );
 }

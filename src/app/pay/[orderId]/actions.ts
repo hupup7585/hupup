@@ -63,6 +63,13 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
     await (await import("@/lib/customer-words")).loadWords(); // the Owner's words (Settings > Wording)
     return { error: LINK_TEXT.expiredTitle + "." };
   }
+  if (!group.orders.some((d) => d.order.status === "PENDING_PAYMENT")) {
+    // B-20 gap (Dec 3, 2026): Admin "depositBalanceByLink" (Off = today: this refusal). On, with deposits active: the
+    // balance after a deposit, worked out here on the server, goes to Sola's card page; no hold (the items are booked)
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const bal = await (await import("@/lib/deposit-balance-link")).linkBalance(group.orders, st);
+    if (bal) return payBalance(group, bal, orderId, askTerms, sms, billingSame, saveCard);
+  }
   if (!group.orders.some((d) => d.order.status === "PENDING_PAYMENT")) return { error: "This order is not waiting for payment. Please call us." };
   const fullDue = group.due;
   if (fullDue <= 0) return { error: "Nothing left to pay." };
@@ -117,6 +124,39 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   // Q22 (Abraham, Dec 1, 2026, 11:38 PM ET): Stripe backup when Sola fails (down, no answer in time, server error)
   const backup = await stripeBackupLink(full.order.id, due, token, full.customer?.email ?? null);
   redirect(backup ?? link);
+}
+
+type Group = NonNullable<Awaited<ReturnType<typeof getPaymentGroup>>>;
+
+/**
+ * B-20 gap: the balance after a deposit on a booking whose days are all confirmed. The same records as a first payment
+ * (Terms acceptance when asked, the saved-card box, text consents), then Sola's card page for exactly the balance. The
+ * preview guard is read fresh; the Stripe backup is not used here (it sees nothing due and would send the customer back).
+ */
+async function payBalance(group: Group, bal: { cents: number; orderIds: number[] }, orderId: number, askTerms: boolean, sms: { transactional: boolean; marketing: boolean }, billingSame: boolean | undefined, saveCard: boolean): Promise<{ error: string } | void> {
+  if (await (await import("@/lib/preview-money")).previewBlocksMoney()) return { error: PAYMENT_UNAVAILABLE };
+  const full = group.primary;
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") || "").split(",")[0].trim() || null;
+  const ua = h.get("user-agent")?.slice(0, 500) ?? null;
+  const pageUrl = `${config.siteUrl()}/pay/${orderNumber(orderId)}`;
+  const balDays = group.orders.filter((d) => bal.orderIds.includes(d.order.id));
+  const shown = askTerms ? await (await import("@/lib/terms-scope")).termsToRecord() : null;
+  for (const day of askTerms ? balDays : []) {
+    await recordTermsAcceptance({ orderId: day.order.id, customerId: full.customer?.id ?? null, phone: full.customer?.phone ?? null, termsVersion: shown!.version, termsText: shown!.text, method: "web_checkbox", acceptanceStatement: `Checked "${PAY_AGREE_LABEL}" (unchecked by default) and continued to payment`, amountCents: day.order.id === balDays[0].order.id ? bal.cents : null, ip, userAgent: ua, pageUrl });
+  }
+  if (saveCard) {
+    const sc = await import("@/lib/saved-card");
+    if (await sc.savedCardOffered()) await sc.recordSavedCardAgreement(bal.orderIds, sc.SAVED_CARD_AGREE_PROPOSED, ip, ua);
+  }
+  await recordBookingConsents({ phone: full.customer?.phone, transactional: sms.transactional === true, marketing: sms.marketing === true, source: "web", orderId, ip, userAgent: ua, pageUrl });
+  const days = payingDays(group.orders, full);
+  const deliveryAddress = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
+  const billing = billingSame === undefined ? undefined : billingSame && deliveryAddress ? splitBillingAddress(deliveryAddress) : {};
+  const link = paymentLink({ orderId: full.order.id, amountCents: bal.cents, prefill: prefillFor(full, days, `#${orderNumber(full.order.id)}`), prefillSkip: (await (await import("@/lib/settings")).getSettings()).payLinkPrefillSkip, ...(billing ? { billing } : {}) });
+  if (!link) return { error: PAYMENT_UNAVAILABLE };
+  await (await import("@/lib/deposit-balance-link")).recordBalanceLinkStart(full.order.id, bal.cents, bal.orderIds);
+  redirect(link);
 }
 
 /**

@@ -1241,6 +1241,27 @@ export async function markGroupPaid(orderId: number, cents: number, method: stri
   const { holdEnded } = await import("@/lib/late-payment");
   for (const x of all) if (x.order.status === "CANCELLED" && holdEnded(x.order) && dueOf(x.order) > 0 && !(await cancelledByStaff(x.order.id))) released.push(x);
   const ordered = all.some(open) || released.length ? [...all.filter(open), ...released] : [group.primary];
+  // B-20 gap (Dec 3, 2026): the balance after a deposit paid by the link (Admin "depositBalanceByLink"): nothing waiting,
+  // and a balance card page for exactly this amount was built on this order. Each confirmed day gets its own balance
+  // (never all of it on the first day); the days stay confirmed. No such card page (always while the switch is Off): as today.
+  if (!all.some(open) && !released.length && (await (await import("@/lib/deposit-balance-link")).balanceLinkStarted(orderId, cents))) {
+    const owing = all.filter((x) => x.order.status === "CONFIRMED" && dueOf(x.order) > 0);
+    if (owing.length > 1) {
+      let rest = cents;
+      const out = [];
+      for (let i = 0; i < owing.length && rest > 0; i++) {
+        const pay = i === owing.length - 1 ? rest : Math.min(rest, dueOf(owing[i].order));
+        rest -= pay;
+        const u = await markPaid(owing[i].order.id, pay, method, ref, book);
+        if (u) out.push(u);
+      }
+      return out;
+    }
+    if (owing.length === 1) {
+      const one = await markPaid(owing[0].order.id, cents, method, ref, book);
+      return one ? [one] : [];
+    }
+  }
   // Books request B-20 (Dec 3, 2026): deposits active and a payment that covers the deposit of the days it pays but not
   // their full balance (the pay link asked the deposit): each day first gets the part that brings it to its own deposit,
   // then the rest goes on day by day as a full payment does; each day is then confirmed at its deposit (markPaid). Less
