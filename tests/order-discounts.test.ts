@@ -288,3 +288,14 @@ describe("audit (Dec 3, 2026): credit owed with a refund added back to the balan
     expect(creditOwedCents({ totalCents: 10000, subtotalCents: 10000, paidCents: 10000, refundedCents: 3000, refundDueAgainCents: 3000 })).toBe(0);
   });
 });
+
+describe("audit (Dec 3, 2026): the Secretary's most is for the whole order", () => {
+  it("five $50 discounts are not five times the most; the Owner's own discount does not count", async () => {
+    const [u] = await db.insert(schema.adminUsers).values({ name: "Desk Od", phone: "+18455550977", role: "secretary" }).returning();
+    const { id } = await pricedOrder({ eventDate: "2027-01-04", pickupDate: "2027-01-05" });
+    await addDiscount(id, { type: "amount", value: "20" }, null); // the Owner's
+    expect((await addDiscount(id, { type: "amount", value: "30" }, u.id, { maxCents: 5000 })).cents).toBe(3000);
+    await expect(addDiscount(id, { type: "amount", value: "30" }, u.id, { maxCents: 5000 })).rejects.toThrow(/up to \$50\.00 on an order \(\$30\.00 is already given\)/);
+    expect((await addDiscount(id, { type: "amount", value: "20" }, u.id, { maxCents: 5000 })).cents).toBe(2000);
+  });
+});

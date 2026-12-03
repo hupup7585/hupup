@@ -181,7 +181,12 @@ export async function addDiscount(orderId: number, input: DiscountInput, userId:
     const existing = await tx.select({ a: schema.orderServices.amountCents }).from(schema.orderServices).where(and(eq(schema.orderServices.orderId, orderId), sql`${schema.orderServices.amountCents} < 0`));
     const left = Math.max(0, (await discountRoom(tx, orderId, basis)) + existing.reduce((n, x) => n + x.a, 0));
     const cents = Math.min(centsFor(spec, (await discountBase(tx, orderId, spec, basis)) ?? 0), left);
-    if (opts.maxCents && cents > opts.maxCents) throw new DiscountError(`The Secretary can give a discount of up to ${money(opts.maxCents)}. Ask the Owner for a bigger one.`);
+    if (opts.maxCents) {
+      // Audit (Dec 3, 2026): the Secretary's most is for the order (all discounts staff other than the Owner added), not each one
+      const r2 = await tx.execute(sql`SELECT COALESCE(SUM(-s.amount_cents), 0)::int AS n FROM order_services s JOIN admin_users u ON u.id = s.created_by WHERE s.order_id = ${orderId} AND s.amount_cents < 0 AND u.role <> 'owner'`);
+      const given = Number((r2.rows[0] as { n?: number } | undefined)?.n ?? 0);
+      if (given + cents > opts.maxCents) throw new DiscountError(`The Secretary can give a discount of up to ${money(opts.maxCents)}${given ? ` on an order (${money(given)} is already given)` : ""}. Ask the Owner for a bigger one.`);
+    }
     if (cents <= 0) throw new DiscountError(left <= 0 ? "The order is already at $0.00, so no more discount can be added." : "This discount comes to $0.00. Check the amount or percent.");
     const [row] = await tx
       .insert(schema.orderServices)
