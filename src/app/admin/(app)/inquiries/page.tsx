@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { requireStaff } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { trustedMsg } from "@/lib/url-message";
+import { PHOTO_LINK, photoKeysIn } from "@/lib/inquiry-photos";
 import { INQUIRY_STATUSES, INQUIRY_STATUS_LABELS, type InquiryStatus } from "@/lib/inquiry-copy";
 import { possibleCustomers, listInquiries, type HistoryLine } from "@/lib/inquiries";
 import { changeInquiryAction } from "./actions";
@@ -100,6 +101,15 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
               <div><dt className="inline font-medium">Offers by Text: </dt><dd className="inline">{r.promoTextsAsked ? "Asked (sign them up the approved way)" : "Not asked"}</dd></div>
             </dl>
             {r.message && <p className="mt-2 whitespace-pre-wrap rounded bg-gray-50 p-2 text-sm">{r.message}</p>}
+            {photoKeysIn(r.message).length > 0 && (
+              <p className="mt-1 flex flex-wrap gap-3 text-sm" data-inquiry-photo-links>
+                {photoKeysIn(r.message).map((k, i) => (
+                  <a key={k} href={`${PHOTO_LINK}${encodeURIComponent(k)}`} target="_blank" rel="noreferrer" className="font-semibold text-blue-700 underline">
+                    Open Photo {i + 1}
+                  </a>
+                ))}
+              </p>
+            )}
             <p className="mt-2 text-sm">
               Status: <strong data-inquiry-status>{INQUIRY_STATUS_LABELS[r.status as InquiryStatus] ?? r.status}</strong>. Assigned to: {staffName(r.assignedTo)}.
               {r.customerId ? <> Customer: <Link className="underline" href={`/admin/customers/${r.customerId}`}>Customer {r.customerId}</Link>.</> : null}

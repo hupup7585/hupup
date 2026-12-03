@@ -24,6 +24,7 @@ import { checkBlogPosts, checkBlogWords } from "@/lib/site-blog";
 import { checkExtraWords as checkInquiryExtraWords } from "@/lib/inquiry-extra";
 import { checkAvailWords } from "@/lib/availability-info";
 import { checkPartners } from "@/lib/partner-api";
+import { checkPhotoWords } from "@/lib/inquiry-photos";
 import { checkAnnouncements } from "@/lib/announcements";
 import { checkInquiryWords } from "@/lib/inquiry-copy";
 import { checkLayers, layerAllowed } from "@/lib/option-layers";
@@ -1170,6 +1171,8 @@ EXACT.siteAvailabilityWords = { mode: "edit", label: "Check a Date box: your wor
 EXACT.siteApiPartnersOn = { mode: "edit", label: "Partner access: partners with a key may ask whether an item is free on a date (/api/v1/availability; Off = not available, today)", group: "Website: pages", type: "bool" };
 EXACT.siteApiPartners = { mode: "edit", label: "Partner access: one partner per line as partner name | key (key 24 to 100 letters, digits, - or _)", group: "Website: pages", type: "text", rule: (v) => checkPartners(String(v)) };
 EXACT.siteApiPartnerPerHour = { mode: "edit", label: "Partner access: questions per partner key per hour", group: "Website: pages", type: "int", min: 1, max: 10000 };
+EXACT.siteInquiryPhotosOn = { mode: "edit", label: "Contact form: customers may add up to 3 photos, seen only by staff (kept in the free photo storage; Off = no files, today)", group: "Website: pages", type: "bool" };
+EXACT.siteInquiryPhotoWords = { mode: "edit", label: "Contact form photos: your words (label, help, tooBig, notPhoto), one per line as name: words (empty = the draft, preview site only)", group: "Website: pages", type: "text", wording: true, rule: (v) => checkPhotoWords(String(v)) };
 EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };
 EXACT.siteInquiryExtraWords = { mode: "edit", label: "Contact form extra questions: your words, one per line as name: words (empty = the draft, preview site only)", group: "Website: inquiry forms", type: "text", wording: true, rule: (v) => checkInquiryExtraWords(String(v)) };
 EXACT.siteBlogOn = { mode: "edit", label: "Blog: a Party Ideas and News page (/blog) listing your pages marked as posts (Off = no page, today)", group: "Website: pages", type: "bool" };

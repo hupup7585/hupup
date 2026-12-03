@@ -24,6 +24,20 @@ async function send(kind: InquiryKind, form: FormData): Promise<InquiryState> {
       message = message.trim() ? `${message.trim()}\n\n${x.text}` : x.text;
     }
   }
+  // New plan (switch siteInquiryPhotosOn, Off): the photos are checked now and kept only once the inquiry is saved
+  let photos: { data: Uint8Array; type: "jpg" | "png" | "webp" }[] = [];
+  if (kind === "contact" && !g("website").trim()) {
+    const ip = await import("@/lib/inquiry-photos");
+    const { r2Ready } = await import("@/lib/r2");
+    const pw = ip.inquiryPhotos((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>, process.env, r2Ready());
+    const files = pw ? form.getAll("xPhotos").filter((f): f is File => typeof f === "object" && f !== null && "arrayBuffer" in f && f.size > 0) : [];
+    if (pw && files.length) {
+      const data = files.length <= ip.MAX_PHOTOS ? await Promise.all(files.map(async (f) => new Uint8Array(await f.arrayBuffer()))) : [];
+      const c = ip.checkPhotos(files.map((f, i) => ({ size: f.size, head: data[i]?.subarray(0, 16) ?? new Uint8Array() })), pw);
+      if (!c.ok) return { error: c.error, field: "xPhotos" };
+      photos = data.map((d, i) => ({ data: d, type: c.types[i] }));
+    }
+  }
   const r = await submitInquiry(
     kind,
     {
@@ -52,7 +66,10 @@ async function send(kind: InquiryKind, form: FormData): Promise<InquiryState> {
     },
     words,
   );
-  if (r.ok) return { done: true };
+  if (r.ok) {
+    if (photos.length) await (await import("@/lib/inquiry-photos-save")).saveInquiryPhotos(r.id, photos);
+    return { done: true };
+  }
   if ("trap" in r) return { done: true }; // a bot: shown the same thank-you, nothing saved
   if ("limit" in r) return { limit: true };
   return { error: r.error, field: r.field };

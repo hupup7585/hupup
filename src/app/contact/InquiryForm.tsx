@@ -3,13 +3,14 @@
 import { useActionState } from "react";
 import type { InquiryKind, InquiryWords } from "@/lib/inquiry-copy";
 import type { ExtraWords } from "@/lib/inquiry-extra";
+import type { PhotoWords } from "@/lib/inquiry-photos";
 import { titleCase } from "@/lib/title-case";
 import { sendContactInquiry, sendOrgInquiry, type InquiryState } from "./actions";
 
 const box = "mt-1 w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none";
 
 /** New plan NP-W28..W33: the inquiry form. Both text boxes start empty and neither is needed to send. */
-export default function InquiryForm({ kind, words, today, extra }: { kind: InquiryKind; words: InquiryWords; today?: string; extra?: ExtraWords | null }) {
+export default function InquiryForm({ kind, words, today, extra, photos }: { kind: InquiryKind; words: InquiryWords; today?: string; extra?: ExtraWords | null; photos?: PhotoWords | null }) {
   const [state, action, pending] = useActionState<InquiryState, FormData>(kind === "organization" ? sendOrgInquiry : sendContactInquiry, {});
   if (state.done) {
     return (
@@ -69,6 +70,14 @@ export default function InquiryForm({ kind, words, today, extra }: { kind: Inqui
             <span>{extra.ack}</span>
           </label>
         </fieldset>
+      )}
+      {/* New plan (switch siteInquiryPhotosOn, Off): up to 3 photos, seen only by staff */}
+      {photos && kind === "contact" && (
+        <label className="block font-semibold" data-inquiry-photos>
+          {titleCase(photos.label)}
+          <span className="mt-1 block font-normal">{photos.help}</span>
+          <input type="file" name="xPhotos" multiple accept="image/jpeg,image/png,image/webp" className={box} aria-invalid={state.field === "xPhotos" || undefined} />
+        </label>
       )}
       {kind === "organization" && (
         <label className="flex items-start gap-3 text-lg">

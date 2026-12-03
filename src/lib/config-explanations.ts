@@ -3767,6 +3767,16 @@ const OTHER: Record<string, Explanation> = {
     where: "The item pages, while the box is on.",
     ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
   },
+  siteInquiryPhotosOn: {
+    what: "Lets customers add up to 3 photos to the contact form (for example of the yard), 4 MB together. Only staff who may open Website Inquiries can see them. They are kept in the photo storage already in use, under the same stop as every other upload (new uploads stop at 9 GB of the free 10 GB), so nothing is ever charged. Off (now): the form takes no files, as today. On the live site it shows only once every one of its words is yours.",
+    where: "The contact form (Ask Us About a Rental), and Open Photo links in Website Inquiries.",
+    ifChanged: "The field shows at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteInquiryPhotoWords: {
+    what: "Your words for the photo field, one per line as name: words (label, help, tooBig, notPhoto). Empty (now): the draft words, shown on the preview site only.",
+    where: "The contact form, while photos are on.",
+    ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteApiPartnersOn: {
     what: "Lets a partner you trust (for example a party planner's system) ask whether one rental is free on one date, using its own key. It answers only free or booked, never how many, a price, a customer or a booking. Nothing is saved. Off (now): the address answers not available, as today. Free: nothing is bought.",
     where: "The address /api/v1/availability (no page on the website shows it).",
