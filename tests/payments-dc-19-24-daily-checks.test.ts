@@ -98,10 +98,37 @@ describe("item 20: Sola health check", () => {
     expect(await runSolaHealthCheck(await settings(), { now: new Date("2027-03-10T15:00:00Z"), fetcher: solaFetch("fail") })).toBeNull();
   });
 
+  it("review fix: turning the check off clears a down mark", async () => {
+    await set("solaHealthCheck", true);
+    const t0 = new Date("2027-03-17T15:00:00Z");
+    for (let i = 0; i < 3; i++) await runSolaHealthCheck(await settings(), { now: new Date(t0.getTime() + i * 15 * 60_000), fetcher: solaFetch("fail") });
+    expect((await settings()).solaHealthDown).toBe(true);
+    await set("solaHealthCheck", false);
+    expect(await runSolaHealthCheck(await settings(), { now: new Date(t0.getTime() + 50 * 60_000), fetcher: solaFetch("fail") })).toBe("cleared");
+    expect((await readState()).healthDownSince).toBeNull();
+    expect((await settings()).solaHealthDown).toBe(false);
+    // nothing to clear the next time: nothing happens
+    expect(await runSolaHealthCheck(await settings(), { now: new Date(t0.getTime() + 65 * 60_000), fetcher: solaFetch("fail") })).toBeNull();
+  });
+
+  it("review fix: while marked down, the recovery check runs at night too", async () => {
+    await set("solaHealthCheck", true);
+    const t0 = new Date("2027-03-18T01:20:00Z"); // 9:20 PM Eastern
+    for (let i = 0; i < 3; i++) await runSolaHealthCheck(await settings(), { now: new Date(t0.getTime() + i * 15 * 60_000), fetcher: solaFetch("fail") });
+    expect((await settings()).solaHealthDown).toBe(true);
+    // 10:30 PM Eastern, outside the usual hours: Sola answers, the mark clears
+    expect(await runSolaHealthCheck(await settings(), { now: new Date("2027-03-18T02:30:00Z"), fetcher: solaFetch([]) })).toBe("back");
+    expect((await settings()).solaHealthDown).toBe(false);
+    // not marked down: no check at night, as before
+    expect(await runSolaHealthCheck(await settings(), { now: new Date("2027-03-18T03:00:00Z"), fetcher: solaFetch("fail") })).toBeNull();
+  });
+
   it("payment link only while Sola is down, only with its switch on", () => {
     const base = { solaPhonePayOn: true, solaPhonePayOwnerOnly: false };
     expect(phonePayOffered("+18455550100", { ...base, solaHealthDown: true })).toBe(true);
-    expect(phonePayOffered("+18455550100", { ...base, solaHealthDown: true, solaDownAutoLinkOnly: true })).toBe(false);
+    expect(phonePayOffered("+18455550100", { ...base, solaHealthDown: true, solaDownAutoLinkOnly: true, solaHealthCheck: true } as never)).toBe(false);
+    // review fix (Dec 3, 2026): with the health check off, a leftover mark never keeps card payment by phone off
+    expect(phonePayOffered("+18455550100", { ...base, solaHealthDown: true, solaDownAutoLinkOnly: true })).toBe(true);
     expect(phonePayOffered("+18455550100", { ...base, solaHealthDown: false, solaDownAutoLinkOnly: true })).toBe(true);
   });
 });

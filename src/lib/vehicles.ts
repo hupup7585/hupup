@@ -36,10 +36,21 @@ async function nameTaken(name: string, exceptId: number | null) {
   return Boolean(r && r.id !== exceptId);
 }
 
+/** Audit (Dec 3, 2026): two saves of one name at once: the database's name index refuses the second; same message. */
+async function sameName<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    const x = e as { code?: string; cause?: { code?: string } };
+    if ((x.code ?? x.cause?.code) === "23505") throw new VehicleError("A vehicle with this name is already on the list.");
+    throw e;
+  }
+}
+
 export async function addVehicle(nameRaw: unknown, capacityRaw: unknown, userId: number | null) {
   const v = parseVehicle(nameRaw, capacityRaw);
   if (await nameTaken(v.name, null)) throw new VehicleError("A vehicle with this name is already on the list.");
-  const [row] = await db.insert(schema.vehicles).values({ ...v, createdBy: userId }).returning();
+  const [row] = await sameName(() => db.insert(schema.vehicles).values({ ...v, createdBy: userId }).returning());
   await db.insert(schema.auditLog).values({ userId, action: "vehicle.added", entityType: "vehicle", entityId: String(row.id), after: v });
   return row;
 }
@@ -49,7 +60,7 @@ export async function updateVehicle(id: number, nameRaw: unknown, capacityRaw: u
   if (!before) throw new VehicleError("That vehicle is not on the list.");
   const v = parseVehicle(nameRaw, capacityRaw);
   if (await nameTaken(v.name, id)) throw new VehicleError("A vehicle with this name is already on the list.");
-  await db.update(schema.vehicles).set({ ...v, active }).where(eq(schema.vehicles.id, id));
+  await sameName(() => db.update(schema.vehicles).set({ ...v, active }).where(eq(schema.vehicles.id, id)));
   await db.insert(schema.auditLog).values({ userId, action: "vehicle.changed", entityType: "vehicle", entityId: String(id), before: { name: before.name, capacity: before.capacity, active: before.active }, after: { ...v, active } });
 }
 

@@ -157,7 +157,29 @@ async function setupSettings(): Promise<SetupPriceSettings> {
 }
 
 /** The checkbox's words: the service name exactly as set in Admin, and its price for this many items (no other words). */
-export const setupLabel = (s: Pick<SetupService, "name" | "priceCents" | "additionalCents" | "outsideKjExtraCents">, items = 1, inKj = true) => `${s.name} ${money(setupPriceFor(s, items, inKj))}`;
+export const setupLabel = (s: Pick<SetupService, "name" | "priceCents" | "additionalCents" | "outsideKjExtraCents">, items = 1, inKj = true, cents?: number) => `${s.name} ${money(cents ?? setupPriceFor(s, items, inKj))}`;
+
+/**
+ * Setup's price for an order's items (the pay page, the phone and the line put on the order): the usual first plus
+ * additional price for its item count, or, with the Owner's per-category list (Payments decision Y19; blank = today),
+ * each listed category's items at their own price and the other items by the usual rule.
+ */
+export async function setupCentsForOrder(svc: Pick<SetupService, "priceCents" | "additionalCents" | "outsideKjExtraCents">, orderId: number, countIds: number[] = [], inKj = true, exec: Pick<typeof db, "select"> = db, settings?: Record<string, unknown>): Promise<number> {
+  const usual = (n: number) => setupPriceFor(svc, n, inKj);
+  const st = settings ?? ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  if (String(st.setupPriceByCategory ?? "").trim()) {
+    const rows = await exec
+      .select({ qty: schema.orderItems.qty, cat: schema.categories.name })
+      .from(schema.orderItems)
+      .leftJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
+      .leftJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
+      .where(inArray(schema.orderItems.orderId, [...new Set([orderId, ...countIds])]));
+    const { setupByCategory } = await import("@/lib/y-options");
+    const own = setupByCategory(rows.map((r) => ({ category: r.cat, qty: r.qty })), st, usual);
+    if (own !== null) return own;
+  }
+  return usual(await orderItemCount(orderId, exec, countIds));
+}
 
 /**
  * Puts the Setup line on (wanted) or takes this page's unpaid Setup line off (not wanted), then brings the order's tax and
@@ -168,6 +190,7 @@ export async function applySetupChoice(orderId: number, wanted: boolean, from: S
   const where = from === "phone" ? "on the phone" : "on the pay page";
   const s = await setupService();
   const inKj = await setupInKj(await orderAddress(orderId)); // the delivery check runs before the transaction (it may ask the map service)
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>; // Y19, read before the transaction
   return db.transaction(async (tx) => {
     const ours = await tx
       .select()
@@ -185,7 +208,7 @@ export async function applySetupChoice(orderId: number, wanted: boolean, from: S
     }
     // the price for this order's items (first + each additional); already on at that price: nothing to do; a price
     // changed in Admin since: the line follows it
-    const cents = setupPriceFor(s, await orderItemCount(orderId, tx, countIds), inKj);
+    const cents = await setupCentsForOrder(s, orderId, countIds, inKj, tx, st);
     const note = from === "phone" ? SETUP_NOTE_PHONE : SETUP_NOTE;
     if (ours.length === 1 && ours[0].name === s.name && ours[0].amountCents === cents && ours[0].taxable === s.taxable) return false;
     for (const r of ours) await tx.delete(schema.orderServices).where(eq(schema.orderServices.id, r.id));

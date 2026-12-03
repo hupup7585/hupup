@@ -93,6 +93,29 @@ describe("PA-02: the payment received text on Shabbos", () => {
     expect(row.status).toBe("canceled");
   });
 
+  it("review fix: a held payment text whose run was cut off is recovered: sent once, or marked failed, never stuck", async () => {
+    const list: { sid: string; body: string; status: string; dateCreated: Date }[] = [];
+    setTwilioForTests({ messages: Object.assign(() => ({ update: async () => ({}) }), { create: async (x: { to: string; body: string }) => (sent.push(x), { sid: `SM${++seq}`, status: "queued" }), list: async () => list }) } as never);
+    const p = await phone();
+    const until = (await sms.paymentTextHold("afterShabbos", sat2pm)) as Date;
+    const r = await sms.sendMessage({ to: p, body: "Payment received (cut off)", kind: "transactional", event: "payment_confirmation", holdUntil: until, now: sat2pm });
+    // a run claimed it ("sending") at the time it was due, then was cut off before Twilio answered
+    await db.update(schema.messages).set({ status: "sending", sendAfter: until }).where(eq(schema.messages.id, r.messageId!));
+    await sms.processHeldPromotions(new Date(until.getTime() + 20 * 60_000));
+    const [row] = await db.select().from(schema.messages).where(eq(schema.messages.id, r.messageId!));
+    expect(sent.filter((x) => x.to === p)).toHaveLength(1);
+    expect(row.status).not.toBe("sending");
+    // cut off while being handed to Twilio ("submitting"): the result is unknown, so it is marked failed, not resent
+    const q = await phone();
+    const r2 = await sms.sendMessage({ to: q, body: "Payment received (unknown)", kind: "transactional", event: "payment_confirmation", holdUntil: until, now: sat2pm });
+    await db.update(schema.messages).set({ status: "submitting", sendAfter: until }).where(eq(schema.messages.id, r2.messageId!));
+    await sms.processHeldPromotions(new Date(until.getTime() + 20 * 60_000));
+    const [row2] = await db.select().from(schema.messages).where(eq(schema.messages.id, r2.messageId!));
+    expect(row2.status).toBe("failed");
+    expect(sent.filter((x) => x.to === q)).toHaveLength(0);
+    setTwilioForTests({ messages: Object.assign(() => ({ update: async () => ({}) }), { create: async (x: { to: string; body: string }) => (sent.push(x), { sid: `SM${++seq}`, status: "queued" }) }) } as never);
+  });
+
   it("wired: the payment notices hold the text or skip it, the email always goes out", async () => {
     const [c] = await db.insert(schema.customers).values({ name: "Test", phone: "+18455571999", email: "c@example.com" }).returning();
     const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", customerId: c.id, eventDate: "2026-12-22", pickupDate: "2026-12-23", subtotalCents: 20000, totalCents: 20000, paidCents: 20000 }).returning();

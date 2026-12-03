@@ -209,6 +209,21 @@ describe("Stripe webhook (long list item 9)", () => {
 });
 
 describe("Payments deep check item 23: Stripe event store and Sola Process Again", () => {
+  it("review fix: a copy still being handled (or one that crashed) answers 409, so Stripe retries and the event is never lost", async () => {
+    const ev = { id: "evt_crash", type: "charge.dispute.created", data: { object: { id: "dp_crash", amount: 5000, reason: "fraudulent", status: "needs_response", charge: "ch_none", evidence_details: { due_by: 1795000000 } } } };
+    // a first copy started and was cut off mid-way: its row stays "processing"
+    const [row] = await db.insert(schema.auditLog).values({ action: "stripe.event", entityType: "stripe_event", entityId: "evt_crash", after: { status: "processing", type: ev.type } }).returning();
+    const busy = await stripePost(ev);
+    expect(busy.status).toBe(409);
+    expect(await db.select().from(schema.orderDisputes).where(eq(schema.orderDisputes.stripeDisputeId, "dp_crash"))).toHaveLength(0);
+    // Stripe retries later: over 10 minutes after the cut-off copy, it is handled
+    await db.update(schema.auditLog).set({ createdAt: new Date(Date.now() - 11 * 60_000) }).where(eq(schema.auditLog.id, row.id));
+    expect((await stripePost(ev)).status).toBe(200);
+    expect(await db.select().from(schema.orderDisputes).where(eq(schema.orderDisputes.stripeDisputeId, "dp_crash"))).toHaveLength(1);
+    // and a repeat after that is the usual "already handled"
+    expect(await (await stripePost(ev)).text()).toBe("ok (already handled)");
+  });
+
   it("the same Stripe event id twice: handled once (the second answers ok and changes nothing)", async () => {
     const before = (await db.select().from(schema.orderDisputes)).length;
     const ev = { id: "evt_dc23", type: "charge.dispute.created", data: { object: { id: "dp_dc23", amount: 5000, reason: "fraudulent", status: "needs_response", charge: "ch_none", evidence_details: { due_by: 1795000000 } } } };

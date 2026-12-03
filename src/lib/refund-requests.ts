@@ -132,7 +132,7 @@ export async function approveRefundRequest(id: number, s: { role: string; userId
   await db.insert(schema.auditLog).values({ userId: s.userId, action: "refund.request_approved", entityType: "order", entityId: String(claimed.orderId), after: { requestId: id, key: claimed.paymentKey, cents: claimed.amountCents } });
   const { refundPayment } = await import("@/lib/refund-anytime");
   try {
-    const row = await refundPayment({ orderId: claimed.orderId, key: claimed.paymentKey, cents: claimed.amountCents, reason: claimed.reason, userId: s.userId, fetcher: opts.fetcher, mode: claimed.balanceMode ?? undefined });
+    const row = await refundPayment({ orderId: claimed.orderId, key: claimed.paymentKey, cents: claimed.amountCents, reason: claimed.reason, userId: s.userId, fetcher: opts.fetcher, mode: claimed.balanceMode ?? undefined, approvalId: claimed.id });
     await db.update(schema.refundRequests).set({ status: "done", refundId: row.id }).where(eq(schema.refundRequests.id, id));
     return row;
   } catch (e) {

@@ -2,7 +2,7 @@ import { trustedMsg } from "@/lib/url-message";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { MUTZE_DAYS_APPROVED, MUTZE_DAYS_USES, MUTZE_DAYS_USE_LABEL, MUTZE_PERIODS, MUTZE_PERIOD_LABEL, MUTZE_PRICE_KEY, PHONE_MUTZE_REGULAR_WORDING_APPROVED, mutzeExample, mutzeLabel, parseMutzeRule } from "@/lib/mutze-price";
-import { ownOfferCommandAction, saveHolidayRentalsAction, saveMutzePriceAction, saveOfferNumbersAction, saveOffersAction, saveOffersIntroAction, saveOfferWordsDraftAction, saveOwnOfferAction, undoOffersAction } from "./actions";
+import { thuSunRepriceAction, ownOfferCommandAction, saveHolidayRentalsAction, saveMutzePriceAction, saveOfferNumbersAction, saveOffersAction, saveOffersIntroAction, saveOfferWordsDraftAction, saveOwnOfferAction, undoOffersAction } from "./actions";
 import { OFFER_NOTES } from "@/lib/offers";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
@@ -33,6 +33,28 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
       <p className="mb-5 mt-1 text-muted" data-offers-intro>{String(settings.offersIntro || "").trim() || "Turn each offer on or off here. Customers only get the offers that are on."}</p>
       {trustedMsg(sp.ok, sp.oks) && <p className="mb-4 rounded-xl bg-mint/15 p-3 font-semibold text-[#13895C]">{trustedMsg(sp.ok, sp.oks)}</p>}
       {paddleWarn && <p className="mb-4 rounded-xl bg-coral/15 p-3 font-semibold text-coral" data-paddle-price-warning>{paddleWarn}</p>}
+      {await (async () => {
+        // Payments decision Y18 alternative (MONEY, Owner only, off to start): list, then a confirmed reprice
+        if (cur.thuSunRepriceOn !== true) return null;
+        const rows = await (await import("@/lib/thu-sun-reprice")).thuSunRepricePreview();
+        const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+        return (
+          <section className="card mb-6 p-5" data-thu-sun-reprice>
+            <h2 className="mb-1 text-lg font-bold">Reprice Unpaid Thursday to Sunday Bookings</h2>
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted">Nothing to reprice (shown only while the Thursday to Sunday offer is off, for bookings with nothing paid).</p>
+            ) : (
+              <form action={thuSunRepriceAction} className="grid gap-2">
+                {rows.map((r) => (
+                  <label key={r.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="id" value={r.id} defaultChecked /> Order {r.id}, {r.eventDate}: rentals {money(r.rentalsNowCents)} to {money(r.rentalsAfterCents)}</label>
+                ))}
+                <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="confirm" value="yes" /> I confirm: reprice the ticked bookings (nothing is charged or refunded)</label>
+                <div><button className="btn-dark">Reprice</button></div>
+              </form>
+            )}
+          </section>
+        );
+      })()}
       {wordsFromNumber && (
         <p className="mb-4 rounded-xl bg-sky/10 p-3 text-sm" data-offer-words-from-number>
           Draft words from the numbers (Admin only, not shown to customers until Abraham approves): &ldquo;{wordsFromNumber.thuSun}&rdquo; and &ldquo;{wordsFromNumber.fourthSunday}&rdquo;.

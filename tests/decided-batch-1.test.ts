@@ -55,7 +55,7 @@ describe("P17: three-digit dates", () => {
 describe("P62 and P80 in the call flow", () => {
   it("someone-home line: on keeps today's rule; off leaves it out", () => {
     const src = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(src).toMatch(/someoneHomeLineOn !== false;[^\n]*\n\s*if \(homeLine && group\?\.paid/);
+    expect(src).toMatch(/someoneHomeLineOn !== false;[^\n]*\n\s*if \(homeLine && (?:group\?\.paid|paidNow)/); // paidNow: paid in full, or at the deposit while the phone deposit is live (B-20)
   });
   it("receipt: ask is today's; send skips the question only with an email on file", () => {
     const src = readFileSync("src/lib/ivr/flow.ts", "utf8").split('async "receipt-email"')[1].split("\n  },\n")[0];

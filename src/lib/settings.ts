@@ -72,6 +72,10 @@ export const SETTING_DEFAULTS = {
   /** Draft customer words waiting for Abraham's OK, and the approved copy (src/lib/draft-words.ts). Empty to start. */
   depositWordsDraft: "",
   depositWords: "",
+  depositBalanceWordsDraft: "",
+  depositBalanceWords: "",
+  receiptRefWordsDraft: "", // Books P2-13: draft line for the receipt (transaction number and balance)
+  receiptRefWords: "", // Books P2-13: approved line (empty = no line)
   orderPrefixWordsDraft: "",
   orderPrefixWords: "",
   booksAgingDays: "",
@@ -436,10 +440,87 @@ export const SETTING_DEFAULTS = {
   friMutzeFactorWords: "fixed", // PA-27: Friday plus Mutze Shabbos words as today
   mutzeDeliveryLabel: "today", // PA-29: "Mutze Shabbos, delivery from 8:10 PM" as today
   mutzeDeliveryLabelDraft: "Mutze Shabbos delivery: from {time}", // PA-29: draft words (not used until chosen)
+  /** Payments decisions Y1-Y20 (section A, Dec 3, 2026; src/lib/y-options.ts): each starts at today's behavior */
+  deliveryPriceBase: "flat", // Y1: one flat delivery charge by item kind (map = the zone price on the delivery map)
+  deliveryChargeDays: "perOrder", // Y1: one delivery charge per booking (perDay = on every day)
+  deliveryFreeOverCents: "0", // Y1: free delivery from this rentals amount (0 = off)
+  deliveryCustomerCents: "", // Y1: a customer's own delivery price by phone number (blank = none)
+  deliveryOwnerOverrideOn: false, // Y2: the Owner may set an order's delivery price by hand, with a reason
+  zoneLinePrice: "lower", // Y2: a house on a zone line pays the lower price
+  fourthSundayDeliveryTimes: "1", // Y3: the free 4th Sunday's delivery at the usual price
+  fourthSundayFreeDelivery: false, // Y4: the free 4th Sunday does not make delivery free
+  fourthSundayReward: "free", // Y4: the 4th Sunday's rental is free (percent = a percent off)
+  fourthSundayPercent: "50", // Y4: the percent off (only with "percent")
+  fourthSundayFrom: "", // Y4: the free 4th Sunday from this date (blank = always)
+  fourthSundayTo: "", // Y4: until this date (blank = always)
+  officeDiscountMaxPercent: "0", // Y6: 0 = only the Owner gives discounts
+  promoCodesOn: false, // Y6: coupon codes from the Discounts page are not checked (no box for customers yet)
+  dollarDiscountDays: "perDay", // Y7: a dollar customer discount comes off each day order, as the code does today
+  laserPackCount: "perGroup", // Y8: gun sets and full sets are each counted on their own for the every Nth pack
+  laserPackHolidayOff: false, // Y8: the every Nth pack price stays on in Chanukah and Chol Hamoed
+  paddleTierTable: "", // Y10: blank = the two paddle boat prices
+  oceanSecondDay: "halfOff", // Y12: ocean balls' second day at half off
+  twoDayAddons: "fullDays", // Y13: two full days for every item
+  shabbosTimesByCategory: "", // Y14: times by category for a closed day kept from the day before (blank = the one number)
+  friMutzeDates: "", // Y15: blank = today's Friday plus Mutze Shabbos rule
+  closedDayTimesByType: "", // Y17: times by item type for a closed day (blank = the one number)
+  thuSunRepriceOn: false, // Y18: the Owner's reprice of unpaid Thursday to Sunday bookings is hidden
+  setupPriceByCategory: "", // Y19: Setup price per item by category (blank = first plus additional)
+  salesTaxNewPercent: "", // Y20: a new sales tax rate (blank = off)
+  salesTaxNewFrom: "", // Y20: from this date
+  deliveryTaxFree: false, // Y20: delivery is taxed
+  untaxedItems: "", // Books B4: catalog items with no sales tax (blank = every item taxed)
   cardApprovedKeepMinutes: "60",
+  websiteLinkHoldMinutes: "", // Y23: website payment link hold (blank = as today, the phone hold)
+  payReopenHolidayOverrides: "", // Y26: per closure "name = minutes" or "name = nextMorning" (blank = as today)
+  payRefusedShabbesOrder: "payAfter", // Y28: payAfter (today) or cancel
+  payLinkNumberAfterPayment: false, // Y29: Off = the order number in the link text and email (today)
+  payLinkNoNumberTextDraft: "", // Y29: draft words, used only with the switch On
+  payLinkNoNumberSubjectDraft: "", // Y29: draft email subject, used only with the switch On
+  payLinkStarMainMenu: false, // Y30: Off = star goes back to the card payment offer (today)
+  payLinkPrefillSkip: "", // Y32: fields left blank on the card page (blank = everything prefilled, today)
+  payLinkBillingBox: "unchecked", // Y33: unchecked (today), prechecked or hidden
+  paidPendingPage: false, // Y34: Off = today's page before the approval is recorded
+  paidPendingWordsDraft: "", // Y34: draft words for the pending page (empty = today's page even when On)
+  hangupAutoVoid: false, // Y37: MONEY, Owner only, Off: never voids
+  cardApprovedCountsPaid: false, // Y38: Off = Card Approved is not counted in the balance (today)
   solaPhonePayOwnerNumberOnly: false,
+  solaSweepLookbackDays: "45",
+  previewNoMoney: false,
+  paymentExceptionsOn: false, // Website-First p5/p7: the Payment Exceptions List and its Dashboard card (Off = today)
+  paymentExceptionsDays: "30", // audit (Dec 3, 2026): how many days back the Payment Exceptions List and its card look (1 to 365)
+  paymentExceptionsStuckMinutes: "10", // audit (Dec 3, 2026): a refund still sending, or a Stripe notice still being handled, after this many minutes is listed (1 to 1440)
+  depositBalanceByLink: false, // B-20 gap: the balance after a deposit paid by the payment link (Off = today: not payable by link)
+  depositSplitRule: "firstDay", // B-20: a set-dollar deposit over several days, by each day's total; leftover cent on the first day (Books)
+  receiptRefLineOn: false, // Books P2-13: the receipt shows the transaction number and the balance left (Off = today)
+  phoneDepositOn: false, // B-20 phone: the phone card payment takes the deposit (Off = today: the full amount; needs the spoken deposit line approved)
+  paymentPlanOn: false, // NEW PLAN Phase 1: payment plans in parts, Owner only (Off = today: no plans)
+  /** Payment reminder emails (Complete Rental System #75-#79): Off to start; messages only, never a charge (src/lib/payment-reminders.ts) */
+  paymentRemindersOn: false,
+  paymentReminderDays: "3,1",
+  paymentReminderMax: "2",
+  paymentReminderSubjectDraft: "",
+  paymentReminderSubject: "",
+  paymentReminderWordsDraft: "",
+  paymentReminderWords: "",
+  offlineBankTransferOn: false, // Website-First p7: Bank Transfer offered when recording a payment by hand (Off = today)
+  offlineReferenceRequired: "never", // never (today) | checkAndBank | allOffline
+  offlineAwaitingReview: false, // Off = today: no review mark on payments recorded by hand
+  refundReasonRequired: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",
+  chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)
+  chargeCardOwnerOnly: false, // Y42: Charge Card Now follows Money and charges (today)
+  payMethodChangeOn: false, // Y45: the Change Payment Method panel (new; Off until Abraham turns it on)
+  payMethodChangeOwnerOnly: false, // Y45: Owner and Secretary may change a recorded payment method
+  correctPaymentAskOwner: false, // Y46: only the Owner corrects a payment amount (today)
+  setupAdminOn: true, // Y47: Setup offered in Admin New booking (today)
+  setupWebsiteOn: true, // Y47: Setup offered on the pay page (today)
+  setupPhoneOn: true, // Y47: Setup offered on the phone (today)
+  officeSendsInvoices: false, // Y48: Books invoices only with Books access (today)
+  invoiceAfterChangeStyle: "today", // Y49: one invoice, Paid lines then Total due (today)
+  invoiceCreditNoteWords: "", // Y49: draft words for the credit note line (empty = today)
+  invoiceBadgeOn: true, // Y50: Paid or Unpaid badge on invoices (today)
   oldSolaSalesMode: "list",
   cardApprovedShowPaidWho: "everyone",
   declinedLineStyle: "today",
@@ -610,6 +691,7 @@ export const SETTING_DEFAULTS = {
   posQuotesOn: false, // new plan WF-4.4-7 / WF-4.4-8: Save as Quote on New Booking, with versions; Off = no button
   dashboardFiltersOn: false, // new plan WF-4.1-7: Dashboard filters (category, placed by, channel, status, area); Off = none
   catalogHistoryOn: false, // new plan WF-3.3-4: Catalog change history with Put Back; Off = no list
+  catalogDraftsOn: false, // new plan WF-3.3-2: Save as Draft / Publish Draft for live Catalog items; Off = Save Item only
   customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
   vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown

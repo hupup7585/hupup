@@ -35,6 +35,11 @@ describe("Item 46: deposit", () => {
     expect((await saveDepositAction({ on: true, kind: "amount", value: "-5", days: "0" })).ok).toBe(false);
     expect((await saveDepositAction({ on: true, kind: "amount", value: "500000", days: "0" })).ok).toBe(false); // above the $100,000 the rule allows
     expect((await saveDepositAction({ on: true, kind: "percent", value: "30", days: "99" })).ok).toBe(false);
+    // Books request B-20 (Dec 3, 2026): turning it on needs the approved deposit words for customers first
+    const refused = await saveDepositAction({ on: true, kind: "amount", value: "49.99", days: "2" });
+    expect(refused).toEqual({ ok: false, message: expect.stringMatching(/deposit words for customers are not approved/) });
+    expect(depositRule(await st()).on).toBe(false);
+    await (await import("@/lib/settings")).saveSetting("depositWords" as never, "Deposit {deposit} now; {balance} by {date}." as never, null, "test");
     expect((await saveDepositAction({ on: true, kind: "amount", value: "49.99", days: "2" })).ok).toBe(true);
     expect(depositRule(await st())).toEqual({ on: true, kind: "amount", value: 4999, balanceDaysBefore: 2 });
     expect((await undoDepositAction()).ok).toBe(true); // one undo puts back the whole save

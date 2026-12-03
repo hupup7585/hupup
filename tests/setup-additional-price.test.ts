@@ -149,7 +149,7 @@ describe("the pay page and Edit Order use the same price", () => {
     await db.update(schema.orders).set({ status: "PENDING_PAYMENT" }).where(eq(schema.orders.id, r.orderId!));
     await applySetupChoice(r.orderId!, true);
     expect(await setupLine(r.orderId!)).toEqual([16000]);
-    expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain("label={setupLabel(setup, setupItems, setupKj)}");
+    expect(readFileSync("src/app/pay/[orderId]/page.tsx", "utf8")).toContain('label={setupLabel(setup, setupItems, setupKj, await (await import("@/lib/setup-addon")).setupCentsForOrder(setup, setupDay.order.id, [], setupKj))}'); // Payments decision Y19: the per-category price (blank list = the count price)
   });
   it("pay page outside Kiryas Joel: 2 items = $140.00", async () => {
     const r = await createBookingAction({ name: "Dina Roth", email: "", deliveryTime: "", notes: "", termsVia: "phone", amountPaid: "", phone: "845-555-0191", address: OUTSIDE, date: DATE, items: { [castle]: 2 }, payment: "later" } as Parameters<typeof createBookingAction>[0]);

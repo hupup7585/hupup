@@ -48,8 +48,11 @@ export function ownBookMethods(list: PayMethod[]): { value: string; label: strin
  * from a booking, which is the booking's own payment, so it follows "Record a payment" on the order page (a built-in
  * method turned off there is refused); a books method that page does not have (card, Stripe, bank) is "other", as before.
  */
-export function bookMethod(raw: string, list: PayMethod[], booking = false): { method: string; name: string | null } | null {
+// Website-First p7 (Dec 3, 2026): with the Admin switch offlineBankTransferOn (`bank`, Off = today) a booking's bank
+// transfer is booked as "bank", as Record a Payment on the order page then offers it; without it "other", as before
+export function bookMethod(raw: string, list: PayMethod[], booking = false, opts: { bank?: boolean } = {}): { method: string; name: string | null } | null {
   if (!raw) return { method: "", name: null };
+  if (booking && raw === "bank" && opts.bank) return { method: "bank", name: null };
   const own = list.find((m) => m.key === raw && !m.builtIn);
   if (own) {
     const r = recordAs(raw, list);
@@ -123,6 +126,23 @@ export async function requireBooksWrite() {
   const s = await requireBooks();
   if (!(await canWriteBooks(s))) throw new BooksError(BOOKS_READ_ONLY);
   return s;
+}
+
+/**
+ * Payments decision Y48 alternative (Off to start = today): "Secretary may send invoices". With the switch on, a Secretary
+ * without Books access may still open Books > Invoices and an invoice's page, make an invoice or quote and email it.
+ */
+export async function canSendBooksInvoices(s: { role: string; userId: number | null }) {
+  if (await canUseBooks(s)) return true;
+  const { getSettings } = await import("@/lib/settings");
+  return (await import("@/lib/money-alternatives")).secretaryMaySendInvoices((await getSettings()) as unknown as Record<string, unknown>, s.role);
+}
+
+/** Y48 (switch on): the signed-in Secretary allowed to send invoices without Books access, else null (then requireBooks). */
+export async function invoiceSender() {
+  const s = await currentStaff().catch(() => null);
+  if (!s || s.role !== "secretary" || (await canUseBooks(s))) return null;
+  return (await canSendBooksInvoices(s)) ? s : null;
 }
 
 export async function bookAudit(userId: number | null, action: string, entityType: string, entityId: string | number | null, after: Record<string, unknown>, exec: Pick<typeof db, "insert"> = db) {

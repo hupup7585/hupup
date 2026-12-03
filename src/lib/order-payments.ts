@@ -26,12 +26,12 @@ export function paymentWay(method: string | null | undefined): string {
   return WAY[method ?? ""] ?? (method ? method.charAt(0).toUpperCase() + method.slice(1) : "Other");
 }
 
-type Row = { id: number; amount_cents: number; method: string | null; ref: string | null; created_at: Date | string; channel: string | null; card_last4: string | null; card_type: string | null; by_hand: boolean; staff_card: boolean };
+type Row = { id: number; amount_cents: number; method: string | null; ref: string | null; check_no: string | null; created_at: Date | string; channel: string | null; card_last4: string | null; card_type: string | null; by_hand: boolean; staff_card: boolean };
 
 /** This order's payments, oldest first (refunds and corrections are not payments: the Refund panel lists refunds). */
 export async function orderPayments(orderId: number): Promise<OrderPayment[]> {
   const rows = (
-    await db.execute(sql`SELECT e.id, e.amount_cents, e.method, e.ref, e.created_at, o.channel,
+    await db.execute(sql`SELECT e.id, e.amount_cents, e.method, e.ref, e.check_no, e.created_at, o.channel,
         (SELECT a.after->>'cardLast4' FROM audit_log a WHERE a.action = 'payment.approved' AND e.ref IS NOT NULL AND a.after->>'solaRef' = e.ref ORDER BY a.id DESC LIMIT 1) AS card_last4,
         (SELECT a.after->>'cardType' FROM audit_log a WHERE a.action = 'payment.approved' AND e.ref IS NOT NULL AND a.after->>'solaRef' = e.ref ORDER BY a.id DESC LIMIT 1) AS card_type,
         EXISTS (SELECT 1 FROM audit_log a WHERE a.action = 'order.payment_recorded' AND a.entity_id = ${String(orderId)} AND (e.ref IS NULL OR a.after->>'solaRef' = e.ref)) AS by_hand,
@@ -46,6 +46,6 @@ export async function orderPayments(orderId: number): Promise<OrderPayment[]> {
     const gateway = Boolean(r.ref) && (method === "sola" || method === "stripe" || method === "sola_phonepay");
     const source = !gateway || r.by_hand ? "Recorded by staff" : method === "stripe" || method === "sola_phonepay" ? "Phone" : r.staff_card || r.channel === "POS" ? "Staff card entry" : r.channel === "WEB" ? "Website" : "Payment link"; // a website order (Dec 1, 2026): paid on the website
     const card = r.card_last4 ? `${r.card_type ? `${r.card_type} ` : ""}ending ${r.card_last4}` : null;
-    return { at: new Date(r.created_at), cents: Number(r.amount_cents), way: paymentWay(method), ref: r.ref, card, source };
+    return { at: new Date(r.created_at), cents: Number(r.amount_cents), way: paymentWay(method), ref: r.ref ?? (r.check_no || null), card, source }; // Website-First p7: a reference recorded by hand (check number box)
   });
 }

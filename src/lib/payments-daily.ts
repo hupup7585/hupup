@@ -119,10 +119,23 @@ export async function solaMarkedDown(): Promise<boolean> {
 }
 
 export async function runSolaHealthCheck(s: Record<string, unknown>, deps: Deps = {}): Promise<string | null> {
-  if (!on(s.solaHealthCheck)) return null;
   const now = deps.now ?? new Date();
+  if (!on(s.solaHealthCheck)) {
+    // Review fix (Dec 3, 2026): the check turned off while Sola was marked down: the mark is cleared, so card payment
+    // by phone is never left off with nothing left to clear it (and no tile on System Status to show why)
+    const st0 = await readState().catch(() => ({}) as State);
+    if (st0.healthDownSince || s.solaHealthDown === true) {
+      await setFields({ healthFails: 0, healthDownSince: null });
+      await markDown(false);
+      return "cleared";
+    }
+    return null;
+  }
   const e = eastern(now);
-  if (e.minutes < HEALTH_HOURS.from * 60 || e.minutes >= HEALTH_HOURS.to * 60) return null;
+  // Review fix (Dec 3, 2026): while Sola is marked down, the recovery check also runs outside 8 AM to 10 PM, so a mark
+  // set late at night does not keep card payment by phone off until the morning (never on Shabbos or Yom Tov)
+  const downNow = Boolean((await readState().catch(() => ({}) as State)).healthDownSince);
+  if (!downNow && (e.minutes < HEALTH_HOURS.from * 60 || e.minutes >= HEALTH_HOURS.to * 60)) return null;
   if (await (await import("@/lib/payments-closed")).paymentsClosed(now).catch(() => null)) return null;
   const st = await readState();
   if (st.healthLastAt && now.getTime() - Date.parse(st.healthLastAt) < HEALTH_EVERY_MS - 30_000) return null;

@@ -349,6 +349,8 @@ export class RefundUnknown extends Error {}
 const notSettled = (msg: string) => /settl|batch|not\s+closed|open\s+batch/i.test(msg);
 
 async function solaRefund(ref: string, amount: number, fetcher: typeof fetch = fetch, wholeSale = false) {
+  const pm = await import("@/lib/preview-money");
+  if (await pm.previewBlocksMoney()) throw new RefundError(pm.PREVIEW_MONEY_MESSAGE);
   try {
     return await solaRefundOnly(ref, amount, fetcher);
   } catch (e) {
@@ -408,7 +410,7 @@ async function alertOwner(o: Ord, amount: number, reason: string) {
  * Refund full or part of a paid order. Throws RefundError with the reason in plain words (and emails Abraham) when it
  * fails; a failed refund is still kept on the order.
  */
-export async function refundOrder(orderId: number, amountCents: number | "full", userId: number | null, fetcher?: typeof fetch, opts: { ref?: string; mode?: RefundBalanceMode } | RefundBalanceMode = {}) {
+export async function refundOrder(orderId: number, amountCents: number | "full", userId: number | null, fetcher?: typeof fetch, opts: { ref?: string; mode?: RefundBalanceMode; approvalId?: number | null } | RefundBalanceMode = {}) {
   // the 5th argument: decision 88 / D17's balance mode (Admin's Refund panel), or { ref, mode } (the cancel question and
   // refund anytime name the card payment)
   const o5 = typeof opts === "string" ? { mode: opts } : opts;
@@ -456,6 +458,15 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
   });
   if ("error" in reserved) throw new RefundError(reserved.error!);
   const amount = reserved.amount;
+  // Books Spec P0-1 (Dec 3, 2026): Books' Money Guard, right before the card company is asked (Off = today: does nothing).
+  // When it stops the refund, this refund's reserved row is marked failed, so it never counts as money taken.
+  try {
+    const { requireMoneyApproval } = await import("@/lib/money-approval");
+    await requireMoneyApproval("refund", { orderId: o.id, amountCents: amount, userId, approvalId: o5.approvalId ?? null });
+  } catch (e) {
+    await db.update(schema.orderRefunds).set({ status: "failed", error: e instanceof Error ? e.message.slice(0, 500) : "Stopped by the Money Guard." }).where(eq(schema.orderRefunds.id, reserved.id));
+    throw new RefundError(e instanceof Error ? e.message : "Stopped by the Money Guard. Nothing was refunded.");
+  }
   let r: { id: string; status: string };
   try {
     // the whole sale (nothing refunded on it yet, all of it now): may be voided when its batch is not settled

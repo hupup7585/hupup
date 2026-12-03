@@ -8,16 +8,20 @@ import { agreeAndPayAction } from "./actions";
 import { PAY_AGREE_LABEL, PAY_SMS_HELP_LINE } from "./label";
 import TextConsentBoxes from "@/components/TextConsentBoxes";
 import { BILLING_SAME_AS_DELIVERY } from "@/lib/billing-address";
+import type { BillingBox } from "@/lib/pay-alternatives";
 
 /** askTerms false (live site while the Terms are a draft, decision 53): no Terms box, the button works without it. */
 /** saveCardLabel (Q23): the box to save the card for later additions; null (never shown) until Abraham approves its words. */
 /** The button and the line under it (website plan item 66: Admin website words, starting as today's). */
 const PAY_FORM_WORDS = { button: SITE_WORD_DEFAULTS.sitePayButton, pending: SITE_WORD_DEFAULTS.sitePayButtonPending, secureLine: SITE_WORD_DEFAULTS.sitePaySecureLine };
 
-export default function PayForm({ orderId, token, consent, deliveryAddress = null, askTerms = true, saveCardLabel = null, words = PAY_FORM_WORDS, greyLine = PAY_SMS_HELP_LINE }: { greyLine?: string; orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean; saveCardLabel?: string | null; words?: { button: string; pending: string; secureLine: string } }) {
+export default function PayForm({ orderId, token, consent, deliveryAddress: givenAddress = null, askTerms = true, saveCardLabel = null, words = PAY_FORM_WORDS, billingBox = "unchecked", greyLine = PAY_SMS_HELP_LINE }: { greyLine?: string; orderId: number; token: string; consent: { transactionalText: string; marketingText: string; smsNumber: string }; deliveryAddress?: string | null; askTerms?: boolean; saveCardLabel?: string | null; words?: { button: string; pending: string; secureLine: string }; billingBox?: BillingBox }) {
+  // Y33 (Dec 3, 2026): hidden = no box, Sola asks for the billing address (as with the box unticked)
+  const deliveryAddress = billingBox === "hidden" ? null : givenAddress;
   const [agreed, setAgreed] = useState(false);
   const [saveCard, setSaveCard] = useState(false);
-  const [billingSame, setBillingSame] = useState(false);
+  // Y33: unchecked (the default, today) or prechecked
+  const [billingSame, setBillingSame] = useState(billingBox === "prechecked");
   const [sms, setSms] = useState({ transactional: false, marketing: false });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

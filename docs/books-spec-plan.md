@@ -543,3 +543,19 @@ Each built item has its own Books Options switch, set to today's behavior to sta
 | Parked for Abraham | P5-29 (Q18), P1-15, P2-49, P2-52 (recipient copies are made by the accountant with the W-9s, Q13) and the P1-14 EIN (Q13: tax IDs and W-9 forms stored here or kept with the accountant; the Books Records refuse tax ID numbers meanwhile); P2-42 (Q15: how a supplier credit posts, ask the accountant); P5-22 deleting old files (Q14); P3-1, P3-3, P3-5 to P3-10 (Plaid costs money: Q5); P3-11, P3-12 (QuickBooks Online: D1); P2-54 (time clock: no time tracking was asked for); a one-time code by text (texts cost money) |
 | Other sections | P2-25 tax by place, date and item (X3, Pricing); P2-13 receipt transaction number and balance left (the customer receipt is Payments' and its words are customer-facing; sent to main as FOR Payments); P5-16 time-limited accountant sign-in, P5-18, P5-20 (Admin sign-in and devices); P5-25, P5-26 (all screens) |
 | Remaining, in this order | None. P5-29 is parked as Q18. |
+
+## Deep audit (Dec 3, 2026; after the old and new lists were done)
+
+Each fix keeps today's behavior until the Owner changes it, and has its own test.
+
+| Rule | Fix | Test |
+|---|---|---|
+| Safety | Names like "constructor" are refused where a list key is looked up (profit by, chargebacks, records) | books-audit-own-keys |
+| Safety | A made-up id is refused before any database lookup (cases, equipment, records, bill lines, milestones) | books-audit-own-keys |
+| R1 | Chargeback proof checklist and equipment conditions are editable lists in Books Options | books-audit-editable-lists |
+| R1, R7 | The Owner can add up to 10 of their own year-end close steps; the five standard steps always stay | books-audit-year-close-extra |
+| R2 | Chargeback reminder days (7), exempt certificate look-ahead (30), policy and permit reminder days (30), alert look-back days (7) are fields | books-spec-p2-20, p2-27, books-audit-reminder-days |
+| R6 | Undo the Last Change on Sola Rate and Reminders, A Cancelled Booking's Invoice, Towns for Sales Tax and Ledger Setup (Owner only; a locked opening cash, the accountant's approval and the money switches are not undone) | books-audit-undo-settings |
+| R6 | Every Books action that changes something leaves an Activity record the audit sweep can see; the Order Totals Check record now names who pressed it, with before and after | books-audit-sweep-helpers, books-deep-b04 |
+| Reliability | One scheduled report that fails to build no longer stops the other report emails | books-spec-p3-16 |
+| Merge checks | Title Case, the Jobs list, the supplies index in schema.ts, labels on 27 Books fields | b17, item70, o17, o67 |

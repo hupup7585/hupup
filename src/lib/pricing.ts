@@ -1,5 +1,6 @@
 import type { Settings } from "@/lib/settings";
 import { taxPercentFor } from "@/lib/fees-tax";
+import { taxedDelivery } from "@/lib/y-options";
 
 /**
  * Checkout pricing (Abram, 2026-11-05):
@@ -54,11 +55,13 @@ export function computeTotals(subtotalCents: number, zone: Zone, s: Pick<Setting
 type TaxSettings = Pick<Settings, "salesTaxPercent"> & { taxRatesByZone?: unknown };
 
 /** Totals with a known delivery fee (from the price map, or quoted by staff). */
-export function totalsWithFee(subtotalCents: number, zone: string, deliveryFeeCents: number, s: TaxSettings, address?: string | null): Totals {
+export function totalsWithFee(subtotalCents: number, zone: string, deliveryFeeCents: number, s: TaxSettings, address?: string | null, untaxedCents = 0): Totals {
   // the delivery zone's own rate when the Owner set one, else the business-wide rate (as before); B-09: the county's
   // rate when that switch is on and the address is known
   const pct = taxPercentFor(zone, s, address);
-  const taxCents = taxOn(subtotalCents + deliveryFeeCents, pct);
+  // Payments decision Y20: delivery untaxed only with the Owner's switch (off = taxed, as today)
+  // Books B4: catalog items the Owner listed as untaxed (blank list = 0, every item taxed as today)
+  const taxCents = taxOn(subtotalCents - untaxedCents + taxedDelivery(deliveryFeeCents, s as unknown as Record<string, unknown>), pct);
   return { subtotalCents, deliveryFeeCents, taxCents, totalCents: subtotalCents + deliveryFeeCents + taxCents, taxPercent: pct, zone };
 }
 
@@ -79,9 +82,9 @@ export function taxRoundingOf(s: Record<string, unknown>): "perDay" | "perBookin
   return s.taxRounding === "perBooking" ? "perBooking" : "perDay";
 }
 
-export function roundTaxPerBooking<T extends { subtotalCents: number; deliveryFeeCents: number; taxCents: number; totalCents: number; taxPercent: string }>(days: T[]): T[] {
+export function roundTaxPerBooking<T extends { subtotalCents: number; deliveryFeeCents: number; taxCents: number; totalCents: number; taxPercent: string }>(days: T[], s?: Record<string, unknown>): T[] {
   if (days.length < 2 || new Set(days.map((d) => d.taxPercent)).size !== 1) return days;
-  const whole = taxOn(days.reduce((n, d) => n + d.subtotalCents + d.deliveryFeeCents, 0), days[0].taxPercent);
+  const whole = taxOn(days.reduce((n, d) => n + d.subtotalCents + taxedDelivery(d.deliveryFeeCents, s), 0), days[0].taxPercent);
   const diff = whole - days.reduce((n, d) => n + d.taxCents, 0);
   if (!diff) return days;
   const out = days.slice();

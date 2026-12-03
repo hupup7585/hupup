@@ -2431,3 +2431,21 @@ export const bookSupplyMoves = pgTable(
   },
   (t) => [index("book_supply_moves_supply_idx").on(t.supplyId)],
 );
+
+/** New plan WF-3.3-2 (Dec 3, 2026), migration 0159: a draft of a live Catalog item's changes (catalogDraftsOn). */
+export const catalogDrafts = pgTable(
+  "catalog_drafts",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id").notNull(),
+    fields: jsonb("fields").$type<Record<string, string>>().notNull(),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    publishedBy: integer("published_by"),
+    discardedAt: timestamp("discarded_at", { withTimezone: true }),
+    discardedBy: integer("discarded_by"),
+  },
+  (t) => [uniqueIndex("catalog_drafts_open_idx").on(t.productId).where(sql`${t.publishedAt} IS NULL AND ${t.discardedAt} IS NULL`)],
+);

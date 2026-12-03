@@ -68,6 +68,11 @@ export default async function Ledger({ asOf, accountId, from, to, owner }: { asO
           </Grid>
           {owner && <Save />}
         </form>
+        {owner && (
+          <form action={G.undoGlSetupAction} className="mt-2" data-undo-gl-setup>
+            <button className="text-sm font-bold underline">Undo the Last Change</button>
+          </form>
+        )}
       </Card>
 
       <Card title="Chart of Accounts" note="Codes, names and types from the accountant. Accounts are never deleted; turn one off instead.">

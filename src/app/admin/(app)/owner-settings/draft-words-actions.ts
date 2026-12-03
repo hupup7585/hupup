@@ -6,7 +6,8 @@ import { db, schema } from "@/lib/db";
 import { getSettings, saveSetting } from "@/lib/settings";
 import { DRAFT_WORDS, cleanWords, type DraftWordsId } from "@/lib/draft-words";
 
-// Edits the settings depositWordsDraft, depositWords, orderPrefixWordsDraft and orderPrefixWords (src/lib/draft-words.ts)
+// Edits the settings depositWordsDraft, depositWords, depositBalanceWordsDraft, depositBalanceWords, orderPrefixWordsDraft, orderPrefixWords, paymentReminderSubjectDraft,
+// paymentReminderSubject, paymentReminderWordsDraft and paymentReminderWords (src/lib/draft-words.ts)
 export type DraftWordsResult = { ok: boolean; message: string };
 const known = (id: string): id is DraftWordsId => Object.hasOwn(DRAFT_WORDS, id);
 
