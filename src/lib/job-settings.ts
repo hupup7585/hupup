@@ -30,6 +30,7 @@ export const JOB_LIST = [
   { name: "Daily money summary", locked: "" },
   { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options) // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts) // audit Dec 2, 2026: it ran but could not be turned off
   { name: "Balance due after a deposit", locked: "" }, // Books request B-20 (Dec 3, 2026): emails the Owner only; does nothing while deposits are off
+  { name: "Payment reminders", locked: "" }, // Complete Rental System #75-#79: emails only, never charges; does nothing while Payment Reminder Emails is Off
 ] as const;
 
 /** "Release ended holds (every 3 hours)" -> "Release ended holds". */

@@ -26,3 +26,13 @@ describe("Website-First: test and live payment keys kept apart (report only)", (
     expect(paymentKeyWarnings({ VERCEL_ENV: "preview", STRIPE_SECRET_KEY: "sk_test_x" })).toEqual([]);
   });
 });
+
+describe("the Payment Exceptions List shows the key warnings", () => {
+  it("by name only", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync("src/app/admin/(app)/payments/exceptions/page.tsx", "utf8");
+    expect(page).toContain("paymentKeyWarnings()");
+    expect(page).toMatch(/k\.key[\s\S]*k\.problem/);
+    expect(page).not.toMatch(/process\.env/);
+  });
+});

@@ -351,6 +351,14 @@ export const SETTING_DEFAULTS = {
   solaSweepLookbackDays: "45",
   previewNoMoney: false,
   paymentExceptionsOn: false, // Website-First p5/p7: the Payment Exceptions List and its Dashboard card (Off = today)
+  /** Payment reminder emails (Complete Rental System #75-#79): Off to start; messages only, never a charge (src/lib/payment-reminders.ts) */
+  paymentRemindersOn: false,
+  paymentReminderDays: "3,1",
+  paymentReminderMax: "2",
+  paymentReminderSubjectDraft: "",
+  paymentReminderSubject: "",
+  paymentReminderWordsDraft: "",
+  paymentReminderWords: "",
   refundReasonRequired: false,
   payWindowEndRule: "end",
   liveRefundsWho: "permitted",

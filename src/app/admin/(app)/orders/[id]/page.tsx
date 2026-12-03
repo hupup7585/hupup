@@ -52,7 +52,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -586,6 +586,38 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               )}
             </section>
             </div>
+          );
+        })())}
+        {(staff.role === "owner" || staff.role === "secretary") && (await (async () => {
+          // Payment reminder emails (Complete Rental System #75-#79): only while the switch is On and the words are
+          // approved (otherwise nothing shows, as today). Owner and Secretary; messages only, never a charge
+          const PR = await import("@/lib/payment-reminders");
+          const line = await PR.reminderLine(o);
+          if (!line) return null;
+          const { sendPaymentReminderAction, setPaymentRemindersOffAction } = await import("./reminder-actions");
+          const { trustedMsg } = await import("@/lib/url-message");
+          const { writtenDay } = await import("@/lib/deposit-rules");
+          const sp = (await searchParams) ?? {};
+          const m = trustedMsg(sp.reminder, sp.reminders);
+          return (
+            <section className="card mb-5 p-5" data-payment-reminders>
+              <h2 className="mb-1 font-bold">Payment Reminders</h2>
+              {m && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold text-navy" data-payment-reminder-msg>{m}</p>}
+              <p className="text-sm" data-payment-reminder-line>
+                {line.off ? "Off for this order." : line.next.length ? `Next: ${line.next.map(writtenDay).join("; ")}.` : "No more reminders planned."}
+                {" "}Sent: {line.sent.length ? line.sent.map((x) => `${writtenDay(x.day)}${x.manual ? ` (by hand${x.by ? `, ${x.by}` : ""})` : ""}${x.held ? " (held for Shabbos or Yom Tov)" : ""}`).join("; ") : "none"}.
+                {" "}Most sent by the daily job: {line.max}.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <form action={sendPaymentReminderAction.bind(null, o.id)}>
+                  <ConfirmSubmit message={`Email a payment reminder to ${customer?.email || "the customer"}? Nothing is charged.`} className="btn-dark">Send Payment Reminder</ConfirmSubmit>
+                </form>
+                <form action={setPaymentRemindersOffAction.bind(null, o.id, !line.off)}>
+                  <button className="text-sm font-bold underline" data-payment-reminders-toggle>{line.off ? "Turn On Payment Reminders" : "Turn Off Payment Reminders"}</button>
+                </form>
+              </div>
+              <p className="mt-2 text-xs text-muted">An email only: a reminder never charges a card or cancels the order.</p>
+            </section>
           );
         })())}
         {staff.role !== "delivery" && (await (async () => {

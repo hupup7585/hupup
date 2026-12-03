@@ -54,7 +54,7 @@ describe("the switch", () => {
     const card = readFileSync("src/app/admin/(app)/PaymentExceptionsCard.tsx", "utf8");
     expect(card).toContain("if (!n) return null");
     const page = readFileSync("src/app/admin/(app)/payments/exceptions/page.tsx", "utf8");
-    expect(page).toContain("requireOwner()");
+    expect(page).toContain("requireOwner(\"/admin/payments/exceptions\")");
     expect(page).toContain("paymentExceptionsOn()");
     expect(page).not.toMatch(/<form|<button|action=/);
   });

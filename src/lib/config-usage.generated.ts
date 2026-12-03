@@ -1078,6 +1078,35 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/payments/exceptions/page.tsx",
   "lib/payment-exceptions.ts"
  ],
+ "paymentRemindersOn": [
+  "lib/payment-reminder-rules.ts"
+ ],
+ "paymentReminderDays": [
+  "lib/payment-reminder-rules.ts"
+ ],
+ "paymentReminderMax": [
+  "lib/payment-reminder-rules.ts",
+  "lib/payment-reminders.ts"
+ ],
+ "paymentReminderSubjectDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "paymentReminderSubject": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/owner-settings/payment-reminders/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payment-reminder-rules.ts"
+ ],
+ "paymentReminderWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "paymentReminderWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/payment-reminder-rules.ts"
+ ],
  "refundReasonRequired": [
   "app/admin/(app)/orders/[id]/stripe-actions.ts"
  ],

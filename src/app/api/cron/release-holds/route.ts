@@ -58,5 +58,7 @@ export async function GET(req: Request) {
   const missingOrders = await runJob("Orders missing from the books", async () => (await import("@/lib/books-missing-orders")).weeklyMissingOrdersEmail());
   // Books request B-20 (Dec 3, 2026): balances due after a deposit, to the Owner only (does nothing while deposits are off)
   const depositBalances = await runJob("Balance due after a deposit", async () => (await import("@/lib/deposit-balance")).depositBalanceReminders());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, depositBalances });
+  // Complete Rental System #75-#79: the customer's payment reminder emails (messages only; nothing while the switch is Off)
+  const paymentReminders = await runJob("Payment reminders", async () => (await import("@/lib/payment-reminders")).paymentReminders());
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, depositBalances, paymentReminders });
 }

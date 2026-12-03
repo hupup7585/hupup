@@ -7,6 +7,8 @@
 export const DRAFT_WORDS = {
   deposit: { draftKey: "depositWordsDraft", approvedKey: "depositWords", title: "Deposit Words for Customers", help: "What the customer reads about the deposit and the balance due (payment page, receipt). {deposit}, {balance} and {date} fill in by themselves.", page: "/admin/owner-settings/deposit" },
   orderPrefix: { draftKey: "orderPrefixWordsDraft", approvedKey: "orderPrefixWords", title: "How Customers See the Order Number", help: "How the order number with its prefix shows to customers, for example \"Order {number}\". {number} fills in by itself.", page: "/admin/owner-settings/order-number" },
+  paymentReminderSubject: { draftKey: "paymentReminderSubjectDraft", approvedKey: "paymentReminderSubject", title: "Payment Reminder Email: Subject", help: "The subject line of the payment reminder email. {order}, {balance} and {date} fill in by themselves.", page: "/admin/owner-settings/payment-reminders" },
+  paymentReminder: { draftKey: "paymentReminderWordsDraft", approvedKey: "paymentReminderWords", title: "Payment Reminder Email: Words", help: "The payment reminder email. {order} (the order number), {balance} (the amount still due), {date} (the due day) and {link} (the order's payment link) fill in by themselves.", page: "/admin/owner-settings/payment-reminders" },
 } as const;
 export type DraftWordsId = keyof typeof DRAFT_WORDS;
 

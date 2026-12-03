@@ -4,6 +4,7 @@ import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/order-number";
 import { orderPath } from "@/lib/order-path";
 import { inboxWhen } from "@/lib/inbox-format";
+import { paymentKeyWarnings } from "@/lib/payment-keys-check";
 import { groupExceptions, listPaymentExceptions, paymentExceptionsOn, WINDOW_DAYS } from "@/lib/payment-exceptions";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
  * button here moves money or deletes anything. Admin switch paymentExceptionsOn, Off by default.
  */
 export default async function PaymentExceptionsPage() {
-  await requireOwner();
+  await requireOwner("/admin/payments/exceptions");
   if (!(await paymentExceptionsOn())) {
     return (
       <div className="w-full" data-payment-exceptions-off>
@@ -24,10 +25,17 @@ export default async function PaymentExceptionsPage() {
     );
   }
   const groups = groupExceptions(await listPaymentExceptions());
+  const keys = paymentKeyWarnings(); // names only, never a key's value
   return (
     <div className="w-full" data-payment-exceptions>
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Payment Exceptions List</h1>
       <p className="mb-5 text-sm text-muted">Payments that need a look, from what is already saved here (refunds and orders as they stand; notices, charges and bank lines from the last {WINDOW_DAYS} days). Read only: nothing is charged, refunded, voided or deleted on this page.</p>
+      {keys.length > 0 && (
+        <div className="card mb-5 p-5" data-payment-key-warnings>
+          <h2 className="mb-3 text-lg font-bold">Payment Keys ({keys.length})</h2>
+          <ul className="list-disc pl-5 text-sm">{keys.map((k) => <li key={k.key}><span className="font-mono">{k.key}</span>: {k.problem}</li>)}</ul>
+        </div>
+      )}
       {groups.length === 0 && <p className="card p-5 text-center text-muted" data-no-exceptions>No payment exceptions.</p>}
       {groups.map((g) => (
         <div key={g.kind} className="card mb-5 overflow-x-auto p-5" data-exception-kind={g.kind}>
