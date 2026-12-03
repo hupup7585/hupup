@@ -553,6 +553,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "phoneMenuNoKeyEnd": [
+  "lib/choice-labels.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneMenuNoKeyEndLine": [
@@ -562,12 +563,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phoneNoKeyEnd": [
+  "lib/choice-labels.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneNoKeyEndLine": [
   "lib/ivr/no-key.ts"
  ],
  "phoneNoKeyVoicemailBox": [
+  "lib/choice-labels.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneScreenTiming": [
@@ -582,6 +585,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phoneWrongKeyEnd": [
+  "lib/choice-labels.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneWrongKeyEndLine": [
@@ -595,12 +599,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/no-key.ts"
  ],
  "phoneSmsConsentNoKey": [
+  "lib/choice-labels.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneCardOptionNoKey": [
+  "lib/choice-labels.ts",
   "lib/ivr/no-key.ts"
  ],
  "phonePayChoiceNoKey": [
+  "lib/choice-labels.ts",
   "lib/ivr/no-key.ts"
  ],
  "phoneWaitOutLines": [
@@ -610,6 +617,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/vm-access.ts"
  ],
  "closingLinkZman": [
+  "lib/choice-labels.ts",
   "lib/closing-line.ts",
   "lib/payments-closed.ts"
  ],
@@ -675,7 +683,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "posAvailableSize": [
   "app/admin/(app)/pos/PosForm.tsx",
-  "app/admin/(app)/pos/page.tsx"
+  "app/admin/(app)/pos/page.tsx",
+  "lib/choice-labels.ts"
  ],
  "deliveryPhotoRequired": [
   "app/admin/deliveries/actions.ts"
@@ -935,9 +944,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/offers.ts"
  ],
  "closedDayOfferOn": [
+  "lib/choice-labels.ts",
   "lib/holiday-rentals.ts"
  ],
  "editDeliveredOrders": [
+  "lib/choice-labels.ts",
   "lib/edit-order.ts"
  ],
  "closedDayHolidayTimes": [
@@ -1226,6 +1237,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCardProvider": [
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/choice-labels.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
   "lib/phone-pay.ts",
@@ -1835,9 +1847,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "reopenNameAfterYomTov": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "closedGreetingFallback": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "callEventsKeepDays": [
@@ -1845,11 +1859,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/call-journey.ts"
  ],
  "mainKey8Action": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts",
   "lib/ivr/routing.ts"
  ],
  "cartKey4Mode": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts"
  ],
@@ -1860,12 +1876,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "smsConsentWrongThen": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "resumeTakenMeanwhile": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "laserOfferMode": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts",
   "lib/phone-health.ts"
  ],
@@ -1873,6 +1892,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "payEmailFailed": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "retiredSlots": [
@@ -1884,22 +1904,27 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "phoneStarHouseMode": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "phoneStarUnitMode": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "extraBalloonsMode": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts"
  ],
  "phoneCatsMoreKey": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "phoneAddAnotherCats": [
   "lib/ivr/flow.ts"
  ],
  "extReachedBy": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/routing.ts"
  ],
@@ -1907,7 +1932,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/routing.ts"
  ],
  "checkoutOrderMode": [
-  "lib/checkout-steps.ts"
+  "lib/checkout-steps.ts",
+  "lib/choice-labels.ts"
  ],
  "checkoutStepOrder": [
   "lib/checkout-steps.ts"
@@ -1929,6 +1955,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/phone-health.ts"
  ],
  "ttsFallbackVoice": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts",
   "lib/phone-health.ts"
  ],
@@ -1946,6 +1973,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/phone-health.ts"
  ],
  "stopInSentence": [
+  "lib/choice-labels.ts",
   "lib/sms-inbound.ts"
  ],
  "ownerPhoneFallback": [
@@ -1955,6 +1983,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "nameVoice": [
   "app/api/voice-audio/live/route.ts",
+  "lib/choice-labels.ts",
   "lib/name-voice.ts"
  ],
  "pricesFromCatalogInLines": [
@@ -1978,6 +2007,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/prompts.ts"
  ],
  "payLegJoinMode": [
+  "lib/choice-labels.ts",
   "lib/ivr/flow.ts"
  ],
  "phoneUnknownStepLine": [
@@ -2242,6 +2272,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "staffPromoMode": [
   "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/choice-labels.ts",
   "lib/feature-switches.ts"
  ],
  "seasonalJoinConfirmOn": [
@@ -2415,6 +2446,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "offersStacking": [
   "app/admin/(app)/owner-settings/discount-combine/page.tsx",
+  "lib/choice-labels.ts",
   "lib/offers.ts"
  ],
  "siteCatalogCardOn": [
