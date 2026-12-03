@@ -1512,106 +1512,106 @@
   "note": "Main WF-22 (exists)"
  },
  "A253": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "stockConflictListOn; src/lib/stock-conflicts.ts",
+  "test": "tests/main-proof-4-conflicts.test.ts",
+  "note": "Main proof 4: Built now: close turnarounds on the Dashboard's Stock Conflicts card (question Q4-1)"
  },
  "A254": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "stockConflictListOn; src/lib/stock-conflicts.ts",
+  "test": "tests/main-proof-4-conflicts.test.ts",
+  "note": "Main proof 4: Built now: one list for the next 60 days (the opt-in Inventory Problems card already listed 14 days without orders)"
  },
  "A255": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "stockConflictListOn; src/lib/stock-conflicts.ts",
+  "test": "tests/main-proof-4-conflicts.test.ts",
+  "note": "Main proof 4: Built now: each conflict links to the orders that cause it"
  },
  "A256": {
   "status": "Behind switch",
-  "where": "rentalBuffersOn; rentalBufferDays; src/lib/rental-buffers.ts",
-  "test": "tests/cr7-rental-buffers.test.ts",
-  "note": "Main CR-7"
+  "where": "rentalBuffersOn; src/lib/rental-buffers.ts",
+  "test": "tests/main-proof-4-buffers.test.ts",
+  "note": "Main proof 4: After pickup existed (CR-7); days before delivery built now (\"b:\" entries in rentalBufferDays)"
  },
  "A257": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "orderBufferDaysOn; src/lib/order-buffers.ts",
+  "test": "tests/main-proof-4-buffers.test.ts",
+  "note": "Main proof 4: Built now: Buffer Days box on the order page; refused when it would double-book"
  },
  "A258": {
   "status": "Behind switch",
-  "where": "rentalBuffersOn; rentalBufferDays; src/lib/rental-buffers.ts",
-  "test": "tests/cr7-rental-buffers.test.ts",
-  "note": "Main CR-7"
+  "where": "rentalBuffersOn; src/lib/rental-buffer-days.ts",
+  "test": "tests/main-proof-4-buffers.test.ts",
+  "note": "Main proof 4: Built now: \"*\" = every item in rentalBufferDays"
  },
  "A259": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Main CR-29 / Q-3 / D-3: booking beyond stock"
+  "status": "Behind switch",
+  "where": "overbookingMode; src/lib/overbooking.ts",
+  "test": "tests/main-proof-4-overbooking.test.ts",
+  "note": "Main proof 4: Built now, every option of Q-3 / D-3: never (default, today) / owner / staff; also test \"never (today): no booking goes beyond stock, even for the Owner with the item listed\""
  },
  "A260": {
   "status": "Included",
-  "where": "posAvailableSize",
-  "test": "",
-  "note": "New Booking shows the available number"
+  "where": "src/app/admin/(app)/pos/actions.ts",
+  "test": "tests/pos-item-picker.test.ts",
+  "note": "Main proof 4: New Booking's \"N available\" (availabilityFor), live"
  },
  "A261": {
   "status": "Included",
   "where": "src/lib/alternatives.ts",
-  "test": "tests/extra-check-hp-nov27.test.ts",
-  "note": "Main CR-8 (exists)"
+  "test": "tests/main-proof-4-existing.test.ts",
+  "note": "Main proof 4: Live on the phone (key 1) and New Booking (posAlternativesOn); the register's old test did not cover it"
  },
  "A262": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Included",
+  "where": "src/lib/alternatives.ts",
+  "test": "tests/main-proof-4-existing.test.ts",
+  "note": "Main proof 4: Alternates come from size order, so they work both ways"
  },
  "A263": {
   "status": "Included",
-  "where": "src/lib/availability.ts (stock groups, laser pools)",
-  "test": "",
-  "note": "Main §9"
+  "where": "src/lib/availability.ts",
+  "test": "tests/item41-addons-shared-stock.test.ts",
+  "note": "Main proof 4: Stock groups and laser pools (also tests/pos-item-picker.test.ts \"laser pools: the maze with 6 guns uses a 6-gun set from the shared pool\")"
  },
  "A264": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-23 (future): sub-rentals, vendor stock, several locations"
+  "note": "Main proof 4: CR-23 (Complete Rental p7 §5.1): sub-rentals are a later phase; A259's sub-rent allowance covers booking beyond stock now"
  },
  "A265": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-23 (future): sub-rentals, vendor stock, several locations"
+  "note": "Main proof 4: CR-23: sub-rental reports, later phase; the overbooked bookings are in the activity log (order.overbooked)"
  },
  "A266": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-23 (future): sub-rentals, vendor stock, several locations"
+  "note": "Main proof 4: CR-23: vendor items, later phase"
  },
  "A267": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-23 (future): sub-rentals, vendor stock, several locations"
+  "note": "Main proof 4: CR-23: sharing inventory with another company, later phase"
  },
  "A268": {
   "status": "Behind switch",
   "where": "stockBlocksOn; src/lib/stock-blocks.ts",
   "test": "tests/wf-stock-blocks.test.ts",
-  "note": "Main WF-18 + WF-25"
+  "note": "Main proof 4: WF-18 + WF-25"
  },
  "A269": {
   "status": "Behind switch",
   "where": "stockBlocksOn; src/lib/stock-blocks.ts",
   "test": "tests/wf-stock-blocks.test.ts",
-  "note": "Main WF-18 + WF-25"
+  "note": "Main proof 4: Dated maintenance block; a unit put in Maintenance (live) is in tests/units.test.ts"
  },
  "A270": {
   "status": "Included",
@@ -1623,13 +1623,13 @@
   "status": "Included",
   "where": "src/lib/units.ts",
   "test": "tests/units.test.ts",
-  "note": "unit statuses maintenance, damaged and missing with history"
+  "note": "Main proof 4: Statuses maintenance, damaged, missing (stolen = missing), with reason and history"
  },
  "A272": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "inspectOnReturnOn; src/lib/unit-care.ts",
+  "test": "tests/wf-inspect-on-return.test.ts",
+  "note": "Main proof 4: Units not checked in stay set aside until inspected (WF-20)"
  },
  "A273": {
   "status": "Behind switch",
@@ -1653,13 +1653,13 @@
   "status": "Behind switch",
   "where": "stockViewOn; src/lib/stock-view.ts",
   "test": "tests/wf-stock-view.test.ts",
-  "note": "Main WF-23: Stock by Day grid"
+  "note": "Main proof 4: Stock by Day grid for a range of days (WF-23)"
  },
  "A277": {
   "status": "Deferred (future phase)",
   "where": "",
-  "test": "",
-  "note": "Main CR-23 (future): sub-rentals, vendor stock, several locations"
+  "test": "tests/deep-check-a34-storage-places.test.ts",
+  "note": "Main proof 4: CR-23: multi-location stock is a later phase; the backend piece that exists, storage places, is tested"
  },
  "A278": {
   "status": "Needs section check",
@@ -1767,19 +1767,19 @@
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-24 (future): recurring orders"
+  "note": "Main proof 4: CR-24 (Complete Rental p8 §6.1): recurring orders, later phase"
  },
  "A296": {
   "status": "Included",
   "where": "src/lib/orders.ts",
-  "test": "tests/edit-order.test.ts",
-  "note": "several days in one order (payment groups)"
+  "test": "tests/cr11-reschedule.test.ts",
+  "note": "Main proof 4: One order over several days"
  },
  "A297": {
   "status": "Included",
   "where": "src/lib/orders.ts",
-  "test": "tests/edit-order.test.ts",
-  "note": "several days in one order (payment groups)"
+  "test": "tests/multi-day-booking.test.ts",
+  "note": "Main proof 4: Several days in one booking (payment group)"
  },
  "A298": {
   "status": "Needs section check",
@@ -1837,9 +1837,9 @@
  },
  "A307": {
   "status": "Included",
-  "where": "src/lib/orders.ts (editOrderItems)",
+  "where": "src/lib/orders.ts",
   "test": "tests/cr11-reschedule.test.ts",
-  "note": "Main CR-11"
+  "note": "Main proof 4: Edit Order and Weather Day move an order's delivery and pickup together (editOrderItems, moveForWeather; also tests/deep-check-a18-weather-day.test.ts). A booking of several days (one payment) is not moved as a whole: question Q4-3"
  },
  "A308": {
   "status": "Included",
@@ -1863,13 +1863,13 @@
   "status": "Behind switch",
   "where": "savedVenuesOn; src/lib/saved-venues.ts",
   "test": "tests/plan-verify-cr3.test.ts",
-  "note": "Main CR-3"
+  "note": "Main proof 4: Venues reused across orders; venue notes and files are not built: question Q4-4"
  },
  "A312": {
   "status": "Behind switch",
   "where": "customerContactsOn; src/lib/customer-contacts.ts",
-  "test": "tests/wf-customer-contacts.test.ts",
-  "note": "Main CR-3: the organization is a customer with a type"
+  "test": "tests/plan-verify-cr3.test.ts",
+  "note": "Main proof 4: The organization is a customer with a type (CR-3)"
  },
  "A313": {
   "status": "Needs section check",
@@ -1926,10 +1926,10 @@
   "note": "order statuses and stages; transitions behind orderStatusRulesOn"
  },
  "A322": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Included",
+  "where": "src/lib/order-status-rules.ts",
+  "test": "tests/wf17-status-rules.test.ts",
+  "note": "Main proof 4: Today any status change is accepted (also \"Off: a skipping jump is accepted as today and nothing is logged\"); with orderStatusRulesOn one step back stays allowed"
  },
  "A323": {
   "status": "Needs section check",
@@ -1944,10 +1944,10 @@
   "note": "Owner: Admin"
  },
  "A325": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Main D-6: lock or warn"
+  "status": "Behind switch",
+  "where": "editLockOn; src/lib/edit-order.ts",
+  "test": "tests/main-proof-4-edit-lock.test.ts",
+  "note": "Main proof 4: Built now: the lock side of D-6; the warning side (editPresenceOn, orderEditConflictCheckOn) stays. Question Q4-2"
  },
  "A326": {
   "status": "Behind switch",
@@ -1962,16 +1962,16 @@
   "note": "Owner: Admin"
  },
  "A328": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "recalcTotalsOn; src/lib/order-recalc.ts",
+  "test": "tests/main-proof-4-recalc.test.ts",
+  "note": "Main proof 4: Built now: Recalculate Totals (Owner, unpaid open orders only)"
  },
  "A329": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "orderArchiveOn; src/lib/order-archive.ts",
+  "test": "tests/cr4-order-archive.test.ts",
+  "note": "Main proof 4: Decided: orders are never deleted, they are cancelled (WF-14; ordersNoDeleteOn database lock, Off). The document's remove and restore is archive / unarchive behind orderArchiveOn, Off; both sides tested (\"Off: no order can be archived and every order is listed, as today\")"
  },
  "A330": {
   "status": "Included",
@@ -1988,14 +1988,14 @@
  "A332": {
   "status": "Behind switch",
   "where": "orderArchiveOn; src/lib/order-archive.ts",
-  "test": "",
-  "note": "Main CR-4"
+  "test": "tests/cr4-order-archive.test.ts",
+  "note": "Main proof 4: CR-4"
  },
  "A333": {
   "status": "Behind switch",
-  "where": "outageImportOn; src/lib/outage-import.ts",
-  "test": "",
-  "note": "Main CR-17: paper order import"
+  "where": "pastOrderImportOn; src/lib/outage-import.ts",
+  "test": "tests/main-proof-4-past-orders.test.ts",
+  "note": "Main proof 4: Built now: past dates in the Paper Order Import (needs outageImportOn too)"
  },
  "A334": {
   "status": "Included",
@@ -2004,16 +2004,16 @@
   "note": "delivered and picked-up stages with photos and notes"
  },
  "A335": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Main"
+  "status": "Behind switch",
+  "where": "lateReturnsOn; src/lib/stock-conflicts.ts",
+  "test": "tests/main-proof-4-conflicts.test.ts",
+  "note": "Main proof 4: Built now: Late Returns on the Dashboard"
  },
  "A336": {
-  "status": "Needs section check",
+  "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "Main proof 4: CR-25 (Complete Rental p9 §7): customer pickup, later phase"
  },
  "A337": {
   "status": "Needs section check",
@@ -2055,7 +2055,7 @@
   "status": "Behind switch",
   "where": "orderFieldHistoryOn; src/lib/order-field-history.ts",
   "test": "tests/wf12-order-field-history.test.ts",
-  "note": "Main WF-12"
+  "note": "Main proof 4: Status history is always kept (database trigger); field history WF-12"
  },
  "A344": {
   "status": "Needs section check",
@@ -2113,9 +2113,9 @@
  },
  "A353": {
   "status": "Behind switch",
-  "where": "posQuotesOn; src/lib/pos-quotes.ts",
-  "test": "tests/wf-pos-quotes.test.ts",
-  "note": "Main WF-11: a quote never holds stock; the optional quote hold waits for D-1"
+  "where": "booksQuoteExpiry; src/lib/invoices.ts",
+  "test": "tests/books-spec-p2-11-quote-expiry.test.ts",
+  "note": "Main proof 4: A quote never holds stock (tests/wf-pos-quotes.test.ts \"saves version 1 as a Books draft quote, holds no stock, then version 2 voids version 1's quote\"); the optional quote hold waits for D-1"
  },
  "A354": {
   "status": "Deferred (future phase)",
@@ -2130,16 +2130,16 @@
   "note": "Shabbos, Yom Tov and dates closed by hand (Other)"
  },
  "A356": {
-  "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "status": "Included",
+  "where": "src/lib/jewish-calendar.ts",
+  "test": "tests/same-day-cutoff.test.ts",
+  "note": "Main proof 4: Same-day cut-off (live). A minimum in hours is not a setting: question Q4-5"
  },
  "A357": {
-  "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "status": "Included",
+  "where": "src/lib/phone-booking-window.ts",
+  "test": "tests/item43-phone-booking-window.test.ts",
+  "note": "Main proof 4: Phone books 3 months ahead (live), editable; read by the phone while phoneWindowFromAdmin is on"
  },
  "A358": {
   "status": "Deferred (future phase)",
@@ -2151,49 +2151,49 @@
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "note": "Main proof 4: CR-27 schedule rules (plan: FUT). Hup Up rents whole days; question Q4-5"
  },
  "A360": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "note": "Main proof 4: CR-27 (plan: FUT); question Q4-5"
  },
  "A361": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "note": "Main proof 4: CR-27 (plan: FUT); whole-day and Thursday to Sunday rentals exist; question Q4-5"
  },
  "A362": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "note": "Main proof 4: CR-27 (plan: FUT); question Q4-5"
  },
  "A363": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "note": "Main proof 4: CR-27 (plan: FUT); a checkout answer needs online checkout (Part 0); question Q4-5"
  },
  "A364": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "note": "Main proof 4: CR-27 (plan: FUT); question Q4-5"
  },
  "A365": {
-  "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "status": "Included",
+  "where": "src/lib/rental-days.ts",
+  "test": "tests/item42-rental-days.test.ts",
+  "note": "Main proof 4: Default delivery window and pickup time, editable"
  },
  "A366": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-27 (future): schedule rules; a same-day cut-off exists"
+  "note": "Main proof 4: CR-27 (plan: FUT); days around a rental exist (A256 / A257); minutes do not; question Q4-5"
  },
  "A367": {
   "status": "Needs section check",
@@ -2742,10 +2742,10 @@
   "note": "Owner: Admin"
  },
  "A458": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "surfaceAccessoriesOn; src/lib/surface-accessories.ts",
+  "test": "tests/a458-surface-accessories.test.ts",
+  "note": "Main proof 4: Rules name any Catalog accessory (stakes, sandbags, blowers)"
  },
  "A459": {
   "status": "Needs section check",
@@ -2754,16 +2754,16 @@
   "note": "Owner: Admin"
  },
  "A460": {
-  "status": "Behind switch",
-  "where": "inspectOnReturnOn; src/lib/unit-care.ts",
-  "test": "tests/wf-inspect-on-return.test.ts",
-  "note": "Main WF-20: inspection after pickup"
+  "status": "Included",
+  "where": "src/app/admin/deliveries/actions.ts",
+  "test": "tests/wf17-status-rules.test.ts",
+  "note": "Main proof 4: Picked Up marks items returned; inspection after return is inspectOnReturnOn"
  },
  "A461": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/availability.ts",
+  "test": "tests/main-proof-4-existing.test.ts",
+  "note": "Main proof 4: Stock is counted by days, so a unit comes back after its pickup day by itself"
  },
  "A462": {
   "status": "Needs section check",
@@ -2821,9 +2821,9 @@
  },
  "A471": {
   "status": "Behind switch",
-  "where": "customerContactsOn; customerTypes",
-  "test": "tests/wf-customer-contacts.test.ts",
-  "note": "more phones, emails, addresses and people, and a customer type"
+  "where": "customerContactsOn; src/lib/customer-contacts.ts",
+  "test": "tests/plan-verify-cr3.test.ts",
+  "note": "Main proof 4: Several saved addresses per customer"
  },
  "A472": {
   "status": "Needs section check",
@@ -2923,9 +2923,9 @@
  },
  "A488": {
   "status": "Behind switch",
-  "where": "customerContactsOn; customerTypes",
-  "test": "tests/wf-customer-contacts.test.ts",
-  "note": "more phones, emails, addresses and people, and a customer type"
+  "where": "customerContactsOn; src/lib/customer-contacts.ts",
+  "test": "tests/plan-verify-cr3.test.ts",
+  "note": "Main proof 4: Its activity: tests/wf-customer-timeline.test.ts \"adds the order, its status change, the quote, the email and the inquiry; amounts only with showMoney\" (customerTimelineOn)"
  },
  "A489": {
   "status": "Behind switch",
@@ -3150,10 +3150,10 @@
   "note": "Owner alerts, email or text, in Messages and Triggers"
  },
  "A526": {
-  "status": "Needs section check",
+  "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "Main proof 4: Push notifications come with the future apps (plan section 8; event list CR-26)"
  },
  "A527": {
   "status": "Included",
@@ -3480,10 +3480,10 @@
   "note": "pickups planned with deliveries"
  },
  "A581": {
-  "status": "Needs section check",
+  "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "Main proof 4: CR-25: customer pickup, later phase"
  },
  "A582": {
   "status": "Needs section check",
@@ -3585,7 +3585,7 @@
   "status": "Included",
   "where": "src/lib/staff-perms.ts",
   "test": "tests/wf38-delivery-redaction.test.ts",
-  "note": "Main WF-38"
+  "note": "Main proof 4: WF-38"
  },
  "A599": {
   "status": "Needs section check",
@@ -3594,10 +3594,10 @@
   "note": "Owner: Main"
  },
  "A600": {
-  "status": "Needs section check",
+  "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Owner: Main"
+  "note": "Main proof 4: CR-23: locations are a later phase"
  },
  "A601": {
   "status": "Behind switch",
@@ -4015,9 +4015,9 @@
  },
  "A670": {
   "status": "Behind switch",
-  "where": "previewNoMoney",
+  "where": "previewNoMoney; src/lib/preview-money.ts",
   "test": "tests/wf-preview-never-moves-money.test.ts",
-  "note": "Main §9 (WF-4, CR-18): the preview never moves money"
+  "note": "Main proof 4: Test bookings on the preview never charge; New Booking's pay later books without charging (live)"
  },
  "A671": {
   "status": "Rejected",
@@ -4731,7 +4731,7 @@
   "status": "Owner decision",
   "where": "",
   "test": "",
-  "note": "Main CR-28 / Q-2: calendar feed and public API"
+  "note": "Main proof 4: CR-28 / Q-2: who may read the calendar feed and how (a key in the link) is Abraham's decision; nothing built. The customer's own order calendar file exists (src/lib/paid-extras.ts)"
  },
  "A790": {
   "status": "Needs section check",
@@ -4746,22 +4746,22 @@
   "note": "Main D-2: outside systems"
  },
  "A792": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Main CR-28 / Q-2 / D-2: public API"
+  "status": "Behind switch",
+  "where": "apiV1On; src/lib/api-v1.ts",
+  "test": "tests/api-v1-staff.test.ts",
+  "note": "Main proof 4: Staff keys read orders, customers, quotes, availability; writes and outside systems wait for Q-2"
  },
  "A793": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Main CR-28 / Q-2 / D-2: public API"
+  "status": "Behind switch",
+  "where": "apiV1On; src/app/api/v1/staff/availability/route.ts",
+  "test": "tests/api-v1-staff.test.ts",
+  "note": "Main proof 4: Availability and the New Booking price for one item and day"
  },
  "A794": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-26 (future): outbound webhooks"
+  "note": "Main proof 4: CR-26 (Complete Rental p18 §18): outbound webhooks, later phase"
  },
  "A795": {
   "status": "Needs section check",
@@ -4825,147 +4825,147 @@
  },
  "A805": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/lib/api-v1.ts",
+  "test": "tests/api-v1-staff.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: /api/v1/staff (apiV1On). Store apps cost Apple $99/yr, Google Play $25 (Q-5)"
  },
  "A806": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/lib/tasks.ts",
+  "test": "tests/tasks.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: task time by timer or hours; a separate clock in/out with breaks is not built (app phase)"
  },
  "A807": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/app/admin/deliveries/page.tsx",
+  "test": "tests/wf-packing-list.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: packing list (packingListOn)"
  },
  "A808": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/lib/delivery-route.ts",
+  "test": "tests/delivery-route.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: free Maps and Waze links"
  },
  "A809": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/lib/delivery-stops.ts",
+  "test": "tests/wf-stop-order.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: stop order (stopOrderOn)"
  },
  "A810": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Calling through the business number needs paid call minutes (Twilio per-minute); not built"
  },
  "A811": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/app/api/v1/staff/orders/[id]/route.ts",
+  "test": "tests/api-v1-staff.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: one order without money for drivers"
  },
  "A812": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/lib/tasks.ts",
+  "test": "tests/tasks.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: tasks and subtasks"
  },
  "A813": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/lib/delivery-signature.ts",
+  "test": "tests/deep-check-a19-signature.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: signature at delivery (signatureAtDelivery, off)"
  },
  "A814": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Waivers are not built (#397, Other); their words need Abraham's approval"
  },
  "A815": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/lib/delivery-photos.ts",
+  "test": "tests/delivery-photos.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: delivery photos"
  },
  "A816": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/lib/units.ts",
+  "test": "tests/units.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: unit status with reason"
  },
  "A817": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Barcodes are checklist items 278-289 (another section); unit codes exist (src/lib/units.ts)"
  },
  "A818": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/app/api/v1/staff/deliveries/route.ts",
+  "test": "tests/api-v1-staff.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: the day's stops"
  },
  "A819": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend event list for notifications is CR-26 (future)"
  },
  "A820": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Not built; no backend named"
  },
  "A821": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Staff list exists (Staff page); app address book later"
  },
  "A822": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Not built; no backend named"
  },
  "A823": {
   "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "where": "src/lib/settings.ts",
+  "test": "tests/blocked-callers-admin.test.ts",
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: blocked callers (phone)"
  },
  "A824": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). App screen option only"
  },
  "A825": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md)"
+  "note": "Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Phone web app saved to the home screen is Hark's option for Q-5; not built"
  },
  "A826": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-23 (future): locations and vendor stock"
+  "note": "Main proof 4: CR-23 (Complete Rental p7 §5.1): multiple locations, later phase"
  },
  "A827": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-23 (future): locations and vendor stock"
+  "note": "Main proof 4: CR-23 (Complete Rental p7 §5.1): price per location, later phase"
  },
  "A828": {
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-23 (future): locations and vendor stock"
+  "note": "Main proof 4: CR-23 (Complete Rental p7 §5.1): items shared between locations, later phase"
  },
  "A829": {
   "status": "Owner decision",
@@ -5001,7 +5001,7 @@
   "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Main CR-23 (future): locations and vendor stock"
+  "note": "Main proof 4: CR-23 (Complete Rental p7 §5.1): vendor items, later phase"
  },
  "A835": {
   "status": "Needs section check",
@@ -5011,9 +5011,9 @@
  },
  "A836": {
   "status": "Behind switch",
-  "where": "outageImportOn",
-  "test": "",
-  "note": "Main CR-17 (checklist 333, 836, 847 in the code)"
+  "where": "dataImportOn; src/lib/data-import.ts",
+  "test": "tests/main-proof-4-data-import.test.ts",
+  "note": "Main proof 4: Built now: customers and items (Data Import); orders: tests/cr17-outage-import.test.ts (outageImportOn)"
  },
  "A837": {
   "status": "Needs section check",
@@ -5041,15 +5041,15 @@
  },
  "A841": {
   "status": "Included",
-  "where": "src/lib/jewish-calendar.ts; glBaseCurrency",
-  "test": "",
-  "note": "Main WF-7 (exists)"
+  "where": "src/lib/dates.ts",
+  "test": "tests/b28-one-time-zone.test.ts",
+  "note": "Main proof 4: One fixed zone, Monroe NY (decided B28); not editable on purpose"
  },
  "A842": {
   "status": "Included",
-  "where": "src/lib/jewish-calendar.ts; glBaseCurrency",
-  "test": "",
-  "note": "Main WF-7 (exists)"
+  "where": "src/lib/money.ts",
+  "test": "tests/main-proof-4-existing.test.ts",
+  "note": "Main proof 4: USD"
  },
  "A843": {
   "status": "Needs section check",

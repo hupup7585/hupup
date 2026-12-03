@@ -276,31 +276,31 @@ Status words:
 | A250 | Admin | Party packages from a link (IO) | Needs section check |  |  | Owner: Admin |
 | A251 | Admin | Real-time availability (IO, ERS, GS, BQ) | Included | `src/lib/stock-lock.ts`; `src/lib/orders.ts` | `tests/reserve.int.test.ts` | Main WF-22 (exists) |
 | A252 | Admin | Prevent double booking (IO, ERS, GS, BQ) | Included | `src/lib/stock-lock.ts`; `src/lib/orders.ts` | `tests/reserve.int.test.ts` | Main WF-22 (exists) |
-| A253 | Admin | Conflict warnings for close events (IO, GS) | Needs section check |  |  | Owner: Main |
-| A254 | Admin | Conflict list for all upcoming conflicts (GS) | Needs section check |  |  | Owner: Main |
-| A255 | Admin | See which orders cause a conflict (GS) | Needs section check |  |  | Owner: Main |
-| A256 | Admin | Buffer time before/after rentals (cleaning, transport) (BQ, GS, ERS) | Behind switch | `rentalBuffersOn`; `rentalBufferDays`; `src/lib/rental-buffers.ts` | `tests/cr7-rental-buffers.test.ts` | Main CR-7 |
-| A257 | Admin | Travel/cleaning buffer on one order (GS) | Needs section check |  |  | Owner: Main |
-| A258 | Admin | Buffer window on all orders (GS) | Behind switch | `rentalBuffersOn`; `rentalBufferDays`; `src/lib/rental-buffers.ts` | `tests/cr7-rental-buffers.test.ts` | Main CR-7 |
-| A259 | Admin | Shortage threshold / allow overbooking (BQ) | Owner decision |  |  | Main CR-29 / Q-3 / D-3: booking beyond stock |
-| A260 | Admin | Low stock shown when adding to order (BQ) | Included | `posAvailableSize` |  | New Booking shows the available number |
-| A261 | Admin | Alternates when an item is booked (GS) | Included | `src/lib/alternatives.ts` | `tests/extra-check-hp-nov27.test.ts` | Main CR-8 (exists) |
-| A262 | Admin | Two-way alternates (GS) | Needs section check |  |  | Owner: Main |
-| A263 | Admin | Pools (similar units shown as one item) (GS) | Included | `src/lib/availability.ts` (stock groups, laser pools) |  | Main §9 |
-| A264 | Admin | Sub-rentals / temporary stock (GS, BQ) | Deferred (future phase) |  |  | Main CR-23 (future): sub-rentals, vendor stock, several locations |
-| A265 | Admin | Sub-rental reports (GS) | Deferred (future phase) |  |  | Main CR-23 (future): sub-rentals, vendor stock, several locations |
-| A266 | Admin | Vendor items (rent a partner's inventory) (IO) | Deferred (future phase) |  |  | Main CR-23 (future): sub-rentals, vendor stock, several locations |
-| A267 | Admin | Share inventory with another company (ERS, IO) | Deferred (future phase) |  |  | Main CR-23 (future): sub-rentals, vendor stock, several locations |
-| A268 | Admin | Reduce quantity by date (temporarily unavailable) (ERS) | Behind switch | `stockBlocksOn`; `src/lib/stock-blocks.ts` | `tests/wf-stock-blocks.test.ts` | Main WF-18 + WF-25 |
-| A269 | Admin | Downtime scheduling (maintenance block) (BQ) | Behind switch | `stockBlocksOn`; `src/lib/stock-blocks.ts` | `tests/wf-stock-blocks.test.ts` | Main WF-18 + WF-25 |
+| A253 | Admin | Conflict warnings for close events (IO, GS) | Behind switch | `stockConflictListOn`; `src/lib/stock-conflicts.ts` | `tests/main-proof-4-conflicts.test.ts` | Main proof 4: Built now: close turnarounds on the Dashboard's Stock Conflicts card (question Q4-1) |
+| A254 | Admin | Conflict list for all upcoming conflicts (GS) | Behind switch | `stockConflictListOn`; `src/lib/stock-conflicts.ts` | `tests/main-proof-4-conflicts.test.ts` | Main proof 4: Built now: one list for the next 60 days (the opt-in Inventory Problems card already listed 14 days without orders) |
+| A255 | Admin | See which orders cause a conflict (GS) | Behind switch | `stockConflictListOn`; `src/lib/stock-conflicts.ts` | `tests/main-proof-4-conflicts.test.ts` | Main proof 4: Built now: each conflict links to the orders that cause it |
+| A256 | Admin | Buffer time before/after rentals (cleaning, transport) (BQ, GS, ERS) | Behind switch | `rentalBuffersOn`; `src/lib/rental-buffers.ts` | `tests/main-proof-4-buffers.test.ts` | Main proof 4: After pickup existed (CR-7); days before delivery built now ("b:" entries in rentalBufferDays) |
+| A257 | Admin | Travel/cleaning buffer on one order (GS) | Behind switch | `orderBufferDaysOn`; `src/lib/order-buffers.ts` | `tests/main-proof-4-buffers.test.ts` | Main proof 4: Built now: Buffer Days box on the order page; refused when it would double-book |
+| A258 | Admin | Buffer window on all orders (GS) | Behind switch | `rentalBuffersOn`; `src/lib/rental-buffer-days.ts` | `tests/main-proof-4-buffers.test.ts` | Main proof 4: Built now: "*" = every item in rentalBufferDays |
+| A259 | Admin | Shortage threshold / allow overbooking (BQ) | Behind switch | `overbookingMode`; `src/lib/overbooking.ts` | `tests/main-proof-4-overbooking.test.ts` | Main proof 4: Built now, every option of Q-3 / D-3: never (default, today) / owner / staff; also test "never (today): no booking goes beyond stock, even for the Owner with the item listed" |
+| A260 | Admin | Low stock shown when adding to order (BQ) | Included | `src/app/admin/(app)/pos/actions.ts` | `tests/pos-item-picker.test.ts` | Main proof 4: New Booking's "N available" (availabilityFor), live |
+| A261 | Admin | Alternates when an item is booked (GS) | Included | `src/lib/alternatives.ts` | `tests/main-proof-4-existing.test.ts` | Main proof 4: Live on the phone (key 1) and New Booking (posAlternativesOn); the register's old test did not cover it |
+| A262 | Admin | Two-way alternates (GS) | Included | `src/lib/alternatives.ts` | `tests/main-proof-4-existing.test.ts` | Main proof 4: Alternates come from size order, so they work both ways |
+| A263 | Admin | Pools (similar units shown as one item) (GS) | Included | `src/lib/availability.ts` | `tests/item41-addons-shared-stock.test.ts` | Main proof 4: Stock groups and laser pools (also tests/pos-item-picker.test.ts "laser pools: the maze with 6 guns uses a 6-gun set from the shared pool") |
+| A264 | Admin | Sub-rentals / temporary stock (GS, BQ) | Deferred (future phase) |  |  | Main proof 4: CR-23 (Complete Rental p7 §5.1): sub-rentals are a later phase; A259's sub-rent allowance covers booking beyond stock now |
+| A265 | Admin | Sub-rental reports (GS) | Deferred (future phase) |  |  | Main proof 4: CR-23: sub-rental reports, later phase; the overbooked bookings are in the activity log (order.overbooked) |
+| A266 | Admin | Vendor items (rent a partner's inventory) (IO) | Deferred (future phase) |  |  | Main proof 4: CR-23: vendor items, later phase |
+| A267 | Admin | Share inventory with another company (ERS, IO) | Deferred (future phase) |  |  | Main proof 4: CR-23: sharing inventory with another company, later phase |
+| A268 | Admin | Reduce quantity by date (temporarily unavailable) (ERS) | Behind switch | `stockBlocksOn`; `src/lib/stock-blocks.ts` | `tests/wf-stock-blocks.test.ts` | Main proof 4: WF-18 + WF-25 |
+| A269 | Admin | Downtime scheduling (maintenance block) (BQ) | Behind switch | `stockBlocksOn`; `src/lib/stock-blocks.ts` | `tests/wf-stock-blocks.test.ts` | Main proof 4: Dated maintenance block; a unit put in Maintenance (live) is in tests/units.test.ts |
 | A270 | Admin | Maintenance check-out/check-in (IO) | Included | `src/lib/units.ts` | `tests/units.test.ts` | unit statuses maintenance, damaged and missing with history |
-| A271 | Admin | Damaged / lost / stolen tracking (set-asides) (GS) | Included | `src/lib/units.ts` | `tests/units.test.ts` | unit statuses maintenance, damaged and missing with history |
-| A272 | Admin | Auto set-asides from fulfillment (GS) | Needs section check |  |  | Owner: Main |
+| A271 | Admin | Damaged / lost / stolen tracking (set-asides) (GS) | Included | `src/lib/units.ts` | `tests/units.test.ts` | Main proof 4: Statuses maintenance, damaged, missing (stolen = missing), with reason and history |
+| A272 | Admin | Auto set-asides from fulfillment (GS) | Behind switch | `inspectOnReturnOn`; `src/lib/unit-care.ts` | `tests/wf-inspect-on-return.test.ts` | Main proof 4: Units not checked in stay set aside until inspected (WF-20) |
 | A273 | Admin | Equipment care / cleaning log (IO, GS) | Behind switch | `careRemindersOn`; `src/lib/unit-care.ts` |  | last cleaned and inspected per unit |
 | A274 | Admin | Product rental history (BQ, IO) | Needs section check |  |  | Owner: Admin |
 | A275 | Admin | Item availability calendar (BQ) | Behind switch | `stockViewOn`; `src/lib/stock-view.ts` | `tests/wf-stock-view.test.ts` | Main WF-23: Stock by Day grid |
-| A276 | Admin | Availability report for a date range (BQ) | Behind switch | `stockViewOn`; `src/lib/stock-view.ts` | `tests/wf-stock-view.test.ts` | Main WF-23: Stock by Day grid |
-| A277 | Admin | Multi-location stock (BQ, IO) | Deferred (future phase) |  |  | Main CR-23 (future): sub-rentals, vendor stock, several locations |
+| A276 | Admin | Availability report for a date range (BQ) | Behind switch | `stockViewOn`; `src/lib/stock-view.ts` | `tests/wf-stock-view.test.ts` | Main proof 4: Stock by Day grid for a range of days (WF-23) |
+| A277 | Admin | Multi-location stock (BQ, IO) | Deferred (future phase) |  | `tests/deep-check-a34-storage-places.test.ts` | Main proof 4: CR-23: multi-location stock is a later phase; the backend piece that exists, storage places, is tested |
 | A278 | Admin | Generate barcodes/QR codes (GS, BQ) | Needs section check |  |  | Owner: Admin |
 | A279 | Admin | Print barcode labels (GS, BQ) | Needs section check |  |  | Owner: Admin |
 | A280 | Admin | Import pre-printed barcodes (BQ) | Needs section check |  |  | Owner: Admin |
@@ -318,9 +318,9 @@ Status words:
 | A292 | Admin | Quick-add items (IO) | Needs section check |  |  | Owner: Admin |
 | A293 | Admin | Duplicate an order (choose what to copy) (BQ, GS) | Needs section check |  |  | Owner: Admin |
 | A294 | Admin | Order templates (GS) | Needs section check |  |  | Owner: Admin |
-| A295 | Admin | Recurring orders (weekly /monthly repeat) (IO, ERS) | Deferred (future phase) |  |  | Main CR-24 (future): recurring orders |
-| A296 | Admin | Multi-day events (IO, GS) | Included | `src/lib/orders.ts` | `tests/edit-order.test.ts` | several days in one order (payment groups) |
-| A297 | Admin | Multiple dates/line groups in one order (GS) | Included | `src/lib/orders.ts` | `tests/edit-order.test.ts` | several days in one order (payment groups) |
+| A295 | Admin | Recurring orders (weekly /monthly repeat) (IO, ERS) | Deferred (future phase) |  |  | Main proof 4: CR-24 (Complete Rental p8 §6.1): recurring orders, later phase |
+| A296 | Admin | Multi-day events (IO, GS) | Included | `src/lib/orders.ts` | `tests/cr11-reschedule.test.ts` | Main proof 4: One order over several days |
+| A297 | Admin | Multiple dates/line groups in one order (GS) | Included | `src/lib/orders.ts` | `tests/multi-day-booking.test.ts` | Main proof 4: Several days in one booking (payment group) |
 | A298 | Admin | Line item group subtotals (GS) | Needs section check |  |  | Owner: Admin |
 | A299 | Admin | Hide group title or group dates (GS) | Needs section check |  |  | Owner: Admin |
 | A300 | Admin | Custom one-off line items (BQ, GS) | Needs section check |  |  | Owner: Admin |
@@ -330,12 +330,12 @@ Status words:
 | A304 | Admin | Remove item from invoice but keep on order (GS) | Needs section check |  |  | Owner: Admin |
 | A305 | Admin | Custom event times (IO) | Needs section check |  |  | Owner: Admin |
 | A306 | Admin | Default start time at sunset (IO) | Needs section check |  |  | Owner: Admin |
-| A307 | Admin | Change all rental dates at once (GS) | Included | `src/lib/orders.ts` (editOrderItems) | `tests/cr11-reschedule.test.ts` | Main CR-11 |
+| A307 | Admin | Change all rental dates at once (GS) | Included | `src/lib/orders.ts` | `tests/cr11-reschedule.test.ts` | Main proof 4: Edit Order and Weather Day move an order's delivery and pickup together (editOrderItems, moveForWeather; also tests/deep-check-a18-weather-day.test.ts). A booking of several days (one payment) is not moved as a whole: question Q4-3 |
 | A308 | Admin | Reschedule an order (GS, IO) | Included | `src/lib/orders.ts` (editOrderItems) | `tests/cr11-reschedule.test.ts` | Main CR-11 |
 | A309 | Admin | Postpone with credit (IO) | Behind switch | `weatherToolsOn`; `storeCreditOn` |  | Weather Day: move a day's bookings, credit |
 | A310 | Admin | Event name, guest count and event type (GS, IO) | Behind switch | `eventDetailsOn` |  | event details box: event type and guests |
-| A311 | Admin | Venue records reused across orders (GS, IO) | Behind switch | `savedVenuesOn`; `src/lib/saved-venues.ts` | `tests/plan-verify-cr3.test.ts` | Main CR-3 |
-| A312 | Admin | Organization/company on order (IO, GS) | Behind switch | `customerContactsOn`; `src/lib/customer-contacts.ts` | `tests/wf-customer-contacts.test.ts` | Main CR-3: the organization is a customer with a type |
+| A311 | Admin | Venue records reused across orders (GS, IO) | Behind switch | `savedVenuesOn`; `src/lib/saved-venues.ts` | `tests/plan-verify-cr3.test.ts` | Main proof 4: Venues reused across orders; venue notes and files are not built: question Q4-4 |
+| A312 | Admin | Organization/company on order (IO, GS) | Behind switch | `customerContactsOn`; `src/lib/customer-contacts.ts` | `tests/plan-verify-cr3.test.ts` | Main proof 4: The organization is a customer with a type (CR-3) |
 | A313 | Admin | Assigned sales rep / coordinator (IO, GS) | Needs section check |  |  | Owner: Admin |
 | A314 | Admin | Project coordinator across many orders (GS) | Needs section check |  |  | Owner: Admin |
 | A315 | Admin | Internal notes and customer-facing notes (BQ, GS, IO) | Behind switch | `customerNoteOn`; `src/lib/customer-note.ts` | `tests/cr-a315-customer-note.test.ts` | note for the customer, apart from staff notes |
@@ -345,28 +345,28 @@ Status words:
 | A319 | Admin | Email or text attachments into the order (IO) | Needs section check |  |  | Owner: Admin |
 | A320 | Admin | Customer file upload from website (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#320) |
 | A321 | Admin | Order statuses (custom list) (IO, BQ, GS) | Included | `statusLists` |  | order statuses and stages; transitions behind orderStatusRulesOn |
-| A322 | Admin | Move status backwards (GS) | Needs section check |  |  | Owner: Main |
+| A322 | Admin | Move status backwards (GS) | Included | `src/lib/order-status-rules.ts` | `tests/wf17-status-rules.test.ts` | Main proof 4: Today any status change is accepted (also "Off: a skipping jump is accepted as today and nothing is logged"); with orderStatusRulesOn one step back stays allowed |
 | A323 | Admin | Lead flags (IO) | Needs section check |  |  | Owner: Admin |
 | A324 | Admin | Order checklists (color-coded to-dos per order) (ERS) | Needs section check |  |  | Owner: Admin |
-| A325 | Admin | Lead lock (stop others editing) (IO) | Owner decision |  |  | Main D-6: lock or warn |
+| A325 | Admin | Lead lock (stop others editing) (IO) | Behind switch | `editLockOn`; `src/lib/edit-order.ts` | `tests/main-proof-4-edit-lock.test.ts` | Main proof 4: Built now: the lock side of D-6; the warning side (editPresenceOn, orderEditConflictCheckOn) stays. Question Q4-2 |
 | A326 | Admin | Multiple people editing warning (IO) | Behind switch | `orderEditConflictCheckOn`; `editPresenceOn`; `src/lib/edit-order.ts` | `tests/wf-order-edit-conflict.test.ts` | Main WF-13 |
 | A327 | Admin | Past-date warning (IO) | Needs section check |  |  | Owner: Admin |
-| A328 | Admin | Force recalculation of totals (IO) | Needs section check |  |  | Owner: Main |
-| A329 | Admin | Delete and recover deleted orders (IO) | Needs section check |  |  | Owner: Main |
+| A328 | Admin | Force recalculation of totals (IO) | Behind switch | `recalcTotalsOn`; `src/lib/order-recalc.ts` | `tests/main-proof-4-recalc.test.ts` | Main proof 4: Built now: Recalculate Totals (Owner, unpaid open orders only) |
+| A329 | Admin | Delete and recover deleted orders (IO) | Behind switch | `orderArchiveOn`; `src/lib/order-archive.ts` | `tests/cr4-order-archive.test.ts` | Main proof 4: Decided: orders are never deleted, they are cancelled (WF-14; ordersNoDeleteOn database lock, Off). The document's remove and restore is archive / unarchive behind orderArchiveOn, Off; both sides tested ("Off: no order can be archived and every order is listed, as today") |
 | A330 | Admin | Cancel order (no deletion) (ERS) | Included | `src/lib/orders.ts` |  | a cancelled order keeps its record |
 | A331 | Admin | Mark order lost (GS) | Needs section check |  |  | Owner: Admin |
-| A332 | Admin | Archive and unarchive finished orders (GS) | Behind switch | `orderArchiveOn`; `src/lib/order-archive.ts` |  | Main CR-4 |
-| A333 | Admin | Record past orders from before the system (GS) | Behind switch | `outageImportOn`; `src/lib/outage-import.ts` |  | Main CR-17: paper order import |
+| A332 | Admin | Archive and unarchive finished orders (GS) | Behind switch | `orderArchiveOn`; `src/lib/order-archive.ts` | `tests/cr4-order-archive.test.ts` | Main proof 4: CR-4 |
+| A333 | Admin | Record past orders from before the system (GS) | Behind switch | `pastOrderImportOn`; `src/lib/outage-import.ts` | `tests/main-proof-4-past-orders.test.ts` | Main proof 4: Built now: past dates in the Paper Order Import (needs outageImportOn too) |
 | A334 | Admin | Register pickups/deliveries and returns (BQ) | Included | `src/lib/delivery-stops.ts` |  | delivered and picked-up stages with photos and notes |
-| A335 | Admin | Late returns flagged (BQ) | Needs section check |  |  | Owner: Main |
-| A336 | Admin | Customer pickup (in-store) orders with TBD time (GS) | Needs section check |  |  | Owner: Admin |
+| A335 | Admin | Late returns flagged (BQ) | Behind switch | `lateReturnsOn`; `src/lib/stock-conflicts.ts` | `tests/main-proof-4-conflicts.test.ts` | Main proof 4: Built now: Late Returns on the Dashboard |
+| A336 | Admin | Customer pickup (in-store) orders with TBD time (GS) | Deferred (future phase) |  |  | Main proof 4: CR-25 (Complete Rental p9 §7): customer pickup, later phase |
 | A337 | Admin | Delivered while balance owed warning (ERS, IO) | Needs section check |  |  | Owner: Admin |
 | A338 | Admin | Edit a signed contract and track what changed (GS) | Behind switch | `amendmentPdfOn` |  | changes after booking with a PDF of each edit |
 | A339 | Admin | Send updated invoice without new signature (GS) | Needs section check |  |  | Owner: Admin |
 | A340 | Admin | Countersign by company (GS) | Needs section check |  |  | Owner: Admin |
 | A341 | Admin | Proceed in person (sign and pay on paper) (GS) | Needs section check |  |  | Owner: Admin |
 | A342 | Admin | Physically received contracts (IO) | Needs section check |  |  | Owner: Admin |
-| A343 | Admin | Activity log per order (GS, BQ) | Behind switch | `orderFieldHistoryOn`; `src/lib/order-field-history.ts` | `tests/wf12-order-field-history.test.ts` | Main WF-12 |
+| A343 | Admin | Activity log per order (GS, BQ) | Behind switch | `orderFieldHistoryOn`; `src/lib/order-field-history.ts` | `tests/wf12-order-field-history.test.ts` | Main proof 4: Status history is always kept (database trigger); field history WF-12 |
 | A344 | Admin | Order filtering, saved filters and sharing (IO, BQ, GS) | Needs section check |  |  | Owner: Admin |
 | A345 | Admin | Keyword filtering types (IO) | Needs section check |  |  | Owner: Admin |
 | A346 | Admin | Customizable list columns (IO, GS) | Needs section check |  |  | Owner: Admin |
@@ -376,20 +376,20 @@ Status words:
 | A350 | Admin | Bulk delete / bulk edit lines (GS) | Needs section check |  |  | Owner: Admin |
 | A351 | Admin | Filter by document signature status (IO) | Needs section check |  |  | Owner: Admin |
 | A352 | Admin | Incomplete order alerts (abandoned checkout) (ERS, IO) | Needs section check |  |  | Owner: Admin |
-| A353 | Admin | Expiring quotes (GS, IO) | Behind switch | `posQuotesOn`; `src/lib/pos-quotes.ts` | `tests/wf-pos-quotes.test.ts` | Main WF-11: a quote never holds stock; the optional quote hold waits for D-1 |
+| A353 | Admin | Expiring quotes (GS, IO) | Behind switch | `booksQuoteExpiry`; `src/lib/invoices.ts` | `tests/books-spec-p2-11-quote-expiry.test.ts` | Main proof 4: A quote never holds stock (tests/wf-pos-quotes.test.ts "saves version 1 as a Books draft quote, holds no stock, then version 2 voids version 1's quote"); the optional quote hold waits for D-1 |
 | A354 | Admin | Operating hours (BQ) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
 | A355 | Admin | Blackout dates / closures (BQ, ERS, IO) | Included | `calendarOverrides`; `calendarEnabled`; `src/lib/jewish-calendar.ts` |  | Shabbos, Yom Tov and dates closed by hand (Other) |
-| A356 | Admin | Minimum notice before an order (BQ, ERS) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
-| A357 | Admin | Maximum advance booking (ERS) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
+| A356 | Admin | Minimum notice before an order (BQ, ERS) | Included | `src/lib/jewish-calendar.ts` | `tests/same-day-cutoff.test.ts` | Main proof 4: Same-day cut-off (live). A minimum in hours is not a setting: question Q4-5 |
+| A357 | Admin | Maximum advance booking (ERS) | Included | `src/lib/phone-booking-window.ts` | `tests/item43-phone-booking-window.test.ts` | Main proof 4: Phone books 3 months ahead (live), editable; read by the phone while phoneWindowFromAdmin is on |
 | A358 | Admin | Short-notice message (ERS) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
-| A359 | Admin | Time slots (IO, BQ) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
-| A360 | Admin | Time increments for picking times (15/30/60 min) (BQ) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
-| A361 | Admin | Fixed durations (4-hour block, full weekend) (BQ) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
-| A362 | Admin | Schedule profiles (how an item rents) (ERS) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
-| A363 | Admin | Alternate profile by checkout answer (ERS) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
-| A364 | Admin | Availability rule sets (max duration, block bad customers) (ERS) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
-| A365 | Admin | Default event start and end times (ERS, IO) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
-| A366 | Admin | Default setup and teardown duration (IO) | Deferred (future phase) |  |  | Main CR-27 (future): schedule rules; a same-day cut-off exists |
+| A359 | Admin | Time slots (IO, BQ) | Deferred (future phase) |  |  | Main proof 4: CR-27 schedule rules (plan: FUT). Hup Up rents whole days; question Q4-5 |
+| A360 | Admin | Time increments for picking times (15/30/60 min) (BQ) | Deferred (future phase) |  |  | Main proof 4: CR-27 (plan: FUT); question Q4-5 |
+| A361 | Admin | Fixed durations (4-hour block, full weekend) (BQ) | Deferred (future phase) |  |  | Main proof 4: CR-27 (plan: FUT); whole-day and Thursday to Sunday rentals exist; question Q4-5 |
+| A362 | Admin | Schedule profiles (how an item rents) (ERS) | Deferred (future phase) |  |  | Main proof 4: CR-27 (plan: FUT); question Q4-5 |
+| A363 | Admin | Alternate profile by checkout answer (ERS) | Deferred (future phase) |  |  | Main proof 4: CR-27 (plan: FUT); a checkout answer needs online checkout (Part 0); question Q4-5 |
+| A364 | Admin | Availability rule sets (max duration, block bad customers) (ERS) | Deferred (future phase) |  |  | Main proof 4: CR-27 (plan: FUT); question Q4-5 |
+| A365 | Admin | Default event start and end times (ERS, IO) | Included | `src/lib/rental-days.ts` | `tests/item42-rental-days.test.ts` | Main proof 4: Default delivery window and pickup time, editable |
+| A366 | Admin | Default setup and teardown duration (IO) | Deferred (future phase) |  |  | Main proof 4: CR-27 (plan: FUT); days around a rental exist (A256 / A257); minutes do not; question Q4-5 |
 | A367 | Admin | Park events flag (ERS) | Needs section check |  |  | Owner: Admin |
 | A368 | Admin | Calendar day / week / month views (IO, ERS, BQ) | Included | `src/app/admin/(app)/calendar`; `calendarMonthView` |  |  |
 | A369 | Admin | Daily revenue on calendar (IO) | Needs section check |  |  | Owner: Admin |
@@ -481,10 +481,10 @@ Status words:
 | A455 | Admin | Image size on pull sheets (GS) | Needs section check |  |  | Owner: Admin |
 | A456 | Admin | Custom pull sheet export to Excel (GS) | Needs section check |  |  | Owner: Admin |
 | A457 | Admin | Packing list templates (IO) | Needs section check |  |  | Owner: Admin |
-| A458 | Admin | Surface load options (auto add stakes, sandbags, blowers by surface) (ERS) | Needs section check |  |  | Owner: Admin |
+| A458 | Admin | Surface load options (auto add stakes, sandbags, blowers by surface) (ERS) | Behind switch | `surfaceAccessoriesOn`; `src/lib/surface-accessories.ts` | `tests/a458-surface-accessories.test.ts` | Main proof 4: Rules name any Catalog accessory (stakes, sandbags, blowers) |
 | A459 | Admin | Open/close fulfillment status (GS) | Needs section check |  |  | Owner: Admin |
-| A460 | Admin | Check-in items on return (GS, BQ) | Behind switch | `inspectOnReturnOn`; `src/lib/unit-care.ts` | `tests/wf-inspect-on-return.test.ts` | Main WF-20: inspection after pickup |
-| A461 | Admin | Auto check-in after event (GS) | Needs section check |  |  | Owner: Admin |
+| A460 | Admin | Check-in items on return (GS, BQ) | Included | `src/app/admin/deliveries/actions.ts` | `tests/wf17-status-rules.test.ts` | Main proof 4: Picked Up marks items returned; inspection after return is inspectOnReturnOn |
+| A461 | Admin | Auto check-in after event (GS) | Included | `src/lib/availability.ts` | `tests/main-proof-4-existing.test.ts` | Main proof 4: Stock is counted by days, so a unit comes back after its pickup day by itself |
 | A462 | Admin | Fulfillment sync when contract changes (GS) | Needs section check |  |  | Owner: Admin |
 | A463 | Admin | Customer profiles created automatically (BQ, IO, GS, ERS) | Included | `src/app/admin/(app)/customers` |  |  |
 | A464 | Admin | Customer order history timeline (BQ, GS, IO) | Behind switch | `customerTimelineOn` |  | one customer timeline |
@@ -494,7 +494,7 @@ Status words:
 | A468 | Admin | Customer tags (BQ, IO) | Needs section check |  |  | Owner: Admin |
 | A469 | Admin | Custom customer fields (BQ) | Needs section check |  |  | Owner: Admin |
 | A470 | Admin | Customer types (IO) | Behind switch | `customerContactsOn`; `customerTypes` | `tests/wf-customer-contacts.test.ts` | more phones, emails, addresses and people, and a customer type |
-| A471 | Admin | Multiple addresses per customer (BQ) | Behind switch | `customerContactsOn`; `customerTypes` | `tests/wf-customer-contacts.test.ts` | more phones, emails, addresses and people, and a customer type |
+| A471 | Admin | Multiple addresses per customer (BQ) | Behind switch | `customerContactsOn`; `src/lib/customer-contacts.ts` | `tests/plan-verify-cr3.test.ts` | Main proof 4: Several saved addresses per customer |
 | A472 | Admin | Billing and mailing address (GS) | Needs section check |  |  | Owner: Admin |
 | A473 | Admin | Second phone and multiple emails (GS, IO) | Behind switch | `customerContactsOn`; `customerTypes` | `tests/wf-customer-contacts.test.ts` | more phones, emails, addresses and people, and a customer type |
 | A474 | Admin | Referred by (GS) | Needs section check |  |  | Owner: Admin |
@@ -511,7 +511,7 @@ Status words:
 | A485 | Admin | Export client list (GS, BQ) | Needs section check |  |  | Owner: Admin |
 | A486 | Admin | Delete a customer / data request (GS) | Behind switch | `privacyEraseOn`; `privacyRequestLogOn` |  | Owner erase button, typed confirmation |
 | A487 | Admin | Customer billing history (GS) | Included | `src/app/admin/(app)/bookkeeping/statement` |  | customer statement |
-| A488 | Admin | Companies/organizations with activity (GS, IO) | Behind switch | `customerContactsOn`; `customerTypes` | `tests/wf-customer-contacts.test.ts` | more phones, emails, addresses and people, and a customer type |
+| A488 | Admin | Companies/organizations with activity (GS, IO) | Behind switch | `customerContactsOn`; `src/lib/customer-contacts.ts` | `tests/plan-verify-cr3.test.ts` | Main proof 4: Its activity: tests/wf-customer-timeline.test.ts "adds the order, its status change, the quote, the email and the inquiry; amounts only with showMoney" (customerTimelineOn) |
 | A489 | Admin | Follow-up list for new leads (IO) | Behind switch | `siteInquiryFormOn`; `src/lib/inquiries.ts` | `tests/new-plan-website-inquiries.test.ts` | Admin Inquiries list (Main WF-10) |
 | A490 | Admin | Win/loss rate (IO) | Behind switch | `booksBusinessReports` |  | Books B9: quote conversion |
 | A491 | Admin | Hot lead scoring (IO) | Deferred (future phase) |  |  | Website plan C (docs/new-plan-website.md): future phase (#491-499) |
@@ -549,7 +549,7 @@ Status words:
 | A523 | Admin | Notification when a client replies (GS) | Needs section check |  |  | Owner: Admin |
 | A524 | Admin | Owner event notifications (quote, booking, payment, contact request) (IO) | Included | `ownerAlertRoutes`; `src/lib/owner-alerts.ts` |  | Owner alerts, email or text, in Messages and Triggers |
 | A525 | Admin | Alerts center (IO) | Included | `ownerAlertRoutes`; `src/lib/owner-alerts.ts` |  | Owner alerts, email or text, in Messages and Triggers |
-| A526 | Admin | Browser and phone app notifications (BQ) | Needs section check |  |  | Owner: Admin |
+| A526 | Admin | Browser and phone app notifications (BQ) | Deferred (future phase) |  |  | Main proof 4: Push notifications come with the future apps (plan section 8; event list CR-26) |
 | A527 | Admin | Email blasts / newsletters (IO, ERS) | Included | `src/app/admin/(app)/campaigns` |  |  |
 | A528 | Admin | Targeted emails by filters (dates, items rented, fields) (ERS) | Needs section check |  |  | Owner: Admin |
 | A529 | Admin | Mailed postcards automation (IO) | Owner decision |  |  | checklist costs list: mailed postcards need a mailing service, not priced |
@@ -604,7 +604,7 @@ Status words:
 | A578 | Admin | Print route packet (route, packing lists, contracts) in one shot (IO, GS, ERS) | Needs section check |  |  | Owner: Admin |
 | A579 | Admin | What is already on the truck (recent deliveries) (IO) | Needs section check |  |  | Owner: Admin |
 | A580 | Admin | Managing pickups on the planner (IO) | Included | `src/app/admin/(app)/delivery-settings`; `src/lib/delivery-stops.ts` |  | pickups planned with deliveries |
-| A581 | Admin | Customer pickup paperwork (IO) | Needs section check |  |  | Owner: Admin |
+| A581 | Admin | Customer pickup paperwork (IO) | Deferred (future phase) |  |  | Main proof 4: CR-25: customer pickup, later phase |
 | A582 | Admin | Card view of the planner (IO) | Needs section check |  |  | Owner: Admin |
 | A583 | Admin | Real-time driver tracking (ERS) | Needs section check |  |  | Owner: Admin |
 | A584 | Admin | Delivery confirmation capture (ERS, BQ) | Included | `src/lib/delivery-photos.ts`; `deliveryPhotoRequired` |  | delivered stage with time and photo (photo required behind its switch) |
@@ -621,9 +621,9 @@ Status words:
 | A595 | Admin | Permission groups (Owner, Office, Driver) (ERS, IO, GS, BQ) | Included | `src/app/admin/(app)/staff` | `tests/roles-permissions.test.ts` | individual sign-ins and roles |
 | A596 | Admin | Custom permission groups (ERS) | Needs section check |  |  | Owner: Main |
 | A597 | Admin | Restrict reports, payments, prices per user (BQ) | Included | `src/lib/staff-perms.ts` | `tests/wf38-delivery-redaction.test.ts` | Main WF-38 |
-| A598 | Admin | Limited users (crew) without contract/price info (GS) | Included | `src/lib/staff-perms.ts` | `tests/wf38-delivery-redaction.test.ts` | Main WF-38 |
+| A598 | Admin | Limited users (crew) without contract/price info (GS) | Included | `src/lib/staff-perms.ts` | `tests/wf38-delivery-redaction.test.ts` | Main proof 4: WF-38 |
 | A599 | Admin | Read-only users (GS) | Needs section check |  |  | Owner: Main |
-| A600 | Admin | Access by location (IO) | Needs section check |  |  | Owner: Main |
+| A600 | Admin | Access by location (IO) | Deferred (future phase) |  |  | Main proof 4: CR-23: locations are a later phase |
 | A601 | Admin | Two-factor sign-in, enforced for all (BQ, GS, IO) | Behind switch | `mfaRequiredOn` |  | two-step sign-in for the Owner and ticked roles |
 | A602 | Admin | Authenticator app option (GS) | Behind switch | `authAppOn` |  | authenticator app |
 | A603 | Admin | Recovery codes (GS) | Needs section check |  |  | Owner: Admin |
@@ -693,7 +693,7 @@ Status words:
 | A667 | Website | Thank-you page (ERS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A668 | Website | Confirmation email with QR code for pickup (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A669 | Website | Checkout tracking scripts (analytics) (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online checkout; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
-| A670 | Website | Test booking mode (BQ) | Behind switch | `previewNoMoney` | `tests/wf-preview-never-moves-money.test.ts` | Main §9 (WF-4, CR-18): the preview never moves money |
+| A670 | Website | Test booking mode (BQ) | Behind switch | `previewNoMoney`; `src/lib/preview-money.ts` | `tests/wf-preview-never-moves-money.test.ts` | Main proof 4: Test bookings on the preview never charge; New Booking's pay later books without charging (live) |
 | A671 | Website | Suggested add-ons ("People who ordered this also ordered") (ERS, BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online cart; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A672 | Website | Required add-on questions (ERS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online cart; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A673 | Website | Cross-selling at checkout (BQ) | Rejected |  |  | Abraham, Part 0: no online self-service booking (online cart; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
@@ -812,12 +812,12 @@ Status words:
 | A786 | Other | Google Calendar sync (company) (IO, GS, BQ) | Needs section check |  |  | Owner: Other |
 | A787 | Other | Google Calendar per staff member (GS) | Needs section check |  |  | Owner: Other |
 | A788 | Other | Stop one order from syncing to calendar (GS) | Needs section check |  |  | Owner: Other |
-| A789 | Other | Apple/other calendar feed (BQ) | Owner decision |  |  | Main CR-28 / Q-2: calendar feed and public API |
+| A789 | Other | Apple/other calendar feed (BQ) | Owner decision |  |  | Main proof 4: CR-28 / Q-2: who may read the calendar feed and how (a key in the link) is Abraham's decision; nothing built. The customer's own order calendar file exists (src/lib/paid-extras.ts) |
 | A790 | Other | Google Maps integration (GS, IO) | Needs section check |  |  | Owner: Other |
 | A791 | Other | Zapier (IO, BQ) | Owner decision |  |  | Main D-2: outside systems |
-| A792 | Other | Public API (inventory, customers, orders, availability) (IO, BQ) | Owner decision |  |  | Main CR-28 / Q-2 / D-2: public API |
-| A793 | Other | Availability and pricing API endpoint (IO) | Owner decision |  |  | Main CR-28 / Q-2 / D-2: public API |
-| A794 | Other | Webhooks (lead field changes, new orders) (IO) | Deferred (future phase) |  |  | Main CR-26 (future): outbound webhooks |
+| A792 | Other | Public API (inventory, customers, orders, availability) (IO, BQ) | Behind switch | `apiV1On`; `src/lib/api-v1.ts` | `tests/api-v1-staff.test.ts` | Main proof 4: Staff keys read orders, customers, quotes, availability; writes and outside systems wait for Q-2 |
+| A793 | Other | Availability and pricing API endpoint (IO) | Behind switch | `apiV1On`; `src/app/api/v1/staff/availability/route.ts` | `tests/api-v1-staff.test.ts` | Main proof 4: Availability and the New Booking price for one item and day |
+| A794 | Other | Webhooks (lead field changes, new orders) (IO) | Deferred (future phase) |  |  | Main proof 4: CR-26 (Complete Rental p18 §18): outbound webhooks, later phase |
 | A795 | Other | Email (Gmail/Outlook) integration (IO) | Needs section check |  |  | Owner: Other |
 | A796 | Other | WordPress / Shopify / Squarespace / Wix plugins (IO, ERS, BQ, GS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (booking plugins; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
 | A797 | Other | Delivery app integrations (OptimoRoute, Shipday, Spoke) (BQ) | Needs section check |  |  | Owner: Other |
@@ -828,44 +828,44 @@ Status words:
 | A802 | Other | AI suggestions (IO) | Needs section check |  |  | Owner: Other |
 | A803 | Other | AI logo generator (IO) | Needs section check |  |  | Owner: Other |
 | A804 | Other | AI analyze automations (IO) | Needs section check |  |  | Owner: Other |
-| A805 | Other | Worker app on phone (iOS/ Android) (IO, ERS, BQ, GS) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A806 | Other | Clock in/out and breaks (IO, ERS) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A807 | Other | Load sheet / packing list in app (ERS, IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A808 | Other | Navigate to event address (ERS, IO, BQ) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A809 | Other | Follow route in planned order (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A810 | Other | Call customer from app (ERS, IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A811 | Other | View the order (ERS, IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A812 | Other | Tasks and checklists in app (ERS, IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A813 | Other | Collect signatures in app (ERS, IO, BQ) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A814 | Other | Waivers and signable documents in app (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A815 | Other | Attach photos (setup, damage) (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A816 | Other | Put item into maintenance from app (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A817 | Other | Scan barcodes in app (BQ, GS) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A818 | Other | Itinerary for the day (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A819 | Other | Notifications tab (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A820 | Other | Availability and time-off from app (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A821 | Other | Company address book (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A822 | Other | Worker rewards (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A823 | Other | Mark spam calls/texts in app (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A824 | Other | Dark mode (IO) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A825 | Other | Bookmark mobile fulfillment home (GS) | Deferred (future phase) |  |  | Main ED-1 to ED-6 (future): worker app; the backend is kept ready (docs/future-apps-backend.md) |
-| A826 | Other | Multiple locations in one account (IO, BQ, ERS) | Deferred (future phase) |  |  | Main CR-23 (future): locations and vendor stock |
-| A827 | Other | Price per location (IO) | Deferred (future phase) |  |  | Main CR-23 (future): locations and vendor stock |
-| A828 | Other | Share items between locations (IO) | Deferred (future phase) |  |  | Main CR-23 (future): locations and vendor stock |
+| A805 | Other | Worker app on phone (iOS/ Android) (IO, ERS, BQ, GS) | Deferred (future phase) | `src/lib/api-v1.ts` | `tests/api-v1-staff.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: /api/v1/staff (apiV1On). Store apps cost Apple $99/yr, Google Play $25 (Q-5) |
+| A806 | Other | Clock in/out and breaks (IO, ERS) | Deferred (future phase) | `src/lib/tasks.ts` | `tests/tasks.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: task time by timer or hours; a separate clock in/out with breaks is not built (app phase) |
+| A807 | Other | Load sheet / packing list in app (ERS, IO) | Deferred (future phase) | `src/app/admin/deliveries/page.tsx` | `tests/wf-packing-list.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: packing list (packingListOn) |
+| A808 | Other | Navigate to event address (ERS, IO, BQ) | Deferred (future phase) | `src/lib/delivery-route.ts` | `tests/delivery-route.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: free Maps and Waze links |
+| A809 | Other | Follow route in planned order (IO) | Deferred (future phase) | `src/lib/delivery-stops.ts` | `tests/wf-stop-order.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: stop order (stopOrderOn) |
+| A810 | Other | Call customer from app (ERS, IO) | Deferred (future phase) |  |  | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Calling through the business number needs paid call minutes (Twilio per-minute); not built |
+| A811 | Other | View the order (ERS, IO) | Deferred (future phase) | `src/app/api/v1/staff/orders/[id]/route.ts` | `tests/api-v1-staff.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: one order without money for drivers |
+| A812 | Other | Tasks and checklists in app (ERS, IO) | Deferred (future phase) | `src/lib/tasks.ts` | `tests/tasks.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: tasks and subtasks |
+| A813 | Other | Collect signatures in app (ERS, IO, BQ) | Deferred (future phase) | `src/lib/delivery-signature.ts` | `tests/deep-check-a19-signature.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: signature at delivery (signatureAtDelivery, off) |
+| A814 | Other | Waivers and signable documents in app (IO) | Deferred (future phase) |  |  | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Waivers are not built (#397, Other); their words need Abraham's approval |
+| A815 | Other | Attach photos (setup, damage) (IO) | Deferred (future phase) | `src/lib/delivery-photos.ts` | `tests/delivery-photos.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: delivery photos |
+| A816 | Other | Put item into maintenance from app (IO) | Deferred (future phase) | `src/lib/units.ts` | `tests/units.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: unit status with reason |
+| A817 | Other | Scan barcodes in app (BQ, GS) | Deferred (future phase) |  |  | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Barcodes are checklist items 278-289 (another section); unit codes exist (src/lib/units.ts) |
+| A818 | Other | Itinerary for the day (IO) | Deferred (future phase) | `src/app/api/v1/staff/deliveries/route.ts` | `tests/api-v1-staff.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: the day's stops |
+| A819 | Other | Notifications tab (IO) | Deferred (future phase) |  |  | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend event list for notifications is CR-26 (future) |
+| A820 | Other | Availability and time-off from app (IO) | Deferred (future phase) |  |  | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Not built; no backend named |
+| A821 | Other | Company address book (IO) | Deferred (future phase) |  |  | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Staff list exists (Staff page); app address book later |
+| A822 | Other | Worker rewards (IO) | Deferred (future phase) |  |  | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Not built; no backend named |
+| A823 | Other | Mark spam calls/texts in app (IO) | Deferred (future phase) | `src/lib/settings.ts` | `tests/blocked-callers-admin.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: blocked callers (phone) |
+| A824 | Other | Dark mode (IO) | Deferred (future phase) |  |  | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). App screen option only |
+| A825 | Other | Bookmark mobile fulfillment home (GS) | Deferred (future phase) |  |  | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Phone web app saved to the home screen is Hark's option for Q-5; not built |
+| A826 | Other | Multiple locations in one account (IO, BQ, ERS) | Deferred (future phase) |  |  | Main proof 4: CR-23 (Complete Rental p7 §5.1): multiple locations, later phase |
+| A827 | Other | Price per location (IO) | Deferred (future phase) |  |  | Main proof 4: CR-23 (Complete Rental p7 §5.1): price per location, later phase |
+| A828 | Other | Share items between locations (IO) | Deferred (future phase) |  |  | Main proof 4: CR-23 (Complete Rental p7 §5.1): items shared between locations, later phase |
 | A829 | Other | Location reports separate or combined (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) P5-29 parked: Q18 reports by location |
 | A830 | Other | Multiple brands in one account (GS) | Needs section check |  |  | Owner: Other |
 | A831 | Other | Vendor list (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N17, N58: vendors and purchase orders wait for D1 |
 | A832 | Other | Purchase orders to vendors (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N17, N58: vendors and purchase orders wait for D1 |
 | A833 | Other | Vendor contracts (IO) | Needs section check |  |  | Owner: Other |
-| A834 | Other | Vendor items in your catalog (IO) | Deferred (future phase) |  |  | Main CR-23 (future): locations and vendor stock |
+| A834 | Other | Vendor items in your catalog (IO) | Deferred (future phase) |  |  | Main proof 4: CR-23 (Complete Rental p7 §5.1): vendor items, later phase |
 | A835 | Other | Vendor email templates (IO) | Needs section check |  |  | Owner: Other |
-| A836 | Other | Import data from another system (BQ, GS) | Behind switch | `outageImportOn` |  | Main CR-17 (checklist 333, 836, 847 in the code) |
+| A836 | Other | Import data from another system (BQ, GS) | Behind switch | `dataImportOn`; `src/lib/data-import.ts` | `tests/main-proof-4-data-import.test.ts` | Main proof 4: Built now: customers and items (Data Import); orders: tests/cr17-outage-import.test.ts (outageImportOn) |
 | A837 | Other | Rename screen labels (e.g. "quote" to "estimate") (BQ) | Needs section check |  |  | Owner: Other |
 | A838 | Other | Edit customer-facing text and translations (BQ) | Needs section check |  |  | Owner: Other |
 | A839 | Other | Backend language choice (BQ) | Needs section check |  |  | Owner: Other |
 | A840 | Other | Company information setup (BQ, ERS) | Included | `siteBusinessPhone`; `siteBusinessEmail`; `siteLogoUrl` |  | business details in Admin |
-| A841 | Other | Time zone setting (GS) | Included | `src/lib/jewish-calendar.ts`; `glBaseCurrency` |  | Main WF-7 (exists) |
-| A842 | Other | Currency and number format (BQ) | Included | `src/lib/jewish-calendar.ts`; `glBaseCurrency` |  | Main WF-7 (exists) |
+| A841 | Other | Time zone setting (GS) | Included | `src/lib/dates.ts` | `tests/b28-one-time-zone.test.ts` | Main proof 4: One fixed zone, Monroe NY (decided B28); not editable on purpose |
+| A842 | Other | Currency and number format (BQ) | Included | `src/lib/money.ts` | `tests/main-proof-4-existing.test.ts` | Main proof 4: USD |
 | A843 | Other | Account setup checklist / setup wizard (BQ, ERS, IO) | Needs section check |  |  | Owner: Other |
 | A844 | Other | Daily backups (IO) | Included | `backupHowOften`; `backupWeekday` |  | weekly today, daily by setting |
 | A845 | Other | Uptime monitoring and threat protection (IO) | Behind switch | `uptimeAlertsOn` |  | email when the website stops answering |
@@ -878,13 +878,13 @@ Status words:
 
 | Status | Items |
 |---|---|
-| Included | 122 |
-| Behind switch | 150 |
+| Included | 129 |
+| Behind switch | 162 |
 | NA | 1 |
-| Deferred (future phase) | 84 |
-| Owner decision | 34 |
+| Deferred (future phase) | 85 |
+| Owner decision | 30 |
 | Rejected | 50 |
-| Needs section check | 408 |
+| Needs section check | 392 |
 | **Total** | **849** |
 
 ## Counts per Section
@@ -893,7 +893,7 @@ Status words:
 |---|---|---|---|---|---|---|---|---|
 | Phone Line | 13 | 17 | 0 | 1 | 0 | 0 | 23 | 54 |
 | Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
-| Admin | 77 | 86 | 0 | 38 | 7 | 1 | 317 | 526 |
+| Admin | 84 | 96 | 0 | 39 | 5 | 1 | 301 | 526 |
 | Website | 8 | 14 | 0 | 19 | 9 | 48 | 7 | 105 |
 | Books | 14 | 19 | 0 | 0 | 9 | 0 | 3 | 45 |
-| Other | 5 | 2 | 1 | 26 | 8 | 1 | 21 | 64 |
+| Other | 5 | 4 | 1 | 26 | 6 | 1 | 21 | 64 |
