@@ -194,6 +194,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/pay-qr.ts"
  ],
+ "returnChecklistOn": [
+  "app/admin/deliveries/ReturnChecklist.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/return-checklist.ts"
+ ],
  "unitConflictsOn": [
   "app/admin/(app)/units/page.tsx",
   "lib/unit-conflicts.ts"

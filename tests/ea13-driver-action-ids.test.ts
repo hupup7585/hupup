@@ -53,6 +53,6 @@ describe("EA-13 driver press ids", () => {
     const ui = readFileSync("src/app/admin/deliveries/StopActions.tsx", "utf8");
     expect((ui.match(/pressId\(\)/g) ?? []).length).toBeGreaterThanOrEqual(6);
     const act = readFileSync("src/app/admin/deliveries/actions.ts", "utf8");
-    expect((act.match(/AI\.onceOnly\(/g) ?? []).length).toBe(4);
+    expect((act.match(/AI\.onceOnly\(/g) ?? []).length).toBe(5); // + CR-12-7 the return checklist
   });
 });

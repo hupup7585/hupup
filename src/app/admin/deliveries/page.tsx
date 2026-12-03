@@ -20,6 +20,7 @@ import { logoutAction } from "../login/actions";
 import { moveStopAction } from "./actions";
 import { formatPhone } from "@/lib/phone";
 import StopActions from "./StopActions";
+import ReturnChecklist from "./ReturnChecklist";
 import { decideFreeTextAction } from "./actions";
 import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
@@ -76,6 +77,14 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
         .where(inArray(schema.orderItems.orderId, ids))
     : [];
   const stages = await stagesFor(ids);
+  // new plan CR-12-7 (returnChecklistOn, Off): each pickup's units for the return checklist, and the last one saved
+  const RC = await import("@/lib/return-checklist");
+  const returnChecklist = new Map<number, { units: Awaited<ReturnType<typeof RC.unitsOnOrder>>; saved: Record<string, string> | null }>();
+  if (RC.returnChecklistOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>))
+    for (const o of rows.filter((x) => x.pickupDate === day)) {
+      const units = await RC.unitsOnOrder(o.id);
+      if (units.length) returnChecklist.set(o.id, { units, saved: await RC.lastReturnCheck(o.id) });
+    }
   const driverList = await (await import("@/lib/message-templates")).driverChoices(); // new plan item 33 (Dec 2, 2026)
   // Address check (Abraham, Nov 27, 2026): red "Address not confirmed yet" (or the problem) on the stop
   const addrMarks = await (await import("@/lib/address-checks")).addressMarks(ids);
@@ -398,6 +407,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                     <>
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
                       <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} />
+                      {stop === "pickup" && returnChecklist.has(o.id) && <ReturnChecklist orderId={o.id} units={returnChecklist.get(o.id)!.units} saved={returnChecklist.get(o.id)!.saved} />}
                     </>
                   )}
                   {(() => {

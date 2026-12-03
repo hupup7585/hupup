@@ -316,3 +316,31 @@ export async function decideFreeTextAction(form: FormData): Promise<void> {
   if (r.texted || r.emailed) await ft.closeFreeText(id, true, staff.userId, { orderId: req.orderId, texted: r.texted, emailed: r.emailed });
   revalidatePath("/admin/deliveries");
 }
+
+/**
+ * New plan CR-12-7 (returnChecklistOn, Off): the pickup return checklist. Each unit is marked Returned, Damaged or
+ * Missing; Damaged or Missing takes the unit out of service and alerts the Owner. Nothing is charged.
+ */
+export async function returnCheckAction(orderId: number, marks: Record<string, string>, note?: string, actionId?: string): Promise<DeliveryResult> {
+  const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const RC = await import("@/lib/return-checklist");
+  if (!RC.returnChecklistOn(st)) return { ok: false, message: "The return checklist is turned off in Settings." };
+  {
+    const AI = await import("@/lib/driver-action-ids");
+    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, "return_check", () => returnCheckAction(orderId, marks, note));
+  }
+  const full = await getOrderWithItems(orderId);
+  if (!full) return { ok: false, message: "Order not found." };
+  if (staff.role === "delivery" && !isMyStop(full.order, "pickup", staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
+  try {
+    // record: saveReturnCheck writes the auditLog row "order.return_check" (and "unit.status" for each unit taken out)
+    const r = await RC.saveReturnCheck(orderId, marks && typeof marks === "object" ? marks : {}, { userId: staff.userId ?? null, name: staff.name }, note);
+    revalidatePath("/admin/deliveries");
+    return { ok: true, message: r.outOfService.length ? `Checklist saved. Taken out of service and the Owner was told: ${r.outOfService.join("; ")}.` : "Checklist saved. Everything came back." };
+  } catch (e) {
+    if (e instanceof RC.ReturnCheckError) return { ok: false, message: e.message };
+    throw e;
+  }
+}

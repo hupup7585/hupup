@@ -36,6 +36,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   photoTypesOn: "CR-12-9 a type on each delivery photo",
   problemTypesOn: "CR-2-9 kinds of driver problems, injury Owner only",
   payQrOn: "CR-8-2 pay link QR code on the order page",
+  returnChecklistOn: "CR-12-7 pickup return checklist per unit",
   reauthOn: "EA-3 password again before refunds, role changes and downloads",
   customerTimelineOn: "WF-4.2-5 one customer timeline",
   customerContactsOn: "WF-4.2-3/4 more contacts and a customer type",
