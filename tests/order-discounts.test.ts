@@ -22,7 +22,7 @@ import { paymentLink } from "@/lib/sola";
 import { prefillFor } from "@/lib/pay-prefill";
 import { businessOrderEmail } from "@/lib/order-email";
 import { docFromBooking, docDetail } from "@/lib/invoices";
-import { customerServiceText, listServices } from "@/lib/order-services";
+import { customerServiceText, listServices, removeService, updateService } from "@/lib/order-services";
 import { addDiscount, creditOwedCents, discountBoxProps, discountRefusal, listDiscounts, parseDiscount, quoteWithDiscount, removeDiscount } from "@/lib/order-discounts";
 import { addDiscountAction, removeDiscountAction } from "@/app/admin/(app)/orders/[id]/discount-actions";
 
@@ -268,5 +268,15 @@ describe("audit (Dec 3, 2026): a line discount after Edit Order", () => {
     expect(after.map((x) => x.amountCents)).toEqual([-6000]);
     const log = (await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, String(id)))).filter((l) => l.action === "order.discount_recalculated");
     expect(log.map((l) => (l.after as { cents: number }).cents)).toContain(6000);
+  });
+});
+
+describe("audit (Dec 3, 2026): the Services box never changes a discount", () => {
+  it("refuses to change or remove a discount row there", async () => {
+    const { id } = await pricedOrder({ eventDate: "2026-12-28", pickupDate: "2026-12-29" });
+    const d = await addDiscount(id, { type: "amount", value: "10" }, null);
+    await expect(removeService(id, d.serviceId, null)).rejects.toThrow(/Discounts box/);
+    await expect(updateService(id, d.serviceId, { name: "Discount", amount: "100" } as never, null)).rejects.toThrow(/Discounts box/);
+    expect((await db.select().from(schema.orderServices).where(eq(schema.orderServices.id, d.serviceId)))[0].amountCents).toBe(-1000);
   });
 });
