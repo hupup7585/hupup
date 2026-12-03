@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { and, asc, eq, gte, inArray, notInArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, PUBLIC_PHONE_DISPLAY, config } from "@/lib/config";
@@ -183,7 +184,7 @@ export async function replyToCatalogText(
   from: string,
   opts: { optedOut: boolean; on?: boolean; now?: Date; send: (to: string, body: string, mediaUrls?: string[]) => Promise<{ sent: boolean }> },
 ) {
-  const on = opts.on ?? SMS_CATALOG_REPLY_ON;
+  const on = opts.on ?? codeSwitch("sms_catalog_reply", SMS_CATALOG_REPLY_ON); // O-20: Admin switch
   const now = opts.now ?? new Date();
   if (!on) return { replied: false, reason: "not_active" as const };
   if (opts.optedOut) return { replied: false, reason: "opted_out" as const };

@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import type { CallData } from "@/lib/db/schema";
 import twilio from "twilio";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
@@ -7000,7 +7001,7 @@ const handlers: Record<string, Handler> = {
     const number = spokenDigits(orderNumber(o));
     const g = keypad(vr, url("pay-approved-choice", { o }), { numDigits: 1, timeout: T(vr, "timerPaidWait") });
     sp(g, ctx, "phonepay_approved", { number });
-    if (PAY_DATES_LIVE) {
+    if (codeSwitch("pay_dates", PAY_DATES_LIVE)) {
       // Extra check HT6 (Nov 27, 2026): only the days this payment is for (a day cancelled meanwhile is left out, like the
       // paid text and email, deep check 0600 M17)
       const { payingDays } = await import("@/lib/orders");
@@ -7028,7 +7029,7 @@ const handlers: Record<string, Handler> = {
   async "pay-approved-text"(ctx, vr) {
     const o = Number(ctx.query.get("o"));
     if (!o || !(await getPaymentGroup(o))) return back(vr, "promo-consent");
-    if (PAY_DATES_LIVE) sp(vr, ctx, "pay_approved_pickup_note");
+    if (codeSwitch("pay_dates", PAY_DATES_LIVE)) sp(vr, ctx, "pay_approved_pickup_note");
     const g = keypad(vr, url("pay-approved-text-choice", { o }), { numDigits: 1, timeout: T(vr, "timerPaidLine5") });
     sp(g, ctx, (await orderTextsAgreed(ctx, o)) ? "pay_texted_receipt" : "pay_confirm_offer");
     return back(vr, "promo-consent"); // no key: straight on

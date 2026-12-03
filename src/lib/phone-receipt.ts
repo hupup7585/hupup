@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { loadPromptOverrides, promptText, type PromptOverrides } from "@/lib/ivr/prompts";
 import { sendEmail } from "@/lib/notify";
 import { orderNumber } from "@/lib/orders";
@@ -25,7 +26,7 @@ export function phoneReceipt(input: { orderId: number; paidAt: Date; amountCents
   };
 }
 
-export async function sendPhoneReceipt(to: string | null | undefined, input: Parameters<typeof phoneReceipt>[0], approved = RECEIPT_APPROVED) {
+export async function sendPhoneReceipt(to: string | null | undefined, input: Parameters<typeof phoneReceipt>[0], approved = codeSwitch("phone_receipt", RECEIPT_APPROVED)) {
   if (!approved || !to) return { sent: false };
   const r = phoneReceipt({ ...input, grouped: input.grouped ?? (await receiptGrouping(input.orderId, input.amountCents).catch(() => null)) }, await loadPromptOverrides());
   return sendEmail(to, r.subject, r.text);

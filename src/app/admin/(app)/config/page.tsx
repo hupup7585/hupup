@@ -14,6 +14,12 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { OK_MESSAGES } from "./messages";
 import Segmented from "@/components/Segmented";
+import { saveCodeSwitchesAction } from "./code-switch-actions";
+import { codeSwitchRows } from "@/lib/code-switch-save";
+import { CODE_SWITCHES_ELSEWHERE } from "@/lib/code-switches";
+import { MODE_WORDS } from "@/lib/feature-switches";
+import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
+import { SENSITIVE_SWITCHES } from "@/lib/switch-guard";
 
 export const metadata = { title: "All settings | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -187,7 +193,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
       ))}
       <section className="card mb-5 p-5" data-feature-switches>
         <h2 className="mb-1 text-xl font-black">Feature Switches</h2>
-        <p className="mb-3 text-sm text-muted">Features that are on, off or preview only. Those set in code show &ldquo;Needs Claude to connect&rdquo; until they can be switched here.</p>
+        <p className="mb-3 text-sm text-muted">Features that are on, off or preview only. Those that were set in code are switched in the next box.</p>
         <table className="w-full text-sm">
           <thead><tr><th className="th">Feature</th><th className="th">Now</th><th className="th">Switch Here</th><th className="th">Waits For</th></tr></thead>
           <tbody>
@@ -195,12 +201,33 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
               <tr key={f.id} data-switch={f.id}>
                 <td className="td font-semibold">{f.label}</td>
                 <td className="td">{f.state}</td>
-                <td className="td">{f.settingKey ? <Link className="text-navy underline" href={{ pathname: "/admin/config", query: { q: f.settingKey } }}>Switch It</Link> : <span className="text-muted">Needs Claude to connect</span>}</td>
+                <td className="td">{f.settingKey ? <Link className="text-navy underline" href={{ pathname: "/admin/config", query: { q: f.settingKey } }}>Switch It</Link> : f.codeSwitchId ? <a className="text-navy underline" href={"\u0023code-switches"}>Switch It Below</a> : <span className="text-muted">Needs Claude to connect</span>}</td>
                 <td className="td text-muted">{f.waitsFor}</td>
               </tr>
             ))}
           </tbody>
         </table>
+      </section>
+      <section className="card mb-5 p-5" id="code-switches" data-code-switches>
+        <h2 className="mb-1 text-xl font-black">Switches That Were in the Code</h2>
+        <p className="mb-3 text-sm text-muted">Each one keeps today&apos;s value until you change it here. A change works within 15 seconds, with no new build. Turning on one that texts customers, costs money or changes texting consent needs a code and the typed words; turning off never does.</p>
+        <form action={saveCodeSwitchesAction} className="space-y-2">
+          {codeSwitchRows(live).map((r) => (
+            <div key={r.id} className="flex flex-wrap items-center gap-2" data-code-switch={r.id}>
+              <label htmlFor={`cs_${r.id}`} className="min-w-64 flex-1 font-semibold">{r.label}{r.sensitive ? " (needs a code to turn on)" : ""}</label>
+              <select id={`cs_${r.id}`} name={`cs_${r.id}`} defaultValue={r.chosen} className="input w-auto">
+                <option value="today">Today&apos;s value ({typeof r.today === "boolean" ? (r.today ? "On" : "Off") : MODE_WORDS[String(r.today)] ?? String(r.today)})</option>
+                {r.modes ? r.modes.map((m) => <option key={m} value={m}>{MODE_WORDS[m] ?? m}</option>) : [<option key="on" value="on">On</option>, <option key="off" value="off">Off</option>]}
+              </select>
+              <span className="text-xs text-muted">Now: {typeof r.now === "boolean" ? (r.now ? "On" : "Off") : MODE_WORDS[String(r.now)] ?? String(r.now)}</span>
+            </div>
+          ))}
+          {Boolean(live.sensitiveSwitchGuard) && <SwitchConfirm sw="codeSwitchOn" label={SENSITIVE_SWITCHES.codeSwitchOn.label} phrase={SENSITIVE_SWITCHES.codeSwitchOn.phrase} />}
+          <SubmitButton>Save</SubmitButton>
+        </form>
+        <ul className="mt-3 list-disc pl-5 text-xs text-muted">
+          {CODE_SWITCHES_ELSEWHERE.map((e) => <li key={e.id}>{e.where}</li>)}
+        </ul>
       </section>
     </div>
   );

@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
@@ -116,7 +117,7 @@ export async function blockers(env: Record<string, string | undefined> = process
     {
       key: "sms-terms-v2",
       area: "SMS Terms Version 2",
-      active: SMS_TERMS_V2_LIVE,
+      active: codeSwitch("sms_terms_v2", SMS_TERMS_V2_LIVE),
       reason: "On the preview site only, waiting for Abraham's approval of the text.",
       where: "/sms-terms",
     },

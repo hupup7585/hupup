@@ -1,3 +1,4 @@
+import { rememberCodeSwitches } from "@/lib/code-switches";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
@@ -287,6 +288,8 @@ export const SETTING_DEFAULTS = {
   backupKeepWeeks: "",
   backupFilesOn: false,
   backupLockOn: false,
+  // O-20 (Dec 2, 2026): switches that were in the code; blank = today's values (src/lib/code-switches.ts)
+  codeSwitchOverrides: "",
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",
@@ -808,6 +811,7 @@ export async function getSettings(): Promise<Settings> {
   if (!out.smsForwardPhone) out.smsForwardPhone = process.env.ADMIN_PHONE || "";
   if (!out.supportPhone) out.supportPhone = process.env.TWILIO_PHONE_NUMBER || "";
   rememberLocation(out); // Books item 55: one zmanim location everywhere
+  rememberCodeSwitches(out as unknown as Record<string, unknown>); // O-20: the switches that were in the code
   return out;
 }
 

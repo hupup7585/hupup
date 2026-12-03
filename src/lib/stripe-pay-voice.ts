@@ -1,3 +1,4 @@
+import { codeSwitch } from "@/lib/code-switches";
 import { signingSecret } from "@/lib/secret";
 import twilio from "twilio";
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -240,7 +241,7 @@ export async function handlePayVoice(action: string, query: URLSearchParams, bod
         // Q22: taken as the Stripe backup (Sola is the phone's processor): logged, and the Owner is emailed
         if (fresh && (await getSettings()).phoneCardProvider !== "stripe") await (await import("@/lib/stripe-backup")).backupPaymentDone(orderId, cents, code, "phone").catch(() => null);
         // Abraham: once approved, the receipt replaces the short "payment received" email (not both)
-        if (fresh) await paymentReceivedNotices(orderId, cents, { skipCustomerEmail: RECEIPT_APPROVED && Boolean(group.primary.customer?.email) });
+        if (fresh) await paymentReceivedNotices(orderId, cents, { skipCustomerEmail: codeSwitch("phone_receipt", RECEIPT_APPROVED) && Boolean(group.primary.customer?.email) });
         // Our own receipt from info@ (draft: sent once Abraham approves the wording)
         // A late payment whose items were taken gets the "please call us" email instead of a receipt
         const after = await getPaymentGroup(orderId);

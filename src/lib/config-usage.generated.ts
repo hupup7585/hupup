@@ -761,6 +761,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "backupLockOn": [
   "lib/backup-store.ts"
  ],
+ "codeSwitchOverrides": [
+  "lib/code-switches.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
@@ -782,6 +785,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "joinInviteOn": [
   "app/admin/(app)/campaigns/actions.ts",
   "app/admin/(app)/campaigns/page.tsx",
+  "lib/code-switches.ts",
   "lib/feature-switches.ts",
   "lib/join-invite.ts"
  ],
@@ -2103,6 +2107,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "sensitiveSwitchGuard": [
   "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/config/page.tsx",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/admin/(app)/phone/settings/page.tsx",
@@ -2304,6 +2309,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteCatalogCardOn": [
   "app/page.tsx",
   "lib/catalog-request.ts",
+  "lib/code-switches.ts",
   "lib/feature-switches.ts",
   "lib/message-triggers.ts",
   "lib/website-preview.ts"
