@@ -2705,13 +2705,13 @@ async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: str
  */
 // Deep check Nov 30 11:58 B15: extraCents = a day's staff-added services and their tax, which "your new total" includes,
 // so "the total of your order" before the discount includes them too
-export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number; extraCents?: number }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
+export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number; extraCents?: number; address?: string | null }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
   const used = days.filter((d) => d.discountCents > 0 && /^Customer discount: /.test(d.note ?? ""));
   if (!used.length) return null;
   const note = used[0].note ?? "";
   const pct = note.match(/(\d+(?:\.\d+)?)% off/);
   const spoken = pct ? `${pct[1]} percent` : spokenMoney(used.reduce((t, d) => t + d.discountCents, 0));
-  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s).totalCents + (d.extraCents ?? 0), 0);
+  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s, d.address).totalCents + (d.extraCents ?? 0), 0);
   return { spoken, beforeCents };
 }
 
@@ -6644,7 +6644,7 @@ const handlers: Record<string, Handler> = {
     const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
     const firstDay = days[0].order;
     const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
-    const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings), sumServices(svc.get(o.order.id) ?? [])) }));
+    const perDay = days.map((o, i) => ({ o, t: withServices(totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings, data.address) /* B-09: the county rate when that switch is on, as the saved order */, sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
     const keepUntil = data.closingLine?.until ? new Date(data.closingLine.until) : null;
     // Deep check Nov 30 06:00 A2 (board items 24, 28.2, Abraham Nov 29, 10:29 / 10:45 PM: the Mutze Shabbos delivery
@@ -6703,7 +6703,7 @@ const handlers: Record<string, Handler> = {
     // rental type; no name. The hold line comes right before the secure payment line (below).
     await box56(vr, ctx, primary.id, days, perDay.map((x) => x.t!.subtotalCents), totals, days.flatMap((o) => svc.get(o.order.id) ?? []));
     // Box 156 (Abraham, Nov 19, 2026): the customer is always told when the Owner's discount was used
-    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings);
+    const disc = customerDiscountLine(perDay.map(({ o, t }) => ({ address: data.address, note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings);
     // the Owner can turn box 156 off (Discounts page; on, as before, unless changed)
     if (disc && (settings as { phoneSaysDiscount?: unknown }).phoneSaysDiscount !== false) sp(vr, ctx, "box156", { amount: spokenMoney(disc.beforeCents), discount: disc.spoken, newtotal: spokenMoney(totals.totalCents) });
     await updateSession(ctx.callSid, { data: { placedOrderId: primary.id } }, ctx.session);
