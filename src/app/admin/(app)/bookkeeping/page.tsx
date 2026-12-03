@@ -28,6 +28,8 @@ import {
   processorView,
   receivablesAging,
   salesTaxSummary,
+  categoryShown,
+  loadPhoneCardWord,
 } from "@/lib/books-reports";
 import * as A from "./actions";
 import * as G from "./gl-actions";
@@ -64,6 +66,7 @@ const agingName = (b: string) => (b === "current" ? "Not due yet" : `${b} days l
 export default async function BookkeepingPage({ searchParams }: { searchParams: Promise<SP> }) {
   const staff = await requireBooks();
   await (await import("@/lib/customer-words")).loadWords(); // the tab names in the Owner's words (Settings > Wording)
+  await loadPhoneCardWord(); // BK-04 and BK-08: the Owner's names for card payments by phone and overpayments
   const sp = await searchParams;
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "overview";
   const today = todayISO();
@@ -242,7 +245,7 @@ function EntryRows({ entries, tab, correction }: { entries: (typeof schema.bookE
       rows={entries.map((e) => [
         e.id,
         e.entryDate,
-        <>{bookKindName(e.kind)}{e.category ? <span className="text-muted"> · {e.category}</span> : null}{e.source === "auto" ? <span className="ml-1 rounded bg-bg px-1 text-xs" title="Recorded automatically from a paid booking">automatic</span> : null}</>,
+        <>{bookKindName(e.kind)}{e.category ? <span className="text-muted"> · {categoryShown(e.category)}</span> : null}{e.source === "auto" ? <span className="ml-1 rounded bg-bg px-1 text-xs" title="Recorded automatically from a paid booking">automatic</span> : null}</>,
         e.party || e.personName || "—",
         <>{e.method ? methodName(e.method) : "—"}{e.checkNo ? `, check number ${e.checkNo}` : ""}</>,
         <b>{money(e.amountCents)}</b>,

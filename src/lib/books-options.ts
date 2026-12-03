@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -290,6 +290,22 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     ],
   },
   {
+    key: "booksOverpaymentName",
+    label: "Name for Money Paid Above the Total",
+    help: "What the books call money a customer paid above the booking's total that is owed back (not a tip, not taxable; giving it back returns no tax). The entries never change, only the name shown in Bookkeeping and its exports.",
+    choices: [
+      { value: "", label: "Overpayment (refund due) (as built)" },
+      { value: "credit", label: "Customer credit balance" },
+      { value: "custom", label: "The accountant's own account name (below)" },
+    ],
+  },
+  {
+    key: "booksOverpaymentCustom",
+    label: "The Accountant's Name for Overpayments",
+    help: "Used when the choice above is the accountant's own account name. Up to 40 letters, like Customer deposits payable.",
+    text: { rows: 1, placeholder: "Customer deposits payable", check: (v) => (v.trim().length <= 40 && !/[<>]/.test(v) ? null : "Up to 40 letters, no < or >.") },
+  },
+  {
     key: "booksTrackDeposits",
     label: "Track Cash and Checks Until Deposited",
     help: "Empty: off (today). Write the first day to track, like 2027-01-01: cash and checks received from that day show as Not Deposited until you record the bank deposit under Money In, Payments; Overview shows what is not deposited yet, and the bank matcher matches the deposit's total.",
@@ -402,3 +418,14 @@ export function isInterestOrOwnerMoney(category: string | null | undefined, own:
   return /interest|owner\s*(money|investment|contribution|loan|capital)/.test(c);
 }
 export const INTEREST_OWNER_LINE = "Bank Interest and Owner Money";
+
+/** BK-08: the stored category of money paid above the total (never changes) and the name shown for it. */
+export const OVERPAYMENT_CATEGORY = "Overpayment (refund due)";
+export function overpaymentName(choice: string, custom: string): string {
+  if (choice === "credit") return "Customer credit balance";
+  if (choice === "custom" && custom.trim()) return custom.trim();
+  return OVERPAYMENT_CATEGORY;
+}
+export async function overpaymentNameNow(): Promise<string> {
+  return overpaymentName(await booksOptionNow("booksOverpaymentName"), await booksOptionNow("booksOverpaymentCustom"));
+}

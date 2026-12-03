@@ -44,6 +44,8 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksInterestOwnerMoney: true,
   booksNotSalesCategories: true,
   booksChartLock: true,
+  booksOverpaymentName: true,
+  booksOverpaymentCustom: true,
 } satisfies Record<(typeof BOOKS_OPTION_KEYS)[number], true>;
 void EDITED_ON_BOOKS_OPTIONS; // a "use server" file exports only actions
 

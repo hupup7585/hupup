@@ -712,6 +712,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Ledger (chart of accounts) and Settings (opening cash). Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing already saved changes.",
   },
+  booksOverpaymentName: {
+    what: "Empty (as built): Overpayment (refund due). Or Customer credit balance, or the accountant's own name.",
+    where: "Bookkeeping lists and exports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; the entries do not change, only the name shown.",
+  },
+  booksOverpaymentCustom: {
+    what: "Empty (today): not used. The name shown when the choice above is the accountant's own name.",
+    where: "Bookkeeping lists and exports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once; the entries do not change, only the name shown.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

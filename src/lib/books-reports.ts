@@ -856,12 +856,20 @@ export function methodLabel(e: Pick<Entry, "method" | "notes">): string {
 }
 /** BK-04: the Owner's name for card payments by phone in the reports (Books Options), read with the report's lines. */
 let phoneCardReportWord = "";
+let overpaymentShown = "Overpayment (refund due)";
 export async function loadPhoneCardWord() {
   try {
-    phoneCardReportWord = await (await import("@/lib/books-options")).phoneCardWordNow();
+    const O = await import("@/lib/books-options");
+    phoneCardReportWord = await O.phoneCardWordNow();
+    overpaymentShown = await O.overpaymentNameNow(); // BK-08
   } catch {
     phoneCardReportWord = "";
+    overpaymentShown = "Overpayment (refund due)";
   }
+}
+/** BK-08: a category as Bookkeeping shows it (the overpayment line by the Owner's chosen name; the entry never changes). */
+export function categoryShown(c: string | null | undefined): string | null {
+  return c === "Overpayment (refund due)" ? overpaymentShown : (c ?? null);
 }
 
 const RECEIVED = ["income", "deposit", "cancellation_fee", "refund"];
@@ -923,7 +931,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
         {
           name: "Ledger",
           header: ["#", "Date", "Type", "Category", "Party", "Method", "Check #", "Amount", "Rental", "Delivery", "Services", "Sales tax", "Tip", "Booking", "Invoice", "Bill", "Person", "County", "Tax exempt", "Ref", "Notes", "Source", "Corrects #"],
-          rows: entries.map((e) => [e.id, e.entryDate, bookKindName(e.kind), e.category, e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
+          rows: entries.map((e) => [e.id, e.entryDate, bookKindName(e.kind), categoryShown(e.category), e.party, e.method, e.checkNo, $(e.amountCents), $(e.rentalCents), $(e.deliveryCents), $(e.servicesCents), $(e.taxCents), $(e.tipCents), e.orderId, e.invoiceId, e.billId, e.personName, e.county, e.taxExempt ? "yes" : "", e.ref, e.notes, e.source, e.correctsId]),
         },
       ];
     case "discounts": {
@@ -944,7 +952,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
       return [{ name: "Refunds and voids", header: ["Date", "Type", "Booking", "Customer", "Amount", "Sales tax part", "Method", "Reason", "Who", "Final or added back", "Ref"], rows: (await refundsReport(entries)).map((r) => [r.date, r.type, r.orderId, r.customer, $(r.cents), $(r.taxCents), r.method, r.reason, r.who, r.balance, r.ref]) }];
     case "by-category": {
       const c = await incomeByCategory(entries, group, await fiscalStart());
-      return [{ name: "Income by category", header: ["Category", ...c.periods, "Total"], rows: [...c.rows.map((r) => [r.name, ...c.periods.map((p) => $(r.byPeriod[p])), $(r.totalCents)]), ["Total", ...c.periods.map((p) => $(c.rows.reduce((t, r) => t + r.byPeriod[p], 0))), $(c.totalCents)]] }];
+      return [{ name: "Income by category", header: ["Category", ...c.periods, "Total"], rows: [...c.rows.map((r) => [categoryShown(r.name), ...c.periods.map((p) => $(r.byPeriod[p])), $(r.totalCents)]), ["Total", ...c.periods.map((p) => $(c.rows.reduce((t, r) => t + r.byPeriod[p], 0))), $(c.totalCents)]] }];
     }
     case "pnl": {
       const rows = pnl(entries, group, await fiscalStart());
