@@ -73,6 +73,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksImportUndo: true,
   booksEquipmentDetails: true,
   booksPayback: true,
+  booksSeasonReport: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

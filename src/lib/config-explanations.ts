@@ -1105,6 +1105,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Equipment. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; it is a report and changes nothing.",
   },
+  booksSeasonReport: {
+    what: "Empty (today): not shown. On: Reports shows rental income by Jewish calendar season of the event date.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; it is a report and changes nothing.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
