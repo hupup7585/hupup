@@ -33,8 +33,16 @@ import { linkHoldMinutes } from "@/lib/settings";
  * so the number is exactly what the stock check allows when the booking is saved.
  */
 export async function availabilityFor(date: string, thuSun = false) {
-  await requireAdmin();
+  const me = await requireAdmin();
   if (!isValidISO(date)) return {};
+  // Main proof 4, A259 (overbookingMode "never" = no extras, the numbers as today): the Owner's listed sub-rent units
+  const extras = (await import("@/lib/overbooking")).overbookExtras((await getSettings()) as unknown as Record<string, unknown>, me.role);
+  const counts = await availabilityCounts(date, thuSun);
+  if (!extras.size) return counts;
+  return Object.fromEntries(Object.entries(counts).map(([id, n]) => [id, Number(n) + (extras.get(Number(id)) ?? 0)]));
+}
+
+async function availabilityCounts(date: string, thuSun: boolean): Promise<Record<string, number>> {
   const prods = await db.select().from(schema.products).where(eq(schema.products.active, true)).orderBy(asc(schema.products.id));
   const s = await getSettings();
   const mutze = checkEventDate(date, s).ok ? null : staffMutze(date, s as never);
@@ -292,6 +300,7 @@ export async function createBookingAction(input: {
     paymentMethod: null,
     paidCents: 0, // recorded just below with markPaid (Bookkeeping, full or short)
     ...(input.surface ? { surface: input.surface } : {}), // A458 (surfaceAccessoriesOn, Off = ignored): free accessories for the surface
+    overbookRole: session.role, // Main proof 4, A259 (overbookingMode "never" = ignored, today)
   });
   if (!r.ok) {
     if ("previewGuard" in r) return { ok: false, message: (await import("@/lib/preview-write-guard")).PREVIEW_WRITE_MESSAGE }; // WF-4

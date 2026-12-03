@@ -13,6 +13,8 @@ export { checkBookable, bookableQty, pickupDateFor } from "@/lib/availability";
 
 // Usage
 export { getUsage, sharedUsage, usedOn, freeOnDay, lastHeldDay, stockGroupIds } from "@/lib/availability";
+// Which orders hold stock (the same filter every count reads; Main proof 4, A255 conflict orders)
+export { ACTIVE_ORDER_SQL } from "@/lib/availability";
 export type { Usage, UsageMap } from "@/lib/availability";
 
 // Stock view (WF-23)

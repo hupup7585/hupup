@@ -36,6 +36,11 @@ export function withBufferDays(saved: unknown, key: string, daysRaw: unknown): s
   if (!/^(c:)?\d{1,9}$/.test(key)) throw new StockRuleError("That item or category is not on the list.");
   const b = parseRentalBufferDays(saved);
   const map = new Map<string, number>([...[...b.products].map(([k, v]) => [String(k), v] as const), ...[...b.categories].map(([k, v]) => [`c:${k}`, v] as const)]);
+  // Main proof 4 (A256 / A258): the "*" and "b:" entries written in All Settings are kept as they are
+  if (b.all !== undefined) map.set("*", b.all);
+  for (const [k, v] of b.before.products) map.set(`b:${k}`, v);
+  for (const [k, v] of b.before.categories) map.set(`b:c:${k}`, v);
+  if (b.before.all !== undefined) map.set("b:*", b.before.all);
   if (String(daysRaw ?? "").trim() === "") map.delete(key);
   else map.set(key, whole(daysRaw, 0, MAX_BUFFER_DAYS, "Cleaning days after pickup"));
   const text = map.size ? JSON.stringify(Object.fromEntries(map)) : "";

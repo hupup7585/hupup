@@ -881,6 +881,20 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const archived = o.archivedAt ? { at: (await import("@/lib/dual-date")).dualDateTime(o.archivedAt), by: o.archivedBy ?? "Owner" } : null;
           return <ArchivePanel orderId={o.id} archived={archived} canArchive={on && (AR.ARCHIVABLE_STATUSES as readonly string[]).includes(o.status)} />;
         })())}
+        {staff.role === "owner" && (await (async () => {
+          // Main proof 4, A328: Recalculate Totals (Owner only, while recalcTotalsOn is on; unpaid, open orders only)
+          const RC = await import("@/lib/order-recalc");
+          if (!RC.recalcTotalsOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          if (o.paidCents > 0 || (RC.RECALC_BLOCKED_STATUSES as readonly string[]).includes(o.status)) return null;
+          const { recalcTotalsAction } = await import("./recalc-actions");
+          return (
+            <form id="recalc-totals" action={recalcTotalsAction} className="card mb-5 flex flex-wrap items-center gap-3 p-4" data-recalc-totals>
+              <input type="hidden" name="orderId" value={o.id} />
+              <button className="btn-ghost">Recalculate Totals</button>
+              <span className="text-xs text-muted">Works out the prices, delivery and sales tax again from today&apos;s Catalog, offers and rules. Only while nothing is paid. Nothing is charged.</span>
+            </form>
+          );
+        })())}
         {staff.role !== "delivery" && o.status !== "CANCELLED" && (await (async () => {
           // New plan WF-37 (Dec 3, 2026): sales tax by hand, with a reason, while taxOverrideOn is on (or one is set, to take
           // it back); the Owner, or someone with the tick "Change an Order's Sales Tax by Hand"
@@ -910,6 +924,29 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 <label key={f} className="block text-sm"><span className="label">{ev.EVENT_LABEL[f]}</span><input name={f} defaultValue={f === "contactPhone" && d[f] ? formatPhone(d[f]) : (d[f] ?? "")} maxLength={120} inputMode={f === "guests" ? "numeric" : f === "contactPhone" ? "tel" : undefined} disabled={!canSave || (f === "surface" && Boolean(d.surfaceKey)) /* A458: set on Edit Order */} className="input" /></label>
               ))}
               {canSave && <button className="btn-ghost sm:col-span-2 sm:w-fit">Save Event Details</button>}
+            </form>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
+          // Main proof 4, A257: this order's own buffer days (before delivery, after pickup), while orderBufferDaysOn is on
+          const OB = await import("@/lib/order-buffers");
+          if (!OB.orderBufferDaysOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const { saveOrderBufferDaysAction } = await import("./buffer-actions");
+          const { orderBufferDays } = await import("@/lib/rental-buffer-days");
+          const { trustedMsg } = await import("@/lib/url-message");
+          const sp = (await searchParams) ?? {};
+          const m = trustedMsg(sp.m, sp.ms);
+          const cur = orderBufferDays(o.eventDetails);
+          const canSave = staff.role === "owner" || staff.role === "secretary";
+          return (
+            <form id="buffer-days" action={saveOrderBufferDaysAction} className="card mb-5 grid gap-2 p-5 sm:grid-cols-2" data-order-buffer-days>
+              <h2 className="font-bold sm:col-span-2">Buffer Days for This Order</h2>
+              {m && <p className="text-sm font-semibold sm:col-span-2">{m}</p>}
+              <input type="hidden" name="orderId" value={o.id} />
+              <label className="block text-sm"><span className="label">Days Held Before Delivery</span><input name="before" defaultValue={cur.before || ""} inputMode="numeric" maxLength={2} disabled={!canSave} className="input" /></label>
+              <label className="block text-sm"><span className="label">Days Held After Pickup</span><input name="after" defaultValue={cur.after || ""} inputMode="numeric" maxLength={2} disabled={!canSave} className="input" /></label>
+              <p className="text-xs text-muted sm:col-span-2">The items stay unavailable on these days too. Refused if another booking already has them. Nothing is charged.</p>
+              {canSave && <button className="btn-ghost sm:col-span-2 sm:w-fit">Save Buffer Days</button>}
             </form>
           );
         })())}

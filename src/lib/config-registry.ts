@@ -36,6 +36,7 @@ import { accessoryNeedsRule } from "@/lib/accessory-needs";
 import { surfaceRulesRule } from "@/lib/surface-rules";
 import { loadTargetsRule } from "@/lib/load-test";
 import { rentalBufferDaysRule } from "@/lib/rental-buffer-days";
+import { overbookItemsRule } from "@/lib/overbooking";
 import { packageContentsRule } from "@/lib/package-contents";
 import { stopOrderRule } from "@/lib/stop-order";
 import { detailFieldsRule } from "@/lib/equipment-details";
@@ -392,6 +393,14 @@ const EXACT: Record<string, Spec> = {
   surfaceAccessoryRules: { mode: "edit", label: "Accessories for Each Setup Surface (One Rule per Line)", group: "Bookings", type: "text", rule: (v) => surfaceRulesRule(v) }, // A458
   surfaceQuestionWordsDraft: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Draft)" }), // A458
   surfaceQuestionWords: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Approved)" }), // A458
+  stockConflictListOn: { mode: "edit", label: "Dashboard: Stock Conflicts with the Orders That Cause Them, and Close Turnarounds", group: "Bookings", type: "bool" }, // Main proof 4, A253-A255
+  lateReturnsOn: { mode: "edit", label: "Dashboard: Late Returns (Still Delivered After the Pickup Day)", group: "Bookings", type: "bool" }, // Main proof 4, A335
+  orderBufferDaysOn: { mode: "edit", label: "Buffer Days on One Order (Days Held Before Delivery and After Pickup)", group: "Bookings", type: "bool" }, // Main proof 4, A257
+  editLockOn: { mode: "edit", label: "Edit Order Locks the Order for the First Person Who Opens It (15 Minutes or Until They Save)", group: "Bookings", type: "bool" }, // Main proof 4, A325 (D-6 lock)
+  recalcTotalsOn: { mode: "edit", label: "Recalculate Totals Button on Unpaid Orders (Owner Only)", group: "Payments", type: "bool" }, // Main proof 4, A328
+  pastOrderImportOn: { mode: "edit", label: "Paper Order Import Also Records Past Orders from Before the System", group: "Bookings", type: "bool" }, // Main proof 4, A333
+  overbookingMode: { mode: "edit", label: "Booking Beyond Stock to Sub-Rent", group: "Bookings", type: "choice", choices: ["never", "owner", "staff"] }, // Main proof 4, A259 (Q-3)
+  overbookItems: { mode: "edit", label: "Items That May Be Booked Beyond Stock (Item Number: Extra Units, One per Line)", group: "Bookings", type: "text", rule: (v) => overbookItemsRule(v) }, // Main proof 4, A259
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },

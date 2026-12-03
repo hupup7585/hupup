@@ -56,6 +56,8 @@ export default function PosForm(props: {
   pickerStyle?: "full" | "nameOnly" | "list";
   /** The size of the "N available" number (the Owner's setting posAvailableSize; large as before). */
   availableSize?: "large" | "medium" | "small";
+  /** Main proof 4, A259: the sub-rent extra units this person may book beyond stock (overbookingMode; none = today). */
+  subRent?: Record<number, number>;
   today: string;
   initialDate: string;
   initialProduct: number | null;
@@ -418,6 +420,7 @@ export default function PosForm(props: {
                         <div className={`${props.availableSize === "small" ? "text-sm font-bold" : props.availableSize === "medium" ? "text-base font-black sm:text-lg" : "text-xl font-black sm:text-2xl"} leading-tight ${free ? "text-[#13895C]" : "text-[#C83A2F]"}`} data-pos-available={free} data-pos-available-size={props.availableSize ?? "large"}>
                           {free ? `${free} available` : "0 available"}
                         </div>
+                        {props.subRent?.[p.id] ? <div className="text-xs font-semibold text-[#8A5A00]" data-pos-subrent={props.subRent[p.id]}>Includes up to {props.subRent[p.id]} beyond stock, to sub-rent</div> : null}
                         {props.alternatives && !free && date && (() => {
                           const a = alts[p.id];
                           if (a === undefined) return <button type="button" className="text-xs font-semibold underline" onClick={() => { setAlts((x) => ({ ...x, [p.id]: "loading" })); const asked = date; alternativesFor(p.id, asked).then((r) => { if (dateNow.current === asked) setAlts((x) => ({ ...x, [p.id]: r })); }); }} data-pos-alt-show>Show Other Options</button>;

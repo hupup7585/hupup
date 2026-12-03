@@ -64,6 +64,12 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   equipmentDetailsPublicOn: "WF-26 equipment details marked public show on the website",
   featureRegisterPageOn: "WF-215 / CR-B112 / CR-B157 the Owner's read-only Feature Register page",
   surfaceAccessoriesOn: "A458 setup surface adds free stakes or sandbags (staff only)",
+  stockConflictListOn: "Main proof 4, A253-A255 stock conflicts with their orders, and close turnarounds",
+  lateReturnsOn: "Main proof 4, A335 late returns on the Dashboard",
+  orderBufferDaysOn: "Main proof 4, A257 buffer days on one order",
+  editLockOn: "Main proof 4, A325 Edit Order lock (D-6 lock side)",
+  recalcTotalsOn: "Main proof 4, A328 Recalculate Totals (Owner, unpaid orders)",
+  pastOrderImportOn: "Main proof 4, A333 past orders from before the system",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
@@ -71,6 +77,11 @@ describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>)[key], key).toBe(false);
     expect(configDef(key), key).toBeTruthy();
     expect((CONFIG_EXPLANATIONS as Record<string, { what?: string }>)[key]?.what, key).toBeTruthy();
+  });
+  it("Main proof 4, A259: booking beyond stock starts at never (today) with no items listed", () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).overbookingMode).toBe("never");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).overbookItems).toBe("");
+    expect(configDef("overbookingMode")).toBeTruthy();
   });
   it("the opt-in Dashboard cards start with none switched on", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).dashboardCardsOptIn).toBe("");

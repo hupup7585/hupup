@@ -94,6 +94,14 @@ export async function editOrderAction(
     const conflict = await (await import("@/lib/edit-order")).editConflict(o, input.loadedAt);
     if (conflict) return { ok: false, message: conflict };
   }
+  // Main proof 4, A325 (editLockOn, Off = no lock, as today): someone else holds this order; nothing is saved
+  {
+    const EO = await import("@/lib/edit-order");
+    if (EO.editLockOn(editSt)) {
+      const locked = await EO.editLockRefusal(orderId, session.userId ?? null);
+      if (locked) return { ok: false, message: locked };
+    }
+  }
   const s = await getSettings();
   // before, for the history (and the add-only check)
   const beforeLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));

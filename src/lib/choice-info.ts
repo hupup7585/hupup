@@ -472,6 +472,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     simple: { label: "Simple Page", note: "The simpler page with Lift Sign-In Lock and Can Refund." },
     per_person: { label: "Per Person", note: "Each staff member's own page." },
   },
+  overbookingMode: {
+    never: { label: "Never", note: "A booking can never take more units than the item has (today)." },
+    owner: { label: "Owner Only", note: "The Owner may book the listed items beyond stock on New Booking, up to their extra units, to sub-rent." },
+    staff: { label: "Owner or Secretary", note: "The Owner or the Secretary may book the listed items beyond stock on New Booking, with a warning." },
+  },
   signatureAtDelivery: {
     off: { label: "Off", note: "No customer signature on the driver's phone." },
     optional: { label: "Optional", note: "The driver may ask for a signature." },
