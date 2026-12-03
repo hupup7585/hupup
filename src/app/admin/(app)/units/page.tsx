@@ -4,7 +4,11 @@ import { requireAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { UNIT_STATUS_LABEL, listUnits, unitHistory } from "@/lib/units";
 import { dualDateTime } from "@/lib/dual-date";
-import { addUnitAction, recordCareAction, unitStatusAction } from "./actions";
+import { addStockBlockAction, addUnitAction, endStockBlockAction, recordCareAction, saveStockBuffersAction, unitStatusAction } from "./actions";
+import { parseStockBuffers } from "@/lib/availability";
+import { currentStockBlocks } from "@/lib/stock-blocks";
+import { todayISO } from "@/lib/dates";
+import { dualDate } from "@/lib/dual-date";
 import { orderPath } from "@/lib/order-path";
 
 export const dynamic = "force-dynamic";
@@ -30,12 +34,17 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
     listUnits(),
     db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products).orderBy(asc(schema.products.name)),
   ]);
+  const blocks = owner ? await currentStockBlocks(todayISO()) : [];
+  const buffers = parseStockBuffers(stl.stockBuffers);
+  // New plan WF-5-9: the stock view, read only, while the switch is on
+  const sv = stl.stockViewOn === true ? await (await import("@/lib/stock-view")).stockView(todayISO()).catch(() => null) : null;
   const open = unit ? rows.find((r) => r.unit.id === Number(unit)) : undefined;
   const hist = open ? await unitHistory(open.unit.id) : null;
   // Deep check A-17: the care log, shown only when the Owner turned Care reminders on
   const careLib = await import("@/lib/unit-care");
   const rules = careLib.careRules(stl);
   const care = rules.on ? await careLib.careStates(rows.map((r) => ({ id: r.unit.id, createdAt: r.unit.createdAt })), rules) : new Map();
+  const awaiting = await careLib.awaitingInspection().catch(() => new Map<number, Date>()); // new plan WF-5-12 (empty while the switch is off)
   const expenses = rules.on && open ? await careLib.itemExpenses(open.unit.productId).catch(() => []) : [];
 
   return (
@@ -56,7 +65,15 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
               <tr key={u.id} data-unit-row={u.code}>
                 <td className="td font-mono font-semibold"><a className="underline" href={`/admin/units?unit=${u.id}`}>{u.code}</a></td>
                 <td className="td">{product}</td>
-                <td className={`td font-semibold ${u.status === "available" ? "text-navy" : "text-[#C83A2F]"}`}>{UNIT_STATUS_LABEL[u.status as keyof typeof UNIT_STATUS_LABEL] ?? u.status}</td>
+                <td className={`td font-semibold ${u.status === "available" ? "text-navy" : "text-[#C83A2F]"}`}>
+                  {UNIT_STATUS_LABEL[u.status as keyof typeof UNIT_STATUS_LABEL] ?? u.status}
+                  {awaiting.has(u.id) && (
+                    <div className="mt-1 text-xs" data-awaiting-inspection={u.code}>
+                      <span className="inline-block rounded bg-yellow-200 px-2 py-0.5 font-bold text-ink">Waiting for Inspection</span>
+                      <form action={recordCareAction} className="mt-1"><input type="hidden" name="unitId" value={u.id} /><input type="hidden" name="kind" value="inspected" /><button className="btn-ghost text-xs">Mark Inspected</button></form>
+                    </div>
+                  )}
+                </td>
                 <td className="td">{conditionNames.get(u.condition) ?? u.condition}</td>
                 <td className="td">{u.location ?? ""}</td>
                 <td className="td text-xs">{[u.serial, u.model].filter(Boolean).join(" · ")}</td>
@@ -127,6 +144,82 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
           )}
           {hist.orderIds.length > 0 && <p className="mt-3 text-sm">Orders: {hist.orderIds.map((id) => <a key={id} className="mr-2 underline" href={orderPath(id)}>Order Number {1000 + id}</a>)}</p>}
         </section>
+      )}
+
+      {sv && (
+        <section className="card mt-5 overflow-x-auto p-5" data-stock-view>
+          <h2 className="text-lg font-black">Stock by Day</h2>
+          <p className="mt-1 text-sm text-muted">The next 14 days. Each box: free to book, then booked / held / blocked or spare, out of the units owned. The same count every booking uses.</p>
+          <table className="mt-3 text-xs">
+            <thead>
+              <tr><th className="th text-left">Item</th>{sv.days.map((d) => <th key={d} className="th whitespace-nowrap">{dualDate(d, "short")}</th>)}</tr>
+            </thead>
+            <tbody>
+              {sv.rows.map((r) => (
+                <tr key={r.productId} data-stock-row={r.productId}>
+                  <td className="td whitespace-nowrap font-semibold">{r.name}</td>
+                  {r.days.map((c, i) => (
+                    <td key={i} className={`td text-center ${c.free === 0 ? "bg-[#ffe6e4]" : ""}`} title={`${c.owned} owned · ${c.booked} booked · ${c.held} held · ${c.kept} blocked or spare · ${c.free} free`}>
+                      <b>{c.free}</b>
+                      <div className="text-[10px] text-muted">{c.booked}/{c.held}/{c.kept} of {c.owned}</div>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {owner && (
+        // New plan (Website-First p.6, Dec 3, 2026): units blocked for a range of days; they count only while the switch is on
+        <section className="card mt-5 p-5" data-stock-blocks>
+          <h2 className="text-lg font-black">Blocked Dates</h2>
+          <p className="mt-1 text-sm text-muted">
+            Take some of an item&rsquo;s units out of stock for a range of days (repair, maintenance, private use).{" "}
+            {stl.stockBlocksOn === true ? <b className="text-navy">The switch is on: blocked units can&rsquo;t be booked on those days.</b> : <b className="text-[#8A1C14]">The switch &ldquo;Blocked dates take units out of stock&rdquo; is off (Settings), so these blocks are saved but do not change stock yet.</b>}
+          </p>
+          {blocks.length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm" data-stock-block-list>
+              {blocks.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center gap-2" data-stock-block={b.id}>
+                  <span><b>{b.name}</b> × {b.qty} · {dualDate(b.fromDate, "short")}{b.toDate !== b.fromDate ? ` to ${dualDate(b.toDate, "short")}` : ""} · {b.reason}</span>
+                  <form action={endStockBlockAction}><input type="hidden" name="blockId" value={b.id} /><button className="btn-ghost text-xs">End Block</button></form>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form action={addStockBlockAction} className="mt-3 grid gap-3 sm:grid-cols-5" data-stock-block-form>
+            <label className="block sm:col-span-2"><span className="label">Item</span><select name="productId" required className="input">{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            <label className="block"><span className="label">Units</span><input name="qty" type="number" min={1} defaultValue={1} required className="input" /></label>
+            <label className="block"><span className="label">First Day</span><input name="fromDate" type="date" required className="input" /></label>
+            <label className="block"><span className="label">Last Day</span><input name="toDate" type="date" required className="input" /></label>
+            <label className="block sm:col-span-4"><span className="label">Reason</span><input name="reason" required className="input" placeholder="Repair" /></label>
+            <button className="btn-dark self-end sm:w-fit">Block Dates</button>
+          </form>
+        </section>
+      )}
+
+      {owner && (
+        // New plan WF-5-4 (Website-First p.6, Dec 3, 2026): spare units kept back on every channel, while the switch is on
+        <details className="card mt-5 p-5" data-stock-buffers>
+          <summary className="cursor-pointer text-lg font-black">Spare Units Kept Back{buffers.size ? ` (${buffers.size})` : ""}</summary>
+          <p className="mt-1 text-sm text-muted">
+            Keep some units of an item back so they are never booked (a spare in case one breaks). An item with 3 units and 1 kept back shows 2 available everywhere. For items that share units, set it on one of them only.{" "}
+            {stl.stockBufferOn === true ? <b className="text-navy">The switch is on.</b> : <b className="text-[#8A1C14]">The switch &ldquo;Keep spare units back&rdquo; is off (Settings), so these numbers are saved but do not change stock yet.</b>}
+          </p>
+          <form action={saveStockBuffersAction} className="mt-3">
+            <div className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+              {products.map((p) => (
+                <label key={p.id} className="flex items-center justify-between gap-2">
+                  <span>{p.name}</span>
+                  <input name={`buffer_${p.id}`} type="number" min={0} defaultValue={buffers.get(p.id) ?? 0} className="input w-20" data-stock-buffer={p.id} />
+                </label>
+              ))}
+            </div>
+            <button className="btn-dark mt-3">Save Spare Units</button>
+          </form>
+        </details>
       )}
 
       {owner && (

@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 104 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 107 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -41,6 +41,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | user_id | integer |  |  |  |
 | method | text |  |  |  |
+| two_step_state | text |  |  |  |
 
 ## admin_users
 
@@ -62,6 +63,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | google_email | text |  |  |  |
 | role_id | integer |  |  |  |
 | pin_hash | text |  |  |  |
+| access_expires_at | timestamp with time zone |  |  |  |
+| totp_secret | text |  |  |  |
+| totp_enabled_at | timestamp with time zone |  |  |  |
+| totp_recovery_hashes | jsonb |  |  |  |
 | last_active_at | timestamp with time zone |  |  |  |
 
 ## api_keys
@@ -1101,6 +1106,21 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | unlocked_at | timestamp with time zone |  |  |  |
 | unlocked_by | integer |  |  |  |
 
+## product_prices
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('product_prices_id_seq') |  |
+| product_id | integer | yes |  | products.id |
+| price_cents | integer | yes |  |  |
+| effective_from | date | yes |  |  |
+| reason | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| applied_at | timestamp with time zone |  |  |  |
+| cancelled_at | timestamp with time zone |  |  |  |
+| cancelled_by | integer |  |  |  |
+
 ## products
 
 | Column | Type | Required | Default | Links to |
@@ -1400,6 +1420,21 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | updated_at | timestamp with time zone | yes | now() |  |
 
+## stock_blocks
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('stock_blocks_id_seq') |  |
+| product_id | integer | yes |  | products.id |
+| qty | integer | yes |  |  |
+| from_date | date | yes |  |  |
+| to_date | date | yes |  |  |
+| reason | text | yes |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| ended_at | timestamp with time zone |  |  |  |
+| ended_by | integer |  |  |  |
+
 ## stripe_balance_lines
 
 | Column | Type | Required | Default | Links to |
@@ -1626,3 +1661,37 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | audio_of | integer |  |  |  |
 | note_key | text |  |  |  |
 | order_id | integer |  |  |  |
+
+## website_inquiries
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('website_inquiries_id_seq') |  |
+| kind | text | yes |  |  |
+| status | text | yes | 'new' |  |
+| name | text | yes |  |  |
+| phone | text | yes |  |  |
+| email | text |  |  |  |
+| event_date | date |  |  |  |
+| town | text |  |  |  |
+| address | text |  |  |  |
+| interest | text |  |  |  |
+| message | text |  |  |  |
+| callback_time | text |  |  |  |
+| org_name | text |  |  |  |
+| attendance | integer |  |  |  |
+| po_required | boolean | yes | false |  |
+| location | text |  |  |  |
+| order_texts_asked | boolean | yes | false |  |
+| promo_texts_asked | boolean | yes | false |  |
+| consent_words | text |  |  |  |
+| source_page | text |  |  |  |
+| ip | text |  |  |  |
+| user_agent | text |  |  |  |
+| duplicate_of | integer |  |  |  |
+| customer_id | integer |  |  |  |
+| assigned_to | integer |  |  |  |
+| staff_notes | text | yes | '' |  |
+| history | jsonb | yes | '[]' |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| updated_at | timestamp with time zone | yes | now() |  |

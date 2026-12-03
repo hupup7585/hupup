@@ -92,6 +92,10 @@ export async function GET(req: Request) {
   const joinInvites = await runJob("JOIN invitations", () => sendJoinInvites());
   const backup = await runJob("Weekly backup by email", () => weeklyBackupEmail());
   // Gap review (Nov 26, 2026): texts and emails that failed in the last 24 hours, to the Owner when there are any
+  // New plan WF-13-6: staff whose time-limited access ended are signed out (does nothing while the switch is off)
+  await runJob("Time-limited staff access", async () => (await import("@/lib/staff-access")).endExpiredAccess());
+  // New plan WF-6-1: scheduled catalog prices that start today (does nothing while "Scheduled price changes" is off)
+  await runJob("Scheduled prices", async () => (await import("@/lib/product-prices")).applyDuePrices());
   // O-21: the error log (kept 60 days) and the Owner's daily problems summary (off by default)
   await runJob("Problems summary and error log clean-up", async () => (await import("@/lib/error-log")).dailyProblems());
   const failedSends = await runJob("Failed texts and emails report", async () => (await import("@/lib/ops-alerts")).failedSendsReport());

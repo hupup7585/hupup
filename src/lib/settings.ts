@@ -84,6 +84,31 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptJobCost: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptOverdue: "",
+  booksRptFeesTips: "",
+  booksRptYearCompare: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksRptCustomers: "",
+  booksRptTowns: "",
+  booksRptStaff: "",
+  booksRptItems: "",
+  booksRptExpected: "",
+  booksRptOverpaid: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBusinessReports: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksUnitValues: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDocCategories: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksBookkeeperRole: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMoneyDashboard: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksMoneyExceptions: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksDepositRecognition: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksMoneyGuard: "",
@@ -402,6 +427,14 @@ export const SETTING_DEFAULTS = {
   phoneScreensOldChangesOn: true,
   /** New plan WF-35 (Website-First p7, p10 test 9): a confirmed or paid order keeps its line prices and offer when prices change later. Off = today (repriced). */
   lockLinePricesWhenConfirmed: false,
+  /** New plan WF-16 (Website-First p6 §5, plan item 8): accessories that are limited stock (a blower for every bounce house) count in availability and the locked booking step. Off = today. */
+  accessoryStockCheck: false,
+  /** WF-16: JSON, item product id -> [{ accessoryProductId, qtyPerUnit }] (e.g. {"12": [{"accessoryProductId": 30, "qtyPerUnit": 1}]}). Empty = no needs. */
+  accessoryNeeds: "",
+  /** New plan CR-7 (Complete Rental p7, plan item 10): cleaning or turnaround days after pickup hold the unit. Off = today. */
+  rentalBuffersOn: false,
+  /** CR-7: JSON, product id (or "c:<category id>") -> days after pickup, e.g. {"12": 1, "c:3": 2}. An item's own entry wins. Empty = none. */
+  rentalBufferDays: "",
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -459,6 +492,19 @@ export const SETTING_DEFAULTS = {
   searchKindsOff: "",
   /** Settings plan step 4: the Dashboard cards switched off, one per line (empty: all on). */
   dashboardCardsOff: "",
+  packingListOn: false, // new plan WF-8-4: Deliveries shows the day's packing list; Off = as today
+  stockViewOn: false, // new plan WF-5-9: Stock by Day grid on Equipment Units (read only); Off = as today
+  taxConfirmOn: false, // new plan WF-6-10: Sales Tax shows who confirmed the rate, warning until confirmed; Off = as today
+  taxConfirmed: "", // {"percent","by","day","checkedWith"} of the last confirmation
+  mfaRequiredOn: false, // new plan WF-13-8: two-step sign-in (authenticator app) for the Owner and ticked roles; Off = as today
+  supportAccessOn: false, // new plan WF-13-6: time-limited staff access (Staff); Off = as today
+  overrideReasonRequiredOn: false, // new plan WF-6-13: every discount needs a reason; Off = optional, as today
+  priceHistoryOn: false, // new plan WF-6-1: scheduled price changes in Catalog (history is always kept); Off = as today
+  inspectOnReturnOn: false, // new plan WF-5-12: a picked-up unit waits for Inspected before its next booking; Off = as today
+  stockBufferOn: false, // new plan WF-5-4: keep spare units back (Equipment Units); Off = as today
+  stockBuffers: "", // "item ID: units" per line
+  stockBlocksOn: false, // new plan: Blocked dates (Equipment Units) take units out of stock; Off = as today
+  dashboardCardsOptIn: "", // new plan WF-4.1: Inventory Problems and Money Problems cards, off until ticked
   /** Settings plan step 4: the Calendar week lengths switched off, in days, one per line (empty: all on). */
   calendarSpansOff: "",
   /** Settings plan step 4: the Customers list shows matching directory households when a number is searched (on: as today). */
@@ -478,6 +524,9 @@ export const SETTING_DEFAULTS = {
   customServicePricesTick: false,
   /** Deep check A-22 (Dec 2, 2026): fees marked Every Order or Between Two Dates are added to new bookings (Off = never) */
   autoFeesOn: false,
+  taxExemptRulesOn: false, // new plan WF-6 (Dec 3, 2026): On = marking an order tax-exempt needs the tick "Mark Orders Tax-Exempt" (not the Owner) and a certificate number; Off = as today
+  ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
+  orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened
   askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
   confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
   deliveryBalanceDueOk: "yes", // deep check A-16: drivers may mark Delivered while a balance is due (today)
@@ -517,6 +566,8 @@ export const SETTING_DEFAULTS = {
   staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
   officeDiscountsOn: false, // order discounts (Dec 2, 2026): Off = only the Owner adds or removes a discount
   officeDiscountMax: "", // order discounts: the biggest discount the Secretary may give, in dollars; empty = no limit
+  optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today
+  settingChangeRoles: "{}", // deep check addendum (6): who may change a setting besides the Owner; none = the Owner only
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"
@@ -1119,6 +1170,72 @@ export const SETTING_DEFAULTS = {
   siteAreaCardStyle: "today", // WB-38: Service Area cards in today's hero style (Option C)
   adminExportExcelOn: false, // WB-38: All Orders Excel button (off = today, CSV only)
   adminExportSheetsOn: false, // WB-38: Reports Google Sheets buttons (off = today)
+  siteIconStyle: "regular", // decided items
+  siteLogoSizePct: "100", // decided items
+  siteShowMiddletown: false, // decided items
+  siteAreaLayout: "grid", // decided items
+  siteNavLayout: "even", // decided items
+  siteHoursHidden: "", // decided items
+  siteMotzeiLineOn: false, // decided items
+  siteCatalogPreset: "today", // decided items
+  siteErrorHeadingOwn: "", // decided items
+  siteErrorTextOwn: "", // decided items
+  greyLineHome: "short", // decided items
+  greyLineTextAlerts: "short", // decided items
+  greyLinePay: "short", // decided items
+  siteSamplePhoneOn: true, // decided items
+  signupConfirmEveryJoin: false, // decided items
+  catalogOldLinkMode: "current", // decided items
+  sitePickupOn: false, // decided items
+  sitePickupAddress: "", // decided items
+  sitePickupTimes: "", // decided items
+  sitePickupOffItems: "", // decided items
+  websiteRabbeinuTamMinutes: "72", // long list item 1: Rabbeinu Tam, 72 minutes after sunset (today)
+  websiteCloseEarlyMinutes: "0", // decided items
+  siteCatalogLineMode: "mailto", // decided items
+  signupYesAskText: "", // decided item W18: the YES way's text (empty = cannot run)
+  signupYesPageLine: "", // decided item W18: the page line after it
+  siteA11yStatementOn: false, // new plan P1-14: no accessibility page (today)
+  siteA11yStatement: "", // new plan P1-14: draft words, preview only
+  siteClosuresOn: false, // new plan P1-12: no holidays or closures on the website (Abraham: the phone handles them)
+  siteClosures: "",
+  siteAfterHoursLine: "",
+  siteAreaUnsupported: "", // new plan P1-13: none
+  siteAreaZips: "", // new plan P1-13: no ZIP line (today)
+  siteAreaZipLabel: "",
+  siteItemDetailsOn: false, // new plan P1-8: no details on item pages (today)
+  siteItemDetails: "",
+  siteItemDetailLabels: "",
+  siteCatalogApiOn: false, // new plan P1-19: the app catalog address answers "not available" (today)
+  sitePageScheduleOn: false, // new plan P1-15: every page that is on shows (today)
+  sitePageSchedule: "",
+  sitePageSeoOn: false, // new plan P1-17: pages indexed as today, the site sharing picture, no moves
+  sitePageSeo: "",
+  sitePageMoves: "",
+  siteMediaLibraryOn: false, // new plan P1-16: Admin > Website shows the photos as today
+  siteMediaDetails: "", // filled in by Upload Photo
+  siteCategoryPagesOn: false, // new plan P1-7: no category pages (today)
+  siteCategorySeo: "",
+  siteFaqSearchFrom: "11", // long list C: the search box from 11 questions (more than 10, today)
+  siteFaqOn: false, // new plan P1-11: no FAQ page (today)
+  siteFaq: "", // new plan P1-11: no questions yet
+  siteFaqWords: "", // new plan P1-11: draft page words, preview only
+  siteAnnouncementsOn: false, // new plan P1-10: no announcements (today)
+  siteAnnouncements: "", // new plan P1-10: none
+  sitePriceDisplay: "switch", // new plan P1-9: as the prices switch (today)
+  sitePriceCallWords: "", // new plan P1-9: draft "Call for pricing", preview only
+  sitePriceFromWord: "", // new plan P1-9: draft "From", preview only
+  sitePhase1Lock: false, // new plan NP-W09: each switch works as today
+  siteInquiryFormOn: false, // new plan NP-W28: no contact inquiry form (today)
+  siteInquiryOrgFormOn: false, // new plan NP-W33: no organizations inquiry form (today)
+  siteOrgCalloutOn: false, // new plan P1-6: no organizations line on the home page (today)
+  siteInquiryWords: "", // new plan NP-W28: empty = the draft words, preview site only
+  siteInquiryPerPhoneHour: "3", // long list C: 3 forms an hour from one phone (today)
+  siteInquiryDuplicateDays: "30", // long list C: same person within 30 days is linked (today)
+  siteInquiryPerIpHour: "10", // new plan NP-W31: 10 forms an hour from one internet address
+  sitePhotosOn: false, // decided item W2: no photos (Abraham, Nov 3, 2026)
+  sitePhotos: "", // decided item W2: set by Upload Photo
+  optionLayers: "", // DEEP CHECK addendum: extra option rules per DEEP CHECK setting (none = today)
   signupCodeMode: "today", // WB-34: the code box (today = open sign-up on the live site until the words are approved)
   signupCodeOwnWords: "", // WB-34: own code box words (name: words per line)
   siteLogoSource: "url", // WB-51: the logo link field (today)
@@ -1212,7 +1329,30 @@ async function settingRows(): Promise<{ key: string; value: unknown }[]> {
   return rows;
 }
 
+/**
+ * The settings in force now: the saved values, with the DEEP CHECK option rules on top (option-layers.ts: channel,
+ * category, item, customer, order, dates, weekdays and times, Shabbos/Yom Tov). No rules (the default) = the saved values.
+ */
 export async function getSettings(): Promise<Settings> {
+  const base = await getBaseSettings();
+  const raw = (base as Record<string, unknown>).optionLayers;
+  if (!raw || raw === "{}") return base;
+  try {
+    const L = await import("@/lib/option-layers");
+    const layers = L.parseLayers(raw);
+    if (!Object.keys(layers).length) return base;
+    const at = new Date();
+    let shabbos = false;
+    if (L.usesShabbos(layers)) shabbos = (await import("@/lib/website-checkout-window")).websiteCheckoutWindow(at, base as never).closed;
+    return L.applyLayers(base as Record<string, unknown>, layers, L.currentLayerCtx(), L.layerNow(at, shabbos)) as Settings;
+  } catch (e) {
+    console.error("option rules not applied", e);
+    return base;
+  }
+}
+
+/** The saved values only, without option rules (Admin editors show and change these). */
+export async function getBaseSettings(): Promise<Settings> {
   const out = { ...SETTING_DEFAULTS } as Settings;
   try {
     const rows = await settingRows();
@@ -1236,6 +1376,17 @@ export async function getSettings(): Promise<Settings> {
   rememberLocation(out); // Books item 55: one zmanim location everywhere
   rememberCodeSwitches(out as unknown as Record<string, unknown>); // O-20: the switches that were in the code
   rememberPaOptions(out as Record<string, unknown>); // Pricing audit PA items: the Owner's choices for pure helpers
+  // Deep check addendum (Dec 2, 2026): the Owner's option rules that depend only on the time (a date range, weekdays,
+  // Shabbos and Yom Tov). Rules for a channel, category, item, customer or order apply where that is known
+  // (settingsFor). Nothing saved (the default) = nothing changes.
+  if (typeof out.optionRules === "string" && out.optionRules.trim() && out.optionRules.trim() !== "[]") {
+    try {
+      const { applyOptionRules } = await import("@/lib/setting-options");
+      return applyOptionRules(out as unknown as Record<string, unknown>, {}, new Date(), true) as unknown as Settings;
+    } catch (e) {
+      console.error("option rules not applied", e);
+    }
+  }
   return out;
 }
 

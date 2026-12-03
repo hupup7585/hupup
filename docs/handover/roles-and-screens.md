@@ -5,6 +5,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | Screen | Owner | Secretary | Delivery |
 | --- | --- | --- | --- |
 | /admin/account | yes | yes |  |
+| /admin/account/settings | yes | yes | yes |
 | /admin/activity | yes |  |  |
 | /admin/bookings-by-date | yes | yes |  |
 | /admin/bookkeeping/invoice/[id] | yes | if given Books |  |
@@ -19,6 +20,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/catalog/types | yes |  |  |
 | /admin/catalog-send | yes |  |  |
 | /admin/compliance | yes | yes |  |
+| /admin/config/options | yes |  |  |
 | /admin/config | yes |  |  |
 | /admin/customers/[id] | yes | yes |  |
 | /admin/customers/directory | yes |  |  |
@@ -35,6 +37,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/inbox/new | yes |  |  |
 | /admin/inbox | yes |  |  |
 | /admin/inbox/sent/[id] | yes |  |  |
+| /admin/inquiries | yes | yes |  |
 | /admin/keys | yes |  |  |
 | /admin/message-triggers | yes |  |  |
 | /admin/messages | yes | yes |  |

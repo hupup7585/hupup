@@ -7,7 +7,7 @@ import { homeSectionName, homeSections } from "@/lib/home-sections";
 import { MenuLinksControl, SectionsControl } from "./ListControls";
 import { WEBSITE_LOCKS } from "@/lib/website-locks";
 import { turnAllTermsOnAction } from "./terms-actions";
-import { uploadLogoAction } from "./logo-actions";
+import { removePhotoAction, uploadLogoAction, uploadPhotoAction } from "./logo-actions";
 
 export const metadata = { title: "Website preview | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -46,6 +46,9 @@ export default async function WebsitePreviewPage({ searchParams }: { searchParam
   const { logoSource, uploadedLogo } = await import("@/lib/logo-upload");
   const logoMode = logoSource(settingsNow); // WB-51
   const logoNow = uploadedLogo(settingsNow);
+  const photosNow = (await import("@/lib/logo-upload")).sitePhotos(settingsNow); // decided item W2
+  const media = await import("@/lib/media-library"); // new plan P1-16 (off by default)
+  const library = media.mediaLibraryOn(settingsNow) ? media.mediaLibrary(settingsNow) : null;
   const termsAllOn = (["website", "pay", "booking", "phone"] as const).every((c) => termsSwitchOn(c, settingsNow));
   return (
     <div className="w-full" data-website-preview>
@@ -54,6 +57,48 @@ export default async function WebsitePreviewPage({ searchParams }: { searchParam
         The website as it is now, beside how it will be once the drafts you saved in All settings are published. This page only shows: nothing here is saved,
         published or seen by visitors. To change words, choose Change; publishing customer words needs your &ldquo;I approve these exact words&rdquo;.
       </p>
+      <section id="site-photos" className="mb-4 rounded-lg border border-line bg-white p-3" data-site-photos-admin>
+        <h2 className="font-bold">Website Photos</h2>
+        <p className="text-sm text-muted">Shown on the home page only while Website photos is on (All Settings, Website: look). Off now: no photos, as decided. A PNG, JPG or WebP picture, at most 3 MB, with words saying what it shows.</p>
+        <ul className="mt-2 grid gap-2">
+          {photosNow.map((p) => (
+            <li key={p.url} className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt={p.alt} className="h-14 w-20 rounded object-cover" />
+              <span className="text-sm">{p.alt}</span>
+              <form action={removePhotoAction}><input type="hidden" name="url" value={p.url} /><button className="text-sm text-[#C83A2F] underline">Remove</button></form>
+            </li>
+          ))}
+        </ul>
+        <form action={uploadPhotoAction} className="mt-2 flex flex-wrap items-center gap-2">
+          <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required />
+          <input name="alt" required maxLength={150} placeholder="What the photo shows" className="rounded border border-line px-2 py-1" />
+          {library && <input name="title" maxLength={80} placeholder="Title (optional)" className="rounded border border-line px-2 py-1" />}
+          <button className="rounded border border-line px-3 py-1 font-semibold">Upload Photo</button>
+        </form>
+        {library && (
+          <div className="mt-3" data-media-library>
+            <h3 className="font-bold">Media Library</h3>
+            <p className="text-sm text-muted">Every uploaded picture. Nothing is ever deleted: Remove takes a photo off the home page and it shows here as Archived, and any page that uses it still shows it.</p>
+            {library.length === 0 && <p className="text-sm text-muted">No pictures with details yet (they are kept from the next upload on).</p>}
+            <ul className="mt-2 grid gap-2 text-sm">
+              {library.map((m) => (
+                <li key={m.url} className="flex flex-wrap items-center gap-3" data-media-item={m.archived ? "archived" : "in-use"}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={m.url} alt="" className="h-10 w-14 rounded object-cover" />
+                  <span className="font-semibold">{m.title}</span>
+                  <span>{media.typeText(m.type)}</span>
+                  <span>{media.sizeText(m.bytes)}</span>
+                  {m.width && m.height ? <span>{m.width} by {m.height}</span> : null}
+                  <span>Uploaded {m.uploaded}</span>
+                  <span>{m.uses.length ? `Used on: ${m.uses.map((u) => (u === "home" ? "home page" : u === "logo" ? "logo" : `page ${u.slice(5)}`)).join(", ")}` : "Not used"}</span>
+                  {m.archived && <span className="rounded-full bg-[#FFF8E1] px-2 text-xs font-bold text-[#5C4600]">Archived</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
       {logoMode !== "url" && (
         <section id="logo-upload" className="mb-4 rounded-lg border border-line bg-white p-3" data-logo-upload>
           <h2 className="font-bold">Website Logo Upload</h2>

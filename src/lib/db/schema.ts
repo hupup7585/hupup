@@ -499,6 +499,8 @@ export const adminSessions = pgTable("admin_sessions", {
   userAgent: text("user_agent"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** New plan WF-13-8: "verify" or "setup" while the sign-in still needs its second step; null = fully signed in. */
+  twoStepState: text("two_step_state"),
 });
 
 /* ------------------------------------------------------------- staff & permissions */
@@ -529,6 +531,12 @@ export const adminUsers = pgTable("admin_users", {
   roleId: integer("role_id"),
   /** The person's PIN (kept as a hash), set by the Owner. */
   pinHash: text("pin_hash"),
+  /** New plan WF-13-6: the moment this account's access ends (only while supportAccessOn is on); null = no end. */
+  accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }),
+  /** New plan WF-13-8: the authenticator-app secret (sealed), when it was turned on, and the recovery code hashes. */
+  totpSecret: text("totp_secret"),
+  totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
+  totpRecoveryHashes: jsonb("totp_recovery_hashes").$type<string[]>(),
 }, (t) => [uniqueIndex("admin_users_username_idx").on(sql`lower(${t.username})`), uniqueIndex("admin_users_google_email_idx").on(sql`lower(${t.googleEmail})`)]);
 
 /** Staff roles (Abraham, Dec 1, 2026): any name; perms = the sections and actions ticked. preset = secretary/delivery. */
@@ -1811,6 +1819,36 @@ export const equipmentUnits = pgTable(
   (t) => [uniqueIndex("equipment_units_code_idx").on(t.code)],
 );
 
+/** New plan WF-6-1: every catalog price change (applied_at set), and prices scheduled for a later day (applied_at null
+ * until the daily job applies them, only while priceHistoryOn is on). Never deleted; a scheduled price is cancelled. */
+export const productPrices = pgTable("product_prices", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull(),
+  priceCents: integer("price_cents").notNull(),
+  effectiveFrom: date("effective_from").notNull(),
+  reason: text("reason"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  appliedAt: timestamp("applied_at", { withTimezone: true }),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  cancelledBy: integer("cancelled_by"),
+});
+
+/** New plan (Website-First p.6): an item's units blocked for a range of days (repair, maintenance, private use). Counted as
+ * booked only while the setting stockBlocksOn is on. Ended, never deleted (migration 0137). */
+export const stockBlocks = pgTable("stock_blocks", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull(),
+  qty: integer("qty").notNull(),
+  fromDate: date("from_date").notNull(),
+  toDate: date("to_date").notNull(),
+  reason: text("reason").notNull(),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  endedBy: integer("ended_by"),
+});
+
 export const unitStatusHistory = pgTable("unit_status_history", {
   id: serial("id").primaryKey(),
   unitId: integer("unit_id").notNull(),
@@ -2138,6 +2176,50 @@ export const siteVisitDays = pgTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ name: "site_visit_days_pk", columns: [t.day, t.kind] })],
+);
+
+/** New plan NP-W28..W33 (Website-First 3.2 F and G, Dec 3, 2026): a website inquiry is a lead only, never an order or a hold. */
+export const websiteInquiries = pgTable(
+  "website_inquiries",
+  {
+    id: serial("id").primaryKey(),
+    /** contact | organization */
+    kind: text("kind").notNull(),
+    /** new | assigned | contacted | awaiting_customer | quote_requested | converted | not_proceeding | spam */
+    status: text("status").notNull().default("new"),
+    name: text("name").notNull(),
+    phone: text("phone").notNull(),
+    email: text("email"),
+    eventDate: date("event_date", { mode: "string" }),
+    town: text("town"),
+    address: text("address"),
+    interest: text("interest"),
+    message: text("message"),
+    callbackTime: text("callback_time"),
+    orgName: text("org_name"),
+    attendance: integer("attendance"),
+    poRequired: boolean("po_required").notNull().default(false),
+    location: text("location"),
+    /** The two boxes as the customer left them (never ticked in advance). Not a texting sign-up by themselves. */
+    orderTextsAsked: boolean("order_texts_asked").notNull().default(false),
+    promoTextsAsked: boolean("promo_texts_asked").notNull().default(false),
+    /** The exact box words the customer saw */
+    consentWords: text("consent_words"),
+    sourcePage: text("source_page"),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    /** Same phone or email as an open inquiry from the last 30 days: kept, linked to the first, no second alert */
+    duplicateOf: integer("duplicate_of"),
+    /** Linked to a customer record by staff only (never automatically) */
+    customerId: integer("customer_id"),
+    assignedTo: integer("assigned_to"),
+    staffNotes: text("staff_notes").notNull().default(""),
+    /** [{ at, by, what }] every change */
+    history: jsonb("history").notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("website_inquiries_phone_idx").on(t.phone), index("website_inquiries_status_idx").on(t.status, t.createdAt)],
 );
 
 /** Books deep check B-31 (Dec 3, 2026): a sales tax return marked filed and paid (one per period). */

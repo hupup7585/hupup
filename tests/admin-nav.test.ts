@@ -13,7 +13,7 @@ describe("grouped admin menu", () => {
     expect(labels("owner")).toEqual({
       top: ["Dashboard", "Search"],
       Inbox: ["Email", "SMS"], // Inbox: info@ (Abraham, Nov 12, 2026; Owner only)
-      "Orders & bookings": ["Calendar", "Orders", "Bookings by Date", "New booking", "Customers", "Directory list", "Catalog", "Services", "Catalog email & text", "Offers", "Discounts", "Equipment units"],
+      "Orders & bookings": ["Calendar", "Orders", "Bookings by Date", "New booking", "Customers", "Directory list", "Website inquiries", "Catalog", "Services", "Catalog email & text", "Offers", "Discounts", "Equipment units"],
       Deliveries: ["Deliveries", "Delivery settings"],
       "Phone system": ["Call log", "Voicemail", "Campaigns", "Messages and triggers", "Hotline prompts", "Phone screens", "Recording library", "Menu order", "Menu names", "Compliance", "Phone settings", "Voicemail boxes", "Offers during the call", "Phone timing", "Music", "Sola PhonePay", "Card blocks"],
       Bookkeeping: ["Overview", "Income", "Payments", "Invoices", "Expenses", "Bills I owe", "Refunds", "Sola fees", "Stripe fees", "Bank & card", "Sales tax", "Equipment", "Staff & 1099", "Mileage", "Reports", "All entries", "General ledger", "Settings"],
@@ -25,7 +25,7 @@ describe("grouped admin menu", () => {
     expect(labels("secretary")).toEqual({
       top: ["Search"],
       Inbox: ["SMS"],
-      "Orders & bookings": ["Calendar", "Orders", "Bookings by Date", "New booking", "Customers", "Equipment units"],
+      "Orders & bookings": ["Calendar", "Orders", "Bookings by Date", "New booking", "Customers", "Website inquiries", "Equipment units"],
       Deliveries: ["Deliveries"],
       "Phone system": ["Call log", "Voicemail", "Campaigns", "Compliance", "Card blocks"],
       Staff: ["Tasks"],

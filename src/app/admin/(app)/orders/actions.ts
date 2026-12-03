@@ -58,7 +58,7 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
     if (no) return { ok: false, message: no };
     // Deep check A-11 (Dec 3, 2026): with the Owner's switch on, confirming while money is still owed needs a reason,
     // kept in Status History (Off by default, as today)
-    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const st = (await (await import("@/lib/setting-options")).settingsForOrder(orderId, "admin")) as unknown as Record<string, unknown>;
     const due = (await import("@/lib/balance-due")).balanceDueCents(full.order);
     if ((st.confirmUnpaidNeedsReason === true || st.confirmUnpaidNeedsReason === "true") && due > 0 && !why) return { ok: false, message: "Why is it confirmed without payment? Write the reason first." };
   }
@@ -459,7 +459,9 @@ export async function cardPaymentStatusAction(orderId: number): Promise<{ paid: 
 export async function setTaxExemptAction(orderId: number, on: boolean, exemptNumber: string): Promise<ActionResult> {
   const staff = await requireAdmin();
   if (!isDbId(orderId)) return { ok: false, message: "Order not found" }; // deep check Nov 30 W: a crafted id
-  const { setTaxExempt } = await import("@/lib/tax-exempt");
+  const { setTaxExempt, taxExemptRefusal, normalizeExemptNumber } = await import("@/lib/tax-exempt");
+  const no = await taxExemptRefusal(staff, Boolean(on), normalizeExemptNumber(exemptNumber));
+  if (no) return { ok: false, message: `Not saved. ${no}` };
   const r = await setTaxExempt(orderId, Boolean(on), exemptNumber, staff.userId ?? null);
   revalidatePath("/admin", "layout");
   return r;

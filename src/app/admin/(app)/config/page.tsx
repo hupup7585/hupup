@@ -3,7 +3,7 @@ import { choiceInfo } from "@/lib/choice-info";
 import Link from "next/link";
 import { desc, inArray, lte, sql } from "drizzle-orm";
 import { requireOwner } from "@/lib/auth";
-import { getSettings } from "@/lib/settings";
+import { getBaseSettings as getSettings } from "@/lib/settings"; // the saved values, without option rules
 import { configDefs } from "@/lib/config-registry";
 import { ACCOUNTANT_NOTE } from "@/lib/config-explanations";
 import { db, schema } from "@/lib/db";
@@ -16,7 +16,10 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { OK_MESSAGES } from "./messages";
 import Segmented from "@/components/Segmented";
+import { ChoiceList, OptionsPanel } from "./SettingOptions";
+import { layerAllowed, parseLayers } from "@/lib/option-layers";
 import { SMS_TERMS_CONFIRM, SMS_TERMS_KEYS } from "@/lib/sms-terms-lock";
+import { PAGE_TEMPLATES, withTemplatePage, type PageTemplate } from "@/lib/page-templates";
 
 export const metadata = { title: "All settings | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -37,6 +40,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
   // O54: extra columns on the Feature Switches list, only while featureDetailsOn is on
   const features = featureSwitches(live);
   const details = live.featureDetailsOn === true ? await featureDetails(features) : null;
+  const layers = parseLayers(live.optionLayers); // DEEP CHECK addenda: extra options per setting
   const smsTermsConfirm = (await import("@/lib/sms-terms-lock")).smsTermsLock(live) === "confirm"; // WB-50
   // "Shabbes" and "Shabbos" find the same settings (Admin is written "Shabbos", Abraham, Nov 30, 2026, 12:42 AM)
   const spell = (t: string) => t.toLowerCase().replace(/shabbes/g, "shabbos");
@@ -105,6 +109,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                       {d.max !== undefined ? ` · highest ${d.max}` : ""}
                       {d.usedBy.length ? ` · used in ${d.usedBy.length} place${d.usedBy.length === 1 ? "" : "s"}: ${d.usedBy.slice(0, 4).join(", ")}${d.usedBy.length > 4 ? "…" : ""}` : ""}
                     </p>
+                    {d.type === "bool" || d.mode !== "edit" ? <ChoiceList d={d} live={live[d.key]} /> : null /* edit choices: the fieldset below */}
                     {d.mode === "locked" ? (
                       <p className="mt-2 text-sm font-semibold text-[#5C4600]" data-config-locked>Locked: {d.locked}{d.page ? <> <Link className="text-navy underline" href={d.page}>Open its page</Link></> : null}</p>
                     ) : d.mode === "page" ? (
@@ -124,12 +129,12 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                           </div>
                         ) : d.type === "choice" ? (
                           // Addendum 2 (Abraham, Dec 2, 2026): every choice shown with its label and note; on now and default marked
-                          <fieldset className="grid w-full gap-1" data-config-choices={d.key}>
+                          <fieldset className="grid w-full gap-1" data-config-choices={d.key} data-choice-list={d.key}>
                             <legend className="sr-only">{d.label}</legend>
                             {d.choices?.map((c) => {
                               const info = choiceInfo(d.key, c);
                               return (
-                                <label key={c} className="flex flex-wrap items-baseline gap-2 rounded-lg border border-line px-2 py-1 text-sm" data-config-choice={c}>
+                                <label key={c} className="flex flex-wrap items-baseline gap-2 rounded-lg border border-line px-2 py-1 text-sm" data-config-choice={c} data-choice={c}>
                                   <input type="radio" name="value" value={c} defaultChecked={current === c} />
                                   <span className="font-semibold">{info.label}</span>
                                   {String(live[d.key] ?? "") === c && <span className="rounded-full bg-mint/20 px-2 text-xs font-bold text-[#13895C]" data-choice-now>On Now</span>}
@@ -148,6 +153,26 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         <SubmitButton>Save Draft</SubmitButton>
                       </form>
                     )}
+                    {d.key === "sitePages" && d.mode === "edit" && (
+                      // New plan P1-18: start a new page from a template (saved as a draft, page off, out of the menu)
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm" data-page-templates>
+                        <span className="font-semibold">Start a New Page From a Template:</span>
+                        {(Object.keys(PAGE_TEMPLATES) as PageTemplate[]).map((t) => {
+                          const next = withTemplatePage(current, t);
+                          return next === null ? null : (
+                            <form key={t} action={saveDraftAction} className="inline">
+                              <input type="hidden" name="key" value="sitePages" />
+                              <input type="hidden" name="type" value={d.type} />
+                              <input type="hidden" name="value" value={next} />
+                              <input type="hidden" name="reason" value={`New page from the ${PAGE_TEMPLATES[t].label} template`} />
+                              <button className="rounded-full border border-line px-3 py-1 font-semibold" data-page-template={t}>{PAGE_TEMPLATES[t].label}</button>
+                            </form>
+                          );
+                        })}
+                        <span className="text-muted">Saved as a draft; the new page is off until you write its words and turn it on.</span>
+                      </div>
+                    )}
+                    {layerAllowed(d.key, d) && <OptionsPanel d={d} layer={layers[d.key]} />}
                     {draft && d.mode !== "edit" && (
                       // Hark's review item 15: a draft saved here before this setting moved to its own page can never be
                       // published from here; only Discard is offered, with the reason

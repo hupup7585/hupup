@@ -22,6 +22,8 @@ export type EditResult = {
   ok: boolean;
   message: string;
   orderId?: number;
+  /** new plan WF-4.4: the order's new last-changed time, so this person's next save is not taken for someone else's */
+  loadedAt?: string;
   /** still due after the edit: only the added items (with their delivery and tax change), never the whole total again */
   chargeCents?: number;
   /** kept above the new total (an item taken off): never refunded by itself, staff are asked */
@@ -70,7 +72,7 @@ export async function availabilityForEdit(orderId: number, date: string, thuSun 
  */
 export async function editOrderAction(
   orderId: number,
-  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean; customerChoice?: "move" | "keep" },
+  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean; customerChoice?: "move" | "keep"; loadedAt?: string },
 ): Promise<EditResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
   {
@@ -83,9 +85,13 @@ export async function editOrderAction(
   const session = await requireAdmin();
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return { ok: false, message: "Order not found." };
-  const editSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const editSt = (await (await import("@/lib/setting-options")).settingsForOrder(orderId, "admin")) as unknown as Record<string, unknown>;
   const rights = await editRights(session, editSt);
   if (!canEditOrder(session.role, o.status, editSt, rights)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? addOnly(o.status) ? editSt.editDeliveredOrders === "no" ? "Editing Delivered and Picked-up orders is turned off (All Settings, Bookings)." : "Only the Owner, or someone the Owner allowed (Staff > Roles: Edit Order on Delivered or Picked-up orders), can do this." : o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
+  if (editSt.orderEditConflictCheckOn === true || editSt.orderEditConflictCheckOn === "true") {
+    const conflict = await (await import("@/lib/edit-order")).editConflict(o, input.loadedAt);
+    if (conflict) return { ok: false, message: conflict };
+  }
   const s = await getSettings();
   // before, for the history (and the add-only check)
   const beforeLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
@@ -127,7 +133,7 @@ export async function editOrderAction(
   // Deep check A-10 (Dec 3, 2026): with the Owner's switch on, a phone that belongs to another customer is asked about
   // first (move the booking to that customer, or keep it and change only the phone on the order); Off = today (moves)
   let keepCustomer = false;
-  if (!onlyAdd && phone && o.customerId && (s as Record<string, unknown>).askBeforeMoveCustomer !== undefined && ((s as Record<string, unknown>).askBeforeMoveCustomer === true || (s as Record<string, unknown>).askBeforeMoveCustomer === "true")) {
+  if (!onlyAdd && phone && o.customerId && (editSt.askBeforeMoveCustomer === true || editSt.askBeforeMoveCustomer === "true")) {
     const [other] = await db.select({ id: schema.customers.id, name: schema.customers.name }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
     if (other && other.id !== o.customerId) {
       if (input.customerChoice === "keep") keepCustomer = true;
@@ -140,6 +146,7 @@ export async function editOrderAction(
   }
   const r = await editOrderItems(orderId, { items, eventDate: input.date, pickupDate });
   if (!r.ok) {
+    if (r.reason === "unavailable" && r.message) return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)}: ${r.message}. The order was not changed.` };
     if (r.reason === "unavailable") return { ok: false, message: `Not saved. Not enough units available for ${dualDate(input.date)} (only ${r.free} left of one item). The order was not changed.` };
     if (r.reason === "needs_maze") return { ok: false, message: "Not saved. The additional laser gun packs go only with an inflatable maze on the same booking." };
     if (r.reason === "inactive") return { ok: false, message: "Not saved. One of the items is no longer in the Catalog." };
@@ -247,7 +254,7 @@ export async function editOrderAction(
       message += mode === "balanceDue" ? " No payment link sent (Admin setting: balance due). The balance shows on the order to collect later." : mode === "savedCard" ? " No payment link sent (Admin setting: saved card). Charge the saved card below." : " No payment link sent (Admin setting: charge card now). Charge the card below.";
     }
   }
-  return { ok: true, message, orderId, chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents, payLinkSent, savedCardLast4 };
+  return { ok: true, message, orderId, loadedAt: new Date((await db.select({ u: schema.orders.updatedAt }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1))[0]?.u ?? Date.now()).toISOString(), chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents, payLinkSent, savedCardLast4 };
 }
 
 /**

@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSiteContent } from "@/lib/site-content";
-import { getSettings } from "@/lib/settings";
+import { websiteSettings as getSettings } from "@/lib/setting-options"; // deep check addendum: Website channel rules
 import { pageDescription, sitePages } from "@/lib/site-pages";
 import { titleCase } from "@/lib/title-case";
 import SiteHeader from "@/components/site/SiteHeader";
@@ -9,29 +9,43 @@ import SiteFooter from "@/components/site/SiteFooter";
 import { faqJsonLd, type PageBlock } from "@/lib/site-page-blocks";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { TEXTING_NUMBER_E164 } from "@/lib/sms-number";
-import { formatMoney } from "@/lib/money";
+import { priceLine } from "@/lib/price-display";
+import { pageShownNow } from "@/lib/page-schedule";
+import { pageMovedTo, pageSeo } from "@/lib/page-seo";
 
 export const dynamic = "force-dynamic";
 
 async function findPage(slug: string) {
-  const pages = sitePages((await getSettings())["sitePages" as never]);
-  return pages.find((p) => p.slug === slug && p.on) ?? null;
+  const s = (await getSettings()) as Record<string, unknown>;
+  const pages = sitePages(s.sitePages);
+  return pages.find((p) => p.slug === slug && p.on && pageShownNow(s, p.slug)) ?? null; // P1-15: publish dates (off by default)
 }
 
 /** The Owner's own pages (website plan item 67): title and description from the page, its own address. */
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await findPage((await params).slug);
   if (!p) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
-  return { title: `${titleCase(p.title)} | Hup Up Attractions`, description: pageDescription(p), alternates: { canonical: `/p/${p.slug}` } };
+  const seo = pageSeo((await getSettings()) as Record<string, unknown>, p.slug); // P1-17 (off by default)
+  const base: Metadata = { title: `${titleCase(p.title)} | Hup Up Attractions`, description: pageDescription(p), alternates: { canonical: `/p/${p.slug}` } };
+  return {
+    ...base,
+    ...(seo?.noindex ? { robots: { index: false, follow: true } } : {}),
+    ...(seo?.image ? { openGraph: { images: [seo.image] } } : {}),
+  };
 }
 
 /** One of the Owner's pages (Admin > All settings > Website: pages), shown only while it is on. */
 export default async function OwnerPage({ params }: { params: Promise<{ slug: string }> }) {
-  const p = await findPage((await params).slug);
-  if (!p) notFound();
+  const slug = (await params).slug;
+  const p = await findPage(slug);
+  if (!p) {
+    const to = pageMovedTo((await getSettings()) as Record<string, unknown>, slug); // P1-17: old address moved (off by default)
+    if (to) permanentRedirect(`/p/${to}`);
+    notFound();
+  }
   const c = await getSiteContent();
   const faq = faqJsonLd(p.blocks);
-  const prices = (await getSettings())["sitePageItemPricesOn" as never] === (true as never); // W-06: Off = no prices, as on the site today
+  const prices = (await getSettings()) as unknown as Record<string, unknown>; // W-06 / new plan P1-9: the price display setting (today: as the prices switch)
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} colorsCss={c.colorsCss} />
@@ -55,13 +69,14 @@ async function categoryItems(name: string) {
     const { and, asc, eq, isNull, sql } = await import("drizzle-orm");
     const [cat] = await db.select().from(schema.categories).where(and(sql`lower(${schema.categories.name}) = ${name.toLowerCase()}`, eq(schema.categories.active, true))).limit(1);
     if (!cat) return [];
-    return db.select().from(schema.products).where(and(eq(schema.products.categoryId, cat.id), eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.name));
+    const { publicItemColumns } = await import("@/lib/public-catalog"); // NP-W23: public columns only
+    return db.select(publicItemColumns).from(schema.products).where(and(eq(schema.products.categoryId, cat.id), eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.name));
   } catch {
     return [];
   }
 }
 
-async function block(b: PageBlock, i: number, phoneE164: string, prices: boolean) {
+async function block(b: PageBlock, i: number, phoneE164: string, prices: Record<string, unknown>) {
   const btn = "inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90";
   switch (b.kind) {
     case "h2":
@@ -93,7 +108,7 @@ async function block(b: PageBlock, i: number, phoneE164: string, prices: boolean
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {x.imageUrl && <img src={x.imageUrl} alt={x.name} loading="lazy" decoding="async" className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
               <h3 className="text-lg font-bold">{titleCase(x.name)}</h3>
-              {prices && <p className="font-semibold" data-item-price>{formatMoney(x.priceCents)}</p>}
+              {priceLine(prices, x.priceCents) !== null && <p className="font-semibold" data-item-price>{priceLine(prices, x.priceCents)}</p>}
             </li>
           ))}
         </ul>

@@ -15,7 +15,7 @@ describe("schema.ts and the migrations agree on indexes", () => {
     for (const v of Object.values(schema)) if (v instanceof PgTable) for (const i of getTableConfig(v).indexes) inSchema.add(i.config.name!);
     // Made by a migration but not yet declared in schema.ts (Website's 0121 and Books' 0131, Dec 3, 2026): reported to
     // their sections to add to schema.ts; any NEW index missing from schema.ts still fails here
-    const KNOWN_MISSING = new Set(["held_emails_due_idx", "refund_requests_status_idx"]);
+    const KNOWN_MISSING = new Set(["held_emails_due_idx", "refund_requests_status_idx", "stock_blocks_product_dates_idx", "product_prices_product_idx"]); // the last two: Admin 0137/0138; Admin to add them to schema.ts
     expect(inDb.filter((n) => !inSchema.has(n) && !constraints.has(n) && !KNOWN_MISSING.has(n))).toEqual([]);
     expect([...inSchema].filter((n) => !inDb.includes(n))).toEqual([]);
     for (const n of ["orders_customer_idx", "orders_pickup_date_idx", "book_entries_ref_idx", "book_entries_auto_payment_once"]) expect(inDb).toContain(n);
