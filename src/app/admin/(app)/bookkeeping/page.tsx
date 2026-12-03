@@ -1751,10 +1751,10 @@ async function BooksRecords() {
             <span key="t" className="text-xs">{[r.startsOn && `from ${r.startsOn}`, r.endsOn && `ends ${r.endsOn}`, r.followUpOn && `follow up ${r.followUpOn}`].filter(Boolean).join(", ")}</span>,
             r.amountCents == null ? "" : money(r.amountCents),
             r.status === "requested" ? "Waiting for the Owner" : r.status === "approved" ? "Approved" : r.status === "declined" ? "Declined" : r.status === "closed" ? "Closed" : "Open",
-            r.kind === "reimbursement" ? (
+            r.kind === "reimbursement" || r.kind === "damage_deposit" ? (
               r.status === "requested" && owner ? (
                 <div key="x" className="flex gap-2">
-                  <form action={A.decideRecordAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="approved" /><ConfirmSubmit message={`Approve paying back ${money(r.amountCents ?? 0)}? Nothing is paid from here; record the payment in Expenses.`} className="text-xs font-bold text-navy">Approve</ConfirmSubmit></form>
+                  <form action={A.decideRecordAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="approved" /><ConfirmSubmit message={r.kind === "reimbursement" ? `Approve paying back ${money(r.amountCents ?? 0)}? Nothing is paid from here; record the payment in Expenses.` : `Approve keeping ${money(r.amountCents ?? 0)} of the deposit? Nothing is charged or refunded from here.`} className="text-xs font-bold text-navy">Approve</ConfirmSubmit></form>
                   <form action={A.decideRecordAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="declined" /><button className="text-xs font-bold text-muted">Decline</button></form>
                 </div>
               ) : ""

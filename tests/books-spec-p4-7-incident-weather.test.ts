@@ -25,3 +25,17 @@ describe("Books Spec P4-7, P4-8: damage and weather records", () => {
     expect((await db.select().from(schema.bookEntries)).length).toBe(before);
   });
 });
+
+describe("Books Spec P4-6: damage deposit deductions", () => {
+  it("needs an amount; only the Owner approves or declines; approval moves no money", async () => {
+    await expect(addRecord({ kind: "damage_deposit", title: "Klein deposit", details: { held: "200.00" }, userId: null })).rejects.toThrow("deduction amount");
+    const r = await addRecord({ kind: "damage_deposit", title: "Klein deposit", orderId: 14, amountCents: 5000, details: { held: "200.00", inspection: "Dec 2, Moshe: small tear", deduction: "50.00", deductionWhy: "Patch kit and labor" }, userId: null });
+    expect(r.status).toBe("requested");
+    await expect(decideRecord(r.id, "closed", { role: "owner", userId: 1 })).rejects.toThrow("approved or declined");
+    await expect(decideRecord(r.id, "approved", { role: "secretary", userId: 2 })).rejects.toThrow("Only the Owner");
+    const before = (await db.select().from(schema.bookEntries)).length;
+    expect((await decideRecord(r.id, "approved", { role: "owner", userId: 1 })).status).toBe("approved");
+    expect((await db.select().from(schema.bookEntries)).length).toBe(before);
+    expect((await db.select().from(schema.orderRefunds)).length).toBe(0);
+  });
+});
