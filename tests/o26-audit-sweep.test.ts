@@ -6,7 +6,7 @@ import { auditSweep } from "../scripts/audit-sweep";
  * The scan is a heuristic; the gaps it found on Dec 3, 2026 are the baseline. A new action without a record fails
  * here; fixing an old one lowers the count (then lower BASELINE). Full list: npx tsx scripts/audit-sweep.ts
  */
-const BASELINE = 112; // 108 after merging Admin 1c0ab10f (option rules: removeRuleAction, setRolesAction) and Website 04789273; Admin asked to add records; 112 after Books 544f9110 (5) and Admin cb6bee0c contacts (2), both asked to add records
+const BASELINE = 107; // 107 after Books listed the five helpers that record themselves (Dec 3, 2026); 108 after merging Admin 1c0ab10f (option rules: removeRuleAction, setRolesAction) and Website 04789273; Admin asked to add records; 112 after Books 544f9110 (5) and Admin cb6bee0c contacts (2), both asked to add records
 
 describe("O26 audit sweep", () => {
   const all = auditSweep();
