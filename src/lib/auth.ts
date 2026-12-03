@@ -467,7 +467,9 @@ export async function passwordLogin(rawPhone: string, password: string, trustDev
 }
 
 export async function hashPassword(pw: string) {
-  if (pw.length < MIN_PASSWORD_LENGTH) throw new Error(`Passwords need at least ${MIN_PASSWORD_LENGTH} characters.`);
+  // deep check A-29 (Dec 2, 2026): the shortest password comes from Admin (Staff > Sign-In Rules); never below 10
+  const min = Math.max(MIN_PASSWORD_LENGTH, await (await import("@/lib/sign-in-rules")).passwordMinimum().catch(() => MIN_PASSWORD_LENGTH));
+  if (pw.length < min) throw new Error(`Passwords need at least ${min} characters.`);
   return bcrypt.hash(pw, 12);
 }
 

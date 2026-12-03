@@ -5,6 +5,7 @@ import { isDbId } from "@/lib/db-id";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { hashPassword, liftSignInLockout, requireOwner, revokeSessions } from "@/lib/auth";
+import { passwordMinimum } from "@/lib/sign-in-rules";
 import { db, schema } from "@/lib/db";
 import { ROLES, type Role } from "@/lib/db/schema";
 import { toE164 } from "@/lib/phone";
@@ -110,7 +111,8 @@ export async function createStaffAction(form: { name: string; phone: string; rol
   if (!phone) return { ok: false, message: "Type a 10-digit mobile number first, for example 845-415-7585." };
   if (!ROLES.includes(form.role)) return { ok: false, message: "Choose a role." };
   if (form.password && form.role === "delivery") return { ok: false, message: "Delivery accounts sign in with a texted code only. Leave the password empty." };
-  if (form.password && form.password.length < 10) return { ok: false, message: "Type a password of at least 10 characters, or leave it empty." };
+  const pwMin = await passwordMinimum(); // deep check A-29
+  if (form.password && form.password.length < pwMin) return { ok: false, message: `Type a password of at least ${pwMin} characters, or leave it empty.` };
   let google: string | null = null;
   if (form.googleEmail?.trim()) {
     const { cleanGoogleEmail } = await import("@/lib/google-login");
@@ -265,7 +267,8 @@ export async function saveStaffAction(userId: number, form: { name: string; phon
   if (!ROLES.includes(form.role)) return { ok: false, message: "Choose a role." };
   if (owner.userId === userId && form.role !== "owner") return { ok: false, message: "You cannot take away your own Owner role." };
   if (form.password && form.role === "delivery") return { ok: false, message: "Delivery accounts sign in with a texted code only. Leave the password empty." };
-  if (form.password && form.password.length < 10) return { ok: false, message: "Type a password of at least 10 characters, or leave it empty to keep the current one." };
+  const pwMin = await passwordMinimum(); // deep check A-29
+  if (form.password && form.password.length < pwMin) return { ok: false, message: `Type a password of at least ${pwMin} characters, or leave it empty to keep the current one.` };
   const [other] = await db.select({ id: schema.adminUsers.id }).from(schema.adminUsers).where(eq(schema.adminUsers.phone, phone)).limit(1);
   if (other && other.id !== userId) return { ok: false, message: "That mobile number already belongs to another account." };
   const un = cleanUsername(form.username);
