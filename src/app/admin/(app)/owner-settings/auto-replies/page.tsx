@@ -8,7 +8,9 @@ import { SubmitButton } from "@/components/staff/SubmitButton";
 import { trustedMsg } from "@/lib/url-message";
 import { HELP_REPLY } from "@/lib/sms-inbound";
 import { ACTIVE_HOURS, approved, keywordsOf, listAutoReplies, repeatDefaults, type AutoReply } from "@/lib/sms-auto-replies";
-import { deleteAutoReplyAction, saveAutoReplyAction, setAutoReplyOnAction } from "./actions";
+import { deleteAutoReplyAction, saveAutoReplyAction, saveEmailTrustAction, setAutoReplyOnAction } from "./actions";
+import { getSettings } from "@/lib/settings";
+import { TRUST_CHOICES, TRUST_KEY, TRUST_LABELS, TRUST_LIST_KEY, trustOf, trustedEntries } from "@/lib/email-auto-reply-trust";
 
 export const metadata = { title: "Automatic Replies | Settings | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -141,6 +143,8 @@ export default async function AutoRepliesPage({ searchParams }: { searchParams: 
   const fileIds = all.map((r) => r.fileId).filter((x): x is number => Boolean(x));
   const files = new Map((fileIds.length ? await db.select({ id: schema.messageFiles.id, name: schema.messageFiles.fileName }).from(schema.messageFiles).where(inArray(schema.messageFiles.id, fileIds)) : []).map((f) => [f.id, { name: f.name }]));
   const d = await repeatDefaults();
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const trust = { who: trustOf(st[TRUST_KEY]), list: trustedEntries(st[TRUST_LIST_KEY]).join("\n") };
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
   return (
@@ -167,6 +171,15 @@ export default async function AutoRepliesPage({ searchParams }: { searchParams: 
         <ReplyForm r={null} channel="sms" all={sms} files={files} />
       </div>
       <h2 id="email" className="mb-2 text-xl font-black">Email Replies (info@hupupattractions.com)</h2>
+      <form id="email-trust" action={saveEmailTrustAction} className="card mb-4 grid gap-2 p-4" data-email-trust>
+        <h3 className="font-bold">Who Gets Email Replies</h3>
+        <p className="text-xs text-muted">Choose who may get your email automatic replies. Every email still reaches the inbox; automatic senders and our own address never get a reply. Saved in the activity log, with Undo in All Settings.</p>
+        <select name="who" defaultValue={trust.who} className="input w-auto" aria-label="Who gets email replies">
+          {TRUST_CHOICES.map((c) => <option key={c} value={c}>{TRUST_LABELS[c]}</option>)}
+        </select>
+        <label className="block"><span className="label">Trusted Addresses and Domains</span><textarea name="trusted" rows={3} defaultValue={trust.list} className="input" placeholder={"name@example.com\nexample.com"} /><span className="text-xs text-muted">One per line: an address (name@example.com) or a whole domain (example.com). Used only with the list option.</span></label>
+        <div><SubmitButton className="btn-dark">Save</SubmitButton></div>
+      </form>
       <div className="grid gap-4 xl:grid-cols-2">
         {email.map((r) => <ReplyForm key={r.id} r={r} channel="email" all={email} files={files} />)}
         <ReplyForm r={null} channel="email" all={email} files={files} />

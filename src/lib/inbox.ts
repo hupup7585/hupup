@@ -180,7 +180,8 @@ export async function fileEmail(bytes: Buffer, uploadId: string | null = null, n
   if (catalogReplyAllowed(email.fromAddress, envelopeFrom, mail.headers ?? [])) {
     const headers = Object.fromEntries((mail.headers ?? []).map((h: { key: string; value: string }) => [h.key.toLowerCase(), h.value]));
     const { handleEmailAutoReply } = await import("@/lib/email-auto-replies");
-    await handleEmailAutoReply({ from: email.fromAddress, subject: email.subject, headers, now }).catch((e) => console.error("email auto-reply failed", e));
+    const signed = fromDomainAuthenticated(email.fromAddress.trim().toLowerCase(), mail.headers ?? []);
+    await handleEmailAutoReply({ from: email.fromAddress, subject: email.subject, headers, now, signed }).catch((e) => console.error("email auto-reply failed", e));
   }
   return email;
 }

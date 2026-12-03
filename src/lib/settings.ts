@@ -252,6 +252,9 @@ export const SETTING_DEFAULTS = {
    *  days (each reply can have its own on the Text auto-replies page); the catalog by text: 7 days */
   smsRepeatDays: "30",
   smsCatalogRepeatDays: "7",
+  // Q64 (Dec 2, 2026): who gets an email automatic reply; "real" = today, until Abraham picks
+  emailAutoReplyWho: "real",
+  emailAutoReplyTrusted: "",
   /** New plan item 33 (Abraham, Dec 2, 2026): Messages and triggers > Templates, the driver list's order, what is off,
    *  and the Owner's own templates (JSON, src/lib/message-templates.ts). Empty = today's list exactly. */
   messageTemplates: "",
