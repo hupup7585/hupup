@@ -29,6 +29,10 @@ export default async function DirectoryPage() {
   const { directoryCount } = await import("@/lib/directory");
   const now = await directoryCount().catch(() => ({ rows: 0, phones: 0, shared: 0 }));
   const { STREETS } = await import("@/lib/streets");
+  // decided item A21 (Off by default): the halls on their own, read only
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const dh = await import("@/lib/directory-halls");
+  const halls = dh.hallsListOn(st) ? await dh.directoryHalls(st) : null;
   return (
     <div className="w-full space-y-5">
       <div>
@@ -71,6 +75,28 @@ export default async function DirectoryPage() {
       </details>
 
       <DirectorySheet streets={[...STREETS.map((s) => s.name)].sort()} />
+
+      {halls && (
+        <section className="card p-4" data-halls-list>
+          <h2 className="mb-1 text-lg font-black">Halls ({halls.length})</h2>
+          <p className="mb-2 text-sm text-muted">The Directory entries that are halls (the hall name is in the Last Name column). To add or change a hall, edit it in the list above.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead><tr className="text-left text-muted"><th className="py-1.5">Entry</th><th>Hall</th><th>Address</th></tr></thead>
+              <tbody>
+                {halls.map((h) => (
+                  <tr key={h.id} className="border-t border-line" data-hall={h.id}>
+                    <td className="py-1.5">{h.id}</td>
+                    <td className="font-semibold">{h.lastName}</td>
+                    <td>{`${h.house} ${h.street}${h.unit ? `, unit ${h.unit}` : ""}, ${h.town}, NY ${h.zip}`}</td>
+                  </tr>
+                ))}
+                {!halls.length && <tr><td colSpan={3} className="py-3 text-center text-muted">No halls found.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <LookupBox />
 

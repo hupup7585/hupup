@@ -4311,7 +4311,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
+ "hallsListOn": [
+  "app/admin/(app)/customers/directory/page.tsx",
+  "lib/directory-halls.ts"
+ ],
  "lookupHallIds": [
+  "lib/directory-halls.ts",
   "lib/ivr/flow.ts"
  ],
  "dirSameAddress": [

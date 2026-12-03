@@ -1299,6 +1299,7 @@ export const SETTING_DEFAULTS = {
   staffWhisperCaller: "off", // PH-25 (b): staff hear who is calling before press 1: "off" (today), "number" or "name_number"
   cutoffRules: "one", // PH-27: "one" (today: payments close with the closing line) or "both" (also the older cut-off before candle lighting)
   lookupHallKey: "off", // PH-28: lookup screen 1 key 4 for a hall: "off" (today), "speech", "list", "letters" or "cs"
+  hallsListOn: false, // decided item A21: halls stay in the Directory (the decision); On = a Halls list on the Directory page
   lookupHallIds: "", // PH-28: the Directory entry numbers that are halls (empty = entries with no first name and no phone)
   dirSameAddress: "none", // PH-29: two households at the same address and unit: "none" (today: no match), "ask" or "newest"
   dirUnitAsk: "today", // PH-29: the unit question for a house in the Directory: "today", "never" (no unit there) or "multi" (only 2+ units)
