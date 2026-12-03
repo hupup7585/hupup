@@ -334,6 +334,8 @@ export const SETTING_DEFAULTS = {
   emailSkipBadAddresses: false,
   /** O23: how often the backup runs: weekly on the backup day (Abraham's decision, item 70) or daily. */
   backupHowOften: "weekly",
+  /** O24: read each backup back right after it is made and check every table's rows (off = today). */
+  backupCheckOn: false,
   // O-02 (Dec 2, 2026): the full jobs run every this many hours (System status > Jobs); 3 = today
   fullJobsEveryHours: "3",
   // O-04 (Dec 2, 2026): where the Owner's sign-in code goes when the Owner has no email saved; blank = today's address

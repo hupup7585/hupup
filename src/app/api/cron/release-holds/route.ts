@@ -21,6 +21,8 @@ async function weeklyBackupEmail(now = new Date()) {
   const to = config.adminEmail();
   if (!to) return { skipped: "no Owner email" };
   const b = await buildBackup(now);
+  const checked = await (await import("@/lib/backup-check")).checkAfterBackup(b.gz, b.sizes); // O24 (switch, off by default)
+  if (checked && !checked.ok) throw new Error(`The backup check found a problem: ${checked.problems.slice(0, 3).join("; ")}. No backup was sent.`);
   // O-15 / O-16 (deep check, Dec 2, 2026): all off (the default) = exactly today's email
   const { backupOptions, storeBackup, FILES_KEEP_WEEKS_DEFAULT } = await import("@/lib/backup-store");
   const o = await backupOptions();

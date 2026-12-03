@@ -876,6 +876,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/cron/release-holds/route.ts",
   "lib/choice-notes.ts"
  ],
+ "backupCheckOn": [
+  "lib/backup-check.ts"
+ ],
  "fullJobsEveryHours": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",
