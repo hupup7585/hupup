@@ -47,6 +47,7 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   mfaRequiredOn: "WF-13-8 two-step sign-in",
   blockPickupDay: "WF-19 the pickup day counts against stock",
   outageImportOn: "CR-17 paper order import after an outage",
+  savedVenuesOn: "CR-3 an order links to one of its customer's saved venues",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
