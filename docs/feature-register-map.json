@@ -1308,10 +1308,10 @@
   "note": "Owner: Admin"
  },
  "A219": {
-  "status": "Needs section check",
+  "status": "Owner decision",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "Needs a paid background-removal service"
  },
  "A220": {
   "status": "Needs section check",
@@ -1350,10 +1350,10 @@
   "note": "Setup / assembly instructions on item"
  },
  "A226": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Template section marked [only if: Item] appears for that item"
  },
  "A227": {
   "status": "Behind switch",
@@ -1416,10 +1416,10 @@
   "note": "Owner: Admin"
  },
  "A237": {
-  "status": "Needs section check",
+  "status": "Owner decision",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "AI search costs money per search"
  },
  "A238": {
   "status": "Needs section check",
@@ -2028,10 +2028,10 @@
   "note": "changes after booking with a PDF of each edit"
  },
  "A339": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/invoice-send.ts",
+  "test": "tests/books-audit-invoice-terms.test.ts",
+  "note": "Staff send an updated invoice with no new signature"
  },
  "A340": {
   "status": "Behind switch",
@@ -2310,10 +2310,10 @@
   "note": "Tasks, messages and conflicts in one hub"
  },
  "A386": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "booksReportEmails; src/lib/books-report-emails.ts",
+  "test": "tests/books-spec-p3-16-report-emails.test.ts",
+  "note": "Monthly or weekly report emailed to Owner as Excel"
  },
  "A387": {
   "status": "Behind switch",
@@ -2346,10 +2346,10 @@
   "note": "Rental list headings on contract"
  },
  "A392": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "termsLivePayOn; src/lib/rental-terms.ts",
+  "test": "tests/terms-acceptance.test.ts",
+  "note": "Tick-box acceptance saves time and IP; no drawn signature"
  },
  "A393": {
   "status": "Behind switch",
@@ -2442,10 +2442,10 @@
   "note": "Owner: Admin"
  },
  "A408": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Owner writes template; [cancellation] section can be left out"
  },
  "A409": {
   "status": "Behind switch",
@@ -2460,10 +2460,10 @@
   "note": "Item-dependent extra contract text"
  },
  "A411": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "[required] sections need a tick box before signing"
  },
  "A412": {
   "status": "Behind switch",
@@ -2496,10 +2496,10 @@
   "note": "quote templates"
  },
  "A417": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/components/InvoiceDocument.tsx",
+  "test": "tests/d7-invoice-paid-lines.test.ts",
+  "note": "Quote prints from the browser"
  },
  "A418": {
   "status": "Needs section check",
@@ -2508,16 +2508,16 @@
   "note": "Owner: Admin"
  },
  "A419": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "booksQuoteExpiry; src/lib/invoices.ts",
+  "test": "tests/books-spec-p2-11-quote-expiry.test.ts",
+  "note": "Quote expires at due date"
  },
  "A420": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteToolsOn; src/lib/quote-tools.ts",
+  "test": "tests/a421-quote-tools.test.ts",
+  "note": "quoteExpiryDays sets the expiry on every quote"
  },
  "A421": {
   "status": "Behind switch",
@@ -2580,10 +2580,10 @@
   "note": "Owner: Admin"
  },
  "A431": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/invoice-send.ts",
+  "test": "tests/d7-invoice-paid-lines.test.ts",
+  "note": "New invoice made when the order total changed, if unpaid"
  },
  "A432": {
   "status": "Behind switch",
@@ -2742,10 +2742,10 @@
   "note": "Packing list templates"
  },
  "A458": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "surfaceAccessoriesOn; src/lib/surface-accessories.ts",
+  "test": "tests/a458-surface-accessories.test.ts",
+  "note": "Surface rules add stakes or sandbags"
  },
  "A459": {
   "status": "Behind switch",
@@ -2994,28 +2994,28 @@
   "note": "Website plan C (docs/new-plan-website.md): future phase (#491-499)"
  },
  "A500": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ownTriggersSendOn; src/lib/own-triggers.ts",
+  "test": "tests/deep-check-a23-own-triggers.test.ts",
+  "note": "Pay and receipt emails plus the Owner's own stage triggers"
  },
  "A501": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ownTriggersSendOn; src/lib/own-triggers.ts",
+  "test": "tests/deep-check-a23-own-triggers.test.ts",
+  "note": "Day before delivery and after pickup, with a day delay"
  },
  "A502": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "messagePauseOn; src/lib/message-pause.ts",
+  "test": "tests/cr20-2-message-pause.test.ts",
+  "note": "Pause automatic messages per order"
  },
  "A503": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ownTriggersSendOn; src/lib/own-triggers.ts",
+  "test": "tests/deep-check-a23-own-triggers.test.ts",
+  "note": "Events for cancelled orders, holds ending and upcoming orders"
  },
  "A504": {
   "status": "Included",
@@ -3066,10 +3066,10 @@
   "note": "Owner: Admin"
  },
  "A512": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/inbox.ts",
+  "test": "tests/deep-check-17-inbox.test.ts",
+  "note": "Inbox drafts with a send time"
  },
  "A513": {
   "status": "Needs section check",
@@ -3090,22 +3090,22 @@
   "note": "Owner: Admin"
  },
  "A516": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/permissions.ts",
+  "test": "tests/roles-permissions.test.ts",
+  "note": "Email Inbox access ticked per role or person"
  },
  "A517": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/owner-alert-routes.ts",
+  "test": "tests/new-plan-37-owner-alerts.test.ts",
+  "note": "Alerts go to the Owner plus chosen staff"
  },
  "A518": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/notify.ts",
+  "test": "tests/o46-email-dns.test.ts",
+  "note": "Sends from the business domain; SPF and DKIM check"
  },
  "A519": {
   "status": "Included",
@@ -3132,10 +3132,10 @@
   "note": "Team chat on an order"
  },
  "A523": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/inbox.ts",
+  "test": "tests/inbox.test.ts",
+  "note": "Owner told of each new info@ email"
  },
  "A524": {
   "status": "Included",
@@ -3186,10 +3186,10 @@
   "note": "Owner: Admin"
  },
  "A532": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ownTriggersSendOn; src/lib/own-triggers.ts",
+  "test": "tests/deep-check-a23-own-triggers.test.ts",
+  "note": "After-pickup thank-you trigger"
  },
  "A533": {
   "status": "Needs section check",
@@ -3234,16 +3234,16 @@
   "note": "Owner: Admin"
  },
  "A540": {
-  "status": "Needs section check",
+  "status": "Owner decision",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "Mailchimp is a third-party service"
  },
  "A541": {
-  "status": "Needs section check",
+  "status": "Owner decision",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "HighLevel is a paid third-party service"
  },
  "A542": {
   "status": "Needs section check",
@@ -3612,16 +3612,16 @@
   "note": "authenticator app"
  },
  "A603": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "mfaRequiredOn; src/lib/two-step.ts",
+  "test": "tests/wf-two-step-sign-in.test.ts",
+  "note": "10 recovery codes, stored only as hashes"
  },
  "A604": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/google-login.ts",
+  "test": "tests/google-login.test.ts",
+  "note": "Google sign-in"
  },
  "A605": {
   "status": "Included",
