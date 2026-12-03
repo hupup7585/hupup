@@ -7,7 +7,7 @@ import { TZ } from "@/lib/dates";
 import { liveCallers } from "@/lib/caller-popup";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { OrderStatus } from "@/lib/db/schema";
-import { clickToCallOn } from "@/lib/click-to-call";
+import { clickToCallOn, mayClickToCall } from "@/lib/click-to-call";
 import ClickToCallForm from "./ClickToCallForm";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function LiveCallsPage() {
   const st = (await getSettings()) as unknown as Record<string, unknown>;
   const on = st.callerPopup === true;
   // New plan F8: the Owner's click-to-call (Settings "Click-to-Call", Off; costs money per call)
-  const callForm = me.role === "owner" && clickToCallOn(st) ? <ClickToCallForm staffPhone={me.phone ? formatPhone(me.phone) : ""} /> : null;
+  const callForm = mayClickToCall(st, me.role) && clickToCallOn(st) ? <ClickToCallForm staffPhone={me.phone ? formatPhone(me.phone) : ""} /> : null;
   if (!on) {
     return (
       <div className="w-full max-w-2xl">

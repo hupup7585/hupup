@@ -755,6 +755,10 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     order: { label: "Last Four Digits of the Order Number", note: "The caller types them first; plays once its words are approved." },
     house: { label: "House Number", note: "The caller types the house number first; plays once its words are approved." },
   },
+  clickToCallWho: {
+    owner: { label: "Owner Only", note: "Only the Owner sees the Call form (to start)." },
+    owner_secretary: { label: "Owner and Secretary", note: "The secretary can also place calls that show the business number; each call costs money." },
+  },
   staffDndWho: {
     owner: { label: "Owner Only", note: "Only the Owner changes the list." },
     staff: { label: "Each Staff Member", note: "Staff can turn it on and off for their own phone." },

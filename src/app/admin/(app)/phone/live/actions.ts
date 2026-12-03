@@ -2,16 +2,18 @@
 
 import { requireStaff } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
-import { BRIDGE_REASON, bridgeCall } from "@/lib/click-to-call";
+import { BRIDGE_REASON, bridgeCall, mayClickToCall } from "@/lib/click-to-call";
+import { getSettings } from "@/lib/settings";
 import { usPhone } from "@/lib/phone";
 
 /**
- * New plan F8 (Dec 3, 2026): the Owner's click-to-call. Owner role only (a costs-money feature, so not a delegated
- * approver). Off unless Settings "Click-to-Call" is on. Every attempt is written to the history.
+ * New plan F8 (Dec 3, 2026): click-to-call. The Owner role (a costs-money feature, so not a delegated approver), and
+ * the secretary only when Settings "Click-to-Call: Who May Call" says so (A32). Off unless Settings "Click-to-Call" is
+ * on. Every attempt is written to the history.
  */
 export async function clickToCallAction(_prev: { ok?: boolean; message?: string } | null, form: FormData): Promise<{ ok?: boolean; message?: string }> {
-  const me = await requireStaff(["owner"]);
-  if (me.role !== "owner") return { ok: false, message: "Owner only." };
+  const me = await requireStaff(["owner", "secretary"]);
+  if (!mayClickToCall((await getSettings()) as unknown as Record<string, unknown>, me.role)) return { ok: false, message: "Only the Owner can place calls from Admin (Settings, Click-to-Call: Who May Call)." };
   const staffPhone = String(form.get("staffPhone") ?? "").trim();
   const customerPhone = String(form.get("customerPhone") ?? "").trim();
   const r = await bridgeCall({ staffPhone, customerPhone });
