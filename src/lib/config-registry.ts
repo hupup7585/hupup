@@ -75,6 +75,8 @@ import { checkScopes } from "@/lib/setting-scope";
 import { checkJobEveryHours } from "@/lib/job-settings";
 import { checkSectionBreaks } from "@/lib/section-breaks";
 import { checkCoupons } from "@/lib/coupons";
+import { checkCustomerPrices, checkDurationRules } from "@/lib/rule-types/line-prices";
+import { checkWaiverPercent } from "@/lib/rule-types/damage-waiver";
 import { checkApprovals } from "@/lib/feature-approvals";
 
 /** PH-09: slot names from the retirable list, separated by commas or spaces. */
@@ -238,6 +240,15 @@ const EXACT: Record<string, Spec> = {
   freeDeliveryOverDollars: { mode: "edit", label: "Free delivery: the rentals amount, in dollars (empty = not used)", group: "Delivery", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // new plan WF-6-8
   minOrderOn: { mode: "edit", label: "New Booking: a minimum order (the amount below)", group: "Payments", type: "bool" }, // new plan WF-6-8
   minOrderDollars: { mode: "edit", label: "Minimum order: the rentals amount, in dollars (empty = not used)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 150, or empty.") }, // new plan WF-6-8
+  // Main plan row 24 (WF-28, WF-29, WF-33, CR-14): rule types, each Off; Payments group = the Owner's alone
+  durationPricingOn: { mode: "edit", label: "Day and Season Prices on Items", group: "Payments", type: "bool" },
+  durationPriceRules: { mode: "edit", label: "Day and Season Prices, One a Line (Sunday = 110%, Chol Hamoed = 120%, 2026-12-20 to 2027-01-05 = 90%)", group: "Payments", type: "list", rule: (v) => checkDurationRules(v) },
+  customerPriceListsOn: { mode: "edit", label: "Customer Price Lists", group: "Payments", type: "bool" },
+  customerPriceList: { mode: "edit", label: "Customer Prices, One a Line ((845) 555-1234: Castle Bounce House = $150)", group: "Payments", type: "list", rule: (v) => checkCustomerPrices(v) },
+  damageWaiverOn: { mode: "edit", label: "Damage Waiver on New Booking Orders (Charges the Customer; Keep Off Until Abraham Approves)", group: "Payments", type: "bool" },
+  damageWaiverPercent: { mode: "edit", label: "Damage Waiver: Percent of the Item Prices (Empty = None)", group: "Payments", type: "text", rule: (v) => checkWaiverPercent(v) },
+  damageWaiverLineName: { mode: "edit", label: "Damage Waiver: Line Name Customers See (Draft Until Approved; Empty = No Line)", group: "Payments", type: "text", wording: true, rule: (v) => (v.length <= 80 && !/[<>]/.test(v) ? null : "Up to 80 characters, without < or >.") },
+  damageWaiverTaxed: { mode: "edit", label: "Damage Waiver: Taxed", group: "Payments", type: "bool" },
   identityCheckOn: { mode: "edit", label: "Calls: an order opened from a call shows nothing private until staff tick Identity Confirmed", group: "Bookings", type: "bool" }, // new plan WF-4.2-8
   moreDriverStagesOn: { mode: "edit", label: "Deliveries: more driver steps (accepted, loaded, arrived, back at the warehouse, checked)", group: "Delivery", type: "bool" }, // new plan WF-8-7
   posAlternativesOn: { mode: "edit", label: "New Booking: show the nearest other sizes and days when an item has none free", group: "Bookings", type: "bool" }, // new plan WF-4.4-5

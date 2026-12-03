@@ -54,6 +54,10 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   deliveryRulesOn: "WF-30 ZIP and town delivery rules",
   deliveryRulesOnly: "WF-30 no automatic price outside every delivery rule",
   deliveryDistanceBandsOn: "WF-30 distance bands (paid map service, locked off)",
+  durationPricingOn: "Main row 24 WF-28 day and season prices on items",
+  customerPriceListsOn: "Main row 24 WF-29 customer price lists",
+  damageWaiverOn: "Main row 24 WF-33 / CR-14 damage waiver line (charges the customer, Owner only)",
+  autoFeesOn: "Main row 24 CR-14 automatic added fees (deep check A-22)",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
