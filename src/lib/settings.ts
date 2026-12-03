@@ -240,6 +240,10 @@ export const SETTING_DEFAULTS = {
    *  never played, the newer approved lines play (refused until each has one); "fallback" = the newer line when it has a
    *  recording, else the older one. See src/lib/taken-old-slots.ts. */
   takenOldSlots: "as_today" as "as_today" | "retire" | "fallback",
+  /** MN-07 (owner options, Dec 3, 2026): what Make Live does with an unsafe Phone screens edit. "block" = refuse every
+   *  stuck-caller problem and broken key (today); "block_critical" = refuse only loops, no way out and keys to a missing
+   *  screen; "warn" = warn only for those. Other broken keys are refused in every answer. See src/lib/screen-stuck.ts. */
+  screenSafetyMode: "block" as "block" | "block_critical" | "warn",
   /** Settings plan step 4: the Orders CSV columns switched off on the Orders page, one name per line (empty: all on). */
   ordersCsvColumnsOff: "",
   /** Settings plan step 4: the kinds of results switched off on the Search page, one per line (empty: all on). */

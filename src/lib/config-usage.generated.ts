@@ -645,6 +645,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/taken-old-slots.ts"
  ],
+ "screenSafetyMode": [
+  "app/admin/(app)/phone/screens/[id]/page.tsx",
+  "lib/screen-drafts.ts",
+  "lib/screen-stuck.ts"
+ ],
  "ordersCsvColumnsOff": [
   "app/admin/(app)/orders/csv-actions.ts",
   "app/admin/(app)/orders/page.tsx",
