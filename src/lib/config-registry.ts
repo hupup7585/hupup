@@ -4,6 +4,7 @@ import { checkCheckoutStepOrder } from "@/lib/checkout-steps";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { checkIpList } from "@/lib/ip-allow";
 import { PA_CHOICES } from "@/lib/pa-options";
+import { Y_CHOICES, centsMapProblem, datesProblem, isRealDate, paddleTiersProblem, phoneCentsProblem, timesMapProblem, untaxedProblem } from "@/lib/y-options";
 import { checkOwnCodeWords } from "@/lib/signup-code-mode";
 import { checkSitePhotos } from "@/lib/logo-upload";
 import { checkYesAsk } from "@/lib/signup-yes";
@@ -31,6 +32,7 @@ import { packageContentsRule } from "@/lib/package-contents";
 import { CONFIG_EXPLANATIONS, type Explanation } from "@/lib/config-explanations";
 import { PHONE_TIMERS } from "@/lib/ivr/timers";
 import { rules, type Rule } from "@/lib/setting-rules";
+import { holidayOverridesRule, prefillSkipRule } from "@/lib/pay-alternatives";
 import { SITE_WORD_KEYS, checkSiteWords, type SiteWordKey } from "@/lib/site-words";
 import { checkHomeSections } from "@/lib/home-sections";
 import { checkSitePages } from "@/lib/site-pages";
@@ -59,6 +61,7 @@ import { RETIRABLE_SLOTS } from "@/lib/prompt-status";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { checkSlotVoices } from "@/lib/slot-voices";
 import { checkMenuPauses } from "@/lib/ivr/menu-pauses";
+import { reminderDaysProblem } from "@/lib/payment-reminder-rules";
 import { END_ACTIONS, END_BOXES, KEYPAD_ONLY_FIELDS, MENU_END_ACTIONS, parseScreenTiming } from "@/lib/ivr/no-key";
 import { checkScopes } from "@/lib/setting-scope";
 import { checkJobEveryHours } from "@/lib/job-settings";
@@ -101,6 +104,9 @@ function checkLaserOfferPerItem(v: string): string | null {
     return "This is not a valid list. Use {\"item number\": \"key9\"}.";
   }
 }
+
+/** Payments decisions Y1-Y20: blank, or a real date (YYYY-MM-DD). */
+const dateOrBlank: Rule = (v) => (v.trim() === "" || isRealDate(v.trim()) ? null : "Blank, or a date like 2027-01-22.");
 
 /** A phone line setting: a recording slot name from Hotline prompts, or none (new plan 9A, Dec 2, 2026). */
 const slotOrNone: Rule = (v) => (v.trim() === "none" || v.trim() in PROMPTS ? null : "Enter a recording slot name from Hotline prompts (for example no_choice), or none.");
@@ -385,10 +391,86 @@ const EXACT: Record<string, Spec> = {
   phonePaySameAmountRoute: { mode: "edit", label: "Phone Card Payment: Same Amount Tries", group: "Payments", type: "choice", choices: ["today", "musicOnce", "directOpen"] },
   cardApprovedShowPaidWho: { mode: "edit", label: "Card Approved Shown as Paid: For Whom", group: "Payments", type: "choice", choices: ["everyone", "owner"] },
   declinedLineStyle: { mode: "edit", label: "Card Declined: Payment Line", group: "Payments", type: "choice", choices: ["today", "zero"] },
+  chargeCardAnyAmountOn: { mode: "edit", label: "Charge Card Now: Any Amount (Owner Only)", group: "Payments", type: "bool" },
+  chargeCardOwnerOnly: { mode: "edit", label: "Charge Card Now: Owner Only", group: "Payments", type: "bool" },
+  payMethodChangeOn: { mode: "edit", label: "Change Payment Method After Payment", group: "Payments", type: "bool" },
+  payMethodChangeOwnerOnly: { mode: "edit", label: "Change Payment Method: Owner Only", group: "Payments", type: "bool" },
+  correctPaymentAskOwner: { mode: "edit", label: "Secretary May Correct a Payment with the Owner's Approval", group: "Payments", type: "bool" },
+  setupAdminOn: { mode: "edit", label: "Setup Offered in Admin New Booking", group: "Payments", type: "bool" },
+  setupWebsiteOn: { mode: "edit", label: "Setup Offered on the Website Pay Page", group: "Payments", type: "bool" },
+  setupPhoneOn: { mode: "edit", label: "Setup Offered on the Phone", group: "Payments", type: "bool" },
+  officeSendsInvoices: { mode: "edit", label: "Secretary May Send Books Invoices", group: "Payments", type: "bool" },
+  invoiceAfterChangeStyle: { mode: "edit", label: "Invoice After a Change", group: "Payments", type: "choice", choices: ["today", "creditNote"] },
+  invoiceCreditNoteWords: { mode: "edit", label: "Invoice After a Change: Credit Note Line Words (Draft)", group: "Payments", type: "text", wording: true, rule: (v) => (v.length <= 80 ? null : "Up to 80 characters.") },
+  invoiceBadgeOn: { mode: "edit", label: "Paid or Unpaid Badge on Invoices", group: "Payments", type: "bool" },
   oldSolaSalesMode: { mode: "edit", label: "Sola Sales From Before Nov 29 Not on Their Order", group: "Payments", type: "choice", choices: ["list", "auto", "button"] },
   liveRefundsWho: { mode: "edit", label: "Live Refunds: Who May Refund", group: "Payments", type: "choice", choices: ["permitted", "owner"] },
+  solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },
+  refundReasonRequired: { mode: "edit", label: "Refund Needs a Reason", group: "Payments", type: "bool" },
+  paymentExceptionsOn: { mode: "edit", label: "Payment Exceptions List", group: "Payments", type: "bool" },
+  paymentExceptionsDays: { mode: "edit", label: "Payment Exceptions List: Days to Look Back", group: "Payments", type: "text", rule: (v) => (/^\d{1,3}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 365 ? null : "Enter a whole number of days from 1 to 365.") },
+  paymentExceptionsStuckMinutes: { mode: "edit", label: "Payment Exceptions List: Minutes Before a Refund Counts as Stuck", group: "Payments", type: "text", rule: (v) => (/^\d{1,4}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 1440 ? null : "Enter a whole number of minutes from 1 to 1440.") },
+  depositBalanceByLink: { mode: "edit", label: "Balance After a Deposit Paid by the Payment Link", group: "Payments", type: "bool" },
+  depositSplitRule: { mode: "edit", label: "Set-Dollar Deposit Over Several Days: Leftover Cent", group: "Payments", type: "choice", choices: ["firstDay", "largestRemainder"] },
+  receiptRefLineOn: { mode: "edit", label: "Receipt Shows the Transaction Number and Balance", group: "Payments", type: "bool" },
+  phoneDepositOn: { mode: "edit", label: "Phone Card Payment Takes the Deposit", group: "Payments", type: "bool" },
+  paymentPlanOn: { mode: "edit", label: "Payment Plans in Parts (Owner Only)", group: "Payments", type: "bool" },
+  offlineBankTransferOn: { mode: "edit", label: "Bank Transfer as a Way to Record a Payment", group: "Payments", type: "bool" },
+  offlineReferenceRequired: { mode: "edit", label: "Reference Number for Offline Payments", group: "Payments", type: "choice", choices: ["never", "checkAndBank", "allOffline"] },
+  offlineAwaitingReview: { mode: "edit", label: "Offline Payments Wait for Owner Review", group: "Payments", type: "bool" },
+  previewNoMoney: { mode: "edit", label: "Preview Site Never Moves Money", group: "Payments", type: "bool" },
+  paymentRemindersOn: { mode: "edit", label: "Payment Reminder Emails", group: "Payments", type: "bool" },
+  paymentReminderDays: { mode: "edit", label: "Payment Reminder Emails: Days Before the Due Day", group: "Payments", type: "text", rule: (v) => reminderDaysProblem(v) },
+  paymentReminderMax: { mode: "edit", label: "Payment Reminder Emails: Most Sends per Order", group: "Payments", type: "text", rule: (v) => (/^[1-5]$/.test(v.trim()) ? null : "Enter a whole number from 1 to 5.") },
+  paymentReminderSubjectDraft: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email subject (draft)" }),
+  paymentReminderSubject: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email subject (approved)" }),
+  paymentReminderWordsDraft: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email words (draft)" }),
+  paymentReminderWords: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder email words (approved)" }),
   payWindowEndRule: { mode: "edit", label: "Payment Link After Shabbos: Extra Minutes Past the End Time", group: "Payments", type: "choice", choices: ["end", "startOnce", "addPast"] },
+  websiteLinkHoldMinutes: { mode: "edit", label: "Website Payment Link: Minutes the Items Stay Held (Blank = as Today)", group: "Payments", type: "text", rule: (v) => (!v.trim() || (/^\d+$/.test(v.trim()) && Number(v) >= 2 && Number(v) <= 240) ? null : "Leave it blank (as today) or enter whole minutes from 2 to 240.") },
+  payReopenHolidayOverrides: { mode: "edit", label: "Payment Link After Shabbos and Yom Tov: Per Holiday (Name = Minutes or Next Morning)", group: "Payments", type: "text", rule: (v) => holidayOverridesRule(v) },
+  payRefusedShabbesOrder: { mode: "edit", label: "Friday Order Refused for Shabbos: Pay After Shabbos or Cancel", group: "Payments", type: "choice", choices: ["payAfter", "cancel"] },
+  payLinkNumberAfterPayment: { mode: "edit", label: "Order Number Only After Payment (Phone Payment Link Text and Email)", group: "Payments", type: "bool" },
+  payLinkNoNumberTextDraft: { mode: "edit", label: "Payment Link Text Without the Order Number: Draft Words", group: "Payments", type: "text", wording: true, rule: (v) => (/\{number\}/.test(v) ? "These words are without the order number: take out {number}." : v.length > 600 ? "Keep it to 600 characters or fewer." : v.trim() && !v.includes("{link}") ? "Keep {link} in the words (the payment link goes there)." : null) },
+  payLinkNoNumberSubjectDraft: { mode: "edit", label: "Payment Link Email Subject Without the Order Number: Draft Words", group: "Payments", type: "text", wording: true, rule: (v) => (/\{number\}/.test(v) ? "These words are without the order number: take out {number}." : v.length > 120 ? "Keep it to 120 characters or fewer." : /[<>\n]/.test(v) ? "One line of plain words." : null) },
+  payLinkStarMainMenu: { mode: "edit", label: "Payment Link Menu: Star Goes to the Main Menu", group: "Payments", type: "bool" },
+  payLinkPrefillSkip: { mode: "edit", label: "Payment Link Card Page: Fields Left Blank (Blank = Fill In Everything)", group: "Payments", type: "text", rule: (v) => prefillSkipRule(v) },
+  payLinkBillingBox: { mode: "edit", label: "Payment Link: the Billing Address Box", group: "Payments", type: "choice", choices: ["unchecked", "prechecked", "hidden"] },
+  paidPendingPage: { mode: "edit", label: "After Paying: Show a Waiting Page Until Sola's Approval Is Recorded", group: "Payments", type: "bool" },
+  paidPendingWordsDraft: { mode: "edit", label: "After Paying: Waiting Page Draft Words ({order} = the Order)", group: "Payments", type: "text", wording: true, rule: (v) => (v.length > 300 ? "Keep it to 300 characters or fewer." : /[<>]|https?:/i.test(v) ? "Plain words only (no links or < > signs)." : null) },
+  hangupAutoVoid: { mode: "edit", label: "Hang-Up Check: Void a Charge Found on a Released Order (Money, Owner Only)", group: "Payments", type: "bool" },
+  cardApprovedCountsPaid: { mode: "edit", label: "Card Approved Counts as Paid in the Balance (Owner's Screens)", group: "Payments", type: "bool" },
   solaPhonePayOwnerNumberOnly: { mode: "edit", label: "Sola PhonePay: the Owner's Number Only", group: "Payments", type: "bool" },
+  // Payments decisions Y1-Y20 (section A, Dec 3, 2026; src/lib/y-options.ts): each starts at today's behavior
+  deliveryPriceBase: { mode: "edit", label: "Delivery Price Base: Flat by Item or Map Zone", group: "Delivery", type: "choice", choices: [...Y_CHOICES.deliveryPriceBase] },
+  deliveryChargeDays: { mode: "edit", label: "Delivery Charge on a Booking of Several Days", group: "Delivery", type: "choice", choices: [...Y_CHOICES.deliveryChargeDays] },
+  deliveryFreeOverCents: { mode: "edit", label: "Free Delivery From This Rentals Amount (Cents, 0 Is Off)", group: "Delivery", type: "int", min: 0, max: 10000000 },
+  deliveryCustomerCents: { mode: "edit", label: "Delivery Price for One Customer (Phone = Cents)", group: "Delivery", type: "text", rule: (v) => phoneCentsProblem(v) },
+  deliveryOwnerOverrideOn: { mode: "edit", label: "Owner May Set an Order's Delivery Price With a Reason", group: "Delivery", type: "bool" },
+  zoneLinePrice: { mode: "edit", label: "House on a Zone Line: Which Price", group: "Delivery", type: "choice", choices: [...Y_CHOICES.zoneLinePrice] },
+  fourthSundayDeliveryTimes: { mode: "edit", label: "Free 4th Sunday: Times the Delivery Price", group: "Offers", type: "number", min: 1, max: 3 },
+  fourthSundayFreeDelivery: { mode: "edit", label: "Free 4th Sunday Also Gives Free Delivery", group: "Offers", type: "bool" },
+  fourthSundayReward: { mode: "edit", label: "Free 4th Sunday: Free Rental or Percent Off", group: "Offers", type: "choice", choices: [...Y_CHOICES.fourthSundayReward] },
+  fourthSundayPercent: { mode: "edit", label: "Free 4th Sunday: Percent Off", group: "Offers", type: "int", min: 1, max: 100 },
+  fourthSundayFrom: { mode: "edit", label: "Free 4th Sunday: From Date (Blank Is Always)", group: "Offers", type: "text", rule: dateOrBlank },
+  fourthSundayTo: { mode: "edit", label: "Free 4th Sunday: Until Date (Blank Is Always)", group: "Offers", type: "text", rule: dateOrBlank },
+  officeDiscountMaxPercent: { mode: "edit", label: "Secretary May Give a Discount up to (Percent, 0 Is Owner Only)", group: "Offers", type: "int", min: 0, max: 100 },
+  promoCodesOn: { mode: "edit", label: "Check Coupon Codes (No Customer Box Yet)", group: "Offers", type: "bool" },
+  dollarDiscountDays: { mode: "edit", label: "Dollar Customer Discount on a Booking of Several Days", group: "Offers", type: "choice", choices: [...Y_CHOICES.dollarDiscountDays] },
+  laserPackCount: { mode: "edit", label: "Laser Every Nth Pack: How Packs Are Counted", group: "Offers", type: "choice", choices: [...Y_CHOICES.laserPackCount] },
+  laserPackHolidayOff: { mode: "edit", label: "Laser Every Nth Pack Off in Chanukah and Chol Hamoed", group: "Offers", type: "bool" },
+  paddleTierTable: { mode: "edit", label: "Paddle Boat Price Table (Blank Is the Two Prices)", group: "Offers", type: "text", rule: (v) => paddleTiersProblem(v) },
+  oceanSecondDay: { mode: "edit", label: "Ocean Balls on the Second Day", group: "Offers", type: "choice", choices: [...Y_CHOICES.oceanSecondDay] },
+  twoDayAddons: { mode: "edit", label: "Two Full Day Bookings: Price of Add-Ons", group: "Offers", type: "choice", choices: [...Y_CHOICES.twoDayAddons] },
+  shabbosTimesByCategory: { mode: "edit", label: "Closed Day Kept From the Day Before: Times by Category", group: "Offers", type: "text", rule: (v) => timesMapProblem(v) },
+  friMutzeDates: { mode: "edit", label: "Friday Plus Mutze Shabbos: Only on These Fridays", group: "Offers", type: "text", rule: (v) => datesProblem(v) },
+  closedDayTimesByType: { mode: "edit", label: "Closed Day Kept From the Day Before: Times by Item Type", group: "Offers", type: "text", rule: (v) => timesMapProblem(v) },
+  thuSunRepriceOn: { mode: "edit", label: "Show Reprice of Unpaid Thursday to Sunday Bookings", group: "Offers", type: "bool" },
+  setupPriceByCategory: { mode: "edit", label: "Setup Price per Item by Category (Category = Cents)", group: "Payments", type: "text", rule: (v) => centsMapProblem(v) },
+  salesTaxNewPercent: { mode: "edit", label: "New Sales Tax Rate (Percent, Blank Is Off)", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || (/^\d{1,2}(\.\d{1,4})?$/.test(v.trim()) && Number(v) <= 20) ? null : "Blank, or a percent from 0 to 20 (for example 8.375).") },
+  salesTaxNewFrom: { mode: "edit", label: "New Sales Tax Rate: From Date", group: "Payments", type: "text", rule: dateOrBlank },
+  deliveryTaxFree: { mode: "edit", label: "No Sales Tax on Delivery", group: "Payments", type: "bool" },
+  untaxedItems: { mode: "edit", label: "Catalog Items With No Sales Tax (Number or Exact Name per Line)", group: "Payments", type: "text", rule: (v) => untaxedProblem(v) },
   cardApprovedKeepMinutes: { mode: "edit", label: "Card Approved: minutes the items stay held while Sola's records are checked", group: "Payments", type: "int", min: 1, max: 240 },
   phoneDiscountSay: { mode: "edit", label: "Phone Says the Customer Discount (Box 156): When", group: "Offers", type: "choice", choices: [...PA_CHOICES.phoneDiscountSay] },
   offerWordsOnNumberChange: { mode: "edit", label: "Offer Words When an Offer Number Changes", group: "Offers", type: "choice", choices: [...PA_CHOICES.offerWordsOnNumberChange] },
@@ -585,6 +667,10 @@ const EXACT: Record<string, Spec> = {
   customReports: page("/admin/reports", "Reports", { label: "Reports made by the Owner: columns, filter and who may download them" }),
   depositWordsDraft: page("/admin/owner-settings/deposit", "Payments", { label: "Deposit words for customers (draft)" }),
   depositWords: page("/admin/owner-settings/deposit", "Payments", { label: "Deposit words for customers (approved)" }),
+  depositBalanceWordsDraft: page("/admin/owner-settings/deposit", "Payments", { label: "Balance words for customers (draft)" }),
+  depositBalanceWords: page("/admin/owner-settings/deposit", "Payments", { label: "Balance words for customers (approved)" }),
+  receiptRefWordsDraft: page("/admin/owner-settings/receipt-line", "Payments", { label: "Receipt transaction number and balance line (draft)" }),
+  receiptRefWords: page("/admin/owner-settings/receipt-line", "Payments", { label: "Receipt transaction number and balance line (approved)" }),
   orderPrefixWordsDraft: page("/admin/owner-settings/order-number", "Bookings", { label: "How customers see the order number (draft)" }),
   orderPrefixWords: page("/admin/owner-settings/order-number", "Bookings", { label: "How customers see the order number (approved)" }),
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),

@@ -22,8 +22,13 @@ async function handle(req: Request): Promise<Response> {
   const event = JSON.parse(payload) as { id?: string; type: string; data: { object: Record<string, unknown> } };
   // Payments deep check Dec 2 item 23: each Stripe event is handled once by its id (a repeat answers ok and does
   // nothing); an event whose handling failed is handled again when Stripe sends it again
-  const { claimStripeEvent, finishStripeEvent } = await import("@/lib/stripe-events");
-  if (event.id && !(await claimStripeEvent(event.id, event.type))) return new Response("ok (already handled)");
+  const { claimStripeEventState, finishStripeEvent } = await import("@/lib/stripe-events");
+  if (event.id) {
+    const state = await claimStripeEventState(event.id, event.type);
+    if (state === "done") return new Response("ok (already handled)");
+    // still being handled: not ok yet, so Stripe sends it again later (a copy that crashed is never lost)
+    if (state === "busy") return new Response("being handled, try again", { status: 409 });
+  }
   try {
     const res = await handleEvent(event);
     if (event.id) await finishStripeEvent(event.id, "done");

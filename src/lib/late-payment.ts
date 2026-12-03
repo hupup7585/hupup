@@ -284,9 +284,11 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
   // The Admin hold settings (handoff, Nov 26, 2026: "Check availability again" used fixed 25 and 10 minutes; the
   // settings' defaults are the same 25 and 10, so nothing changes until the Owner changes them)
   const { linkHoldMinutes } = await import("@/lib/settings");
-  const holdFor = { admin: await linkHoldMinutes("admin"), phone: await linkHoldMinutes("phone") };
+  const holdFor = { admin: await linkHoldMinutes("admin"), phone: await linkHoldMinutes("phone"), website: null as number | null };
   // read before the transaction (one connection in tests; nothing outside it may wait on it)
   const cal = await getSettings();
+  const { websiteLinkHold, holdMinutesFor } = await import("@/lib/pay-alternatives");
+  holdFor.website = websiteLinkHold(cal as never); // Y23: blank (default) = null, the phone hold as today
   const { recheckOrderLines } = await import("@/lib/recheck-lines");
   // Hark's website list A2 (Nov 26, 2026): an order staff cancelled in Admin is never brought back by the link
   const { cancelledByStaff } = await import("@/lib/orders");
@@ -309,7 +311,7 @@ export async function holdAgain(orderIds: number[], primaryId = orderIds[0], now
     for (const o of ended) {
       // the order counts again first, so its items are checked together, one after another (Hark's website list A1:
       // two items sharing the maze or a laser pool can't both pass when only one is free)
-      await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: capped(inMinutes(holdFor[linkHoldKindOf(o)], now)) }).where(eq(schema.orders.id, o.id));
+      await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: capped(inMinutes(holdMinutesFor(o, holdFor, linkHoldKindOf(o)), now)) }).where(eq(schema.orders.id, o.id));
       // Hark's website list A3: a day that has passed, or a phone booking on a day we are closed, is never held again
       // Extra check HT2 (Nov 27, 2026): and a phone booking for today after the same-day cut-off (3:30 PM, chatzos on
       // Friday and Erev Yom Tov, both in Admin), like the phone itself and the options list
@@ -433,7 +435,8 @@ export async function chooseLinkOption(primaryId: number, index: number, product
   const pickup = pickupDateFor(date, cal);
   const touched = new Set<number>();
   // The Admin hold settings (Hark's review H7, Nov 26, 2026): not fixed 25 and 10 minutes
-  const holdFor = { phone: await linkHoldMinutes("phone"), admin: await linkHoldMinutes("admin") };
+  const { websiteLinkHold, holdMinutesFor } = await import("@/lib/pay-alternatives");
+  const holdFor = { phone: await linkHoldMinutes("phone"), admin: await linkHoldMinutes("admin"), website: websiteLinkHold(cal as never) }; // Y23
   // Hark's website list A2 (Nov 26, 2026): an order staff cancelled in Admin is never brought back by the link
   const { cancelledByStaff } = await import("@/lib/orders");
   if (await cancelledByStaff(primaryId)) return false;
@@ -451,7 +454,7 @@ export async function chooseLinkOption(primaryId: number, index: number, product
     if (!p?.active || !primary) return false;
     const still = (primary.linkRemoved ?? [])[index];
     if (!still || still.name !== entry.name || still.qty !== entry.qty || still.eventDate !== entry.eventDate) return false;
-    const holdMin = holdFor[linkHoldKindOf(primary)]; // the hold of the link that was sent (Nov 26, 2026)
+    const holdMin = holdMinutesFor(primary, holdFor, linkHoldKindOf(primary)); // the hold of the link that was sent (Nov 26, 2026)
     if ((await checkBookable(p.id, p.quantity, date, tx, pickup)) < entry.qty) return false;
     const groupIds = primary.paymentGroupId
       ? (await tx.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.paymentGroupId, primary.paymentGroupId))).map((r) => r.id)

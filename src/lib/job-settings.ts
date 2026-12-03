@@ -39,6 +39,8 @@ export const JOB_LIST = [
   { name: "Google voice check", locked: "" }, // deep check Dec 2 item 27 (does nothing while its switch is off)
   { name: "Slow or failed phone steps email", locked: "" }, // deep check Dec 2 item 28
   { name: "Old call recordings", locked: "" }, // new plan C3 (does nothing while its days are 0)
+  { name: "Balance due after a deposit", locked: "" }, // Books request B-20 (Dec 3, 2026): emails the Owner only; does nothing while deposits are off
+  { name: "Payment reminders", locked: "" }, // Complete Rental System #75-#79: emails only, never charges; does nothing while Payment Reminder Emails is Off
 ] as const;
 
 /** "Release ended holds (every 3 hours)" -> "Release ended holds". */

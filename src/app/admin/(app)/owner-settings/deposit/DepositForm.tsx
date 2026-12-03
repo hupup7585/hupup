@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Segmented from "@/components/Segmented";
 import { saveDepositAction, undoDepositAction, type DepositResult } from "./actions";
 
-export default function DepositForm({ initial, connected }: { initial: { on: boolean; kind: string; value: string; days: string }; connected: boolean }) {
+export default function DepositForm({ initial, connected, wordsApproved = true }: { initial: { on: boolean; kind: string; value: string; days: string }; connected: boolean; wordsApproved?: boolean }) {
   const [v, setV] = useState(initial);
   const [msg, setMsg] = useState<DepositResult | null>(null);
   const [pending, start] = useTransition();
@@ -17,6 +17,7 @@ export default function DepositForm({ initial, connected }: { initial: { on: boo
   return (
     <div className="card space-y-4 p-5" data-deposit-form>
       {!connected && <p className="rounded-xl bg-[#FFF4D6] px-3 py-2 text-sm font-semibold text-[#8A5A00]" data-needs-connect>Needs Claude to Connect: orders are paid as today until payments read these settings.</p>}
+      {connected && !wordsApproved && <p className="rounded-xl bg-[#FFF4D6] px-3 py-2 text-sm font-semibold text-[#8A5A00]" data-deposit-needs-words>The deposit can be turned on once the deposit words for customers below are approved. Until then orders are paid as today.</p>}
       <div className="flex items-center gap-2 font-semibold">
         <Segmented on={v.on} onChange={(x) => setV({ ...v, on: x })} ariaLabel="A deposit confirms the order" /> A Deposit Confirms the Order
       </div>

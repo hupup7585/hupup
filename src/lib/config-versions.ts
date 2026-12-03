@@ -129,6 +129,11 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     const bad = (await import("@/lib/pay-link-reopen-guard")).reopenRuleRefusal(unwrap(waiting.value), approved);
     if (bad) throw new ConfigError(bad);
   }
+  // Books request B-20 (Dec 3, 2026): a deposit only once the deposit words for customers are approved
+  if (waiting && key === "depositOn" && waiting.status === "draft") {
+    const bad = (await import("@/lib/deposit-rules")).depositOnRefusal(unwrap(waiting.value), unwrapValue(await rawSetting("depositWords")));
+    if (bad) throw new ConfigError(bad);
+  }
   // MN-08 (Dec 3, 2026): Achird everywhere only behind the paid Google voice switch (never turns it on)
   if (waiting && key === "voiceSwitchMode" && waiting.status === "draft") {
     const on = unwrapValue(await rawSetting("googleLiveVoice")) === true && Boolean(process.env.GOOGLE_TTS_API_KEY);

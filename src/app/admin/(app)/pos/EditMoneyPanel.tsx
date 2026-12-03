@@ -27,6 +27,9 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
   const [card, setCard] = useState<{ url: string; cents: number } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [refunded, setRefunded] = useState(false);
+  // Website-First (Dec 3, 2026): shown only when the Admin switch Refund Needs a Reason is On and the refund asked for it
+  const [needReason, setNeedReason] = useState(false);
+  const [reason, setReason] = useState("");
   const chargeQuestion = `Charge ${money(props.chargeCents)} to ${props.cardLast4 ? `the card ending ${props.cardLast4}` : "the card"} for the added items?`;
 
   if (props.chargeCents > 0)
@@ -115,6 +118,12 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
         {props.isOwner && props.refundQuestion && !refunded && (
           <div role="alertdialog" aria-label="Confirm refund" data-edit-refund-confirm>
             <p className="font-bold">{props.refundQuestion}</p>
+            {needReason && (
+              <label className="mt-2 block">
+                <span className="font-semibold">Reason for the Refund</span>
+                <input className="input mt-1 w-full" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} data-edit-refund-reason />
+              </label>
+            )}
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
@@ -122,7 +131,8 @@ export default function EditMoneyPanel(props: { orderId: number; paidCents: numb
                 disabled={pending}
                 onClick={() =>
                   start(async () => {
-                    const r = await refundAction(props.orderId, "part", ((props.refundQuestionCents ?? props.refundCents) / 100).toFixed(2));
+                    const r = await refundAction(props.orderId, "part", ((props.refundQuestionCents ?? props.refundCents) / 100).toFixed(2), undefined, reason);
+                    if (r.needReason) setNeedReason(true);
                     setMsg(r);
                     if (r.ok) setRefunded(true);
                   })

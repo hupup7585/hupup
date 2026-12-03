@@ -223,6 +223,21 @@ async function backupFound(r: Rec) {
   const rebooked = paidDays.length > 0 && paidDays.every((d) => d.order.status === "CONFIRMED");
   const result = rebooked ? "rebooked" : "not available, needs your care or refund";
   await db.insert(schema.auditLog).values({ action: "pay.hangup_backup_paid", entityType: "order", entityId: String(r.orderId), after: { attempt: r.attemptId, released: Boolean(r.released), result, solaRef: a?.solaRef ?? null } });
+  // Y37 (Dec 3, 2026): MONEY, the Owner's switch, Off by default (today: never voided). Only when the order could not be
+  // booked again: the charge is voided in Sola and the void is logged; an order booked again is never voided.
+  let voidLine = "";
+  if (!rebooked && a?.solaRef) {
+    const { getSettings } = await import("@/lib/settings");
+    const { hangupAutoVoidOn } = await import("@/lib/pay-alternatives");
+    if (hangupAutoVoidOn((await getSettings()) as Record<string, unknown>)) {
+      const { solaVoid } = await import("@/lib/sola-phonepay");
+      const v = await solaVoid(a.solaRef).catch((e: Error) => ({ ok: false, error: e.message }));
+      await db.insert(schema.auditLog).values({ action: "pay.hangup_auto_void", entityType: "order", entityId: String(r.orderId), after: { attempt: r.attemptId, solaRef: a.solaRef, cents: a.amountCents, voided: v.ok, error: v.error ?? null, switch: "hangupAutoVoid" } });
+      voidLine = v.ok
+        ? `The charge was voided in Sola (the Owner's switch "void a charge found on a released order" is on). The payment recorded on the order was not changed: please correct it on the order.`
+        : `The charge could NOT be voided in Sola (${v.error}). Please void or refund it in Sola.`;
+    }
+  }
   const to = config.adminEmail();
   if (!to) return;
   const p = g?.primary;
@@ -238,7 +253,8 @@ async function backupFound(r: Rec) {
     items ? `Items: ${items}` : "",
     a ? `Charged: $${(a.amountCents / 100).toFixed(2)}${a.last4 ? ` (card ending ${a.last4})` : ""}${a.solaRef ? `, Sola reference ${a.solaRef}` : ""}` : "",
     "",
-    rebooked ? "The same order was booked again with the same items, dates, address and price. Nothing was sent to the customer." : "Something on the order was booked by someone else meanwhile, so it is marked Needs attention. Please take care of it or refund it. Nothing was refunded automatically and nothing was sent to the customer.",
+    rebooked ? "The same order was booked again with the same items, dates, address and price. Nothing was sent to the customer." : voidLine.startsWith("The charge was voided") ? "Something on the order was booked by someone else meanwhile, so it is marked Needs attention. Nothing was sent to the customer." : "Something on the order was booked by someone else meanwhile, so it is marked Needs attention. Please take care of it or refund it. Nothing was refunded automatically and nothing was sent to the customer.",
+    voidLine,
   ].filter((l) => l !== "");
   const { sendEmail } = await import("@/lib/notify");
   await sendEmail(to, `Late phone payment found: order #${orderNumber(r.orderId)} ${rebooked ? "rebooked" : "not available, needs your care or refund"}`, lines.join("\n"), [], { hold: "ownerMoney" }).catch(() => null);

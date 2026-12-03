@@ -66,7 +66,8 @@ describe("W-02: link previews do not count as opening the payment link", () => {
   it("the page skips every hold step on opening while the switch is on, and keeps today's steps while it is off", () => {
     const src = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
     expect(src).toContain("if (rules && !defer) await keepHoldWhileActive(");
-    expect(src).toContain("if (rules && !defer) await holdForCardPage(");
+    // B-20 (Payments): with a deposit line the hold step waits for the deposit choice; otherwise the same as before
+    expect(src).toMatch(/if \((?:!depositLine && )?rules && !defer\) await holdForCardPage\(/);
     expect(src).toContain("if (!defer && closed.until) await holdRefusedLinkForShabbes(");
     expect(src).toContain("if (!defer) {\n    const { reopenRefusedShabbesLink");
     expect(src).toContain("data-preview-bot");

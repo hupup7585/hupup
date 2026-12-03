@@ -35,9 +35,23 @@ describe("Payments deep check item 5: match by order number", () => {
     expect(classifyTry(txns, { ...want, orderNumber: "1438" }, new Set()).kind).toBe("ambiguous");
   });
 
-  it("the order number is the whole Invoice (or a short prefix), never part of a phone number", () => {
+  it("review fix: a payment link or POS sale (HU-1438) for another amount is never taken for the caller's charge", () => {
+    // a partial payment by link for order 1438 lands in the same minutes as the caller's phone try
+    const txns = [t("LINK", "HU-1438", 10000), t("MINE", "1438")];
+    const c = classifyTry(txns, { ...want, orderNumber: "1438" }, new Set());
+    expect(c.kind).toBe("paid");
+    expect(c.paid?.refNum).toBe("MINE");
+    expect(c.wrong.map((x) => x.refNum)).not.toContain("LINK");
+    // and with only the link sale there, nothing is the caller's: no wrong amount to void
+    const only = classifyTry([t("LINK", "HU-1438", 10000)], { ...want, orderNumber: "1438" }, new Set());
+    expect(only.wrong.map((x) => x.refNum)).not.toContain("LINK");
+  });
+
+  it("the order number is the whole Invoice (never with the link's prefix), never part of a phone number", () => {
     expect(invoiceIsOrderNumber("1438", "1438")).toBe(true);
-    expect(invoiceIsOrderNumber("HU-1438", "1438")).toBe(true);
+    // review fix (Dec 3, 2026): HU-1438 is the payment link and staff POS invoice, never the caller's phone charge
+    expect(invoiceIsOrderNumber("HU-1438", "1438")).toBe(false);
+    expect(invoiceIsOrderNumber("HUP-1438", "1438")).toBe(false);
     expect(invoiceIsOrderNumber("8455551438", "1438")).toBe(false);
     expect(invoiceIsOrderNumber("14380", "1438")).toBe(false);
     expect(invoiceIsOrderNumber("", "1438")).toBe(false);

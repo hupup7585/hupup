@@ -8,6 +8,7 @@ import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME, config, safeVoice } from "@/lib/config";
 import { TZ, addDays, ordinalWord, spokenLongDate, todayISO } from "@/lib/dates";
 import { spokenMoney } from "@/lib/money";
+import { phoneChargeCents, phoneDepositWords, phonePaidEnough } from "@/lib/phone-deposit";
 import { closedDayOffer, friMutzeDays, friMutzeOffered, friMutzePickup, perDayRules } from "@/lib/holiday-rentals";
 import { BALLOON_MENU, BALLOON_SECOND_DIGIT_SECONDS, balloonEntry, balloonSlots, balloonSizes, balloonKeyWords, digitWords, slotForKey, slotRecorded } from "@/lib/ivr/balloon-menu";
 import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
@@ -3471,7 +3472,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
   // New plan item 39 (Dec 2, 2026): English, or English and Hebrew, as set on Messages and triggers > Dates
   const dateOf = await (await import("@/lib/message-dates")).dateFor("phone_pay_link");
   const dayText = (o: (typeof days)[number]) => `${[...o.items.map((i) => `${i.qty} x ${i.name}`), ...(o.services ?? []).map(customerServiceText)].join(", ")} for ${dateOf(o.order.eventDate)} (pickup ${dateOf(o.order.pickupDate)})`;
-  const details = promptText(ctx.prompts, "msg_payment_link", {
+  const linkVars = {
     number: num,
     items: days.map(dayText).join("; "),
     rentals: money(totals.subtotalCents),
@@ -3480,7 +3481,12 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     total: money(totals.totalCents),
     minutes: await linkHoldMinutes("phone"),
     link,
-  });
+  };
+  // Y29 (Dec 3, 2026): the order number only after payment: the Owner's draft words without it, only when the switch is
+  // On and the words are filled in (Off, the default: today's text and subject)
+  const { noNumberDrafts, fillParts } = await import("@/lib/pay-alternatives");
+  const noNumber = noNumberDrafts((await getSettings()) as Record<string, unknown>);
+  const details = noNumber.text ? fillParts(noNumber.text, { ...linkVars, number: "" }) : promptText(ctx.prompts, "msg_payment_link", linkVars);
   const customerId = group?.primary.customer?.id ?? null;
   let sent = false;
   if (via.phone) {
@@ -3495,7 +3501,7 @@ async function deliverPayLink(ctx: Ctx, orderId: number, via: { phone?: string; 
     // Deep check Nov 30 11:58 B10: written text says "Shabbos" ("on Mutze Shabbes {time}", "Mutze Shabbes price" in
     // the grouping were sent as recorded); as the phone receipt does (phone-receipt.ts)
     const { writtenShabbos } = await import("@/lib/written-shabbos");
-    sent = (await sendEmail(via.email, promptText(ctx.prompts, "msg_payment_link_subject", { number: num }), writtenShabbos(`${details}\n\n${grouped}`), [], { hold: "payLink" })).sent;
+    sent = (await sendEmail(via.email, (noNumber.subject ?? promptText(ctx.prompts, "msg_payment_link_subject", { number: num })), writtenShabbos(`${details}\n\n${grouped}`), [], { hold: "payLink" })).sent;
     if (sent && customerId) await db.update(schema.customers).set({ email: via.email }).where(eq(schema.customers.id, customerId));
   }
   if (sent) {
@@ -3726,6 +3732,8 @@ const DATE_KEYS = (vr: VR) => ({ numDigits: 4, timeout: T(vr, "timerDateDigits")
  */
 async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: number } | null> {
   const { setupService, setupPriceFor, setupInKj, orderItemCount } = await import("@/lib/setup-addon");
+  // Payments decision Y47 (On to start = today): with Setup off on the phone it is simply not offered (no new words)
+  if (!(await (await import("@/lib/money-alternatives")).setupOfferedOn("phone"))) return null;
   const s = await setupService();
   const orders = await callOrders(ctx);
   const first = orders[0]?.order;
@@ -3741,7 +3749,11 @@ async function phoneSetupPrice(ctx: Ctx): Promise<{ orderId: number; cents: numb
   // Pricing audit PA-22: "perOrder" counts the items of every day of the call ("firstUnpaidDay" = today)
   const { setupTargets } = await import("@/lib/setup-addon");
   const t = (await setupTargets(orders.map((o) => o.order.id)))[0];
-  const cents = setupPriceFor(s, await orderItemCount(first.id, undefined, t?.orderId === first.id ? t.countIds : []), await setupInKj(ctx.session?.data.address ?? null));
+  // Payments decision Y19: the Owner's per-category list (blank = the usual count price, today)
+  const { setupCentsForOrder } = await import("@/lib/setup-addon");
+  void setupPriceFor;
+  void orderItemCount;
+  const cents = await setupCentsForOrder(s, first.id, t?.orderId === first.id ? t.countIds : [], await setupInKj(ctx.session?.data.address ?? null));
   return cents > 0 ? { orderId: first.id, cents } : null;
 }
 
@@ -4592,7 +4604,7 @@ const handlers: Record<string, Handler> = {
       const o = ctx.session.data.payOrder ?? 0;
       await updateSession(ctx.callSid, { data: { emailFor: undefined } }, ctx.session);
       const group = o ? await getPaymentGroup(o) : null;
-      if (group && group.paid) { // paid means paid (Hark's 2nd check, A2)
+      if (group && (await paidOnPhone(ctx, group))) { // paid means paid (Hark's 2nd check, A2; B-20 phone: or at the deposit)
         const c = group.primary.customer;
         if (c?.id && !c.email) await db.update(schema.customers).set({ email }).where(eq(schema.customers.id, c.id));
         const { sendPhoneReceipt } = await import("@/lib/phone-receipt");
@@ -4681,7 +4693,7 @@ const handlers: Record<string, Handler> = {
   async "receipt-email"(ctx, vr) {
     const o = Number(ctx.query.get("o")) || ctx.session?.data.payOrder || 0;
     const group = o ? await getPaymentGroup(o) : null;
-    if (!group || !group.paid) return back(vr, "promo-consent"); // only once paid (Hark's 2nd check, A2: really paid)
+    if (!group || !(await paidOnPhone(ctx, group))) return back(vr, "promo-consent"); // only once paid (Hark's 2nd check, A2: really paid)
     // P80 (Admin "receiptKnownEmail", "ask" decided): an email on file gets the receipt with no question
     const known = group.primary.customer?.email;
     if (known && String(((await getSettings()) as Record<string, unknown>).receiptKnownEmail ?? "ask") === "send") {
@@ -7247,13 +7259,18 @@ const handlers: Record<string, Handler> = {
       const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
       const lines = (await callOrders(ctx)).flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id })));
       const fee = await bookingFlatDelivery(lines, quote.kind ?? "outside", settings, first?.eventDate ?? todayISO());
-      const key = fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
+      // Payments decisions Y1, Y3 and Y4 (Owner options, off to start): when they change the charge, the approved one-price
+      // line says the charge the booking will really pay (with every option at its start value, nothing changes here)
+      const { bookingDeliveryCents } = await import("@/lib/order-pricing");
+      const orders0 = await callOrders(ctx);
+      const real = await bookingDeliveryCents(lines, quote, settings, first?.eventDate ?? todayISO(), { offerNote: first?.offerNote ?? null, phone: d.phone || usPhone(ctx.from ?? ctx.session?.fromNumber) || null, rentalsCents: orders0.reduce((n, o) => n + o.order.subtotalCents, 0) });
+      const key = real !== fee.cents || fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
       // PH-22 (Admin "zeroDeliveryWords"): no delivery charge (ocean balls only): "today" says "0 dollars"; "free" the
       // draft "... is free." (today's until approved); "skip" the approved "Thank you. Your delivery address has been saved."
-      const zero = key === "addr_saved_price" && fee.cents <= 0 ? String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today") : "today";
+      const zero = key === "addr_saved_price" && real <= 0 ? String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today") : "today";
       if (zero === "skip") sp(vr, ctx, "addr_saved");
       else if (zero === "free" && !promptWaiting(ctx.prompts, "addr_saved_free")) sp(vr, ctx, "addr_saved_free", { town: townPhrase(d.town) });
-      else sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? fee.cents : fee.baseCents), extra: spokenMoney(fee.extraCents) });
+      else sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? real : fee.baseCents), extra: spokenMoney(fee.extraCents) });
       // Same-day delivery notice (Abraham, Nov 27, 2026, 12:47 AM): right after the address is saved, when a day in the
       // cart is today: one notice with both ranges; the after-hours version when customer service is closed
       if ((await callOrders(ctx)).some((o) => o.order.eventDate === localISO(calendarNow()))) {
@@ -7591,12 +7608,25 @@ const handlers: Record<string, Handler> = {
     // flat delivery (Nov 27, 2026, 10:13-10:30 AM ET, src/lib/delivery-flat.ts), the same as the pay link and New booking
     const { bookingFlatDelivery } = await import("@/lib/delivery-flat");
     const firstDay = days[0].order;
-    const bookingFee = (await bookingFlatDelivery(days.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote.kind ?? "outside", settings, firstDay.eventDate)).cents;
+    void bookingFlatDelivery;
+    // Payments decisions Y1, Y3, Y4 and Y20 (Owner options, each at today's value to start: then exactly the flat charge
+    // on the first day, the rate as today): the same delivery and tax steps as saved orders (order-pricing.ts)
+    const { bookingDeliveryCents } = await import("@/lib/order-pricing");
+    const { yChoice, withTaxOn } = await import("@/lib/y-options");
+    const everyDay = yChoice("deliveryChargeDays", settings as unknown as Record<string, unknown>) === "perDay";
+    const rentals = days.reduce((n, o) => n + o.order.subtotalCents, 0);
+    const feeFor = (ds: typeof days) => bookingDeliveryCents(ds.flatMap((o) => o.items.map((i) => ({ productId: i.productId, qty: i.qty, day: o.order.id }))), quote, settings, ds[0].order.eventDate, { offerNote: ds[0].order.offerNote ?? null, phone, rentalsCents: everyDay ? ds[0].order.subtotalCents : rentals });
+    const bookingFee = everyDay ? 0 : await feeFor(days);
+    const dayFees = everyDay ? await Promise.all(days.map((o) => feeFor([o]))) : days.map((_, i) => (i === 0 ? bookingFee : 0));
     // Payments deep check Dec 2 item 12: Admin taxRounding (per day = today, or once per booking, on items + delivery;
     // services keep their own tax)
     const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
-    const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, i === 0 ? bookingFee : 0, settings, data.address)); // B-09: the county rate when that switch is on, as the saved order
-    const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" ? roundTaxPerBooking(base0) : base0;
+    // Books B4: the Owner's untaxed catalog items (blank list = 0, as today)
+    const { orderUntaxedCents } = await import("@/lib/orders");
+    const untaxedOn = Boolean(String((settings as unknown as Record<string, unknown>).untaxedItems ?? "").trim());
+    const untaxed = untaxedOn ? await Promise.all(days.map((o) => orderUntaxedCents(db, o.order.id, o.order.subtotalCents))) : days.map(() => 0);
+    const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, dayFees[i], withTaxOn(settings, o.order.eventDate), data.address /* B-09: the county rate when that switch is on */, untaxed[i]));
+    const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" && !untaxed.some((u) => u > 0) ? roundTaxPerBooking(base0, settings as unknown as Record<string, unknown>) : base0;
     const perDay = days.map((o, i) => ({ o, t: withServices(base[i], sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
     const keepUntil = data.closingLine?.until ? new Date(data.closingLine.until) : null;
@@ -7739,6 +7769,11 @@ const handlers: Record<string, Handler> = {
     // by credit or debit card, please stay on the line. To receive a payment link instead, press 0."); the order stays
     // Deep check 06:00 M6: only when a card payment on the phone is offered to this caller (the same rule as checkout);
     // with phone cards off, Stripe chosen or Owner-test only, star never dials Sola
+    // Y30 (Dec 3, 2026): the Owner's option, Off by default: star goes to the main menu instead (no new words)
+    if (d === "*" && (await import("@/lib/pay-alternatives")).starToMainMenu((await getSettings()) as Record<string, unknown>)) {
+      await track(ctx.callSid, "step", `Payment link menu: star, to the main menu (order #${orderNumber(o)} stays held until its hold ends)`).catch(() => undefined);
+      return back(vr, "menu");
+    }
     const route = d === "*" ? await cardPayRoute(ctx, ctx.session?.fromNumber ?? ctx.from) : null;
     if (route === "pay-keypad") return back(vr, "pay-keypad", { o });
     if (route === "phonepay-go") {
@@ -7817,7 +7852,7 @@ const handlers: Record<string, Handler> = {
   async "phonepay-go"(ctx, vr) {
     const o = Number(ctx.query.get("o"));
     const group = o ? await getPaymentGroup(o) : null;
-    if (group?.paid) return back(vr, "promo-consent");
+    if (await paidOnPhone(ctx, group)) return back(vr, "promo-consent");
     const stop = await shabbesStop(ctx, vr, "payment");
     if (stop) return stop;
     // Hark's 2nd check, A2: the hold ran out during payment (nothing due, nothing paid): no new try, the unpaid goodbye
@@ -7833,6 +7868,9 @@ const handlers: Record<string, Handler> = {
     const earlier = await db.select().from(schema.phonepayAttempts).where(and(eq(schema.phonepayAttempts.callSid, ctx.callSid), eq(schema.phonepayAttempts.orderId, o)));
     // Box 140 (Abraham, Nov 17, 2026): card on the call is the default; 0 = a payment link (text or email) instead
     if (!earlier.length && ctx.query.get("c") !== "1") {
+      // B-20 phone: the approved deposit line first (heard in full, before the keys), only while the phone takes the
+      // deposit; otherwise nothing new is said
+      await depositLine(ctx, vr, group);
       const g = keypad(vr, url("phonepay-option", { o }), { numDigits: 1, timeout: T(vr, "timerPhonePayOption") });
       sp(g, ctx, "pay_card_line");
       // New plan 9A item 6 (Main's check, Dec 2, 2026): silence follows the Owner's choice (the card today, or the link);
@@ -7897,7 +7935,10 @@ const handlers: Record<string, Handler> = {
         return back(vr, "paylink", { o });
       }
     }
-    const attempt = await startAttempt(o, ctx.callSid, group.due);
+    // B-20 phone: the deposit still missing while the phone deposit is live (Admin switch, deposits on, line approved);
+    // otherwise the whole amount due, as today. From the order on the server, never from the caller
+    const charge = await phoneCharge(ctx, group);
+    const attempt = await startAttempt(o, ctx.callSid, charge);
     await db.update(schema.phonepayAttempts).set({ tryNumber: n, callerPhone: callerPhoneOf(ctx) }).where(eq(schema.phonepayAttempts.id, attempt.id));
     await track(ctx.callSid, "step", `Card payment try ${n} of ${limits.triesPerCall} started for order #${orderNumber(o)}`, { attempt: attempt.id });
     // Watch Sola every second while the call to Sola is up (no time limit, Abraham, Nov 18, 2026)
@@ -7906,7 +7947,7 @@ const handlers: Record<string, Handler> = {
     // Straight from the hotline to Sola PhonePay (Abraham, Nov 17, 2026): PIN, the order amount (from the order, never
     // the caller) and 1, sent once PhonePay answers. Star brings the caller back at any time.
     const s = await getSettings();
-    const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: group.due, orderNumber: orderNumber(o) });
+    const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: charge, orderNumber: orderNumber(o) });
     // Music while connecting (Abraham, Nov 17, 2026): when songs are chosen for the payment line, the caller waits with
     // them while a separate call enters the merchant code and amount, then joins the caller to Sola.
     // Connect timing (Abraham, Nov 25, 2026): the call to Sola starts BEFORE the hold line; the caller is put in the pay
@@ -7916,7 +7957,7 @@ const handlers: Record<string, Handler> = {
     // Payments open question PA-05 (Dec 2, 2026): the music path shows our hotline number to Sola, so two tries of the
     // same amount cannot be told apart; Admin can send such a try the direct way (the caller's own number). Default: today.
     const sameAmountRoute = (s as unknown as Record<string, unknown>).phonePaySameAmountRoute;
-    if (musicPath && (await sameAmountGoesDirect(sameAmountRoute, { callSid: ctx.callSid, attemptId: attempt.id, amountCents: group.due, earlierAmounts: earlier.map((e) => e.amountCents) }))) {
+    if (musicPath && (await sameAmountGoesDirect(sameAmountRoute, { callSid: ctx.callSid, attemptId: attempt.id, amountCents: charge, earlierAmounts: earlier.map((e) => e.amountCents) }))) {
       musicPath = false;
       await track(ctx.callSid, "step", `Card payment try ${n}: the direct way, because a try of the same amount is open (Admin setting)`, { attempt: attempt.id });
     }
@@ -8111,7 +8152,7 @@ const handlers: Record<string, Handler> = {
     const o = Number(ctx.query.get("o"));
     const group = o ? await getPaymentGroup(o) : null;
     if (!group) return back(vr, "promo-consent");
-    if (!group.paid) return back(vr, "goodbye"); // Hark's 2nd check, A2: "approved" only after a real payment
+    if (!(await paidOnPhone(ctx, group))) return back(vr, "goodbye"); // Hark's 2nd check, A2: "approved" only after a real payment (B-20 phone: or confirmed at the deposit)
     // Deep check 09:00 P3: a late payment whose items were taken (Needs attention) is paid but not booked: never "your
     // booking is confirmed"; the Owner was emailed to call the customer (late payment rule, Abraham, Nov 13, 2026)
     if (group.orders.some((x) => x.order.status === "NEEDS_ATTENTION")) return back(vr, "goodbye");
@@ -8221,7 +8262,7 @@ const handlers: Record<string, Handler> = {
     const dialsBackup = Boolean(a && (PHONEPAY_NOT_REACHED.includes(ctx.body.DialCallStatus ?? "") || ctx.query.get("nr") === "1") && ctx.query.get("b") !== "1" && group && !group.paid && group.due > 0);
     if (ctx.session?.data.recording && !dialsBackup) await resumeRecording(ctx.callSid).catch(() => null);
     if (!group) return back(vr, "goodbye");
-    if (group.paid) {
+    if (await paidOnPhone(ctx, group)) {
       // Phone pass 4 #1: the order was paid another way (the payment link, Admin) while the caller was on Sola's line.
       // This try's own charge is still looked up first, so it is recorded (as an overpayment: the Owner is emailed to
       // refund it) and never left in Sola with no record
@@ -8265,7 +8306,9 @@ const handlers: Record<string, Handler> = {
       }
       await track(ctx.callSid, "step", `Payment line did not answer (${status}); trying the backup number`, { attempt: a });
       const s = await getSettings();
-      const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: group.due, orderNumber: orderNumber(o) });
+      // B-20 phone: the backup number charges this try's own amount (the deposit when the try was started for it)
+      const [thisTry] = await db.select({ amountCents: schema.phonepayAttempts.amountCents }).from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
+      const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: thisTry?.amountCents && thisTry.amountCents > 0 ? thisTry.amountCents : group.due, orderNumber: orderNumber(o) });
       if (s.solaListenOn) startSolaListen(vr, a, "outbound", s); // a new stream for the backup number
       // never dial Sola while the call is being recorded (the recording is paused for card tones)
       if (ctx.session?.data.recording) await pauseRecording(ctx.callSid).catch(() => null);
@@ -8413,7 +8456,7 @@ const handlers: Record<string, Handler> = {
     const n = Number(ctx.query.get("n") || 1);
     const group = o ? await getPaymentGroup(o) : null;
     if (!group) return back(vr, "goodbye");
-    if (group.paid) return back(vr, "pay-approved", { o });
+    if (await paidOnPhone(ctx, group)) return back(vr, "pay-approved", { o });
     let retry: Record<string, number> | null = null; // Abraham, Dec 1, 2026: back to the payment line after the hold check
     if (ctx.query.get("nr") !== "1" && a) {
       if (ctx.query.get("c") !== "1") {
@@ -8496,6 +8539,7 @@ const handlers: Record<string, Handler> = {
       await track(ctx.callSid, "step", "Card payment stopped: the hold had run out and an item was booked by someone else meanwhile").catch(() => undefined);
       return back(vr, "goodbye"); // Hark's 2nd check, A3
     }
+    if (group) await depositLine(ctx, vr, group); // B-20 phone: only while the phone takes the deposit (approved line)
     sp(vr, ctx, "pay_start", undefined, { draftOk: true });
     // Deep check 09:00 P5 (M19): never record card numbers. The call recording (when on) runs on this hotline call: it is
     // paused before the card entry is dialed, and resumed back on our line (pay-done). A pause that fails: no card entry
@@ -8523,6 +8567,7 @@ const handlers: Record<string, Handler> = {
     if (!group) return back(vr, "goodbye");
     if (group.due > 0) return back(vr, "paylink", { o }); // not paid: the payment link, text or email (box 141)
     // Hark's 2nd check, A5: paid by card (Stripe) = the same after-payment lines as Sola (Lines 1 to 5); A2: really paid
+    if (!group.paid && (await paidOnPhone(ctx, group))) return back(vr, "pay-approved", { o }); // B-20 phone: confirmed at the deposit
     if (group.paid) return back(vr, "pay-approved", { o });
     return back(vr, "goodbye");
   },
@@ -8543,7 +8588,7 @@ const handlers: Record<string, Handler> = {
     const caller = usPhone(ctx.from ?? ctx.session?.fromNumber);
     const id = ctx.session?.data.placedOrderId;
     const group = id ? await getPaymentGroup(id) : null;
-    if (!caller || !group || !group.paid) return back(vr, "goodbye"); // only after a real payment (Hark's 2nd check, A2)
+    if (!caller || !group || !(await paidOnPhone(ctx, group))) return back(vr, "goodbye"); // only after a real payment (Hark's 2nd check, A2)
     const customer = await customerByPhone(caller);
     if (customer?.smsOptOut || (await numberStopped(caller))) return back(vr, "goodbye"); // HU3: any record with this number
     // Already gets promotions: skipped while the Admin switch is on (the default; Abraham has not decided, Nov 26, 2026)
@@ -8638,12 +8683,15 @@ const handlers: Record<string, Handler> = {
     // Hotline A item 2: charged, but an item was booked by someone else meanwhile (Needs attention): never the paid
     // ending or the someone-home line; its own line (waiting for Abraham's words), then the before-payment goodbye
     const attention = Boolean(group?.orders.some((x) => x.order.status === "NEEDS_ATTENTION"));
+    // B-20 phone: paid in full, or confirmed at the deposit while live (every day Confirmed, so never Needs attention)
+    const paidNow = await paidOnPhone(ctx, group);
+    const atDeposit = paidNow && !group?.paid;
     const homeLine = ((await getSettings()) as Record<string, unknown>).someoneHomeLineOn !== false; // P62: Owner can turn it off (on, decided)
-    if (homeLine && group?.paid && !attention && group.orders.some((x) => x.order.deliveryAddress) && !ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
+    if (homeLine && paidNow && group && !attention && group.orders.some((x) => x.order.deliveryAddress) && !ctx.session?.data.someoneHomeSaid && !SOMEONE_HOME.has(ctx.prompts)) {
       spLine(vr, ctx, "delivery_someone_home");
       SOMEONE_HOME.set(ctx.prompts, true);
     }
-    if (group?.paid && !attention) sp(vr, ctx, "disconnect_goodbye"); // the paid goodbye only after a real payment (Hark's 2nd check, A2)
+    if (atDeposit || group?.paid && !attention) sp(vr, ctx, "disconnect_goodbye"); // the paid goodbye only after a real payment (Hark's 2nd check, A2)
     else {
       if (attention) sp(vr, ctx, "paid_not_booked");
       // PH-19 (Admin "unpaidExitGoodbye"): "thanks_bye" (default, today: Hotline A item 1, the before-payment goodbye
@@ -9460,6 +9508,28 @@ async function cardCutoffLine(ctx: Ctx, vr: VR) {
   // Deep check Dec 2 item 14: the line names the day (spoken "Shabbes" or "Yom Tov"), never the written "Shabbos"
   const reason = await (await import("@/lib/payments-closed")).cardPayStopsSoonFor();
   if (reason) sp(vr, ctx, "card_cutoff_soon", { reason });
+}
+
+type CardGroup = Awaited<ReturnType<typeof getPaymentGroup>>;
+const settingsRecord = async () => (await getSettings()) as unknown as Record<string, unknown>;
+/**
+ * Books request B-20, phone (Dec 3, 2026): paid in full (today), or confirmed at the deposit while the phone deposit is
+ * live (Admin "Phone Card Payment Takes the Deposit" on, deposits on, the spoken deposit line approved). Off: group.paid.
+ */
+async function paidOnPhone(ctx: Ctx, group: CardGroup): Promise<boolean> {
+  if (!group) return false;
+  if (group.paid) return true;
+  return phonePaidEnough(group, await settingsRecord(), ctx.prompts);
+}
+/** B-20 phone: what the phone card payment charges (the deposit still missing while live; else the amount due, today). */
+async function phoneCharge(ctx: Ctx, group: NonNullable<CardGroup>): Promise<number> {
+  return phoneChargeCents(group, await settingsRecord(), ctx.prompts);
+}
+/** B-20 phone: the approved deposit line before the card (nothing while the phone charges the whole amount). */
+async function depositLine(ctx: Ctx, target: VR | Gather, group: NonNullable<CardGroup>) {
+  const w = phoneDepositWords(group, await settingsRecord(), ctx.prompts);
+  if (!w) return;
+  return void sp(target, ctx, "pay_deposit_line", { deposit: spokenMoney(w.depositCents), balance: spokenMoney(w.balanceCents), date: spokenDate(w.dueDate) });
 }
 
 /**
