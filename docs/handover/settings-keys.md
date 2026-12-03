@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1422 keys.
+1423 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -667,6 +667,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paymentRemindersOn | Payment Reminder Emails | Payments | All Settings |
 | paymentReminderSubject | Payment reminder email subject (approved) | Payments | its own page |
 | paymentReminderSubjectDraft | Payment reminder email subject (draft) | Payments | its own page |
+| paymentReminderTextWords | Payment Reminder: Text Words (Empty = Email Only) | Phone: call log | All Settings |
 | paymentReminderWords | Payment reminder email words (approved) | Payments | its own page |
 | paymentReminderWordsDraft | Payment reminder email words (draft) | Payments | its own page |
 | paymentTestNumbers | Card payment test numbers | Payments | its own page |

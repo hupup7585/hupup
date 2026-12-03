@@ -5360,6 +5360,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
  ],
+ "paymentReminderTextWords": [
+  "lib/payment-reminders.ts"
+ ],
  "secondPhoneTextsOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "app/admin/(app)/messages/actions.ts",
