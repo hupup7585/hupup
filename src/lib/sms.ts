@@ -460,11 +460,6 @@ export function nextPromoWindow(to: string, from: Date, customerTimeZone?: strin
 }
 
 /**
- * The single way the app sends a text. Logs every message (content, type, who, links, status), applies every
- * consent rule, holds promotions that fall outside quiet hours for the next window, refuses card numbers, and
- * falls back from MMS to SMS if media fails.
- */
-/**
  * Main proof 3 (Dec 3, 2026; checklist A43; switch textSecondNumberOn, Off by default = today: one number per customer):
  * a transactional text (order, payment, reminder; never a promotion) that was sent to a customer also goes to the
  * other phones staff saved for that customer (Customers, Other Contacts, customerContactsOn). Each copy goes through
@@ -477,16 +472,32 @@ export async function secondNumbersFor(customerId: number | null | undefined, pr
   return [...new Set(rows.map((r) => toE164(r.v)).filter((p): p is string => Boolean(p) && p !== primary))];
 }
 
+/**
+ * The single way the app sends a text. Logs every message (content, type, who, links, status), applies every
+ * consent rule, holds promotions that fall outside quiet hours for the next window, refuses card numbers, and
+ * falls back from MMS to SMS if media fails.
+ *
+ * Consolidation review (Dec 3, 2026): the text itself is sent by sendOneMessage, which is the earlier sendMessage body
+ * unchanged (its MMS retry calls itself, so a retry is never copied). With textSecondNumberOn Off (the default) this
+ * wrapper sends nothing more and returns sendOneMessage's own result; the only extra step is reading the settings after
+ * a sent order text with a customer, and a failure there can never change the result
+ * (tests/sms-second-number-off.test.ts proves one send with the same arguments).
+ */
 export async function sendMessage(input: SendInput): Promise<SendResult> {
   const r = await sendOneMessage(input);
   if (!r.sent || input.secondCopy || (input.kind ?? "transactional") !== "transactional" || !input.customerId) return r;
-  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
-  if (st.textSecondNumberOn !== true || st.customerContactsOn !== true) return r;
-  for (const n of await secondNumbersFor(input.customerId, toE164(input.to) ?? "")) await sendOneMessage({ ...input, to: n, secondCopy: true }).catch(() => null);
+  try {
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (st.textSecondNumberOn !== true || st.customerContactsOn !== true) return r;
+    for (const n of await secondNumbersFor(input.customerId, toE164(input.to) ?? "")) await sendOneMessage({ ...input, to: n, secondCopy: true }).catch(() => null);
+  } catch {
+    // the first text was sent; a copy problem never changes its result
+  }
   return r;
 }
 
-async function sendOneMessage(input: SendInput): Promise<SendResult> {
+/** One text to one number: the earlier sendMessage body (exported for tests/sms-second-number-off.test.ts only). */
+export async function sendOneMessage(input: SendInput): Promise<SendResult> {
   const to = toE164(input.to);
   if (!to) return { sent: false, error: "Invalid phone number" };
   // WF-4 (PREVIEW_WRITE_GUARD "on", off by default): the preview site sends no text and saves no message row
