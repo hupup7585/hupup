@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * A610 (register proof pass, Dec 3, 2026): autosave for long Admin forms, behind adminAutosaveOn (Off). In a form
@@ -14,6 +15,8 @@ const keep = (el: Element): el is HTMLInputElement | HTMLTextAreaElement =>
   (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && ["text", "email", "search", "url", ""].includes(el.type))) && Boolean(el.name) && !/pass|code|card|pin|otp/i.test(el.name);
 
 export default function FormAutosave() {
+  // audit (Dec 3, 2026): the Admin layout stays mounted while moving between pages, so restore again on each page
+  const pathname = usePathname();
   useEffect(() => {
     const keyOf = (f: HTMLFormElement) => `${PREFIX}${location.pathname}:${f.dataset.autosave}`;
     const read = (k: string): { at: number; v: Record<string, string> } | null => {
@@ -50,6 +53,6 @@ export default function FormAutosave() {
       document.removeEventListener("input", onInput);
       document.removeEventListener("submit", onSubmit, true);
     };
-  }, []);
+  }, [pathname]);
   return null;
 }

@@ -13,6 +13,7 @@ describe("autosave", () => {
     expect(c).toContain("!/pass|code|card|pin|otp/i.test(el.name)");
     expect(c).toContain("localStorage.removeItem(keyOf(f))");
     expect(c).toContain("const WEEK = 7 * 86400_000");
+    expect(c).toContain("}, [pathname]);"); // audit (Dec 3): restores again on each Admin page, not only the first
   });
   it("marked forms", () => {
     expect(readFileSync("src/app/admin/(app)/messages/bulk/page.tsx", "utf8")).toContain('data-autosave="bulk-text"');
