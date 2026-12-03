@@ -994,6 +994,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Settings, Full Books Export. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once.",
   },
+  booksCashCount: {
+    what: "Empty (today): not shown. On: Payments takes the cash counted each day against the cash the books expect (over or short); a supervisor reviews each count. Nothing in the books changes.",
+    where: "Bookkeeping, Payments. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

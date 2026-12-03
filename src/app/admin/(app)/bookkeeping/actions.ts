@@ -394,6 +394,29 @@ export async function decideRecordAction(f: FormData) {
   });
 }
 
+/** Books Spec P4-15: end-of-day cash count and its review (Books Options, off to start). */
+export async function cashCountAction(f: FormData) {
+  return run("payments", async (userId) => {
+    const C = await import("@/lib/books-cash-count");
+    if (!(await C.cashCountOn())) throw new BooksError("Turn on End-of-Day Cash Count in Books Options first.");
+    const cents = (await import("@/lib/books")).parseMoney(s(f, "counted"));
+    if (cents === null) throw new BooksError("Enter the cash counted.");
+    const r = await C.recordCashCount(s(f, "day"), cents, userId, s(f, "note"));
+    return r.differenceCents === 0 ? "Count saved: it matches the books." : `Count saved: ${r.differenceCents > 0 ? "over" : "short"} by ${formatMoney(Math.abs(r.differenceCents))}. A supervisor reviews it.`;
+  });
+}
+
+export async function reviewCashCountAction(f: FormData) {
+  return run("payments", async () => {
+    const C = await import("@/lib/books-cash-count");
+    if (!(await C.cashCountOn())) throw new BooksError("Turn on End-of-Day Cash Count in Books Options first.");
+    const { currentStaff } = await import("@/lib/auth");
+    const st = await currentStaff();
+    await C.reviewCashCount(Number(s(f, "id")), { role: st?.role ?? "", userId: st?.userId ?? null }, s(f, "note"));
+    return "Count reviewed.";
+  });
+}
+
 /** Books Spec P2-39, P2-40: the Owner approves a bill at or above the amount in Books Options. */
 export async function approveBillAction(f: FormData) {
   return run("bills", async () => {

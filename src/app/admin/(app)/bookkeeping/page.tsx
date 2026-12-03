@@ -1204,6 +1204,7 @@ async function PaymentsTab({ from, to, group }: { from: string; to: string; grou
         }
       />
       <BankDeposits />
+      <CashCount />
       <Card title="Payments by Method" note="Money received by how it was paid, refunds as minus. Net is what came in after refunds.">
         <div data-payments-tab>
           <Table
@@ -1440,7 +1441,7 @@ async function DisasterExport() {
 async function BooksRecords() {
   const R = await import("@/lib/books-records");
   if (!(await R.recordsOn())) return null;
-  const list = await R.listRecords();
+  const list = await R.listRecords(Object.keys(R.RECORD_KINDS));
   const { currentStaff } = await import("@/lib/auth");
   const owner = (await currentStaff())?.role === "owner";
   const kinds = Object.entries(R.RECORD_KINDS) as [keyof typeof R.RECORD_KINDS, (typeof R.RECORD_KINDS)[keyof typeof R.RECORD_KINDS]][];
@@ -2130,6 +2131,46 @@ async function NotDeposited() {
       <p className="text-lg font-bold" data-not-deposited>
         {money(open.reduce((t, e) => t + e.amountCents, 0))} ({open.length} item{open.length === 1 ? "" : "s"}) <Link className="ml-2 text-sm text-navy underline" href="/admin/bookkeeping?tab=payments">Make a Bank Deposit</Link>
       </p>
+    </Card>
+  );
+}
+
+/** Books Spec P4-15: end-of-day cash count, over or short, with a supervisor's review (only with the option on). */
+async function CashCount() {
+  const C = await import("@/lib/books-cash-count");
+  if (!(await C.cashCountOn())) return null;
+  const list = await C.recentCashCounts();
+  const today = todayISO();
+  const exp = await C.expectedCash(today);
+  return (
+    <Card title="End-of-Day Cash Count" note={`Count the cash and enter it. The books expect ${money(exp.cents)} today (${exp.basis.toLowerCase()}). A supervisor reviews each count; nothing in the books is changed.`}>
+      <form action={A.cashCountAction} className="mb-3 flex flex-wrap items-end gap-3" data-cash-count-form>
+        <Field label="Day"><input type="date" name="day" defaultValue={today} className="input" required /></Field>
+        <Field label="Cash Counted ($)"><input name="counted" inputMode="decimal" className="input w-32" required /></Field>
+        <Field label="Note"><input name="note" className="input w-48" /></Field>
+        <Save label="Save Count" />
+      </form>
+      <div data-cash-counts>
+        <Table
+          head={["Day", "Counted", "Expected", "Over or Short", "Review"]}
+          empty="No counts yet."
+          minWidth={640}
+          rows={list.map((r) => {
+            const diff = Number(r.details.differenceCents);
+            return [
+              r.startsOn ?? "",
+              money(r.amountCents ?? 0),
+              money(Number(r.details.expectedCents)),
+              <b key="d" className={diff ? "text-[#C83A2F]" : ""}>{diff > 0 ? `Over ${money(diff)}` : diff < 0 ? `Short ${money(-diff)}` : "Even"}</b>,
+              r.status === "open" ? (
+                <form key="r" action={A.reviewCashCountAction} className="flex gap-1"><input type="hidden" name="id" value={r.id} /><input name="note" placeholder="What was found" aria-label="Review note" className="input w-36 py-1 text-xs" /><button className="text-xs font-bold text-navy">Reviewed</button></form>
+              ) : (
+                <span key="r" className="text-xs">Reviewed{r.details.review ? `: ${r.details.review}` : ""}</span>
+              ),
+            ];
+          })}
+        />
+      </div>
     </Card>
   );
 }
