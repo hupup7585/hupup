@@ -669,6 +669,18 @@ export async function releaseExpired(): Promise<number> {
   const { settleBeforeRelease } = await import("@/lib/sola-confirm");
   const settled = await settleBeforeRelease(candidates, "before the hold was released");
   const skip = [...settled.recorded, ...settled.kept];
+  // Payments deep check Dec 2 item 1: a phone cart (On hold) whose card try was recorded declined, unclear or never
+  // checked in the last 48 hours is looked at in Sola before it is released (a late approval is recorded instead; the
+  // order then has money on it and is never cancelled here)
+  const carts = (await db.select({ id: orders.id, status: orders.status }).from(orders).where(due())).filter((o) => o.status === "HOLD").map((o) => o.id);
+  if (carts.length) {
+    const tries = await db
+      .select({ id: schema.phonepayAttempts.id, result: schema.phonepayAttempts.result })
+      .from(schema.phonepayAttempts)
+      .where(and(inArray(schema.phonepayAttempts.orderId, carts), sql`${schema.phonepayAttempts.startedAt} > ${new Date(now.getTime() - 48 * 3600_000)}`));
+    const open = tries.filter((a) => a.result !== "paid" && a.result !== "not_connected").map((a) => a.id);
+    if (open.length) await (await import("@/lib/sola-phonepay")).recheckUnconfirmedPhoneTries(carts, { alsoTryIds: open }).catch((e) => console.error("[release: phone tries]", (e as Error).message));
+  }
   const res = await db
     .update(orders)
     .set({ status: "CANCELLED", updatedAt: new Date(), notes: sql`COALESCE(${orders.notes}, '') || 'Expired hold released. '` })

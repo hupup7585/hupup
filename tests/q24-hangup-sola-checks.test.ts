@@ -168,7 +168,9 @@ describe("Q24: Sola checks after a caller hung up during a phone card payment", 
     n++;
     const sid = `CAq24done${n}`;
     const o = await pendingOrder(`2027-09-${String(n).padStart(2, "0")}`, sid);
-    await db.insert(schema.phonepayAttempts).values({ orderId: o, callSid: sid, amountCents: 15000, tryNumber: 1, callerPhone: FROM, result: "declined", endedAt: new Date() });
+    await db.insert(schema.phonepayAttempts).values({ orderId: o, callSid: sid, amountCents: 15000, tryNumber: 1, callerPhone: FROM, result: "paid", endedAt: new Date() });
+    // Payments deep check Dec 2 item 1: a declined try is looked at once only when it ended in the last 15 minutes
+    await db.insert(schema.phonepayAttempts).values({ orderId: o, callSid: sid, amountCents: 15000, tryNumber: 2, callerPhone: FROM, result: "declined", endedAt: new Date(Date.now() - 20 * 60_000) });
     expect(await unfinishedTries(sid)).toEqual([]);
   });
 
@@ -178,5 +180,68 @@ describe("Q24: Sola checks after a caller hung up during a phone card payment", 
     const cron = readFileSync("src/app/api/cron/frequent/route.ts", "utf8");
     expect(cron).toContain('wakeDue("phone-hangup-checks")');
     expect(readFileSync("src/lib/cron-schedule.ts", "utf8")).toContain("runHangupChecks()");
+  });
+});
+
+describe("Payments deep check Dec 2 item 1: a try recorded declined that Sola approved a few seconds later", () => {
+  it("back in the cart (On hold) after the decline: one Sola look after the hang-up finds the charge and records it", async () => {
+    n++;
+    const sid = `CAdc1${n}`;
+    const hungUpAt = new Date(Date.now() - 1000);
+    const o = await pendingOrder(`2027-09-${String(n).padStart(2, "0")}`, sid);
+    await db.update(schema.orders).set({ status: "HOLD" }).where(eq(schema.orders.id, o)); // declinedBackToCart
+    const from = `+1845555${String(5000 + n)}`;
+    const [a] = await db.insert(schema.phonepayAttempts).values({ orderId: o, callSid: sid, amountCents: 15000, startedAt: min(-3, hungUpAt), endedAt: min(-1, hungUpAt), tryNumber: 1, callerPhone: from, result: "declined" }).returning();
+    expect(await unfinishedTries(sid)).toEqual([a.id]);
+    expect(await startHangupChecks([a.id], hungUpAt)).toBe(1);
+    rows = [{ xRefNum: "DC1LATE", xAmount: "150.00", xEnteredDate: eastern(min(-2, hungUpAt)), xInvoice: from.slice(2), xMaskedCardNumber: "4xxxxxxxxxxx4242", xCardType: "Visa" }];
+    expect(await step(a.id, min(5, hungUpAt))).toBe("declined try found paid");
+    const row = await order(o);
+    expect(row.paidCents).toBe(15000);
+    expect(row.solaRefNum).toBe("DC1LATE");
+    expect((await pendingHangupChecks()).some((r) => r.attemptId === a.id)).toBe(false); // one look only
+  });
+
+  it("nothing in Sola: one look, nothing released, no more checks; an old declined try (over 15 minutes) is not checked", async () => {
+    n++;
+    const sid = `CAdc1${n}`;
+    const hungUpAt = new Date(Date.now() - 1000);
+    const o = await pendingOrder(`2027-09-${String(n).padStart(2, "0")}`, sid);
+    await db.update(schema.orders).set({ status: "HOLD" }).where(eq(schema.orders.id, o));
+    const [a] = await db.insert(schema.phonepayAttempts).values({ orderId: o, callSid: sid, amountCents: 15000, startedAt: min(-3, hungUpAt), endedAt: min(-1, hungUpAt), tryNumber: 1, callerPhone: "+18455556999", result: "declined" }).returning();
+    await startHangupChecks([a.id], hungUpAt);
+    expect(await step(a.id, min(5, hungUpAt))).toBe("declined try: nothing in Sola");
+    expect((await order(o)).status).toBe("HOLD");
+    expect((await pendingHangupChecks()).some((r) => r.attemptId === a.id)).toBe(false);
+    const [old] = await db.insert(schema.phonepayAttempts).values({ orderId: o, callSid: `${sid}old`, amountCents: 15000, startedAt: min(-40, hungUpAt), endedAt: min(-30, hungUpAt), tryNumber: 1, result: "declined" }).returning();
+    expect(await unfinishedTries(`${sid}old`)).toEqual([]);
+    expect(old.id).toBeGreaterThan(0);
+  });
+});
+
+describe("Payments deep check Dec 2 item 1.2: the clock's release looks at a phone cart's card tries in Sola first", () => {
+  it("a cart (On hold) past its hold with a declined try Sola approved late: recorded, never cancelled; without a charge: released", async () => {
+    const { releaseExpired } = await import("@/lib/orders");
+    n++;
+    const sid = `CAdc12${n}`;
+    const o = await pendingOrder(`2027-10-${String(n).padStart(2, "0")}`, sid);
+    await db.update(schema.orders).set({ status: "HOLD", holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, o));
+    const from = `+1845555${String(6000 + n)}`;
+    const started = new Date(Date.now() - 8 * 60_000);
+    await db.insert(schema.phonepayAttempts).values({ orderId: o, callSid: sid, amountCents: 15000, startedAt: started, endedAt: min(3, started), tryNumber: 1, callerPhone: from, result: "declined" });
+    rows = [{ xRefNum: "DC12LATE", xAmount: "150.00", xEnteredDate: eastern(min(2, started)), xInvoice: from.slice(2), xMaskedCardNumber: "4xxxxxxxxxxx4242", xCardType: "Visa" }];
+    await releaseExpired();
+    const row = await order(o);
+    expect(row.paidCents).toBe(15000);
+    expect(row.status).not.toBe("CANCELLED");
+
+    n++;
+    const sid2 = `CAdc12${n}`;
+    const o2 = await pendingOrder(`2027-10-${String(n).padStart(2, "0")}`, sid2);
+    await db.update(schema.orders).set({ status: "HOLD", holdExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.orders.id, o2));
+    await db.insert(schema.phonepayAttempts).values({ orderId: o2, callSid: sid2, amountCents: 15000, startedAt: started, endedAt: min(3, started), tryNumber: 1, callerPhone: "+18455556998", result: "declined" });
+    rows = [];
+    await releaseExpired();
+    expect((await order(o2)).status).toBe("CANCELLED");
   });
 });
