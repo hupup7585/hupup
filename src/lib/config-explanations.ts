@@ -1524,6 +1524,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: an alert email (and text once texting is approved). On Shabbos and Yom Tov it waits until they end.",
     ifChanged: "Off: no alert; every sign-in is still listed in Staff > Sign-ins and devices.",
   },
+  alertNamesFirstFirst: {
+    what: "Shows the caller's name first name first (\"Mordche Gluck\") in voicemail, missed-call and staff alerts, the staff notes and the name read out when listening to voicemail.",
+    where: "Staff only: alert texts and emails, staff notes and voicemail playback. Customers never see it.",
+    ifChanged: "Off (the default, as Abraham decided): last name first (\"Gluck, Mordche\"), like every other screen.",
+  },
   missedCallAlerts: {
     what: "Sends the Owner an alert when a caller hangs up or is sent to voicemail without reaching anyone.",
     where: "Staff only: an alert text or email.",
@@ -2102,6 +2107,11 @@ const OTHER: Record<string, Explanation> = {
   posItemPhotosOn: { what: "Shows each item's Catalog photo next to it in New booking's item list, so staff see what it is.", where: "New booking (staff only). The website and the phone do not change.", ifChanged: "On (the default): photos show, and an item without one shows \"No photo in Catalog\". Off: no photos, so the list is shorter and loads faster on a slow phone." },
   posAvailableSize: { what: "How big New booking shows the green \"N available\" number next to each item (red at 0).", where: "New booking (staff only). The website and the phone do not change.", ifChanged: "Large (the default) is as today. Medium or small make the item list shorter on a phone; the number and its color stay the same." },
   directorySuggestMax: { what: "How many households from the directory list New Booking suggests while you type a name, a phone number or an address. The best matches come first (the unit, ZIP and town you typed).", where: "New Booking, for the Owner only. Customers never see it.", ifChanged: "12 (the default): as before. A bigger number shows more households under the box; 5 to 50." },
+  askBeforeRevive: {
+    what: "When an order that was cancelled automatically (its hold ended) is paid in full in cash, it goes to Needs staff attention with a note, and staff confirm it themselves.",
+    where: "Staff only: the order page and the Orders list. Customers see nothing different.",
+    ifChanged: "Off (the default, as Abraham decided): the cash payment brings the order straight back to Confirmed when its items are still free. An order staff cancelled on purpose always goes to Needs staff attention.",
+  },
   staffHoldMaxDays: { what: "The longest time staff can put an order on hold (New booking's \"Put on hold\", and Extend hold on an order). It is a safety limit, so a typo cannot hold items for years. 90 days at first.", where: "New booking and the order page (staff only). The phone and the website do not change.", ifChanged: "New holds and extensions can be up to the new number of days. Holds already set keep their end time." },
   posPayChoicesOff: { what: "The payment choices staff cannot use on New booking (cash, check, card, pay on delivery, payment link by text, put on hold). Change them with the ticks in the \"Payment choices\" box at the bottom of New booking (Owner only). At least one stays on.", where: "New booking (staff only). The phone, the website and the payment link page do not change.", ifChanged: "New booking shows only the ticked choices, and a booking with a switched-off choice is refused. Bookings already made are not changed." },
   customersDirectoryMatchesOn: { what: "When you search a phone number on the Customers list, also show the households in the directory list with that number (\"Also in the directory list\").", where: "The Customers list, for the Owner only. Customers never see it.", ifChanged: "On (the default): the matches show, as today. Off: only customers are shown; the directory list itself is not changed." },
@@ -2503,6 +2513,11 @@ const OTHER: Record<string, Explanation> = {
     what: "Which settings and prices are spoken inside which recordings (for example the ocean ball prices inside the ocean ball lines). When one of them is saved with a new value, those recordings are marked \"Needs a new recording\", their text gets a draft with the new value, a red banner lists them, and the Owner gets an email.",
     where: "The Recording text list (Phone recordings) and the Admin home page.",
     ifChanged: "A different set of recordings is watched for changed values.",
+  },
+  recordingAlertEmailOn: {
+    what: "Emails the Owner the list \"We need to change the following recording(s):\" when a setting change makes a phone recording say an old value.",
+    where: "Staff only: the Owner's email. The banner at the top of Admin shows the same list to the Owner either way.",
+    ifChanged: "Off: no email; the Owner still sees the banner in Admin and can choose option A or B there.",
   },
   recordingFlags: {
     what: "The recordings that need a new recording because a value spoken inside them changed. Filled in automatically; it clears when a new recording is put on the line or the value is changed back.",

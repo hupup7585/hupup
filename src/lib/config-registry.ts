@@ -249,6 +249,7 @@ const EXACT: Record<string, Spec> = {
   posItemPhotosOn: { mode: "edit", label: "New booking: show item photos", group: "Bookings", type: "bool" },
   posAvailableSize: { mode: "edit", label: "New booking: size of the \"available\" number", group: "Bookings", type: "choice", choices: ["large", "medium", "small"] },
   directorySuggestMax: { mode: "edit", label: "New Booking: directory suggestions shown", group: "Bookings", type: "int", min: 5, max: 50 },
+  askBeforeRevive: { mode: "edit", label: "Ask Before Reviving a Cancelled Order Paid in Cash", group: "Payments", type: "bool" },
   staffHoldMaxDays: { mode: "edit", label: "Put on hold: longest hold staff can set (days)", group: "Bookings", type: "int", min: 1, max: 365 },
   smsRepeatDays: { mode: "edit", label: "Text auto-replies: do not send the same reply again for (days)", group: "Texts and emails", type: "int", min: 0, max: 3650 },
   // New plan item 33 (Dec 2, 2026): edited on Messages and triggers > Templates (checked there and here the same way)
@@ -351,6 +352,7 @@ const EXACT: Record<string, Spec> = {
   screenSafetyMode: { mode: "edit", label: "Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only)", group: "Phone: menus", type: "choice", choices: ["block", "block_critical", "warn"] },
   voiceSwitchMode: { mode: "edit", label: "Hotline voice for each part (puck_until_all = as today, achird_fixed_puck_live = recordings for fixed lines and Puck for changing parts, achird_everywhere = Achird everywhere, needs the paid Google voice already on)", group: "Phone: voice", type: "choice", choices: ["puck_until_all", "achird_fixed_puck_live", "achird_everywhere"] },
   officeDraftPrompts: { mode: "edit", label: "Hotline prompts: Secretary may draft prompt wording (not publish)", group: "Phone: voice", type: "bool" },
+  recordingAlertEmailOn: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Email the Owner When a Recording Needs Changing", type: "bool" }),
   makeRecordingOn: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Make Recording button (paid Google voice; switched only on the Recording text list with the safety check)", type: "bool" }),
   slotVoices: { mode: "edit", label: "Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list", group: "Phone: voice", type: "json", rule: (v) => checkSlotVoices(v) },
   checkUploadsOn: { mode: "edit", label: "Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not)", group: "Phone: voice", type: "bool" },
@@ -984,6 +986,7 @@ const EXACT: Record<string, Spec> = {
   smsForwardPhone: page("/admin/phone/settings", "Texts and emails", { label: "Phone for copies of incoming texts" }),
   vmBoxRules: page("/admin/phone/settings/voicemail-boxes", "Phone: voicemail", { label: "Voicemail box choices (keys, greetings, silence, MP3)", type: "json" }),
   voicemailMms: page("/admin/voicemail", "Texts and emails", { label: "Voicemail sound file in the alert text", type: "bool" }),
+  alertNamesFirstFirst: page("/admin/voicemail", "Texts and emails", { label: "Names in Alerts First Name First", type: "bool" }),
   missedCallAlerts: page("/admin/voicemail", "Texts and emails", { label: "Missed-call alerts", type: "bool" }),
   incomingTextEmail: page("/admin/voicemail", "Texts and emails", { label: "Email copy of incoming texts", type: "bool" }),
   paymentTestNumbers: page("/admin/phone/phonepay", "Payments", { label: "Card payment test numbers", type: "list" }),

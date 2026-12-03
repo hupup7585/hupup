@@ -24,6 +24,8 @@ export const SETTING_DEFAULTS = {
   vmBoxRules: "",
   /** Owner alerts (Abraham, Nov 9, 2026): a missed-call alert, and an email copy of every text to the hotline. */
   missedCallAlerts: true,
+  // decided item A47 (Dec 1, 2026): names last name first; the alternative, first name first, is Off
+  alertNamesFirstFirst: false,
   // Abraham, Nov 29, 2026, 12:15 AM: "Keep this device signed in" on the sign-in screen, per role (Owner can turn it off)
   keepSignedInOwner: true,
   keepSignedInOffice: true,
@@ -347,6 +349,7 @@ export const SETTING_DEFAULTS = {
    *  starting list), and the slots that need a new recording because one of them changed (filled in automatically) */
   recordingLinks: "",
   recordingFlags: "[]",
+  recordingAlertEmailOn: true, // decided item A11: the alert email (On); Off = the Owner's banner only
   /** Abraham, Nov 30, 2026, 10:17 PM ET: the value each slot's whole recording was made with ("<slot>|<source>" -> raw
    *  value). While the setting still equals it, the whole recording plays; filled in automatically */
   recordingValues: "{}",
@@ -748,6 +751,7 @@ export const SETTING_DEFAULTS = {
   posPayChoicesOff: "",
   /** Settings plan step 4: the longest hold staff can set on New booking or an order (days; was a fixed 90). */
   staffHoldMaxDays: "90",
+  askBeforeRevive: false, // decided item A32: Off = a cash payment in full revives an automatically cancelled order
   /** Amsterdam fix (Abraham, Dec 2, 2026): how many directory suggestions New Booking shows (5 to 50; 12 as before). */
   directorySuggestMax: "12",
   /** Settings plan step 4: item photos in New booking's item picker (on: as today). */

@@ -15,3 +15,30 @@ export function nameLastFirst(name: string | null | undefined): string {
   if (parts.length < 2 || TITLE.test(parts[0])) return n;
   return householdName({ lastName: parts[parts.length - 1], firstName: parts.slice(0, -1).join(" ") });
 }
+
+/** A name first name first: "Gluck, Mordche" becomes "Mordche Gluck"; anything else stays as it is. */
+export function nameFirstFirst(name: string | null | undefined): string {
+  const n = (name ?? "").trim().replace(/\s+/g, " ");
+  const m = /^([^,]+),\s*(.+)$/.exec(n);
+  return m ? `${m[2].trim()} ${m[1].trim()}` : n;
+}
+
+/**
+ * Decided item A47 (Abraham, Dec 1, 2026, 4:51 PM ET): last name first is the decision and the default. The listed
+ * alternative, first name first, is an Owner switch (alertNamesFirstFirst, Off). It covers the same places: the
+ * voicemail, missed-call and staff alerts, the staff notes and the name read out in voicemail.
+ */
+export function alertName(name: string | null | undefined, firstFirst: boolean): string {
+  return firstFirst ? nameFirstFirst(name) : nameLastFirst(name);
+}
+export async function alertNamesFirstFirst(): Promise<boolean> {
+  try {
+    return ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).alertNamesFirstFirst === true;
+  } catch {
+    return false;
+  }
+}
+/** The alert name with the Owner's choice applied. */
+export async function nameForAlerts(name: string | null | undefined): Promise<string> {
+  return alertName(name, await alertNamesFirstFirst());
+}

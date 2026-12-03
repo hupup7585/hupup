@@ -947,10 +947,22 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       }
     }
   }
-  const status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (deposit ? "CONFIRMED" : staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
+  let status: OrderStatus = staffCancelled ? "NEEDS_ATTENTION" : late && !stillFree ? "NEEDS_ATTENTION" : waiting ? (short ? (deposit ? "CONFIRMED" : staffPartial ? "PENDING_PAYMENT" : "NEEDS_ATTENTION") : "CONFIRMED") : o.status;
+  // Decided item A32 (Abraham, Dec 2, 2026, 9:28 AM ET): a cash payment in full brings an automatically cancelled order
+  // back to Confirmed (the decision, as for 1103). The alternative, "Ask Before Reviving" (askBeforeRevive, Owner, Off):
+  // it goes to Needs staff attention instead, with a note, and staff confirm it themselves.
+  let askNote = "";
+  if (status === "CONFIRMED" && o.status === "CANCELLED" && !staffCancelled && method === "cash") {
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (st.askBeforeRevive === true) {
+      status = "NEEDS_ATTENTION";
+      askNote = "Paid in full in cash after it was cancelled automatically: check it and confirm it to bring it back (Ask Before Reviving is on). ";
+    }
+  }
   const dueLeft = staffPartial ? `; $${((owed - paid) / 100).toFixed(2)} still due (a partial card payment staff chose)` : "";
   const depositNote = deposit && planFirst ? `Payment plan: $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} left, next part due ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : deposit ? `Deposit $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} due by ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : "";
-  const shortNote = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : deposit ? depositNote : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
+  const shortNote0 = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : deposit ? depositNote : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
+  const shortNote = shortNote0 + askNote;
   const [updated] = await db
     .update(orders)
     .set({
@@ -960,7 +972,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       updatedAt: new Date(),
       notes:
         late || shortNote
-          ? sql`COALESCE(${orders.notes}, '') || ${(late ? (stillFree && (!short || deposit) ? "Payment arrived after the hold ended; the items were still free, confirmed. " : stillFree ? "Payment arrived after the hold ended. " : "Payment arrived after the hold ended; the items were taken, needs staff attention. ") : "") + shortNote}`
+          ? sql`COALESCE(${orders.notes}, '') || ${(late ? (stillFree && (!short || deposit) && !askNote ? "Payment arrived after the hold ended; the items were still free, confirmed. " : stillFree ? "Payment arrived after the hold ended. " : "Payment arrived after the hold ended; the items were taken, needs staff attention. ") : "") + shortNote}`
           : sql`${orders.notes}`,
     })
     // Deep check Nov 27 (A3): only while no later payment was added on top of this one; a later payment works the

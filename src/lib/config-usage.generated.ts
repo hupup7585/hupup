@@ -27,6 +27,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/message-triggers.ts",
   "lib/owner-alerts.ts"
  ],
+ "alertNamesFirstFirst": [
+  "lib/name-last-first.ts",
+  "lib/voicemail.ts"
+ ],
  "keepSignedInOwner": [
   "app/admin/(app)/staff/DevicesSection.tsx",
   "app/admin/(app)/staff/actions.ts",
@@ -1066,6 +1070,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/prompts.ts",
   "lib/recording-flags.ts",
   "lib/slot-status.ts"
+ ],
+ "recordingAlertEmailOn": [
+  "lib/recording-flags.ts"
  ],
  "recordingValues": [
   "components/staff/RecordingFlagsBanner.tsx",
@@ -2399,6 +2406,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "staffHoldMaxDays": [
   "lib/staff-hold.ts"
+ ],
+ "askBeforeRevive": [
+  "lib/orders.ts"
  ],
  "directorySuggestMax": [
   "app/admin/(app)/pos/actions.ts",
