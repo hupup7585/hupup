@@ -685,7 +685,7 @@ export async function releaseExpired(): Promise<number> {
 export const RESUME_AFTER_MS = 20_000;
 
 /** Mark an order paid (from Sola webhook or manual entry). Idempotent. */
-export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null } } = {}) {
+export async function markPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; book?: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null; userId?: number | null } } = {}) {
   // Hark's backend list 1 (Nov 26, 2026): two payment callbacks at the same moment could both read the old amount (one
   // payment lost) or both count the same reference (counted twice). The amount is now added in one locked step: the
   // order row is locked, a reference already recorded on this order is ignored, and paid = paid + this payment.
@@ -1016,9 +1016,10 @@ export async function getPaymentGroup(orderId: number): Promise<{ primary: FullO
  * One payment for a group: each order gets its own amount due (primary first), any remainder goes to the last one.
  * Idempotent: a repeated Sola notice (same reference) changes nothing. Returns the orders that were updated.
  */
-export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string } = {}) {
+export async function markGroupPaid(orderId: number, cents: number, method: string, ref?: string | null, opts: { bookDate?: string; userId?: number | null } = {}) {
   // Deep check Nov 30 W: a sale found later (Sola sweep, safety net) is booked on the New York day it was charged
-  const book = opts.bookDate ? { bookDate: opts.bookDate } : {};
+  // Books deep check B-45: and who recorded it (the saved card charge)
+  const book = { ...(opts.bookDate ? { bookDate: opts.bookDate } : {}), ...(opts.userId !== undefined ? { book: { userId: opts.userId } } : {}) };
   const group = await getPaymentGroup(orderId);
   if (!group) return [];
   if (group.orders.length === 1) {

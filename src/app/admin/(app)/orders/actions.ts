@@ -161,7 +161,7 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
     return true;
   });
   if (!claimed) return { ok: false, message: "This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again." };
-  const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null);
+  const r = await markPaid(orderId, cents, method, method === "sola" ? ref : null, { book: { userId: staff.userId ?? null } }); // B-45: who recorded it
   // Code audit M6: every payment recorded by hand is in the audit log (who, how much, how); confirmed only when paid in full
   if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}), ...(methodName ? { methodName } : {}) } });
   revalidatePath("/admin", "layout");

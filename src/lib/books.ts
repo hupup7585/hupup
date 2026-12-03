@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { currentStaff } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -287,9 +287,13 @@ export async function reverseEntry(id: number, reason: string, userId: number | 
  * A booking payment arrived (Sola webhook or staff "mark paid"): record it as income automatically, split into rental,
  * delivery, custom-amount services, sales tax and anything paid above the total (tip). Never throws into the payment flow.
  */
-export async function recordBookingPayment(orderId: number, cents: number, method: string, ref?: string | null, date = todayISO(), extra: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null } = {}) {
+export async function recordBookingPayment(orderId: number, cents: number, method: string, ref?: string | null, date = todayISO(), extra: { invoiceId?: number; checkNo?: string | null; party?: string | null; notes?: string | null; userId?: number | null } = {}) {
   try {
     if (cents <= 0) return;
+    // Books deep check B-45 (Dec 3, 2026): who recorded it: the staff member who recorded it by hand, or who started
+    // the card charge (Charge Card Now or the saved card, in the last 2 hours) that this Sola payment came from; no one
+    // for the website's pay page and the phone line (shown as automatic)
+    const recordedBy = extra.userId !== undefined ? extra.userId : await staffWhoStartedCharge(orderId, method);
     // Books audit Dec 2, 2026: the Owner's added towns are read before the transaction (a read outside it, while it holds
     // the connection, would wait for it)
     const extraTowns = await ownerCountyTowns();
@@ -378,7 +382,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
         ...(extra.party ? { party: extra.party } : {}),
         ...(extra.notes && !overpayment ? { notes: extra.notes } : {}),
       },
-      null,
+      recordedBy,
       db,
     );
     // B-29: the part above the total, owed back to the customer (refund due), as its own entry of the same payment
@@ -400,7 +404,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
           ...(extra.checkNo ? { checkNo: extra.checkNo } : {}),
           ...(extra.party ? { party: extra.party } : {}),
         },
-        null,
+        recordedBy,
         db,
       );
     });
@@ -408,6 +412,18 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     console.error("books: could not record booking payment", orderId, e);
     await booksFailed({ what: "payment", orderId, cents, method, ref: ref ?? null }, e);
   }
+}
+
+/** B-45: the staff member who started a card charge on this order in the last 2 hours (null: none, or not a card). */
+async function staffWhoStartedCharge(orderId: number, method: string): Promise<number | null> {
+  if (method !== "sola") return null;
+  const [row] = await db
+    .select({ userId: schema.auditLog.userId })
+    .from(schema.auditLog)
+    .where(and(inArray(schema.auditLog.action, ["order.staff_card_started", "order.saved_card_charged"]), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)), sql`${schema.auditLog.createdAt} > now() - interval '2 hours'`, sql`${schema.auditLog.userId} IS NOT NULL`))
+    .orderBy(desc(schema.auditLog.id))
+    .limit(1);
+  return row?.userId ?? null;
 }
 
 /**

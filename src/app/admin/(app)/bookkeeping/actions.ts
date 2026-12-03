@@ -242,7 +242,7 @@ export async function payInvoiceAction(f: FormData) {
         if (!claimed) throw new BooksError("This payment was just recorded (the button was pressed twice). If there really was a second payment of the same amount, wait 15 seconds and record it again.");
         const { markPaid } = await import("@/lib/orders");
         try {
-          await markPaid(o.id, cents, payMethod, ref, { bookDate, book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: paidByNote(s(f, "notes") || null, how.name) } });
+          await markPaid(o.id, cents, payMethod, ref, { bookDate, book: { invoiceId: inv.id, checkNo: s(f, "checkNo") || null, party: inv.customerName, notes: paidByNote(s(f, "notes") || null, how.name), userId } });
         } catch (e) {
           await releaseClaim(claimed).catch(() => undefined);
           throw e;

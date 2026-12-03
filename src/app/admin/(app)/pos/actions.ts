@@ -281,7 +281,7 @@ export async function createBookingAction(input: {
         .where(eq(schema.orders.id, r.orderId));
     }
     const { markPaid } = await import("@/lib/orders");
-    await markPaid(r.orderId, paidCents, input.payment);
+    await markPaid(r.orderId, paidCents, input.payment, null, { book: { userId: session.userId ?? null } }); // B-45: who recorded it
     await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.payment_recorded", entityType: "order", entityId: String(r.orderId), after: { cents: paidCents, method: input.payment, at: "new booking" } });
   }
 
