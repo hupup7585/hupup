@@ -92,4 +92,19 @@ describe("WF-3.3-2 Catalog drafts", () => {
     expect(page).toContain("draftsOn && p && (");
     expect(page).toContain("data-catalog-draft");
   });
+  it("a draft of an item put in Garbage since is not published", async () => {
+    await saveSetting("catalogDraftsOn" as never, true as never);
+    try {
+      await run(() => saveProductDraftAction(form({ price: "320.00" })));
+      const d = (await openDraft(item))!;
+      await db.update(schema.products).set({ trashedAt: new Date() }).where(eq(schema.products.id, item));
+      const f = new FormData();
+      f.set("draftId", String(d.id));
+      expect(await run(() => publishDraftAction(f))).toMatch(/in Garbage/);
+      expect((await product()).priceCents).toBe(31000);
+      await db.update(schema.products).set({ trashedAt: null }).where(eq(schema.products.id, item));
+    } finally {
+      await saveSetting("catalogDraftsOn" as never, false as never);
+    }
+  });
 });
