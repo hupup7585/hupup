@@ -1,3 +1,4 @@
+import { ORDER_NUMBER_OFFSET } from "@/lib/order-number-settings";
 import type { CallData } from "@/lib/db/schema";
 import twilio from "twilio";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notInArray, notLike, or, sql } from "drizzle-orm";
@@ -7904,7 +7905,7 @@ const handlers: Record<string, Handler> = {
     if (!vmaSignedIn(ctx)) return back(vr, "vm-start");
     // An order number is attached only if it is a real order
     const typed = (ctx.body.Digits || "").replace(/\D/g, "");
-    const id = typed ? Number(typed) - 1000 : 0;
+    const id = typed ? Number(typed) - ORDER_NUMBER_OFFSET : 0;
     const [order] = id > 0 ? await db.select({ id: orders.id }).from(orders).where(eq(orders.id, id)).limit(1) : [];
     if (ctx.session?.data.recording) {
       try {
