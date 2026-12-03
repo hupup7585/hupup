@@ -22,6 +22,22 @@ export const PAGE_TEMPLATES = {
 } as const;
 export type PageTemplate = keyof typeof PAGE_TEMPLATES;
 
+/**
+ * Long list A audit (Dec 3, 2026): a page still holding a template's placeholder words or its placeholder title cannot
+ * be saved switched on (Admin's save check only; pages already saved keep showing as they are).
+ */
+const PLACEHOLDER = /\bWrite (the|a|more|its|what)\b[^\n]*?\bhere\b|\bWrite what the picture shows\b|www\.example\.com\/your-picture/i;
+const PLACEHOLDER_TITLE = /^New (Text|Questions|Picture) Page \d+$/i;
+export function placeholderPageOn(v: string): string | null {
+  for (const b of String(v ?? "").replace(/\r/g, "").split(/\n\s*---\s*\n/)) {
+    const [first = "", ...rest] = b.trim().split("\n");
+    const [, title = "", state = ""] = first.split("|").map((x) => x.trim());
+    if (state.toLowerCase() !== "on") continue;
+    if (PLACEHOLDER_TITLE.test(title) || PLACEHOLDER.test(rest.join("\n"))) return `"${title}": replace the starting words (Write ... here, the example picture, the New ... Page title) with your own before turning the page on.`;
+  }
+  return null;
+}
+
 /** The pages list with a new page from the template added at the end (off, no menu), or null when it cannot be added. */
 export function withTemplatePage(current: string, t: PageTemplate): string | null {
   const now = String(current ?? "").trim();

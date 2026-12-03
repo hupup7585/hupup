@@ -1,4 +1,5 @@
 import { checkAssignedList } from "@/lib/assigned-list";
+import { placeholderPageOn } from "@/lib/page-templates";
 import { checkTakenPerCategory } from "@/lib/phone-offers";
 import { checkCheckoutStepOrder } from "@/lib/checkout-steps";
 import { SETTING_DEFAULTS } from "@/lib/settings";
@@ -1239,7 +1240,7 @@ EXACT.siteLogoUrl = { mode: "edit", label: "Business details: the logo (a secure
 EXACT.siteColors = { mode: "edit", label: "Business details: the brand colors (name and code, one per line)", group: "Website: business details", type: "list", rule: (v) => checkColors(v) };
 
 /** Website plan item 67 (Abraham, Dec 2, 2026): the Owner's own pages (customer words) */
-EXACT.sitePages = { mode: "edit", label: "Your own pages (name | Title | on or off | menu or no menu, then the text; --- between pages)", group: "Website: pages", type: "list", wording: true, rule: (v) => checkSitePages(v) };
+EXACT.sitePages = { mode: "edit", label: "Your own pages (name | Title | on or off | menu or no menu, then the text; --- between pages)", group: "Website: pages", type: "list", wording: true, rule: (v) => checkSitePages(v) ?? placeholderPageOn(v) };
 
 /** Search listing (website Phase W3): each public page's title and description, customer words. */
 for (const k of SEO_KEYS) {
