@@ -204,7 +204,7 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
     next_year: { label: "The Year for a Date Next Year", note: "The year is said after the day when it is a later year." },
   },
   threeDigitDate: {
-    mdd: { label: "Month and Day", note: "105 is January 5th, as decided." },
+    mdd: { label: "Month and Day", note: "Typing 105 means January 5th, as decided." },
     reject: { label: "Not Taken", note: "Three digits are not a date; the caller types it again." },
   },
   receiptKnownEmail: {
