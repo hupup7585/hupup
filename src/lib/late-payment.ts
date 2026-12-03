@@ -25,8 +25,13 @@ import * as customerWords from "@/lib/customer-words";
  * Every line is Abraham's approved wording (Nov 13, 2026), so it runs on the live site too (LINK_WORDING_APPROVED).
  */
 export const LINK_WORDING_APPROVED = true; // Abraham approved every line of the link page, Nov 13, 2026
-export const IDLE_MINUTES = 4;
-export const CARD_MINUTES = 10;
+export const IDLE_MINUTES = 4; // the default of the Admin setting latePaymentClaimMinutes (deep check A-14)
+export const CARD_MINUTES = 10; // not read anywhere (the card page time is the link hold settings); kept for older notes
+/** Deep check A-14 (Dec 3, 2026): the short hold while a late payment's items are checked, from Admin (default 4). */
+export async function lateClaimMinutes(): Promise<number> {
+  const v = Number((await (await import("@/lib/settings")).getSettings()).latePaymentClaimMinutes);
+  return Number.isInteger(v) && v >= 1 && v <= 30 ? v : IDLE_MINUTES;
+}
 
 /** The nearest-options list: its intro line approved by Abraham (Nov 13, 2026), so it runs on the live site too. */
 export const OPTIONS_WORDING_APPROVED = true;
@@ -527,13 +532,14 @@ export async function claimIfStillFree(orderId: number, now = new Date()): Promi
   const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) return false;
   const { assertOrderFits, withFitCheck } = await import("@/lib/recheck-lines");
+  const claimMin = await lateClaimMinutes();
   return withFitCheck(db, async (tx) => {
     const lines = await tx.select({ productId: schema.orderItems.productId }).from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
     const pids = [...new Set(lines.map((l) => l.productId))].sort((a, b) => a - b);
     await lockStock(tx, pids); // K2 (deep check 06:00 M48): items, groups and laser pools, one id-ordered step
     if (!lines.length) return true;
     // the order counts while its lines are checked one after another
-    await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: inMinutes(IDLE_MINUTES, now) }).where(eq(schema.orders.id, orderId));
+    await tx.update(schema.orders).set({ status: "PENDING_PAYMENT", holdExpiresAt: inMinutes(claimMin, now) }).where(eq(schema.orders.id, orderId));
     await assertOrderFits(tx, o);
     return true;
   });

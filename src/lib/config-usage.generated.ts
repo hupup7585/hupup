@@ -675,6 +675,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "customServicePricesTick": [
   "app/admin/(app)/orders/[id]/services-actions.ts"
  ],
+ "latePaymentClaimMinutes": [
+  "lib/late-payment.ts"
+ ],
  "cardApprovedShowPaid": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/page.tsx",
