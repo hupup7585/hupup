@@ -60,6 +60,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksUseTaxRate: true,
   booksHealthCheck: true,
   booksRetentionYears: true,
+  booksCustomerGroups: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

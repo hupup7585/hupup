@@ -128,6 +128,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
       {tab === "reports" && <MissingOrders sp={sp as Record<string, string | undefined>} />}
       {tab === "reports" && <DepositsHeld from={from} to={to} />}
+      {tab === "reports" && <CustomerGroups from={from} to={to} />}
       {tab === "reports" && <Planning today={today} month={/^\d{4}-\d{2}$/.test((sp as Record<string, string | undefined>).budgetMonth ?? "") ? (sp as Record<string, string>).budgetMonth : today.slice(0, 7)} />}
       {tab === "reports" && <UnitValues />}
       {tab === "reports" && <BusinessReports from={from} to={to} />}
@@ -847,6 +848,19 @@ async function TaxExemptList({ year }: { year: number }) {
           ])}
         />
         <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/api/admin/books/export?report=tax-exempt&from=${from}&to=${to}&format=xlsx`}>Excel</a>
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P2-9: parent customers and their locations (only when groups are set in Books Options). */
+async function CustomerGroups({ from, to }: { from: string; to: string }) {
+  const g = await (await import("@/lib/books-customer-groups")).groupReport(from, to);
+  if (!g) return null;
+  return (
+    <Card title="Customer Groups" note={`Money paid from ${from} to ${to} (less refunds) and what is still owed on open invoices, by group and member.`}>
+      <div data-customer-groups>
+        <Table head={["Group or Member", "Paid", "Still Owed"]} empty="" minWidth={480} rows={g.flatMap((x) => [[<b key="p">{x.parent}</b>, <b key="a">{money(x.paidCents)}</b>, <b key="o">{money(x.owedCents)}</b>], ...x.members.map((m) => [<span key="m" className="pl-4">{m.name}</span>, money(m.paidCents), money(m.owedCents)])])} />
       </div>
     </Card>
   );

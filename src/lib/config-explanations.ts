@@ -1036,6 +1036,11 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Takes effect at once; nothing is deleted.",
     askAccountant: true,
   },
+  booksCustomerGroups: {
+    what: "Empty (today): no groups. Lines of Parent = Member; Member: Reports shows each group's money paid and still owed, with each member. Customer records are not changed.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; nothing is changed.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
