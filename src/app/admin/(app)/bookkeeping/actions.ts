@@ -24,6 +24,8 @@ import {
   parseMoney,
   parseStatementCsv,
   requireBooks,
+  canWriteBooks,
+  BOOKS_READ_ONLY,
   reverseEntry,
   type EntryKind,
 } from "@/lib/books";
@@ -38,6 +40,8 @@ const back = (tab: string, msg: string, err = false): never => redirect(`/admin/
 
 async function run(tab: string, fn: (userId: number | null) => Promise<string>) {
   const staff = await requireBooks();
+  // Books deep check B-01: someone with Books open but not "add and correct entries" sees, never changes
+  if (!(await canWriteBooks(staff))) return back(tab, BOOKS_READ_ONLY, true);
   let msg: string;
   try {
     msg = await fn(staff.userId);

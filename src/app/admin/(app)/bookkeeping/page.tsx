@@ -7,7 +7,7 @@ import { db, schema } from "@/lib/db";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { isDbId } from "@/lib/db-id";
 import { getSettings } from "@/lib/settings";
-import { KIND_LABEL, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
+import { BOOKS_READ_ONLY, KIND_LABEL, canWriteBooks, openBills, openInvoices, reminders, requireBooks, salesTaxPeriods, type EntryKind } from "@/lib/books";
 import {
   BOOK_REPORTS,
   BOOK_REPORT_LABEL,
@@ -85,6 +85,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
           </Link>
         ))}
       </nav>
+      {!(await canWriteBooks(staff)) && <p className="mb-4 rounded-xl bg-bg px-4 py-3 text-sm font-semibold text-navy" data-books-read-only>Read only: you can see the books. {BOOKS_READ_ONLY}</p>}
       {sp.msg && <p className="mb-4 rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="mb-4 rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
       {tab === "overview" && <Overview today={today} days={Number(settings.bookReminderDays) || 7} />}

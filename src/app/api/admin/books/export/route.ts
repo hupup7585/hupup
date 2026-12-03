@@ -1,7 +1,7 @@
 import { csvCell } from "@/lib/csv-cell";
 import { isValidISO, todayISO } from "@/lib/dates";
 import { currentStaff } from "@/lib/auth";
-import { bookAudit, canUseBooks } from "@/lib/books";
+import { bookAudit, canExportBooks, canUseBooks } from "@/lib/books";
 import { BOOK_REPORTS, buildBookReport, entriesBetween, quickbooksCsv, quickbooksIif, type BookReport } from "@/lib/books-reports";
 import { XLSX_MIME, buildXlsx, type Cell } from "@/lib/xlsx";
 
@@ -13,7 +13,8 @@ const iso = (v: string | null, d: string) => (v && isValidISO(v) ? v : d);
 /** GET /api/admin/books/export?report=&from=&to=&group=&format=xlsx|csv|qbo|iif (Owner only). */
 export async function GET(req: Request) {
   const s = await currentStaff();
-  if (!s || !(await canUseBooks(s))) return new Response("Not allowed", { status: 403 });
+  // Books deep check B-01: downloads need "Books: download reports" (the Owner always)
+  if (!s || !(await canUseBooks(s)) || !(await canExportBooks(s))) return new Response("Not allowed", { status: 403 });
   const u = new URL(req.url);
   const report = (u.searchParams.get("report") ?? "ledger") as BookReport;
   // item 71 (Dec 2, 2026): the Owner's own bookkeeping reports ("custom-<id>"), Excel or CSV

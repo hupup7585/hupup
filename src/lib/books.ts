@@ -74,14 +74,52 @@ export async function requireBooks() {
   redirect("/admin");
 }
 
-export async function canUseBooks(s: { role: string; userId: number | null }) {
-  if (s.role === "owner") return true;
-  if (!s.userId) return false;
+/** The old "bookkeeping" override (before Staff > Roles): full Books access, as before. */
+async function oldBooksOverride(userId: number | null) {
+  if (!userId) return false;
   const [o] = await db
     .select()
     .from(schema.userPermissionOverrides)
-    .where(and(eq(schema.userPermissionOverrides.userId, s.userId), eq(schema.userPermissionOverrides.permission, "bookkeeping")));
+    .where(and(eq(schema.userPermissionOverrides.userId, userId), eq(schema.userPermissionOverrides.permission, "bookkeeping")));
   return !!o?.allowed;
+}
+
+/**
+ * Books deep check B-01 (Dec 3, 2026): the "Books (Bookkeeping)" tick in Staff > Roles now opens Books (it showed in the
+ * side menu but every Books page sent the person back to the dashboard). Read only, unless also "Books: add and correct
+ * entries"; downloads need "Books: download reports". Nobody but the Owner has any of them until the Owner ticks them.
+ */
+export async function canUseBooks(s: { role: string; userId: number | null }) {
+  if (s.role === "owner") return true;
+  if (!s.userId) return false;
+  const { can } = await import("@/lib/staff-perms");
+  if (await can(s as never, "/admin/bookkeeping")) return true;
+  return oldBooksOverride(s.userId);
+}
+
+export async function canWriteBooks(s: { role: string; userId: number | null }) {
+  if (s.role === "owner") return true;
+  if (!s.userId) return false;
+  const { can } = await import("@/lib/staff-perms");
+  if ((await can(s as never, "/admin/bookkeeping")) && (await can(s as never, "action:booksWrite"))) return true;
+  return oldBooksOverride(s.userId);
+}
+
+export async function canExportBooks(s: { role: string; userId: number | null }) {
+  if (s.role === "owner") return true;
+  if (!s.userId) return false;
+  const { can } = await import("@/lib/staff-perms");
+  if ((await can(s as never, "/admin/bookkeeping")) && (await can(s as never, "action:booksExport"))) return true;
+  return oldBooksOverride(s.userId);
+}
+
+export const BOOKS_READ_ONLY = "Only the Owner, or someone the Owner allowed (Staff > Roles: Books: add and correct entries), can change the books.";
+
+/** For a Books action: Books open and allowed to change the books, else the read-only message (as a BooksError). */
+export async function requireBooksWrite() {
+  const s = await requireBooks();
+  if (!(await canWriteBooks(s))) throw new BooksError(BOOKS_READ_ONLY);
+  return s;
 }
 
 export async function bookAudit(userId: number | null, action: string, entityType: string, entityId: string | number | null, after: Record<string, unknown>, exec: Pick<typeof db, "insert"> = db) {
