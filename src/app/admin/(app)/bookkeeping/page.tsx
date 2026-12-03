@@ -673,7 +673,7 @@ async function Bank({ cats }: { cats: string[] }) {
                 if (!g) return null;
                 return (
                   <span className="mt-1 flex flex-wrap items-center gap-2 text-xs" data-suggestion={g.confidence}>
-                    <span>Suggested: {g.kind === "entry" ? `entry #${g.entryId}` : g.category} ({g.confidence}; {g.reason})</span>
+                    <span>Suggested: {g.kind === "entry" ? `entry number ${g.entryId}` : g.category} ({g.confidence}; {g.reason})</span>
                     {g.kind === "entry" ? (
                       <form action={A.matchLineAction}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="entryIds" value={g.entryId} /><button className="font-bold text-navy underline">Use</button></form>
                     ) : (
@@ -1339,7 +1339,7 @@ async function Reconcile({ sp }: { sp: Record<string, string | undefined> }) {
               <>
                 <p className="text-sm font-bold">In the Books, Not on Any Statement Yet</p>
                 <p className="text-xs text-black/60">Deposits in transit, checks not cleared yet, or entries to check. Cash is left out.</p>
-                <Table head={["Date", "Entry", "Type", "Way", "Amount"]} empty="" minWidth={480} rows={v.uncleared.map((e) => [e.date, `#${e.id}`, e.kind, e.method ?? "", money(e.cents)])} />
+                <Table head={["Date", "Entry", "Type", "Way", "Amount"]} empty="" minWidth={480} rows={v.uncleared.map((e) => [e.date, `Number ${e.id}`, e.kind, e.method ?? "", money(e.cents)])} />
               </>
             )}
             <form action={A.completeReconciliationAction} className="flex flex-wrap items-end gap-3">
