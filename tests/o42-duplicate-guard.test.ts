@@ -84,4 +84,13 @@ describe("O42 duplicate guard", () => {
     expect(c.error).toBe(DUPLICATE_NOTE);
     await set("0");
   });
+  it("audit Dec 3, 2026: an email with its own file (an updated invoice) is never stopped", async () => {
+    process.env.RESEND_API_KEY = "re_test";
+    await set("10");
+    const pdf = [{ filename: "invoice.pdf", content: "JVBERi0=" }];
+    expect((await sendEmail("inv@example.com", "Invoice 1031", "Attached", pdf, { kind: "auto" })).sent).toBe(true);
+    expect((await sendEmail("inv@example.com", "Invoice 1031", "Attached", pdf, { kind: "auto" })).sent).toBe(true);
+    await set("0");
+    delete process.env.RESEND_API_KEY;
+  });
 });

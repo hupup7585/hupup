@@ -34,8 +34,11 @@ export async function duplicateText(to: string, body: string, event: string | nu
 }
 
 /** An email already sent with the same subject and words to this address within the minutes set, or null. */
-export async function duplicateEmail(to: string, subject: string, body: string, kind: string | undefined, now = new Date()): Promise<Date | null> {
+export async function duplicateEmail(to: string, subject: string, body: string, kind: string | undefined, now = new Date(), files = 0): Promise<Date | null> {
   if (kind === "code") return null;
+  // audit Dec 3, 2026: an email with its own file (an updated invoice has the same words and a new PDF) is never
+  // stopped; the catalog PDF is the same file every time, so catalog emails still are
+  if (files > 0 && kind !== "catalog") return null;
   const m = await minutes();
   if (!m) return null;
   // audit Dec 3, 2026: while the email test address is set, the sent copy is kept under the test address and the
