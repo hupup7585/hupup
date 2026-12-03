@@ -89,7 +89,17 @@ async function cloudflareSetup(env: NodeJS.ProcessEnv) {
     const up = await cf("PUT", `/accounts/${account}/workers/scripts/${SCHEDULER_NAME}`, form);
     log(`Cloudflare: scheduler Worker upload ${up.ok ? "done" : `failed (${up.status} ${up.errors})`} (code ${createHash("sha256").update(code).digest("hex").slice(0, 8)}).`);
     if (up.ok) {
-      const setSchedule = () => cf("PUT", `/accounts/${account}/workers/scripts/${SCHEDULER_NAME}/schedules`, JSON.stringify([{ cron: "*/5 * * * *" }]), "application/json");
+      // O-01 (Dec 2, 2026): the schedule comes from one place (src/lib/scheduler-cron.ts), chosen in Admin (default every 5 minutes)
+      const { schedulerCronOf } = await import("../src/lib/scheduler-cron");
+      const cron = schedulerCronOf(await (async () => {
+        try {
+          const { getSettings } = await import("../src/lib/settings");
+          return ((await getSettings()) as unknown as Record<string, unknown>).schedulerCron;
+        } catch {
+          return undefined;
+        }
+      })());
+      const setSchedule = () => cf("PUT", `/accounts/${account}/workers/scripts/${SCHEDULER_NAME}/schedules`, JSON.stringify([{ cron }]), "application/json");
       let sch = await setSchedule();
       // A new Workers account needs its free workers.dev name first (Cloudflare's own address; not our domain or DNS)
       if (!sch.ok && /workers\.dev subdomain/i.test(sch.errors)) {
@@ -97,7 +107,7 @@ async function cloudflareSetup(env: NodeJS.ProcessEnv) {
         log(`Cloudflare: free workers.dev name ${sub.ok ? "created" : `could not be created (${sub.status} ${sub.errors})`}.`);
         if (sub.ok) sch = await setSchedule();
       }
-      log(`Cloudflare: every-5-minutes schedule ${sch.ok ? "set" : `failed (${sch.status} ${sch.errors})`}.`);
+      log(`Cloudflare: schedule "${cron}" ${sch.ok ? "set" : `failed (${sch.status} ${sch.errors})`}.`);
     }
   }
 

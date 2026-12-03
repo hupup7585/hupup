@@ -694,6 +694,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/auto-replies/page.tsx",
   "lib/inbox.ts"
  ],
+ "schedulerCron": [
+  "lib/scheduler-cron.ts"
+ ],
  "messageTemplates": [
   "lib/message-templates.ts"
  ],
