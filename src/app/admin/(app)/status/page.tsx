@@ -5,6 +5,7 @@ import { blockers, scanForTestData } from "@/lib/system-status";
 import { recentJobRuns } from "@/lib/jobs";
 import { dualDateTime } from "@/lib/dual-date";
 import JobsForm from "./JobsForm";
+import ReprocessButton from "./ReprocessButton";
 import { JOB_LIST, WEEKDAY_NAMES, backupDay, jobsOff, voicemailKeepDays } from "@/lib/job-settings";
 
 export const dynamic = "force-dynamic";
@@ -162,7 +163,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
                     <td className="td font-mono text-xs">{x.ref ?? "none"}</td>
                     <td className="td">{[x.command, x.result].filter(Boolean).join(", ") || "-"}</td>
                     <td className="td">{x.amount ? `$${x.amount}` : "-"}</td>
-                    <td className={`td font-semibold ${x.status >= 200 && x.status < 300 ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{x.status >= 200 && x.status < 300 ? x.answer : `Refused (${x.status}): ${x.reason ?? x.answer}`}</td>
+                    <td className={`td font-semibold ${x.status >= 200 && x.status < 300 ? "text-[#13895C]" : "text-[#C83A2F]"}`}>{x.status >= 200 && x.status < 300 ? x.answer : `Refused (${x.status}): ${x.reason ?? x.answer}`}{x.status >= 500 && x.id ? <ReprocessButton id={x.id} /> : null}</td>
                   </tr>
                 ))}
               </tbody>

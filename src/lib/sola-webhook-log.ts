@@ -91,10 +91,35 @@ export async function logWebhookHit(h: { fields: Record<string, string>; format:
     .catch((e) => console.error("[sola webhook] could not write the notice log:", (e as Error).message));
 }
 
-export type WebhookHit = { at: Date; invoice: string | null; ref: string | null; command: string | null; result: string | null; amount: string | null; status: number; answer: string; reason: string | null; signature: string };
+/**
+ * Payments deep check (Dec 2, 2026) item 23: "Process again" for a logged Sola notice that failed (500). The notice's
+ * own fields are not kept (only their names), so the order on its invoice is checked against Sola's own report, the
+ * same check as the payment page and the hourly job: an approved Sola sale for it is recorded on the order. Owner only;
+ * every press is in the activity log. Nothing is charged, voided or refunded.
+ */
+export async function reprocessSolaNotice(auditId: number, userId: number | null, deps: { fetcher?: typeof fetch } = {}): Promise<{ ok: boolean; message: string }> {
+  const [row] = await db.select({ after: schema.auditLog.after }).from(schema.auditLog).where(and(eq(schema.auditLog.id, auditId), eq(schema.auditLog.action, WEBHOOK_ACTION))).limit(1);
+  if (!row) return { ok: false, message: "That notice is not in the log." };
+  const hit = row.after as { status?: number; invoice?: string | null; ref?: string | null };
+  if (!hit.status || hit.status < 500) return { ok: false, message: "Only a notice that failed (500) can be processed again." };
+  const { orderIdFromInvoice } = await import("@/lib/sola");
+  const orderId = orderIdFromInvoice(hit.invoice);
+  if (!orderId) return { ok: false, message: "That notice has no order invoice (HU- number), so there is nothing to check." };
+  const { confirmFromSola } = await import("@/lib/sola-confirm");
+  const r = await confirmFromSola(orderId, { source: "Process again (System status)", fetcher: deps.fetcher });
+  await db.insert(schema.auditLog).values({ userId, action: "sola.webhook_reprocessed", entityType: "order", entityId: String(orderId), after: { auditId, ref: hit.ref ?? null, result: r.result } });
+  const { orderNumber } = await import("@/lib/order-number");
+  const n = orderNumber(orderId);
+  if (r.result === "recorded") return { ok: true, message: `Order #${n}: the Sola payment was recorded.` };
+  if (r.result === "already_paid") return { ok: true, message: `Order #${n} was already recorded as paid. Nothing changed.` };
+  if (r.result === "none") return { ok: true, message: `Order #${n}: Sola has no approved sale for it. Nothing changed.` };
+  return { ok: false, message: `Sola could not be checked just now. Try again in a few minutes.` };
+}
+
+export type WebhookHit = { id?: number; at: Date; invoice: string | null; ref: string | null; command: string | null; result: string | null; amount: string | null; status: number; answer: string; reason: string | null; signature: string };
 
 /** The newest notices first (System status). */
 export async function recentWebhookHits(limit = 25): Promise<WebhookHit[]> {
-  const rows = await db.select({ at: schema.auditLog.createdAt, after: schema.auditLog.after }).from(schema.auditLog).where(and(eq(schema.auditLog.action, WEBHOOK_ACTION), eq(schema.auditLog.entityType, "sola_webhook"))).orderBy(desc(schema.auditLog.id)).limit(limit);
-  return rows.map((r) => ({ at: r.at, ...(r.after as Omit<WebhookHit, "at">) }));
+  const rows = await db.select({ id: schema.auditLog.id, at: schema.auditLog.createdAt, after: schema.auditLog.after }).from(schema.auditLog).where(and(eq(schema.auditLog.action, WEBHOOK_ACTION), eq(schema.auditLog.entityType, "sola_webhook"))).orderBy(desc(schema.auditLog.id)).limit(limit);
+  return rows.map((r) => ({ id: r.id, at: r.at, ...(r.after as Omit<WebhookHit, "at" | "id">) }));
 }

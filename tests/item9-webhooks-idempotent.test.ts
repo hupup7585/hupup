@@ -207,3 +207,32 @@ describe("Stripe webhook (long list item 9)", () => {
     delete process.env.ADMIN_PHONE;
   });
 });
+
+describe("Payments deep check item 23: Stripe event store and Sola Process Again", () => {
+  it("the same Stripe event id twice: handled once (the second answers ok and changes nothing)", async () => {
+    const before = (await db.select().from(schema.orderDisputes)).length;
+    const ev = { id: "evt_dc23", type: "charge.dispute.created", data: { object: { id: "dp_dc23", amount: 5000, reason: "fraudulent", status: "needs_response", charge: "ch_none", evidence_details: { due_by: 1795000000 } } } };
+    expect((await stripePost(ev)).status).toBe(200);
+    const again = await stripePost({ ...ev, data: { object: { ...ev.data.object, status: "won" } } });
+    expect(await again.text()).toBe("ok (already handled)");
+    const rows = await db.select().from(schema.orderDisputes).where(eq(schema.orderDisputes.stripeDisputeId, "dp_dc23"));
+    expect(rows.map((r) => r.status)).toEqual(["needs_response"]);
+    expect((await db.select().from(schema.orderDisputes)).length).toBe(before + 1);
+    const log = await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "stripe.event"), eq(schema.auditLog.entityId, "evt_dc23")));
+    expect(log.map((r) => (r.after as { status: string }).status)).toEqual(["done"]);
+  });
+
+  it("Process Again on a 500 notice records the payment from Sola's own report", async () => {
+    const id = await waiting(15000);
+    const [hit] = await db.insert(schema.auditLog).values({ action: "sola.webhook", entityType: "sola_webhook", entityId: invoiceFor(id), after: { invoice: invoiceFor(id), ref: "DC23-REF", status: 500, answer: "error", reason: "database error", signature: "decoded" } }).returning();
+    const fetcher = (async () => new Response(JSON.stringify({ xResult: "S", xReportData: [{ xRefNum: "DC23-REF", xAmount: "150.00", xInvoice: invoiceFor(id), xCommand: "cc:sale", xEnteredDate: new Date().toLocaleString("sv-SE", { timeZone: "America/New_York" }) }] }))) as unknown as typeof fetch;
+    const { reprocessSolaNotice } = await import("@/lib/sola-webhook-log");
+    const r = await reprocessSolaNotice(hit.id, 1, { fetcher });
+    expect(r.ok).toBe(true);
+    const o = await get(id);
+    expect([o.paidCents, o.solaRefNum]).toEqual([15000, "DC23-REF"]);
+    // a notice that did not fail cannot be processed again
+    const [ok] = await db.insert(schema.auditLog).values({ action: "sola.webhook", entityType: "sola_webhook", entityId: invoiceFor(id), after: { invoice: invoiceFor(id), status: 200, answer: "ok", signature: "decoded" } }).returning();
+    expect((await reprocessSolaNotice(ok.id, 1, { fetcher })).ok).toBe(false);
+  });
+});

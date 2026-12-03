@@ -33,6 +33,15 @@ export async function saveJobSettingsAction(v: { off: string[]; backupWeekday: s
   return { ok: true, message: Object.keys(changed).length ? "Saved the jobs settings." : "No changes." };
 }
 
+/** Payments deep check item 23: System status > Sola notices: "Process Again" on a notice that failed. Owner only. */
+export async function reprocessSolaNoticeAction(auditId: number): Promise<JobsResult> {
+  const me = await requireOwner();
+  if (!Number.isInteger(auditId) || auditId <= 0) return { ok: false, message: "That notice is not in the log." };
+  const r = await (await import("@/lib/sola-webhook-log")).reprocessSolaNotice(auditId, me.userId ?? null);
+  revalidatePath("/admin/status");
+  return r;
+}
+
 export async function undoJobSettingsAction(): Promise<JobsResult> {
   const me = await requireOwner();
   const { undoLastSettingsChange } = await import("@/lib/undo-settings");
