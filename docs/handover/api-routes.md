@@ -54,6 +54,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/stripe/backup-return | GET | signed link |
 | /api/stripe/webhook | POST | Stripe signature |
 | /api/unsubscribe | POST | signed link |
+| /api/v1/availability | GET | open (public) |
 | /api/v1/catalog | GET | open (public) |
 | /api/visit | POST | open (public) |
 | /api/voice-audio/live | GET | signed link |

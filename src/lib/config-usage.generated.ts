@@ -5533,6 +5533,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/availability-info.ts",
   "lib/website-preview.ts"
  ],
+ "siteApiPartnersOn": [
+  "app/api/v1/availability/route.ts",
+  "lib/choice-notes.ts",
+  "lib/partner-api.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteApiPartners": [
+  "lib/partner-api.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteApiPartnerPerHour": [
+  "lib/partner-api.ts",
+  "lib/website-preview.ts"
+ ],
  "siteInquiryExtraOn": [
   "app/contact/InquiryForm.tsx",
   "app/contact/actions.ts",

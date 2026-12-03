@@ -3767,6 +3767,21 @@ const OTHER: Record<string, Explanation> = {
     where: "The item pages, while the box is on.",
     ifChanged: "The new words show at once. Every change is in the history and Undo puts back the setting before.",
   },
+  siteApiPartnersOn: {
+    what: "Lets a partner you trust (for example a party planner's system) ask whether one rental is free on one date, using its own key. It answers only free or booked, never how many, a price, a customer or a booking. Nothing is saved. Off (now): the address answers not available, as today. Free: nothing is bought.",
+    where: "The address /api/v1/availability (no page on the website shows it).",
+    ifChanged: "It answers at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteApiPartners: {
+    what: "The partners allowed in, one per line as partner name | key. A key is 24 to 100 letters, digits, - or _; give each partner its own. Deleting a line ends that partner's access at once. Empty (now): nobody.",
+    where: "Partner access, while it is on.",
+    ifChanged: "The new list is used for the next question. Every change is in the history and Undo puts back the list before.",
+  },
+  siteApiPartnerPerHour: {
+    what: "How many questions each partner key may ask in one hour. 120 (now). From 1 to 10000.",
+    where: "Partner access, while it is on.",
+    ifChanged: "The new number is used at once. Every change is in the history and Undo puts back the number before.",
+  },
   siteInquiryExtraOn: {
     what: "Makes the contact form longer, as the customer app document suggests (a party planner): it also asks for the on-site contact, how many of the rental, delivery, the surface, power, access, the guest count, and a box to tick that it is a request, not a booking. The answers are added to the inquiry's message. Off (now): today's short form. On the live site it shows only once every extra question's words are yours.",
     where: "The contact form (Ask Us About a Rental), and the message in Website Inquiries.",

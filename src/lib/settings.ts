@@ -1599,6 +1599,9 @@ export const SETTING_DEFAULTS = {
   siteSloganCapsOn: false, // new plan CF-1: Title Case (today, capitals style guide)
   siteAvailabilityInfoOn: false, // new plan difference 3: availability never shown (today)
   siteAvailabilityWords: "", // empty = the draft words (preview site only)
+  siteApiPartnersOn: false, // new plan difference 6: no outside system reads our data (today)
+  siteApiPartners: "", // partner name | key lines
+  siteApiPartnerPerHour: "120", // new plan difference 6: questions per partner key per hour
   siteInquiryExtraOn: false, // new plan difference 5: the short form (today)
   siteInquiryExtraWords: "", // empty = the draft words (preview site only)
   siteBlogOn: false, // new plan future phase: no blog page (today)
