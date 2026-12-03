@@ -137,7 +137,7 @@ Each phase is pushed as soon as its tests pass, and goes live with main's next m
 | P2-9 | D5 | Parent customer with child locations (a school district). | New | Option, Off. |
 | P2-10 | D5 | Invoice from a booking pulls items, dates, delivery, discount, tax, deposit, balance. | Exists | Acceptance test 1. |
 | P2-11 | D5 | Quotes: acceptance, conversion, revisions, expiry. | Partly | Quotes exist in Orders; add revision history and expiry on the Books side. |
-| P2-12 | D5 | Partial invoices, milestones, credit memos, customer credits, allocations. | Partly | Credits exist; add credit memo and milestone invoice. |
+| P2-12 | D5 | Partial invoices, milestones, credit memos, customer credits, allocations. | Done | Credit notes and overpayment credits existed; payment milestones on an issued invoice (Admin only, Books Options "Payment Milestones", Off), late ones on Overview reminders. `tests/books-spec-p2-12-milestones.test.ts`. |
 | P2-13 | D5 | POS receipt fields. | Partly | Add transaction ID and remaining balance. |
 | P2-14 | D5 | Invoice delivery tracking (sent, delivered if confirmed, viewed, paid, bounced, reminders). | Partly | Add viewed and bounced. |
 | P2-15 | D5 | Recurring and batch invoices need a preview and approval. | Partly | Approval step. |
@@ -541,4 +541,4 @@ Each built item has its own Books Options switch, set to today's behavior to sta
 | Not applicable | P2-41 (no vendor bank or payment details are stored) |
 | Parked for Abraham | P1-15, P2-49, P2-52 (recipient copies are made by the accountant with the W-9s, Q13) and the P1-14 EIN (Q13: tax IDs and W-9 forms stored here or kept with the accountant; the Books Records refuse tax ID numbers meanwhile); P2-42 (Q15: how a supplier credit posts, ask the accountant); P5-22 deleting old files (Q14); P3-1, P3-3, P3-5 to P3-10 (Plaid costs money: Q5); P3-11, P3-12 (QuickBooks Online: D1); P2-54 (time clock: no time tracking was asked for); a one-time code by text (texts cost money) |
 | Other sections | P2-25 tax by place, date and item (X3, Pricing); P2-13 receipt transaction number and balance left (the customer receipt is Payments' and its words are customer-facing; sent to main as FOR Payments); P5-16 time-limited accountant sign-in, P5-18, P5-20 (Admin sign-in and devices); P5-25, P5-26 (all screens) |
-| Remaining, in this order | P2-12, P2-47, P3-16, P4-12, P5-1 to P5-3, P5-29 |
+| Remaining, in this order | P2-47, P3-16, P4-12, P5-1 to P5-3, P5-29 |

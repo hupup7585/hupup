@@ -222,6 +222,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksMilestones": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-milestones.ts",
+  "lib/books-options.ts"
+ ],
  "booksGoals": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-goals.ts",

@@ -78,6 +78,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksMonthEndPackage: true,
   booksAlertsOver: true,
   booksGoals: true,
+  booksMilestones: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

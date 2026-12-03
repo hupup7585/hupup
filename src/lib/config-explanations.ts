@@ -1130,6 +1130,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Takes effect at once; it is a report and changes nothing.",
   },
+  booksMilestones: {
+    what: "Off (today): an invoice has one due date. On: an issued invoice can have a schedule of dates and amounts that add up to its total; payments fill them in order.",
+    where: "Bookkeeping, an invoice's page (Admin only). Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Takes effect at once; the customer's invoice, payments and the books are not changed.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

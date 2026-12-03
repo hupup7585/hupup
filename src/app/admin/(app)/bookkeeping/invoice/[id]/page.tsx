@@ -73,6 +73,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           Email to customer is turned off (Bookkeeping, Settings, Refunds and invoice emails). The approved wording: Subject: &ldquo;{INVOICE_EMAIL_DRAFT.subject("INV-1001")}&rdquo;. Message: &ldquo;{INVOICE_EMAIL_DRAFT.body("INV-1001", "(link)")}&rdquo;
         </p>
       )}
+      {doc.kind === "invoice" && doc.status === "open" && (await Milestones({ id: doc.id, inCents: d.paidCents + d.creditCents }))}
       {doc.kind === "invoice" && d.payments.length > 0 && (
         <section className="no-print card mt-5 p-5">
           <h2 className="mb-2 text-lg font-bold">Payments</h2>
@@ -80,6 +81,35 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         </section>
       )}
     </div>
+  );
+}
+
+/** Books Spec P2-12: the invoice's payment milestones (Admin only), behind Books Options "Payment Milestones". */
+async function Milestones({ id, inCents }: { id: number; inCents: number }) {
+  const M = await import("@/lib/books-milestones");
+  if (!(await M.milestonesOn())) return null;
+  const list = (await M.milestonesFor(id)) ?? [];
+  const { todayISO } = await import("@/lib/dates");
+  const states = M.milestoneStates(list, inCents, todayISO());
+  const word = { paid: "Paid", part: "Part paid", due: "Due", late: "Late" } as const;
+  return (
+    <section className="no-print card mt-5 p-5" data-milestones>
+      <h2 className="mb-2 text-lg font-bold">Payment Milestones</h2>
+      {states.length > 0 && (
+        <ul className="mb-3 text-sm">
+          {states.map((x, i) => (
+            <li key={i}>{x.due} · {x.label || `Milestone ${i + 1}`} · {m(x.cents)} · {word[x.state]}{x.state === "part" || x.state === "late" ? ` (${m(x.filledCents)} paid)` : ""}</li>
+          ))}
+        </ul>
+      )}
+      <form action={I.saveMilestonesAction} className="space-y-2">
+        <input type="hidden" name="id" value={id} />
+        <label className="block text-sm font-semibold" htmlFor="milestones">One per Line: Date, Amount, Name</label>
+        <textarea id="milestones" name="milestones" rows={3} className="input w-full text-sm" placeholder={"2027-05-01, 150.00, Deposit\n2027-06-10, rest, Balance"} defaultValue={list.map((x) => `${x.due}, ${(x.cents / 100).toFixed(2)}${x.label ? `, ${x.label}` : ""}`).join("\n")} />
+        <p className="text-xs text-muted">The amounts add up to the invoice total (write &ldquo;rest&rdquo; for what is left). Shown in Admin only; the customer&rsquo;s invoice is unchanged. Empty clears the schedule.</p>
+        <button className="btn-secondary">Save Milestones</button>
+      </form>
+    </section>
   );
 }
 
