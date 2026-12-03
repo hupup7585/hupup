@@ -1693,17 +1693,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stock-rules-edit.ts"
  ],
  "packagesOn": [
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/availability.ts",
   "lib/orders.ts",
   "lib/packages.ts",
   "lib/stock-lock.ts"
  ],
  "packageContents": [
+  "app/admin/(app)/catalog/stock-rules/actions.ts",
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/package-contents.ts",
-  "lib/packages.ts"
+  "lib/packages.ts",
+  "lib/stock-rules-edit.ts"
  ],
  "orderFieldHistoryOn": [
   "app/admin/(app)/orders/[id]/customer-card-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/[id]/services-actions.ts",
   "app/admin/(app)/pos/edit-actions.ts",
   "lib/order-field-history.ts",
@@ -1838,6 +1843,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/page.tsx",
   "lib/catalog-drafts.ts",
   "lib/db/schema.ts"
+ ],
+ "editPresenceOn": [
+  "app/admin/(app)/pos/page.tsx",
+  "lib/edit-order.ts"
  ],
  "customerContactsOn": [
   "lib/customer-contacts.ts"

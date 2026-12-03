@@ -611,6 +611,7 @@ export const SETTING_DEFAULTS = {
   dashboardFiltersOn: false, // new plan WF-4.1-7: Dashboard filters (category, placed by, channel, status, area); Off = none
   catalogHistoryOn: false, // new plan WF-3.3-4: Catalog change history with Put Back; Off = no list
   catalogDraftsOn: false, // new plan WF-3.3-2: Save as Draft / Publish Draft for live Catalog items; Off = Save Item only
+  editPresenceOn: false, // new plan WF-4.4-11: warn when another staff member opened the same order to edit; Off = no warning
   customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
   vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown

@@ -139,3 +139,29 @@ export async function editConflict(o: { id: number; updatedAt: Date | string }, 
   const who = h ? (h.name ?? (h.userId ? "Another staff member" : "The Owner or the system")) : "Someone else (or the system)";
   return `Not saved. ${who} changed this order at ${dualDateTime(h?.at ?? new Date(changed))}, after you opened it. Nothing was changed. Reload the page to see the order as it is now, then make your change again.`;
 }
+
+/**
+ * New plan WF-4.4-11, second half (Dec 3, 2026): a warning when the Edit Order page opens while another staff member
+ * opened the same order in the last 15 minutes (and nobody saved it since). Behind editPresenceOn (default Off = no
+ * warning and nothing recorded, as today). Each open is kept in the activity log ("order.edit_opened").
+ */
+export const EDIT_PRESENCE_MINUTES = 15;
+export const editPresenceOn = (s: Record<string, unknown>) => s.editPresenceOn === true;
+
+export async function noteEditOpened(orderId: number, userId: number | null, now = new Date()): Promise<{ name: string; at: Date } | null> {
+  const { and, desc, gt, ne, isNotNull } = await import("drizzle-orm");
+  const since = new Date(now.getTime() - EDIT_PRESENCE_MINUTES * 60_000);
+  const [other] = await db
+    .select({ at: schema.auditLog.createdAt, name: schema.adminUsers.name })
+    .from(schema.auditLog)
+    .leftJoin(schema.adminUsers, eq(schema.adminUsers.id, schema.auditLog.userId))
+    .where(and(eq(schema.auditLog.action, "order.edit_opened"), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)), gt(schema.auditLog.createdAt, since), isNotNull(schema.auditLog.userId), userId === null ? undefined : ne(schema.auditLog.userId, userId)))
+    .orderBy(desc(schema.auditLog.createdAt))
+    .limit(1);
+  await db.insert(schema.auditLog).values({ userId, action: "order.edit_opened", entityType: "order", entityId: String(orderId), createdAt: now });
+  if (!other) return null;
+  // a save after that person opened it means they are done (their save moved the order's last-changed time)
+  const [o] = await db.select({ u: schema.orders.updatedAt }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (o && new Date(o.u).getTime() > new Date(other.at).getTime()) return null;
+  return { name: other.name ?? "Another staff member", at: new Date(other.at) };
+}
