@@ -2262,6 +2262,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/catalog-request.ts",
   "lib/website-preview.ts"
  ],
+ "siteCatalogTextMode": [
+  "lib/catalog-text-mode.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogReplyAskText": [
+  "lib/catalog-text-mode.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCatalogReplyAskedLine": [
+  "app/catalog-actions.ts",
+  "lib/website-preview.ts"
+ ],
  "webConsentMarketingWeb": [
   "lib/website-preview.ts",
   "lib/website-promo-consent.ts"

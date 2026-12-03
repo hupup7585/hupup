@@ -727,6 +727,9 @@ export const SETTING_DEFAULTS = {
    *  catalog sends from one internet address in 24 hours (10, as today). */
   siteCatalogCardOn: true,
   siteCatalogSendsPerAddressPerDay: "10",
+  siteCatalogTextMode: "today", // WB-36: the ticked box, then the catalog texts (today)
+  siteCatalogReplyAskText: "", // WB-36 reply way: the Owner's approved words (empty = off on the live site)
+  siteCatalogReplyAskedLine: "",
   /** Website plan items 67-69 (Abraham, Dec 2, 2026), each starting as today's website: the home page sections in
    *  order, the Owner's own pages (none), the logo (today's) and brand colors (today's), the legal pages' own text and
    *  effective date (empty = today's) and Terms on the live website (off, as today). */

@@ -200,7 +200,7 @@ export default async function Home() {
                   </a>
                   {CATALOG_LINE.after}
                 </p>
-                <CatalogRequest words={c.words.catalog} />
+                <CatalogRequest words={c.words.catalog} textMode={await (await import("@/lib/catalog-text-mode")).catalogTextModeForPage()} />
               </div>
             ) : (
               <p data-catalog-line className="mt-8 text-lg leading-relaxed text-hu-deep/85">

@@ -273,7 +273,20 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     await sendSeasonalJoinConfirm(from, { customerId: customer.id });
   }
 
-  // Texting CATALOG no longer sends the catalog (Abraham, Nov 24, 2026): it is a normal message in the staff inbox
+  // Texting CATALOG no longer sends the catalog (Abraham, Nov 24, 2026): it is a normal message in the staff inbox.
+  // WB-36 reply (off by default): a CATALOG reply within a day of the website's ask-to-reply text sends the catalog once
+  if (!keyword && /^\s*catalog\s*[.!]?\s*$/i.test(text) && !customer?.smsOptOut) {
+    const { takeCatalogReply } = await import("@/lib/catalog-text-mode");
+    if (await takeCatalogReply(from)) {
+      const { CATALOG_TEXT_CONSENT_VERSION } = await import("@/lib/catalog-request-copy");
+      await db.insert(schema.smsConsents).values({ customerId: customer?.id ?? null, phone: from, scope: "catalog", action: "opt_in", source: "sms", method: "reply", wording: "Replied CATALOG to our text asking for it", wordingVersion: CATALOG_TEXT_CONSENT_VERSION, response: text.trim().slice(0, 40) });
+      const { replyToCatalogText } = await import("@/lib/catalog-send");
+      await replyToCatalogText(from, {
+        optedOut: false,
+        send: (to, b, media) => sendMessage({ to, body: b, ...(media?.length ? { mediaUrls: media } : {}), kind: "system", event: "catalog_reply", customerId: customer?.id }),
+      }).catch((e) => console.error("[catalog reply]", (e as Error).message));
+    }
+  }
 
   // Forward a copy to the owner (not for STOP/START, which Twilio handles, and not the owner's own texts).
   let forwarded = false;

@@ -2093,6 +2093,21 @@ const OTHER: Record<string, Explanation> = {
     where: "Admin, All settings: the texting terms page's text and date. Customers see no change.",
     ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
   },
+  siteCatalogTextMode: {
+    what: "How Text Me the Catalog on the website checks that the number is the person's own. today (now): the ticked box, then the catalog texts. code: we text a 6-digit code first and the catalog goes once the right code is typed (one more text; 10 minutes, 5 wrong tries; its words are the sign-up code box's, so on the live site it starts once you approve those). email: Text Me the Catalog is turned off and Email Me the Catalog stays. reply: we text one short line asking to reply CATALOG, and the catalog goes only after that reply, within a day (its words are the two boxes below; until you fill them, the live site keeps today's way).",
+    where: "Website visitors, on the catalog card (home page).",
+    ifChanged: "Takes effect right away. Every change is in the history and Undo puts back the choice before.",
+  },
+  siteCatalogReplyAskText: {
+    what: "For the reply way only: the text that asks the person to reply CATALOG. Empty (now) = not approved, so the live site does not use the reply way. A draft for you to review: Hup Up Attractions: To get our catalog by text, reply CATALOG.",
+    where: "Texted to the number typed on the catalog card, in the reply way.",
+    ifChanged: "Takes effect right away. New customer words: publish only once you approve them.",
+  },
+  siteCatalogReplyAskedLine: {
+    what: "For the reply way only: the line on the page after that text is sent. Empty (now) = the usual sent line. A draft for you to review: We texted you. Reply CATALOG to that text to get our catalog.",
+    where: "Website visitors, on the catalog card.",
+    ifChanged: "Takes effect right away. New customer words: publish only once you approve them.",
+  },
   siteHomeSections: {
     what: "The home page's sections in the order they show, one per line: top, rentals, why, how, area, call, hours, contact, stay. Add the word off after one to hide it (for example: why off). Now all on, in today's order. Locked, with the reason: top stays first and on (it holds the page's main heading, which Google needs, and Call to Book); stay (Stay Informed) stays last, above the footer, and can be turned off.",
     where: "Website visitors, on the home page. While a section is hidden, its menu link is left out of the menu (and the footer's Rentals links while Our Rentals is hidden), so no link goes nowhere.",

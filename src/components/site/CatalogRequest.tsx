@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { keepFormSubmit } from "@/lib/keep-form-submit";
-import { requestCatalogAction, textCatalogAction } from "@/app/catalog-actions";
+import { requestCatalogAction, textCatalogAction, verifyCatalogCodeAction } from "@/app/catalog-actions";
+import { SIGNUP_CODE_WORDS } from "@/lib/signup-code-copy";
 import { titleCase } from "@/lib/title-case";
 import { CATALOG_EMAIL_BUTTON, CATALOG_FORM_DRAFT, CATALOG_TEXT_BUTTON, CATALOG_TEXT_CONSENT, CATALOG_TEXT_FINE_PRINT } from "@/lib/catalog-request-copy";
 
@@ -16,9 +17,12 @@ const BUTTON = "h-11 w-full shrink-0 whitespace-nowrap rounded-xl px-5 text-base
 const CATALOG_WORDS_DEFAULT = { email: CATALOG_EMAIL_BUTTON, text: CATALOG_TEXT_BUTTON, emailHint: CATALOG_FORM_DRAFT.placeholder, phoneHint: CATALOG_FORM_DRAFT.phonePlaceholder };
 
 /** The "Email me the catalog" box (Abraham, Nov 18, 2026). The text-CATALOG line was removed (Abraham, Nov 24, 2026). */
-export default function CatalogRequest({ words = CATALOG_WORDS_DEFAULT }: { words?: { email: string; text: string; emailHint: string; phoneHint: string } }) {
+export default function CatalogRequest({ words = CATALOG_WORDS_DEFAULT, textMode = "today" }: { words?: { email: string; text: string; emailHint: string; phoneHint: string }; textMode?: "today" | "code" | "email" | "reply" }) {
   const [state, action, pending] = useActionState(requestCatalogAction, null);
   const [tState, tAction, tPending] = useActionState(textCatalogAction, null);
+  // WB-36 code: the code box after the code was texted
+  const [cState, cAction, cPending] = useActionState(verifyCatalogCodeAction, null);
+  const codeFor = cState?.codeSent ? cState.phone : cState ? null : tState?.codeSent ? tState.phone : null;
   // Plan A (Abraham, Nov 27, 2026): the box starts unticked; the text button stays off until it is ticked
   const [agreed, setAgreed] = useState(false);
   return (
@@ -37,7 +41,8 @@ export default function CatalogRequest({ words = CATALOG_WORDS_DEFAULT }: { word
           {state.message}
         </p>
       )}
-      {/* Text me the catalog (Abraham, Nov 18, 2026) */}
+      {/* Text me the catalog (Abraham, Nov 18, 2026); WB-36: off in "email" mode */}
+      {textMode !== "email" && !codeFor && (
       <form action={tAction} onSubmit={keepFormSubmit(tAction)} className="mt-3" data-catalog-text-form>
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
           <label className="sr-only" htmlFor="catalog-phone">Cell Phone Number</label>
@@ -55,7 +60,24 @@ export default function CatalogRequest({ words = CATALOG_WORDS_DEFAULT }: { word
           {CATALOG_TEXT_FINE_PRINT}
         </p>
       </form>
-      {tState?.message && (
+      )}
+      {textMode === "code" && codeFor && (
+        <form action={cAction} onSubmit={keepFormSubmit(cAction)} className="mt-3 flex flex-col gap-2 sm:flex-row sm:gap-3" data-catalog-code-form>
+          <input type="hidden" name="phone" value={codeFor} />
+          <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+          <label className="sr-only" htmlFor="catalog-code">{titleCase(SIGNUP_CODE_WORDS.label)}</label>
+          <input id="catalog-code" name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder={titleCase(SIGNUP_CODE_WORDS.label)} className={INPUT} />
+          <button disabled={cPending} className={`${BUTTON} bg-[#8CCBFF] hover:bg-[#74BEF9]`} data-catalog-code-button>
+            {cPending ? SIGNUP_CODE_WORDS.buttonPending : titleCase(SIGNUP_CODE_WORDS.button)}
+          </button>
+        </form>
+      )}
+      {cState?.message && (
+        <p role="status" className={`mt-2 text-sm font-semibold sm:text-base ${cState.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>
+          {cState.message}
+        </p>
+      )}
+      {!cState && tState?.message && (
         <p role="status" className={`mt-2 text-sm font-semibold sm:text-base ${tState.ok ? "text-[#13895C]" : "text-[#C83A2F]"}`}>
           {tState.message}
         </p>
