@@ -150,13 +150,14 @@ async function alertConflict(lead: string, conflicts: string[]) {
 }
 
 /** Book one free Available unit of an item for a day. The unique index makes two at once impossible. */
-async function bookFreeUnit(productId: number, day: string, orderId: number, exec: Pick<typeof db, "select" | "execute"> = db): Promise<number | null> {
+async function bookFreeUnit(productId: number, day: string, orderId: number, exec: Pick<typeof db, "select" | "execute"> = db, skip: Set<number> = new Set()): Promise<number | null> {
   const units = await exec
     .select({ id: schema.equipmentUnits.id })
     .from(schema.equipmentUnits)
     .where(and(eq(schema.equipmentUnits.productId, productId), eq(schema.equipmentUnits.status, "available")))
     .orderBy(asc(schema.equipmentUnits.code));
   for (const u of units) {
+    if (skip.has(u.id)) continue; // deep check A-17: inspection overdue and the Owner's block is on
     const res = await exec.execute(sql`INSERT INTO unit_bookings (unit_id, day, order_id) VALUES (${u.id}, ${day}::date, ${orderId}) ON CONFLICT (unit_id, day) DO NOTHING RETURNING id`);
     if (res.rows.length) return u.id;
   }
@@ -179,6 +180,9 @@ function orderDays(o: { eventDate: string; pickupDate: string | null }) {
 export async function assignUnits(orderId: number, opts: { quiet?: boolean } = {}) {
   // Deep check A12 (Nov 27, 2026): two Confirm clicks at once could both see no units yet and each book a set. The
   // order is locked while its units are counted and booked, so the second sees the first one's units.
+  // A-17: units whose inspection is overdue are skipped when the Owner turned the block on (read before the transaction)
+  const care = await import("@/lib/unit-care");
+  const skip = await care.overdueUnitIds(await care.loadCareRules()).catch(() => new Set<number>());
   const r = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
     const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
@@ -194,7 +198,7 @@ export async function assignUnits(orderId: number, opts: { quiet?: boolean } = {
       for (const day of orderDays(o).filter((d) => d >= todayISO())) {
         const already = have.filter((h) => h.day === day && unitIds.includes(h.unitId)).length;
         for (let n = already; n < i.qty; n++) {
-          const u = await bookFreeUnit(i.productId, day, orderId, tx);
+          const u = await bookFreeUnit(i.productId, day, orderId, tx, skip);
           if (u) assigned++;
           else missing.push(`order #${1000 + orderId} on ${day}`);
         }

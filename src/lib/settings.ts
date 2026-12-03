@@ -268,6 +268,10 @@ export const SETTING_DEFAULTS = {
   staffPageVersion: "full", // AD-10: full (today), simple, or per_person
   staffPageSimpleFor: "", // AD-10: names or staff ids (or "owner") who get the simpler Staff page, when per_person
   itemTypesLocked: false, // AD-11 (b): lock Catalog > Item types editing until every section reads them
+  careRemindersOn: false, // A-17: Equipment Units care reminders (off = nothing shown or blocked)
+  careInspectEveryRentals: "0", // A-17: inspection due after this many rentals (0 = off)
+  careInspectEveryDays: "0", // A-17: inspection due this many days after the last (0 = off)
+  careBlockOverdue: false, // A-17: skip a unit with an overdue inspection when assigning units
   closeAreasField: "show", // AD-07: the unused Close-by Areas box: show it labelled Not used now (today) or hide it
   websiteHoldFrom: "phone", // AD-12: a website order's hold, if a website checkout is built (phone = today's code)
   websiteHoldMinutes: "10", // AD-12: used when websiteHoldFrom is "own"

@@ -76,6 +76,17 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   }
   // deep check A-06 (Dec 3, 2026): the name of whoever has the stop, also a Secretary or custom role who drives
   const driverNames = new Map((await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers)).map((d) => [d.id, d.name]));
+  // Deep check A-17: units on these orders whose inspection is due (only when the Owner turned Care reminders on)
+  const careDue = new Map<number, string[]>();
+  {
+    const care = await import("@/lib/unit-care");
+    const rules = await care.loadCareRules();
+    if (rules.on && ids.length) {
+      const ub = await db.selectDistinct({ orderId: schema.unitBookings.orderId, id: schema.equipmentUnits.id, code: schema.equipmentUnits.code, createdAt: schema.equipmentUnits.createdAt }).from(schema.unitBookings).innerJoin(schema.equipmentUnits, eq(schema.equipmentUnits.id, schema.unitBookings.unitId)).where(and(inArray(schema.unitBookings.orderId, ids), eq(schema.unitBookings.day, day)));
+      const st = await care.careStates([...new Map(ub.map((u) => [u.id, { id: u.id, createdAt: u.createdAt }])).values()], rules).catch(() => new Map());
+      for (const u of ub) if (st.get(u.id)?.due) careDue.set(u.orderId, [...(careDue.get(u.orderId) ?? []), u.code]);
+    }
+  }
   const custIds = rows.map((r) => r.customerId).filter((x): x is number => Boolean(x));
   const customers = custIds.length ? await db.select().from(schema.customers).where(inArray(schema.customers.id, custIds)) : [];
   const stops = rows
@@ -191,6 +202,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                       <span data-stop-time>{stop === "delivery" ? (mutzeTimeLabel(o.eventDate, o.deliveryTime, cutoff) ?? DELIVERY_WINDOW) : `By ${PICKUP_BY}`}</span>
                       <span className="text-muted">· {stop === "delivery" ? "Delivery" : "Pickup"} · Order number {orderNumber(o.id)}</span>
                       {stop === "delivery" && <CertificateMissing o={o} />}
+                      {careDue.get(o.id) && <span className="rounded bg-yellow-200 px-2 py-0.5 text-xs font-bold text-ink" data-stop-inspection-due>Inspection Due: {careDue.get(o.id)?.join(", ")}</span>}
                     </div>
                     {(() => {
                       const now = stages.get(`${o.id}-${stop}`);

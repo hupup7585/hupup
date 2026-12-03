@@ -739,6 +739,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/types/actions.ts",
   "app/admin/(app)/catalog/types/page.tsx"
  ],
+ "careRemindersOn": [
+  "lib/unit-care.ts"
+ ],
+ "careInspectEveryRentals": [
+  "lib/unit-care.ts"
+ ],
+ "careInspectEveryDays": [
+  "lib/unit-care.ts"
+ ],
+ "careBlockOverdue": [
+  "lib/unit-care.ts"
+ ],
  "closeAreasField": [
   "app/admin/(app)/holidays/page.tsx"
  ],

@@ -59,3 +59,19 @@ export async function unitStatusAction(fd: FormData) {
   revalidatePath("/admin/units");
   redirect(`/admin/units?${msgQuery(m)}`);
 }
+
+/** Deep check A-17: record a cleaning, an inspection or a repair on a unit (Owner and Secretary). */
+export async function recordCareAction(fd: FormData) {
+  const staff = await requireAdmin();
+  const unitId = Number(fd.get("unitId"));
+  let m: string;
+  try {
+    const { recordCare } = await import("@/lib/unit-care");
+    await recordCare(unitId, String(fd.get("kind")) as never, String(fd.get("note") ?? ""), staff.userId ?? null, String(fd.get("day") ?? ""));
+    m = "Saved.";
+  } catch (e) {
+    m = plainError(e);
+  }
+  revalidatePath("/admin/units");
+  redirect(`/admin/units?unit=${Number.isInteger(unitId) ? unitId : ""}&${msgQuery(m)}`);
+}

@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { UNIT_STATUS_LABEL, listUnits, unitHistory } from "@/lib/units";
 import { dualDateTime } from "@/lib/dual-date";
-import { addUnitAction, unitStatusAction } from "./actions";
+import { addUnitAction, recordCareAction, unitStatusAction } from "./actions";
 import { orderPath } from "@/lib/order-path";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +32,11 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
   ]);
   const open = unit ? rows.find((r) => r.unit.id === Number(unit)) : undefined;
   const hist = open ? await unitHistory(open.unit.id) : null;
+  // Deep check A-17: the care log, shown only when the Owner turned Care reminders on
+  const careLib = await import("@/lib/unit-care");
+  const rules = careLib.careRules(stl);
+  const care = rules.on ? await careLib.careStates(rows.map((r) => ({ id: r.unit.id, createdAt: r.unit.createdAt })), rules) : new Map();
+  const expenses = rules.on && open ? await careLib.itemExpenses(open.unit.productId).catch(() => []) : [];
 
   return (
     <div className="w-full">
@@ -44,7 +49,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
       <div className="card overflow-x-auto" data-units-list>
         <table className="w-full text-sm">
           <thead>
-            <tr><th className="th">Unit ID</th><th className="th">Item</th><th className="th">Status</th><th className="th">Condition</th><th className="th">Location</th><th className="th">Serial / Model</th><th className="th">Value</th><th className="th"></th></tr>
+            <tr><th className="th">Unit ID</th><th className="th">Item</th><th className="th">Status</th><th className="th">Condition</th><th className="th">Location</th><th className="th">Serial / Model</th><th className="th">Value</th>{rules.on && <th className="th">Care</th>}<th className="th"></th></tr>
           </thead>
           <tbody>
             {rows.map(({ unit: u, product }) => (
@@ -56,6 +61,18 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                 <td className="td">{u.location ?? ""}</td>
                 <td className="td text-xs">{[u.serial, u.model].filter(Boolean).join(" · ")}</td>
                 <td className="td">{money(u.replacementValueCents)}</td>
+                {rules.on && (() => {
+                  const c = care.get(u.id);
+                  return (
+                    <td className="td text-xs" data-unit-care={u.code}>
+                      {c?.due && <span className="mb-1 inline-block rounded bg-yellow-200 px-2 py-0.5 font-bold text-ink" data-inspection-due>Inspection Due</span>}
+                      <div>Cleaned: {c?.lastCleaned ?? "Never"}</div>
+                      <div>Inspected: {c?.lastInspected ?? "Never"}</div>
+                      <div>Rentals since: {c?.rentalsSince ?? 0}</div>
+                      {c?.nextDue && <div>Next inspection: {c.nextDue}</div>}
+                    </td>
+                  );
+                })()}
                 <td className="td">
                   <details>
                     <summary className="cursor-pointer">Change Status</summary>
@@ -72,7 +89,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                 </td>
               </tr>
             ))}
-            {!rows.length && <tr><td className="td text-muted" colSpan={8}>No units yet. Items keep the quantity typed in Catalog until units are added.</td></tr>}
+            {!rows.length && <tr><td className="td text-muted" colSpan={rules.on ? 9 : 8}>No units yet. Items keep the quantity typed in Catalog until units are added.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -86,6 +103,28 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
               <li key={h.id}>{dualDateTime(h.at)}: {h.fromStatus ? `${UNIT_STATUS_LABEL[h.fromStatus as keyof typeof UNIT_STATUS_LABEL]} to ` : ""}{UNIT_STATUS_LABEL[h.toStatus as keyof typeof UNIT_STATUS_LABEL]}{h.reason ? `, ${h.reason}` : ""}</li>
             ))}
           </ul>
+          {rules.on && (
+            <div className="mt-4 space-y-2 text-sm" data-unit-care-log>
+              <h3 className="font-black">Care</h3>
+              {care.get(open.unit.id)?.due && <p className="rounded bg-yellow-100 p-2 font-semibold">Inspection Due: {care.get(open.unit.id)?.dueWhy.join("; ")}.</p>}
+              <form action={recordCareAction} className="grid gap-2 sm:grid-cols-4">
+                <input type="hidden" name="unitId" value={open.unit.id} />
+                <select name="kind" className="input">{careLib.CARE_KINDS.map((k) => <option key={k} value={k}>{careLib.CARE_LABEL[k]}</option>)}</select>
+                <input name="day" type="date" className="input" aria-label="Day" />
+                <input name="note" className="input" placeholder="Note (needed for a repair)" />
+                <button className="btn-ghost">Save Care Entry</button>
+              </form>
+              {(care.get(open.unit.id)?.repairs.length ?? 0) > 0 && (
+                <ul className="list-disc pl-5">{care.get(open.unit.id)?.repairs.map((r: { day: string; note: string }, i: number) => <li key={i}>Repair {r.day}: {r.note}</li>)}</ul>
+              )}
+              {expenses.length > 0 && (
+                <div data-unit-expenses>
+                  <div className="font-semibold">Books Expenses for This Item</div>
+                  <ul className="list-disc pl-5">{expenses.map((e, i) => <li key={i}>{e.day}: {e.party ?? "Expense"} {money(Number(e.amount_cents))}</li>)}</ul>
+                </div>
+              )}
+            </div>
+          )}
           {hist.orderIds.length > 0 && <p className="mt-3 text-sm">Orders: {hist.orderIds.map((id) => <a key={id} className="mr-2 underline" href={orderPath(id)}>Order Number {1000 + id}</a>)}</p>}
         </section>
       )}
