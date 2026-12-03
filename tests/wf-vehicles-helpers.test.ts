@@ -123,3 +123,12 @@ describe("WF-8-2/8-6 vehicle and helper on a stop", () => {
     expect(page).toContain("!helperOnly(o, stop) && photos.some(");
   });
 });
+
+describe("audit: two vehicles with one name at once", () => {
+  it("the second gets the usual message, not an error page", async () => {
+    const { addVehicle } = await import("@/lib/vehicles");
+    const r = await Promise.allSettled([addVehicle("Race Van Vh", "10", null), addVehicle("race van vh", "10", null)]);
+    expect(r.filter((x) => x.status === "fulfilled").length).toBe(1);
+    expect(String((r.find((x) => x.status === "rejected") as PromiseRejectedResult).reason.message)).toMatch(/already on the list/);
+  });
+});
