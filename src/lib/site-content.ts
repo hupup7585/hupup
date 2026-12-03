@@ -17,6 +17,8 @@ export type SiteContent = {
   logoUrl: string | null;
   /** Website plan item 69: the Terms page is on the live website (today's rule or the Owner's switch) */
   termsLive?: boolean;
+  /** Our Rentals is on the home page (audit Dec 3, 2026): the footer's Rentals links jump to it, so they show only then */
+  rentalsOn?: boolean;
   /** Website plan item 68: the style for changed brand colors ("" = today's colors) */
   colorsCss: string;
   serviceArea: { mainLabel: string; main: string; mainSub: string; officialName: string; alsoTitle: string; also: readonly string[]; region: string };
@@ -77,6 +79,14 @@ export async function getSiteContent(): Promise<SiteContent> {
       }
     })(),
     termsLive: await (await import("@/lib/legal-pages")).termsLiveNow(),
+    rentalsOn: await (async () => {
+      try {
+        const { homeSections } = await import("@/lib/home-sections");
+        return homeSections(((await getSettings()) as Record<string, unknown>).siteHomeSections).some((x) => x.key === "rentals" && x.on);
+      } catch {
+        return true;
+      }
+    })(),
     colorsCss: await (async () => {
       try {
         const m = await import("@/lib/site-colors");
