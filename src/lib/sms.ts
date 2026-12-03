@@ -1024,3 +1024,17 @@ async function markFailed(messageId: number | undefined, code: unknown, message:
     .set({ status: "failed", errorCode: code === undefined ? null : String(code), errorMessage: message ?? null })
     .where(eq(schema.messages.id, messageId));
 }
+
+/**
+ * Decided item A44 (Off): the Owner's Send Now for a staff text held for the Shabbos / Yom Tov pause (staffSendNowOn,
+ * All Settings, Texts and emails). Only a held staff text (event staff_reply); claimed first, so the scheduler can't
+ * send it twice. Owner only and logged, checked by the caller. Held texts otherwise go out exactly as before.
+ */
+export async function sendHeldStaffTextNow(messageId: number): Promise<boolean> {
+  const [m] = await db.select().from(schema.messages).where(and(eq(schema.messages.id, messageId), eq(schema.messages.status, "held"), eq(schema.messages.event, "staff_reply"))).limit(1);
+  if (!m) return false;
+  const to = m.toNumber || m.contactPhone || "";
+  const customer = m.customerId ? ((await db.select().from(schema.customers).where(eq(schema.customers.id, m.customerId)))[0] ?? null) : await customerByPhone(to);
+  if (!(await claimHeld(m.id))) return false;
+  return (await deliver({ messageId: m.id, to, body: m.body, mediaUrls: m.mediaUrls ?? [], customer, logBody: true, kind: m.kind, retry: plainRetry(m, to, customer) })).sent;
+}

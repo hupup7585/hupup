@@ -94,3 +94,29 @@ export function directorySuggestMax(st: Record<string, unknown> | null | undefin
   const n = Number(String(st?.directorySuggestMax ?? "").trim());
   return Number.isInteger(n) && n >= 5 && n <= 50 ? n : 12;
 }
+
+/**
+ * Decided item A20 (Nov 30, 2026): the directory search matches the start of a name (the decision). The listed
+ * alternative, a fuzzy mode (directoryFuzzyOn, Off), is tried only when nothing matches: a name one letter off (two for
+ * names of six letters or more), for example "Glick" or "Gluk" finds Gluck. The house number is never fuzzy.
+ */
+export const directoryFuzzyOn = (st: Record<string, unknown> | null | undefined) => st?.directoryFuzzyOn === true;
+export function editDistance(a: string, b: string): number {
+  const x = a.toLowerCase(), y = b.toLowerCase();
+  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[y.length];
+}
+/** How far a typed word is from a name (0 = the name starts with it), or null when it is too far. */
+export function fuzzyNameScore(word: string, name: string | null | undefined): number | null {
+  const w = word.trim().toLowerCase(), n = (name ?? "").trim().toLowerCase();
+  if (w.length < 3 || !n) return null;
+  if (n.startsWith(w)) return 0;
+  const allowed = w.length >= 6 ? 2 : 1;
+  const d = Math.min(editDistance(w, n), editDistance(w, n.slice(0, w.length)));
+  return d <= allowed ? d : null;
+}

@@ -30,3 +30,11 @@ export function routeStart(st: Record<string, unknown>, chosen?: string | null):
   const p = list.find((x) => x.name.toLowerCase() === String(chosen ?? "").trim().toLowerCase()) ?? list[0];
   return { address: p.address, place: p.name };
 }
+
+/** Decided item A43: the route start time as "9:00 AM", or null when the field is empty or not a time. */
+export function routeStartLabel(st: Record<string, unknown>): string | null {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(st.routeStartTime ?? "").trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}

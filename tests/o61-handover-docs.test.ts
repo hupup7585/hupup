@@ -15,6 +15,11 @@ describe("handover documents", () => {
     expect(docs["docs/handover/database-dictionary.md"]).toMatch(/## orders/);
     expect(docs["docs/handover/environment-variables.md"]).toMatch(/\| DATABASE_URL \|/);
     expect(docs["docs/handover/environment-variables.md"]).not.toMatch(/=|postgres:\/\//); // names only, never a value
+    const keys = docs["docs/handover/settings-keys.md"]; // plan O62: names only
+    expect(keys).toMatch(/\| inboundQuietDays \| Owner alerts: days without an info@ email/);
+    expect(keys).toMatch(/\| weatherAlertDays \| .* \| System \| All Settings \|/);
+    expect(keys).not.toMatch(/SECRET|_KEY \|/);
+    expect(docs["docs/handover/test-evidence.md"]).toMatch(/## Open Defects/); // plan O66
     expect(docs["docs/handover/roles-and-screens.md"]).toMatch(/\| \/admin\/settings \| yes \|/);
   }, 120_000);
 });

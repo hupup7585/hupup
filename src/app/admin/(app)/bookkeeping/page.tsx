@@ -744,11 +744,12 @@ async function Bank({ cats }: { cats: string[] }) {
   const tools = await LT.lineToolsOn();
   const IU = await import("@/lib/books-import-undo"); // Books Spec P3-13
   const batches = (await IU.importUndoOn()) ? await IU.importBatches() : null;
-  const pairs = tools ? await LT.transferPairs((await import("@/lib/books-settings")).bankMatchDays((await getSettings()) as unknown as Record<string, unknown>)) : new Map<number, number>();
+  const matchDays = bankMatchDays((await getSettings()) as unknown as Record<string, unknown>); // Numbers card, empty 5
+  const pairs = tools ? await LT.transferPairs(matchDays) : new Map<number, number>();
   return (
     <>
       <Steps steps={["Download the statement as a CSV file from the bank or credit card website.", "Choose Bank account or Credit card, choose the file and press Upload and match.", "Most lines match by themselves. For each line under Not matched: type the entry number and press Match, choose a category and press Add to books, or press Ignore for a move between your own accounts.", "When Not matched is empty, the books match the bank."]} />
-      <Card title="Upload a Statement" note="Download the CSV from your bank or card website and upload it here. Each line is matched to the books automatically (same amount within 5 days, or a Sola batch deposit). Lines already uploaded are skipped.">
+      <Card title="Upload a Statement" note={`Download the CSV from your bank or card website and upload it here. Each line is matched to the books automatically (same amount within ${matchDays} ${matchDays === 1 ? "day" : "days"}, or a Sola batch deposit). Lines already uploaded are skipped.`}>
         <form action={A.importStatementAction} className="flex flex-wrap items-end gap-3">
           <Field label="Account" hint="Which statement this is.">
             <select aria-label="Account" name="account" className="input"><option value="bank">Bank Account</option><option value="card">Credit Card</option></select>

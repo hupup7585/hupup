@@ -86,7 +86,7 @@ describe("Q59: the Shabbos / Yom Tov pause", () => {
   it("shows the held label on the text, and replies held for the pause go out as replies", () => {
     expect(readFileSync("src/app/admin/(app)/messages/page.tsx", "utf8")).toContain('m.status === "held" && m.event === "staff_reply" ? "Held until after Shabbos/Yom Tov"');
     const inbox = readFileSync("src/lib/inbox.ts", "utf8");
-    expect(inbox).toContain("x.replyToEmailId\n        ? await sendReply(");
+    expect(inbox).toMatch(/x\.replyToEmailId\n\s+\? await sendReply\(/);
     const actions = readFileSync("src/app/admin/(app)/inbox/actions.ts", "utf8");
     expect(actions.match(/await holdForPause\(/g)?.length).toBe(2);
   });

@@ -116,6 +116,8 @@ export async function syncServiceTotals(exec: Exec, orderId: number): Promise<vo
     }
   }
   await exec.execute(sql`UPDATE orders SET services_cents = ${sums.cents}, services_tax_cents = ${servicesTax}, tax_cents = ${baseTax + servicesTax}, total_cents = ${baseTotal + sums.cents + servicesTax}, updated_at = now() WHERE id = ${orderId}`);
+  // New plan CR-12 (switch pricingOrderSpec71, Off = nothing): the document's pricing order
+  await (await import("@/lib/price-pipeline")).applyPricingOrderSpec71(exec as never, orderId);
   // New plan WF-37: a sales tax set by hand (taxOverrideOn) stays
   await (await import("@/lib/tax-override")).reapplyTaxOverride(exec as never, orderId);
 }

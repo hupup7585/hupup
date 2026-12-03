@@ -240,6 +240,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {o.totalCents !== null ? (
                 <>
                   <div className="text-sm text-muted">Rentals {formatMoney(o.subtotalCents)} · Delivery {formatMoney(o.deliveryFeeCents)}{chargesCents ? ` · Services ${formatMoney(chargesCents)}` : ""}{discountCents ? ` · Discounts ${formatMoney(-discountCents)}` : ""} · Sales tax ({o.taxPercent}%) {formatMoney(o.taxCents)}</div>
+                  {/* New plan WF-34: the taxable and non-taxable amounts (only while taxCategoriesOn is on; services carry their own tax) */}
+                  {(await (async () => {
+                    const st = (await getSettings()) as unknown as Record<string, unknown>;
+                    const tc = await import("@/lib/tax-categories");
+                    if (!tc.taxCategoriesOn(st)) return null;
+                    const untaxed = await (await import("@/lib/orders")).orderUntaxedCents(db, o.id, o.subtotalCents);
+                    const { taxedDelivery } = await import("@/lib/y-options");
+                    const sp = tc.taxSplit({ subtotalCents: o.subtotalCents, deliveryFeeCents: o.deliveryFeeCents, untaxedCents: untaxed, deliveryTaxed: taxedDelivery(o.deliveryFeeCents, st) > 0 || o.deliveryFeeCents === 0, taxExempt: o.taxExempt });
+                    return <div className="text-sm text-muted" data-tax-split>Taxable Amount {formatMoney(sp.taxableCents)} · Non-Taxable Amount {formatMoney(sp.nonTaxableCents)}</div>;
+                  })())}
                   {o.offerNote && o.offerDiscountCents >= 0 && <div className="text-sm font-semibold text-navy" data-offer>Offer: {o.offerNote} ({o.offerDiscountCents >= 0 ? `${formatMoney(o.offerDiscountCents)} off` : `${formatMoney(-o.offerDiscountCents)} added`}, already in the rentals)</div>}
                   <div>Total <b className="ml-3 text-lg">{formatMoney(o.totalCents)}</b></div>
                 </>
@@ -610,6 +620,23 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             const steps = await pt.priceTrace(o.id).catch(() => null);
             if (!steps) return null;
             const mismatch = steps.some((s) => s.kind === "difference");
+            // CR-13 (Dec 3, 2026): the totals broken down, adding up to the cent (read only)
+            const tb = await (await import("@/lib/total-breakdown")).totalBreakdown(db as never, o.id).catch(() => null);
+            const tbRows: [string, number][] = tb
+              ? [
+                  ["Subtotal", tb.subtotalCents],
+                  ...tb.fees.map((f, k): [string, number] => [k === 0 && f.label === "Delivery" ? "Delivery" : `Service: ${f.label}`, f.cents]),
+                  ...tb.discounts.map((d): [string, number] => [d.label === "Discount" ? "Discount" : `Discount: ${d.label}`, -d.cents]),
+                  ["Taxable Subtotal", tb.taxableSubtotalCents],
+                  [`Sales Tax${tb.taxPercent ? ` (${tb.taxPercent}%)` : ""}`, tb.taxCents],
+                  ["Total", tb.totalCents],
+                  ...(tb.depositCents !== null ? [["Deposit", tb.depositCents] as [string, number]] : []),
+                  ["Paid", tb.paidCents],
+                  ...(tb.refundAddedBackCents ? [["Refund Added Back", tb.refundAddedBackCents] as [string, number]] : []),
+                  ["Balance", tb.balanceCents],
+                  ...(tb.creditCents ? [["Credit Owed", tb.creditCents] as [string, number]] : []),
+                ]
+              : [];
             return (
               <details className="card p-5" data-price-trace>
                 <summary className="cursor-pointer font-bold">Why This Price{mismatch ? " (Difference Found)" : ""}</summary>
@@ -626,6 +653,19 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     ))}
                   </tbody>
                 </table>
+                {tbRows.length ? (
+                  <table className="mt-4 w-full text-sm" data-total-breakdown>
+                    <thead><tr><th className="th">Total Breakdown</th><th className="th text-right">Amount</th></tr></thead>
+                    <tbody>
+                      {tbRows.map(([label, cents], i) => (
+                        <tr key={i} className={label === "Total" || label === "Balance" ? "font-semibold" : ""}>
+                          <td className="td">{label}</td>
+                          <td className="td text-right">{formatMoney(cents, { cents: true })}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
               </details>
             );
           })()}
@@ -832,6 +872,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const hand = o.handPriceCents === null ? null : { cents: o.handPriceCents, reason: o.handPriceReason ?? "", by: o.handPriceBy, at: o.handPriceAt ? (await import("@/lib/dual-date")).dualDateTime(o.handPriceAt) : null };
           return <HandPricePanel orderId={o.id} rentalsCents={o.subtotalCents} hand={hand} blocked={HP.handPriceBlocked(o, items.length > 0)} switchOn={on} />;
         })())}
+        {staff.role === "owner" && (await (async () => {
+          // New plan CR-4 (migration 0174): Archive while orderArchiveOn is on; Unarchive whenever the order is archived
+          const AR = await import("@/lib/order-archive");
+          const on = await AR.orderArchiveOn();
+          if (!on && !o.archivedAt) return null;
+          const ArchivePanel = (await import("./ArchivePanel")).default;
+          const archived = o.archivedAt ? { at: (await import("@/lib/dual-date")).dualDateTime(o.archivedAt), by: o.archivedBy ?? "Owner" } : null;
+          return <ArchivePanel orderId={o.id} archived={archived} canArchive={on && (AR.ARCHIVABLE_STATUSES as readonly string[]).includes(o.status)} />;
+        })())}
         {staff.role !== "delivery" && o.status !== "CANCELLED" && (await (async () => {
           // New plan WF-37 (Dec 3, 2026): sales tax by hand, with a reason, while taxOverrideOn is on (or one is set, to take
           // it back); the Owner, or someone with the tick "Change an Order's Sales Tax by Hand"
@@ -864,6 +913,22 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </form>
           );
         })())}
+        {await (async () => {
+          // New plan CR-A-315 (Dec 3, 2026): a note the customer sees on the pay page, apart from the staff notes; customerNoteOn
+          const cn = await import("@/lib/customer-note");
+          if (!cn.customerNoteOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const { saveCustomerNoteAction } = await import("./customer-note-actions");
+          const canSave = staff.role === "owner" || staff.role === "secretary";
+          return (
+            <form id="customer-note" action={saveCustomerNoteAction} className="card mb-5 grid gap-2 p-5" data-customer-note>
+              <h2 className="font-bold">Note for the Customer</h2>
+              <p className="text-xs text-muted">Shown to the customer on the pay page exactly as typed. The order notes above stay staff only.</p>
+              <input type="hidden" name="orderId" value={o.id} />
+              <textarea name="customerNote" aria-label="Note for the Customer" defaultValue={o.customerNote ?? ""} maxLength={cn.CUSTOMER_NOTE_MAX} rows={3} disabled={!canSave} className="input" />
+              {canSave && <button className="btn-ghost w-fit">Save Note for the Customer</button>}
+            </form>
+          );
+        })()}
         {staff.role === "owner" && (await (async () => {
           // Payments decision Y2: delivery price by hand, Owner only, while the switch in All settings is on (off to start)
           const DO = await import("@/lib/delivery-override");

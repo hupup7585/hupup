@@ -28,6 +28,8 @@ describe("deep check Nov 29 S33: secrets kept as settings are not in the backup"
     expect(JSON.stringify(json)).not.toContain("$2a$12$");
   });
   it("no ordinary setting is taken for a secret", () => {
-    expect(Object.keys(SETTING_DEFAULTS).filter((k) => SECRET_SETTING.test(k))).toEqual([]);
+    // decided item A35: authAppSecrets holds the encrypted authenticator keys, a real secret kept out of the backup
+    expect(Object.keys(SETTING_DEFAULTS).filter((k) => SECRET_SETTING.test(k) && k !== "authAppSecrets")).toEqual([]);
+    expect(SECRET_SETTING.test("authAppSecrets")).toBe(true);
   });
 });

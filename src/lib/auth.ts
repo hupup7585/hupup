@@ -324,7 +324,7 @@ export async function googleLogin(googleEmail: string, trustDevice: boolean): Pr
   return { ok: true, role: u.role };
 }
 
-async function startSession(staffIn: StaffUser, method: "sms_code" | "email_code" | "password" | "google", trustDevice: boolean) {
+async function startSession(staffIn: StaffUser, method: "sms_code" | "email_code" | "password" | "google" | "auth_app", trustDevice: boolean) {
   // The Owner (ADMIN_PHONE) becomes a real account on first sign-in, so the Owner can set a password and own history.
   let staff = staffIn;
   if (staff.role === "owner" && !staff.userId) {
@@ -480,6 +480,46 @@ export async function passwordLogin(rawPhone: string, password: string, trustDev
   return { ok: true, role: u.role };
 }
 
+/**
+ * Decided item A35 (Off): sign in with the 6-digit code from an authenticator app the person set up under My Account.
+ * Owner and Secretary only (Delivery signs in by text code, as decided). Wrong codes count against the same tries and
+ * lock as the password.
+ */
+export async function authAppLogin(rawPhone: string, code: string, trustDevice: boolean): Promise<{ ok: boolean; error?: string; role?: Role }> {
+  const generic = "That code is not correct.";
+  const aa = await import("@/lib/auth-app");
+  const { getSettings } = await import("@/lib/settings");
+  if (!aa.authAppOn((await getSettings()) as unknown as Record<string, unknown>)) return { ok: false, error: "Authenticator app sign-in is off." };
+  const phone = toE164(rawPhone);
+  const [u] = phone ? await db.select().from(adminUsers).where(eq(adminUsers.phone, phone)).limit(1) : [];
+  if (!u || !u.active || !aa.authAppRole(u.role) || (await aa.authAppState(u.id)) !== "on") {
+    await audit("login.auth_app_failed", u?.id ?? null, { reason: !u ? "unknown" : !u.active ? "inactive" : !aa.authAppRole(u.role) ? "role" : "not_set_up" });
+    return { ok: false, error: generic };
+  }
+  // the same try counter as the password, used up before the code is checked
+  const [c] = await db
+    .update(adminUsers)
+    .set({
+      failedLogins: sql`CASE WHEN ${adminUsers.lockedUntil} IS NOT NULL AND ${adminUsers.lockedUntil} <= now() THEN 1 ELSE ${adminUsers.failedLogins} + 1 END`,
+      lockedUntil: sql`CASE WHEN ${adminUsers.lockedUntil} <= now() THEN NULL ELSE ${adminUsers.lockedUntil} END`,
+    })
+    .where(eq(adminUsers.id, u.id))
+    .returning({ failures: adminUsers.failedLogins, lockedUntil: adminUsers.lockedUntil });
+  const maxFailures = (await signInTryLimits()).password;
+  if ((c?.lockedUntil && c.lockedUntil > new Date()) || (c?.failures ?? 0) > maxFailures) {
+    if (!c?.lockedUntil) await db.update(adminUsers).set({ lockedUntil: new Date(Date.now() + (await signInNums()).lockMinutes * 60_000) }).where(and(eq(adminUsers.id, u.id), isNull(adminUsers.lockedUntil)));
+    await audit("login.auth_app_locked", u.id, {});
+    return { ok: false, error: `${generic} Too many tries: try again later or use a texted code.` };
+  }
+  if (!(await aa.checkAuthAppCode(u.id, code))) {
+    if ((c?.failures ?? 0) >= maxFailures) await db.update(adminUsers).set({ lockedUntil: new Date(Date.now() + (await signInNums()).lockMinutes * 60_000) }).where(eq(adminUsers.id, u.id));
+    await audit("login.auth_app_failed", u.id, { failures: c?.failures ?? null });
+    return { ok: false, error: generic };
+  }
+  await startSession({ userId: u.id, role: u.role, name: u.name, phone: u.phone }, "auth_app", trustDevice);
+  return { ok: true, role: u.role };
+}
+
 export async function hashPassword(pw: string) {
   // deep check A-29 (Dec 2, 2026): the shortest password comes from Admin (Staff > Sign-In Rules); never below 10
   const min = Math.max(MIN_PASSWORD_LENGTH, await (await import("@/lib/sign-in-rules")).passwordMinimum().catch(() => MIN_PASSWORD_LENGTH));
@@ -593,10 +633,25 @@ export async function requireAdmin() {
  * address, never by the page a post came from, so a tick for one Owner screen opens only that screen's buttons.
  * An address that is no ticked section (OWNER_ONLY) stays the Owner's alone.
  */
+/** Decided item A3: the Secretary may view All Settings (read only) while the Owner's switch is on. */
+export async function configSecretaryView(): Promise<boolean> {
+  try {
+    return ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).configSecretaryReadOnly === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function requireOwner(at: string) {
   const s = await currentStaff();
   if (!s) redirect(await signInPage());
   if (s.role === "owner") return s;
+  // decided item A3 (Nov 28, 2026): All Settings is the Owner's (the decision). The alternative, a read-only view for the
+  // Secretary (configSecretaryReadOnly, Off): they may open All Settings and look; every button there is refused.
+  if (s.role === "secretary" && at === "/admin/config" && (await configSecretaryView())) {
+    if (!(await isButtonPress())) return s;
+    redirect(homeFor(s.role));
+  }
   if (s.role !== "delivery" && (await sectionGate(s, true, at)) === true) {
     // deep check A-01 (Dec 3, 2026): on an Owner screen the Owner ticked for them, a button that changes something live
     // (a server action) also needs the "Approve settings" tick; without it the screen is view only

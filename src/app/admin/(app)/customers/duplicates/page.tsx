@@ -13,6 +13,8 @@ export const dynamic = "force-dynamic";
 export default async function DuplicateCustomersPage() {
   await requireOwner("/admin/customers/duplicates");
   const groups = await findDuplicateCustomers();
+  // decided item A22 (Nov 27, 2026): Merge buttons (the decision); the alternative "suggest only" hides them (Off)
+  const suggestOnly = (((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).duplicatesSuggestOnly === true);
   const records = groups.reduce((s, g) => s + g.records.length, 0);
   return (
     <div className="w-full space-y-5">
@@ -62,7 +64,11 @@ export default async function DuplicateCustomersPage() {
               </tbody>
             </table>
           </div>
-          <MergeGroup groupKey={g.key} ids={g.records.map((r) => r.id)} suggestedKeepId={g.suggestedKeepId} anyStop={g.anyStop} />
+          {suggestOnly ? (
+            <p className="mt-2 text-sm text-muted" data-suggest-only>Suggestion only: merging is turned off (All Settings, Customers: Duplicate Customers: Suggest Only).</p>
+          ) : (
+            <MergeGroup groupKey={g.key} ids={g.records.map((r) => r.id)} suggestedKeepId={g.suggestedKeepId} anyStop={g.anyStop} />
+          )}
         </div>
       ))}
       {!groups.length && <div className="card p-6 text-center text-muted">No possible duplicates found.</div>}

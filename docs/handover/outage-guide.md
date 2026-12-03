@@ -13,4 +13,4 @@ texts or emails stop working. Read only steps first; nothing here costs money.
 | Card payments failing | System Status blockers; the payment page's own message. | Sola (and Stripe backup, if on) dashboards. Never retry a charge by hand. |
 
 During an outage, customers can still call (845) 777-7585; staff take the order by hand and enter it once the system
-is back.
+is back (Paper Order Import, CR-17: the staff runbook is `docs/outage-runbook.md`).

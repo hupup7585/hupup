@@ -59,7 +59,7 @@ describe("week rows", () => {
   });
   it("both pages use them", () => {
     const pick = readFileSync("src/app/admin/(app)/pos/MonthCalendar.tsx", "utf8");
-    for (const x of ["data-prev-week", "data-next-week", "data-prev-month", "data-next-month", "data-this-week", "PAST_DAY_CLASS", "data-today-tag", "calendarFor(start, WEEKS_SHOWN * 7)"]) expect(pick).toContain(x);
+    for (const x of ["data-prev-week", "data-next-week", "data-prev-month", "data-next-month", "data-this-week", "PAST_DAY_CLASS", "data-today-tag", "calendarFor(start, weeksShown * 7)", "const weeksShown = monthView ? 6 : WEEKS_SHOWN;"]) expect(pick).toContain(x);
     expect(pick).toContain("disabled={off}"); // past days can't be picked
     const cal = readFileSync("src/app/admin/(app)/calendar/page.tsx", "utf8");
     for (const x of ["data-prev-week", "data-next-week", "data-prev-month", "data-next-month", "data-this-week", "PAST_DAY_CLASS", "monthsTitle(days)"]) expect(cal).toContain(x);

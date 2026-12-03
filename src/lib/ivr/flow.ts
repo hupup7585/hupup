@@ -4904,7 +4904,8 @@ const handlers: Record<string, Handler> = {
       // Hark's bug 6: the line keeps its pickup day and its closed-day span (box 17: 1.5 days) from the last call
       const r = await reserveItem({ orderId: null, productId: l.productId, qty: l.qty, eventDate: l.date, channel: "PHONE", status: "HOLD", holdExpiresAt: minutesFromNow(await phoneHoldMinutes()), callSid: ctx.callSid, pickupDate: l.pickup });
       if (r.ok && l.span) {
-        await db.update(orders).set({ spanDays: l.span }).where(eq(orders.id, r.orderId));
+        const SD = await import("@/lib/span-days"); // CR-5: the exact span too, while fractionalSpanOn is on
+        await db.update(orders).set(SD.spanColumns(l.span, await SD.fractionalSpanOn())).where(eq(orders.id, r.orderId));
         await refreshOrderTotals(r.orderId);
       }
       lines.push({ p: l.productId, name: l.name, qty: l.qty, d: l.date, holdId: r.ok ? r.orderId : null, state: r.ok ? "free" : "taken", pk: l.pickup, span: l.span });
@@ -5871,7 +5872,8 @@ const handlers: Record<string, Handler> = {
     // A closed day booked from the day before (Nov 20, 2026): the booking is charged as its days (1.5 or 2)
     const span = ctx.session?.data.spanDays?.[date];
     if (span?.days) {
-      await db.update(schema.orders).set({ spanDays: span.days }).where(eq(schema.orders.id, r.orderId));
+      const SD = await import("@/lib/span-days"); // CR-5: the exact span too, while fractionalSpanOn is on
+      await db.update(schema.orders).set(SD.spanColumns(span.days, await SD.fractionalSpanOn())).where(eq(schema.orders.id, r.orderId));
       const { refreshOrderTotals } = await import("@/lib/orders");
       await refreshOrderTotals(r.orderId);
     }
@@ -7627,7 +7629,7 @@ const handlers: Record<string, Handler> = {
     const { roundTaxPerBooking, taxRoundingOf } = await import("@/lib/pricing");
     // Books B4: the Owner's untaxed catalog items (blank list = 0, as today)
     const { orderUntaxedCents } = await import("@/lib/orders");
-    const untaxedOn = Boolean(String((settings as unknown as Record<string, unknown>).untaxedItems ?? "").trim());
+    const untaxedOn = (await import("@/lib/tax-categories")).untaxedActive(settings as unknown as Record<string, unknown>); // Books B4, WF-34 tax categories
     const untaxed = untaxedOn ? await Promise.all(days.map((o) => orderUntaxedCents(db, o.order.id, o.order.subtotalCents))) : days.map(() => 0);
     const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, dayFees[i], withTaxOn(settings, o.order.eventDate), data.address /* B-09: the county rate when that switch is on */, untaxed[i]));
     const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" && !untaxed.some((u) => u > 0) ? roundTaxPerBooking(base0, settings as unknown as Record<string, unknown>) : base0;
@@ -7670,6 +7672,11 @@ const handlers: Record<string, Handler> = {
           updatedAt: new Date(),
         })
         .where(and(eq(orders.id, o.order.id), eq(orders.status, "HOLD")));
+    }
+    // New plan CR-12 (switch pricingOrderSpec71, Off = nothing): the document's pricing order; never stops a checkout
+    {
+      const { applyPricingOrderSpec71 } = await import("@/lib/price-pipeline");
+      for (const { o } of perDay) await applyPricingOrderSpec71(db, o.order.id).catch((e) => console.error("pricingOrderSpec71", e));
     }
     await updateSession(ctx.callSid, { outcome: "checked_out" }, ctx.session);
     // Address check with two backups (Abraham, Nov 27, 2026): a house no map service could place is priced by its town

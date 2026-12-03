@@ -1,18 +1,18 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { KeyRound, Mail, MessageSquareText } from "lucide-react";
-import { passwordAction, sendCodeAction, sendEmailCodeAction, verifyCodeAction } from "./actions";
+import { KeyRound, Mail, MessageSquareText, Smartphone } from "lucide-react";
+import { authAppAction, passwordAction, sendCodeAction, sendEmailCodeAction, verifyCodeAction } from "./actions";
 
 /** Staff sign-in: one Username field (username, phone number or email), then a code by email or text, or a password. */
-export type SignInWay = "password" | "email" | "sms";
+export type SignInWay = "password" | "email" | "sms" | "app";
 /** Remembered on this device only (never per account on this page, so the page tells a stranger nothing). */
 export const SIGNIN_WAY_COOKIE = "hup_signin_way";
 
-export default function LoginForm({ smsActive = true, emailActive = true, googleActive = false, googleError = null, initialWay = "password" }: { smsActive?: boolean; emailActive?: boolean; googleActive?: boolean; googleError?: string | null; initialWay?: SignInWay }) {
+export default function LoginForm({ smsActive = true, emailActive = true, googleActive = false, googleError = null, initialWay = "password", appActive = false }: { smsActive?: boolean; emailActive?: boolean; googleActive?: boolean; googleError?: string | null; initialWay?: SignInWay; /** decided item A35 (Off) */ appActive?: boolean }) {
   const [phone, setPhone] = useState("");
   const [way, setWay] = useState<SignInWay>(initialWay);
-  const mode: "code" | "password" = way === "password" ? "password" : "code";
+  const mode: "code" | "password" | "app" = way === "password" ? "password" : way === "app" ? "app" : "code";
   const remember = (w: SignInWay) => {
     try {
       document.cookie = `${SIGNIN_WAY_COOKIE}=${w}; path=/admin; max-age=31536000; samesite=lax`;
@@ -57,12 +57,13 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
         </label>
 
         {!sent && (
-          <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="How do you want to sign in?" data-signin-choice>
+          <div className={`grid gap-2 ${appActive ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`} role="tablist" aria-label="How do you want to sign in?" data-signin-choice>
             {(
               [
                 ["password", "Password", KeyRound],
                 ["email", "Code by Email", Mail],
                 ["sms", "Code by Text", MessageSquareText],
+                ...(appActive ? ([["app", "Authenticator App", Smartphone]] as const) : []),
               ] as const
             ).map(([w, label, Icon]) => (
               <button key={w} type="button" role="tab" aria-selected={way === w} data-way={w} onClick={() => (setWay(w), setError(null))} className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-3 text-sm font-bold sm:flex-row sm:gap-1.5 ${way === w ? "border-navy bg-navy text-white" : "border-line bg-white text-navy hover:border-navy"}`}>
@@ -142,6 +143,30 @@ export default function LoginForm({ smsActive = true, emailActive = true, google
               {pending ? "Checking…" : "Sign In"}
             </button>
             <p className="text-xs text-muted">No password yet? Choose &ldquo;Send me a code&rdquo;, sign in, then set one under My account (or ask the Owner to set it on the Staff page). Delivery staff sign in by text code only.</p>
+          </form>
+        )}
+
+        {mode === "app" && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              start(async () => {
+                setError(null);
+                const r = await authAppAction(phone, code, trust);
+                if (r && !r.ok) setError(r.error ?? "Could not sign in.");
+              });
+            }}
+            className="space-y-3"
+            data-app-signin
+          >
+            <label className="block">
+              <span className="label">6-Digit Code From Your App</span>
+              <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="input text-center text-2xl tracking-[0.4em]" placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+            </label>
+            <button className="btn-dark w-full py-3" disabled={pending || code.length !== 6 || phone.trim().length < 3}>
+              {pending ? "Checking…" : "Sign In"}
+            </button>
+            <p className="text-xs text-muted">Only after you set up the app under My Account. Delivery staff: code by text only.</p>
           </form>
         )}
 

@@ -1,0 +1,385 @@
+openapi: 3.0.3
+info:
+  title: Hup Up Attractions Staff Contract
+  version: "1"
+  description: |
+    Plan items WF-8, CA-1 and ED-1 (Abraham's rules, Dec 3, 2026, 1:39 PM ET). The contract a future staff or driver
+    app would use. Contract only: no app is connected.
+
+    - Staff only. There are no customer logins and no customer access to internal records.
+    - Off by default. While the Owner's switch `apiV1On` (All Settings, "Staff app connection") is off, every
+      `/api/v1/staff/...` call answers 404 `{"error":"not available"}`, with or without a key.
+    - Read only, plus the Deliveries screen's own stop steps. Nothing charges, refunds, voids or deletes.
+    - Keys are made and revoked by the Owner only (Settings, Staff App Keys). A key belongs to one active staff member,
+      has a kind (`office` or `delivery`) and a list of scopes, and is kept only as a SHA-256 hash. Send it as
+      `Authorization: Bearer hupstaff_...` (or `X-Api-Key`).
+    - Each scope also needs the same Admin screen tick the person needs in Admin (Staff, Roles). A person whose working
+      role is Delivery sees only their own stops and orders.
+    - A delivery key, or any key of a Delivery login, never gets money fields (no `money`, `unitPriceCents`,
+      `balanceDueCents` or `price`), and notes come as drivers see them on Deliveries. Card numbers, Sola and Stripe
+      references and payment results are never sent to anyone.
+    - 60 calls a minute per key (429 with Retry-After). Every PATCH is written to the Activity log (`api_v1.delivery_stage`)
+      next to the Deliveries screen's own row.
+    - Answers carry `Cache-Control: no-store` and `X-Robots-Tag: noindex`. Every successful answer has `"version": 1`.
+servers:
+  - url: /api/v1/staff
+security:
+  - staffKey: []
+components:
+  securitySchemes:
+    staffKey:
+      type: http
+      scheme: bearer
+      description: A staff key made on Settings, Staff App Keys (starts with hupstaff_).
+  parameters:
+    Date:
+      name: date
+      in: query
+      required: true
+      schema: { type: string, format: date, example: "2026-12-06" }
+  responses:
+    NotAvailable:
+      description: The switch apiV1On is off (every route), or the record was not found or is not this driver's.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: No key, an unknown key, a revoked key, or the staff member is inactive or their access ended.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: The key lacks the scope, the kind of key may not hold it, or the person's role lacks the Admin screen.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooMany:
+      description: More than 60 calls in a minute on this key.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    BadRequest:
+      description: A missing or wrong parameter.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+    Customer:
+      type: object
+      nullable: true
+      properties:
+        id: { type: integer }
+        name: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+    Money:
+      type: object
+      description: Office keys only.
+      properties:
+        subtotalCents: { type: integer }
+        deliveryFeeCents: { type: integer }
+        taxCents: { type: integer }
+        totalCents: { type: integer, nullable: true }
+        paidCents: { type: integer }
+        balanceDueCents: { type: integer }
+    Order:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        status: { type: string, enum: [HOLD, PENDING_PAYMENT, CONFIRMED, DELIVERED, PICKED_UP, CANCELLED, NEEDS_ATTENTION, ON_HOLD, HOLD_EXPIRED] }
+        channel: { type: string, enum: [PHONE, POS, WEB] }
+        eventDate: { type: string, format: date }
+        pickupDate: { type: string, format: date }
+        deliveryTime: { type: string, nullable: true }
+        deliveryAddress: { type: string, nullable: true }
+        deliveryInfo: { type: string, nullable: true }
+        notes: { type: string, nullable: true, description: "Delivery keys: the notes as drivers see them (money sentences left out)." }
+        deliveryDriverId: { type: integer, nullable: true }
+        pickupDriverId: { type: integer, nullable: true }
+        customer: { $ref: "#/components/schemas/Customer" }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              productId: { type: integer }
+              name: { type: string }
+              qty: { type: integer }
+              unitPriceCents: { type: integer, nullable: true, description: Office keys only. }
+        money: { $ref: "#/components/schemas/Money" }
+    Stop:
+      type: object
+      properties:
+        orderId: { type: integer }
+        number: { type: string }
+        stop: { type: string, enum: [delivery, pickup] }
+        done: { type: boolean }
+        stage: { type: string, description: "booked, out_for_delivery, delivered, out_for_pickup, picked_up, problem, or a WF-8-7 extra step" }
+        stageAt: { type: string, format: date-time, nullable: true }
+        status: { type: string }
+        day: { type: string, format: date }
+        deliveryTime: { type: string, nullable: true }
+        address: { type: string, nullable: true }
+        deliveryInfo: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        driverId: { type: integer, nullable: true }
+        customer: { $ref: "#/components/schemas/Customer" }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              productId: { type: integer }
+              name: { type: string }
+              qty: { type: integer }
+        balanceDueCents: { type: integer, description: Office keys only. }
+    Quote:
+      type: object
+      properties:
+        id: { type: integer }
+        version: { type: integer }
+        eventDate: { type: string, format: date }
+        customerName: { type: string }
+        customerPhone: { type: string, nullable: true }
+        totalCents: { type: integer, nullable: true }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              productId: { type: integer }
+              qty: { type: integer }
+        createdAt: { type: string, format: date-time }
+paths:
+  /orders:
+    get:
+      summary: Orders whose delivery day is the date
+      description: "Scope orders:read and the Orders screen. A Delivery login gets only orders with one of its own stops. Leaves out holds that ran out."
+      parameters: [{ $ref: "#/components/parameters/Date" }]
+      responses:
+        "200":
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer, example: 1 }
+                  date: { type: string, format: date }
+                  orders: { type: array, items: { $ref: "#/components/schemas/Order" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /orders/{id}:
+    get:
+      summary: One order
+      description: "Scope orders:read. A Delivery login gets 404 for an order with none of its stops."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The order.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer }
+                  order: { $ref: "#/components/schemas/Order" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /availability:
+    get:
+      summary: How many of one item are free on a day
+      description: "Scope availability:read and the Calendar, New Booking, Orders or Equipment Units screen. The same check a booking's save uses (checkBookable). Office keys also get the one-item price New Booking shows (quoteBooking). Nothing is held."
+      parameters:
+        - { name: itemId, in: query, required: true, schema: { type: integer } }
+        - { $ref: "#/components/parameters/Date" }
+      responses:
+        "200":
+          description: The count.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer }
+                  itemId: { type: integer }
+                  name: { type: string }
+                  active: { type: boolean }
+                  date: { type: string, format: date }
+                  pickupDate: { type: string, format: date }
+                  owned: { type: integer }
+                  available: { type: integer }
+                  price:
+                    type: object
+                    description: Office keys only.
+                    properties:
+                      unitPriceCents: { type: integer, nullable: true }
+                      itemsCents: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /deliveries:
+    get:
+      summary: The day's delivery and pickup stops
+      description: "Scope deliveries:read and the Deliveries screen. Chosen as the Deliveries screen chooses them. A Delivery login gets only its own stops (and helper stops while vehiclesOn is on). Blank date = the drivers' today."
+      parameters:
+        - { name: date, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The stops.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer }
+                  date: { type: string, format: date }
+                  stops: { type: array, items: { $ref: "#/components/schemas/Stop" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /deliveries/{orderId}/{stop}:
+    patch:
+      summary: Mark one step of a stop
+      description: |
+        Scope deliveries:write and the Deliveries screen. Runs the Deliveries screen's own step (src/lib/delivery-stop-steps.ts)
+        with every check it has: a Delivery login only on its own stops, the photo and signature rules, the tax exempt
+        certificate, how many days ahead, the balance due choice and the order status rules. The WF-8-7 extra steps
+        work only while moreDriverStagesOn is on. Writes the screen's own Activity log row plus api_v1.delivery_stage.
+        Never charges, refunds, voids or deletes.
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: integer } }
+        - { name: stop, in: path, required: true, schema: { type: string, enum: [delivery, pickup] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stage]
+              properties:
+                stage: { type: string, enum: [out_for_delivery, delivered, out_for_pickup, picked_up, problem, accepted, loaded, arrived, returned, inspected] }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer }
+                  ok: { type: boolean }
+                  message: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "409":
+          description: Refused by the Deliveries screen's checks; the message is the screen's own.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: false }
+                  error: { type: string }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /quotes:
+    get:
+      summary: New Booking quotes for an event day (newest version of each)
+      description: "Scope quotes:read (office keys only) and the New Booking screen."
+      parameters: [{ $ref: "#/components/parameters/Date" }]
+      responses:
+        "200":
+          description: The quotes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer }
+                  date: { type: string, format: date }
+                  quotes: { type: array, items: { $ref: "#/components/schemas/Quote" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /quotes/{id}:
+    get:
+      summary: Every version of one quote
+      description: "Scope quotes:read (office keys only)."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The quote.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer }
+                  quote: { $ref: "#/components/schemas/Quote" }
+                  versions: { type: array, items: { $ref: "#/components/schemas/Quote" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /customers/{id}:
+    get:
+      summary: One customer and their last 50 orders
+      description: "Scope customers:read (office keys only) and the Customers screen."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The customer.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer }
+                  customer:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      name: { type: string, nullable: true }
+                      phone: { type: string, nullable: true }
+                      email: { type: string, nullable: true }
+                      address: { type: string, nullable: true }
+                      customerType: { type: string, nullable: true }
+                      notes: { type: string, nullable: true }
+                      smsOptOut: { type: boolean }
+                      marketingOptIn: { type: boolean }
+                      createdAt: { type: string, format: date-time }
+                      orders:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            number: { type: string }
+                            status: { type: string }
+                            eventDate: { type: string, format: date }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "429": { $ref: "#/components/responses/TooMany" }

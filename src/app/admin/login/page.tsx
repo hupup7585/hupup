@@ -37,7 +37,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const initialWay: SignInWay = saved === "email" || saved === "sms" ? saved : "password";
   return (
     <main className="grid min-h-screen place-items-center bg-navy px-4">
-      <LoginForm smsActive={smsLoginActive()} emailActive={emailLoginActive()} googleActive={googleLoginActive()} googleError={googleError} initialWay={initialWay} />
+      <LoginForm smsActive={smsLoginActive()} emailActive={emailLoginActive()} googleActive={googleLoginActive()} googleError={googleError} initialWay={initialWay} appActive={await (async () => (await import("@/lib/auth-app")).authAppOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>))().catch(() => false)} />
     </main>
   );
 }

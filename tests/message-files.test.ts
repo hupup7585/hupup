@@ -142,7 +142,8 @@ describe("sending", () => {
   });
   it("Delivery staff are unchanged: the free reply (and attaching) is Owner only; the delivery photo step is separate", () => {
     const a = readFileSync("src/app/admin/(app)/messages/actions.ts", "utf8");
-    expect(a.match(/await requireOwner\("[^"]+"\)/g)?.length).toBe(2);
+    // (the third is decided item A44's Send Now, Owner only too)
+    expect(a.match(/await requireOwner\("[^"]+"\)/g)?.length).toBe(3);
     expect(readFileSync("src/app/admin/(app)/messages/page.tsx", "utf8")).toContain('staff.role === "owner" ? (\n                <ReplyForm');
   });
 });

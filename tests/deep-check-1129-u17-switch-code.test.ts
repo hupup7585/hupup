@@ -46,3 +46,31 @@ describe("U17: switch code tries", () => {
     void readFileSync; void sensitiveRefusal; void SENSITIVE_SWITCHES; void form;
   });
 });
+
+describe("decided item A10: what the safety check asks for (both by default)", () => {
+  it("both by default; code only or typed words only when chosen; money switches always both; the check stays on", async () => {
+    const { confirmMode, SETTING_DEFAULTS } = { ...(await import("@/lib/switch-guard")), ...(await import("@/lib/settings")) };
+    expect((SETTING_DEFAULTS as unknown as Record<string, unknown>).guardConfirmMode).toBe("both");
+    expect(confirmMode({}, "callRecording")).toBe("both");
+    expect(confirmMode({ guardConfirmMode: "code" }, "callRecording")).toBe("code");
+    expect(confirmMode({ guardConfirmMode: "typed" }, "googleLiveVoice")).toBe("typed");
+    for (const sw of ["solaPhonePayOn", "stripeProvider", "liveRefundsOn"]) expect(confirmMode({ guardConfirmMode: "typed" }, sw)).toBe("both");
+    await guard(true);
+    // typed only: the words alone pass (logged); wrong words still refused
+    await saveSetting("guardConfirmMode", "typed", null);
+    clearSettingsCache();
+    expect(await sensitiveRefusal(1, "callRecording", true, form("", "turn on call recording"))).toBeNull();
+    expect(await sensitiveRefusal(1, "callRecording", true, form("", "yes"))).toMatch(/^Type /);
+    // ... but never for a money switch
+    expect(await sensitiveRefusal(1, "liveRefundsOn", true, form("", "TURN ON LIVE REFUNDS"))).toMatch(/Ask for a new code first/);
+    // code only: no words needed, the code is
+    await saveSetting("guardConfirmMode", "code", null);
+    clearSettingsCache();
+    expect(await sensitiveRefusal(1, "callRecording", true, form("", ""))).toMatch(/Ask for a new code first/);
+    const r = await requestSwitchCode(1, "callRecording");
+    expect(await sensitiveRefusal(1, "callRecording", true, form(r.devCode!, ""))).toBeNull();
+    await saveSetting("guardConfirmMode", "both", null);
+    clearSettingsCache();
+    expect(await sensitiveRefusal(1, "callRecording", true, form("", "TURN ON CALL RECORDING"))).toMatch(/Ask for a new code first/);
+  });
+});

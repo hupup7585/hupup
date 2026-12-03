@@ -21,3 +21,8 @@ Abraham's OK.
 ## Switches that could cost money
 Each is Owner only and off unless Abraham turned it on: code switches marked "costs" in Settings > Features (calling a
 customer back from voicemail, speech to text, Twilio scheduling), Google Maps look-ups, the Stripe backup.
+
+## Budget alerts (plan O60)
+With "budgetAlertsOn" (All Settings > System, off by default) the Owner gets one email per service at 50%, 75% and 90%
+each month: the database against the free 1 GB, emails against Resend's free 3,000 a month, and texts against the
+monthly dollar amount in "textBudgetDollars" (blank = no text alert). Nothing is stopped or bought by these emails.

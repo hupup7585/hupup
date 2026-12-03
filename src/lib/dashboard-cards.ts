@@ -34,3 +34,28 @@ export type OptInCard = keyof typeof OPT_IN_CARDS;
 export function dashboardCardsOptIn(value: unknown): Set<OptInCard> {
   return new Set(String(value ?? "").split("\n").map((s) => s.trim()).filter((k): k is OptInCard => k in OPT_IN_CARDS));
 }
+
+/**
+ * Decided item A13 (Abraham, Nov 29, 2026): one Dashboard for everyone who may open it (the default). The listed
+ * alternative, per-user layouts (dashboardPerUser, All Settings, System, Off): each person's own "Cards Shown", kept in
+ * dashboardCardsByUser ({"<user id>": {"off": "...", "optIn": "..."}}); someone who has not saved their own yet sees
+ * the shared choice.
+ */
+type St = Record<string, unknown> | null | undefined;
+export const dashboardPerUser = (st: St) => st?.dashboardPerUser === true;
+export function cardsByUser(st: St): Record<string, { off: string; optIn: string }> {
+  try {
+    const v = JSON.parse(String(st?.dashboardCardsByUser ?? "") || "{}");
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    const out: Record<string, { off: string; optIn: string }> = {};
+    for (const [k, e] of Object.entries(v as Record<string, { off?: unknown; optIn?: unknown }>)) if (/^\d+$/.test(k) && e && typeof e === "object") out[k] = { off: String(e.off ?? ""), optIn: String(e.optIn ?? "") };
+    return out;
+  } catch {
+    return {};
+  }
+}
+/** The Cards Shown in force for this person: their own when per-user layouts are on and they saved one, else the shared. */
+export function cardsFor(st: St, userId: number | null): { off: string; optIn: string; own: boolean } {
+  const mine = dashboardPerUser(st) && userId !== null ? cardsByUser(st)[String(userId)] : undefined;
+  return mine ? { ...mine, own: true } : { off: String(st?.dashboardCardsOff ?? ""), optIn: String(st?.dashboardCardsOptIn ?? ""), own: false };
+}

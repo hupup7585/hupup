@@ -77,6 +77,8 @@ Main writer: `src/lib/orders.ts` (the phone line also writes through `src/lib/iv
 | hold_expires_at / link_opened_at / link_hold_kind | timestamptz / text | How long the items stay held for this order | |
 | call_sid | text | The phone call that made it | |
 | span_days | real | A closed day booked across: charged as this many days | |
+| span_days_exact | numeric | The same span with two decimals, written and read only while `fractionalSpanOn` is on (CR-5, 0175) | |
+| archived_at / archived_by | timestamptz / text | Archived by the Owner: hidden from All Orders, everything kept; only while `orderArchiveOn` is on (CR-4, 0174) | |
 
 Links: `customer_id` → `customers` (no action); driver and helper ids → `admin_users` (no action); vehicle ids →
 `vehicles` (no action). `exempt_file_id` and `payment_group_id` are not linked.
@@ -288,6 +290,7 @@ Main writer: `src/app/admin/(app)/catalog/actions.ts`; prices also by `src/lib/p
 | size_order | int | Size within its category (for "next size up or down") | |
 | active / trashed_at | bool / timestamptz | On the catalog; in Garbage | |
 | details | jsonb | Equipment details by the Owner's field names (staff only) | |
+| details_public | jsonb | The detail names ticked Show on Website; empty = all internal; read only while `equipmentDetailsPublicOn` is on (WF-26, 0176) | |
 
 Links: `category_id` → `categories` (no action).
 
