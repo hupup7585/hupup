@@ -37,7 +37,7 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
   },
   closingLinkZman: {
     rabbeinu_tam: { label: "Rabbeinu Tam", note: "The payment link opens at the reopen time, 72 minutes after shkiah." },
-    tzeis: { label: "Tzeis (Nightfall)", note: "The payment link opens at the regular Motzei Shabbos time." },
+    tzeis: { label: "Tzeis (Nightfall)", note: "The payment link opens at the regular Mutze Shabbos time." },
   },
   phoneMenuNoKeyEnd: { hangup: END.hangup, operator: END.operator, voicemail: END.voicemail },
   phoneNoKeyEnd: END,
@@ -73,7 +73,7 @@ export const CHOICE_LABELS: Record<string, Record<string, ChoiceLabel>> = {
   },
   reopenNameAfterYomTov: {
     weekday: { label: "The Weekday Name", note: "The closed greeting names the evening by its weekday." },
-    mutzeYomTov: { label: "Motzei Yom Tov", note: "The closed greeting calls it Motzei Yom Tov." },
+    mutzeYomTov: { label: "Mutze Yom Tov", note: "The closed greeting calls it Mutze Yom Tov." },
   },
   closedGreetingFallback: {
     menu: { label: "The Main Menu", note: "While the closed greeting waits for your approval, callers get the main menu." },
