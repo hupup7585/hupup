@@ -949,6 +949,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           minWidth={560}
           rows={[
             ...BOOK_REPORTS.map((r) => [BOOK_REPORT_LABEL[r], <a className="text-navy underline" href={q(r)}>Excel</a>, <a className="text-navy underline" href={q(r, "csv")}>CSV</a>, <a className="text-navy underline" href={`/admin/bookkeeping/print?report=${r}&from=${from}&to=${to}&group=${group}`} target="_blank">Print</a>]),
+            // Books deep check B-42: the accountant's year-end package (the year of the end date chosen)
+            ["Year-End Package for the Accountant", <a key="y" className="text-navy underline" href={`/api/admin/books/year-end?year=${to.slice(0, 4)}`} data-year-end>Download Year-End Package {to.slice(0, 4)} (Zip)</a>, "", ""],
             ["QuickBooks", <a className="text-navy underline" href={q("ledger", "qbo")}>QuickBooks Online CSV</a>, <a className="text-navy underline" href={q("ledger", "iif")}>QuickBooks Desktop IIF</a>, <a className="text-navy underline" href={q("ledger", "qbj")}>QuickBooks Online Journal (Excel)</a>],
           ]}
         />
