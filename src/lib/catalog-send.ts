@@ -259,7 +259,12 @@ export async function catalogTextMessages(words: string): Promise<{ body: string
   const photos = await catalogPhotos(s);
   if (!photos.length) return [];
   const first = { body: words.split(CATALOG_NAME_TAG).join(await catalogDisplayName(s)), mediaUrls: [] as string[] };
-  return [first, ...photos.map((p) => ({ body: p.text, mediaUrls: [abs(p.photo)] }))];
+  // OT-03 (deep check, Dec 3, 2026): catalogTextMode. "series" (default) = today; "one_message" = the first text with
+  // up to 10 pictures in the same message (no picture texts); "first_two" = the first text, then only 2 pictures.
+  const mode = String((s as Record<string, unknown>).catalogTextMode ?? "series");
+  if (mode === "one_message") return [{ body: first.body, mediaUrls: photos.slice(0, 10).map((p) => abs(p.photo)) }];
+  const list = mode === "first_two" ? photos.slice(0, 2) : photos;
+  return [first, ...list.map((p) => ({ body: p.text, mediaUrls: [abs(p.photo)] }))];
 }
 
 /** The catalog's name from Admin; else the catalog PDF's file name (without .pdf); else "catalog". */

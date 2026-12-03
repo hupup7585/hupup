@@ -779,6 +779,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pay-breakdown.ts",
   "lib/phone-receipt.ts"
  ],
+ "catalogTextMode": [
+  "lib/catalog-send.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",

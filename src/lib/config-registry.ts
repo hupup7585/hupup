@@ -89,6 +89,7 @@ const EXACT: Record<string, Spec> = {
   orderStopGapDays: { mode: "edit", label: "Text rules: \"Reply STOP to opt out.\" again after (days without an order text)", group: "Texts and emails", type: "int", min: 1, max: 90 },
   zoneSameChargeEmail: { mode: "edit", label: "Address re-check: email the Owner about another zone when the delivery charge is the same (send = today, skip)", group: "Delivery", type: "choice", choices: ["send", "skip"] },
   payBreakdownPickupLine: { mode: "edit", label: "Payment link email and receipt: the pickup date after each day (kept = today, removed)", group: "Texts and emails", type: "choice", choices: ["kept", "removed"] },
+  catalogTextMode: { mode: "edit", label: "Catalog by text: how it is sent (series = today, one_message, first_two)", group: "Texts and emails", type: "choice", choices: ["series", "one_message", "first_two"] },
   autoReplyTestWindow: { mode: "edit", label: "Text auto-replies while texts go to test numbers only: test numbers only (today) or send to everyone who asked", group: "Texts and emails", type: "choice", choices: ["test", "send"] },
   geoGoogleOn: { mode: "edit", label: "Addresses: ask Google Maps first (needs GOOGLE_MAPS_API_KEY; can cost money)", group: "Delivery", type: "bool" },
   codeSwitchOverrides: page("/admin/config", "System", { label: "Switches that were in the code (Features page)", rule: (v) => checkOverrides(v) }),

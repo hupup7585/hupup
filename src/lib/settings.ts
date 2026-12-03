@@ -297,6 +297,7 @@ export const SETTING_DEFAULTS = {
   // OT-06 (Dec 2, 2026): address re-check found another zone with the same delivery charge: "send" (today) or "skip"
   zoneSameChargeEmail: "send",
   payBreakdownPickupLine: "kept",
+  catalogTextMode: "series",
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",
