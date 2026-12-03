@@ -253,7 +253,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "booksQuickbooksAccounts": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "app/api/admin/books/export/route.ts",
-  "lib/books-options.ts"
+  "lib/books-options.ts",
+  "lib/books-year-end.ts"
  ],
  "booksSolaMatchTolerance": [
   "app/admin/(app)/bookkeeping/actions.ts",
@@ -2328,12 +2329,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "bookOpeningCashCents": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
-  "lib/books-reports.ts"
+  "lib/books-reports.ts",
+  "lib/books-year-close.ts"
  ],
  "bookOpeningDate": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
-  "lib/books-reports.ts"
+  "lib/books-reports.ts",
+  "lib/books-year-close.ts"
  ],
  "glChartApprovedBy": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",

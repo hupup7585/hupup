@@ -500,7 +500,7 @@ export async function saveCancelledInvoiceAction(f: FormData) {
     const me = await currentStaff();
     if (me?.role !== "owner") throw new BooksError("Only the Owner can change this.");
     const v = s(f, "invoiceCancelledBooking");
-    if (v !== "asToday" && v !== "nothingOwed") throw new BooksError("Choose one of the two.");
+    if (!["asToday", "nothingOwed", "voidCredit", "refundDue"].includes(v)) throw new BooksError("Choose one of the four.");
     const before = (await getSettings()).invoiceCancelledBooking;
     await saveSetting("invoiceCancelledBooking", v, userId);
     await bookAudit(userId, "cancelled_invoice_saved", "settings", null, { before, after: v });

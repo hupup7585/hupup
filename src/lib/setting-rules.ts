@@ -83,7 +83,7 @@ export const calendarRules: Record<string, Rule> = {
   closeLagBaomer: rules.oneOf(["yes", "no"]),
   closeMutzeShabbos: rules.oneOf(["yes", "no"]),
   invoiceTermsDays: rules.wholeBetween(0, 365, "a number of days"),
-  invoiceCancelledBooking: rules.oneOf(["asToday", "nothingOwed"]),
+  invoiceCancelledBooking: rules.oneOf(["asToday", "nothingOwed", "voidCredit", "refundDue"]),
   mutzeAloneDaysUse: rules.oneOf(["off", "daysTimesRule", "daysOnly", "retired"]),
   calendarOverrides: (v) => {
     const bad = v

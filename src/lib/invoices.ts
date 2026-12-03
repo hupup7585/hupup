@@ -280,9 +280,27 @@ function replacedInvoiceOf(orderId: number) {
  */
 export const CANCELLED_INVOICE_APPROVED = false;
 export const CANCELLED_BADGE_DRAFT = "Cancelled";
-export const cancelledInvoiceZero = (v: unknown, approved = CANCELLED_INVOICE_APPROVED) => approved && v === "nothingOwed";
+/** BK-03 draft words (shown only once Abraham approves). */
+export const CANCELLED_VOID_BADGE_DRAFT = "Void";
+export const CANCELLED_CREDIT_NOTE_DRAFT = "Credit note for the amount paid";
+export const CANCELLED_REFUND_DUE_DRAFT = "Refund due";
+export const CANCELLED_INVOICE_MODES = ["nothingOwed", "voidCredit", "refundDue"] as const;
+export type CancelledInvoiceMode = (typeof CANCELLED_INVOICE_MODES)[number];
+/** BK-03 (Dec 3, 2026): the Owner's choice in force (null = as today); only once Abraham approves the words. */
+export const cancelledInvoiceMode = (v: unknown, approved = CANCELLED_INVOICE_APPROVED): CancelledInvoiceMode | null => (approved && (CANCELLED_INVOICE_MODES as readonly unknown[]).includes(v) ? (v as CancelledInvoiceMode) : null);
+export const cancelledInvoiceZero = (v: unknown, approved = CANCELLED_INVOICE_APPROVED) => cancelledInvoiceMode(v, approved) !== null;
+/**
+ * BK-03: a cancelled booking's invoice under each choice. "nothingOwed": $0.00 due. "voidCredit": the invoice reads as
+ * void, with a credit note for what was paid (balance $0.00). "refundDue": the balance shows the refund due (below zero)
+ * when money was paid. "Still owed" (money owed to you) is never below zero, the same for every choice.
+ */
+export function cancelledInvoiceView(mode: CancelledInvoiceMode, amountCents: number, paidCents: number, creditCents: number, o?: { status: string; total: number | null; sub: number }) {
+  if (mode === "voidCredit") return { balanceCents: 0, creditNoteCents: Math.max(0, paidCents), refundDueCents: 0 };
+  if (mode === "refundDue") return { balanceCents: paidCents > 0 ? -paidCents : 0, creditNoteCents: 0, refundDueCents: Math.max(0, paidCents) };
+  return { balanceCents: invoiceOwed(amountCents, paidCents, creditCents, o) - paidCents - creditCents, creditNoteCents: 0, refundDueCents: 0 };
+}
 
-export async function docDetail(id: number) {
+export async function docDetail(id: number, approved = CANCELLED_INVOICE_APPROVED) {
   const [doc] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!doc) return null;
   const lines = await db.select().from(schema.bookInvoiceLines).where(eq(schema.bookInvoiceLines.invoiceId, id)).orderBy(asc(schema.bookInvoiceLines.sortOrder));
@@ -304,10 +322,11 @@ export async function docDetail(id: number) {
   // A cancelled booking's invoice (Books audit Dec 2, 2026, parked): as today (its own balance, Paid / Unpaid badge)
   // unless the Owner picks "nothing more owed" AND Abraham has approved the badge word (CANCELLED_INVOICE_APPROVED)
   const order = doc.kind === "invoice" && doc.orderId ? (await ordersForInvoices([doc.orderId])).get(doc.orderId) : undefined;
-  const cancelled = order?.status === "CANCELLED" && cancelledInvoiceZero((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking);
-  const owed = cancelled ? invoiceOwed(doc.amountCents, paidCents, creditCents, order) : doc.amountCents;
-  const balanceCents = doc.kind === "invoice" ? owed - paidCents - creditCents : 0;
-  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, status: displayStatus(doc, paidCents, creditCents) };
+  const mode = order?.status === "CANCELLED" ? cancelledInvoiceMode((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking, approved) : null;
+  const cancelled = mode !== null;
+  const view = mode && doc.kind === "invoice" ? cancelledInvoiceView(mode, doc.amountCents, paidCents, creditCents, order) : null;
+  const balanceCents = doc.kind === "invoice" ? (view ? view.balanceCents : doc.amountCents - paidCents - creditCents) : 0;
+  return { doc, lines, payments, credits, paidCents, creditCents, balanceCents, cancelled, cancelledMode: mode, creditNoteCents: view?.creditNoteCents ?? 0, refundDueCents: view?.refundDueCents ?? 0, status: displayStatus(doc, paidCents, creditCents) };
 }
 
 export function displayStatus(doc: Invoice, paidCents: number, creditCents: number, today = todayISO()): DisplayStatus {
@@ -324,7 +343,7 @@ export function displayStatus(doc: Invoice, paidCents: number, creditCents: numb
   return doc.dueDate < today ? "Overdue" : "Sent";
 }
 
-export async function listDocs(kind?: DocKind) {
+export async function listDocs(kind?: DocKind, approved = CANCELLED_INVOICE_APPROVED) {
   // Deep check Nov 30 06:00 A25: the latest 200 of this kind (the kind was filtered after the 200, so quotes could crowd
   // out invoices), plus every draft and every issued invoice not paid in full, however old, so it can still be paid.
   // Books audit Dec 2, 2026: a refund on the invoice counts against what was paid (as invoicePaidCents does); it was
@@ -342,11 +361,14 @@ export async function listDocs(kind?: DocKind) {
   const paid = await invoicePaidCents(ids); // S48 second half: a booking's own payments count, as on the invoice page
   const credits = await creditsFor(ids);
   const orders = await ordersForInvoices(list.filter((d) => d.kind === "invoice").map((d) => d.orderId));
+  const mode = cancelledInvoiceMode((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking, approved); // BK-03: as the invoice page
   return list.map((d) => {
     const p = paid.get(d.id) ?? 0;
     const c = credits.get(d.id) ?? 0;
-    const owed = invoiceOwed(d.amountCents, p, c, d.orderId != null ? orders.get(d.orderId) : undefined); // B43, as money owed to you
-    return { ...d, paidCents: p, creditCents: c, balanceCents: d.kind === "invoice" && d.status === "open" ? owed - p - c : 0, display: displayStatus(d, p, c) };
+    const o = d.orderId != null ? orders.get(d.orderId) : undefined;
+    const owed = invoiceOwed(d.amountCents, p, c, o); // B43, as money owed to you
+    const bal = mode && o?.status === "CANCELLED" ? cancelledInvoiceView(mode, d.amountCents, p, c, o).balanceCents : owed - p - c;
+    return { ...d, paidCents: p, creditCents: c, balanceCents: d.kind === "invoice" && d.status === "open" ? bal : 0, display: displayStatus(d, p, c) };
   });
 }
 
@@ -464,13 +486,19 @@ export async function statement(customerName: string, approved = CANCELLED_INVOI
   // booking's invoice, the statement follows the invoice page (it would still show the whole total due). Until then,
   // and with the Owner's choice on "as today", nothing changes. No new words.
   const owedNow = new Map<number, number>();
-  if (cancelledInvoiceZero((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking, approved)) {
+  const stMode = cancelledInvoiceMode((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking, approved);
+  if (stMode) {
     const ords = await ordersForInvoices(docs.map((d) => (d.kind === "invoice" ? d.orderId : null)));
     const gone = docs.filter((d) => d.kind === "invoice" && d.orderId != null && ords.get(d.orderId)?.status === "CANCELLED");
     if (gone.length) {
       const paid = await invoicePaidCents(gone.map((d) => d.id));
       const cred = await creditsFor(gone.map((d) => d.id));
-      for (const d of gone) owedNow.set(d.id, invoiceOwed(d.amountCents, paid.get(d.id) ?? 0, cred.get(d.id) ?? 0, ords.get(d.orderId!)));
+      // BK-03: the invoice's line on the statement is what makes its balance match the invoice page
+      for (const d of gone) {
+        const p = paid.get(d.id) ?? 0;
+        const c = cred.get(d.id) ?? 0;
+        owedNow.set(d.id, cancelledInvoiceView(stMode, d.amountCents, p, c, ords.get(d.orderId!)).balanceCents + p + c);
+      }
     }
   }
   const invIds = docs.filter((d) => d.kind === "invoice").map((d) => d.id);

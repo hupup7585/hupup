@@ -1,6 +1,6 @@
 import { formatMoney } from "@/lib/money";
 import { orderNumber } from "@/lib/order-number";
-import { CANCELLED_BADGE_DRAFT, type DocKind, type docDetail } from "@/lib/invoices";
+import { CANCELLED_BADGE_DRAFT, CANCELLED_CREDIT_NOTE_DRAFT, CANCELLED_REFUND_DUE_DRAFT, CANCELLED_VOID_BADGE_DRAFT, type DocKind, type docDetail } from "@/lib/invoices";
 import { titleCase } from "@/lib/title-case";
 import { word } from "@/lib/customer-words";
 
@@ -58,7 +58,7 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
             {h1 ? <h1 className="text-2xl font-black tracking-wide">{titleCase(title)}</h1> : <div className="text-2xl font-black tracking-wide">{titleCase(title)}</div>}
             {doc.kind === "invoice" && d.cancelled ? (
               // a cancelled booking (draft, shown only once Abraham approves; Books audit Dec 2, 2026)
-              <span className="rounded bg-[#6B7280] px-2 py-0.5 text-sm font-black text-white" data-invoice-badge="cancelled">{CANCELLED_BADGE_DRAFT}</span>
+              <span className="rounded bg-[#6B7280] px-2 py-0.5 text-sm font-black text-white" data-invoice-badge={d.cancelledMode === "voidCredit" ? "void" : "cancelled"}>{d.cancelledMode === "voidCredit" ? CANCELLED_VOID_BADGE_DRAFT : CANCELLED_BADGE_DRAFT}</span>
             ) : doc.kind === "invoice" ? (
               <span className={`rounded px-2 py-0.5 text-sm font-black text-white ${paid ? "bg-[#13895C]" : "bg-[#C83A2F]"}`} data-invoice-badge={paid ? "paid" : "unpaid"}>{word(paid ? "invoice.badgePaid" : "invoice.badgeUnpaid")}</span>
             ) : (
@@ -122,6 +122,8 @@ export default function InvoiceDocument({ d, h1 = false }: { d: NonNullable<Awai
               <div key={p.key} className="flex justify-between" data-invoice-paid><span>{word("invoice.paid")}:</span><span>{mc(p.cents)}</span></div>
             ))}
             {d.creditCents > 0 && <div className="flex justify-between"><span>{word("invoice.credits")}</span><span>-{m(d.creditCents)}</span></div>}
+            {d.creditNoteCents > 0 && <div className="flex justify-between" data-invoice-cancel-credit><span>{CANCELLED_CREDIT_NOTE_DRAFT}</span><span>-{m(d.creditNoteCents)}</span></div>}
+            {d.refundDueCents > 0 && <div className="flex justify-between font-bold" data-invoice-refund-due><span>{CANCELLED_REFUND_DUE_DRAFT}:</span><span>{m(d.refundDueCents)}</span></div>}
             <div className="flex justify-between text-base font-black" data-invoice-total-due><span>{word("invoice.balanceDue")}:</span><span>{mc(Math.max(0, d.balanceCents))}</span></div>
           </>
         )}
