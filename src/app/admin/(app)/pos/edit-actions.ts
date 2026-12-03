@@ -22,6 +22,8 @@ export type EditResult = {
   ok: boolean;
   message: string;
   orderId?: number;
+  /** new plan WF-4.4: the order's new last-changed time, so this person's next save is not taken for someone else's */
+  loadedAt?: string;
   /** still due after the edit: only the added items (with their delivery and tax change), never the whole total again */
   chargeCents?: number;
   /** kept above the new total (an item taken off): never refunded by itself, staff are asked */
@@ -70,7 +72,7 @@ export async function availabilityForEdit(orderId: number, date: string, thuSun 
  */
 export async function editOrderAction(
   orderId: number,
-  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean; customerChoice?: "move" | "keep" },
+  input: { date: string; items: Record<string, number>; name: string; phone: string; email: string; address: string; deliveryTime: string; notes: string; thuSun?: boolean; customerChoice?: "move" | "keep"; loadedAt?: string },
 ): Promise<EditResult> {
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
   {
@@ -86,6 +88,10 @@ export async function editOrderAction(
   const editSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
   const rights = await editRights(session, editSt);
   if (!canEditOrder(session.role, o.status, editSt, rights)) return { ok: false, message: session.role === "owner" || session.role === "secretary" ? addOnly(o.status) ? editSt.editDeliveredOrders === "no" ? "Editing Delivered and Picked-up orders is turned off (All Settings, Bookings)." : "Only the Owner, or someone the Owner allowed (Staff > Roles: Edit Order on Delivered or Picked-up orders), can do this." : o.status === "HOLD" ? "This order is still being booked (a phone cart). Wait until it is booked, then edit it." : "This order can't be edited (it is cancelled)." : "Only the Owner and the Secretary can edit an order." };
+  if (editSt.orderEditConflictCheckOn === true || editSt.orderEditConflictCheckOn === "true") {
+    const conflict = await (await import("@/lib/edit-order")).editConflict(o, input.loadedAt);
+    if (conflict) return { ok: false, message: conflict };
+  }
   const s = await getSettings();
   // before, for the history (and the add-only check)
   const beforeLines = await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, orderId));
@@ -237,7 +243,7 @@ export async function editOrderAction(
     const sc = await import("@/lib/saved-card");
     if (await sc.savedCardOn()) savedCardLast4 = (await sc.savedCardFor(orderId))?.last4 ?? undefined;
   }
-  return { ok: true, message, orderId, chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents, payLinkSent, savedCardLast4 };
+  return { ok: true, message, orderId, loadedAt: new Date((await db.select({ u: schema.orders.updatedAt }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1))[0]?.u ?? Date.now()).toISOString(), chargeCents: money.chargeCents, refundCents: money.refundCents, refundQuestion, refundQuestionCents, cardLast4: after.cardLast4, paidCents: after.paidCents, payLinkSent, savedCardLast4 };
 }
 
 /**
