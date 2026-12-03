@@ -38,6 +38,17 @@ const STAR: Record<string, ChoiceInfo> = {
 };
 
 export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
+  // new plan A455 (Dec 3, 2026): picture size on the pull sheet
+  pullSheetImageSize: {
+    none: { label: "No Pictures", note: "The pull sheet shows names and counts only (today)." },
+    small: { label: "Small Pictures", note: "A small picture next to each line." },
+    large: { label: "Large Pictures", note: "A bigger picture next to each line, easier to see in the warehouse." },
+  },
+  // new plan A421 (Dec 3, 2026): where a quote's open days are counted from
+  quoteExpiryFrom: {
+    first: { label: "The First Send", note: "The days count from the first time the quote was sent." },
+    latest: { label: "The Latest Send", note: "The days count again from each new send." },
+  },
   // Payments decided items Y1-Y49 and Website-First offline payments (Payments session, Dec 3, 2026)
   paymentReminderBeforeDeposit: {
     balance: { label: "The Whole Balance", note: "As today: the reminder names the whole balance due." },
