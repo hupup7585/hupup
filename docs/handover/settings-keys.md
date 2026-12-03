@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1418 keys.
+1420 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -43,6 +43,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | backupWeekday | Weekly backup day | System | its own page |
 | blockedCallers | Blocked callers | Phone: ringing | its own page |
 | blockPickupDay | Pickup Day Counts as Booked | Bookings | All Settings |
+| bookingAlertPhones | New Booking Texts: More Staff Phones (Costs Money per Text) | Phone: call log | All Settings |
 | bookingsRangeOn | Bookings by Date: Date Range, Print and Download CSV | Bookings | All Settings |
 | bookOpeningCashCents | Book Opening Cash Cents | Bookkeeping | its own page |
 | bookOpeningDate | Book Opening Date | Bookkeeping | its own page |
@@ -1001,6 +1002,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | shabbesSaveMinutes | Shabbes Save Minutes | Hours and calendar | its own page |
 | shabbosTimesByCategory | Closed Day Kept From the Day Before: Times by Category | Offers | All Settings |
 | sharedNumbers | Business numbers: shared numbers | Phone | its own page |
+| shortNoticeAlertHours | Short-Notice Booking Text: Hours Ahead (0 = Off) | Phone: call log | All Settings |
 | signatureAtDelivery | Deliveries: customer signature on the driver's phone (off, optional, required before Delivered) | Delivery | All Settings |
 | signatureWordsApproved | Deliveries: signature words approved (only then is the signature box shown) | Customer words | All Settings |
 | signatureWordsDraft | Deliveries: the words the customer signs under (draft) | Customer words | All Settings |

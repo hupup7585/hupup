@@ -5359,6 +5359,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
  ],
+ "bookingAlertPhones": [
+  "lib/booking-alerts.ts"
+ ],
+ "shortNoticeAlertHours": [
+  "lib/booking-alerts.ts"
+ ],
  "adminCallTransferOn": [
   "lib/call-transfer.ts"
  ],
