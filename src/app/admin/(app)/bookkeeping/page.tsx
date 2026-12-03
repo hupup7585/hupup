@@ -137,6 +137,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "settings" && <BookkeeperRole />}
       {tab === "settings" && <BooksSetup today={today} />}
       {tab === "settings" && <BooksRecords />}
+      {tab === "settings" && staff.role === "owner" && <DisasterExport />}
       {tab === "settings" && <CloseChecklist month={(sp as Record<string, string | undefined>).closeMonth} />}
       {tab === "settings" && <CancelledInvoice />}
     </div>
@@ -1425,6 +1426,16 @@ async function MoneyDashboard({ today }: { today: string }) {
 }
 
 /** Website-First 7 (Books plan N3, N4; Dec 3, 2026): money exceptions and the daily reconciliation (only while Books Options shows them). */
+/** Books Spec P5-30: the full Books export with a data dictionary (Owner only, with the option on). */
+async function DisasterExport() {
+  if (!(await (await import("@/lib/books-disaster-export")).disasterExportOn())) return null;
+  return (
+    <Card title="Full Books Export" note="Every Books table as a CSV file, with a data dictionary and a file list, in one zip, so the books can be rebuilt anywhere. Receipts and certificates are in the Books files backup. Each download is logged.">
+      <a className="text-sm font-bold text-navy underline" href="/api/admin/books/disaster-export" data-disaster-export>Download Full Books Export (Zip)</a>
+    </Card>
+  );
+}
+
 /** Books Spec P2-22, P2-45, P2-57 to P2-60: the Books Records register (only with "Books Records" on). */
 async function BooksRecords() {
   const R = await import("@/lib/books-records");

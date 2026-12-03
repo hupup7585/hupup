@@ -989,6 +989,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports, Free to Spend. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once.",
   },
+  booksDisasterExport: {
+    what: "Empty (today): not offered. On: the Owner can download every Books table as CSV with a data dictionary and file list; each download is logged.",
+    where: "Bookkeeping, Settings, Full Books Export. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
