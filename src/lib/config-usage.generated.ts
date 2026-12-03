@@ -5702,6 +5702,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/lead-pages.ts",
   "lib/website-preview.ts"
  ],
+ "catalogPhotoCrop": [
+  "app/admin/(app)/catalog/PhotoUpload.tsx",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/photo-crop.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

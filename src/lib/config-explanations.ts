@@ -3911,6 +3911,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The website, and Admin > Website Inquiries (staff notes).",
     ifChanged: "Counting starts or stops at once. Every change is in the history and Undo puts back the setting before.",
   },
+  catalogPhotoCrop: {
+    what: "Cuts every new item or category photo to one shape from its middle before it is uploaded, so all the cards line up: 4:3 (like the website cards), 1:1 (square) or 16:9 (wide). Photos already uploaded stay as they are. off (now): kept in their own shape, as today.",
+    where: "Admin > Catalog, when you upload a photo; then the website and the catalog.",
+    ifChanged: "New uploads use the new shape at once. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",
