@@ -419,7 +419,7 @@ export function datePresets(today: string, start = 1): { key: string; label: str
 
 const $ = (c: number) => Math.round(c) / 100;
 
-export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method"] as const;
+export const BOOK_REPORTS = ["ledger", "pnl", "balance-sheet", "cashflow", "by-item", "by-channel", "expenses", "aging", "sales-tax", "equipment", "1099", "mileage", "payments-received", "by-method", "tax-exempt"] as const;
 export type BookReport = (typeof BOOK_REPORTS)[number];
 export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   ledger: "All entries (ledger)",
@@ -436,7 +436,42 @@ export const BOOK_REPORT_LABEL: Record<BookReport, string> = {
   mileage: "Mileage log",
   "payments-received": "Payments received",
   "by-method": "Payments by method",
+  "tax-exempt": "Tax-exempt sales",
 };
+
+/**
+ * Books deep check B-13 (Dec 3, 2026): every tax-exempt sale of the period with what an auditor asks for: the
+ * organization, its exempt number (or a government purchase order), the amount, the county, whether the certificate is
+ * on file, and when the form was sent. Sales without a certificate come first. The total equals the exempt sales of the
+ * sales tax summary for booking payments (hand-entered exempt lines are listed too, with no booking).
+ */
+export async function taxExemptSales(from: string, to: string) {
+  const entries = (await entriesBetween(from, to)).filter((e) => ["income", "deposit", "cancellation_fee", "refund"].includes(e.kind) && e.category !== "Overpayment (refund due)" && e.taxExempt);
+  const ids = [...new Set(entries.map((e) => e.orderId).filter((x): x is number => x != null))];
+  const orders = ids.length
+    ? ((await db.execute(sql`SELECT o.id, o.exempt_number, o.exempt_file_id, o.exempt_form_sent_at, o.delivery_address, c.name FROM orders o LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id IN (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`)).rows as { id: number; exempt_number: string | null; exempt_file_id: number | null; exempt_form_sent_at: string | Date | null; delivery_address: string | null; name: string | null }[])
+    : [];
+  const byId = new Map(orders.map((o) => [Number(o.id), o]));
+  const rows = entries.map((e) => {
+    const o = e.orderId ? byId.get(e.orderId) : undefined;
+    const sign = e.kind === "refund" ? -1 : 1;
+    const sent = o?.exempt_form_sent_at ? new Date(o.exempt_form_sent_at as string).toISOString().slice(0, 10) : null;
+    return {
+      date: e.entryDate,
+      entryId: e.id,
+      orderId: e.orderId,
+      organization: o?.name ?? e.party ?? "",
+      exemptNumber: o?.exempt_number ?? null,
+      cents: sign * (e.amountCents - e.taxCents - e.tipCents),
+      county: e.county ?? "",
+      certificateOnFile: Boolean(o?.exempt_file_id),
+      fileId: o?.exempt_file_id ?? null,
+      formSent: sent,
+    };
+  });
+  rows.sort((a, b) => Number(a.certificateOnFile) - Number(b.certificateOnFile) || a.date.localeCompare(b.date) || a.entryId - b.entryId);
+  return { rows, totalCents: rows.reduce((t, r) => t + r.cents, 0) };
+}
 
 /**
  * Books deep check B-06 and B-32 (Dec 3, 2026): money by the day it was received and by each payment's own method
@@ -533,6 +568,16 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
       return [{ name: "Cash flow", header: ["Month", "Money in", "Money out", "Net", "Running total"], rows: cashFlow(entries).map((r) => [r.month, $(r.moneyIn), $(r.moneyOut), $(r.net), $(r.running)]) }];
     case "by-item":
       return [{ name: "By item", header: ["Item", "Rentals", "List price total", "Second day (50% off)", "Discounts given", "Income", "Repairs", "Purchase cost", "Profit"], rows: (await incomeByItem(entries)).map((r) => [r.name, r.rentals, $(r.listCents), $(r.secondDayCents), $(r.discountCents), $(r.incomeCents), $(r.repairsCents), $(r.costCents), $(r.profitCents)]) }];
+    case "tax-exempt": {
+      const x = await taxExemptSales(from, to);
+      return [
+        {
+          name: "Tax-exempt sales",
+          header: ["Date paid", "Booking", "Organization", "Exempt number", "Amount", "County", "Certificate on file", "Form sent"],
+          rows: [...x.rows.map((r) => [r.date, r.orderId, r.organization, r.exemptNumber ?? (r.orderId ? "Government purchase order or none" : ""), $(r.cents), r.county, r.certificateOnFile ? "Yes" : "No", r.formSent ?? ""]), ["Total", null, null, null, $(x.totalCents), null, null, null]],
+        },
+      ];
+    }
     case "payments-received":
       return [
         {

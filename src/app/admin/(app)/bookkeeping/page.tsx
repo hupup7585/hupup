@@ -636,6 +636,36 @@ async function UnplacedTowns({ year }: { year: number }) {
   );
 }
 
+/** Books deep check B-13 (Dec 3, 2026): the tax-exempt sales of the year (Dec to Nov), without a certificate first. */
+async function TaxExemptList({ year }: { year: number }) {
+  const { taxExemptSales } = await import("@/lib/books-reports");
+  const from = `${year - 1}-12-01`;
+  const to = `${year}-11-30`;
+  const x = await taxExemptSales(from, to);
+  if (!x.rows.length) return null;
+  return (
+    <Card title="Tax-Exempt Sales" note={`Each tax-exempt sale from ${from} to ${to}, with the exempt number and the certificate. Sales without a certificate on file are first, in red.`}>
+      <div data-tax-exempt-sales>
+        <Table
+          head={["Date Paid", "Booking", "Organization", "Exempt Number", "Amount", "County", "Certificate", "Form Sent"]}
+          empty=""
+          rows={x.rows.map((r) => [
+            r.date,
+            r.orderId ? <a key="o" className="text-navy underline" href={orderPath(r.orderId)}>Order Number {orderNumber(r.orderId)}</a> : "",
+            r.organization,
+            r.exemptNumber ?? "",
+            money(r.cents),
+            r.county,
+            r.certificateOnFile ? <a key="f" className="text-navy underline" href={`/admin/bookkeeping/files/${r.fileId}`}>View</a> : <b key="n" className="text-[#C83A2F]">Not on file</b>,
+            r.formSent ?? "",
+          ])}
+        />
+        <a className="mt-3 inline-block text-sm font-bold text-navy underline" href={`/api/admin/books/export?report=tax-exempt&from=${from}&to=${to}&format=xlsx`}>Excel</a>
+      </div>
+    </Card>
+  );
+}
+
 async function Tax({ year }: { year: number }) {
   const periods = salesTaxPeriods(year, salesTaxFrequency((await getSettings()) as unknown as Record<string, unknown>));
   const sums = await Promise.all(periods.map((p) => salesTaxSummary(p.from, p.to)));
@@ -648,6 +678,7 @@ async function Tax({ year }: { year: number }) {
         <button className="btn-dark">Show</button>
       </form>
       <UnplacedTowns year={year} />
+      <TaxExemptList year={year} />
       {periods.map((p, i) => (
         <Card key={p.from} title={`NY sales tax: ${p.label}`} note={`${p.kind === "annual" ? "Annual" : p.kind === "monthly" ? "Part-quarterly (monthly)" : "Quarterly"} return due ${p.due}. Amounts below are what the books show; the return itself is filed on NY Business Online Services.`}>
           <div className="mb-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
