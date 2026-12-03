@@ -300,6 +300,9 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
     // Books deep check B-29 (Dec 3, 2026): money paid above what is left on the order is a tip (today) or, with
     // "Money Paid Above the Total" set to refund due, its own "Overpayment (refund due)" entry (never a sale)
     const extraIsRefund = (await (await import("@/lib/books-options")).booksOptionNow("booksOverpaidExtra")) === "refund";
+    // Books deep check B-20 (Dec 3, 2026): with deposits on and "Deposits in the Books" set, the first payment that does
+    // not pay the whole order is booked in its own "Deposit" category (income, with its tax share as any payment)
+    const depositCategory = (await (await import("@/lib/books-options")).booksOptionNow("booksDepositCategory")) === "deposit" && String((await (await import("@/lib/settings")).getSettings()).depositOn ?? "no") === "yes";
     // Deep check 06:00 (Nov 27): two notices for the same payment at the same moment both passed the "already booked"
     // check (read, then insert) and booked the income twice. The check and the insert now run as one step per order.
     await db.transaction(async (db) => {
@@ -360,7 +363,7 @@ export async function recordBookingPayment(orderId: number, cents: number, metho
       {
         entryDate: await firstOpenDate(date, db),
         kind: "income",
-        category: overpayment ? "Overpayment (refund due)" : "Bookings",
+        category: overpayment ? "Overpayment (refund due)" : depositCategory && prior === 0 && toTotal < owed ? "Deposit" : "Bookings",
         ...(overpayment ? { notes: total > 0 ? "Second payment on an order already paid in full: refund due." : "Payment on an order with nothing left to pay for: refund due." } : {}),
         amountCents: splitExtra ? toTotal : cents,
         rentalCents,

@@ -198,6 +198,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksDepositCategory": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books.ts"
+ ],
  "booksMissingOrders": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-missing-orders.ts",
@@ -379,6 +384,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "depositOn": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "lib/books.ts",
   "lib/deposit-rules.ts",
   "lib/feature-switches.ts"
  ],

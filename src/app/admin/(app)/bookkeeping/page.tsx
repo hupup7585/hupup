@@ -98,6 +98,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "overview" && <OrderTotalsCheck />}
       {tab === "overview" && <NotDeposited />}
       {tab === "overview" && <ToCollect />}
+      {tab === "overview" && <BalancesDueThisWeek />}
       {tab === "overview" && <MissingReceipts />}
       {tab === "income" && <Income cats={activeCats} />}
       {tab === "payments" && <PaymentsTab from={from} to={to} group={(["day", "week", "month", "year"].includes(sp.group ?? "") ? sp.group : "day") as "day"} />}
@@ -1235,6 +1236,24 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
                 ) : "Check by hand"]
               : []),
           ])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** B-20: Overview, the balances due this week (only while A Deposit Confirms the Order is on). */
+async function BalancesDueThisWeek() {
+  const b = await (await import("@/lib/books-reports")).balancesDueThisWeek();
+  if (!b) return null;
+  return (
+    <Card title="Balances Due This Week" note={`The rest of each deposit booking due in the next 7 days (or past its day), by the day it is due. Total: ${money(b.totalCents)}.`}>
+      <div data-balances-due-week>
+        <Table
+          head={["Due By", "Event Date", "Booking", "Customer", "Balance Due"]}
+          empty="No balances due this week."
+          minWidth={520}
+          rows={b.rows.map((r) => [r.dueDate, r.eventDate ?? "", <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.customer ?? "", money(r.dueCents)])}
         />
       </div>
     </Card>

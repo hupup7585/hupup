@@ -729,6 +729,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Reports; the Owner's email. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; the report reads only. Add to Books books money only after the Owner's click.",
   },
+  booksDepositCategory: {
+    what: "Empty (today): in Bookings. Deposit: the first payment that does not pay the whole order is in its own Deposit category (only while deposits are on).",
+    where: "Bookkeeping lists and reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once for new payments; entries already booked do not change.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

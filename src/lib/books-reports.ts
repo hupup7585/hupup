@@ -362,6 +362,24 @@ export async function refundsReport(entries: Entry[]) {
  * date. Holds (phone and staff holds: not booked yet) are totalled apart from booked orders.
  */
 export const NOT_BOOKED_YET = ["HOLD", "ON_HOLD"] as const;
+/**
+ * Books deep check B-20 (Dec 3, 2026): with deposits on, the balances due in the next 7 days (or already past their
+ * day), by the day the rest is due (the delivery day less the days set under the deposit rule). Read only.
+ */
+export async function balancesDueThisWeek(today = todayISO()) {
+  const { getSettings } = await import("@/lib/settings");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const { depositRule, balanceDueDate } = await import("@/lib/deposit-rules");
+  if (!depositRule(st).on) return null;
+  const end = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const rows = (await moneyToCollect()).rows
+    .filter((r) => !r.onHold && r.eventDate && r.eventDate >= today)
+    .map((r) => ({ ...r, dueDate: balanceDueDate(String(r.eventDate), st) }))
+    .filter((r) => r.dueDate <= end)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.orderId - b.orderId);
+  return { rows, totalCents: rows.reduce((t, r) => t + r.dueCents, 0) };
+}
+
 export async function moneyToCollect() {
   const { balanceDueCents } = await import("@/lib/balance-due");
   const rows = await db
