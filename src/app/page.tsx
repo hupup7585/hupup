@@ -73,6 +73,20 @@ export default async function Home() {
     // Regular weekly hours from the Hours page, the same schedule as the Our Hours list (Friday closes at midday, so it is
     // listed in the Hours section; closed Shabbes, Yom Tov and the night after them).
     openingHoursSpecification: websiteOpeningHoursSpec(settings),
+    // Long list item 6 (Abraham, Dec 2, 2026, 8:20 PM ET): what the business rents, as shown in Our Rentals (the same
+    // names and descriptions as the page, from the Admin catalog; no prices, as the page shows none)
+    ...(c.categories.length
+      ? {
+          hasOfferCatalog: {
+            "@type": "OfferCatalog",
+            name: "Rentals",
+            itemListElement: c.categories.map((cat) => ({
+              "@type": "Offer",
+              itemOffered: { "@type": "Service", name: cat.name, ...(cat.description ? { description: cat.description } : {}), url: `${config.siteUrl()}/#${cat.slug}` },
+            })),
+          },
+        }
+      : {}),
   };
 
   // Website plan item 67 (Abraham, Dec 2, 2026): the home page sections, in the Owner's order, each on or off
