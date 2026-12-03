@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { brandTitle } from "@/lib/title-style";
 import { getSiteContent } from "@/lib/site-content";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
@@ -20,7 +21,7 @@ export async function generateMetadata() {
   const { s, page } = await load();
   if (!page) return { robots: { index: false, follow: false } };
   return {
-    title: `${titleCase(page.words.heading)} | Hup Up Attractions`,
+    title: brandTitle(titleCase(page.words.heading), s),
     description: cutAtWord(page.words.intro),
     alternates: { canonical: "/faq" },
     ...(String(s.siteFaqWords ?? "").trim() ? {} : { robots: { index: false, follow: false } }),

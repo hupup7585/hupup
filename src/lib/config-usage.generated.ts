@@ -4385,6 +4385,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/signup-yes.ts",
   "lib/website-preview.ts"
  ],
+ "siteTitleStyle": [
+  "lib/choice-notes.ts",
+  "lib/title-style.ts",
+  "lib/website-preview.ts"
+ ],
  "siteFaqDatesOn": [
   "lib/choice-notes.ts",
   "lib/faq.ts",

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { brandTitle } from "@/lib/title-style";
 import { getSiteContent } from "@/lib/site-content";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
@@ -8,16 +9,19 @@ import { cutAtWord } from "@/lib/meta-description";
 
 export const dynamic = "force-dynamic";
 
-async function load() {
+async function settings() {
   const { getSettings } = await import("@/lib/settings");
-  return a11yStatementPage((await getSettings()) as Record<string, unknown>);
+  return (await getSettings()) as Record<string, unknown>;
+}
+async function load() {
+  return a11yStatementPage(await settings());
 }
 
 export async function generateMetadata() {
   const p = await load();
   return {
     // long list A audit (Dec 3, 2026): from the page's own words (the Owner's, or the draft on preview), editable in Admin
-    title: `${titleCase(p?.heading ?? "Accessibility")} | Hup Up Attractions`,
+    title: brandTitle(titleCase(p?.heading ?? "Accessibility"), await settings()),
     description: cutAtWord(p?.paragraphs[0] ?? "") || undefined,
     alternates: { canonical: "/accessibility" },
     ...(p?.approved ? {} : { robots: { index: false, follow: false } }),
