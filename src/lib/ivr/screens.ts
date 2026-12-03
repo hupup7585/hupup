@@ -217,6 +217,25 @@ export const SCREENS: Record<string, ScreenInfo> = {
       "book_r2"
     ]
   },
+  "cats-more": {
+    "choice": "cats-more-choice",
+    "lines": [
+      "cats_more_item",
+      "cart_key",
+      "book_back"
+    ],
+    "keys": "0123456789",
+    "combos": []
+  },
+  "qty-ask": {
+    "choice": "qty-choice",
+    "lines": [
+      "qty_ask",
+      "book_back"
+    ],
+    "keys": "123456789",
+    "combos": []
+  },
   "category": {
     "choice": "category-choice",
     "lines": [
@@ -896,6 +915,21 @@ export function screenLabel(id: string): string {
   const k = SCREENS[id]?.lines.find((x) => x !== "book_back" && x !== "cart_key" && x in PROMPTS);
   return k ? `${(PROMPTS[k as PromptKey] as { label: string }).label} (${id})` : id;
 }
+
+/**
+ * New plan 3A item 1 (Dec 2, 2026, agreed with Phone Line): a second key step inside a listed screen (no step of its
+ * own in the call flow). Shown on the parent screen's page only: never used to place the Owner's keys, so nothing on
+ * the phone line changes.
+ */
+export const ALSO_KEY_STEPS: Record<string, { screen: string; what: string }> = {
+  "box18-choice": { screen: "date-ask", what: "Box 18: book the item on this date, add the next day, or choose another date (when the item is already chosen)." },
+  "nearest-choice": { screen: "nearest-date", what: "The item is taken: choose one of the nearest free days." },
+};
+/** Key steps kept out of the editor on purpose: the Shabbos and Yom Tov closing hold stays locked in code (3J item 5). */
+export const LOCKED_KEY_STEPS: Record<string, string> = {
+  "closing-key": "The Shabbos and Yom Tov closing line (orders held until after Shabbos or Yom Tov).",
+  "callback-choice": "The call-back line after Shabbos or Yom Tov, to finish an order held before it.",
+};
 
 /** The screen that receives a key at this step (its key-choice step), if any. */
 export const SCREEN_BY_CHOICE: Record<string, string> = Object.fromEntries(Object.entries(SCREENS).filter(([, x]) => x.choice).map(([s, x]) => [x.choice, s]));
