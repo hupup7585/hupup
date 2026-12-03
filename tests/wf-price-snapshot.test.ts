@@ -32,6 +32,7 @@ import { recordPaymentAction, sendPayLinkAction } from "@/app/admin/(app)/orders
 import { saveSetting } from "@/lib/settings";
 import { getPaymentGroup, refreshOrderTotals } from "@/lib/orders";
 import { docFromBooking, docDetail } from "@/lib/invoices";
+import { editOrderAction } from "@/app/admin/(app)/pos/edit-actions";
 
 const ADDRESS = "12 Forest Road, Monroe, NY 10950";
 const DAY = "2027-06-15"; // a Tuesday, open
