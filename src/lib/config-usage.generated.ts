@@ -2275,6 +2275,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/price-trace.ts",
+  "lib/services/pricing.ts",
   "lib/total-breakdown.ts"
  ],
  "pricingOrderSpec71": [
@@ -2323,6 +2324,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/page.tsx",
   "lib/db/schema.ts",
   "lib/equipment-details-public.ts"
+ ],
+ "featureRegisterPageOn": [
+  "app/admin/(app)/owner-settings/feature-register/page.tsx",
+  "lib/feature-register.ts"
  ],
  "surfaceAccessoriesOn": [
   "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
@@ -3246,7 +3251,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/look-actions.ts",
   "app/admin/(app)/settings/page.tsx",
   "lib/choice-notes.ts",
-  "lib/hand-price.ts"
+  "lib/hand-price.ts",
+  "lib/services/orders.ts"
  ],
  "ownerAlertRoutes": [
   "lib/owner-alert-routes.ts"

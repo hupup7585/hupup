@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1411 keys.
+1412 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -394,6 +394,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | extraStopWords | Text rules: extra words that mean STOP | Texts and emails | All Settings |
 | extReachedBy | Added Extensions: Reached By | Phone: ringing | All Settings |
 | featureApprovals | Paid features: approval dates, one a line (googleLiveVoice = 2026-12-10) | Sign-in | All Settings |
+| featureRegisterPageOn | Feature Register Page (Owner Only, Read Only) | System | All Settings |
 | feeAddOncePerOrder | Added Fees: Staff Add Each Fee Only Once per Order | Payments | All Settings |
 | firstTextEndingMode | First text ending: short for new numbers and long after consent (today), long both times, or short both times | Texts and promotions | All Settings |
 | fourthSundayAfter | Free Sunday: after this many Sundays in a row | Offers and discounts | its own page |
