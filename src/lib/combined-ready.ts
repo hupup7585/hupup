@@ -35,3 +35,25 @@ export function combinedReadiness(overrides: PromptOverrides): CombinedRow[] {
     return { id, slot, lines, missing, status };
   });
 }
+
+/**
+ * MN-01 (owner options, Dec 3, 2026): how Abraham approves combined recordings for upload (setting
+ * combinedUploadApproval). "each" (the starting value, today): his literal y per file. "batch": one y for a listed batch;
+ * the page lists each file ready to upload with its screen. A third answer (automatic when every line is ready) is shown
+ * locked: it needs Abraham's rule change and is never a choice in the settings list. Nothing here uploads a file.
+ */
+export type CombinedApproval = "each" | "batch";
+export const COMBINED_APPROVAL_OPTIONS: readonly { value: string; label: string; locked: boolean; lockedLabel?: string }[] = [
+  { value: "each", label: "Each File Separately (Abraham's Y per File)", locked: false },
+  { value: "batch", label: "One Y for a Listed Batch", locked: false },
+  { value: "automatic", label: "Automatic When Every Line Is Ready", locked: true, lockedLabel: "Needs Abraham's Rule Change" },
+];
+export const combinedApprovalOf = (v: unknown): CombinedApproval => (v === "batch" ? "batch" : "each");
+
+export type BatchItem = { id: string; slot: string; fileName: string; screen: string };
+/** The files a batch y would cover: every combined slot that can be made now (every line recorded) and is not in use. */
+export function combinedBatch(rows: CombinedRow[], screenName: (id: string) => string = (id) => id): BatchItem[] {
+  return rows
+    .filter((r) => (r.status === "ready" || r.status === "out-of-date") && r.missing.length === 0)
+    .map((r) => ({ id: r.id, slot: r.slot, fileName: `${r.slot}.mp3`, screen: screenName(r.id) }));
+}

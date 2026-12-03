@@ -174,13 +174,22 @@ export async function fileEmail(bytes: Buffer, uploadId: string | null = null, n
   // The info@ "Catalog" auto-reply (off until Abraham approves its wording)
   // Extra check E5 (Nov 27, 2026): the From line can be written by anyone. When the email worker tells us the real
   // (envelope) sender and it is a different address, no catalog is sent to the From line (the email is still kept).
-  if (catalogReplyAllowed(email.fromAddress, envelopeFrom, mail.headers ?? [])) await handleCatalogEmail(email.fromAddress, email.subject).catch((e) => console.error("catalog check failed", e));
+  // Q64 (Dec 2, 2026): when the Owner turns it on, the Catalog reply follows the same "who gets email replies" choice
+  const catalogTrusted = await (async () => {
+    const s = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (s.emailAutoReplyTrustCatalog !== true && s.emailAutoReplyTrustCatalog !== "true") return true;
+    const { senderTrusted } = await import("@/lib/email-auto-reply-trust");
+    return senderTrusted(email.fromAddress, fromDomainAuthenticated(email.fromAddress.trim().toLowerCase(), mail.headers ?? []), s);
+  })().catch(() => true);
+  if (!catalogTrusted) console.warn("[inbound email] catalog auto-reply skipped: the sender is not one the Owner trusts");
+  else if (catalogReplyAllowed(email.fromAddress, envelopeFrom, mail.headers ?? [])) await handleCatalogEmail(email.fromAddress, email.subject).catch((e) => console.error("catalog check failed", e));
   else console.warn("[inbound email] catalog auto-reply skipped: the From line does not match the real sender");
   // The Owner's own email automatic replies (Admin > Automatic Replies, Nov 30, 2026); the same real-sender rule
   if (catalogReplyAllowed(email.fromAddress, envelopeFrom, mail.headers ?? [])) {
     const headers = Object.fromEntries((mail.headers ?? []).map((h: { key: string; value: string }) => [h.key.toLowerCase(), h.value]));
     const { handleEmailAutoReply } = await import("@/lib/email-auto-replies");
-    await handleEmailAutoReply({ from: email.fromAddress, subject: email.subject, headers, now }).catch((e) => console.error("email auto-reply failed", e));
+    const signed = fromDomainAuthenticated(email.fromAddress.trim().toLowerCase(), mail.headers ?? []);
+    await handleEmailAutoReply({ from: email.fromAddress, subject: email.subject, headers, now, signed }).catch((e) => console.error("email auto-reply failed", e));
   }
   return email;
 }

@@ -8,9 +8,11 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 [triggers]
-# Every 3 hours (Neon free plan, Abraham, Nov 26, 2026, 1:28 PM ET): the site does the jobs every 3 hours anyway;
-# a 5-minute schedule only made extra calls. Takes effect the next time this Worker is deployed.
-crons = ["0 */3 * * *"]
+# Every 5 minutes, the same as every live build sets (O-01, Dec 2, 2026: held texts, phone hang-up checks, address
+# re-checks and the Sola watch need a call every 5 minutes; the full jobs still run every 3 hours inside the site).
+# Keep equal to SCHEDULER_CRON_DEFAULT in src/lib/scheduler-cron.ts (a test checks it). The Admin choice
+# (All Settings > schedulerCron) is applied by the live build.
+crons = ["*/5 * * * *"]
 
 [vars]
 SITE_URL = "https://hupupattractions.com"

@@ -36,7 +36,8 @@ export function withScreenPart(e: Editor, screen: string, part: ScreenPart): Edi
   const keys = { ...e.keys };
   if (part.keys.length) keys[screen] = part.keys;
   else delete keys[screen];
-  return { layouts, extra, keys };
+  // keep everything else in the draft (the Owner's own screens): only this screen's lines and keys change (audit, Dec 3)
+  return { ...e, layouts, extra, keys };
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -67,7 +68,8 @@ export async function screenHistory(screen: string, limit = 50): Promise<History
 
 /** Undo one published change on one screen: its lines and keys from before that change become a new draft. */
 export async function undoScreenChange(screen: string, versionId: number, userId: number | null): Promise<{ error?: string }> {
-  if (!SCREENS[screen]) return { error: "Unknown screen." };
+  const isOwn = screen.startsWith("own:");
+  if (!SCREENS[screen] && !isOwn) return { error: "Unknown screen." };
   const [row] = await db.select().from(schema.configVersions).where(and(eq(schema.configVersions.key, LIVE_KEY), eq(schema.configVersions.id, versionId))).limit(1);
   if (!row) return { error: "That change was not found in the history." };
   const old = screenPart(parseEditor(unwrapValue(row.previous)), screen);

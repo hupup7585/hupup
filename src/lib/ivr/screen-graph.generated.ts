@@ -286,6 +286,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "qty-ask": {
   "from": [
+   "added-menu",
+   "added-second",
    "closed-offer",
    "date-ask",
    "nearest-date",
@@ -494,7 +496,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "booked",
    "cart",
    "cats",
-   "menu"
+   "menu",
+   "qty-ask"
   ]
  },
  "added-menu": {
@@ -517,7 +520,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "cats",
    "date",
    "menu",
-   "ocean"
+   "ocean",
+   "qty-ask"
   ]
  },
  "ocean": {

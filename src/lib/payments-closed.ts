@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { cutoffMinutesBeforeCandles as cutoffMinutesBeforeCandlesSync } from "@/lib/closing-line";
 import { addDaysISO, bookingCutoff, erevCandleLighting, isShabbosOrYomTov, kinds, localISO, type CalendarSettings } from "@/lib/jewish-calendar";
 import { effectiveLine, loadHours, scheduleOpenNow } from "@/lib/hours-schedule";
@@ -112,7 +113,22 @@ async function closedAt(at: Date): Promise<Closed | null> {
     const saturday = new Date(win.opensAt.toLocaleString("en-US", { timeZone: "America/New_York" })).getDay() === 6;
     cut = { ...cut, cut: true, reason: win.reason ?? "Shabbes", opensAt: new Date(win.opensAt.getTime() + (saturday ? reopenExtraMinutes(st as never) * 60_000 : 0)) };
   }
-  if (!cut.cut) return null;
+  if (!cut.cut) {
+    // "next_working_day" (open question built both ways, Dec 2, 2026): after the closed days end, the link stays
+    // closed until business hours start on the first open day; "q21" (today) is open again here
+    if (st.payLinkReopenRule !== "next_working_day") return null;
+    const run = closedRun(at);
+    if (!run.days.length) return null;
+    const first = firstOpening(run.nextDay, st as never);
+    if (!first || at.getTime() >= first.getTime()) return null;
+    const window = reopenWindowMinutes(st);
+    const words = String(st.payClosedReopenNotice ?? "").trim();
+    const lines = words
+      ? words.replace(/\\n/g, "\n").replace(/\{day\}/g, reopenDayWords(first)).replace(/\{time\}/g, etTime(first)).split(/\n+/).map((l) => l.trim()).filter(Boolean)
+      : [String(st.payClosedNotice ?? "").trim() || PAYMENTS_CLOSED_PLACEHOLDER];
+    const reason = run.days.some((x) => kinds(x).kinds.has("yomtov")) ? "Yom Tov" : "Shabbes";
+    return { reason, lines: lines.map(writtenShabbos), reopens: first, until: new Date(first.getTime() + window * 60_000) };
+  }
   // Q21 (Abraham, Tue Dec 1, 2026, 11:01 PM ET, widened; replaces question 41's next business morning): after every closed
   // run (Shabbos, every closed Yom Tov, Yom Kippur on Shabbos; back to back: only after the last day ends) the link opens
   // again right when it ends (Rabbeinu Tam, Monroe NY 10950: the phone's reopen time without its 2 minutes, never
@@ -134,9 +150,15 @@ async function closedAt(at: Date): Promise<Closed | null> {
       const afterMs = endAt.getTime() - window * 60_000 - closingEnd(cut.opensAt, st as never, 0).zman.getTime();
       reopens = new Date(Math.max(reopens.getTime(), win.opensAt.getTime() + afterMs));
     }
-    // Y26 nextMorning: the first opening of customer service hours after the closed days (never earlier than above)
-    let morning = false;
-    if (rule.nextMorning) {
+    // Open question built both ways (Abraham's standing rule, Dec 2, 2026): "q21" (the starting value, today) or
+    // "next_working_day" = the older rule, the start of business hours on the first open day after the closed run
+    const nextWorkingDay = st.payLinkReopenRule === "next_working_day";
+    // Y26 nextMorning (payReopenMode, per holiday): the same idea from the Payments decided list; either switch works
+    let morning = nextWorkingDay;
+    if (nextWorkingDay) {
+      const first = firstOpening(closedRun(at).nextDay, st as never);
+      if (first) reopens = first;
+    } else if (rule.nextMorning) {
       const first = firstOpening(closedRun(new Date(cut.opensAt.getTime() - 3600_000)).nextDay, st as never);
       if (first && first.getTime() > reopens.getTime()) {
         reopens = first;
@@ -316,7 +338,9 @@ function lastCutoffStart(at: Date, st: CalendarSettings & Record<string, unknown
   return null;
 }
 
-let stretching = false;
+// Long list A audit (Dec 3, 2026): "already inside" is kept per request (AsyncLocalStorage), not in one module flag; the
+// flag made a second request running at the same time skip the Shabbos hold and release a link order it should keep
+const stretching = new AsyncLocalStorage<true>();
 
 /**
  * Q18, option b (Abraham, Tue Dec 1, 2026, 10:58 PM ET): a payment link sent before the Shabbos (or Yom Tov) cut-off and
@@ -330,9 +354,12 @@ let stretching = false;
  * are still free. Returns the orders held. Nothing is done outside the closed time and its window.
  */
 export async function holdSentLinksOverShabbes(at: Date = calendarNow()): Promise<number[]> {
-  if (stretching) return []; // the stock check below (claimIfStillFree) must not start this again
-  stretching = true;
-  try {
+  if (stretching.getStore()) return []; // the stock check below (claimIfStillFree) must not start this again
+  return stretching.run(true, () => stretchHolds(at));
+}
+
+async function stretchHolds(at: Date): Promise<number[]> {
+  {
     const closed = (await paymentsClosed(at)) ?? null;
     const st = (await getSettings()) as CalendarSettings & Record<string, unknown>;
     // in the window after Shabbos ends the payments are open again: the window is the one that just ended
@@ -369,8 +396,6 @@ export async function holdSentLinksOverShabbes(at: Date = calendarNow()): Promis
       await db.insert(schema.auditLog).values({ action: "order.hold_extended", entityType: "order", entityId: String(o.id), after: { why: `Payment link sent before the ${before!.reason === "Shabbes" ? "Shabbos" : "Yom Tov"} cut-off: the items stay held until the link stops working after ${before!.reason === "Shabbes" ? "Shabbos" : "Yom Tov"}`, from: o.holdExpiresAt!.toISOString(), until: until.toISOString() } });
     }
     return held;
-  } finally {
-    stretching = false;
   }
 }
 

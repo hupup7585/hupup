@@ -15,6 +15,39 @@ export function dueNow(now = new Date()): boolean {
   return now.getUTCHours() % RUN_EVERY_HOURS === 0 && now.getUTCMinutes() < RUN_WINDOW_MINUTES;
 }
 
+/*
+ * O-02 (Hark for Abraham, Dec 2, 2026): a missed window no longer skips a whole batch. After each full run the time of
+ * the next one is kept in the same free Cloudflare storage file the wake flags use ("full-jobs"); any 5-minute call at
+ * or after that time runs the batch (catch-up), and the next time is written only after the batch finishes. Never twice
+ * in one period: the next time is always the next period boundary after the run. Without that file (no storage, or the
+ * very first run) the window rule above decides, exactly as before. The period is System status > Jobs > "Full jobs
+ * every (hours)" (fullJobsEveryHours, default 3 = today).
+ */
+export const FULL_JOB_HOURS = [1, 2, 3, 4, 6, 8, 12, 24] as const;
+export function fullHoursOf(raw: unknown): number {
+  const n = Number(String(raw ?? "").trim());
+  return (FULL_JOB_HOURS as readonly number[]).includes(n) ? n : RUN_EVERY_HOURS;
+}
+/** The next period boundary (UTC hour divisible by `hours`, minute 0) strictly after `now`. */
+export function nextFullRun(now: Date, hours: number): Date {
+  const d = new Date(now);
+  d.setUTCMinutes(0, 0, 0);
+  do d.setUTCHours(d.getUTCHours() + 1);
+  while (d.getUTCHours() % hours !== 0);
+  return d;
+}
+/** Are the full jobs due? The stored next-run time when there is one (catch-up), else the window (today). No database. */
+export async function fullJobsDue(now = new Date()): Promise<boolean> {
+  const { wakeAt } = await import("@/lib/wake-flags");
+  const at = await wakeAt("full-jobs");
+  return at ? at.getTime() <= now.getTime() : dueNow(now);
+}
+/** After a full batch finished: the next one is due at the next boundary. */
+export async function markFullJobsDone(now = new Date(), hours = RUN_EVERY_HOURS): Promise<void> {
+  const { armWake } = await import("@/lib/wake-flags");
+  await armWake("full-jobs", nextFullRun(now, hours));
+}
+
 /** The jobs, in plain words, with their timing (shown on the status page and in the reply to Abraham). */
 export const TIMED_JOBS = [
   { name: "Release ended holds", every: "Every 3 hours", why: "Tidy-up only: a phone or payment-link hold stops blocking stock the moment it ends." },

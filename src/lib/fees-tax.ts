@@ -1,3 +1,5 @@
+import { countyFor, countyListFor } from "@/lib/county-towns";
+
 /**
  * Fees and tax (new plan item 51, Abraham, Dec 2, 2026, 1:34 AM ET): General settings > Fees and Tax.
  *  - The free delivery promo's price per zone (it was fixed in code: Kiryas Joel free, nearby towns $10, no promo
@@ -55,15 +57,38 @@ export function orphanTaxZones(rates: { zone: string }[], mapZones: string[]): s
   return rates.map((r) => r.zone).filter((z) => !known.has(z.trim().toLowerCase()));
 }
 
-/** The sales tax percent for an order in this delivery zone: the zone's own rate, else the business-wide rate. */
-export function taxPercentFor(zone: string | null | undefined, s: { salesTaxPercent: string; taxRatesByZone?: unknown }): string {
-  if (!zone || s.taxRatesByZone === undefined) return s.salesTaxPercent;
-  // payments audit: with no delivery map, orders carry the plain codes; they use the built-in zones' rates
-  const rates = parseTaxRates(s.taxRatesByZone);
-  const find = (z: string) => rates.find((r) => r.zone.toLowerCase() === z.trim().toLowerCase());
-  const alias = ({ kj: "Kiryas Joel", area: "Nearby towns" } as Record<string, string>)[zone.trim()];
-  const hit = find(zone) ?? (alias ? find(alias) : undefined);
-  return hit ? hit.percent : s.salesTaxPercent;
+/**
+ * The sales tax percent for an order in this delivery zone: the zone's own rate, else the business-wide rate.
+ * Books deep check B-09 (Dec 3, 2026): with "Charge sales tax by the delivery county" on (Off to start), an order with
+ * no zone rate pays its delivery county's rate (the Owner's list, Bookkeeping, Settings, Books Options), found from the
+ * address the same way the books find the county; a county not on the list keeps the business-wide rate.
+ */
+export function taxPercentFor(zone: string | null | undefined, s: { salesTaxPercent: string; taxRatesByZone?: unknown; salesTaxByCounty?: unknown; salesTaxCountyRates?: unknown; booksCountyTowns?: unknown; booksCountyTownsAll?: unknown }, address?: string | null): string {
+  if (zone && s.taxRatesByZone !== undefined) {
+    // payments audit: with no delivery map, orders carry the plain codes; they use the built-in zones' rates
+    const rates = parseTaxRates(s.taxRatesByZone);
+    const find = (z: string) => rates.find((r) => r.zone.toLowerCase() === z.trim().toLowerCase());
+    const alias = ({ kj: "Kiryas Joel", area: "Nearby towns" } as Record<string, string>)[zone.trim()];
+    const hit = find(zone) ?? (alias ? find(alias) : undefined);
+    if (hit) return hit.percent;
+  }
+  if (address && String(s.salesTaxByCounty ?? "") === "on") {
+    const county = countyFor(address, countyListFor(s as Record<string, unknown>));
+    const rate = (parseCountyRates(s.salesTaxCountyRates) ?? []).find((r) => r.county.toLowerCase() === county.toLowerCase());
+    if (rate) return rate.percent;
+  }
+  return s.salesTaxPercent;
+}
+
+/** "Rockland: 8.375: 4331" per line (county, percent, the NY reporting code if wanted); null when a line is wrong. */
+export function parseCountyRates(raw: unknown): { county: string; percent: string; code: string }[] | null {
+  const out: { county: string; percent: string; code: string }[] = [];
+  for (const line of String(raw ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = /^([A-Za-z][A-Za-z .'-]{1,29})\s*:\s*(\d{1,2}(?:\.\d{1,4})?)\s*(?::\s*([A-Za-z0-9 -]{0,20}))?$/.exec(line);
+    if (!m || Number(m[2]) > 20) return null;
+    out.push({ county: m[1].trim().replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), percent: m[2], code: (m[3] ?? "").trim() });
+  }
+  return out.length > 20 ? null : out;
 }
 
 export type FeeWhen = "manual" | "every_order" | "dates";

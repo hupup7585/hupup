@@ -12,7 +12,7 @@ import { formatPhone, last4, spokenDigits, toE164, usPhone } from "@/lib/phone";
 import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from "@/lib/phone-promo";
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
 import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
-import { officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
+import { customerServiceHours, officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
 import {
   PAYMENT_HOLD_MINUTES,
   phoneHoldMinutes,
@@ -93,7 +93,7 @@ import { FIRST_TIME_ONLY, menuOrder, type MenuId } from "./menu-order";
 import { isPreviewCall } from "./preview";
 import { noKeyRules, type EndAction, type NoKeyRules } from "./no-key";
 import { silencePath } from "./silence";
-import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, stripPauses, type Editor, type KeyDef, type WhenFacts } from "./menu-editor";
+import { EMPTY_EDITOR, activeKey, applyLayout, wholeFits, layoutIdFor, parseEditor, onlyNewPlan, stripPauses, type Editor, type KeyDef, type WhenFacts } from "./menu-editor";
 import { GO_TO_SCREENS, SCREENS, screenForChoice } from "./screens";
 import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogEmail } from "@/lib/catalog-send";
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
@@ -107,8 +107,10 @@ import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
 import { takenKeys, phoneOffers } from "@/lib/phone-offers";
-import { attractionLines, attractionMenuKeys, parseAttractionTypes } from "@/lib/attraction-lines";
+import { attractionLines, attractionMenuGate, parseAttractionTypes } from "@/lib/attraction-lines";
 import { heardWords } from "@/lib/menu-words";
+import { effectiveVoiceMode, voiceModeOf, type VoiceMode } from "@/lib/voice-mode";
+import { takenOldModeOf, takenSlotToPlay, type TakenOldSlot } from "@/lib/taken-old-slots";
 import { welcomeBack } from "@/lib/welcome-back";
 import { errorSteps, type ErrorAction } from "@/lib/error-steps";
 import { endingKeys, endingMenuHeard } from "@/lib/email-endings";
@@ -141,6 +143,9 @@ const MAX_NO_INPUT = 3;
 /** 9C item 30: the hotline voice the Owner chose on Phone settings for this request (blank: IVR_VOICE, today Puck). One
  *  value for every call (a setting), so two calls at once always agree. */
 let VOICE_NOW: string | null = null;
+/** MN-08: the Owner's voice answer for this request's prompts (as today when not set). */
+const VOICE_MODE = new WeakMap<PromptOverrides, VoiceMode>();
+const voiceModeNow = (prompts: PromptOverrides): VoiceMode => effectiveVoiceMode(VOICE_MODE.get(prompts) ?? "puck_until_all", googleLiveOn(prompts));
 /** 9C item 30: the speaking speed for lines with no recording (Phone settings; 1 = normal, today). */
 let RATE_NOW = 1;
 /** 0.75 to 1.5 in steps of 0.05; anything else is normal speed (1). */
@@ -240,17 +245,24 @@ function spLine(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pro
     if (lead !== null) return byeSplit(target, ctx, key, lead);
   }
   if (audio) return void target.play(audio);
+  // MN-08: the Owner's voice answer (today's unless changed; achird_everywhere only with the paid Google voice on)
+  const vm = voiceModeNow(ctx.prompts);
   // Achird for the whole line (Owner switch): put together from Hark's recordings when every part is recorded
-  const clips = vars ? composeClips(ctx.prompts, key, vars) : null;
+  const clips = vars && vm !== "achird_fixed_puck_live" ? composeClips(ctx.prompts, key, vars) : null;
   if (clips) return void clips.forEach((u) => target.play(u));
   // Nov 23, 2026 (Abraham): every recorded piece plays; the live voice only says a piece with no recording yet
-  const mixed = composeMixed(ctx.prompts, key, vars ?? {});
+  const mixed = composeMixed(ctx.prompts, key, vars ?? {}, { liveValues: vm === "achird_fixed_puck_live" });
   if (mixed) {
     if (vars) logVoice(ctx.prompts, key, mixed);
-    return void mixed.forEach((p) => ("url" in p ? target.play(p.url) : say(target, p.say)));
+    return void mixed.forEach((p) => ("url" in p ? target.play(p.url) : vm === "achird_everywhere" ? target.play(liveVoiceLink(spokenSpelling(p.say))) : say(target, p.say)));
   }
   // Option B (Owner switch, off): Google speaks the line in Achird; otherwise the live voice (Puck)
-  if (vars && googleLiveOn(ctx.prompts)) return void target.play(liveVoiceLink(spokenSpelling(promptText(ctx.prompts, key, vars))));
+  if (vars && googleLiveOn(ctx.prompts) && vm !== "achird_fixed_puck_live") return void target.play(liveVoiceLink(spokenSpelling(promptText(ctx.prompts, key, vars))));
+  // MN-08 achird_everywhere (paid Google voice already on): a fixed line with no recording in Achird too
+  if (vm === "achird_everywhere") {
+    liveLine(ctx.prompts, key);
+    return void target.play(liveVoiceLink(spokenSpelling(promptText(ctx.prompts, key, vars))));
+  }
   // Abraham's test calls, Nov 26, 2026, 8:41 PM: every line the computer voice reads is named in the call log, so
   // Admin shows exactly which slots still have no recording on the line (approved and chosen with "Use this one")
   liveLine(ctx.prompts, key);
@@ -283,6 +295,8 @@ function spPrice(target: VR | Gather, ctx: { prompts: PromptOverrides }, key: Pr
 const isGather = (t: VR | Gather): t is Gather => t.constructor?.name === "Gather";
 /** For tests: the line player. */
 export const _speakForTests = (target: VR | Gather, prompts: PromptOverrides, key: PromptKey, vars?: Record<string, string | number>) => sp(target, { prompts }, key, vars);
+/** For tests: the Owner's voice answer (MN-08) for these prompts, as handleVoice sets it from the settings. */
+export const _setVoiceModeForTests = (prompts: PromptOverrides, mode: VoiceMode) => void VOICE_MODE.set(prompts, mode);
 
 /** A line ending with "Bye for now!": its lead (recording, else the computer voice), a 0.3 s gap, the shared piece. */
 export const BYE_GAP_FILE = "/audio/pause-300ms.wav";
@@ -366,6 +380,8 @@ function sayOptions(g: Gather, text: string) {
 
 /** A part said live between recordings (digits, a key): Hark's word clips, else Google Achird, else the live voice. */
 function sayLive(target: VR | Gather, ctx: { prompts: PromptOverrides }, text: string) {
+  // MN-08 achird_fixed_puck_live: a changing part is always the computer voice (Puck)
+  if (voiceModeNow(ctx.prompts) === "achird_fixed_puck_live") return say(target, text);
   const clips = liveClips(ctx.prompts, text);
   if (clips) return void clips.forEach((u) => target.play(u));
   if (googleLiveOn(ctx.prompts)) return void target.play(liveVoiceLink(spokenSpelling(text)));
@@ -393,14 +409,22 @@ const editorOf = (ctx: { prompts: PromptOverrides }) => EDITOR.get(ctx.prompts) 
 
 async function loadEditor(): Promise<{ e: Editor; texts: Record<string, string>; on?: boolean }> {
   try {
-    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn"]));
+    const rows = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, ["screenEditor", "customRecordingSlots", "phoneScreensEditorOn", "phoneScreensEditorScope", "phoneScreensOldChangesOn"]));
     const get = (k: string) => rows.find((r) => r.key === k)?.value;
     const custom = Array.isArray(get("customRecordingSlots")) ? (get("customRecordingSlots") as { key: string; text: string }[]) : [];
     // New plan 3J item 2: the editor's new controls (a pause after a line) reach callers only with the Owner's switch on
     const sw = unwrapValue(get("phoneScreensEditorOn"));
     const on = sw === true || sw === "true";
     const e = parseEditor(get("screenEditor"));
-    return { on, e: on ? e : stripPauses(e), texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
+    // Open question built both ways (Dec 2, 2026): scope "all" + switch off = the phone exactly as built
+    const scope = unwrapValue(get("phoneScreensEditorScope"));
+    const scopeAll = scope === "all";
+    // Deep check MN-02 option c: "split" = two switches, the Nov 26 changes (phoneScreensOldChangesOn, on by default) and
+    // the new-plan controls (phoneScreensEditorOn), each on its own
+    const oldSw = unwrapValue(get("phoneScreensOldChangesOn"));
+    const oldOn = oldSw === undefined || oldSw === null || oldSw === true || oldSw === "true";
+    const chosen = scope === "split" ? (on && oldOn ? e : on ? onlyNewPlan(e) : oldOn ? stripPauses(e) : EMPTY_EDITOR) : on ? e : scopeAll ? EMPTY_EDITOR : stripPauses(e);
+    return { on, e: chosen, texts: Object.fromEntries(custom.filter((c) => c && c.key && !(c as { retired?: string }).retired).map((c) => [c.key, String(c.text ?? "")])) };
   } catch {
     return { e: EMPTY_EDITOR, texts: {} };
   }
@@ -2026,8 +2050,20 @@ const ATTRACTIONS = {
   "3": { label: "paddle boats", instr: "instr_paddle", learn: "learn_paddle", match: /paddle|boat/i },
 } as const;
 
-function attractionMenu(ctx: Ctx, vr: VR, m: "i" | "l") {
+async function attractionMenu(ctx: Ctx, vr: VR, m: "i" | "l") {
   const g = keypad(vr, url("attraction-choice", { m }));
+  // MN-04: with the Owner's "draft words" answer, a list with an added attraction and no recording on the menu line
+  // hears the suggested words in the computer voice (never on unless the Owner picks it; as today otherwise)
+  const st = (await getSettings()) as Record<string, unknown>;
+  if (st.attractionMenuWordsMode === "draft_voice") {
+    const draft = (await attractionGate(ctx, m, st)).draftWords;
+    if (draft) {
+      if (m === "l" && !ctx.query.get("again")) sp(g, ctx, "learn_intro");
+      say(g, draft);
+      backLine(g, ctx);
+      return repeatMenu(vr, ctx, m === "i" ? "instructions" : "learn", { again: 1 });
+    }
+  }
   if (m === "i") {
     menuRun(g, ctx, "instr_menu", ["instr_menu", "star"]);
     return repeatMenu(vr, ctx, "instructions", { again: 1 });
@@ -2047,8 +2083,12 @@ async function attractionNames(): Promise<Record<string, string>> {
 }
 /** 9C item 23: the keys a menu offers now (key 2 "i": instr_menu; key 6 "l": attraction_choice). */
 async function attractionKeys(ctx: Ctx, m: "i" | "l") {
+  return (await attractionGate(ctx, m, (await getSettings()) as Record<string, unknown>)).keys;
+}
+/** MN-04: the keys (and any draft words) a menu offers under the Owner's answer for new attraction lists. */
+async function attractionGate(ctx: Ctx, m: "i" | "l", st: Record<string, unknown>) {
   const line = m === "i" ? "instr_menu" : "attraction_choice";
-  return attractionMenuKeys((await getSettings()) as Record<string, unknown>, m, heardWords(ctx.prompts[line], promptText(ctx.prompts, line)), await attractionNames()).keys;
+  return attractionMenuGate(st, m, ctx.prompts[line], promptText(ctx.prompts, line), await attractionNames());
 }
 
 /** The Admin category for a type (by name, so a rename in Admin still works; else the one on that booking key). */
@@ -2421,6 +2461,17 @@ export function hoursForSpeech(s: Parameters<typeof websiteHoursLines>[0]): stri
   return websiteHoursLines(s, true, true).flatMap((l) => l.split("\n")).map((l) => `${l.replace(/ - /g, " to ").trim()}.`);
 }
 
+/**
+ * Deep check MN-03 (Dec 3, 2026): the lines key 7 reads when it is not set to the recording. Customer service hours
+ * ("cs_read"), office hours ("office"), or both; each after its opening words when the Owner set them (empty: none).
+ */
+export function key7ReadLines(source: string, s: Parameters<typeof websiteHoursLines>[0] & Record<string, unknown>): string[] {
+  const intro = (k: "key7CsIntro" | "key7OfficeIntro") => String(s[k] ?? "").trim();
+  const cs = [intro("key7CsIntro"), `${customerServiceHours(s).replace(/\s*-\s*/g, " to ").replace(/;\s*/g, ". ").trim()}.`].filter(Boolean);
+  const office = [intro("key7OfficeIntro"), ...hoursForSpeech(s)].filter(Boolean);
+  return source === "cs_read" ? cs : source === "office" ? office : source === "both" ? [...cs, ...office] : [];
+}
+
 /** The caller ID staff see on a forwarded call: the caller's own number, or the hotline when blocked or unknown. */
 export function staffCallerId(from: string | null | undefined, env: Record<string, string | undefined> = process.env): string | undefined {
   return toE164(from) ?? env.TWILIO_PHONE_NUMBER ?? undefined;
@@ -2484,10 +2535,10 @@ export async function renewPaymentHold(ids: number[], minutes: number): Promise<
     // S45 gap (Hark's hand-off, Dec 2026): held means truly held. The renewal only touches orders still Payment pending,
     // and they are read back: an order the 3-hourly run released between the read above and this renewal, or one
     // "claimed back" without being put back to Payment pending, counts as taken (never "your items have been reserved")
-    // Payments deep check Dec 2 item 2: never shortens a longer hold (Card Approved keep, the watcher's keep while a try
-    // is open, the closing-line hold, a staff extension): the later of the two end times
-    const renewTo = minutesFromNow(minutes);
-    await db.update(orders).set({ holdExpiresAt: sql`GREATEST(COALESCE(${orders.holdExpiresAt}, ${renewTo}), ${renewTo})`, updatedAt: new Date() }).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")));
+    // Long list A audit (Dec 3, 2026), also Payments deep check Dec 2 item 2: a renewal never shortens a hold (as keepCartHeld): a closing-line hold kept to
+    // Mutze Shabbos stayed only the link minutes when the text failed or the card was declined, and was released over Shabbos
+    const until = minutesFromNow(minutes).toISOString();
+    await db.update(orders).set({ holdExpiresAt: sql`GREATEST(COALESCE(${orders.holdExpiresAt}, ${until}::timestamptz), ${until}::timestamptz)`, updatedAt: new Date() }).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")));
     const held = new Set((await db.select({ id: orders.id }).from(orders).where(and(inArray(orders.id, ok), eq(orders.status, "PENDING_PAYMENT")))).map((r) => r.id));
     for (const id of ok) if (!held.has(id)) taken.push(id);
   }
@@ -2655,13 +2706,13 @@ async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: str
  */
 // Deep check Nov 30 11:58 B15: extraCents = a day's staff-added services and their tax, which "your new total" includes,
 // so "the total of your order" before the discount includes them too
-export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number; extraCents?: number }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
+export function customerDiscountLine(days: { note: string | null; discountCents: number; zone: string; feeCents: number; subtotalCents: number; extraCents?: number; address?: string | null }[], s: Parameters<typeof totalsWithFee>[3]): { spoken: string; beforeCents: number } | null {
   const used = days.filter((d) => d.discountCents > 0 && /^Customer discount: /.test(d.note ?? ""));
   if (!used.length) return null;
   const note = used[0].note ?? "";
   const pct = note.match(/(\d+(?:\.\d+)?)% off/);
   const spoken = pct ? `${pct[1]} percent` : spokenMoney(used.reduce((t, d) => t + d.discountCents, 0));
-  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s).totalCents + (d.extraCents ?? 0), 0);
+  const beforeCents = days.reduce((t, d) => t + totalsWithFee(d.subtotalCents + (/^Customer discount: /.test(d.note ?? "") ? d.discountCents : 0), d.zone, d.feeCents, s, d.address).totalCents + (d.extraCents ?? 0), 0);
   return { spoken, beforeCents };
 }
 
@@ -3226,13 +3277,14 @@ async function holdAfterEmailFailed(ctx: Ctx, orderId: number): Promise<boolean>
   const end = minutesFromNow(minutes);
   const done = await db
     .update(orders)
-    .set({ status: "ON_HOLD", holdExpiresAt: end, linkHoldKind: null, updatedAt: new Date() })
+    // Long list A audit (Dec 3, 2026): never shorter than the hold the order already had (a closing-line hold)
+    .set({ status: "ON_HOLD", holdExpiresAt: sql`GREATEST(COALESCE(${orders.holdExpiresAt}, ${end.toISOString()}::timestamptz), ${end.toISOString()}::timestamptz)`, linkHoldKind: null, updatedAt: new Date() })
     .where(and(inArray(orders.id, ids), eq(orders.status, "PENDING_PAYMENT"), eq(orders.paidCents, 0)))
-    .returning({ id: orders.id });
+    .returning({ id: orders.id, holdExpiresAt: orders.holdExpiresAt });
   const { explainStatus } = await import("@/lib/status-history");
   for (const r of done) {
     await explainStatus(r.id, "ON_HOLD", "Put on hold by the phone: the payment link email could not be sent (staff call back)");
-    await db.insert(schema.auditLog).values({ action: "order.phone_hold_email_failed", entityType: "order", entityId: String(r.id), after: { status: "ON_HOLD", holdExpiresAt: end.toISOString(), callSid: ctx.callSid } });
+    await db.insert(schema.auditLog).values({ action: "order.phone_hold_email_failed", entityType: "order", entityId: String(r.id), after: { status: "ON_HOLD", holdExpiresAt: (r.holdExpiresAt ?? end).toISOString(), callSid: ctx.callSid } });
   }
   await track(ctx.callSid, "step", `Payment link email failed: order #${orderNumber(orderId)} put On Hold`, { orderIds: done.map((r) => r.id) });
   return done.length > 0;
@@ -4980,12 +5032,18 @@ const handlers: Record<string, Handler> = {
       return bookNoInput(vr, ctx, "nearest-date", { p: p.id, d: date });
     }
     const g = keypad(vr, url("nearest-choice", { p: p.id, d: date, b: opts.before ?? undefined, a: opts.after ?? undefined }));
+    // MN-06: the Owner's answer for the older item-taken lines (as today by default)
+    const takenMode = takenOldModeOf((cal as Record<string, unknown>).takenOldSlots);
+    const takenLine = (old: TakenOldSlot, vars: Record<string, string>) => {
+      const slot = takenSlotToPlay(old, takenMode, (k) => Boolean(ctx.prompts[k as PromptKey]?.recordingId || ctx.prompts[k as PromptKey]?.audioUrl));
+      if (slot) heldLine(g, ctx, slot as PromptKey, vars);
+    };
     if (opts.near) {
-      if (opts.before) heldLine(g, ctx, "taken_day_before", { item: p.name, date: spokenDate(opts.before) });
-      if (opts.after) heldLine(g, ctx, opts.before ? "taken_day_after" : "taken_day_after_only", { item: p.name, date: spokenDate(opts.after) });
+      if (opts.before) takenLine("taken_day_before", { item: p.name, date: spokenDate(opts.before) });
+      if (opts.after) takenLine(opts.before ? "taken_day_after" : "taken_day_after_only", { item: p.name, date: spokenDate(opts.after) });
     } else {
-      if (opts.before) heldLine(g, ctx, "taken_nearest_before", { date: spokenDate(opts.before) });
-      if (opts.after) heldLine(g, ctx, "taken_nearest_after", { date: spokenDate(opts.after) });
+      if (opts.before) takenLine("taken_nearest_before", { date: spokenDate(opts.before) });
+      if (opts.after) takenLine("taken_nearest_after", { date: spokenDate(opts.after) });
     }
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
     return bookNoInput(vr, ctx, "nearest-date", { p: p.id, d: date });
@@ -5110,6 +5168,10 @@ const handlers: Record<string, Handler> = {
     if (!r.ok) {
       if (r.reason === "unavailable") {
         await track(ctx.callSid, "unavailable", r.free > 0 ? `Only ${r.free} ${p.name} left on ${spokenDate(date)} (asked for ${q})` : `${p.name} was just booked for ${spokenDate(date)}`, { item: p.name, productId: p.id, date, asked: q, free: r.free });
+        // 9C item 22 audit: some were booked while the caller chose how many, but some are still free: one free goes in
+        // as one; more than one asks again, up to the number still free (never the item taken line while any is free)
+        if (q > 1 && r.free === 1) return back(vr, "add", { p: p.id, d: date, q: 1 });
+        if (q > 1 && r.free >= 2) return back(vr, "qty-ask", { p: p.id, d: date, m: Math.min(r.free, QTY_MAX) });
         // Abraham, Nov 20, 2026: someone just booked the last one: the same item taken prompt
         return back(vr, "booked", { p: p.id, d: date });
       }
@@ -6640,7 +6702,7 @@ const handlers: Record<string, Handler> = {
     const { orderUntaxedCents } = await import("@/lib/orders");
     const untaxedOn = Boolean(String((settings as unknown as Record<string, unknown>).untaxedItems ?? "").trim());
     const untaxed = untaxedOn ? await Promise.all(days.map((o) => orderUntaxedCents(db, o.order.id, o.order.subtotalCents))) : days.map(() => 0);
-    const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, dayFees[i], withTaxOn(settings, o.order.eventDate), untaxed[i]));
+    const base0 = days.map((o, i) => totalsWithFee(o.order.subtotalCents, quote.zone, dayFees[i], withTaxOn(settings, o.order.eventDate), data.address /* B-09: the county rate when that switch is on */, untaxed[i]));
     const base = taxRoundingOf(settings as Record<string, unknown>) === "perBooking" && !untaxed.some((u) => u > 0) ? roundTaxPerBooking(base0, settings as unknown as Record<string, unknown>) : base0;
     const perDay = days.map((o, i) => ({ o, t: withServices(base[i], sumServices(svc.get(o.order.id) ?? [])) }));
     const primary = days[0].order;
@@ -6702,7 +6764,7 @@ const handlers: Record<string, Handler> = {
     await box56(vr, ctx, primary.id, days, perDay.map((x) => x.t!.subtotalCents), totals, days.flatMap((o) => svc.get(o.order.id) ?? []));
     // Box 156 (Abraham, Nov 19, 2026): the customer is always told when the Owner's discount was used
     // PA-07: the Owner's choice of when box 156 is said (always = today; percent discounts only; Admin only)
-    const disc = (await import("@/lib/pa-options")).phoneDiscountAllowed(customerDiscountLine(perDay.map(({ o, t }) => ({ note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings), settings as unknown as Record<string, unknown>);
+    const disc = (await import("@/lib/pa-options")).phoneDiscountAllowed(customerDiscountLine(perDay.map(({ o, t }) => ({ address: data.address, note: o.order.offerNote, discountCents: o.order.offerDiscountCents ?? 0, zone: t!.zone, feeCents: t!.deliveryFeeCents, subtotalCents: t!.subtotalCents, extraCents: (t!.servicesCents ?? 0) + (t!.servicesTaxCents ?? 0) })), settings), settings as unknown as Record<string, unknown>);
     // the Owner can turn box 156 off (Discounts page; on, as before, unless changed)
     if (disc && (settings as { phoneSaysDiscount?: unknown }).phoneSaysDiscount !== false) sp(vr, ctx, "box156", { amount: spokenMoney(disc.beforeCents), discount: disc.spoken, newtotal: spokenMoney(totals.totalCents) });
     // Pricing audit PA-10: which discount was used, two draft lines (pending: never played on the live phone until
@@ -7729,15 +7791,17 @@ const handlers: Record<string, Handler> = {
     const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "0";
     // Safety: never wait longer than every round of ringing plus a minute (then the voicemail path, as today)
     const list = ringListFor(settings, k);
+    // Phone audit: each timer within its limits (a stored value that is not a number would make the wait endless)
+    const tv = timerValues(settings as Record<string, unknown>);
     // Deep check Nov 27 (item 26): each round also counts the staff member's announcement and press-1 waits
-    const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds)) + Number(settings.timerStaffAccept ?? 8) + Number(settings.timerStaffAcceptAgain ?? 6) + 10;
+    const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds)) + tv.timerStaffAccept + tv.timerStaffAcceptAgain + 10;
     const most = perRound * Math.max(1, ringSteps(settings, k, ctx.from)) + 60;
     if (Number(ctx.body.QueueTime ?? 0) > most) {
       vr.leave();
       return vr;
     }
     // New plan 9B item 12 (Abraham, Dec 2, 2026): ringing for the first N seconds, then the music (0 = music at once)
-    const ringFirst = Number(settings.timerStaffRingBeforeMusic ?? 0);
+    const ringFirst = tv.timerStaffRingBeforeMusic;
     if (ctx.query.get("rb") === "1" || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
       // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
       for (let sec = 0; sec < 6; sec++) vr.play(`${config.baseUrl()}/audio/${sec < 2 ? "ring-on-1s" : "ring-off-1s"}.wav`);
@@ -7854,6 +7918,14 @@ const handlers: Record<string, Handler> = {
     // its text), plus any lines added in Admin > Phone > Screens; then, as before, a short pause and the main menu
     // Delivery charges (Abraham y, Nov 27, 2026, 10:30 AM ET): right after the hours, where the phone gives information
     const parts = ["key7_cs_hours", "delivery_charges"];
+    // Deep check MN-03 (Dec 3, 2026): the Owner's choice of what key 7 says; "recording" (the starting value) is today
+    const source = String((settings as Record<string, unknown>).key7HoursSource ?? "recording");
+    if (source !== "recording") {
+      for (const line of key7ReadLines(source, settings as never)) playText(vr, ctx, line, "key7_hours");
+      playRef(vr, ctx, "delivery_charges");
+      shortPause(vr);
+      return back(vr, "menu");
+    }
     // New plan 3I (Dec 2, 2026): the key 7 combined recording, only once one is chosen and only while it still matches
     // exactly these lines (none off, moved or added); else the separate lines, as before
     if (wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
@@ -8548,6 +8620,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   VOICE_NOW = typeof allSettings.hotlineVoice === "string" && allSettings.hotlineVoice.trim() ? safeVoice(allSettings.hotlineVoice) : null;
   RATE_NOW = voiceRate(allSettings.hotlineVoiceRate);
   const prompts = await loadPromptOverrides();
+  VOICE_MODE.set(prompts, voiceModeOf(allSettings.voiceSwitchMode)); // MN-08
   const noKey = noKeyRules(allSettings, knownSlot);
   NO_KEY.set(prompts, noKey);
   ACCESS_CODE.set(prompts, vmAccessCode(allSettings));

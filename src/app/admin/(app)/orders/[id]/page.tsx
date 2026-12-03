@@ -590,9 +590,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {staff.role === "owner" && (await (async () => {
           // Price by hand (new plan item 58, Dec 2, 2026): Owner only, while the switch in General Settings is on
           const HP = await import("@/lib/hand-price");
-          if (!(await HP.handPriceOn())) return null;
+          // audit (Dec 3, 2026): an order already priced by hand keeps the box with the switch off, for Back to the Usual Price
+          const on = await HP.handPriceOn();
+          if (!on && o.handPriceCents === null) return null;
           const hand = o.handPriceCents === null ? null : { cents: o.handPriceCents, reason: o.handPriceReason ?? "", by: o.handPriceBy, at: o.handPriceAt ? (await import("@/lib/dual-date")).dualDateTime(o.handPriceAt) : null };
-          return <HandPricePanel orderId={o.id} rentalsCents={o.subtotalCents} hand={hand} blocked={HP.handPriceBlocked(o, items.length > 0)} />;
+          return <HandPricePanel orderId={o.id} rentalsCents={o.subtotalCents} hand={hand} blocked={HP.handPriceBlocked(o, items.length > 0)} switchOn={on} />;
         })())}
         {staff.role === "owner" && (await (async () => {
           // Payments decision Y2: delivery price by hand, Owner only, while the switch in All settings is on (off to start)

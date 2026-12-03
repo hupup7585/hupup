@@ -1233,13 +1233,16 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "taken_choose_press1": [],
  "taken_choose_press2": [],
  "taken_day_after": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/taken-old-slots.ts"
  ],
  "taken_day_after_only": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/taken-old-slots.ts"
  ],
  "taken_day_before": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/taken-old-slots.ts"
  ],
  "taken_larger_after": [
   "lib/ivr/flow.ts"
@@ -1248,10 +1251,12 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "taken_nearest_after": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/taken-old-slots.ts"
  ],
  "taken_nearest_before": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/taken-old-slots.ts"
  ],
  "taken_no_dates": [
   "lib/ivr/flow.ts"

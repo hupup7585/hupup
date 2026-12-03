@@ -1381,7 +1381,7 @@ export function pieceFallbackText(overrides: PromptOverrides, k: string): string
   }
   return "";
 }
-export function composeMixed(overrides: PromptOverrides, key: PromptKey, vars: Record<string, string | number> = {}): LinePiece[] | null {
+export function composeMixed(overrides: PromptOverrides, key: PromptKey, vars: Record<string, string | number> = {}, opts: { liveValues?: boolean } = {}): LinePiece[] | null {
   const x = EXTRAS.get(overrides);
   if (!x) return null;
   // Abraham, Nov 24, 2026: a one-piece number ("twenty five") is never glued from "twenty" + "five"; with no recording
@@ -1421,6 +1421,11 @@ export function composeMixed(overrides: PromptOverrides, key: PromptKey, vars: R
         continue;
       }
       const value = String(vars[v[1]] ?? "");
+      // MN-08 (achird_fixed_puck_live): every changing part is said by the computer voice, never from word recordings
+      if (opts.liveValues) {
+        if (value.trim()) out.push({ say: value });
+        continue;
+      }
       const words = wordSlotsFor(value, x.items);
       // Word by word (Abraham, Nov 24, 2026): every word with a recording plays it; only a missing word is said live
       if (words) words.forEach((w) => {

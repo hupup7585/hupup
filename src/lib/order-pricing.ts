@@ -23,7 +23,7 @@ export async function totalsFor(subtotalCents: number, offerNote: string | null,
   // the house is inside the Kiryas Joel line (src/lib/delivery-flat.ts)
   const { totalsWithFee } = await import("@/lib/pricing");
   const fee = await bookingDeliveryCents(lines, q, s, eventDate, { offerNote, phone: who.phone ?? null, rentalsCents: who.bookingRentalsCents ?? subtotalCents });
-  return totalsWithFee(subtotalCents, q.zone, fee, s, who.untaxedCents ?? 0);
+  return totalsWithFee(subtotalCents, q.zone, fee, s, address, who.untaxedCents ?? 0);
 }
 
 /**
@@ -113,7 +113,7 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM): a school or organization with an exempt certificate pays no sales tax
   // Payments decision Y20: the Owner's new rate from its date (blank = the rate as today)
   const s0 = (await import("@/lib/y-options")).withTaxOn(await getSettings(), o.eventDate);
-  const s = o.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "" } : s0; // item 51: no zone rate either
+  const s = o.taxExempt ? { ...s0, salesTaxPercent: "0", taxRatesByZone: "", salesTaxByCounty: "" } : s0; // item 51: no zone rate either (B-09: nor a county rate)
   // Offers first (the customer is on the order now): the rentals total after the one offer (Nov 17, 2026)
   const { refreshOrderTotals } = await import("@/lib/orders");
   await refreshOrderTotals(orderId);
@@ -138,7 +138,7 @@ export async function ensurePriced(orderId: number): Promise<boolean> {
   // Payments decision Y2: the Owner's delivery price by hand on this order (switch off = never)
   const { deliveryOverrideFor } = await import("@/lib/delivery-override");
   const hand = first ? await deliveryOverrideFor(orderId) : null;
-  const t = hand !== null ? totalsWithFee(fresh.subtotalCents, t0.zone, hand, s, untaxed) : first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s, untaxed);
+  const t = hand !== null ? totalsWithFee(fresh.subtotalCents, t0.zone, hand, s, o.deliveryAddress, untaxed) : first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s, o.deliveryAddress, untaxed);
   // Custom-amount services staff added (Nov 26, 2026) count in the total and the sales tax
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
   const w = withServices(t, await serviceSumsFor(orderId));

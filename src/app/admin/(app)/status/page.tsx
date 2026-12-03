@@ -62,7 +62,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
           <section className="card mb-5 p-5" id="jobs" data-job-settings>
             <h2 className="mb-1 text-lg font-bold">Jobs</h2>
             <p className="mb-3 text-sm text-muted">Turn a job off, choose the backup day, how long deleted voicemails are kept, and who is emailed when a job fails. Jobs that protect money or bookings always run.</p>
-            <JobsForm jobs={JOB_LIST} weekdays={WEEKDAY_NAMES} initial={{ off: jobsOff(st), backupWeekday: backupDay(st), voicemailKeepDays: String(voicemailKeepDays(st)), emails: String(st.jobFailureEmails ?? "") }} />
+            <JobsForm jobs={JOB_LIST} weekdays={WEEKDAY_NAMES} initial={{ off: jobsOff(st), backupWeekday: backupDay(st), voicemailKeepDays: String(voicemailKeepDays(st)), emails: String(st.jobFailureEmails ?? ""), fullHours: String(st.fullJobsEveryHours ?? "3") }} />
           </section>
         );
       })()}

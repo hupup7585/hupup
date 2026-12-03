@@ -55,9 +55,10 @@ export function computeTotals(subtotalCents: number, zone: Zone, s: Pick<Setting
 type TaxSettings = Pick<Settings, "salesTaxPercent"> & { taxRatesByZone?: unknown };
 
 /** Totals with a known delivery fee (from the price map, or quoted by staff). */
-export function totalsWithFee(subtotalCents: number, zone: string, deliveryFeeCents: number, s: TaxSettings, untaxedCents = 0): Totals {
-  // the delivery zone's own rate when the Owner set one, else the business-wide rate (as before)
-  const pct = taxPercentFor(zone, s);
+export function totalsWithFee(subtotalCents: number, zone: string, deliveryFeeCents: number, s: TaxSettings, address?: string | null, untaxedCents = 0): Totals {
+  // the delivery zone's own rate when the Owner set one, else the business-wide rate (as before); B-09: the county's
+  // rate when that switch is on and the address is known
+  const pct = taxPercentFor(zone, s, address);
   // Payments decision Y20: delivery untaxed only with the Owner's switch (off = taxed, as today)
   // Books B4: catalog items the Owner listed as untaxed (blank list = 0, every item taxed as today)
   const taxCents = taxOn(subtotalCents - untaxedCents + taxedDelivery(deliveryFeeCents, s as unknown as Record<string, unknown>), pct);
@@ -69,7 +70,7 @@ export async function priceOrder(subtotalCents: number, address: string | null |
   const { deliveryQuote } = await import("@/lib/delivery-areas");
   // The free delivery promo counts by the delivery date (Abraham, Nov 17, 2026)
   const q = await deliveryQuote(address, s, fetcher, deliveryDate ?? new Date());
-  return q.ok ? totalsWithFee(subtotalCents, q.zone, q.feeCents, s) : null;
+  return q.ok ? totalsWithFee(subtotalCents, q.zone, q.feeCents, s, address) : null;
 }
 
 /**
