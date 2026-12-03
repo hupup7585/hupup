@@ -774,6 +774,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "zoneSameChargeEmail": [
   "lib/address-checks.ts"
  ],
+ "payBreakdownPickupLine": [
+  "lib/ivr/flow.ts",
+  "lib/pay-breakdown.ts",
+  "lib/phone-receipt.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",
