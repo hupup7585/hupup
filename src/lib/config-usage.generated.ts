@@ -745,6 +745,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sms-inbound.ts",
   "lib/text-rules.ts"
  ],
+ "helpReplyByApp": [
+  "lib/sms-inbound.ts"
+ ],
  "extraStopWords": [
   "app/admin/(app)/message-triggers/RulesTab.tsx",
   "app/admin/(app)/message-triggers/actions.ts",

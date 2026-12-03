@@ -84,6 +84,7 @@ const EXACT: Record<string, Spec> = {
   messageTriggers: { mode: "edit", label: "Messages and triggers: your own triggers", group: "Texts and emails", type: "json", rule: (v) => checkTriggersSetting(v) },
   // New plan item 35 (Dec 2, 2026): Messages and triggers > Text rules
   orderStopGapDays: { mode: "edit", label: "Text rules: \"Reply STOP to opt out.\" again after (days without an order text)", group: "Texts and emails", type: "int", min: 1, max: 90 },
+  helpReplyByApp: { mode: "edit", label: "Text rules: the app answers HELP with the words above (turn off Twilio's own HELP reply first)", group: "Texts and emails", type: "bool" },
   helpReplyText: { mode: "edit", label: "Text rules: HELP reply words (empty = today's)", group: "Texts and emails", type: "text", wording: true, rule: (v) => checkHelpText(v, HELP_EMAIL) },
   extraStopWords: { mode: "edit", label: "Text rules: extra words that mean STOP", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },
   extraHelpWords: { mode: "edit", label: "Text rules: extra words that mean HELP", group: "Texts and emails", type: "list", rule: (v) => checkExtraWords(v) },

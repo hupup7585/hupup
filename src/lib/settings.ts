@@ -278,6 +278,9 @@ export const SETTING_DEFAULTS = {
   /** New plan item 35 (Dec 2, 2026), Messages and triggers > Text rules (src/lib/text-rules.ts): today's values */
   orderStopGapDays: "30",
   helpReplyText: "",
+  // O-10 (Dec 2, 2026): Twilio has no API for its HELP reply; on = the app answers HELP itself with the words above
+  // (turn Twilio's HELP reply off in the Console first, or the customer gets two). Off = today: Twilio answers HELP.
+  helpReplyByApp: false,
   extraStopWords: "",
   extraHelpWords: "",
   extraNopromoWords: "",

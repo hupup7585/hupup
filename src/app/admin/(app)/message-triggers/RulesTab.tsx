@@ -51,7 +51,7 @@ export default async function RulesTab() {
                     <textarea id={`r-${f.key}`} name="value" rows={3} defaultValue={v} className="input" />
                   )}
                   <p className="text-sm text-muted">{f.help}</p>
-                  {f.key === "helpReplyText" && <p className="text-xs text-muted" data-needs-claude>Needs Claude to connect: Twilio answers the word HELP itself. Put the same words in the Twilio Console (Messaging Service › Opt-Out Management › HELP) so both match. Today the Console says: “{HELP_REPLY}”.</p>}
+                  {f.key === "helpReplyText" && <p className="text-xs text-muted" data-needs-claude>Twilio answers the word HELP itself, and Twilio has no way for the app to change its words. Put the same words in the Twilio Console (Messaging Service › Opt-Out Management › HELP) so both match, or remove Twilio&apos;s HELP reply there and turn on &quot;the app answers HELP&quot; in All Settings › Texts and emails. Today the Console says: “{HELP_REPLY}”.</p>}
                   <div><SubmitButton>Save</SubmitButton></div>
                 </form>
                 <form action={undoRuleAction} className="mt-1"><input type="hidden" name="key" value={f.key} /><ConfirmSubmit message="Undo the last change to this rule? The value from before it comes back now." className="text-xs font-semibold text-navy underline">Undo the Last Change</ConfirmSubmit></form>
