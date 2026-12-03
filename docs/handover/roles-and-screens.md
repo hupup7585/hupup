@@ -58,7 +58,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/words | yes |  |  |
 | /admin | yes |  |  |
 | /admin/phone/card-blocks | yes | yes |  |
+| /admin/phone/dnd | yes | yes |  |
 | /admin/phone/library | yes |  |  |
+| /admin/phone/live | yes | yes |  |
 | /admin/phone/menu-names | yes | yes |  |
 | /admin/phone/menu-order | yes |  |  |
 | /admin/phone/music | yes |  |  |
