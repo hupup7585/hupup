@@ -147,12 +147,20 @@ export function cashFlow(entries: Entry[]) {
     .map((r) => ((running += r.moneyIn - r.moneyOut), { ...r, net: r.moneyIn - r.moneyOut, running }));
 }
 
+/** The Expenses by Category line an entry counts on (null: not an expense there). Books Spec P5-3: the Ledger's
+ * drill-down uses the same rule, so a total and its entries always agree. */
+export function expenseCategoryOf(e: Pick<Entry, "kind" | "category">): string | null {
+  if (e.kind === "expense" && !isSalesTaxPayment(e)) return e.category || "Uncategorized";
+  if (e.kind === "processor_fee") return "Payment processor fees";
+  if (e.kind === "contractor") return "Staff and contractors";
+  return null;
+}
+
 export function expensesByCategory(entries: Entry[]) {
   const m = new Map<string, number>();
   for (const e of entries) {
-    if (e.kind === "expense" && !isSalesTaxPayment(e)) m.set(e.category || "Uncategorized", (m.get(e.category || "Uncategorized") ?? 0) + e.amountCents);
-    if (e.kind === "processor_fee") m.set("Payment processor fees", (m.get("Payment processor fees") ?? 0) + e.amountCents);
-    if (e.kind === "contractor") m.set("Staff and contractors", (m.get("Staff and contractors") ?? 0) + e.amountCents);
+    const c = expenseCategoryOf(e);
+    if (c !== null) m.set(c, (m.get(c) ?? 0) + e.amountCents);
   }
   return [...m.entries()].map(([category, cents]) => ({ category, cents })).sort((a, b) => b.cents - a.cents);
 }

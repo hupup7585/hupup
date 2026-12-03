@@ -58,7 +58,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = BOOK_TABS;
 
-type SP = { pdim?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
+type SP = { pdim?: string; expcat?: string; asOf?: string; account?: string; tab?: string; from?: string; to?: string; group?: string; msg?: string; err?: string; year?: string };
 
 const methodName = (m: string) => (m === "zelle" ? "Zelle" : m === "sola_phonepay" ? "Sola (phone)" : m[0].toUpperCase() + m.slice(1));
 const accountName = (a: string) => (a === "bank" ? "Bank account" : a === "card" ? "Credit card" : a);
@@ -138,7 +138,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "reports" && <UnitValues />}
       {tab === "reports" && <BusinessReports from={from} to={to} />}
       {tab === "reports" && <MoreReports from={from} to={to} today={today} />}
-      {tab === "ledger" && <Ledger from={from} to={to} />}
+      {tab === "ledger" && <Ledger from={from} to={to} expcat={sp.expcat} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
       {tab === "settings" && <RefundSwitches />}
@@ -978,6 +978,11 @@ async function SeasonIncome({ from, to }: { from: string; to: string }) {
   );
 }
 
+/** The last day of a month ("2026-02" gives "2026-02-28"). */
+function lastDayOfMonth(month: string): string {
+  return new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+}
+
 /** Books Spec P4-12: profit grouped by customer, channel, who placed it, offer, season or item category (option on). */
 async function ProfitBy({ from, to, dim }: { from: string; to: string; dim?: string }) {
   const P = await import("@/lib/books-profit-by");
@@ -1490,8 +1495,8 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
         </div>
       </Card>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Cash Flow"><Table head={["Month", "Money In", "Money Out", "Difference", "Running Total"]} empty="—" minWidth={420} rows={flow.map((r) => [r.month, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
-        <Card title="Expenses by Category"><Table head={["Category", "Amount"]} empty="—" minWidth={300} rows={byCat.map((r) => [r.category, money(r.cents)])} /></Card>
+        <Card title="Cash Flow" note="Press a month to see its entries."><Table head={["Month", "Money In", "Money Out", "Difference", "Running Total"]} empty="—" minWidth={420} rows={flow.map((r) => [<a key="m" className="text-navy underline" data-drill href={`/admin/bookkeeping?tab=ledger&from=${r.month === from.slice(0, 7) ? from : `${r.month}-01`}&to=${lastDayOfMonth(r.month) > to ? to : lastDayOfMonth(r.month)}`}>{r.month}</a>, money(r.moneyIn), money(r.moneyOut), money(r.net), money(r.running)])} /></Card>
+        <Card title="Expenses by Category" note="Press an amount to see its entries."><Table head={["Category", "Amount"]} empty="—" minWidth={300} rows={byCat.map((r) => [r.category, <a key="d" className="text-navy underline" data-drill href={`/admin/bookkeeping?tab=ledger&from=${from}&to=${to}&expcat=${encodeURIComponent(r.category)}`}>{money(r.cents)}</a>])} /></Card>
         <Card title="Income by Channel" note="The website has no online booking; payments for phone bookings made on the website's pay page count under Phone line.">
           <Table head={["Channel", "Income"]} empty="—" minWidth={300} rows={byCh.map((r) => [r.channel, money(r.cents)])} />
         </Card>
@@ -2678,15 +2683,24 @@ async function BalanceSheetCard({ to }: { to: string }) {
   );
 }
 
-async function Ledger({ from, to }: { from: string; to: string }) {
-  const entries = (await entriesBetween(from, to)).reverse();
+async function Ledger({ from, to, expcat }: { from: string; to: string; expcat?: string }) {
+  // Books Spec P5-3: from a report total to its entries (Expenses by Category, by the same rule as the report)
+  const { expenseCategoryOf } = await import("@/lib/books-reports");
+  const cat = expcat?.trim().slice(0, 120) || null;
+  const entries = (await entriesBetween(from, to)).reverse().filter((e) => !cat || expenseCategoryOf(e) === cat);
   const ES = await import("@/lib/books-entry-status");
   const status = (await ES.entryStatusOn()) ? await ES.entryStatuses(entries) : null;
   return (
     <>
       <Steps steps={["Pick the dates and press Show these dates.", "Every money movement in that period is listed, newest first.", "Open a receipt with View, or a booking with its booking number.", "To fix a mistake, type the reason and press Fix: an opposite entry is added and both stay on record."]} />
       <RangeForm tab="ledger" from={from} to={to} />
-      <Card title={`All entries (${entries.length})`} note="Every money movement. To fix a mistake, press Correct: a new entry with the opposite amount is added and both stay on record.">
+      {cat && (
+        <p className="mb-3 text-sm" data-ledger-drill>
+          Showing only the {entries.length} {entries.length === 1 ? "entry" : "entries"} in &ldquo;{cat}&rdquo; ({money(entries.reduce((t, e) => t + e.amountCents, 0))}).{" "}
+          <a className="font-bold text-navy underline" href={`/admin/bookkeeping?tab=ledger&from=${from}&to=${to}`}>Show All Entries</a>
+        </p>
+      )}
+      <Card title={cat ? `Entries in ${cat} (${entries.length})` : `All entries (${entries.length})`} note="Every money movement. To fix a mistake, press Correct: a new entry with the opposite amount is added and both stay on record.">
         <EntryRows entries={entries} tab="ledger" correction={await correctionChoice()} status={status} />
       </Card>
     </>

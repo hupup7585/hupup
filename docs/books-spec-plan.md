@@ -240,7 +240,7 @@ Each phase is pushed as soon as its tests pass, and goes live with main's next m
 |---|---|---|---|---|
 | P5-1 | D12 | Core reports (P&L, balance sheet, cash flow, trial balance, ledger, journal, AR and AP aging, sales, expenses, tax, assets, reconciliation). | Done | The reconciliation report downloads from Reconciliations Done (Excel or CSV: each reconciliation, its lines, what was not cleared), while reconciliation is on. `tests/books-spec-p5-1-reconciliation-report.test.ts`. |
 | P5-2 | D12 | Report filters for every dimension. | Done | Every report takes dates and grouping; Profit By (P4-12) adds customer, channel, staff, offer, season and category; location waits for Q18. |
-| P5-3 | D12 | Drill-down from a total to its entries. | Partly | Finish. |
+| P5-3 | D12 | Drill-down from a total to its entries. | Done | Expenses by Category amounts and Cash Flow months open the Ledger filtered by the same rule as the report, with Show All Entries. `tests/books-spec-p5-3-drill-down.test.ts`. |
 | P5-4 | D12 | Saved layouts; exports show time, period, basis and filters. | Partly | Add the header lines. |
 | P5-5 | D12 | Month-end accountant package. | Partly | Year-end exists; add month-end. |
 | P5-6 | D12 | Budgets by month, category, business line, location, with variance. | New | Off to start. |
@@ -266,7 +266,7 @@ Each phase is pushed as soon as its tests pass, and goes live with main's next m
 | P5-26 | D19 | Notification preferences, quiet hours, digest; critical security alerts never quiet. | Partly | Digest. |
 | P5-27 | D20 | Fraud checks (duplicate invoices, payments, bills; unusual refunds and amounts). | Partly | Add unusual refund pattern. |
 | P5-28 | D20 | Correction workflow with reason, approval, reversing entry, link to original. | Exists | B9 Correct (Owner only). |
-| P5-29 | D20 | Multi-location reporting. | New | Location tag, Off. |
+| P5-29 | D20 | Multi-location reporting. | Parked (Q18) | One location today; a location tag waits for Abraham's answer. |
 | P5-30 | D20 | Disaster export with data dictionary and file list. | New | With P3-14. |
 | P5-31 | D20 | System health (integrations, jobs, failed jobs). | Exists | System status page. |
 | P5-32 | D20 | Approval separation: the one who enters a high-risk bill or refund is not its only approver. | New | Option, Off. |
@@ -526,6 +526,7 @@ Parked (not built), with the reason:
 - Q15: A credit from a supplier (money off a bill): (a) record it by hand the way the accountant says, as today. (b) Take it off the bill it belongs to in Bills (the accountant says how it posts).
 - Q16: Statement words for the two new styles (P2-17, built, Off): the opening line "Balance forward" and each open invoice as "Invoice due (date)". (a) Approve these words. (b) Other words. Until then the styles are for the office only.
 - Q17: The Owner's Books alerts (P5-14, built, shown on Overview): (a) shown only, as built. (b) Also emailed to you once a day (the email words need your OK).
+- Q18: Reports by location (P5-29): (a) one location, as today (nothing to build). (b) A second location or storage place is coming: name it, and each booking, expense and item gets a location so every report can be shown per location or combined.
 - N17/N58 vendors and purchase orders, N19/N20/N59 QuickBooks Online or Xero sync: D1 open (and Books Spec P2-36, P2-43 queued).
 - N41 coupon report: already in Discounts Given (per offer per month); N48 client activity: the customer statement.
 
@@ -535,10 +536,10 @@ Each built item has its own Books Options switch, set to today's behavior to sta
 
 | Status | Items |
 |---|---|
-| Built (with tests) | P0-2 to P0-12; P1-4, P1-6, P1-8, P1-11 to P1-14, P1-16 to P1-24, P1-26 to P1-34; P2-1, P2-2, P2-5, P2-9, P2-11, P2-14, P2-17, P2-20, P2-21, P2-22, P2-23, P2-27, P2-29, P2-30, P2-31, P2-33 to P2-40, P2-43, P2-45, P2-48, P2-50, P2-51, P2-53, P2-55, P2-57 to P2-60; P3-4, P3-13; P4-1, P4-5 to P4-9, P4-11, P4-14, P4-19; P4-15 to P4-18; P5-4 to P5-7, P5-9, P5-10, P5-12, P5-14, P5-22, P5-27, P5-30 |
+| Built (with tests) | P0-2 to P0-12; P1-4, P1-6, P1-8, P1-11 to P1-14, P1-16 to P1-24, P1-26 to P1-34; P2-1, P2-2, P2-5, P2-9, P2-11, P2-12, P2-14, P2-17, P2-20, P2-21, P2-22, P2-23, P2-27, P2-29, P2-30, P2-31, P2-33 to P2-40, P2-43, P2-45, P2-47, P2-48, P2-50, P2-51, P2-53, P2-55, P2-57 to P2-60; P3-4, P3-13, P3-16; P4-1, P4-5 to P4-9, P4-11, P4-12, P4-14, P4-19; P4-15 to P4-18; P5-1 to P5-7, P5-9, P5-10, P5-12, P5-14, P5-22, P5-27, P5-30, P5-35 (Books part), P5-36 |
 | Exists (regression tests) | P1-1, P1-2, P1-3, P1-5, P1-9, P1-10, P1-25, P1-35, P1-36; P2-3, P2-4, P2-7, P2-8, P2-10, P2-15, P2-16, P2-18, P2-19, P2-24, P2-26, P2-32, P2-46, P2-56; P3-2, P3-15; P4-2, P4-13 (tests/books-long-1-income-by-item-paid.test.ts), P4-20, P4-21, P4-22; P5-13, P5-15, P5-19, P5-21, P5-23, P5-24 (Admin, Activity), P5-28, P5-31, P5-33, P5-40 to P5-44 |
 | Covered by another item | P1-7 (B1 download log); P5-17 (P1-11 typed confirmation); P2-28 (corrections with a reason, month locks, P2-34 amended returns); P2-44 and P4-3 (N54 profit per event); P4-4 (B9 item use); P4-10 (N62 delivery day costs); P5-8 (B4 money dashboard); P3-14 (P5-30 full export); P5-32 (the Owner approves every refund and large bill; journal entries already need a second person over the approval amount) |
 | Not applicable | P2-41 (no vendor bank or payment details are stored) |
-| Parked for Abraham | P1-15, P2-49, P2-52 (recipient copies are made by the accountant with the W-9s, Q13) and the P1-14 EIN (Q13: tax IDs and W-9 forms stored here or kept with the accountant; the Books Records refuse tax ID numbers meanwhile); P2-42 (Q15: how a supplier credit posts, ask the accountant); P5-22 deleting old files (Q14); P3-1, P3-3, P3-5 to P3-10 (Plaid costs money: Q5); P3-11, P3-12 (QuickBooks Online: D1); P2-54 (time clock: no time tracking was asked for); a one-time code by text (texts cost money) |
+| Parked for Abraham | P5-29 (Q18), P1-15, P2-49, P2-52 (recipient copies are made by the accountant with the W-9s, Q13) and the P1-14 EIN (Q13: tax IDs and W-9 forms stored here or kept with the accountant; the Books Records refuse tax ID numbers meanwhile); P2-42 (Q15: how a supplier credit posts, ask the accountant); P5-22 deleting old files (Q14); P3-1, P3-3, P3-5 to P3-10 (Plaid costs money: Q5); P3-11, P3-12 (QuickBooks Online: D1); P2-54 (time clock: no time tracking was asked for); a one-time code by text (texts cost money) |
 | Other sections | P2-25 tax by place, date and item (X3, Pricing); P2-13 receipt transaction number and balance left (the customer receipt is Payments' and its words are customer-facing; sent to main as FOR Payments); P5-16 time-limited accountant sign-in, P5-18, P5-20 (Admin sign-in and devices); P5-25, P5-26 (all screens) |
-| Remaining, in this order | P5-3, P5-29 |
+| Remaining, in this order | None. P5-29 is parked as Q18. |
