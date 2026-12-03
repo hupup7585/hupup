@@ -52,7 +52,14 @@ export async function staffForPhone(rawPhone: string): Promise<StaffUser | null>
   if (!phone) return null;
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.phone, phone)).limit(1);
   if (u) return u.active ? { userId: u.id, role: u.role, name: u.name, phone } : null;
-  if (toE164(config.adminPhone()) === phone) return { userId: null, role: "owner", name: OWNER_FULL_NAME, phone };
+  if (toE164(config.adminPhone()) === phone) {
+    // deep check A-05 (Dec 3, 2026): the phone saved in Vercel only starts the very first Owner account. Once an active
+    // Owner account exists (for example after the Owner changed his phone in Staff), the old number is refused like
+    // any unknown number, so it can never make a second Owner.
+    const [owner] = await db.select({ id: adminUsers.id }).from(adminUsers).where(and(eq(adminUsers.role, "owner"), eq(adminUsers.active, true))).limit(1);
+    if (!owner) return { userId: null, role: "owner", name: OWNER_FULL_NAME, phone };
+    await audit("login.admin_phone_refused", null, { reason: "owner_account_exists" }).catch(() => undefined);
+  }
   return null;
 }
 
