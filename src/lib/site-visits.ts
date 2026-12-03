@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, gte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
@@ -24,11 +25,40 @@ export function nyDay(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
-/** Add one to today's count (only while the switch is on, on the live site; never throws). */
-export async function countVisit(kind: string, opts: { now?: Date; live?: boolean } = {}): Promise<boolean> {
+/**
+ * Main CR-19 (Dec 3, 2026): at most N counts an hour from one internet address (Admin siteVisitsPerIpHour, 60), so
+ * nobody can inflate the daily numbers. Kept in memory only, under a one-way code of the address (never the address
+ * itself, never saved), and forgotten after the hour. No address (or a server restart) = counted as before.
+ */
+export const VISITS_PER_IP_HOUR_DEFAULT = 60;
+const seen = new Map<string, { hour: number; n: number }>();
+export function visitAllowed(ip: string | null | undefined, limit: number, now = new Date()): boolean {
+  if (!ip) return true;
+  const hour = Math.floor(now.getTime() / 3_600_000);
+  if (seen.size > 10_000) for (const [k, v] of seen) if (v.hour !== hour) seen.delete(k);
+  const key = createHash("sha256").update(`visit:${ip}`).digest("hex").slice(0, 24);
+  const cur = seen.get(key);
+  const n = cur && cur.hour === hour ? cur.n : 0;
+  if (n >= limit) return false;
+  seen.set(key, { hour, n: n + 1 });
+  return true;
+}
+export function visitLimitFrom(s: Record<string, unknown>): number {
+  const n = Math.round(Number(s.siteVisitsPerIpHour ?? VISITS_PER_IP_HOUR_DEFAULT));
+  return Number.isFinite(n) && n >= 1 && n <= 1000 ? n : VISITS_PER_IP_HOUR_DEFAULT;
+}
+
+/** Add one to today's count (only while the switch is on, on the live site, within the hourly limit; never throws). */
+export async function countVisit(kind: string, opts: { now?: Date; live?: boolean; ip?: string | null } = {}): Promise<boolean> {
   if (!(kind in VISIT_KINDS)) return false;
   const live = opts.live ?? (await import("@/lib/seo")).isLiveSite();
   if (!live || !(await visitsOn())) return false;
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    if (!visitAllowed(opts.ip, visitLimitFrom((await getSettings()) as Record<string, unknown>), opts.now)) return false;
+  } catch {
+    return false;
+  }
   try {
     await db
       .insert(schema.siteVisitDays)

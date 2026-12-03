@@ -1660,6 +1660,7 @@ export const SETTING_DEFAULTS = {
   siteReviews: "", // deep check W-10: none until Abraham pastes them in
   siteReviewsTitle: "What Customers Say", // deep check W-10: draft
   siteVisitsOn: false, // deep check W-09: no counting (today)
+  siteVisitsPerIpHour: "60", // Main CR-19 (Dec 3, 2026): at most 60 counts an hour from one internet address
   siteItemPagesOn: false, // deep check W-08: no item pages (today)
   siteTownPagesOn: false, // deep check W-08: no town pages (today)
   siteItemPageSizeOn: false, // deep check W-08: sizes are not on the website yet
