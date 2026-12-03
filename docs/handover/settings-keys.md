@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1406 keys.
+1409 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -232,6 +232,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | checkUploadsOn | Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not) | Phone: voice | All Settings |
 | clickToCallOn | Click-to-Call (Owner Only; Costs Money per Call) | Phone: call log | All Settings |
 | clickToCallRingSeconds | Click-to-Call: Seconds the Customer's Phone Rings | Phone: call log | All Settings |
+| clickToCallWho | Click-to-Call: Who May Call | Phone: call log | All Settings |
 | closeAreasField | Holidays and Calendar: the unused Close-by Areas box (show = labelled Not used now, hide) | Delivery | All Settings |
 | closeChanukah | Close Chanukah | Hours and calendar | its own page |
 | closeCholHamoed | Close Chol Hamoed | Hours and calendar | its own page |
@@ -705,6 +706,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneCheckoutDirectionsOn | Checkout: delivery instructions question (box 34) | Phone: checkout | its own page |
 | phoneCheckoutSmsFirst | Order texts question before the delivery instructions | Phone: checkout | its own page |
 | phoneClosingMinutes | Shabbos closing line: minutes before shkiah the phone closes orders and payments | Phone: timing | All Settings |
+| phoneCouponKey | Coupon by Phone Keypad: Cart Key | Phone: booking | All Settings |
+| phoneCouponOn | Coupon by Phone Keypad | Phone: booking | All Settings |
 | phoneCutoffMinutes | Phone Cutoff Minutes | Hours and calendar | its own page |
 | phoneDepositOn | Phone Card Payment Takes the Deposit | Payments | All Settings |
 | phoneDiscountSay | Phone Says the Customer Discount (Box 156): When | Offers | All Settings |

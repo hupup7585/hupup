@@ -2427,6 +2427,17 @@ async function cartLines(ctx: Ctx): Promise<CartLine[]> {
 const listOf = (ctx: Ctx) => ({ c: ctx.query.get("c") ?? undefined, f: ctx.query.get("f") ?? undefined, ra: ctx.query.get("ra") ?? undefined }); // ra: PH-02 (d)
 
 /** PH-02: what cart key 4 does (Admin "cartKey4Mode"); a choice whose line still waits for approval = today ("now"). */
+/**
+ * A175 (Complete Rental System checklist p.29): the cart key for a coupon by phone keypad, or null when it is not
+ * offered: Admin phoneCouponOn (Off) and couponsOn on, and the four new lines approved (drafts never play).
+ */
+function couponPhoneKey(ctx: Ctx, st: Record<string, unknown>): string | null {
+  if (st.phoneCouponOn !== true || st.couponsOn !== true) return null;
+  if ((["phone_coupon_offer", "phone_coupon_enter", "phone_coupon_added", "phone_coupon_not_found"] as const).some((k) => promptWaiting(ctx.prompts, k))) return null;
+  const k = String(st.phoneCouponKey ?? "7");
+  return ["5", "6", "7", "8", "0"].includes(k) ? k : null;
+}
+
 function cartKey4Mode(ctx: Ctx, st: Record<string, unknown>): "now" | "confirm" | "confirm_timed" | "remove_list" {
   const m = String(st.cartKey4Mode ?? "now");
   if ((m === "confirm" || m === "confirm_timed") && !promptWaiting(ctx.prompts, "clear_cart_press1")) return m;
@@ -6146,6 +6157,9 @@ const handlers: Record<string, Handler> = {
     for (const o of days) sp(g, ctx, "cart_day", { date: spokenDate(o.order.eventDate), items: itemsPhrase(o.items) });
     sp(g, ctx, "cart_total", { total: spokenMoney(days.reduce((t, o) => t + o.order.subtotalCents, 0)) });
     sp(g, ctx, "cart_options");
+    // A175: coupon by phone keypad (Admin phoneCouponOn, Off; also Coupons on and the four lines approved)
+    const cKey = couponPhoneKey(ctx, (await getSettings()) as Record<string, unknown>);
+    if (cKey) sp(g, ctx, "phone_coupon_offer", { key: cKey });
     // Ocean balls from the cart (Abraham, Nov 25, 2026, 14:08): while a jumping balloon is in the cart, even after balls
     const balDay = await cartBalloonDay(ctx);
     if (balDay && (await oceanOnOffer(ctx, balDay))) await addOfferLine(g, ctx, "cart_ocean", "cart_ocean_price", () => oceanFromCents(ctx, balDay)); // E14: only while a set is left
@@ -6169,6 +6183,7 @@ const handlers: Record<string, Handler> = {
       if (addrStepsActive(ctx) && (await lookupOn())) return back(vr, "addr-lookup");
       return back(vr, "ask", { f: "name" });
     }
+    if (d && d === couponPhoneKey(ctx, (await getSettings()) as Record<string, unknown>)) return back(vr, "coupon-enter", { c, f }); // A175
     if (d === "2") return c ? back(vr, "category", { c, f }) : back(vr, "cats"); // keep shopping: the categories menu (Batch 3 item 9, Nov 25, 2026)
     if (d === "3") return back(vr, "remove", { c, f }); // remove an item (box 29b); HU8: the list and its filter kept
     if (d === "9") {
@@ -6188,6 +6203,42 @@ const handlers: Record<string, Handler> = {
       return back(vr, "cart", { c, f }); // A20: the "free that date" filter is kept (P21)
     }
     return c ? back(vr, "category", { c, f }) : noInput(vr, ctx, "cart");
+  },
+
+  /** A175: the caller types a coupon code (numbers only) and pound; no key goes back to the cart. */
+  async "coupon-enter"(ctx, vr) {
+    const g = keypad(vr, url("coupon-entered", { ...listOf(ctx), r: ctx.query.get("r") || undefined }), { numDigits: 20, finishOnKey: "#", timeout: T(vr, "timerMenuWait") + 4 });
+    sp(g, ctx, "phone_coupon_enter");
+    return back(vr, "cart", listOf(ctx));
+  },
+
+  /** A175: the code is checked against the Owner's coupon list and added to every day in the cart (once per order). */
+  async "coupon-entered"(ctx, vr) {
+    const st = (await getSettings()) as Record<string, unknown>;
+    const typed = (ctx.body.Digits ?? "").replace(/#$/, "");
+    if (!typed || typed === "*" || !couponPhoneKey(ctx, st)) return back(vr, "cart", listOf(ctx));
+    const { findCoupon } = await import("@/lib/coupons");
+    const f = /^\d{3,20}$/.test(typed) ? findCoupon(st, typed, todayISO()) : null;
+    let added = 0;
+    if (f?.ok) {
+      const { addDiscount } = await import("@/lib/order-discounts");
+      for (const o of await callOrders(ctx)) {
+        try {
+          await addDiscount(o.order.id, { type: f.coupon.type, value: f.coupon.value, coupon: typed, reason: "Coupon by phone keypad" }, null);
+          added++;
+        } catch (e) {
+          console.warn("[phone coupon] not added", o.order.id, (e as Error).message); // already on that order, or $0.00 left
+        }
+      }
+    }
+    await track(ctx.callSid, "step", added ? `Coupon ${typed} added to ${added} ${added === 1 ? "order" : "orders"}` : `Coupon ${typed} not added`, { key: typed }, "coupon-entered");
+    if (added) {
+      sp(vr, ctx, "phone_coupon_added");
+      return back(vr, "cart", { ...listOf(ctx), u: 1 });
+    }
+    sp(vr, ctx, "phone_coupon_not_found");
+    if (Number(ctx.query.get("r") || 0) >= 1) return back(vr, "cart", listOf(ctx)); // a second wrong code: back to the cart
+    return back(vr, "coupon-enter", { ...listOf(ctx), r: 1 });
   },
 
   /** PH-02 (b)/(c): the warning, then 1 clears the cart; star, no key or any other key keeps it (back to the cart). */

@@ -2537,6 +2537,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "couponsOn": [
   "app/admin/(app)/orders/[id]/DiscountPanel.tsx",
   "lib/coupons.ts",
+  "lib/ivr/flow.ts",
   "lib/order-discounts.ts"
  ],
  "couponCodes": [
@@ -4578,6 +4579,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "extReachedBy": [
+  "app/admin/(app)/settings/routing-actions.ts",
   "lib/choice-info.ts",
   "lib/ivr/flow.ts",
   "lib/ivr/routing.ts"
@@ -5295,6 +5297,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "clickToCallRingSeconds": [
   "lib/click-to-call.ts"
+ ],
+ "clickToCallWho": [
+  "lib/choice-info.ts",
+  "lib/click-to-call.ts"
+ ],
+ "phoneCouponOn": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "phoneCouponKey": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
  ],
  "callRecordingKeepDays": [
   "lib/call-recording.ts"

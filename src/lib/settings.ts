@@ -1550,6 +1550,8 @@ export const SETTING_DEFAULTS = {
   clickToCallOn: false, // New plan F8 / D (RS #30-33, EA p.4): Owner-only click-to-call bridge; costs money per call, Off until Abraham says yes
   clickToCallRingSeconds: "30", // click-to-call: seconds the customer's phone rings (10 to 60)
   clickToCallWho: "owner", // A32 (RS A-checklist p.24): who may place business-number calls from Admin: "owner" (to start) or "owner_secretary"
+  phoneCouponOn: false, // A175 (RS A-checklist p.29): a coupon code typed on the phone keypad in the cart; Off; also needs couponsOn and the approved lines
+  phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callRecordingKeepDays: "0", // New plan C3 (RS 10.2): days call recordings are kept; 0 = kept (today; recording itself is off)
   phoneCartLeftTemplate: "", // New plan F7 (RS #49): the Owner's own approved template texted once after a hang-up with items in the cart (order-text consent only); empty = no text (today)
   assignedStaffRoute: "off", // New plan F9 (RS #2): a known caller's own staff member rings first: "off" (today), "last_staff" or "by_hand"
