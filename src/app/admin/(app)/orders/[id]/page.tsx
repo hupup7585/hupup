@@ -54,7 +54,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ dup?: string; dups?: string; drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ lt?: string; lts?: string; dup?: string; dups?: string; drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -873,6 +873,63 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         })())}
         {/* new plan (Abraham's list, Dec 3, 2026): coordinator, lost, checklist, files, team notes; each switch Off */}
         <OrderExtrasBox orderId={o.id} customerId={o.customerId ?? null} role={staff.role} st={(await getSettings()) as unknown as Record<string, unknown>} />
+        {staff.role !== "delivery" && (await (async () => {
+          // New plan A301 / A303 (Dec 3, 2026): make a Catalog item from a custom line (Owner), and things to bring that are
+          // not charged; serviceToItemOn and pullOnlyOn (both Off). Money and the invoice are never changed here.
+          const LT = await import("@/lib/order-line-tools");
+          const st = (await getSettings()) as unknown as Record<string, unknown>;
+          const itemOn = LT.serviceToItemOn(st) && staff.role === "owner";
+          const pullOn = LT.pullOnlyOn(st);
+          if (!itemOn && !pullOn) return null;
+          const sp = (await searchParams) ?? {};
+          const { trustedMsg } = await import("@/lib/url-message");
+          const msg = trustedMsg(sp.lt, sp.lts);
+          const A = await import("./line-tools-actions");
+          const { eq } = await import("drizzle-orm");
+          const lines = itemOn ? await db.select({ id: schema.orderServices.id, name: schema.orderServices.name, amountCents: schema.orderServices.amountCents }).from(schema.orderServices).where(eq(schema.orderServices.orderId, o.id)) : [];
+          const cats = itemOn ? await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories) : [];
+          const bring = pullOn ? await LT.pullOnlyFor([o.id]) : [];
+          return (
+            <section id="line-tools" className="card mb-5 p-4 text-sm" data-line-tools>
+              <h2 className="mb-2 text-lg font-extrabold">Line Tools</h2>
+              {msg && <p className="mb-2 font-semibold">{msg}</p>}
+              {pullOn && (
+                <div data-pull-only>
+                  <h3 className="font-bold">Things to Bring (Not Charged)</h3>
+                  <p className="text-muted">Shown here and on the pull sheet only. Never on the invoice or the total.</p>
+                  <ul className="my-2 space-y-1">
+                    {bring.map((b) => (
+                      <li key={b.id} className="flex items-center gap-2">
+                        <span>{b.qty} × {b.name}</span>
+                        <form action={A.removePullOnlyAction}><input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="entryId" value={b.id} /><button className="text-xs text-navy underline" type="submit">Take Off</button></form>
+                      </li>
+                    ))}
+                    {bring.length === 0 && <li className="text-muted">Nothing added yet.</li>}
+                  </ul>
+                  <form action={A.addPullOnlyAction} className="flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="orderId" value={o.id} />
+                    <label className="block"><span className="label">What to Bring</span><input name="name" maxLength={80} required className="input" /></label>
+                    <label className="block"><span className="label">How Many</span><input name="qty" type="number" min={1} max={99} defaultValue={1} className="input w-24" /></label>
+                    <button className="btn-ghost" type="submit">Add</button>
+                  </form>
+                </div>
+              )}
+              {itemOn && lines.length > 0 && (
+                <form action={A.makeItemAction} className="mt-4 flex flex-wrap items-end gap-2" data-item-from-line>
+                  <h3 className="w-full font-bold">Make a Catalog Item From a Custom Line</h3>
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <label className="block"><span className="label">Line</span>
+                    <select name="serviceId" className="input" required>{lines.map((l) => <option key={l.id} value={l.id}>{l.name} ({formatMoney(l.amountCents)})</option>)}</select>
+                  </label>
+                  <label className="block"><span className="label">Category</span>
+                    <select name="categoryId" className="input" required>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                  </label>
+                  <button className="btn-ghost" type="submit">Add to Catalog (Turned Off)</button>
+                </form>
+              )}
+            </section>
+          );
+        })())}
         {staff.role !== "delivery" && (await (async () => {
           // New plan A293 / CR-B52 and A294 (Dec 3, 2026): Duplicate Order (choose the parts) and Save Items as a Template;
           // orderDuplicateOn and orderTemplatesOn (both Off). Only opens New Booking filled in; this order is only read.

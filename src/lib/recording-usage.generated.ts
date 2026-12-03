@@ -1317,6 +1317,7 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/config-registry.ts",
   "lib/ivr/flow.ts",
+  "lib/order-line-tools.ts",
   "lib/orders-list-views.ts",
   "lib/pay-breakdown.ts",
   "lib/word-diff.ts"

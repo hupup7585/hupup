@@ -76,6 +76,8 @@ export const SETTING_DEFAULTS = {
   screenLabelRenames: "", // new plan A837 the renames, one Old = New a line
   sunsetDefaultOn: false, // new plan A306 default time at sunset in Event Details
   sunsetLeadMinutes: "0", // new plan A306 minutes before sunset for the Arrive By default
+  serviceToItemOn: false, // new plan A301 make a Catalog item from a custom line
+  pullOnlyOn: false, // new plan A303 things to bring that are not charged
   orderLostOn: false, // new plan A331 mark an order lost with a reason
   orderChecklistOn: false, // new plan A324 color-coded checklist on each order
   recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer

@@ -724,6 +724,8 @@ const EXACT: Record<string, Spec> = {
   screenLabelRenames: { mode: "edit", label: "Screen Label Renames", group: "Look", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A837
   sunsetDefaultOn: { mode: "edit", label: "Default Time at Sunset", group: "Orders", type: "bool", }, // new plan A306
   sunsetLeadMinutes: { mode: "edit", label: "Minutes Before Sunset", group: "Orders", type: "int", min: 0, max: 240, }, // new plan A306
+  serviceToItemOn: { mode: "edit", label: "Make Catalog Item From a Custom Line", group: "Orders", type: "bool", }, // new plan A301
+  pullOnlyOn: { mode: "edit", label: "Things to Bring (Not Charged)", group: "Orders", type: "bool", }, // new plan A303
   orderLostOn: { mode: "edit", label: "Orders: Mark an Order as Lost (with a Reason)", group: "Orders", type: "bool", }, // new plan A331
   orderChecklistOn: { mode: "edit", label: "Orders: Color-Coded Checklist on Each Order", group: "Orders", type: "bool", }, // new plan A324
   recordFilesOn: { mode: "edit", label: "Orders and Customers: Files (Including Files That Came with Texts)", group: "Orders", type: "bool", }, // new plan A318

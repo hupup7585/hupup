@@ -37,6 +37,8 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   problemTypesOn: "CR-2-9 kinds of driver problems, injury Owner only",
   payQrOn: "CR-8-2 pay link QR code on the order page",
   returnChecklistOn: "CR-12-7 pickup return checklist per unit",
+  pullOnlyOn: "A303 things to bring that are not charged",
+  serviceToItemOn: "A301 make a Catalog item from a custom line",
   sunsetDefaultOn: "A306 default time at sunset in Event Details",
   screenLabelsOn: "A837 rename words on the Admin screens (for example Quote to Estimate)",
   ordersBulkOn: "A349 bulk team note or to-do on ticked orders, show only ticked",
