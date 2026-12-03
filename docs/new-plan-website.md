@@ -52,6 +52,27 @@ Timeline: about 56 working hours in the order above (P1-1 to P1-6 first, about 1
 20 hours; then P1-14 to P1-19, about 17 hours). Each piece goes to the 2-hourly merge after its tests pass.
 Website sessions pause for Shabbos (15 minutes before candle lighting to 10 minutes after havdalah, Monroe).
 
+### Build status (Dec 3, 2026): all 19 built, each OFF by default, new words DRAFT
+
+| # | Commit | Admin switch (All settings) | Left open / notes |
+|---|---|---|---|
+| P1-1, P1-2 | 0737744a | sitePhase1Lock | none |
+| P1-3 to P1-5 | e246007a | siteInquiryFormOn, siteInquiryWords, siteInquiryPerIpHour | Form words are drafts (preview only) until Abraham approves; new table, migration 0124_website_inquiries |
+| P1-6 | e246007a, 0612a3b7 | siteInquiryOrgFormOn, siteOrgCalloutOn | Draft words |
+| P1-7 | ee8119dd | siteCategoryPagesOn, siteCategorySeo | Uses the catalog's own names and descriptions; search lines are the Owner's words |
+| P1-8 | 93613788 | siteItemDetailsOn, siteItemDetails, siteItemDetailLabels | Details are typed in a setting (no new catalog columns yet); field names are drafts (preview only) |
+| P1-9 | 68805568 | sitePriceDisplay, sitePriceCallWords, sitePriceFromWord | Default "as the prices switch" = today |
+| P1-10 | e51e0d1b | siteAnnouncementsOn, siteAnnouncements | none |
+| P1-11 | ae238fce | siteFaqOn, siteFaq, siteFaqWords | Draft page words (preview only) |
+| P1-12 | e52d7a21 | siteClosuresOn, siteClosures, siteAfterHoursLine | CONFLICT CF-5 with "No holidays on the website": stays off |
+| P1-13 | 66408da2 | siteAreaUnsupported, siteAreaZips, siteAreaZipLabel | Draft ZIP label |
+| P1-14 | ec967a1e | siteA11yStatementOn, siteA11yStatement | Draft words (preview only) |
+| P1-15 | e89404a4 | sitePageScheduleOn, sitePageSchedule | Owner pages; announcements and closures already have dates. FAQ entries have no dates yet (question: needed?) |
+| P1-16 | 13ec3026 | siteMediaLibraryOn | Pictures were already never deleted; details are kept from the next upload on |
+| P1-17 | a56ec535 | sitePageSeoOn, sitePageSeo, sitePageMoves | Next.js sends 308 for a permanent move (Google treats it like 301); each page keeps its own canonical address |
+| P1-18 | f154f83d | (buttons under Your pages) | Template words are placeholders in a draft, the page is off |
+| P1-19 | ffd24112 | siteCatalogApiOn | Documented in docs/catalog-api-v1.md; price is the website's price words, never cost or stock |
+
 ## C. Future phase (6, not built now)
 Catalog search, filters, sorting, list/grid, badges, featured items (D1 #680-694, D1 p18 Phase 6); customer file upload
 (#320); party planner form, popups, chat popup, blog, translation, cookie notice (#711-733); website funnel dashboard,
