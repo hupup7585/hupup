@@ -73,7 +73,10 @@ describe("long list item 4: every phone menu path, every key", () => {
       const problems: string[] = [];
       const queue: { keys: (string | null)[]; speech: boolean; typing: boolean }[] = [{ keys: [], speech: false, typing: false }];
       let calls = 0;
+      // long list B (Dec 3, 2026): every call step the crawl reached, to list the key steps it never reached
+      const actions = new Set<string>();
       const first = await play([]);
+      first.steps.forEach((x) => actions.add(x.action));
       calls++;
       const w0 = where(first);
       seen.set(w0.key, []);
@@ -88,6 +91,7 @@ describe("long list item 4: every phone menu path, every key", () => {
           if (calls >= MAX_CALLS) break;
           const keys = [...prefix, k];
           const r = await play(keys);
+          r.steps.forEach((x) => actions.add(x.action));
           calls++;
           if (r.problems.length || r.ended === "loop" || r.ended === "dead_end") {
             problems.push(`[${keys.map((x) => x ?? "-").join(" ")}] ${r.ended}: ${r.problems.join("; ")}\n${transcript(r).split("\n").slice(-4).join("\n")}`);
@@ -102,8 +106,62 @@ describe("long list item 4: every phone menu path, every key", () => {
         }
       }
       console.log(`CRAWL calls=${calls} menus=${seen.size} problems=${problems.length}`);
+      const { SCREEN_BY_CHOICE } = await import("@/lib/ivr/screens");
+      const unreached = Object.keys(SCREEN_BY_CHOICE).filter((c) => !actions.has(c)).sort();
+      if (process.env.CRAWL_REPORT) (await import("node:fs")).writeFileSync(process.env.CRAWL_REPORT, `calls ${calls}, steps ${actions.size}\nkey steps never reached:\n${unreached.join("\n")}\n`);
       for (const p of problems.slice(0, 25)) console.log("PROBLEM", p);
       expect(seen.size).toBeGreaterThan(20);
+      expect(problems).toEqual([]);
+    },
+    1_800_000,
+  );
+
+  // Long list B (Dec 3, 2026): the first crawl is breadth first and seldom reaches the checkout. This one starts from every
+  // point along a booking (item added, then each checkout step: name, house, street, zip, unit, directions, phone, pay)
+  // and tries every key (and typed answers) a few steps on from there
+  it(
+    "from every checkout step: no path crashes, plays tech_error, dead-ends or loops",
+    async () => {
+      const BOOK = ["1", "1", "1", null, "1", "0119", "2", "9", "1", "0"]; // as board-dc2-ocean-two-day-call: two days, 200 ocean balls, checkout
+      const CHECKOUT = ["1", "say:Yossi Friedman", "1", "12", "1", "1", "say:Forest Road", "1", "2", "1", "#", "1", "#"];
+      const seeds = [BOOK, ...CHECKOUT.map((_, i) => [...BOOK, ...CHECKOUT.slice(0, i + 1)])];
+      const budget = Number(process.env.CRAWL_DEEP_CALLS ?? 600);
+      const extra = Number(process.env.CRAWL_DEEP_DEPTH ?? 2);
+      const actions = new Set<string>();
+      const problems: string[] = [];
+      const seen = new Set<string>();
+      let calls = 0;
+      const queue = seeds.map((keys) => ({ keys: keys as (string | null)[], left: extra }));
+      while (queue.length && calls < budget) {
+        const { keys: prefix, left } = queue.shift()!;
+        const base = await play(prefix);
+        calls++;
+        base.steps.forEach((x) => actions.add(x.action));
+        const w0 = where(base);
+        const tries: (string | null)[] = w0.speech ? ["say:Main Street", null, "1", "*"] : [...KEYS, ...(w0.typing ? ["0119", "10950", "12", "8455551234", "1#"] : [])];
+        for (const k of tries) {
+          if (calls >= budget) break;
+          const keys = [...prefix, k];
+          const r = await play(keys);
+          calls++;
+          r.steps.forEach((x) => actions.add(x.action));
+          if (r.problems.length || r.ended === "loop" || r.ended === "dead_end") {
+            problems.push(`[${keys.map((x) => x ?? "-").join(" ")}] ${r.ended}: ${r.problems.join("; ")}\n${transcript(r).split("\n").slice(-4).join("\n")}`);
+            continue;
+          }
+          const w = where(r);
+          if (r.ended === "script_done" && left > 1 && !seen.has(w.key)) {
+            seen.add(w.key);
+            queue.push({ keys, left: left - 1 });
+          }
+        }
+      }
+      const { SCREEN_BY_CHOICE } = await import("@/lib/ivr/screens");
+      const unreached = Object.keys(SCREEN_BY_CHOICE).filter((c) => !actions.has(c)).sort();
+      console.log(`DEEP CRAWL calls=${calls} steps=${actions.size} problems=${problems.length}`);
+      if (process.env.CRAWL_REPORT) (await import("node:fs")).writeFileSync(`${process.env.CRAWL_REPORT}.deep`, `calls ${calls}, steps ${actions.size}\nkey steps never reached:\n${unreached.join("\n")}\n`);
+      for (const p of problems.slice(0, 25)) console.log("PROBLEM", p);
+      expect(actions.has("addr-zip-choice") || actions.has("addr-zip-heard")).toBe(true);
       expect(problems).toEqual([]);
     },
     1_800_000,
