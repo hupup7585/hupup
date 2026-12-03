@@ -18,5 +18,10 @@ settings; keep it true when either changes. Nothing here deletes anything: it re
 
 ## Open questions for Abraham
 - Should old texts, call records or voicemails that were never deleted be erased after some years? Today: kept.
+  To help decide, System Status can show how many are older than N years (All Settings, "retentionReviewYears";
+  0 = off, the default). It is a count only.
 - Should a customer's data be removed on request? Today there is no self-service and no removal; a request is
-  handled by hand (see `incident-plan.md`, privacy requests). A privacy-request log (O29) waits for this answer.
+  handled by hand (see `incident-plan.md`, privacy requests). A privacy-request log (O29) is built and off by default
+  (All Settings, "privacyRequestLogOn"; page /admin/privacy-requests, Owner only): it logs each request, its due date
+  ("privacyRequestDueDays", 45 until decided) and when it was done. It deletes nothing; how removal works with orders
+  and the books that must be kept is still the open question.

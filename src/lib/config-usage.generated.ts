@@ -2316,6 +2316,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/privacy-requests/page.tsx",
   "lib/privacy-requests.ts"
  ],
+ "retentionReviewYears": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/retention-review.ts"
+ ],
  "jobRerunButtons": [
   "app/admin/(app)/status/page.tsx",
   "app/admin/(app)/status/rerun-actions.ts",

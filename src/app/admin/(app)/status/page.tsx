@@ -93,6 +93,19 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
         );
       })()}
       {await (async () => {
+        // O28: how much old data there is (a count only; retentionReviewYears 0 = off, the default)
+        const years = Number(((await statusSettings()) as unknown as Record<string, unknown>).retentionReviewYears) || 0;
+        if (years <= 0) return null;
+        const rows = await (await import("@/lib/retention-review")).retentionReview(years).catch(() => []);
+        return (
+          <section className="card mb-5 p-5" data-retention-review>
+            <h2 className="mb-1 text-lg font-bold">Old Data</h2>
+            <p className="mb-2 text-sm text-muted">How much is older than {years} year{years === 1 ? "" : "s"}. A count only: nothing is deleted.</p>
+            <ul className="space-y-1 text-sm">{rows.map((r) => <li key={r.label}>{r.label}: <b>{r.older}</b></li>)}</ul>
+          </section>
+        );
+      })()}
+      {await (async () => {
         // O21: which services are connected, from key names only (switch connectionsPanelOn, off = today)
         if (((await statusSettings()) as unknown as Record<string, unknown>).connectionsPanelOn !== true) return null;
         const list = (await import("@/lib/connections")).connections();

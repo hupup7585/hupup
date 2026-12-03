@@ -788,6 +788,7 @@ export const SETTING_DEFAULTS = {
   requestRefOn: false,
   privacyRequestLogOn: false,
   privacyRequestDueDays: "45",
+  retentionReviewYears: "0",
   /** O18: a "Run Again" button on a failed timed job in System Status (off = today). */
   jobRerunButtons: false,
   /** O46: System Status checks the email domain's SPF, DKIM and DMARC records (off = today). */
