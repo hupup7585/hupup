@@ -121,6 +121,7 @@ export default async function BookkeepingPage({ searchParams }: { searchParams: 
       {tab === "mileage" && <Mileage from={from} to={to} />}
       {tab === "reports" && <Reports from={from} to={to} group={(["month", "quarter", "year"].includes(sp.group ?? "") ? sp.group : "month") as "month"} />}
       {tab === "reports" && <MissingOrders sp={sp as Record<string, string | undefined>} />}
+      {tab === "reports" && <DepositsHeld from={from} to={to} />}
       {tab === "ledger" && <Ledger from={from} to={to} />}
       {tab === "gl" && <GeneralLedger asOf={isValidISO(sp.asOf ?? "") ? sp.asOf! : today} accountId={accountId} from={from} to={to} owner={staff.role === "owner"} />}
       {tab === "settings" && <SettingsTab categories={categories} pct={settings.solaFeePercent} fixed={settings.solaFeeCents} days={settings.bookReminderDays} openingCash={settings.bookOpeningCashCents} openingDate={settings.bookOpeningDate} termsDays={String(settings.invoiceTermsDays ?? "0")} />}
@@ -1266,6 +1267,32 @@ async function MissingOrders({ sp }: { sp: Record<string, string | undefined> })
                 ) : "Check by hand"]
               : []),
           ])}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** Books Spec P1-33, P1-34 (Dec 3, 2026): deposits held for future events (only with the accountant's OK in Books Options). */
+async function DepositsHeld({ from, to }: { from: string; to: string }) {
+  const D = await import("@/lib/books-deposits-held");
+  const view = await D.earnedView(from, to);
+  if (!view) return null;
+  const held = (await D.heldDeposits(to))!;
+  return (
+    <Card title="Deposits Held for Future Events" note={`Money in the books (before sales tax) for events after ${to}${view.rule === "eventDone" ? " or not yet marked Delivered or Picked Up" : ""}. A view for the accountant; nothing in the books is changed.`}>
+      <div data-deposits-held>
+        <Grid>
+          <Stat label="Income Received" value={money(view.receivedCents)} />
+          <Stat label="Held at the Start" value={money(view.heldAtStartCents)} />
+          <Stat label="Held at the End" value={money(view.heldAtEndCents)} />
+          <Stat label="Income Earned" value={money(view.earnedCents)} />
+        </Grid>
+        <Table
+          head={["Event Date", "Booking", "Customer", "Status", "Held", "Check"]}
+          empty="No deposits held."
+          minWidth={620}
+          rows={held.rows.map((r) => [r.eventDate, <Link key="o" className="text-navy underline" href={orderPath(r.orderId)}>{orderNumber(r.orderId)}</Link>, r.customer ?? "", r.status, money(r.heldCents), r.flag ?? ""])}
         />
       </div>
     </Card>

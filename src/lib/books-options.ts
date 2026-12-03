@@ -4,7 +4,7 @@
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -369,6 +369,26 @@ export const BOOKS_OPTIONS: BooksOption[] = [
     choices: [
       { value: "", label: "No suggestions (today)" },
       { value: "on", label: "Suggestions with how sure they are and why", note: "A books entry with the same amount within 10 days, or the category used before for lines starting with the same word." },
+    ],
+  },
+  {
+    key: "booksMoneyGuard",
+    label: "Money Guard",
+    help: "Owner only. A last check right before any refund (and later any card charge) moves money: it stops unless the Owner approved it.",
+    choices: [
+      { value: "", label: "Off (today)", note: "The screens' own Owner checks still apply." },
+      { value: "on", label: "On: stop any refund or charge the Owner did not approve", note: "A job, webhook or service account is always stopped. An approved refund request must match its order and amount, and is used once." },
+    ],
+  },
+  {
+    key: "booksDepositRecognition",
+    label: "Deposits for Future Events",
+    help: "Needs the accountant's OK. Money received for an event that has not happened yet: counted when received (today), or shown as held until the event. Nothing in the books is changed; these are views for the accountant.",
+    accountant: true,
+    choices: [
+      { value: "", label: "Counted when received (today)" },
+      { value: "eventDay", label: "Held until the event day", note: "Reports shows deposits held and income earned by event day next to income received." },
+      { value: "eventDone", label: "Held until the order is marked Delivered or Picked Up", note: "The same views; an event day that passed without the mark is flagged." },
     ],
   },
   {

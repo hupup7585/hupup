@@ -779,6 +779,17 @@ const OTHER: Record<string, Explanation> = {
     where: "Bookkeeping, Bank and Card, Not Matched. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "At once; nothing in the books changes.",
   },
+  booksMoneyGuard: {
+    what: "Empty (today): off. On: right before a refund (and later a card charge) moves money, it stops unless the Owner approved it; jobs, webhooks and service accounts are always stopped; an approved refund request must match its order and amount.",
+    where: "Every refund and card charge. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "At once for the next refund or charge.",
+  },
+  booksDepositRecognition: {
+    what: "Empty (today): money counts when received. Held until the event day, or until the order is marked Delivered or Picked Up: Reports shows deposits held and income earned next to income received. Nothing in the books changes. Needs the accountant's OK.",
+    where: "Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options (accountant tick).",
+    ifChanged: "At once in the reports; no entry changes.",
+    askAccountant: true,
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
