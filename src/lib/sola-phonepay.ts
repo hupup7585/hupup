@@ -29,6 +29,8 @@ export const PHONEPAY_DIGITS_DEFAULT = "wwwwwwwwww{pin}#wwwwwwwwwwwwwwwwwwwwwwww
 
 export type PhonePaySettings = {
   solaPhonePayOn: boolean;
+  solaDownAutoLinkOnly?: boolean;
+  solaHealthDown?: boolean;
   solaPhonePayOwnerOnly: boolean;
   solaPhonePayNumber: string;
   solaPhonePayBackup: string;
@@ -46,6 +48,8 @@ export function paymentTestList(s: Partial<PhonePaySettings>, env: Record<string
 /** Is PhonePay offered to this caller right now? Off by default; Owner-test only by default. */
 export function phonePayOffered(caller: string | null | undefined, s: Partial<PhonePaySettings>, env: Record<string, string | undefined> = process.env): boolean {
   if (!s.solaPhonePayOn) return false;
+  // Payments deep check item 20 (Admin switch, Off): Sola marked down by the health check = the payment link instead
+  if (s.solaDownAutoLinkOnly === true && s.solaHealthDown === true) return false;
   // The hotline dials PhonePay itself (Abraham, Nov 17, 2026): only the PIN is needed, no payment subaccount
   if (!env.SOLA_PHONEPAY_PIN) return false;
   if (s.solaPhonePayOwnerOnly !== false) {

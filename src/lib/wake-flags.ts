@@ -6,7 +6,7 @@
  * Kinds: "address-rechecks" (address re-checks) and "held-texts" (offer texts held for quiet hours, Shabbes or
  * Yom Tov, and staff alert texts held for Shabbes or Yom Tov). Without R2 the 3-hourly run still does everything.
  */
-export type WakeKind = "address-rechecks" | "held-texts" | "phone-hangup-checks";
+export type WakeKind = "address-rechecks" | "held-texts" | "phone-hangup-checks" | "payments-daily";
 const keyOf = (k: WakeKind) => `flags/${k}.json`;
 
 /** Set when the next piece of this work is due (null = nothing waiting). `earliest` keeps an earlier time already set. */

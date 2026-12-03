@@ -27,10 +27,23 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
   }
   const { recentWebhookHits } = await import("@/lib/sola-webhook-log");
   const [list, found, jobs, hits] = await Promise.all([blockers(), scanForTestData(), recentJobRuns(30).catch(() => []), recentWebhookHits(25).catch(() => [])]);
+  // Payments deep check Dec 2 item 20: the Sola health tile, only while the health check is switched on
+  const healthOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).solaHealthCheck === true;
+  const health = healthOn ? await (await import("@/lib/payments-daily")).readState().catch(() => null) : null;
   return (
     <div className="w-full" data-status>
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">System Status</h1>
       <p className="mb-5 text-muted">Everything that runs for real, and what&rsquo;s still waiting on an outside step. Nothing on this page changes any data.</p>
+      {healthOn && (
+        <section className={`card mb-5 p-5 ${health?.healthDownSince ? "border-2 border-[#C83A2F]" : ""}`} data-sola-health>
+          <h2 className="mb-1 text-lg font-bold">Sola Health Check</h2>
+          {health?.healthDownSince ? (
+            <p className="text-sm font-semibold text-[#C83A2F]">Sola is not answering since {new Date(health.healthDownSince).toLocaleString("en-US", { timeZone: "America/New_York" })} ({health.healthFails ?? 0} failed checks in a row).</p>
+          ) : (
+            <p className="text-sm font-semibold text-[#13895C]">Sola answers{health?.healthLastAt ? ` (last check ${new Date(health.healthLastAt).toLocaleString("en-US", { timeZone: "America/New_York" })})` : " (no check yet)"}.</p>
+          )}
+        </section>
+      )}
       <section className="card mb-5 p-5" data-backup>
         <h2 className="mb-1 text-lg font-bold">Backups</h2>
         <p className="mb-3 text-sm text-muted">

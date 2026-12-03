@@ -11,6 +11,7 @@ export const JOB_LIST = [
   { name: "Staff holds whose time is up", locked: "Frees stock held by staff; turning it off could block bookings." },
   { name: "Phone hang-up checks", locked: "Checks card payments when a caller hung up; protects customers' money." },
   { name: "Unmatched phone charges", locked: "Tells the Owner about a phone card charge on no order (it has its own switch in Payments, Off by default); never moves money." },
+  { name: "Payment checks", locked: "Runs only the payment checks switched on in Payments (Sola health check, daily money check, daily export, yearly card security reminder), all Off by default; never moves money." },
   { name: "Phone card tries never checked", locked: "Checks card payments that were never confirmed; protects customers' money." },
   { name: "Sola sales not on their order", locked: "Matches card payments to their orders; protects money." },
   { name: "Voicemail alerts safety net", locked: "" },

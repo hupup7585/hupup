@@ -532,6 +532,32 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cardApprovedKeepMinutes": [
   "lib/card-status.ts"
  ],
+ "pciReminderMonth": [
+  "lib/payments-daily.ts"
+ ],
+ "pciSaqNote": [
+  "lib/payments-daily.ts"
+ ],
+ "solaHealthCheck": [
+  "lib/payments-daily.ts"
+ ],
+ "solaDownAutoLinkOnly": [
+  "lib/payments-daily.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "solaHealthDown": [
+  "lib/payments-daily.ts",
+  "lib/sola-phonepay.ts"
+ ],
+ "dailySolaReconcile": [
+  "lib/payments-daily.ts"
+ ],
+ "dailySolaReconcileTime": [
+  "lib/payments-daily.ts"
+ ],
+ "dailyPaymentsExport": [
+  "lib/payments-daily.ts"
+ ],
  "phonePayPinOneTimeUrl": [
   "lib/ivr/flow.ts",
   "lib/sola-phonepay.ts"
@@ -934,6 +960,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/feature-switches.ts",
+  "lib/payments-daily.ts",
   "lib/sola-phonepay.ts",
   "lib/stripe-pay-voice.ts",
   "lib/switch-guard.ts"
@@ -2141,6 +2168,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/recording-actions.ts",
   "lib/feature-switches.ts",
   "lib/ivr/flow.ts",
+  "lib/payments-daily.ts",
   "lib/switch-guard.ts",
   "lib/system-status.ts"
  ],

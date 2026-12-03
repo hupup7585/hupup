@@ -50,6 +50,9 @@ export async function GET(req: Request) {
       out.scheduledEmails = await runJob("Scheduled emails (when due)", () => sendScheduledEmails());
     }
     // Q24 (Abraham, Dec 2, 2026): Sola checks 5, 10 and 60 minutes after a caller hung up during a phone card payment
+    // Payments deep check Dec 2 items 19, 20, 22, 24: the Sola health check (every 15 minutes) and the daily payment
+    // checks, only while one of them is switched on (a small file says when; the database sleeps otherwise)
+    if (await wakeDue("payments-daily")) out.paymentsDaily = await runJob("Payment checks (when due)", async () => (await import("@/lib/payments-daily")).runPaymentsDaily());
     if (await wakeDue("phone-hangup-checks")) out.hangupChecks = await runJob("Phone hang-up checks (when due)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
     if (await recheckDue()) {
       out.addressChecks = await runJob("Address re-checks (when due)", () => runAddressChecks());
@@ -67,6 +70,7 @@ export async function GET(req: Request) {
   const addressChecks = await runJob("Address re-checks (every 3 hours, and when due)", () => runAddressChecks());
   const released = await runJob("Release ended holds (every 3 hours)", () => releaseExpired());
   await runJob("Unmatched phone charges (every 3 hours)", async () => (await import("@/lib/unmatched-phone-charges")).runUnmatchedPhoneChargeReport());
+  await runJob("Payment checks (every 3 hours)", async () => (await import("@/lib/payments-daily")).runPaymentsDaily());
   // Staff holds (Nov 26, 2026): the items are free at the end time anyway; this shows the order as Hold expired
   const staffHolds = await runJob("Staff holds whose time is up (every 3 hours)", async () => (await import("@/lib/staff-hold")).expireStaffHolds());
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded
