@@ -8,6 +8,7 @@ import { configDefs } from "@/lib/config-registry";
  * A new setting added without an Admin entry falls back to "No entry in the settings list yet" and fails here.
  */
 const LOCKED_ON_PURPOSE = [
+  "ttsHealthLast", "ivrProblemLog", // filled in by the phone line and the voice check (live branch items 27, 28)
   "infoAlertPhone", "smsHelpReplyEnabled", "smsHelpText", "supportPhone", "recordingFlags", "recordingValues",
   "catalogTextMissingAt", "phonePayDeclinesPerDay", "googleLiveVoice", "deliveryAreasLoadedAt", "calendarEnabled",
   "operatorAcceptText", "callRecording", "sensitiveSwitchGuard", "phoneMutzeRegularWeeks", "glBaseCurrency",
