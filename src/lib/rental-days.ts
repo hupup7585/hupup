@@ -21,10 +21,15 @@ type St = Record<string, unknown> | null | undefined;
 
 const TIME = /^(1[0-2]|[1-9]):[0-5]\d (AM|PM)$/;
 export const validTime = (v: string) => TIME.test(v.trim());
-/** "9:00 AM – 12:00 PM" or "9:00 AM - 12:00 PM": two times. */
+/** Minutes after midnight for "9:00 AM". */
+const minutes = (t: string) => {
+  const [, h, m, ap] = t.trim().match(/^(\d{1,2}):(\d{2}) (AM|PM)$/)!;
+  return ((Number(h) % 12) + (ap === "PM" ? 12 : 0)) * 60 + Number(m);
+};
+/** "9:00 AM – 12:00 PM" or "9:00 AM - 12:00 PM": two times, the second later (audit Dec 2, 2026: a backwards window was accepted). */
 export function validWindow(v: string): boolean {
   const parts = v.split(/\s*[–-]\s*/);
-  return parts.length === 2 && parts.every(validTime);
+  return parts.length === 2 && parts.every(validTime) && minutes(parts[0]) < minutes(parts[1]);
 }
 const tidyWindow = (v: string) => v.split(/\s*[–-]\s*/).map((x) => x.trim()).join(" – ");
 

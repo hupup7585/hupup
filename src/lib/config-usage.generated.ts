@@ -665,6 +665,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffHoldMaxDays": [
   "lib/staff-hold.ts"
  ],
+ "directorySuggestMax": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/directory-address-query.ts"
+ ],
  "posItemPhotosOn": [
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/page.tsx"
@@ -681,6 +685,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/page.tsx",
   "app/admin/(app)/page.tsx",
   "lib/pay-label.ts"
+ ],
+ "savedCardWaitsForSola": [
+  "lib/saved-card.ts"
  ],
  "phoneExtraBalloonsOn": [],
  "smsRepeatDays": [
@@ -2262,6 +2269,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "glFiscalYearStartMonth": [
   "app/admin/(app)/bookkeeping/Ledger.tsx",
   "app/admin/(app)/bookkeeping/gl-actions.ts",
+  "lib/books-reports.ts",
+  "lib/books-settings.ts",
   "lib/gl.ts"
  ],
  "glAccountingMethod": [

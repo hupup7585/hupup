@@ -72,3 +72,25 @@ export function unitOrder(a: string | null, b: string | null): number {
   if (!x || !y) return x ? 1 : y ? -1 : 0;
   return x.localeCompare(y, "en", { numeric: true, sensitivity: "base" });
 }
+
+/**
+ * Amsterdam fix part 2 (Abraham, Dec 2, 2026, 6:39 PM ET): how well a directory row matches what was typed, for the
+ * order of New Booking's suggestions (every row already has the house number typed). The unit typed counts most, then
+ * the ZIP, then the town, then the whole street name typed ("6 Amsterdam Way" over a longer street that only starts so).
+ */
+export function directoryMatchScore(row: { unit: string | null; zip: string; town: string; street: string }, q: AddressQuery): number {
+  let n = 0;
+  if (q.unit && (row.unit ?? "").trim().toUpperCase() === q.unit) n += 8;
+  if (q.zip && String(row.zip ?? "").trim() === q.zip) n += 4;
+  if (q.town && String(row.town ?? "").toLowerCase().includes(q.town.toLowerCase())) n += 2;
+  const typed = new Set(q.streetWords.flatMap(streetWordForms));
+  const words = String(row.street ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length && words.every((w) => typed.has(w))) n += 1;
+  return n;
+}
+
+/** How many directory suggestions New Booking shows (All Settings, 5 to 50; 12 as before). */
+export function directorySuggestMax(st: Record<string, unknown> | null | undefined): number {
+  const n = Number(String(st?.directorySuggestMax ?? "").trim());
+  return Number.isInteger(n) && n >= 5 && n <= 50 ? n : 12;
+}
