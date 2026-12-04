@@ -41,3 +41,50 @@ describe("A493 pages seen before an inquiry", () => {
     expect(readFileSync("src/app/layout.tsx", "utf8")).toContain("{leadPages && <LeadPagesCounter />}");
   });
 });
+
+/* Abraham's open question (Dec 4): the Privacy Policy line, built around it: Off with the count, draft on previews,
+   the Owner's own line only on the live site. The count works either way. */
+describe("A493 Privacy Policy line", () => {
+  it("only while the count is on; draft on previews; live site needs the Owner's line; checked", async () => {
+    const { DRAFT_PRIVACY_LINE, checkPrivacyLine, leadPagesPrivacyLine } = await import("@/lib/lead-pages");
+    const prod = { VERCEL_ENV: "production" };
+    const preview = { VERCEL_ENV: "preview" };
+    expect((SETTING_DEFAULTS as Record<string, unknown>).siteLeadPagesPrivacyLine).toBe("");
+    expect(leadPagesPrivacyLine({}, preview)).toBeNull();
+    expect(leadPagesPrivacyLine({ siteLeadPagesOn: true }, preview)).toBe(DRAFT_PRIVACY_LINE);
+    expect(leadPagesPrivacyLine({ siteLeadPagesOn: true }, prod)).toBeNull();
+    expect(leadPagesPrivacyLine({ siteLeadPagesOn: true, siteLeadPagesPrivacyLine: " My line. " }, prod)).toBe("My line.");
+    expect(leadPagesPrivacyLine({ siteLeadPagesOn: false, siteLeadPagesPrivacyLine: "My line." }, prod)).toBeNull();
+    expect(checkPrivacyLine("")).toBeNull();
+    expect(checkPrivacyLine("a <b>")).toMatch(/plain words/);
+    expect(checkPrivacyLine("x".repeat(401))).toMatch(/400/);
+  });
+  it("the Privacy page shows the line only while it may show", async () => {
+    const { renderToReadableStream } = await import("react-dom/server.edge");
+    const env = process.env.VERCEL_ENV;
+    Object.assign(settings, { ...(SETTING_DEFAULTS as Record<string, unknown>), ...settings }); // the page reads every setting
+    const html = async () => {
+      const stream = await renderToReadableStream(await (await import("@/app/privacy/page")).default());
+      await stream.allReady;
+      return new Response(stream).text();
+    };
+    process.env.VERCEL_ENV = "preview";
+    settings.siteLeadPagesOn = false;
+    expect(await html()).not.toContain("data-lead-pages-privacy");
+    settings.siteLeadPagesOn = true;
+    expect(await html()).toContain("data-lead-pages-privacy");
+    process.env.VERCEL_ENV = "production";
+    settings.siteLeadPagesPrivacyLine = "";
+    expect(await html()).not.toContain("data-lead-pages-privacy");
+    settings.siteLeadPagesPrivacyLine = "Our own line.";
+    expect(await html()).toContain("Our own line.");
+    // the analytics line (open question, Dec 4) follows the same rule, from its own switch
+    expect(await html()).not.toContain("data-analytics-privacy");
+    settings.siteAnalyticsOn = true;
+    settings.siteAnalyticsPrivacyLine = "Our analytics line.";
+    expect(await html()).toContain("Our analytics line.");
+    settings.siteAnalyticsOn = false;
+    process.env.VERCEL_ENV = env;
+    settings.siteLeadPagesOn = false;
+  });
+});
