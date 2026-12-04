@@ -3190,7 +3190,8 @@ export function isMazeOnlyName(name: string) {
 }
 async function mazeAlone(st: Record<string, unknown>, productId: number) {
   if (st.mazeOnlyNoPacks === false) return false;
-  if (laserPackMap(st)[String(productId)]) return false; // a pack size set in Admin: a laser set
+  // a pack size set in Admin: a laser set (only while the pack sizes are on, as the server counts it; phone audit, Dec 4)
+  if (st.laserPackSizeOn !== false && laserPackMap(st)[String(productId)]) return false;
   const p = await getProduct(productId);
   return !!p && isMazeOnlyName(p.name);
 }
