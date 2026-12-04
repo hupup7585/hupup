@@ -14,6 +14,9 @@ import type { BillingBox } from "@/lib/pay-alternatives";
 type TipBox = { heading: string; choices: { label: string; cents: number }[]; customOn: boolean; maxCents: number };
 /** Ideas #3 (Dec 4, 2026, Off): the amount for this card when paying with more than one card. */
 type SplitBox = { label: string; minCents: number; dueCents: number; lastCard: boolean };
+const RADIO = "radio";
+const TIP_GROUP = "tip";
+const OWN = "own";
 const money = (c: number) => "$" + (c / 100).toFixed(2);
 export function toCents(v: string): number | null {
   const t = v.trim().replace(/^\$/, "");
@@ -93,20 +96,20 @@ export default function PayForm({ orderId, token, consent, deliveryAddress: give
           <legend className="text-base font-semibold">{tip.heading}</legend>
           <div className="flex flex-wrap gap-2">
             <label className="flex items-center gap-2 rounded-lg border border-hu-deep/20 px-3 py-2">
-              <input type="radio" name="tip" checked={tipPick === null} onChange={() => setTipPick(null)} className="accent-hu-deep" />
+              <input type={RADIO} name={TIP_GROUP} checked={tipPick === null} onChange={() => setTipPick(null)} className="accent-hu-deep" />
               <span>{money(0)}</span>
             </label>
             {tip.choices.map((c, i) => (
               <label key={i} className="flex items-center gap-2 rounded-lg border border-hu-deep/20 px-3 py-2">
-                <input type="radio" name="tip" checked={tipPick === i} onChange={() => setTipPick(i)} className="accent-hu-deep" />
+                <input type={RADIO} name={TIP_GROUP} checked={tipPick === i} onChange={() => setTipPick(i)} className="accent-hu-deep" />
                 <span>{c.label.endsWith("%") ? `${c.label} (${money(c.cents)})` : c.label}</span>
               </label>
             ))}
             {tip.customOn && (
               <label className="flex items-center gap-2 rounded-lg border border-hu-deep/20 px-3 py-2">
-                <input type="radio" name="tip" checked={tipPick === "own"} onChange={() => setTipPick("own")} className="accent-hu-deep" />
+                <input type={RADIO} name={TIP_GROUP} checked={tipPick === OWN} onChange={() => setTipPick(OWN)} className="accent-hu-deep" />
                 <span>$</span>
-                <input inputMode="decimal" aria-label={tip.heading} value={tipOwn} onFocus={() => setTipPick("own")} onChange={(e) => setTipOwn(e.target.value)} className="w-24 rounded border border-hu-deep/30 px-2 py-1" />
+                <input inputMode="decimal" aria-label={tip.heading} value={tipOwn} onFocus={() => setTipPick(OWN)} onChange={(e) => setTipOwn(e.target.value)} className="w-24 rounded border border-hu-deep/30 px-2 py-1" />
               </label>
             )}
           </div>
