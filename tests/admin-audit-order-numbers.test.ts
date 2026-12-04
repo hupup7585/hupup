@@ -10,6 +10,7 @@ const FILES = [
   "src/app/admin/(app)/pull-sheet/page.tsx",
   "src/app/admin/(app)/scan/page.tsx",
   "src/app/admin/(app)/units/page.tsx",
+  "src/app/admin/(app)/offers/page.tsx",
   "src/app/admin/(app)/sales-reps/page.tsx",
   "src/app/admin/(app)/reports/page.tsx",
   "src/app/admin/(app)/documents/[id]/page.tsx",
