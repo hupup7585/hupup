@@ -17,7 +17,7 @@ import { saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
 import { mailchimpRows, splitName } from "@/lib/mailchimp-export";
 import { GET } from "@/app/api/admin/mailchimp-export/route";
 
-const at = new Date("2026-11-20T15:00:00Z");
+const at = new Date("2026-11-21T02:00:00Z"); // 9 PM in New York on Nov 20
 beforeAll(async () => {
   await db.insert(schema.customers).values([
     { name: "Avram Moshe Schwartz", email: " Avram@Example.com ", phone: "+18455550101", marketingOptIn: true, marketingOptInAt: at },

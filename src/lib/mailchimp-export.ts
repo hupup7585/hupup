@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { todayISO } from "@/lib/dates";
 
 /**
  * New plan A540 (Mailchimp, an Owner decision: "Mailchimp is a third-party service"; built around the open question,
@@ -40,7 +41,7 @@ export async function mailchimpRows(): Promise<string[][]> {
     if (!EMAIL.test(email) || gone.has(email) || seen.has(email)) continue;
     seen.add(email);
     const { first, last } = splitName(r.name);
-    out.push([email, first, last, String(r.phone ?? ""), r.at ? r.at.toISOString().slice(0, 10) : ""]);
+    out.push([email, first, last, String(r.phone ?? ""), r.at ? todayISO(r.at) : "" /* the New York date */]);
   }
   return out;
 }
