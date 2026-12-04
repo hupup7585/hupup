@@ -726,7 +726,6 @@ const EXACT: Record<string, Spec> = {
   shiftReminderLines: { mode: "edit", label: "Shift Reminder Texts: Workers and Start Times", group: "Phone: call log", type: "text", rule: (v) => (v.trim() ? checkShiftLines(v) : null) }, // A47
   shiftReminderMinutes: { mode: "edit", label: "Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text)", group: "Phone: call log", type: "int", min: 0, max: 240 }, // A47
   scheduledTextsOn: { mode: "edit", label: "Messages: Send Later", group: "Phone: call log", type: "bool" }, // A39
-  paymentReminderTextWords: { mode: "edit", label: "Payment Reminder: Text Words (Empty = Email Only)", group: "Phone: call log", type: "text", rule: (v) => (v.length > 480 ? "Keep the text under 480 letters (three text parts)." : /[<>]/.test(v) ? "Plain words, without < or >." : null) }, // A45
   secondPhoneTextsOn: { mode: "edit", label: "Texts: a Customer's Extra Phones", group: "Phone: call log", type: "bool" }, // A43
   textingRegistryCheckOn: { mode: "edit", label: "Texting Registration: Check Status", group: "Phone: call log", type: "bool" }, // A52
   bookingAlertPhones: { mode: "edit", label: "New Booking Texts: More Staff Phones (Costs Money per Text)", group: "Phone: call log", type: "text", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => /^\+?1?[\s().-]*\d{3}[\s().-]*\d{3}[\s.-]*\d{4}$/.test(x)) ? null : "Type staff phone numbers only, one per line or separated by commas, like (845) 555-0101.") }, // A51

@@ -267,7 +267,7 @@
     "status": "Behind switch",
     "where": "paymentReminderTextsOn; paymentReminderTextWords; src/lib/payment-reminders.ts",
     "test": "tests/payments-26-more-tools.test.ts",
-    "note": "Payments: reminder as a text too; words wait for Abraham; about $0.0083 per segment"
+    "note": "Payments: reminder as a text too; words wait for Abraham; about $0.0083 per segment (Phone Line's duplicate removed at the 7:46 PM merge)"
   },
   "A46": {
     "status": "Behind switch",

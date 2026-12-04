@@ -1814,7 +1814,6 @@ export const SETTING_DEFAULTS = {
   shiftReminderLines: "", // A47 (RS A-checklist p.24): "Name | phone | start time", one per worker
   shiftReminderMinutes: "0", // A47: minutes before the shift the reminder text goes; 0 = Off (today); costs money per text
   scheduledTextsOn: false, // A39 (RS A-checklist p.24): Send Later on the Owner's reply box in Messages; Off (today: texts go at once)
-  paymentReminderTextWords: "", // A45 (RS A-checklist p.24): the payment reminder also by text, in the Owner's own words ({order}, {balance}, {date}, {link}); empty = email only (today)
   secondPhoneTextsOn: false, // A43 (RS A-checklist p.24): texts from and to a customer's saved extra phones are filed under that customer (needs More Contacts on); Off
   textingRegistryCheckOn: false, // A52 (RS A-checklist p.24): Campaigns asks Twilio for the 10DLC campaign status each time it opens; Off
   bookingAlertPhones: "", // A51 (RS A-checklist p.24): more staff phones texted for every new paid booking; empty = only the Owner (today); costs money per text
