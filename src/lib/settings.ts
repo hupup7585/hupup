@@ -1065,6 +1065,14 @@ export const SETTING_DEFAULTS = {
   phoneRepeatMax: "3",
   /** Idea #2: "off" (today) or "menu" (the main menu says the draft repeat_hint line). */
   phoneRepeatHint: "off",
+  /** Idea #9 (Dec 4, 2026): VIP callers, one number per line ("| note" after it), as Blocked callers. */
+  phoneVipCallers: "",
+  /** Idea #9: "off" (today), "ring" (straight to staff) or "greeting_ring" (the greeting, then staff). */
+  phoneVipAction: "off",
+  /** Idea #9: the staff line a VIP caller rings (0, 2, 4, 5, 6 or 8). */
+  phoneVipLine: "4",
+  /** Idea #9: that line closed: "menu" (the usual main menu) or "ring" (ring anyway, with the line's own closed rules). */
+  phoneVipWhenClosed: "menu",
   /** Idea #4 (Dec 4, 2026): the ZIP code check: "off" (today) or "key7" (offered after the key 7 hours). */
   phoneZipCheck: "off",
   /** Idea #4: "say" the delivery charge, or "none" (only whether we deliver). */

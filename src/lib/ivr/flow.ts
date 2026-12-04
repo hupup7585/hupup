@@ -17,6 +17,7 @@ import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability"
 import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
 import { customerServiceHours, officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
 import { ZIP_CHECK_LINES, zipAnswerLine, zipCheck } from "@/lib/ivr/zip-check";
+import { vipRoute } from "@/lib/ivr/vip-callers";
 import { addRepeat, repeatKey, repeatKeyWords, repeatTarget } from "@/lib/ivr/repeat-key";
 import { HOURS_TODAY_LINES, hoursToday, hoursTodayLine, hoursTodayParts } from "@/lib/ivr/hours-today";
 import {
@@ -4684,6 +4685,16 @@ const handlers: Record<string, Handler> = {
    * plays with no key the disconnect line plays and the call ends.
    */
   async menu(ctx, vr) {
+    // Idea #9 (Admin "phoneVipAction", off): a listed number rings the staff line at once (after the Shabbos and closing
+    // checks and the recording notice, which come before the main menu)
+    if (ctx.query.get("first") === "1") {
+      const vip = vipRoute(ctx.session?.fromNumber ?? ctx.from, (await getSettings()) as Record<string, unknown>);
+      if (vip) {
+        if (vip.greet && ctx.query.get("gr") !== "1") sp(vr, ctx, "greeting");
+        await track(ctx.callSid, "step", `VIP caller: ring line ${vip.k}`, { note: vip.rule.note }, "menu");
+        return back(vr, "ring", { k: vip.k });
+      }
+    }
     // P33: "How callers reach new extensions" (Operator Only today: nothing here changes)
     const ext33 = newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts);
     // Abraham: menus are keys only (no speech). finishOnKey "" makes # arrive as a key, so # is an invalid choice.

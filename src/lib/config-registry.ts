@@ -619,6 +619,10 @@ const EXACT: Record<string, Spec> = {
   phoneRepeatKey: { mode: "edit", label: "Repeat Key on Every Screen", group: "Phone: menus", type: "choice", choices: ["off", "#", "0", "7", "8", "9"] }, // idea #2
   phoneRepeatMax: { mode: "edit", label: "Repeat Key: Times in a Row", group: "Phone: menus", type: "number", min: 1, max: 5 }, // idea #2
   phoneRepeatHint: { mode: "edit", label: "Repeat Key: Hint After the Main Menu", group: "Phone: menus", type: "choice", choices: ["off", "menu"] }, // idea #2
+  phoneVipCallers: { mode: "edit", label: "VIP Callers: Numbers, One a Line (| Note)", group: "Phone: ringing", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 120 || /[<>]/.test(t)) ? "One number a line, up to 120 letters each, without < or >." : null) }, // idea #9
+  phoneVipAction: { mode: "edit", label: "VIP Callers", group: "Phone: ringing", type: "choice", choices: ["off", "ring", "greeting_ring"] }, // idea #9
+  phoneVipLine: { mode: "edit", label: "VIP Callers: Staff Line", group: "Phone: ringing", type: "choice", choices: ["0", "2", "4", "5", "6", "8"] }, // idea #9
+  phoneVipWhenClosed: { mode: "edit", label: "VIP Callers: When That Line Is Closed", group: "Phone: ringing", type: "choice", choices: ["menu", "ring"] }, // idea #9
   phoneZipCheck: { mode: "edit", label: "ZIP Code Check by Phone", group: "Phone: menus", type: "choice", choices: ["off", "key7"] }, // idea #4
   phoneZipCheckFee: { mode: "edit", label: "ZIP Code Check: Say the Delivery Charge", group: "Phone: menus", type: "choice", choices: ["say", "none"] }, // idea #4
   phoneZipCheckKjZips: { mode: "edit", label: "ZIP Code Check: ZIP Codes Shared with Kiryas Joel", group: "Phone: menus", type: "text" }, // idea #4

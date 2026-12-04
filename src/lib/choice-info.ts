@@ -176,6 +176,23 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     off: { label: "Off", note: "No hint line (today)." },
     menu: { label: "After the Main Menu", note: "The main menu says the repeat key hint (draft words, waiting for Abraham)." },
   },
+  phoneVipAction: {
+    off: { label: "Off", note: "VIP callers hear the main menu like everyone (today)." },
+    ring: { label: "Straight to Staff", note: "A listed number rings the chosen staff line at once, with no greeting." },
+    greeting_ring: { label: "Greeting, Then Staff", note: "A listed number hears the greeting, then rings the chosen staff line." },
+  },
+  phoneVipLine: {
+    "0": { label: "Operator (Key 0)", note: "Rings the operator line." },
+    "2": { label: "Office (Key 2)", note: "Rings the office line." },
+    "4": { label: "Customer Service (Key 4)", note: "Rings customer service." },
+    "5": { label: "Problems (Key 5)", note: "Rings the problems line." },
+    "6": { label: "Delivery (Key 6)", note: "Rings the delivery line." },
+    "8": { label: "Schools (Key 8)", note: "Rings the schools and organizations line." },
+  },
+  phoneVipWhenClosed: {
+    menu: { label: "Main Menu as Usual", note: "When that line is closed, a VIP caller hears the main menu like everyone." },
+    ring: { label: "Ring Anyway", note: "The ring step's own closed rules apply (for example its voicemail)." },
+  },
   phoneZipCheck: {
     off: { label: "Off", note: "No ZIP code check (today)." },
     key7: { label: "After the Key 7 Hours", note: "After the hours, key 1 checks a ZIP code (lines waiting for Abraham's words)." },
