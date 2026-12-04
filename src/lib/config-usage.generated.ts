@@ -315,6 +315,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "pullOnlyOn": [
   "app/admin/(app)/orders/[id]/line-tools-actions.ts",
   "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/deliveries/page.tsx",
   "lib/order-line-tools.ts",
   "lib/pull-sheet.ts"
  ],
@@ -845,6 +846,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
+ ],
+ "booksDocNamedTerms": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-documents.ts",
+  "lib/books-options.ts"
+ ],
+ "booksQuoteValidDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/books-options.ts"
+ ],
+ "booksExpectedWindow": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-more-reports.ts",
+  "lib/books-options.ts"
  ],
  "booksTimeClockSelf": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
@@ -2201,6 +2218,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "deliveryRulesOn": [
   "lib/delivery-areas.ts",
+  "lib/delivery-miles.ts",
   "lib/delivery-rules.ts",
   "lib/order-pricing.ts"
  ],
@@ -2210,6 +2228,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "deliveryRules": [
   "lib/delivery-areas.ts",
+  "lib/delivery-miles.ts",
   "lib/delivery-rules.ts"
  ],
  "deliveryDistanceBandsOn": [
@@ -2377,12 +2396,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/actions.ts",
   "app/admin/(app)/catalog/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/line-tax-snapshot.ts",
   "lib/orders.ts",
   "lib/tax-categories.ts",
   "lib/y-options.ts"
  ],
  "taxCategoryList": [
   "app/admin/(app)/catalog/page.tsx",
+  "lib/line-tax-snapshot.ts",
   "lib/orders.ts",
   "lib/tax-categories.ts"
  ],
@@ -3177,6 +3198,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "lockLinePricesWhenConfirmed": [
+  "lib/order-recalc.ts",
   "lib/orders.ts",
   "lib/price-pipeline.ts"
  ],
@@ -3186,6 +3208,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/actions.ts",
   "lib/accessory-stock.ts",
   "lib/availability.ts",
+  "lib/item-search.ts",
   "lib/orders.ts",
   "lib/stock-lock.ts",
   "lib/surface-accessories.ts"
@@ -3195,6 +3218,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/accessory-needs.ts",
   "lib/accessory-stock.ts",
+  "lib/item-search.ts",
+  "lib/packing-list.ts",
   "lib/stock-rules-edit.ts"
  ],
  "rentalBuffersOn": [
@@ -3202,6 +3227,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/stock-rules/page.tsx",
   "app/admin/(app)/pos/actions.ts",
   "lib/availability.ts",
+  "lib/order-buffers.ts",
+  "lib/rental-buffer-days.ts",
   "lib/rental-buffers.ts"
  ],
  "rentalBufferDays": [
@@ -3215,7 +3242,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/catalog/stock-rules/page.tsx",
   "lib/availability.ts",
   "lib/orders.ts",
+  "lib/package-options.ts",
   "lib/packages.ts",
+  "lib/rule-types/rate-rules.ts",
   "lib/stock-lock.ts"
  ],
  "packageLinkOn": [
@@ -3230,6 +3259,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/order-copy.ts",
   "lib/package-contents.ts",
   "lib/packages.ts",
+  "lib/packing-list.ts",
   "lib/stock-rules-edit.ts"
  ],
  "blockPickupDay": [
@@ -3318,6 +3348,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/orders.ts",
   "lib/surface-accessories.ts"
  ],
+ "salesItemsOn": [
+  "lib/order-services.ts",
+  "lib/sales-items.ts"
+ ],
+ "salesItemSupplies": [
+  "lib/order-services.ts",
+  "lib/sales-items.ts"
+ ],
+ "readOnlyUsersOn": [
+  "lib/auth.ts",
+  "lib/read-only-users.ts"
+ ],
  "surfaceAccessoryRules": [
   "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
   "lib/surface-accessories.ts",
@@ -3330,6 +3372,99 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "surfaceQuestionWords": [
   "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
   "lib/draft-words.ts"
+ ],
+ "rentalLifecycleOn": [
+  "lib/rental-lifecycle.ts"
+ ],
+ "orderLostReopenOn": [
+  "lib/rental-lifecycle.ts"
+ ],
+ "quoteHoldMode": [
+  "lib/choice-info.ts",
+  "lib/quote-hold.ts"
+ ],
+ "itemSearchOn": [
+  "app/api/v1/staff/items/route.ts",
+  "lib/item-search.ts",
+  "lib/services/availability.ts"
+ ],
+ "optionalQuoteLinesOn": [
+  "lib/quote-optional-lines.ts"
+ ],
+ "deliveryMethodsOn": [
+  "lib/delivery-methods.ts",
+  "lib/order-pricing.ts"
+ ],
+ "deliveryMethodRules": [
+  "lib/delivery-method-rules.ts",
+  "lib/delivery-methods.ts"
+ ],
+ "couponRulesOn": [
+  "lib/coupons.ts",
+  "lib/order-discounts.ts"
+ ],
+ "apiOfflineSyncOn": [
+  "app/api/v1/staff/deliveries/[orderId]/[stop]/route.ts",
+  "lib/api-v1.ts",
+  "lib/db/schema.ts"
+ ],
+ "eventFeedOn": [
+  "app/api/v1/staff/events/route.ts",
+  "lib/event-feed.ts",
+  "lib/services/orders.ts"
+ ],
+ "stopUndoOn": [
+  "lib/delivery-stop-steps.ts"
+ ],
+ "driverAppInstallOn": [
+  "app/admin/deliveries/page.tsx",
+  "app/staff-app.webmanifest/route.ts",
+  "lib/driver-app.ts"
+ ],
+ "recurringOrdersOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/[id]/repeat-actions.ts",
+  "lib/recurring-orders.ts"
+ ],
+ "stockConflictListOn": [
+  "app/admin/(app)/ProblemCards.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/stock-conflicts.ts"
+ ],
+ "lateReturnsOn": [
+  "app/admin/(app)/ProblemCards.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/stock-conflicts.ts"
+ ],
+ "orderBufferDaysOn": [
+  "app/admin/(app)/orders/[id]/buffer-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/order-buffers.ts",
+  "lib/rental-buffer-days.ts",
+  "lib/rental-buffers.ts"
+ ],
+ "editLockOn": [
+  "app/admin/(app)/pos/edit-actions.ts",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/edit-order.ts"
+ ],
+ "recalcTotalsOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/[id]/recalc-actions.ts",
+  "lib/order-recalc.ts"
+ ],
+ "pastOrderImportOn": [
+  "lib/outage-import.ts"
+ ],
+ "overbookingMode": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "app/admin/(app)/pos/actions.ts",
+  "lib/choice-info.ts",
+  "lib/orders.ts",
+  "lib/overbooking.ts"
+ ],
+ "overbookItems": [
+  "lib/overbooking.ts"
  ],
  "quoteAcceptHeadingWordsDraft": [
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
@@ -3692,12 +3827,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "customerContactsOn": [
   "lib/customer-contacts.ts",
   "lib/saved-venues.ts",
-  "lib/second-phone.ts"
+  "lib/second-phone.ts",
+  "lib/sms.ts"
  ],
  "customerTagsOn": [
   "app/admin/(app)/customers/[id]/ProfileBox.tsx",
   "app/admin/(app)/customers/page.tsx",
-  "lib/customer-profile.ts"
+  "lib/customer-profile.ts",
+  "lib/record-profiles.ts"
  ],
  "customerFieldsOn": [
   "app/admin/(app)/customers/[id]/ProfileBox.tsx",
@@ -3708,7 +3845,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "customerReferralOn": [
   "app/admin/(app)/customers/[id]/ProfileBox.tsx",
-  "lib/customer-profile.ts"
+  "lib/customer-profile.ts",
+  "lib/record-profiles.ts"
  ],
  "customerSurveyOn": [
   "app/admin/(app)/marketing/actions.ts",
@@ -3727,7 +3865,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "customerBlockOn": [
   "app/admin/(app)/customers/[id]/ProfileBox.tsx",
   "app/admin/(app)/pos/actions.ts",
-  "lib/customer-profile.ts"
+  "lib/customer-profile.ts",
+  "lib/record-profiles.ts"
  ],
  "customerIdNoteOn": [
   "app/admin/(app)/customers/[id]/ProfileBox.tsx",
@@ -3753,6 +3892,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-contacts.ts",
   "lib/db/schema.ts",
+  "lib/rule-types/rate-rules.ts",
   "lib/saved-venues.ts"
  ],
  "vehiclesOn": [
@@ -3828,6 +3968,134 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "damageWaiverTaxed": [
   "lib/rule-types/damage-waiver.ts"
  ],
+ "rateRulesOn": [
+  "lib/event-details.ts",
+  "lib/extra-categories.ts",
+  "lib/rule-types/line-prices.ts",
+  "lib/rule-types/rate-rules.ts"
+ ],
+ "rateRules": [
+  "lib/rule-types/line-prices.ts",
+  "lib/rule-types/rate-rules.ts"
+ ],
+ "extraCategoriesOn": [
+  "app/categories/[category]/page.tsx",
+  "lib/extra-categories.ts",
+  "lib/rule-types/line-prices.ts"
+ ],
+ "extraCategories": [
+  "lib/extra-categories.ts",
+  "lib/rule-types/line-prices.ts",
+  "lib/rule-types/rate-rules.ts"
+ ],
+ "feeRulesOn": [
+  "lib/event-details.ts",
+  "lib/orders.ts",
+  "lib/rule-types/fee-rules.ts"
+ ],
+ "feeRules": [
+  "lib/rule-types/fee-rules.ts"
+ ],
+ "discountAfterTaxOn": [
+  "lib/order-discounts.ts"
+ ],
+ "damageWaiverOptional": [
+  "app/admin/(app)/orders/[id]/services-actions.ts",
+  "lib/rule-types/damage-waiver.ts"
+ ],
+ "damageWaiverExcludedItems": [
+  "lib/rule-types/damage-waiver.ts"
+ ],
+ "minOrderByArea": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/order-thresholds.ts"
+ ],
+ "minOrderMeasure": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/choice-info.ts",
+  "lib/order-thresholds.ts"
+ ],
+ "deliveryMilesOn": [
+  "lib/delivery-miles.ts"
+ ],
+ "warehouseLatLng": [
+  "lib/delivery-areas.ts",
+  "lib/delivery-miles.ts"
+ ],
+ "deliveryRuleOrder": [
+  "lib/choice-info.ts",
+  "lib/delivery-miles.ts"
+ ],
+ "taxBasis": [
+  "lib/books-reports.ts",
+  "lib/choice-info.ts",
+  "lib/fees-tax.ts"
+ ],
+ "taxPerLineOn": [
+  "lib/price-trace.ts",
+  "lib/tax-lines.ts"
+ ],
+ "priceTaxDisplay": [
+  "app/admin/(app)/bookkeeping/invoice-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "lib/choice-info.ts",
+  "lib/tax-lines.ts"
+ ],
+ "taxExemptReasonsOn": [
+  "lib/price-trace.ts",
+  "lib/tax-exempt-reasons.ts"
+ ],
+ "taxExemptReasons": [
+  "lib/tax-exempt-reasons.ts"
+ ],
+ "nestedAccessoriesOn": [
+  "lib/accessory-needs.ts",
+  "lib/accessory-stock.ts"
+ ],
+ "nestedPackagesOn": [
+  "lib/package-contents.ts",
+  "lib/packages.ts"
+ ],
+ "nestedPackageContents": [
+  "lib/package-contents.ts",
+  "lib/packages.ts"
+ ],
+ "packageExtrasOn": [
+  "app/admin/(app)/pos/actions.ts",
+  "lib/package-options.ts"
+ ],
+ "packageExtras": [
+  "lib/package-options.ts"
+ ],
+ "packageUnpackOn": [
+  "lib/package-options.ts"
+ ],
+ "packageChoices": [
+  "lib/package-options.ts"
+ ],
+ "packingListPartsOn": [
+  "app/admin/deliveries/page.tsx",
+  "lib/packing-list.ts"
+ ],
+ "packageContentsOrder": [
+  "lib/packing-list.ts"
+ ],
+ "variationsOn": [
+  "lib/item-variations.ts",
+  "lib/pos-alternatives.ts"
+ ],
+ "itemVariations": [
+  "lib/item-variations.ts"
+ ],
+ "priceFormulaOn": [
+  "app/admin/(app)/bookkeeping/invoice-actions.ts",
+  "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/orders/[id]/hand-price-actions.ts",
+  "lib/price-formula.ts"
+ ],
+ "textSecondNumberOn": [
+  "lib/sms.ts"
+ ],
  "identityCheckOn": [
   "app/admin/(app)/calls/page.tsx",
   "app/admin/(app)/orders/[id]/identity-actions.ts",
@@ -3842,6 +4110,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/pos/PosForm.tsx",
   "app/admin/(app)/pos/actions.ts",
   "app/admin/(app)/pos/page.tsx",
+  "lib/item-variations.ts",
   "lib/pos-alternatives.ts"
  ],
  "posReadBackOn": [
@@ -3885,6 +4154,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "apiV1On": [
   "app/admin/(app)/owner-settings/staff-app-keys/page.tsx",
+  "app/api/v1/staff/events/route.ts",
+  "app/api/v1/staff/items/route.ts",
   "lib/api-v1.ts",
   "lib/db/schema.ts"
  ],
@@ -3899,6 +4170,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/product-prices.ts"
  ],
  "inspectOnReturnOn": [
+  "lib/stock-statuses.ts",
   "lib/unit-care.ts"
  ],
  "stockBufferOn": [
@@ -4009,7 +4281,33 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/order-archive.ts"
  ],
  "orderEditConflictCheckOn": [
-  "app/admin/(app)/pos/edit-actions.ts"
+  "app/admin/(app)/pos/edit-actions.ts",
+  "lib/edit-order.ts"
+ ],
+ "extraUnitStatusesOn": [
+  "app/admin/(app)/units/actions.ts",
+  "app/admin/(app)/units/page.tsx",
+  "lib/stock-statuses.ts"
+ ],
+ "customerProfileExtrasOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/db/schema.ts",
+  "lib/record-profiles.ts"
+ ],
+ "orgBillingDetailsOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/db/schema.ts",
+  "lib/record-profiles.ts"
+ ],
+ "venueDetailsOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/db/schema.ts",
+  "lib/record-profiles.ts"
+ ],
+ "lineTaxSnapshotOn": [
+  "lib/db/schema.ts",
+  "lib/line-tax-snapshot.ts",
+  "lib/orders.ts"
  ],
  "askBeforeMoveCustomer": [
   "app/admin/(app)/pos/edit-actions.ts"
@@ -6666,7 +6964,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "onTheWayAutoTemplate": [
   "lib/on-the-way-text.ts"
  ],
+ "speechRecognition": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/speech-engine.ts"
+ ],
+ "googleSpeechFreeMinutes": [
+  "lib/speech-engine.ts"
+ ],
+ "googleSpeechTimeoutSeconds": [
+  "lib/speech-engine.ts"
+ ],
  "shiftReminderLines": [
+  "lib/shift-reminders.ts"
+ ],
+ "shiftReminderWords": [
   "lib/shift-reminders.ts"
  ],
  "shiftReminderMinutes": [
@@ -7497,6 +7809,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/admin/inquiry-photo/route.ts",
   "app/contact/InquiryForm.tsx",
   "app/contact/actions.ts",
+  "components/site/InquiryPhotoField.tsx",
   "lib/choice-notes.ts",
   "lib/inquiry-photos-save.ts",
   "lib/inquiry-photos.ts",
