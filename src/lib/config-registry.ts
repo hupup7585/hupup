@@ -645,7 +645,7 @@ const EXACT: Record<string, Spec> = {
   phoneVipWhenClosed: { mode: "edit", label: "VIP Callers: When That Line Is Closed", group: "Phone: ringing", type: "choice", choices: ["menu", "ring"] }, // idea #9
   phoneZipCheck: { mode: "edit", label: "ZIP Code Check by Phone", group: "Phone: menus", type: "choice", choices: ["off", "key7"] }, // idea #4
   phoneZipCheckFee: { mode: "edit", label: "ZIP Code Check: Say the Delivery Charge", group: "Phone: menus", type: "choice", choices: ["say", "none"] }, // idea #4
-  phoneZipCheckKjZips: { mode: "edit", label: "ZIP Code Check: ZIP Codes Shared with Kiryas Joel", group: "Phone: menus", type: "text" }, // idea #4
+  phoneZipCheckKjZips: { mode: "edit", label: "ZIP Code Check: ZIP Codes Shared with Kiryas Joel", group: "Phone: menus", type: "text", rule: (v) => (!v.trim() || /^\d{5}([\s,]+\d{5})*$/.test(v.trim()) ? null : "Five-digit ZIP codes, separated by commas or spaces, or empty.") }, // idea #4
   phoneHoursTodayLine: { mode: "edit", label: "Key 7 Hours Today: Whose Hours", group: "Phone: booking", type: "choice", choices: ["cs", "office"] }, // idea #3
   phoneHoursNextWhen: { mode: "edit", label: "Key 7 Hours Today: When to Say the Next Open Day", group: "Phone: booking", type: "choice", choices: ["always", "when_closed"] }, // idea #3
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },

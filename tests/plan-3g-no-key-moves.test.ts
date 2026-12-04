@@ -15,7 +15,7 @@ const PINNED: Record<string, string> = {
   "pay-choice": 'return back(vr, "pay-choice-answer", { o, none: 1 });',
   "pay-approved": 'return back(vr, "pay-approved-text", { o }); // no key: on to line 4',
   "promo-consent": 'return back(vr, "goodbye"); // no key within the wait: on to the goodbye',
-  hours: 'shortPause(vr);\n    return back(vr, "menu");',
+  hours: 'return hoursEnd(vr, ctx);', // hoursEnd: shortPause, then the main menu (idea #4 adds its offer only when on)
 };
 
 describe("new plan 3G item 1d: screens that move on with no key", () => {

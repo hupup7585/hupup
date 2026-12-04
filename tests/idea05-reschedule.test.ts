@@ -127,7 +127,7 @@ describe("idea #5: move an order to another date", () => {
   it("request: a free date, key 1: nothing on the order changes, staff get an email, the caller hears the request line", async () => {
     await statusOf(1);
     const got = await call("rs-date-got", { Digits: "1221" }, "i=1");
-    expect(said(got).join(" ")).toMatch(/^That date is available for your whole order\. To move your order to Monday, December twenty-first, press 1\./);
+    expect(said(got).join(" ")).toMatch(/^That date is available for your whole order\. To move your order to Monday, December twenty-first, press 1\. To choose another date, press 2\. To go back, press star\./);
     expect(got).toContain("rs-confirm?i=1&amp;d=2026-12-21");
     const done = await call("rs-confirm", { Digits: "1" }, "i=1&d=2026-12-21");
     expect(said(done).join(" ")).toContain("We received your request to move your order to Monday, December twenty-first.");

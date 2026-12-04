@@ -10689,6 +10689,7 @@ const handlers: Record<string, Handler> = {
     if (parsed.ok && c?.ok) {
       const g = keypad(vr, url("rs-confirm", { i, d: parsed.date }));
       sp(g, ctx, "rs_free", { date: spokenDate(parsed.date) });
+      backLine(g, ctx);
       return back(vr, "order-status", { i });
     }
     if (parsed.ok) sp(vr, ctx, "rs_not_free", { date: spokenDate(parsed.date) });
@@ -11517,11 +11518,17 @@ function starFallthrough(xml: string): string {
 }
 
 export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
+  // Ideas #1 and #2 read the settings once here; a failed load is kept and thrown inside the step's own try below, so
+  // it still ends with the tech_error line and a hang-up (Hark's B11), never a normal step with every option off
+  let settingsError: unknown = null;
+  const st = (await getSettings().catch((e) => {
+    settingsError = e;
+    return {};
+  })) as Record<string, unknown>;
   // Idea #2 (Admin "phoneRepeatKey", off): the repeat key on a screen that does not use it plays the screen again
   let rpt: { key: string; count: number } | null = null;
-  if (input.query.has("rp") || input.query.has("rn")) {
+  if (!settingsError && (input.query.has("rp") || input.query.has("rn"))) {
     const query = new URLSearchParams(input.query);
-    const st = (await getSettings().catch(() => ({}))) as Record<string, unknown>;
     const t = repeatTarget({ action: input.action, query, digits: input.body.Digits ?? "" }, st, config.baseUrl());
     input = { ...input, query };
     if (t) {
@@ -11533,7 +11540,6 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   }
   let speak: "off" | "main_menu" | "every_menu" = "off";
   {
-    const st = (await getSettings().catch(() => ({}))) as Record<string, unknown>;
     const k = repeatKey(st);
     if (k) rpt = { key: k, count: Number(input.query.get("rn") ?? 0) || 0 };
     speak = speakMode(st);
@@ -11554,6 +11560,7 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   // deep check Dec 2 item 28: slow steps and caught errors are kept for System status (both off by default)
   const note = (error?: unknown) => import("@/lib/phone-health").then((m) => m.noteStep({ callSid: raw.callSid, action: raw.action, ms: Date.now() - began, ...(error ? { error: (error as Error)?.message ?? String(error) } : {}) })).catch(() => false);
   try {
+    if (settingsError) throw settingsError;
     const opts: CallOpts = { dateYear: "never" }; // P14: filled from the step's own settings load (a failed load stays the tech_error ending)
     let xml = starFallthrough(await CALL_OPTS.run(opts, () => handleVoiceInner(raw)));
     if (speak !== "off") xml = addSpeech(xml, speak);
