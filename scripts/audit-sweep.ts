@@ -15,11 +15,17 @@ const RECORDS = /auditLog|audit\(|\baudit[A-Z]\w*\(|saveSetting|logAudit|writeAu
 // New plan WF-8 (Dec 3, 2026): the Deliveries stop steps and the staff key helpers write the audit log themselves,
 // proved in tests/api-v1-staff.test.ts
 const OTHER_RECORDS = /\blogApp\(|\bcloseFreeText\(|\btaskAudit\(|\bsetOwnPassword\(|\bsendLoginCode\(|\bsendLoginEmailCode\(|\brecordOldSolaSale\(|\bsetStopStage\(|\bmarkStopDone\(|\bcreateStaffKey\(|\brevokeStaffKey\(|\bmoreAction\b/;
+// Payments (O26 sweep, Dec 4, 2026): helpers that write the audit log themselves, proved in
+// tests/o26-payments-helpers.test.ts (invoice email, refund, tax exempt and its certificate form, saved card switch and
+// charge, Stripe backup key removal and switch)
+const PAYMENTS_RECORDS = /\brefundOrder\(|\bsendOrderInvoice\(|\brefundPayment\(|\bsetTaxExempt\(|\bsendCertificateForm\(|\bsetSavedCardOn\(|\bchargeSavedCard\(|\bremoveBackupKey\(|\bsetBackupOn\(/;
 /** Not a change to anything shared (a cookie on this one device, a read-only search): nothing to record. */
 // Payments 26 (Dec 3, 2026): moreAction's helpers (policies, deposits, gift cards, points, charges, PO number) each write
 // the audit log themselves, and a split or gift card payment goes through recordPaymentAction; proved in
 // tests/payments-26-more-tools.test.ts ("every change leaves an audit record")
 export const NOT_A_CHANGE = new Set(["account/actions.ts setSignInWayAction", "pos/actions.ts directorySuggestAction"]);
+/** Payments: refundOfferAction only works out the refund offer shown to staff (reads; nothing is changed or sent). */
+export const PAYMENTS_NOT_A_CHANGE = new Set(["orders/[id]/cancel-refund-actions.ts refundOfferAction"]);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -38,7 +44,7 @@ export function auditSweep(root = "src/app/admin"): ActionFinding[] {
     for (const p of parts.slice(1)) {
       const name = p.match(/^export async function (\w+)/)?.[1];
       if (!name) continue;
-      out.push({ file: f, action: name, changes: CHANGES.test(p), recorded: RECORDS.test(p) || OTHER_RECORDS.test(p) || NOT_A_CHANGE.has(`${f.replace(/\\/g, "/").replace(/^.*\/admin\/(\(app\)\/)?/, "")} ${name}`) });
+      out.push({ file: f, action: name, changes: CHANGES.test(p), recorded: RECORDS.test(p) || OTHER_RECORDS.test(p) || PAYMENTS_RECORDS.test(p) || [NOT_A_CHANGE, PAYMENTS_NOT_A_CHANGE].some((set) => set.has(`${f.replace(/\\/g, "/").replace(/^.*\/admin\/(\(app\)\/)?/, "")} ${name}`)) });
     }
   }
   return out;

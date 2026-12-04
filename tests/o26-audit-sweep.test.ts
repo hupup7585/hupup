@@ -6,7 +6,7 @@ import { auditSweep } from "../scripts/audit-sweep";
  * The scan is a heuristic; the gaps it found on Dec 3, 2026 are the baseline. A new action without a record fails
  * here; fixing an old one lowers the count (then lower BASELINE). Full list: npx tsx scripts/audit-sweep.ts
  */
-const BASELINE = 68; // Dec 3, 2026: 82 after Books, then Other listed taskAudit, the sign-in and password helpers, recordOldSolaSale and two non-changes (o26-other-helpers)
+const BASELINE = 57; // Dec 4, 2026: 68, then Payments proved its nine recording helpers (refundOrder too), logged the payment link button and listed refundOfferAction as a read (o26-payments-helpers). Dec 3, 2026: 82 after Books, then Other listed taskAudit, the sign-in and password helpers, recordOldSolaSale and two non-changes (o26-other-helpers)
 
 describe("O26 audit sweep", () => {
   const all = auditSweep();
