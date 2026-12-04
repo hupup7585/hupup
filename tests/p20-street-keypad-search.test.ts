@@ -97,6 +97,12 @@ describe("P20: street search by keypad", () => {
     h.session.data = { ...h.session.data, zip: "10931" };
     expect(redirect(await call("addr-street-typed", { Digits: "7*2*777*55", FinishedOnKey: "#" }))).toBe("addr-street-keys"); // p a r k
   });
+  it("more than nine streets (phone audit, Dec 4, 2026): a fifth letter narrows the list; the rounds count as address tries", async () => {
+    h.session.data = { ...h.session.data, zip: "10931" };
+    expect(redirect(await call("addr-street-typed", { Digits: "7*2*777*55*2", FinishedOnKey: "#" }))).toBe("addr-street-rb?m=k"); // p a r k a: Park A Rd
+    h.session.data = { ...h.session.data, zip: "10931", addrFails: 4 }; // the fifth try in a row (Admin addressTriesBeforeMenu, 5)
+    expect(redirect(await call("addr-street-typed", { Digits: "7*2*777*55", FinishedOnKey: "#" }))).not.toBe("addr-street-keys");
+  });
   it("switch off: the draft lines as before", async () => {
     const { saveSetting } = await import("@/lib/settings");
     await saveSetting("streetSearchP20" as never, false as never);

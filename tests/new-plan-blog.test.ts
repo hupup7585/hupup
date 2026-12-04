@@ -11,7 +11,7 @@ vi.mock("@/lib/db", async () => {
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { SETTING_DEFAULTS, saveSetting } from "@/lib/settings";
-import { blogDate, blogPage, checkBlogPosts } from "@/lib/site-blog";
+import { blogDate, blogPage, checkBlogPosts, parseBlogPosts } from "@/lib/site-blog";
 
 const env = { ...process.env };
 afterEach(() => {
@@ -42,6 +42,7 @@ describe("blog", () => {
     expect(checkBlogPosts("Summer Ideas | 2026-12-03")).toMatch(/small letters/);
     expect(checkBlogPosts("a | 2026-13-40")).toMatch(/year-month-day/);
     expect(checkBlogPosts("a | 2026-12-01\na | 2026-12-02")).toMatch(/twice/);
+    expect(parseBlogPosts("a | 2026-12-01\na | 2026-12-02\nb | 2026-12-02")).toEqual([{ slug: "a", date: "2026-12-01" }, { slug: "b", date: "2026-12-02" }]); // audit Dec 4
   });
   it("the page renders with one H1 and links to each post; sitemap and menu know it", async () => {
     process.env.VERCEL_ENV = "preview";

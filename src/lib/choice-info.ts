@@ -727,6 +727,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     per_item: { label: "Chosen per Item", note: "Each item's offer is set in the list below." },
     warn: { label: "As Today, and Warn Me", note: "As today, and System Status lists the laser items with no gun count." },
   },
+  payNowNoCardGo: {
+    today: { label: "As Today", note: "The line as it is now; the order stays on hold and someone calls back." },
+    operator: { label: "Ring Customer Service", note: "The caller is put through to customer service; the order stays on hold." },
+    text: { label: "Offer a Text Instead", note: "The payment link is offered by text instead." },
+  },
   termsLinkFailGo: {
     menu: { label: "Main Menu, as Today", note: "The went wrong line, then the main menu." },
     terms: { label: "Back to the Terms Step", note: "The went wrong, please try again line (waiting for words), then the Terms step again. Until the line is approved: the main menu." },

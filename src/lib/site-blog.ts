@@ -22,6 +22,7 @@ export function parseBlogPosts(v: unknown): { slug: string; date: string }[] {
     .split("\n")
     .map((l) => l.split("|").map((x) => x.trim()))
     .filter((p) => p.length === 2 && p[0] && isValidISO(p[1]))
+    .filter((p, i, all) => all.findIndex((q) => q[0] === p[0]) === i) // audit Dec 4: a page listed twice shows once (the first line)
     .map(([slug, date]) => ({ slug, date }));
 }
 export function checkBlogPosts(v: string): string | null {

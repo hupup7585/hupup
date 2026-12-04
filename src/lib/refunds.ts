@@ -531,7 +531,7 @@ export async function refundOrder(orderId: number, amountCents: number | "full",
     await db.update(schema.orderRefunds).set({ status: r.status === "pending" ? "pending" : "succeeded", stripeRefundId: r.id, error: `Refunded at the card company, but not fully saved here: ${err}`.slice(0, 300) }).where(eq(schema.orderRefunds.id, reserved.id)).catch(() => undefined);
     await db.insert(schema.auditLog).values({ userId, action: "payment.refund_save_failed", entityType: "order", entityId: String(o.id), after: { amountCents: amount, provider: pay.provider, refundId: r.id, error: err } }).catch(() => undefined);
     const owner = process.env.ADMIN_EMAIL;
-    if (owner) await sendEmail(owner, `Refund on order #${orderNumber(o.id)} went through but was not fully saved`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} WENT THROUGH at ${pay.provider === "stripe" ? "Stripe" : "Sola"} (${r.id}), but saving it in Admin failed (${err}).\n\nDo not refund it again. Check the order's refunded amount and Bookkeeping.\n\n${config.baseUrl()}${orderPath(o.id)}`, [], { hold: "ownerMoney" }).catch(() => null);
+    if (owner) await sendEmail(owner, `Refund on order #${orderNumber(o.id)} went through but was not fully saved`, `A refund of ${money(amount)} on order #${orderNumber(o.id)} went through at ${pay.provider === "stripe" ? "Stripe" : "Sola"} (${r.id}), but saving it in Admin failed (${err}).\n\nDo not refund it again. Check the order's refunded amount and Bookkeeping.\n\n${config.baseUrl()}${orderPath(o.id)}`, [], { hold: "ownerMoney" }).catch(() => null);
     throw new RefundError(`The refund went through (${r.id}), but it could not be fully saved here. Do not refund again; the Owner was emailed to check the books.`);
   }
 }

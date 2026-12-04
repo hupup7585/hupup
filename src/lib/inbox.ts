@@ -498,9 +498,13 @@ export async function handleMoreRequest(from: string, text: string): Promise<boo
   const m = /^\s*more\s*(\d+)?\s*[.!]?\s*$/i.exec(text);
   if (!m) return false;
   const { sendSms } = await import("@/lib/notify");
+  // A516 audit (Dec 4, 2026): while the Owner's hide switch is on, a hidden email is never texted (this number can be
+  // staff's); "MORE" alone gives the newest email that is not hidden
+  const hidden = await (await import("@/lib/inbox-hide")).inboxHideOn();
+  const shown = hidden ? isNull(schema.inboxEmails.hiddenAt) : undefined;
   const [e] = m[1]
-    ? await db.select().from(schema.inboxEmails).where(eq(schema.inboxEmails.id, Number(m[1]))).limit(1)
-    : await db.select().from(schema.inboxEmails).orderBy(desc(schema.inboxEmails.receivedAt)).limit(1);
+    ? await db.select().from(schema.inboxEmails).where(and(eq(schema.inboxEmails.id, Number(m[1])), shown)).limit(1)
+    : await db.select().from(schema.inboxEmails).where(shown).orderBy(desc(schema.inboxEmails.receivedAt)).limit(1);
   if (!e) {
     await sendSms(INFO_PHONE, `No email ${m[1] ?? ""} was found in the Admin inbox.`.replace("  ", " "), { kind: "system", event: "info_email_alert" });
     return true;

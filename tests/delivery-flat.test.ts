@@ -82,6 +82,14 @@ describe("the rule, every combination (Abraham's prices)", () => {
     expect(flatDelivery(n({ ocean: 1 }), true, { ...D, deliveryOceanAloneAsBalloon: false }).cents).toBe(0);
     expect(flatDelivery(n({ ocean: 3 }), false, { ...D, deliveryOceanAloneAsBalloon: false }).cents).toBe(0);
     expect(flatDelivery(n({ ocean: 1, bounce: 1 }), true, D).cents).toBe(1000);
+    // phone audit (Dec 4, 2026): an Other item set to no delivery charge does not make the balls free
+    expect(flatDelivery({ ...n({ ocean: 1 }), free: 1 }, true, D).cents).toBe(1000);
+    expect(flatDelivery({ ...n({}), free: 2 }, true, D).cents).toBe(0);
+  });
+  it("two-zone fee: a booking of only items set to no delivery charge pays nothing (phone audit, Dec 4, 2026)", () => {
+    const Z = { ...D, deliveryTwoZoneOnly: true, deliveryFeeKjCents: "1000", deliveryFeeAreaCents: "1500" };
+    expect(flatDelivery({ ...n({}), free: 1 }, true, Z).cents).toBe(0);
+    expect(flatDelivery({ ...n({ bounce: 1 }), free: 1 }, false, Z).cents).toBe(1500);
   });
   it("paddle boats: the first KJ $10 / outside $15, + $5 each extra (3 in KJ = $20; 2 with laser in KJ = $20)", () => {
     expect(flatDelivery(n({ paddle: 1 }), true, D).cents).toBe(1000);
