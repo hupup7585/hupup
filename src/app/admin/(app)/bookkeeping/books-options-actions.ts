@@ -113,6 +113,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksDocCustomFields: true,
   booksDocLanguage: true,
   booksDocWordsApproved: true,
+  booksDepositLateDays: true,
   booksUsageAlerts: true,
   booksUsageAlertLevels: true,
   booksCostPackets: true,

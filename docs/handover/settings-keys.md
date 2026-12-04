@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1893 keys.
+1892 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -118,6 +118,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksDailyReconInvoices | Bookkeeping: invoices in the daily reconciliation | Bookkeeping | its own page |
 | booksDba | Bookkeeping: doing business as | Bookkeeping | its own page |
 | booksDepositCategory | Bookkeeping: deposits in the books | Bookkeeping | its own page |
+| booksDepositLateDays | Bookkeeping: days before an unmatched bank deposit is listed | Bookkeeping | its own page |
 | booksDepositRecognition | Bookkeeping: deposits for future events | Bookkeeping | its own page |
 | booksDisasterExport | Bookkeeping: full books export | Bookkeeping | its own page |
 | booksDocCategories | Bookkeeping: document expense categories | Bookkeeping | its own page |
@@ -261,7 +262,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | calendarCompanyId | Google Calendar sync: the company calendar id | System | All Settings |
 | calendarConflictsOn | Calendar: Show Over-Booked Days | Calendar | All Settings |
 | calendarDayExtras | Your own days: names and which lines | Hours and calendar | its own page |
-| calendarDaysAhead | Google Calendar sync: days ahead | System | All Settings |
 | calendarEnabled | Shabbos and Yom Tov closing | Hours and calendar | not changeable |
 | calendarHoverParts | Calendar: Hover Details | Calendar | All Settings |
 | calendarJobsOn | Calendar: Job Colors per Day | Calendar | All Settings |
@@ -1648,7 +1648,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaHealthCheck | Sola Health Check Every 15 Minutes | Payments | All Settings |
 | solaHealthDown | Sola Health Down | Payments | not changeable |
 | solaListenKeyDays | Sola listening helper: change the key every (days) | Payments | its own page |
-| solaListenKeyGraceHours | Sola listening helper: hours the old key still works | Payments | its own page |
 | solaListenMaxMinutes | Sola listening helper: longest time it listens (minutes) | Payments | its own page |
 | solaListenOn | Sola listening helper | Payments | its own page |
 | solaListenPauseMs | Sola listening helper: pause after Sola stops talking (ms) | Payments | its own page |

@@ -1805,6 +1805,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Customers: invoices they open and print, once the words are approved. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "Invoices show the terms line once the words are approved; nothing in the books changes.",
   },
+  booksDepositLateDays: {
+    what: "Empty: 7 days (today). Or 1 to 60 days a bank deposit can stay unmatched before it is listed under Money Exceptions.",
+    where: "Staff only: Bookkeeping, Money Exceptions. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The list follows the new number at once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",
