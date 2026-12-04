@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv-cell";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 
@@ -51,7 +52,7 @@ export async function customerStatement(customerId: number, month: string | null
 
 /** The statement as CSV rows (staff download). */
 export function statementCsv(st: Statement): string {
-  const q = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const q = (v: string | number | null) => csvCell(v); // audit: the formula guard every Admin download uses
   const m = (c: number) => (c / 100).toFixed(2);
   const out = [["Order", "Event Day", "Status", "Invoice", "Total", "Paid", "Due"].map(q).join(",")];
   for (const l of st.lines) out.push([l.orderId, l.eventDate, l.status, l.invoiceNumber, m(l.totalCents), m(l.paidCents), m(l.dueCents)].map(q).join(","));

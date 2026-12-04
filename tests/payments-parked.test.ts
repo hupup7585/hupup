@@ -167,6 +167,14 @@ describe("A84 receipt for a hand payment", () => {
     expect((await order(C)).paidCents).toBe(before + 100);
     expect(h.emails.length).toBe(1);
   });
+  it("audit: a split payment sends one receipt for all its parts, not one per part", async () => {
+    await set("splitPaymentOn", true);
+    const r = await moreAction("splitPayment", { orderId: String(A), method1: "cash", amount1: "2.00", method2: "check", amount2: "3.00", ref2: "1002" });
+    expect(r.ok, r.message).toBe(true);
+    expect(h.emails.length).toBe(2);
+    expect(h.emails[1].body).toContain("$5.00 by Cash, Check");
+    await set("splitPaymentOn", false);
+  });
 });
 
 describe("A85 cash on one order", () => {

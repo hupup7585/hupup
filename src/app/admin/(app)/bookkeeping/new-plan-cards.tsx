@@ -124,7 +124,7 @@ export async function GiftCards({ to }: { to: string }) {
   return (
     <Card title="Gift Cards" note={`Up to ${to}. Money in under the category ${G.GIFT_SALE_CATEGORY} is not in the sales tax report; a booking paid with a gift card (payment method gift card) has its own sales tax. Ask the accountant how to file it.`}>
       <div data-gift-cards>
-        <Table head={["Sold", "Used to Pay", "Still to Be Used"]} empty="" minWidth={360} rows={[[money(b.soldCents), money(b.usedCents), <b key="o">{money(b.outstandingCents)}</b>]]} />
+        <Table head={["Sold", "Used to Pay", "Voided", "Still to Be Used"]} empty="" minWidth={420} rows={[[money(b.soldCents), money(b.usedCents), money(b.voidedCents), <b key="o">{money(b.outstandingCents)}</b>]]} />
       </div>
     </Card>
   );

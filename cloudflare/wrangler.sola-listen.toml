@@ -1,0 +1,20 @@
+# Sola listening helper (free Cloudflare plan: one Worker and a Durable Object per card try).
+# Deploy once (free), from the repository folder:
+#   npx wrangler deploy --config cloudflare/wrangler.sola-listen.toml
+# No secret is needed here: the helper key changes by itself on our site every few days (Admin, 45 to start), and
+# the helper asks our site whether a stream's key is good (P1 item 3, Abraham, Dec 3, 2026).
+name = "hupup-sola-listen"
+main = "sola-listen-worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+SITE_URL = "https://hupupattractions.com"
+
+[[durable_objects.bindings]]
+name = "LISTEN"
+class_name = "SolaListen"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SolaListen"]

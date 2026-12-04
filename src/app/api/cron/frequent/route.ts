@@ -81,6 +81,8 @@ export async function GET(req: Request) {
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded
   // Hotline deep check B item 9 (Dec 1, 2026): phone card tries nobody checked for 20 minutes are checked in Sola
   await runJob("Phone hang-up checks (every 3 hours)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
+  await runJob("Sola helper key change (every 3 hours)", async () => (await import("@/lib/sola-listen-key")).rotateListenKeyIfDue((await (await import("@/lib/settings")).getSettings()) as never));
+  await runJob("Sola word listener safety check (every 3 hours)", async () => (await import("@/lib/sola-words")).runHeardChecks());
   await runJob("Phone card tries never checked", async () => (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ olderThanMin: 20 }));
   await runJob("Sola auto-match (Card Approved orders)", async () => (await import("@/lib/sola-automatch")).autoMatchWaiting("3-hourly check"));
   await runJob("Card Approved banners on orders paid in full", async () => (await import("@/lib/sola-automatch")).clearStaleCardBanners());
@@ -117,6 +119,9 @@ export async function GET(req: Request) {
   await runJob("Wind alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWindAlerts());
   // plan O60: budget emails at 50/75/90% (switch budgetAlertsOn, off = today)
   await runJob("Budget alerts (every 3 hours)", async () => (await import("@/lib/budget-alerts")).runBudgetAlerts());
+  // A530, A533, A538: survey, add-on suggestion and referral invitation after a sale (each Off; words draft until approved)
+  // CR-B133, A786-A788: deliveries and pickups to Google Calendar (switch calendarSyncOn, off = nothing)
+  await runJob("Google Calendar sync (every 3 hours)", async () => (await import("@/lib/google-calendar")).runCalendarSync());
   // O-13: no info@ email for the days set: the Owner's alert (off by default; once a day at most)
   await runJob("No email received at info@ (every 3 hours)", async () => (await import("@/lib/inbound-quiet")).inboundQuietAlert());
   // O-02: the next full run is written only now, after the batch finished (a run cut off midway is tried again)

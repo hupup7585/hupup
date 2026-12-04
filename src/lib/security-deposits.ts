@@ -65,13 +65,16 @@ type By = { userId: number | null; name: string };
 export async function recordSecurityDeposit(orderId: number, cents: number, way: string, note: string, by: By): Promise<{ ok: boolean; message: string }> {
   if (!Number.isInteger(cents) || cents <= 0 || cents > 10_000_000) return { ok: false, message: "Enter the security deposit taken (more than $0)." };
   if (!(TAKEN_WAYS as readonly string[]).includes(way)) return { ok: false, message: "Choose how it was taken." };
-  const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
-  if (!o) return { ok: false, message: "Order not found." };
-  const held = await db.select({ id: schema.securityDeposits.id }).from(schema.securityDeposits).where(and(eq(schema.securityDeposits.orderId, orderId), eq(schema.securityDeposits.status, "held")));
-  if (held.length) return { ok: false, message: "A security deposit is already held on this order. Return or keep it first." };
-  const [row] = await db.insert(schema.securityDeposits).values({ orderId, amountCents: cents, method: way, note: note.trim().slice(0, 300) || null, createdBy: by.userId }).returning();
-  await db.insert(schema.auditLog).values({ userId: by.userId, action: "order.security_deposit_taken", entityType: "order", entityId: String(orderId), after: { id: row.id, cents, way, by: by.name } });
-  return { ok: true, message: `Security deposit of ${usd(cents)} recorded as held. Nothing was charged here.` };
+  // audit (Dec 4, 2026): the order is locked while the held deposit is looked for, so a double click records one
+  return db.transaction(async (tx) => {
+    const o = (await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`)).rows[0];
+    if (!o) return { ok: false, message: "Order not found." };
+    const held = await tx.select({ id: schema.securityDeposits.id }).from(schema.securityDeposits).where(and(eq(schema.securityDeposits.orderId, orderId), eq(schema.securityDeposits.status, "held")));
+    if (held.length) return { ok: false, message: "A security deposit is already held on this order. Return or keep it first." };
+    const [row] = await tx.insert(schema.securityDeposits).values({ orderId, amountCents: cents, method: way, note: note.trim().slice(0, 300) || null, createdBy: by.userId }).returning();
+    await tx.insert(schema.auditLog).values({ userId: by.userId, action: "order.security_deposit_taken", entityType: "order", entityId: String(orderId), after: { id: row.id, cents, way, by: by.name } });
+    return { ok: true, message: `Security deposit of ${usd(cents)} recorded as held. Nothing was charged here.` };
+  });
 }
 
 /** A58: the deposit given back (returned) or kept, all or part, with a reason. Records only. */

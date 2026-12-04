@@ -666,6 +666,35 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
  * another order's payment, never the link's own charge). Each void is written on the order (status history) and in the
  * audit log; a void that fails, or Sola that cannot be checked, alerts the Owner by email.
  */
+/**
+ * Sola word listener (Abraham, Dec 3, 2026, 7:58 PM ET; switch solaWordsOn, Off): Sola said approved and read the
+ * reference number, but its report does not show the charge yet. The try is recorded as paid with the heard number
+ * (the caller hears today's approved line); the safety check (sola-words runHeardChecks) matches it against Sola's
+ * report and emails the Owner when it does not match. Nothing is voided here (unlike a paid try found in the report,
+ * earlier unclear charges are left for the Owner, as the heard number is not yet confirmed).
+ */
+export async function recordHeardApproval(orderId: number, attemptId: number, ref: string): Promise<boolean> {
+  const { getPaymentGroup, markGroupPaid } = await import("@/lib/orders");
+  const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
+  const claimed = await db
+    .update(schema.phonepayAttempts)
+    .set({ result: "paid" })
+    .where(and(eq(schema.phonepayAttempts.id, attemptId), isNull(schema.phonepayAttempts.result)))
+    .returning({ amountCents: schema.phonepayAttempts.amountCents });
+  if (!claimed.length) return false;
+  const cents = claimed[0].amountCents;
+  await finishAttempt(attemptId, { matched: true, solaRef: ref, note: `Paid on Sola's spoken approval (reference number heard: ${ref}); waiting for Sola's report to match` });
+  const group = await getPaymentGroup(orderId);
+  const ids = group?.orders.map((d) => d.order.id) ?? [orderId];
+  const waited = await waitingDayIds(orderId);
+  const counted = await markGroupPaid(orderId, cents, PHONEPAY_METHOD, ref);
+  const at = new Date();
+  await recordPaymentResult(ids, "approved", null, ref, at, null);
+  if (newlyCounted(counted)) await (await import("@/lib/paid-after-cutoff")).flagPhonePaidAfterCutoff(waited, cents, ref, at);
+  if (newlyCounted(counted)) await paymentReceivedNotices(orderId, cents);
+  return true;
+}
+
 export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mail: (subject: string, text: string) => Promise<void>, fetcher?: typeof fetch, opts: { voidOn?: boolean } = {}) {
   // Long list item 8 (Dec 2, 2026): after a link payment the void runs only when the Owner's switch is on
   // (linkPayVoidPhoneCharges, Off by default); Off: the same charges are found and listed for the Owner, nothing voided

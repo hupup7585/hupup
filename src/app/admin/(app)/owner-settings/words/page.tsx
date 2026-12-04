@@ -48,6 +48,7 @@ export default async function WordsPage({ searchParams }: { searchParams: Promis
       <p className="text-sm"><Link className="font-semibold text-navy underline" href="/admin/owner-settings">Settings</Link> › Wording</p>
       <h1 className="text-2xl font-black sm:text-3xl">Wording: {WORD_SECTIONS[section].title}</h1>
       <p className="mb-3 mt-1 text-muted">{WORD_SECTIONS[section].help} Write your own words for any line and press Save: {WORD_SECTIONS[section].staff ? "staff" : "customers"} see them right away. Words in curly brackets, like {"{date}"}, are filled in with the real value, so they must stay in the text. Undo last change goes back one change each time you press it; Reset to original puts back the first words. Every change is kept in the history and the audit log.</p>
+      <p className="mb-3 text-sm"><Link href="/admin/owner-settings/words/translations" className="underline" data-translations-link>Translations</Link></p>
       <div className="mb-4 flex flex-wrap gap-2" data-words-sections>
         {Object.entries(WORD_SECTIONS).map(([k, v]) => (
           <Link key={k} href={`/admin/owner-settings/words?section=${k}`} className={`pill rounded-full border text-sm font-semibold ${k === section ? "border-transparent bg-[#D3E7F8] text-navy" : "border-line bg-white"}`}>{v.title}</Link>

@@ -199,6 +199,7 @@ export async function runWatchChunk(
     const [open] = await db.select({ orderId: schema.phonepayAttempts.orderId, endedAt: schema.phonepayAttempts.endedAt, result: schema.phonepayAttempts.result }).from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1).catch(() => []);
     if (open?.orderId && !open.endedAt && !open.result) await keepPayHoldWhileTry(open.orderId).catch(() => undefined);
   }
+  let silenceNoted = false;
   while (now().getTime() < lookUntil) {
     // Phone pass 4 #3: a database error on one look (a cold start) never stops the watcher: it looks again
     let a: typeof schema.phonepayAttempts.$inferSelect | undefined;
@@ -220,13 +221,16 @@ export async function runWatchChunk(
     }
     if (d === "stop") return false;
     if (d === "silence") {
-      // item 7: hang up the call to Sola; the caller comes back to our line, where the try counts as not gone through
-      // (Sola is looked at once more first, so a charge typed at the last moment is still found)
-      await db.update(schema.phonepayAttempts).set({ solaSeen: "silence" }).where(eq(schema.phonepayAttempts.id, attemptId));
-      const { track } = await import("@/lib/call-journey");
-      await track(a.callSid, "step", `Payment watch: no result from Sola for ${Math.round(silenceMs / 60_000)} minutes (try ${a.tryNumber ?? "?"}); hanging up the Sola line`, { attempt: attemptId, solaSeen: "silence" });
-      await (deps.end ?? endSolaLeg)({ callSid: a.callSid, payLegSid: a.payLegSid });
-      return false;
+      // P1 silence fix (Abraham, Dec 3, 2026): the silence check never hangs up a call. No result from Sola for the set
+      // minutes is written in the call log once; the watcher goes on looking at Sola's record, and a stuck call ends at
+      // the payment call's normal time limit (payDialTimeLimitSeconds)
+      if (!silenceNoted) {
+        silenceNoted = true;
+        const { track } = await import("@/lib/call-journey");
+        await track(a.callSid, "step", `Payment watch: no result from Sola for ${Math.round(silenceMs / 60_000)} minutes (try ${a.tryNumber ?? "?"}); still looking (the call is not hung up)`, { attempt: attemptId });
+      }
+      await sleep(WATCH_INTERVAL_MS);
+      continue;
     }
     if (d !== "wait") {
       await db.update(schema.phonepayAttempts).set({ solaSeen: d }).where(eq(schema.phonepayAttempts.id, attemptId));
@@ -272,6 +276,28 @@ export const HELPER_GRACE_MS = 15_000;
 /** "About half a second" of no Sola voice = the end of Sola's sentence. */
 export const HELPER_PAUSE_MS = 500;
 
+/** P1 item 4 (Abraham, Dec 3, 2026): which payment steps the helper listens on (Admin solaListenSteps; all three to start). */
+export type ListenStep = "direct" | "music" | "backup";
+export function listenSteps(s: Record<string, unknown>): ListenStep[] {
+  const raw = String(s.solaListenSteps ?? "direct,music,backup");
+  const out = raw.split(",").map((x) => x.trim()).filter((x): x is ListenStep => x === "direct" || x === "music" || x === "backup");
+  return [...new Set(out)];
+}
+/** The helper listens on this step: switch On and the step chosen in Admin. */
+export function listenOn(s: Record<string, unknown>, step: ListenStep): boolean {
+  return (s.solaListenOn === true || s.solaListenOn === "true") && listenSteps(s).includes(step);
+}
+/** P1 item 4: the longest time the helper listens to one call to Sola (Admin, 10 minutes to start, 1 to 30). */
+export function listenMaxMinutes(s: Record<string, unknown>): number {
+  const n = Number(String(s.solaListenMaxMinutes ?? "10").trim());
+  return Number.isInteger(n) && n >= 1 && n <= 30 ? n : 10;
+}
+/** P1 item 4: the pause after Sola stops talking before the hang-up (Admin, 500 ms to start, 200 to 3000). */
+export function listenPauseMs(s: Record<string, unknown>): number {
+  const n = Number(String(s.solaListenPauseMs ?? String(HELPER_PAUSE_MS)).trim());
+  return Number.isInteger(n) && n >= 200 && n <= 3000 ? n : HELPER_PAUSE_MS;
+}
+
 export function silenceSeconds(s: Record<string, unknown>): number {
   const x = Math.floor(Number(s.phonePaySilenceSeconds));
   return x >= 5 && x <= 120 ? x : 20;
@@ -280,8 +306,10 @@ export function silenceSeconds(s: Record<string, unknown>): number {
 const signFor = (scope: string, attemptId: number) => createHmac("sha256", signingSecret()).update(`${scope}:${attemptId}`).digest("hex").slice(0, 32);
 const same = (a: string, b: string | null) => Boolean(b) && a.length === (b ?? "").length && timingSafeEqual(Buffer.from(a), Buffer.from(b ?? ""));
 /** Our signed addresses the helper calls: "hangup" (the result is in and Sola stopped talking) or "silence". */
-export const helperUrl = (attemptId: number, what: "hangup" | "silence") => `${config.baseUrl()}/api/voice-watch/sola-listen?a=${attemptId}&do=${what}&s=${signFor(`sola-listen-${what}`, attemptId)}`;
-export const verifyHelper = (attemptId: number, what: string, s: string | null) => (what === "hangup" || what === "silence") && attemptId > 0 && same(signFor(`sola-listen-${what}`, attemptId), s);
+// Sola word listener (solaWordsOn, Off): "words" (one stretch of Sola's side to turn into words) and "heard" (Sola said
+// approved or declined: hang up now), each signed for this try only
+export const helperUrl = (attemptId: number, what: "hangup" | "silence" | "words" | "heard") => `${config.baseUrl()}/api/voice-watch/sola-listen?a=${attemptId}&do=${what}&s=${signFor(`sola-listen-${what}`, attemptId)}`;
+export const verifyHelper = (attemptId: number, what: string, s: string | null) => ["hangup", "silence", "words", "heard"].includes(what) && attemptId > 0 && same(signFor(`sola-listen-${what}`, attemptId), s);
 
 /**
  * The helper's key for one try (deep check Nov 27, item 18): HMAC-SHA256 of "sola-listen:<try>" with SOLA_LISTEN_KEY
@@ -300,20 +328,35 @@ export function listenKey(attemptId: number, env: Record<string, string | undefi
  * approved by Abraham). `solaTrack`: "inbound" on our separate call to Sola (Sola is who answered), "outbound" on the
  * caller's own call (Sola's voice is what we send to the caller). Never recorded; the helper only measures loudness.
  */
-export function startSolaListen(vr: { start: () => { stream: (a: Record<string, unknown>) => { parameter: (p: { name: string; value: string }) => unknown } } }, attemptId: number, solaTrack: "inbound" | "outbound", s: Record<string, unknown>) {
-  // Without SOLA_LISTEN_KEY the Worker refuses the stream (Twilio only logs it; the call goes on) and the watcher's own
-  // timing is used. The stream is still started so the later <Stop><Stream> by name always has one to stop.
-  const stream = vr.start().stream({ url: `wss://${listenHost()}/stream/${attemptId}/${listenKey(attemptId) ?? "0".repeat(32)}`, track: "both_tracks", name: `sola-${attemptId}` });
+export async function startSolaListen(vr: { start: () => { stream: (a: Record<string, unknown>) => { parameter: (p: { name: string; value: string }) => unknown } } }, attemptId: number, solaTrack: "inbound" | "outbound", s: Record<string, unknown>) {
+  // P1 item 3: the try's key comes from the key that changes by itself (sola-listen-key). Without a key the Worker
+  // refuses the stream (Twilio only logs it; the call goes on) and the watcher's own timing is used. The stream is still
+  // started so the later <Stop><Stream> by name always has one to stop.
+  const key = await (await import("@/lib/sola-listen-key")).currentTryKey(attemptId).catch(() => null);
+  const stream = vr.start().stream({ url: `wss://${listenHost()}/stream/${attemptId}/${key ?? "0".repeat(32)}`, track: "both_tracks", name: `sola-${attemptId}` });
   stream.parameter({ name: "hangup", value: helperUrl(attemptId, "hangup") });
   stream.parameter({ name: "silence", value: helperUrl(attemptId, "silence") });
   stream.parameter({ name: "solaTrack", value: solaTrack });
-  stream.parameter({ name: "pauseMs", value: String(HELPER_PAUSE_MS) });
+  stream.parameter({ name: "pauseMs", value: String(listenPauseMs(s)) });
   stream.parameter({ name: "silenceSec", value: String(silenceSeconds(s)) });
+  stream.parameter({ name: "maxSec", value: String(listenMaxMinutes(s) * 60) });
+  // Sola word listener (Abraham, Dec 3, 2026, 7:58 PM ET; solaWordsOn, Off): only with the switch on does the helper
+  // send Sola's side to be turned into words; Off, the stream is exactly today's
+  if (s.solaWordsOn === true || s.solaWordsOn === "true") {
+    stream.parameter({ name: "words", value: "1" });
+    stream.parameter({ name: "wordsUrl", value: helperUrl(attemptId, "words") });
+    stream.parameter({ name: "heard", value: helperUrl(attemptId, "heard") });
+    const pause = Number(String(s.solaWordsRefPauseMs ?? "1000"));
+    const wait = Number(String(s.solaWordsRefWaitSeconds ?? "15"));
+    stream.parameter({ name: "refPauseMs", value: String(Number.isInteger(pause) && pause >= 300 && pause <= 5000 ? pause : 1000) });
+    stream.parameter({ name: "refWaitSec", value: String(Number.isInteger(wait) && wait >= 5 && wait <= 60 ? wait : 15) });
+  }
 }
 
 /** Tell the helper Sola's record shows the result; true = it is listening to this call and will hang up. */
 export async function tellHelper(attemptId: number, fetcher: typeof fetch = fetch, env: Record<string, string | undefined> = process.env): Promise<boolean> {
-  const key = listenKey(attemptId, env);
+  // P1 item 3: the key that changes by itself (none = the helper can't be listening)
+  const key = env === process.env ? await (await import("@/lib/sola-listen-key")).currentTryKey(attemptId).catch(() => null) : listenKey(attemptId, env);
   if (!key) return false; // no key: the helper can't be listening; the watcher's own timing is used
   try {
     const r = await fetcher(`https://${listenHost()}/result/${attemptId}/${key}`, { method: "POST", signal: AbortSignal.timeout(3000) });
@@ -344,9 +387,10 @@ export async function helperHangup(attemptId: number, end: typeof endSolaLeg = e
 }
 
 /**
- * Silence check (Abraham, Nov 18, 2026): no Sola voice, no key tones and no result for the set seconds. Check Sola's
- * record one more time: a result is used (the helper then hangs up at the end of Sola's sentence); still nothing = hang
- * up the call to Sola, and the caller hears box 147 ("Sorry, we could not confirm your payment. To try again, press 1.").
+ * Silence check (Abraham, Nov 18, 2026; P1 fix Dec 3, 2026): no Sola voice, no key tones and no result for the set
+ * seconds. Check Sola's record one more time: a result is used (the helper then hangs up at the end of Sola's
+ * sentence). Still nothing: NOTHING is hung up (Abraham: "the silence check must never hang up a call"); the helper
+ * looks again after the same silence, and a stuck call ends at the payment call's normal time limit.
  */
 export async function helperSilence(attemptId: number, deps: { fetcher?: typeof fetch; end?: typeof endSolaLeg; now?: Date } = {}): Promise<{ result: "approved" | "declined" | null }> {
   const [a] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
@@ -365,9 +409,7 @@ export async function helperSilence(attemptId: number, deps: { fetcher?: typeof 
     await db.update(schema.phonepayAttempts).set({ solaSeen: d }).where(eq(schema.phonepayAttempts.id, attemptId));
     return { result: d };
   }
-  await db.update(schema.phonepayAttempts).set({ solaSeen: "silence", helperEndedAt: new Date() }).where(eq(schema.phonepayAttempts.id, attemptId));
-  await (deps.end ?? endSolaLeg)({ callSid: a.callSid, payLegSid: a.payLegSid });
-  return { result: null };
+  return { result: null }; // never a hang-up here (P1 silence fix)
 }
 
 /** The signed address of the watcher for one try (only our server can start it). */

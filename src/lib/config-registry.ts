@@ -401,6 +401,38 @@ const EXACT: Record<string, Spec> = {
   backupKeepWeeks: { mode: "edit", label: "Backups: keep the weekly backup in storage for this many weeks (blank = email only)", group: "Backups", type: "text", rule: (v) => checkKeepWeeks(v) },
   backupFilesOn: { mode: "edit", label: "Backups: back up the files too (receipts, certificates, catalog files, pictures, inbox attachments; kept in storage)", group: "Backups", type: "bool" },
   backupLockOn: { mode: "edit", label: "Backups: lock backups with a password (BACKUP_PASSWORD on the API Keys page)", group: "Backups", type: "bool" },
+  bugReportOn: { mode: "edit", label: "Report a Problem: staff can send a problem report from Admin", group: "System", type: "bool" },
+  inboxHideOn: { mode: "edit", label: "Inbox: the Owner can hide one email from other staff", group: "Texts and emails", type: "bool" },
+  contractEmailOn: { mode: "edit", label: "Rental agreement email: button on the order page", group: "Texts and emails", type: "bool" }, // WF-166 / CR-B94
+  contractEmailSubjectDraft: { mode: "edit", label: "Rental agreement email: subject (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 150 && !/[<>]/.test(v) ? null : "Up to 150 characters, without < or >.") }, // WF-166
+  contractEmailWordsDraft: { mode: "edit", label: "Rental agreement email: the words (draft, must include {link})", group: "Customer words", type: "text", rule: (v) => (!v.trim() || (v.length <= 2000 && !/[<>]/.test(v) && v.includes("{link}")) ? null : "Up to 2000 characters, without < or >, with {link} where the agreement link goes.") }, // WF-166
+  contractEmailWordsApproved: { mode: "edit", label: "Rental agreement email: words approved (only then can it be sent)", group: "Customer words", type: "bool" }, // WF-166
+  translationsOn: { mode: "edit", label: "Translations of the customer words: page on", group: "Customer words", type: "bool" }, // A838
+  translationLanguage: { mode: "edit", label: "Translations: the language (for example Yiddish)", group: "Customer words", type: "text", rule: (v) => (v.length <= 40 && !/[<>{}]/.test(v) ? null : "Up to 40 characters, without < > { or }.") }, // A838
+  translationsApproved: { mode: "edit", label: "Translations: approved (only then can they be used)", group: "Customer words", type: "bool" }, // A838
+  damageWaiverCoverDollars: { mode: "edit", label: "Damage waiver: damage covered up to (dollars)", group: "Payments", type: "text", rule: (v) => (!v.trim() || (/^\$?\d+(\.\d{1,2})?$/.test(v.trim()) && Number(v.trim().replace(/^\$/, "")) >= 1) ? null : "Write a dollar amount such as 500, or leave it blank.") }, // A848
+  damageWaiverWordsDraft: { mode: "edit", label: "Damage waiver: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A848
+  damageWaiverWordsApproved: { mode: "edit", label: "Damage waiver: words approved", group: "Customer words", type: "bool" }, // A848
+  calendarSyncOn: { mode: "edit", label: "Google Calendar sync: on (deliveries and pickups on the company calendar)", group: "System", type: "bool" }, // A786
+  calendarCompanyId: { mode: "edit", label: "Google Calendar sync: the company calendar id", group: "System", type: "text", rule: (v) => (!v.trim() || /^[\w.+-]+@[\w.-]+$/.test(v.trim()) ? null : "Paste the calendar id from Google Calendar settings (it looks like an email address), or leave it blank.") }, // A786
+  calendarStaffOn: { mode: "edit", label: "Google Calendar sync: also each driver's own calendar", group: "System", type: "bool" }, // A787
+  pausesOn: { mode: "edit", label: "Pauses: pause automatic messages for one order or one customer", group: "System", type: "bool" }, // CR-B151
+  pauseTexts: { mode: "edit", label: "Pause: all texts (Twilio); sign-in codes still go", group: "System", type: "bool" }, // CR-B19
+  pauseEmails: { mode: "edit", label: "Pause: all emails (Resend); sign-in codes still go", group: "System", type: "bool" }, // CR-B19
+  pauseCalendarSync: { mode: "edit", label: "Pause: Google Calendar sync", group: "System", type: "bool" }, // CR-B19
+  pauseWeather: { mode: "edit", label: "Pause: weather and wind alerts", group: "System", type: "bool" }, // CR-B19
+  deadLetterListOn: { mode: "edit", label: "System Status: list of messages and jobs that gave up (Try Again)", group: "System", type: "bool" }, // WF-34 / CR-B143
+  slowQueryWatchOn: { mode: "edit", label: "System Status: slow database queries", group: "System", type: "bool" }, // CR-B144
+  slowQueryMs: { mode: "edit", label: "Slow database queries: from how many milliseconds on average", group: "System", type: "text", rule: rules.wholeBetween(10, 60000, "a number of milliseconds") }, // CR-B144
+  bulkOrderTextsOn: { mode: "edit", label: "Messages: one text to a group of orders (for example all weekend events; costs texts)", group: "Texts and emails", type: "bool" }, // A38 / CR-B90
+  uploadScreenOn: { mode: "edit", label: "Uploads: refuse programs, scripts, PDFs that run code and macro files", group: "System", type: "bool" }, // WF-75
+  emailCardCheckOn: { mode: "edit", label: "Emails: do not send one that looks like it holds a card number", group: "System", type: "bool" }, // CR-B97
+  emailBlastOn: { mode: "edit", label: "Campaigns: email newsletters", group: "Texts and emails", type: "bool" }, // A527
+  emailBlastAudience: { mode: "edit", label: "Email newsletters go to: promo_consent (said yes to promotions) or all_with_email", group: "Texts and emails", type: "text", rule: rules.oneOf(["promo_consent", "all_with_email"]) }, // A527
+  emailBlastPerDay: { mode: "edit", label: "Email newsletters: at most this many a day", group: "Texts and emails", type: "text", rule: rules.wholeBetween(1, 3000, "a number of emails") }, // A527
+  automationListOn: { mode: "edit", label: "Automations list (every job: schedule, on or off, last run, failures)", group: "System", type: "bool" }, // CR-B33 / CR-B148
+  adminAutosaveOn: { mode: "edit", label: "Admin: keep what is typed in long forms if the page reloads (autosave)", group: "System", type: "bool" }, // A610
+  customerFromTextOn: { mode: "edit", label: "Messages: Save as Customer on a conversation with no customer name", group: "Texts and emails", type: "bool" },
   inboundQuietDays: { mode: "edit", label: "Owner alerts: days without an info@ email before the \"No email received\" alert", group: "Texts and emails", type: "text", rule: (v) => checkQuietDays(v) },
   helpReplyByApp: { mode: "edit", label: "Text rules: the app answers HELP with the words above (turn off Twilio's own HELP reply first)", group: "Texts and emails", type: "bool" },
   helpReplyText: { mode: "edit", label: "Text rules: HELP reply words (empty = today's)", group: "Texts and emails", type: "text", wording: true, rule: (v) => checkHelpText(v, HELP_EMAIL) },
@@ -1485,6 +1517,16 @@ const EXACT: Record<string, Spec> = {
   paymentTestNumbers: page("/admin/phone/phonepay", "Payments", { label: "Card payment test numbers", type: "list" }),
   phoneCardProvider: page("/admin/phone/phonepay", "Payments", { label: "Card payment service on the phone", type: "choice", choices: ["sola", "stripe"] }),
   solaListenOn: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper", type: "bool" }),
+  solaListenSteps: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: payment steps it listens on" }),
+  solaListenMaxMinutes: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: longest time it listens (minutes)", type: "int" }),
+  solaListenPauseMs: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: pause after Sola stops talking (ms)", type: "int" }),
+  solaListenKeyDays: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: change the key every (days)", type: "int" }),
+  solaWordsOn: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener", type: "bool" }),
+  solaWordsApproved: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: approved words" }),
+  solaWordsDeclined: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: declined words" }),
+  solaWordsRefPauseMs: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: pause after the reference number (ms)", type: "int" }),
+  solaWordsRefWaitSeconds: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: seconds to wait for the reference number", type: "int" }),
+  solaWordsCheckMinutes: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: safety check minutes", type: "int" }),
 };
 
 /** Website words (website Phase W2, Nov 27, 2026): edited here as customer words, checked by the website's own rules. */

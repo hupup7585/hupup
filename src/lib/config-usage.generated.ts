@@ -93,6 +93,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "jobFailureEmails": [
   "app/admin/(app)/status/job-actions.ts",
   "app/admin/(app)/status/page.tsx",
+  "lib/automations.ts",
   "lib/job-settings.ts",
   "lib/jobs.ts"
  ],
@@ -2445,6 +2446,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "payLinkBillingBox": [
   "lib/choice-info.ts",
+  "lib/data-fixes.ts",
   "lib/pay-alternatives.ts"
  ],
  "paidPendingPage": [
@@ -2722,6 +2724,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "offlineReceiptOn": [
   "app/admin/(app)/orders/actions.ts",
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-parked.ts"
  ],
  "offlineReceiptSubjectDraft": [
@@ -2978,6 +2981,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payDialTimeLimitSeconds": [
   "lib/ivr/flow.ts",
   "lib/payment-timing.ts",
+  "lib/phonepay-watch.ts",
   "lib/sola-phonepay.ts"
  ],
  "payWatchStopMinutes": [
@@ -4073,10 +4077,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/rule-types/line-prices.ts"
  ],
  "damageWaiverOn": [
+  "lib/damage-waiver.ts",
   "lib/orders.ts",
   "lib/rule-types/damage-waiver.ts"
  ],
  "damageWaiverPercent": [
+  "lib/damage-waiver.ts",
   "lib/rule-types/damage-waiver.ts"
  ],
  "damageWaiverLineName": [
@@ -4813,6 +4819,142 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/owner-alert-routes.ts",
   "lib/setting-scope.ts"
  ],
+ "inboxHideOn": [
+  "app/admin/(app)/inbox/[id]/page.tsx",
+  "app/admin/(app)/inbox/actions.ts",
+  "lib/db/schema.ts",
+  "lib/inbox-hide.ts"
+ ],
+ "contractEmailOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/contract-email.ts"
+ ],
+ "contractEmailSubjectDraft": [
+  "lib/contract-email.ts"
+ ],
+ "contractEmailWordsDraft": [
+  "lib/contract-email.ts"
+ ],
+ "contractEmailWordsApproved": [
+  "lib/contract-email.ts"
+ ],
+ "translationsOn": [
+  "app/admin/(app)/owner-settings/words/translations/actions.ts",
+  "lib/word-translations.ts"
+ ],
+ "translationLanguage": [
+  "lib/word-translations.ts"
+ ],
+ "translationsApproved": [
+  "lib/word-translations.ts"
+ ],
+ "damageWaiverCoverDollars": [
+  "lib/damage-waiver.ts"
+ ],
+ "damageWaiverWordsDraft": [
+  "lib/damage-waiver.ts"
+ ],
+ "damageWaiverWordsApproved": [
+  "lib/damage-waiver.ts"
+ ],
+ "calendarSyncOn": [
+  "app/admin/(app)/calendar-sync/page.tsx",
+  "app/api/cron/frequent/route.ts",
+  "lib/google-calendar.ts",
+  "lib/job-settings.ts"
+ ],
+ "calendarCompanyId": [
+  "app/admin/(app)/calendar-sync/page.tsx",
+  "lib/google-calendar.ts"
+ ],
+ "calendarStaffOn": [
+  "app/admin/(app)/calendar-sync/page.tsx",
+  "lib/google-calendar.ts"
+ ],
+ "pausesOn": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/notify.ts",
+  "lib/sms.ts"
+ ],
+ "pauseTexts": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/sms.ts"
+ ],
+ "pauseEmails": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/notify.ts"
+ ],
+ "pauseCalendarSync": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/google-calendar.ts"
+ ],
+ "pauseWeather": [
+  "app/admin/(app)/pauses/page.tsx",
+  "lib/automation-pause.ts",
+  "lib/weather-alerts.ts"
+ ],
+ "deadLetterListOn": [
+  "app/admin/(app)/status/email-actions.ts",
+  "app/admin/(app)/status/page.tsx",
+  "lib/dead-letters.ts"
+ ],
+ "slowQueryWatchOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/slow-queries.ts"
+ ],
+ "slowQueryMs": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/slow-queries.ts"
+ ],
+ "bulkOrderTextsOn": [
+  "app/admin/(app)/messages/bulk/actions.ts",
+  "app/admin/(app)/messages/bulk/page.tsx",
+  "app/admin/(app)/messages/page.tsx",
+  "lib/bulk-order-texts.ts"
+ ],
+ "uploadScreenOn": [
+  "lib/inbox.ts",
+  "lib/upload-screen.ts"
+ ],
+ "emailCardCheckOn": [
+  "lib/notify.ts"
+ ],
+ "emailBlastOn": [
+  "app/admin/(app)/campaigns/email/actions.ts",
+  "app/admin/(app)/campaigns/email/page.tsx",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/email-blast.ts"
+ ],
+ "emailBlastAudience": [
+  "app/admin/(app)/campaigns/email/page.tsx",
+  "lib/email-blast.ts"
+ ],
+ "emailBlastPerDay": [
+  "app/admin/(app)/campaigns/email/page.tsx",
+  "lib/email-blast.ts"
+ ],
+ "automationListOn": [
+  "app/admin/(app)/automations/page.tsx",
+  "lib/automations.ts"
+ ],
+ "adminAutosaveOn": [
+  "app/admin/(app)/layout.tsx",
+  "components/admin/FormAutosave.tsx"
+ ],
+ "bugReportOn": [
+  "app/admin/report-problem/actions.ts",
+  "app/admin/report-problem/page.tsx",
+  "lib/bug-reports.ts"
+ ],
+ "customerFromTextOn": [
+  "app/admin/(app)/messages/actions.ts",
+  "app/admin/(app)/messages/page.tsx",
+  "lib/customer-from-text.ts"
+ ],
  "backupKeepWeeks": [
   "lib/backup-store.ts"
  ],
@@ -4912,6 +5054,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts"
  ],
  "jobEveryHours": [
+  "lib/automations.ts",
   "lib/job-settings.ts",
   "lib/jobs.ts"
  ],
@@ -5340,8 +5483,73 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/choice-notes.ts",
   "lib/feature-switches.ts",
-  "lib/ivr/flow.ts",
+  "lib/phonepay-watch.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaListenSteps": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/phonepay-watch.ts"
+ ],
+ "solaListenMaxMinutes": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-watch.ts"
+ ],
+ "solaListenPauseMs": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-watch.ts"
+ ],
+ "solaListenKeyDays": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/cron-schedule.ts",
+  "lib/sola-listen-key.ts"
+ ],
+ "solaWordsOn": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "app/api/voice-watch/sola-listen/route.ts",
+  "lib/cron-schedule.ts",
+  "lib/feature-switches.ts",
+  "lib/ivr/flow.ts",
+  "lib/phonepay-watch.ts",
+  "lib/sola-phonepay.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsApproved": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsDeclined": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsRefPauseMs": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-watch.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsRefWaitSeconds": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-watch.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsCheckMinutes": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/sola-words.ts"
  ],
  "phonePaySilenceSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",

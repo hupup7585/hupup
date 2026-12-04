@@ -40,7 +40,7 @@ beforeAll(async () => {
 describe("the approved order fixes", () => {
   it("run once, each as described", async () => {
     const out = await runDataFixes();
-    expect(out).toHaveLength(5);
+    expect(out).toHaveLength(6);
     // Q66: order 1096 gets the $10 card charge; balance $22.47; waits for the rest
     const o96 = await get(96);
     expect(o96.paidCents).toBe(2000);
@@ -63,6 +63,8 @@ describe("the approved order fixes", () => {
     expect((await get(94)).deliveryTime).toMatch(/^Mutze Shabbos, delivery from \d{1,2}:\d{2} PM$/);
     expect((await get(94)).deliveryTime).not.toBe("Mutze Shabbos, delivery from 7:12 PM");
     expect(out[4]).toBe(`Order 1094: Mutze Shabbos delivery time "Mutze Shabbos, delivery from 7:12 PM" changed to "Mutze Shabbos, delivery from 8:10 PM"`);
+    // P2 (b), Dec 3, 2026: the billing-address box is already shown (unchecked): nothing changed
+    expect(out[5]).toBe("Billing-address box on the payment link: already shown (unchecked); nothing changed.");
     // the Owner gets one email with the list
     expect(mail.sent).toHaveLength(1);
     expect(mail.sent[0]).toContain("No customer was messaged, no card was charged or refunded, and no payment link was sent.");
@@ -76,6 +78,17 @@ describe("the approved order fixes", () => {
     const q66 = DATA_FIXES[0];
     expect(await q66.run()).toBe("Order 1096: not changed. The balance is $22.47, not $32.47, so the $10 may already be recorded.");
     expect((await get(96)).paidCents).toBe(2000);
+  });
+  it("P2 (b): a hidden billing-address box is shown again, unchecked; any other choice is left alone", async () => {
+    const { DATA_FIXES } = await import("@/lib/data-fixes");
+    const { saveSetting, getSettings } = await import("@/lib/settings");
+    const p2 = DATA_FIXES.find((f) => f.key === "2026-12-03-p2-billing-box")!;
+    await saveSetting("payLinkBillingBox" as never, "hidden" as never, null);
+    expect(await p2.run()).toBe("Billing-address box on the payment link: was hidden, now shown (unchecked by default).");
+    expect(((await getSettings()) as Record<string, unknown>).payLinkBillingBox).toBe("unchecked");
+    await saveSetting("payLinkBillingBox" as never, "prechecked" as never, null);
+    expect(await p2.run()).toBe("Billing-address box on the payment link: already shown (prechecked); nothing changed.");
+    expect(((await getSettings()) as Record<string, unknown>).payLinkBillingBox).toBe("prechecked");
   });
   it("only the time changes in the saved text", () => {
     expect(withTime("Mutze Shabbos, delivery from 7:12 PM", "8:10 PM")).toBe("Mutze Shabbos, delivery from 8:10 PM");

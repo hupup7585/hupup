@@ -161,7 +161,7 @@ export async function updateStatusAction(orderId: number, status: OrderStatus, r
 // Website-First p7 (Dec 3, 2026): "bank" only when the Admin switch offlineBankTransferOn is On (recordAs refuses it otherwise)
 const RECORD_METHODS = ["cash", "check", "zelle", "sola", "bank", "other"] as const;
 
-export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string, reference?: string): Promise<ActionResult> {
+export async function recordPaymentAction(orderId: number, amount: string, method: string, solaRef?: string, reference?: string, opts: { receipt?: boolean } = {}): Promise<ActionResult> {
   const staff = await requireAdmin();
   // deep check AD-04 (b): "Record cash, check and other payments" records anything but a card (Sola) payment
   const perms = await import("@/lib/staff-perms");
@@ -207,7 +207,8 @@ export async function recordPaymentAction(orderId: number, amount: string, metho
   if (r) await db.insert(schema.auditLog).values({ userId: staff.userId, action: "order.payment_recorded", entityType: "order", entityId: String(orderId), after: { cents, method, status: r.status, ...(method === "sola" ? { solaRef: ref } : {}), ...(methodName ? { methodName } : {}), ...(offRef ? { reference: offRef } : {}), ...(review ? { awaitingReview: true, by: staff.name } : {}) } });
   // Payments A84 (offlineReceiptOn, Off = as today): an email receipt for a hand payment, only with approved words;
   // never blocks or undoes the payment
-  if (r && method !== "sola") {
+  // (a split payment passes receipt: false and sends one receipt for all its parts)
+  if (r && method !== "sola" && opts?.receipt !== false) {
     const { sendOfflineReceipt } = await import("@/lib/payments-parked");
     await sendOfflineReceipt(settings, orderId, cents, methodName ?? ({ cash: "Cash", check: "Check", zelle: "Zelle", bank: "Bank transfer" } as Record<string, string>)[method] ?? "Other", staff.userId ?? null);
   }
