@@ -17,7 +17,7 @@ until Abraham types his own in Admin.
 | Future phase (needs money or Abraham's decision) | 7 |
 | Planned (waiting on Abraham's words) | 4 |
 | Still missing | 0 |
-| Tests passing (full run) | added after the full run finishes |
+| Tests passing (full run) | 11,170 of 11,176 on b1454a3df; the 6 failures fixed in dee00af2a (their 7 files re-run: 551 passed) |
 
 ## Waiting on money (built Off, nothing bought)
 

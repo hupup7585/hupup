@@ -170,3 +170,5 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 182 | 0182_order_templates |
 | 183 | 0183_item_extras |
 | 184 | 0184_sign_documents |
+| 190 | 0190_payments_more |
+| 193 | 0193_payments_parked |

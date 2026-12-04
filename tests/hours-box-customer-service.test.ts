@@ -48,3 +48,40 @@ describe("the exact rows Abraham asked for", () => {
     expect(customerServiceLines(sch)).toEqual(["Sunday - Thursday: 11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM", "Friday: 10:30 AM - the season's closing time"]);
   });
 });
+
+describe("hours box: each time range stays on one line (audit Dec 3)", () => {
+  it("the home page wraps each range in a no-wrap span and keeps the same words", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync("src/app/page.tsx", "utf8");
+    expect(page).toMatch(/split\(" and "\)[\s\S]*whitespace-nowrap" data-hours-range/);
+    const { keepTimesTogether } = await import("@/lib/site-copy");
+    const shown = keepTimesTogether("11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM").split(" and ").join(" and ");
+    expect(shown.replace(/ /g, " ")).toBe("11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM");
+  });
+});
+
+describe("hours box: every customer service day closed (audit Dec 3)", () => {
+  it("no rows means no list (no empty white box)", async () => {
+    const { customerServiceLines } = await import("@/lib/hours-schedule");
+    const day = { closed: true, windows: [] };
+    const days = Object.fromEntries(["0", "1", "2", "3", "4", "5", "6"].map((d) => [d, day]));
+    expect(customerServiceLines({ days } as never)).toEqual([]);
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/page.tsx", "utf8")).toMatch(/\.length > 0 \|\| Boolean\(mutzeLineFor[\s\S]{0,200}<ul data-hours-list/);
+  });
+});
+
+describe("hours box: the season's closing words are editable in Admin (audit Dec 3)", () => {
+  it("empty = Abraham's words; his own words replace them", async () => {
+    const { customerServiceLines, SEASON_CLOSE_WORDS } = await import("@/lib/hours-schedule");
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).siteSeasonCloseWords).toBe("");
+    expect(SEASON_CLOSE_WORDS).toBe("the season's closing time");
+    const closed = { closed: true, windows: [] };
+    const days: Record<string, unknown> = Object.fromEntries(["0", "1", "2", "3", "4", "6"].map((d) => [d, closed]));
+    days["5"] = { closed: false, windows: [{ from: "10:30", to: "season" }] };
+    expect(customerServiceLines({ days } as never)).toEqual(["Friday: 10:30 AM - the season's closing time"]);
+    expect(customerServiceLines({ days } as never, "  ")).toEqual(["Friday: 10:30 AM - the season's closing time"]);
+    expect(customerServiceLines({ days } as never, "candle lighting")).toEqual(["Friday: 10:30 AM - candle lighting"]);
+  });
+});

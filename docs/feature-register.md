@@ -53,86 +53,86 @@ Status words:
 | A27 | Phone Line | Staff call performance charts (IO) | Behind switch | `callStatsMore`; `src/lib/call-analytics.ts` | `tests/new-plan-staff-calls.test.ts` | Dashboard Staff Calls card |
 | A28 | Phone Line | Log of which phones rang and when (IO) | Behind switch | `callStatsMore`; `src/lib/ivr/flow.ts` (rangNow, new plan RS #28) | `tests/new-plan-staff-calls.test.ts` | the phones rung are saved with each call; shown with More Call Statistics on |
 | A29 | Phone Line | Missed call / voicemail / text email alerts (IO) | Included | `missedCallAlerts`; `incomingTextEmail`; `src/lib/owner-alerts.ts` | `tests/owner-alerts.test.ts` | missed calls, voicemails and incoming texts by email |
-| A30 | Phone Line | In-Admin phone bar (softphone) (IO) | Behind switch | `softphoneOn`; `src/lib/softphone.ts` | `tests/a30-softphone.test.ts` | server side built; the browser bar needs the @twilio/voice-sdk package (waits for the Owner); costs money per minute |
+| A30 | Phone Line | In-Admin phone bar (softphone) (IO) | Behind switch | `softphoneOn`; `src/lib/softphone.ts`; `src/lib/softphone-bar.ts` | `tests/a30-phone-bar-screen.test.ts` | server side (tests/a30-softphone.test.ts) and the bar screen built (Check Setup, dial pad, mute, hang up, timer); OPEN QUESTION: the free @twilio/voice-sdk package plugs in at NO_DEVICE (waits for the Owner); costs money per minute |
 | A31 | Phone Line | Click-to-call any number in Admin (IO) | Behind switch | `clickToCallOn`; `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | click-to-call bridge (rings the staff phone, then the customer, showing the business number); costs money per call |
 | A32 | Phone Line | Dialer / outbound calls from business number (IO) | Behind switch | `clickToCallWho`; `clickToCallOn`; `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | outbound from the business number; who may call: Owner (default) or Owner and secretary |
 | A33 | Phone Line | Worker numbers (call from business number in worker app) (IO) | Deferred (future phase) | `src/lib/click-to-call.ts` | `tests/new-plan-click-to-call.test.ts` | worker app (Main ED-1 to ED-6, future); bridgeCall is the masked-call backend |
-| A34 | Phone Line | Day-of on-site contact on the order (IO) | Behind switch | `eventDetailsOn` |  | event details box: on-site contact and phone |
-| A35 | Phone Line | Two-way text inbox per customer (IO) | Needs section check |  |  | Owner: Phone Line |
-| A36 | Phone Line | Auto-save text replies to the customer record (IO) | Needs section check |  |  | Owner: Phone Line |
-| A37 | Phone Line | Text templates with variables (IO) | Included | `messageTemplates` |  | template list with fill-ins (Messages and Triggers) |
-| A38 | Phone Line | Bulk texts (e.g. all weekend events) (IO) | Included | `src/app/admin/(app)/campaigns` |  | promotional campaigns to opted-in customers |
-| A39 | Phone Line | Scheduled texts (IO) | Needs section check |  |  | Owner: Phone Line |
-| A40 | Phone Line | Picture texts (MMS) (IO) | Needs section check |  |  | Owner: Phone Line |
-| A41 | Phone Line | Create a customer from a text (IO) | Needs section check |  |  | Owner: Phone Line |
-| A42 | Phone Line | Emoji in texts (IO) | Needs section check |  |  | Owner: Phone Line |
-| A43 | Phone Line | Text more than one number per customer (IO) | Needs section check |  |  | Owner: Phone Line |
-| A44 | Phone Line | Text notifications to staff (IO) | Included | `smsForwardEnabled`; `incomingTextEmail` |  | copies and emails of incoming texts |
-| A45 | Phone Line | Payment-due reminder texts (IO) | Needs section check |  |  | Owner: Phone Line |
-| A46 | Phone Line | Delivery time / on-the-way texts (IO, GS, ERS) | Needs section check |  |  | Owner: Phone Line |
-| A47 | Phone Line | Staff shift reminder texts (IO) | Needs section check |  |  | Owner: Phone Line |
-| A48 | Phone Line | Weather and wind alert texts (IO) | Behind switch | `weatherAlertsOn`; `weatherWordsDraft` |  | emails the Owner a serious weather alert for a booked day; the customer message waits for approved words |
+| A34 | Phone Line | Day-of on-site contact on the order (IO) | Behind switch | `eventDetailsOn`; `src/lib/event-details.ts` | `tests/wf-event-details.test.ts` | on-site contact and phone on the order |
+| A35 | Phone Line | Two-way text inbox per customer (IO) | Included | `src/app/admin/(app)/messages`; `src/lib/messages.ts` | `tests/messages-customers.test.ts` | conversations by customer in Messages; the customer page links to them |
+| A36 | Phone Line | Auto-save text replies to the customer record (IO) | Included | `src/lib/sms-inbound.ts` | `tests/message-files.test.ts` | every incoming text is filed under the customer with that number |
+| A37 | Phone Line | Text templates with variables (IO) | Included | `messageTemplates`; `src/lib/message-templates.ts` | `tests/new-plan-33-templates.test.ts` |  |
+| A38 | Phone Line | Bulk texts (e.g. all weekend events) (IO) | Included | `src/app/admin/(app)/campaigns`; `src/lib/campaigns.ts` | `tests/campaigns.test.ts` |  |
+| A39 | Phone Line | Scheduled texts (IO) | Behind switch | `scheduledTextsOn`; `src/lib/scheduled-texts.ts` | `tests/a39-send-later.test.ts` | Send Later in Messages; held until its time |
+| A40 | Phone Line | Picture texts (MMS) (IO) | Included | `src/lib/message-files.ts` | `tests/message-files.test.ts` | pictures and PDFs, sent and received |
+| A41 | Phone Line | Create a customer from a text (IO) | Included | `src/lib/sms-inbound.ts` | `tests/message-files.test.ts` | an unknown texter becomes a customer by itself |
+| A42 | Phone Line | Emoji in texts (IO) | Included | `src/lib/promo-text.ts` | `tests/a42-emoji-texts.test.ts` | emoji go through; counted as Unicode parts |
+| A43 | Phone Line | Text more than one number per customer (IO) | Behind switch | `secondPhoneTextsOn`; `src/lib/second-phone.ts` | `tests/a43-second-phone-texts.test.ts` | texts from and to a saved extra phone stay on the customer |
+| A44 | Phone Line | Text notifications to staff (IO) | Included | `smsForwardEnabled`; `incomingTextEmail`; `src/lib/owner-alerts.ts` | `tests/owner-alerts.test.ts` |  |
+| A45 | Phone Line | Payment-due reminder texts (IO) | Behind switch | `paymentReminderTextsOn`; `paymentReminderTextWords`; `src/lib/payment-reminders.ts` | `tests/payments-26-more-tools.test.ts` | Payments: reminder as a text too; words wait for Abraham; about $0.0083 per segment (Phone Line's duplicate removed at the 7:46 PM merge) |
+| A46 | Phone Line | Delivery time / on-the-way texts (IO, GS, ERS) | Behind switch | `onTheWayAutoTemplate`; `src/lib/on-the-way-text.ts` | `tests/a46-on-the-way-text.test.ts` | empty = by hand (today); the Owner's own approved template |
+| A47 | Phone Line | Staff shift reminder texts (IO) | Behind switch | `shiftReminderMinutes`; `shiftReminderLines`; `src/lib/shift-reminders.ts` | `tests/a47-shift-reminders.test.ts` | 0 = Off; costs money per text |
+| A48 | Phone Line | Weather and wind alert texts (IO) | Behind switch | `weatherAlertsOn`; `src/lib/weather-alerts.ts` | `tests/o52-weather-alerts.test.ts` | Owner email alert; customer texts would need approved words |
 | A49 | Phone Line | Abandoned cart text (ERS) | Behind switch | `phoneCartLeftTemplate`; `src/lib/cart-left-text.ts` | `tests/new-plan-cart-left-text.test.ts` | empty template = no text (today) |
-| A50 | Phone Line | Owner text alert for short-notice orders (ERS) | Needs section check |  |  | Owner: Phone Line |
-| A51 | Phone Line | Owner text alert for every new booking (ERS) | Needs section check |  |  | Owner: Phone Line |
-| A52 | Phone Line | Texting campaign registry (10DLC) status (IO) | Needs section check |  |  | Owner: Phone Line |
-| A53 | Phone Line | Text fines and fees awareness (IO) | Needs section check |  |  | Owner: Phone Line |
-| A54 | Phone Line | Telecom taxes and fees view (IO) | Behind switch | `booksRptTelecom` |  | Books N61 (A54, A785): typed-in phone and text bills |
+| A50 | Phone Line | Owner text alert for short-notice orders (ERS) | Behind switch | `shortNoticeAlertHours`; `src/lib/booking-alerts.ts` | `tests/a50-a51-booking-alerts.test.ts` | 0 = Off; costs money per text |
+| A51 | Phone Line | Owner text alert for every new booking (ERS) | Behind switch | `bookingAlertPhones`; `src/lib/booking-alerts.ts` | `tests/a50-a51-booking-alerts.test.ts` | empty = only the Owner (today); costs money per text |
+| A52 | Phone Line | Texting campaign registry (10DLC) status (IO) | Behind switch | `textingRegistryCheckOn`; `src/lib/texting-registry.ts` | `tests/a52-a53-texting-registry.test.ts` | Campaigns, Texting Registration card |
+| A53 | Phone Line | Text fines and fees awareness (IO) | Included | `src/lib/texting-registry.ts` | `tests/a52-a53-texting-registry.test.ts` | carrier fees and fines note on Campaigns (Owner) |
+| A54 | Phone Line | Telecom taxes and fees view (IO) | Behind switch | `booksRptTelecom`; `src/lib/books-more-reports.ts` | `tests/books-plan-more-reports-3.test.ts` | Phone and Text Costs report |
 | A55 | Payments | Deposit as a percent of the order (ERS, IO, GS, BQ) | Behind switch | `depositOn`; `depositKind`; `depositValue` |  | deposit as a percent |
 | A56 | Payments | Flat-rate deposit (GS, IO) | Behind switch | `depositOn`; `depositKind`; `depositValue` |  | deposit as an amount |
-| A57 | Payments | Deposit per item (each product has its own deposit value) (BQ) | Needs section check |  |  | Owner: Payments |
-| A58 | Payments | Refundable security deposit (separate from rental price) (BQ) | Needs section check |  |  | Owner: Payments |
-| A59 | Payments | Security deposit by fixed amount, percent of order, or percent of item value (BQ) | Needs section check |  |  | Owner: Payments |
-| A60 | Payments | Waive deposit for regular customers (BQ) | Needs section check |  |  | Owner: Payments |
-| A61 | Payments | Change the deposit on one order (GS) | Needs section check |  |  | Owner: Payments |
+| A57 | Payments | Deposit per item (each product has its own deposit value) (BQ) | Behind switch | `depositPerItemOn`; `depositKind` perItem; `src/lib/deposit-rules.ts` | `tests/payments-26-more-tools.test.ts` | Payments: each item's own deposit |
+| A58 | Payments | Refundable security deposit (separate from rental price) (BQ) | Behind switch | `securityDepositOn`; `src/lib/security-deposits.ts` | `tests/payments-26-more-tools.test.ts` | Payments: security deposit recorded, returned or kept (records only) |
+| A59 | Payments | Security deposit by fixed amount, percent of order, or percent of item value (BQ) | Behind switch | `securityDepositMethod`; `securityDepositValue`; `src/lib/security-deposits.ts` | `tests/payments-26-more-tools.test.ts` | Payments: suggested security deposit |
+| A60 | Payments | Waive deposit for regular customers (BQ) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: waived deposit on a customer's policy (Confirm on Payment Policy) |
+| A61 | Payments | Change the deposit on one order (GS) | Behind switch | `depositPerOrderOn`; `src/lib/payments-parked.ts`; `src/lib/deposit-rules.ts` | `tests/payments-parked.test.ts` | Payments: the Owner types one order's own deposit (question for Abraham noted; Off) |
 | A62 | Payments | Minimum deposit before booking is confirmed (ERS, IO) | Behind switch | `depositOn` |  | Deposit confirms the order |
-| A63 | Payments | Named payment policies (e.g. "50% now, rest 7 days before") (GS) | Needs section check |  |  | Owner: Payments |
-| A64 | Payments | Default payment policy (GS) | Needs section check |  |  | Owner: Payments |
-| A65 | Payments | Change payment policy on one order (GS) | Needs section check |  |  | Owner: Payments |
-| A66 | Payments | Create a payment policy from inside an order (GS) | Needs section check |  |  | Owner: Payments |
-| A67 | Payments | Permanent payment policy per customer (GS) | Needs section check |  |  | Owner: Payments |
-| A68 | Payments | Rename / delete payment policies (GS) | Needs section check |  |  | Owner: Payments |
+| A63 | Payments | Named payment policies (e.g. "50% now, rest 7 days before") (GS) | Behind switch | `paymentPoliciesOn`; `paymentPolicies`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments > More Payment Tools: named policies |
+| A64 | Payments | Default payment policy (GS) | Included | `depositOn`; `depositKind`; `depositValue`; `src/lib/deposit-rules.ts` | `tests/b20-balance-by-link.test.ts` | Payments: one deposit rule applies to every new order (a named default policy is not built) |
+| A65 | Payments | Change payment policy on one order (GS) | Behind switch | `paymentPolicyPerOrderOn`; `src/lib/payments-parked.ts`; `src/lib/payment-policies.ts` | `tests/payments-parked.test.ts` | Payments: a policy for one order before the customer's (question noted; Off) |
+| A66 | Payments | Create a payment policy from inside an order (GS) | Behind switch | `paymentPolicyPerOrderOn`; `src/app/admin/(app)/orders/[id]/MorePaymentPanel.tsx` | `tests/payments-parked.test.ts` | Payments: Make a New Policy from the order page (Owner; Off) |
+| A67 | Payments | Permanent payment policy per customer (GS) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: a standing policy per customer |
+| A68 | Payments | Rename / delete payment policies (GS) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: net terms (pay after the event) |
 | A69 | Payments | Monthly payment schedule (installments) (GS, BQ) | Behind switch | `paymentPlanOn`; `src/lib/payment-plan.ts` |  | payment plans in parts, Owner only |
-| A70 | Payments | Partial payments allowed (BQ, IO, ERS, GS) | Needs section check |  |  | Owner: Payments |
-| A71 | Payments | Client changes how much they pay after signing (GS) | Needs section check |  |  | Owner: Payments |
+| A70 | Payments | Partial payments allowed (BQ, IO, ERS, GS) | Behind switch | `paymentPlanOn`; `depositBalanceByLink`; `chargeCardAnyAmountOn`; `src/lib/payment-plan.ts` | `tests/payment-plan.test.ts`; `tests/y-money-alternatives.test.ts` | Payments: staff record or charge part of the balance; the customer cannot type their own amount on the pay page |
+| A71 | Payments | Client changes how much they pay after signing (GS) | Behind switch | `depositBalanceByLink`; `src/lib/deposit-balance-link.ts` | `tests/b20-balance-by-link.test.ts` | Payments: after the deposit the customer can pay the whole balance by link |
 | A72 | Payments | Invoice payment terms (COD, Net 5, 10, 15, 20, 30, 45, 60, 90) (ERS, GS) | Included | `invoiceTermsDays` |  | Books invoices: payment terms in days |
-| A73 | Payments | Net payment policy per customer (GS) | Needs section check |  |  | Owner: Payments |
-| A74 | Payments | Purchase order (PO) number on orders (GS) | Needs section check |  |  | Owner: Payments |
+| A73 | Payments | Net payment policy per customer (GS) | Behind switch | `paymentPoliciesOn`; `src/lib/payment-policies.ts` | `tests/payments-26-more-tools.test.ts` | Payments: no-deposit policy |
+| A74 | Payments | Purchase order (PO) number on orders (GS) | Behind switch | `poNumberOn`; `invoicePoLabel`; `src/lib/po-number.ts` | `tests/payments-26-more-tools.test.ts` | Payments: PO number on the order and invoice; invoice words wait for Abraham |
 | A75 | Payments | Automatic payment-due reminder emails (GS, ERS, IO, BQ) | Behind switch | `paymentRemindersOn`; `src/lib/payment-reminders.ts` |  | payment reminder emails |
 | A76 | Payments | Choose how many times due reminders are sent (GS) | Behind switch | `paymentReminderMax` |  | most sends per order (used while paymentRemindersOn is on) |
 | A77 | Payments | Turn off automatic reminders (all or one order) (GS) | Behind switch | `paymentRemindersOn`; `src/lib/payment-reminders.ts` |  | payment reminder emails |
-| A78 | Payments | Manual "send payment reminder" button (GS) | Needs section check |  |  | Owner: Payments |
-| A79 | Payments | See when due reminders will send (GS) | Needs section check |  |  | Owner: Payments |
+| A78 | Payments | Manual "send payment reminder" button (GS) | Behind switch | `paymentRemindersOn`; `src/lib/payment-reminders.ts` | `tests/wf-payment-reminders.test.ts` | Payments: Send Reminder Now on the order page |
+| A79 | Payments | See when due reminders will send (GS) | Behind switch | `paymentRemindersOn`; `src/lib/payment-reminders.ts` | `tests/wf-payment-reminders.test.ts` | Payments: the order page shows the next reminder days and the ones sent |
 | A80 | Payments | Send a payment link by email/text (BQ, GS) | Included | `phoneLinkHoldMinutes`; `adminLinkHoldMinutes` |  | payment links by text and email from the phone and Admin |
-| A81 | Payments | Payment request QR code (BQ) | Behind switch | `payLinkQrOn` |  | QR code on the Admin order page |
+| A81 | Payments | Payment request QR code (BQ) | Behind switch | `payLinkQrOn`; `src/lib/pay-link-qr.ts` | `tests/pay-link-qr.test.ts` | QR code on the Admin order page |
 | A82 | Payments | Billing statements to share (GS) | Included | `src/app/admin/(app)/bookkeeping/statement` |  | customer statement in Bookkeeping |
 | A83 | Payments | Record cash, check, bank or other offline payments (BQ, IO, GS, ERS) | Included | `src/lib/offline-payments.ts`; `offlineBankTransferOn` |  | cash and check today; bank transfer behind its switch |
-| A84 | Payments | Notify client when an offline payment is recorded (GS) | Needs section check |  |  | Owner: Payments |
-| A85 | Payments | Turn off cash or check option on one order (GS) | Needs section check |  |  | Owner: Payments |
-| A86 | Payments | Hide cash-payment instructions (GS) | Needs section check |  |  | Owner: Payments |
+| A84 | Payments | Notify client when an offline payment is recorded (GS) | Behind switch | `offlineReceiptOn`; `offlineReceiptWords`; `src/lib/payments-parked.ts` | `tests/payments-parked.test.ts` | Payments: receipt email after a hand payment; words wait for Abraham |
+| A85 | Payments | Turn off cash or check option on one order (GS) | Behind switch | `cashPerOrderOn`; `src/lib/payment-methods.ts` | `tests/payments-parked.test.ts` | Payments: cash left off one order's payment page (Off) |
+| A86 | Payments | Hide cash-payment instructions (GS) | Behind switch | `hideCashInstructions`; `src/lib/payment-methods.ts` | `tests/payments-26-more-tools.test.ts` | Payments: hide cash methods on the pay page |
 | A87 | Payments | Edit or remove offline payments (GS) | Included | `src/lib/payment-correct.ts`; `correctPaymentAskOwner` |  |  |
-| A88 | Payments | Record an offline refund (GS) | Needs section check |  |  | Owner: Payments |
-| A89 | Payments | Payment status on every order (paid / partly paid / due / overpaid) (BQ, GS) | Needs section check |  |  | Owner: Payments |
-| A90 | Payments | Payments matched to the right invoice automatically (BQ) | Needs section check |  |  | Owner: Payments |
+| A88 | Payments | Record an offline refund (GS) | Included | `src/lib/refund-anytime.ts`; `src/lib/refunds.ts` | `tests/refund-anytime.test.ts` | Payments: a cash or check refund is recorded on the order and in Books |
+| A89 | Payments | Payment status on every order (paid / partly paid / due / overpaid) (BQ, GS) | Included | `src/lib/pay-label.ts` | `tests/nov25-pay-label.test.ts`; `tests/paid-status-every-path.test.ts` | Payments: Paid in full / Not paid / Paid and due on every order; an Overpaid label is not shown (the Owner is emailed) |
+| A90 | Payments | Payments matched to the right invoice automatically (BQ) | Included | `src/lib/books.ts`; `src/lib/invoices.ts` | `tests/invoices.test.ts` | Payments: an order's payments count toward its invoices; a payment goes to one invoice when recorded from Books |
 | A91 | Payments | Client printable payment receipts (GS) | Behind switch | `paidReceiptPdfOn` |  | receipt PDF on the paid page and receipt email |
-| A92 | Payments | Split one payment across several orders (GS) | Needs section check |  |  | Owner: Payments |
+| A92 | Payments | Split one payment across several orders (GS) | Behind switch | `splitPaymentOn`; `src/lib/combined-billing.ts` | `tests/payments-26-more-tools.test.ts` | Payments: one payment in 2 to 4 parts, each a usual Record Payment |
 | A93 | Payments | Account credit instead of refund (GS, ERS) | Behind switch | `storeCreditOn` |  | store credit per customer, given by the Owner |
 | A94 | Payments | Cancel with raincheck (keep payment as credit) (ERS) | Behind switch | `storeCreditOn` |  | store credit per customer, given by the Owner |
 | A95 | Payments | Issue credit or gift card for canceled/postponed event (IO) | Behind switch | `storeCreditOn`; `weatherToolsOn` |  | credit for a weather day; gift cards not built |
 | A96 | Payments | Sell gift cards online (ERS, IO) | Owner decision |  |  | Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval (gift card sales, #718) |
-| A97 | Payments | Redeem gift card at checkout (ERS, IO) | Needs section check |  |  | Owner: Payments |
-| A98 | Payments | Issue gift cards manually from Admin (IO, ERS) | Needs section check |  |  | Owner: Payments |
-| A99 | Payments | Gift card balance lookup and history (ERS) | Needs section check |  |  | Owner: Payments |
-| A100 | Payments | Gift cards not taxed at sale (ERS) | Needs section check |  |  | Owner: Payments |
-| A101 | Payments | Loyalty points (ERS) | Needs section check |  |  | Owner: Payments |
-| A102 | Payments | Combined billing (pay several orders at once) (ERS) | Needs section check |  |  | Owner: Payments |
-| A103 | Payments | Multi-invoice summary document (ERS) | Needs section check |  |  | Owner: Payments |
-| A104 | Payments | Monthly billing for repeat customers (GS) | Needs section check |  |  | Owner: Payments |
-| A105 | Payments | Organization statements, invoices and payments (IO) | Needs section check |  |  | Owner: Payments |
-| A106 | Payments | Charge client for a damaged item (GS, ERS) | Needs section check |  |  | Owner: Payments |
-| A107 | Payments | Late return / overtime charge (ERS, GS) | Needs section check |  |  | Owner: Payments |
-| A108 | Payments | Refund a damage waiver using a discount line (GS) | Needs section check |  |  | Owner: Payments |
-| A109 | Payments | Tips line on the order (amount only) (IO, GS) | Needs section check |  |  | Owner: Payments |
+| A97 | Payments | Redeem gift card at checkout (ERS, IO) | Behind switch | `giftCardPayPageOn`; `giftCardPayPageWords`; `src/app/pay/[orderId]/actions.ts` | `tests/payments-parked.test.ts` | Payments: gift card code box on the payment page; words wait for Abraham |
+| A98 | Payments | Issue gift cards manually from Admin (IO, ERS) | Behind switch | `giftCardsOn`; `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments > More Payment Tools: issue gift cards (Owner) |
+| A99 | Payments | Gift card balance lookup and history (ERS) | Behind switch | `giftCardsOn`; `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments: gift card balance and history |
+| A100 | Payments | Gift cards not taxed at sale (ERS) | Included | `src/lib/gift-cards.ts` | `tests/payments-26-more-tools.test.ts` | Payments: issuing a gift card is a record only, with no tax; tax is on the order it pays for (Books' liability entry is a question for the accountant) |
+| A101 | Payments | Loyalty points (ERS) | Behind switch | `loyaltyOn`; `src/lib/loyalty.ts` | `tests/payments-26-more-tools.test.ts` | Payments: loyalty points ledger |
+| A102 | Payments | Combined billing (pay several orders at once) (ERS) | Behind switch | `combinedBillingOn`; `src/lib/combined-billing.ts`; `src/app/api/admin/statement/route.ts` | `tests/payments-26-more-tools.test.ts` | Payments: customer statement of open balances |
+| A103 | Payments | Multi-invoice summary document (ERS) | Behind switch | `combinedBillingOn`; `src/lib/combined-billing.ts` | `tests/payments-26-more-tools.test.ts` | Payments: several invoices on one statement |
+| A104 | Payments | Monthly billing for repeat customers (GS) | Behind switch | `monthlyBillingOn`; `src/lib/combined-billing.ts` | `tests/payments-26-more-tools.test.ts` | Payments: a statement for one month |
+| A105 | Payments | Organization statements, invoices and payments (IO) | Behind switch | `combinedBillingOn`; `monthlyBillingOn`; `src/lib/combined-billing.ts` | `tests/payments-26-more-tools.test.ts` | Payments: statements per customer (an organization is a customer) |
+| A106 | Payments | Charge client for a damaged item (GS, ERS) | Behind switch | `postEventChargesOn`; `src/lib/post-event-charges.ts` | `tests/payments-26-more-tools.test.ts` | Payments: charges after the event, Owner review |
+| A107 | Payments | Late return / overtime charge (ERS, GS) | Behind switch | `postEventChargesOn`; `src/lib/post-event-charges.ts` | `tests/payments-26-more-tools.test.ts` | Payments: a late return charge proposed by staff, approved by the Owner; no automatic overtime rate |
+| A108 | Payments | Refund a damage waiver using a discount line (GS) | Behind switch | `damageWaiverGiveBackOn`; `src/lib/payments-parked.ts` | `tests/payments-parked.test.ts` | Payments: the damage waiver given back as a discount (taxed line) or taken off (untaxed line); Owner; Off |
+| A109 | Payments | Tips line on the order (amount only) (IO, GS) | Behind switch | `orderTipsOn`; `tipLineName`; `src/lib/payments-parked.ts` | `tests/payments-parked.test.ts` | Payments: a tip line with no tax; line name waits for Abraham |
 | A110 | Admin | Hourly rate (BQ, GS, IO) | Needs section check |  |  | Owner: Main |
 | A111 | Admin | Daily rate (BQ, GS, IO) | Included | `src/lib/order-pricing.ts` | `tests/pricing.test.ts` | per-day price (Main WF-28 evidence) |
 | A112 | Admin | Weekly and monthly rates (BQ, GS) | Needs section check |  |  | Owner: Main |
@@ -878,21 +878,21 @@ Status words:
 
 | Status | Items |
 |---|---|
-| Included | 157 |
-| Behind switch | 397 |
+| Included | 168 |
+| Behind switch | 437 |
 | NA | 3 |
 | Deferred (future phase) | 67 |
 | Owner decision | 30 |
 | Rejected | 49 |
-| Needs section check | 146 |
+| Needs section check | 95 |
 | **Total** | **849** |
 
 ## Counts per Section
 
 | Section | Included | Behind switch | NA | Deferred (future phase) | Owner decision | Rejected | Needs section check | Total |
 |---|---|---|---|---|---|---|---|---|
-| Phone Line | 18 | 21 | 0 | 1 | 0 | 0 | 14 | 54 |
-| Payments | 5 | 12 | 0 | 0 | 1 | 0 | 37 | 55 |
+| Phone Line | 24 | 29 | 0 | 1 | 0 | 0 | 0 | 54 |
+| Payments | 10 | 44 | 0 | 0 | 1 | 0 | 0 | 55 |
 | Admin | 99 | 300 | 2 | 39 | 11 | 1 | 74 | 526 |
 | Website | 14 | 36 | 0 | 1 | 7 | 47 | 0 | 105 |
 | Books | 16 | 26 | 0 | 0 | 3 | 0 | 0 | 45 |

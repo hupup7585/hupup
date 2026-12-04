@@ -210,6 +210,11 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksTimeClockSelf: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksContractRemindDays: "",
+  booksCostScenarios: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksOrderListDue: "",
   booksRptFulfillment: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
@@ -711,6 +716,53 @@ export const SETTING_DEFAULTS = {
   liveRefundsWho: "permitted",
   everyVoidWaitsForOwner: false, // Payments Q5: the system's own Sola voids wait for the Owner (Off = today: they void as decided before)
   payLinkQrOn: false, // Payments second step: the order's payment link as a QR code on the Admin order page (Off = today)
+  solaWaitBeforeDeclineOn: false, // Abraham, Dec 3, 2026, 3:19 PM ET: wait for Sola (hold music, looks every 2 s) before the not-approved line (Off = today)
+  solaWaitBeforeDeclineSeconds: "15", // how long that wait may last (5 to 60 seconds)
+  // Payments, Abraham's approved list of 26 (Dec 3, 2026, 2:52 PM ET): every one Off (today's behavior) until switched on
+  paymentPoliciesOn: false, // A63/A67/A68/A73/A60: named payment policies and a standing policy per customer (Off = none)
+  paymentPolicies: "", // the policies list (JSON), edited on Payments > More Payment Tools
+  depositPerItemOn: false, // A57: the deposit may be each item's own deposit (Catalog), summed (Off = percent or amount as today)
+  securityDepositOn: false, // A58/A59/CR-B65: a refundable security deposit recorded on the order (Off = none)
+  securityDepositMethod: "fixed", // A59: fixed | percentOrder | percentItemValue
+  securityDepositValue: "", // A59: dollars (fixed) or a whole percent ("" = no suggestion)
+  poNumberOn: false, // A74: a PO number on the order and the invoice (Off = none)
+  invoicePoLabelDraft: "", // A74: draft invoice PO line
+  invoicePoLabel: "", // A74: approved invoice PO line (empty = no line)
+  hideCashInstructions: false, // A86: the payment link page leaves out cash methods (Off = shown as today)
+  paymentReminderTextsOn: false, // A45: payment reminders as texts too (Off = email only; costs about $0.0083 a segment)
+  paymentReminderTextWordsDraft: "", // A45: draft text words
+  paymentReminderTextWords: "", // A45: approved text words (empty = no text)
+  splitPaymentOn: false, // A92: one payment recorded in 2 to 4 parts (Off = one at a time, as today)
+  combinedBillingOn: false, // A102/A103/CR-B68: a customer's statement of open balances (Off = one order at a time)
+  monthlyBillingOn: false, // A104: a customer's statement for one month (Off = none)
+  combinedSummaryTitleDraft: "", // A103: draft statement title
+  combinedSummaryTitle: "", // A103: approved statement title
+  giftCardsOn: false, // A98/A99/A215: gift cards (Off = none)
+  loyaltyOn: false, // A101: loyalty points ledger (Off = none)
+  loyaltyPointsPerDollar: "1", // A101: points per whole dollar paid
+  loyaltyPointValueCents: "1", // A101: what one point is worth (cents, staff only)
+  postEventChargesOn: false, // CR-B07/CR-B70/A106: charges after the event, Owner review (Off = service lines by hand, as today)
+  // Payments, parked items built around Abraham's open questions (Dec 3, 2026): each Off; new customer words are drafts
+  depositPerOrderOn: false, // A61: the Owner types this order's own deposit (Off = the deposit rule, as today)
+  paymentPolicyPerOrderOn: false, // A65/A66: a payment policy for one order, and a new policy made from the order (Off = the customer's)
+  offlineReceiptOn: false, // A84: an email receipt when cash, a check or another hand payment is recorded (Off = none, as today)
+  offlineReceiptSubjectDraft: "", // A84: draft subject
+  offlineReceiptSubject: "", // A84: approved subject (empty = no email)
+  offlineReceiptWordsDraft: "", // A84: draft words
+  offlineReceiptWords: "", // A84: approved words (empty = no email)
+  cashPerOrderOn: false, // A85: cash can be left off one order's payment page (Off = as today)
+  giftCardPayPageOn: false, // A97: a gift card code box on the payment page (Off = none; also needs gift cards On and approved words)
+  giftCardPayPageWordsDraft: "", // A97: draft words above the box
+  giftCardPayPageWords: "", // A97: approved words (empty = no box)
+  giftCardPayPageDoneDraft: "", // A97: draft line after a gift card is used ({amount})
+  giftCardPayPageDone: "", // A97: approved (empty = no box)
+  giftCardPayPageNoDraft: "", // A97: draft line when a gift card cannot be used
+  giftCardPayPageNo: "", // A97: approved (empty = no box)
+  damageWaiverGiveBackOn: false, // A108: Owner button to give back the damage waiver as a discount on the order (Off = none)
+  orderTipsOn: false, // A109: a tip line on the order, amount only, no tax (Off = none; also needs an approved line name)
+  tipLineNameDraft: "", // A109: draft name of the tip line customers see
+  tipLineName: "", // A109: approved name (empty = no tip line)
+  notReadyFeeDollars: "", // CR-B70: the suggested not-ready fee ("" = none)
   refundOwnerAboveDollars: "", // phase plan item 4: refunds above this many dollars are the Owner's only ("" = no limit, today)
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)
   chargeCardOwnerOnly: false, // Y42: Charge Card Now follows Money and charges (today)
@@ -1802,6 +1854,14 @@ export const SETTING_DEFAULTS = {
   phoneCouponOn: false, // A175 (RS A-checklist p.29): a coupon code typed on the phone keypad in the cart; Off; also needs couponsOn and the approved lines
   phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callTranscriptionOn: false, // A24 (RS A-checklist p.23): type up call recordings with speech-to-text (needs call recording on); costs money per minute, Off
+  onTheWayAutoTemplate: "", // A46 (RS A-checklist p.24): the Owner's own template (custom.cN) texted once when a delivery is marked Out for Delivery; empty = by hand only (today)
+  shiftReminderLines: "", // A47 (RS A-checklist p.24): "Name | phone | start time", one per worker
+  shiftReminderMinutes: "0", // A47: minutes before the shift the reminder text goes; 0 = Off (today); costs money per text
+  scheduledTextsOn: false, // A39 (RS A-checklist p.24): Send Later on the Owner's reply box in Messages; Off (today: texts go at once)
+  secondPhoneTextsOn: false, // A43 (RS A-checklist p.24): texts from and to a customer's saved extra phones are filed under that customer (needs More Contacts on); Off
+  textingRegistryCheckOn: false, // A52 (RS A-checklist p.24): Campaigns asks Twilio for the 10DLC campaign status each time it opens; Off
+  bookingAlertPhones: "", // A51 (RS A-checklist p.24): more staff phones texted for every new paid booking; empty = only the Owner (today); costs money per text
+  shortNoticeAlertHours: "0", // A50: an order for a day within these hours also texts "Short notice"; 0 = Off (today)
   adminCallTransferOn: false, // A12 (RS A-checklist p.23): move a live call to another ring line from Calls on the Line; Off (today: the keypad only)
   softphoneOn: false, // A30 (RS A-checklist p.24): the in-Admin phone bar (browser calls showing the business number); costs money per minute, Off
   callRecordingKeepDays: "0", // New plan C3 (RS 10.2): days call recordings are kept; 0 = kept (today; recording itself is off)
@@ -1973,6 +2033,7 @@ export const SETTING_DEFAULTS = {
   siteVisitDetailOn: false, // coverage A492/A383: totals only (today)
   siteLeadPagesOn: false, // coverage A493: nothing kept (today)
   catalogPhotoCrop: "off", // coverage A220: kept as uploaded (today)
+  siteSeasonCloseWords: "", // empty = Abraham's words (Dec 3, 2026)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

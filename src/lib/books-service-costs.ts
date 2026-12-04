@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
@@ -71,6 +72,7 @@ async function guard() {
 export async function saveMeter(m: Meter, s: { role: string; userId: number | null }) {
   const BooksError = await guard();
   if (s.role !== "owner") throw new BooksError("Only the Owner can change the paid services.");
+  if (!isDbId(m.serviceId)) throw new BooksError("Service not found.");
   const [svc] = await db.select().from(schema.paidServices).where(eq(schema.paidServices.id, m.serviceId));
   if (!svc) throw new BooksError("Service not found.");
   if (!(m.billedFor in BILLED_FOR)) throw new BooksError("Choose which site it is billed for.");
@@ -88,6 +90,7 @@ export async function recordUsage(o: { serviceId: number; month: string; used: n
   const { BooksError, bookAudit } = await import("@/lib/books");
   if (!(await usageAlertsOn())) throw new BooksError("Usage alerts are off. Books Options, Usage Alerts, turns them on.");
   if (!/^\d{4}-\d{2}$/.test(o.month)) throw new BooksError("Enter the month like 2026-12.");
+  if (!isDbId(o.serviceId)) throw new BooksError("Service not found.");
   if (!Number.isFinite(o.used) || o.used < 0) throw new BooksError("Enter the usage as a number of zero or more.");
   const [svc] = await db.select().from(schema.paidServices).where(eq(schema.paidServices.id, o.serviceId));
   if (!svc) throw new BooksError("Service not found.");
@@ -150,7 +153,16 @@ export function costAtOrders(m: Pick<Meter, "baseCents" | "perOrderCents" | "fre
   return m.baseCents + Math.max(0, orders - m.freeOrders) * m.perOrderCents;
 }
 
+/** "100, 500, 1000" → [100, 500, 1000] (1 to 1,000,000 orders, up to 5, sorted). Empty = 100, 500, 1,000. */
+export function parseScenarios(v: string): { scenarios: number[]; error: string | null } {
+  if (!v.trim()) return { scenarios: [...ORDER_SCENARIOS], error: null };
+  const n = v.split(",").map((x) => Number(x.trim().replace(/_/g, "")));
+  if (n.length > 5 || n.some((x) => !Number.isInteger(x) || x < 1 || x > 1_000_000)) return { scenarios: [...ORDER_SCENARIOS], error: "Write up to 5 whole numbers of orders, like 100, 500, 1000." };
+  return { scenarios: [...new Set(n)].sort((a, b) => a - b), error: null };
+}
+
 export async function costPackets() {
+  const scen = parseScenarios(await (await import("@/lib/books-options")).booksOptionNow("booksCostScenarios")).scenarios;
   const ms = new Map((await meters()).map((m) => [m.serviceId, m]));
   return (await db.select().from(schema.paidServices)).map((s) => {
     const m = ms.get(s.id) ?? null;
@@ -162,7 +174,7 @@ export async function costPackets() {
       baseCents: m?.baseCents ?? s.monthlyCents ?? 0,
       perOrderCents: m?.perOrderCents ?? 0,
       freeOrders: m?.freeOrders ?? 0,
-      scenarios: ORDER_SCENARIOS.map((n) => ({ orders: n, cents: costAtOrders({ baseCents: m?.baseCents ?? s.monthlyCents ?? 0, perOrderCents: m?.perOrderCents ?? 0, freeOrders: m?.freeOrders ?? 0 }, n) })),
+      scenarios: scen.map((n) => ({ orders: n, cents: costAtOrders({ baseCents: m?.baseCents ?? s.monthlyCents ?? 0, perOrderCents: m?.perOrderCents ?? 0, freeOrders: m?.freeOrders ?? 0 }, n) })),
       overage: s.overage,
       cancellation: s.cancellation,
       privacy: m?.privacy ?? "",

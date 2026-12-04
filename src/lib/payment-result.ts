@@ -124,6 +124,19 @@ export async function paymentReceivedNotices(orderId: number, cents: number, opt
     const ownerDate = await (await import("@/lib/message-dates")).dateFor("owner_paid");
     await sendSms(process.env.ADMIN_PHONE, `New paid order #${num}: $${(cents / 100).toFixed(2)} for ${ownerDate(days[0].order.eventDate)}${days.length > 1 ? ` and ${days.length - 1} more day${days.length > 2 ? "s" : ""}` : ""}.`, { kind: "system", event: "owner_alert" });
   }
+  // A50 / A51: more staff phones and a short-notice alert (Settings, both Off = today)
+  try {
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    const { bookingAlertTexts } = await import("@/lib/booking-alerts");
+    const dayDate = await (await import("@/lib/message-dates")).dateFor("owner_paid");
+    const dayWords = `${dayDate(days[0].order.eventDate)}${days.length > 1 ? ` and ${days.length - 1} more day${days.length > 2 ? "s" : ""}` : ""}`;
+    const earliest = days.map((d) => d.order.eventDate).sort()[0];
+    for (const t of bookingAlertTexts(st, { orderNumber: num, eventDate: earliest, dayWords, totalText: `$${(cents / 100).toFixed(2)}`, ownerPhone: process.env.ADMIN_PHONE, now: new Date() })) {
+      await sendSms(t.to, t.body, { kind: "system", event: "owner_alert" });
+    }
+  } catch (e) {
+    console.error("booking alerts", e);
+  }
   // The business gets the full order details by email
   if (config.adminEmail()) {
     const { getSettings } = await import("@/lib/settings");

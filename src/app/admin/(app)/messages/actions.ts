@@ -51,6 +51,9 @@ export async function sendReplyAction(_prev: { ok?: boolean; error?: string; not
   if (!phone) return { error: "Enter a valid US or Canada mobile number." };
   if (!body && !fileIds.length) return { error: "Type a message or attach a file first." };
   if (body.length > 1000) return { error: "Keep it under 1,000 characters." };
+  // A39 (Off): Send Later, a time typed in Eastern time; empty = now (today)
+  const later = await (await import("@/lib/scheduled-texts")).sendLaterTime(String(form.get("sendAt") ?? ""), (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  if (later.error) return { error: later.error };
   if (fileIds.length > MMS_MAX_FILES) return { error: `You can attach up to ${MMS_MAX_FILES} files to one text.` };
   // Only this Owner's own unsent files for this number
   const files = fileIds.length
@@ -62,8 +65,16 @@ export async function sendReplyAction(_prev: { ok?: boolean; error?: string; not
   if (files.length !== fileIds.length) return { error: "A file could not be found. Remove it and attach it again." };
   const total = files.reduce((t, f) => t + f.sizeBytes, 0);
   if (total > MMS_MAX_TOTAL_BYTES) return { error: `These files are ${(total / 1024 / 1024).toFixed(1)} MB together. One text can carry 5 MB in all: remove a file or send it in another text.` };
-  const [c] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
-  const r = await sendMessage({ to: phone, body, mediaUrls: files.map((f) => messageFileLink(f.id)), kind: "transactional", event: "staff_reply", userId: s.userId, customerId: c?.id ?? null, orderId: files[0]?.orderId ?? null });
+  let [c] = await db.select({ id: schema.customers.id }).from(schema.customers).where(eq(schema.customers.phone, phone)).limit(1);
+  // A43 (Off): a reply to a customer's saved extra phone is saved on that customer
+  if (!c) {
+    const sp = await import("@/lib/second-phone");
+    if (sp.secondPhoneTextsOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) {
+      const id = await sp.customerBySecondPhone(phone);
+      if (id) c = { id };
+    }
+  }
+  const r = await sendMessage({ to: phone, body, mediaUrls: files.map((f) => messageFileLink(f.id)), kind: "transactional", event: "staff_reply", ...(later.at ? { holdUntil: later.at } : {}), userId: s.userId, customerId: c?.id ?? null, orderId: files[0]?.orderId ?? null });
   // Every file stays with the message in the history, sent or not
   if (r.messageId) await linkFilesToMessage(files.map((f) => f.id), r.messageId);
   revalidatePath("/admin/messages");

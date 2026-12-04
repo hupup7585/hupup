@@ -100,10 +100,10 @@ export async function ServiceCosts({ today }: { today: string }) {
         </div>
       </Card>
       {packetsOn && (
-        <Card title="Cost Approval Packets" note="For the Owner's approval before any paid service is turned on: the monthly cost at 100, 500 and 1,000 orders a month is the base fee plus the rate for each order over the free tier. Print this page to keep a copy.">
+        <Card title="Cost Approval Packets" note="For the Owner's approval before any paid service is turned on: the monthly cost at each order count (Books Options, Cost Packet Order Counts) is the base fee plus the rate for each order over the free tier. Print this page to keep a copy.">
           <div data-cost-packets>
             <Table
-              head={["Service", "Plan and Price", "Base Fee", "Per Order", "Free Orders", "100 Orders", "500 Orders", "1,000 Orders", "Overage", "Cancellation", "Privacy"]}
+              head={["Service", "Plan and Price", "Base Fee", "Per Order", "Free Orders", ...(packets[0]?.scenarios ?? []).map((x) => `${x.orders.toLocaleString("en-US")} Orders`), "Overage", "Cancellation", "Privacy"]}
               empty="No paid services listed."
               minWidth={1100}
               rows={packets.map((p) => [p.name, [p.plan, p.price].filter(Boolean).join(", ") || "—", money(p.baseCents), money(p.perOrderCents), String(p.freeOrders), ...p.scenarios.map((x) => money(x.cents)), p.overage || "—", p.cancellation || "—", p.privacy || "—"])}

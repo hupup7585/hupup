@@ -341,13 +341,20 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         {o.status === "PENDING_PAYMENT" && due > 0 && !paidInFull && (await (async () => {
           const { payLinkMethods } = await import("@/lib/payment-methods");
           const st = await getSettings();
-          const own = payLinkMethods(st as never);
+          const own = payLinkMethods(st as never, { cashHidden: (o as { cashHidden?: boolean }).cashHidden });
           return own.length ? (
             <section data-pay-own-methods className="mt-4 rounded-lg border border-hu-deep/15 px-3 py-2 text-sm">
               <h2 className="font-extrabold">{titleCase(String(st.payLinkOwnMethodsTitle ?? "").trim() || "Other Ways to Pay")}</h2>
               <ul className="mt-1 space-y-1">{own.map((m) => <li key={m.key} data-pay-own-method={m.key}><b>{m.name}:</b> {m.instructions}</li>)}</ul>
             </section>
           ) : null;
+        })())}
+        {/* Payments A97 (giftCardPayPageOn and giftCardsOn, Off to start): the gift card box, only with approved words */}
+        {o.status === "PENDING_PAYMENT" && due > 0 && !paidInFull && (await (async () => {
+          const words = (await import("@/lib/payments-parked")).giftCardBoxWords((await getSettings()) as unknown as Record<string, unknown>);
+          if (!words) return null;
+          const { default: GiftCardBox } = await import("./GiftCardBox");
+          return <GiftCardBox orderId={id} token={t!} words={words} dueText={(due / 100).toFixed(2)} />;
         })())}
         {/* Deep check Nov 30 17:58 D12: worked out once (it ran twice; a hold ending between the two showed an empty button) */}
         {addTime && <AddTimeButton orderId={id} token={t!} {...addTime} />}

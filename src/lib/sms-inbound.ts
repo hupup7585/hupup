@@ -146,6 +146,14 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
 
   // Match (or create) the customer by phone.
   let [customer] = await db.select().from(schema.customers).where(eq(schema.customers.phone, from)).limit(1);
+  // A43 (Off): a text from a customer's saved extra phone is filed under that customer, not a new one
+  if (!customer && from.startsWith("+")) {
+    const sp = await import("@/lib/second-phone");
+    if (sp.secondPhoneTextsOn((await getSettings()) as unknown as Record<string, unknown>)) {
+      const id = await sp.customerBySecondPhone(from);
+      if (id) [customer] = await db.select().from(schema.customers).where(eq(schema.customers.id, id)).limit(1);
+    }
+  }
   if (!customer && from.startsWith("+")) {
     [customer] = await db.insert(schema.customers).values({ phone: from, name: null }).returning();
   }

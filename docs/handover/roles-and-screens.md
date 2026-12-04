@@ -77,6 +77,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin | yes |  |  |
 | /admin/pay-sheets | yes |  |  |
 | /admin/payments/exceptions | yes |  |  |
+| /admin/payments/more | yes | yes |  |
 | /admin/phone/card-blocks | yes | yes |  |
 | /admin/phone/dnd | yes | yes |  |
 | /admin/phone/library | yes |  |  |
