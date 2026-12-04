@@ -93,3 +93,7 @@ Both versions are Off. Each pair does a slightly different job, so both were kep
 
 - The one-time Cloudflare deploy of the Sola helper (above).
 - A free second Neon database for previews (Main's question 16), if you want previews to stop sharing the live data.
+- **Key 8 live ring-list check after each deploy** (CLAUDE.md key 8 rule). The test passes on every merge, but no
+  session here can read the live list. Either open Admin > Phone and look at key 8's staff list, or run the read-only
+  script Phone Line added: `DATABASE_URL=<live> npx tsx scripts/key8-ring-list.ts` (prints the last four digits of each
+  number only).
