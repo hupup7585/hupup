@@ -3992,8 +3992,8 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "The home page changes within about an hour. Every change is in the history and Undo puts back the setting before.",
   },
   siteReviews: {
-    what: "The reviews for the What Customers Say section, one per line: the person's name or initials, the stars (1 to 5), the review in their words, the date (like 2026-11-30), where it came from (Google, a text, an email), and on or off. Only paste real reviews, word for word, with the person's OK.",
-    where: "The home page, while the section is on.",
+    what: "The reviews for the What Customers Say section, one per line: the person's name or initials, the stars (1 to 5), the review in their words, the date (like 2026-11-30), where it came from (Google, a text, an email), and on or off. You may add a seventh part, | and the rental items it is about (as in the catalog, up to 10, with commas): the review then also shows on those items' pages. Only paste real reviews, word for word, with the person's OK.",
+    where: "The home page, and the pages of the items named in a review, while the section is on.",
     ifChanged: "Changes within about an hour. Every change is in the history and Undo puts back the reviews before.",
   },
   siteReviewsTitle: {

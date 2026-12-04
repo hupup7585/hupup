@@ -8101,6 +8101,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/paid-extras.ts"
  ],
  "siteReviewsOn": [
+  "app/rentals/[item]/page.tsx",
   "lib/choice-notes.ts",
   "lib/option-layers.ts",
   "lib/site-reviews.ts",
@@ -8113,6 +8114,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteReviewsTitle": [
   "app/page.tsx",
+  "app/rentals/[item]/page.tsx",
   "lib/option-layers.ts",
   "lib/website-preview.ts"
  ],

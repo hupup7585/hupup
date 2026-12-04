@@ -9,6 +9,8 @@ import { titleCase } from "@/lib/title-case";
 import { priceLine } from "@/lib/price-display";
 import { itemDetailRows } from "@/lib/item-details";
 import { itemVideo } from "@/lib/site-videos";
+import { reviewsForItem } from "@/lib/site-reviews";
+import { Star } from "lucide-react";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 
@@ -110,6 +112,25 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
             <p className="mt-2 text-sm opacity-80">{avail.note}</p>
           </section>
         )}
+        {/* W4 (switch siteReviewsOn, Off): the reviews the Owner linked to this item, the same as the home page's */}
+        {(() => {
+          const rs = reviewsForItem(s as Record<string, unknown>, item.name);
+          return rs.length > 0 ? (
+            <section className="mt-8" data-item-reviews>
+              <h2 className="text-2xl font-extrabold">{titleCase(String((s as Record<string, unknown>).siteReviewsTitle ?? "What Customers Say"))}</h2>
+              <ul className="mt-4 grid gap-4">
+                {rs.map((r, i) => (
+                  <li key={i} className="rounded-2xl border border-hu-deep/10 bg-hu-tint p-5">
+                    <p className="flex gap-1" role="img" aria-label={`${r.stars} out of 5 stars`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} aria-hidden className={`h-5 w-5 ${n <= r.stars ? "fill-current" : "opacity-20"}`} />)}</p>
+                    <blockquote className="mt-2 text-lg">{r.text}</blockquote>
+                    <p className="mt-3 font-bold">{r.name}</p>
+                    <p className="text-sm opacity-70">{r.source}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null;
+        })()}
         <p className="mt-8">
           <a href={`tel:${c.phoneE164}`} className="inline-block rounded-full bg-hu-deep px-6 py-3 font-bold text-white hover:opacity-90">{titleCase(c.words.labels.callCard)}</a>
         </p>
