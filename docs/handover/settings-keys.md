@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1887 keys.
+1893 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -261,6 +261,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | calendarCompanyId | Google Calendar sync: the company calendar id | System | All Settings |
 | calendarConflictsOn | Calendar: Show Over-Booked Days | Calendar | All Settings |
 | calendarDayExtras | Your own days: names and which lines | Hours and calendar | its own page |
+| calendarDaysAhead | Google Calendar sync: days ahead | System | All Settings |
 | calendarEnabled | Shabbos and Yom Tov closing | Hours and calendar | not changeable |
 | calendarHoverParts | Calendar: Hover Details | Calendar | All Settings |
 | calendarJobsOn | Calendar: Job Colors per Day | Calendar | All Settings |
@@ -323,6 +324,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | catPhotoCropOn | Item Tools: Photo Focus Point and Zoom | Catalog | All Settings |
 | catStaffOnlyOn | Item Tools: Staff Only Items Hidden From the Website | Catalog | All Settings |
 | catVideoOn | Item Tools: Video Link per Item | Catalog | All Settings |
+| changedTimeSubjectWords | Changed delivery time email subject (approved) | Settings | its own page |
+| changedTimeSubjectWordsDraft | Changed delivery time email subject (draft) | Settings | its own page |
+| changedTimeTextWords | Changed delivery time message (approved) | Settings | its own page |
+| changedTimeTextWordsDraft | Changed delivery time message (draft) | Settings | its own page |
 | chargeCardAnyAmountOn | Charge Card Now: Any Amount (Owner Only) | Payments | All Settings |
 | chargeCardOwnerOnly | Charge Card Now: Owner Only | Payments | All Settings |
 | chartShareOn | Dashboard: Download Charts | Dashboard | All Settings |
@@ -1643,6 +1648,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaHealthCheck | Sola Health Check Every 15 Minutes | Payments | All Settings |
 | solaHealthDown | Sola Health Down | Payments | not changeable |
 | solaListenKeyDays | Sola listening helper: change the key every (days) | Payments | its own page |
+| solaListenKeyGraceHours | Sola listening helper: hours the old key still works | Payments | its own page |
 | solaListenMaxMinutes | Sola listening helper: longest time it listens (minutes) | Payments | its own page |
 | solaListenOn | Sola listening helper | Payments | its own page |
 | solaListenPauseMs | Sola listening helper: pause after Sola stops talking (ms) | Payments | its own page |

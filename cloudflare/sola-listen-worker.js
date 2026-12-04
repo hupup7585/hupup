@@ -317,6 +317,8 @@ export async function keyIsGood(env, tryId, key, fetcher = fetch) {
     const r = await fetcher(`${site}/api/voice-watch/sola-listen?a=${tryId}&do=key&k=${key}`, { method: "POST", signal: AbortSignal.timeout(4000) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok === true) {
+      // keep only keys checked in the last 10 minutes (this copy of the Worker can run for a long time)
+      for (const [old, t] of CHECKED) if (Date.now() - t >= 600_000) CHECKED.delete(old);
       CHECKED.set(k, Date.now());
       return true;
     }

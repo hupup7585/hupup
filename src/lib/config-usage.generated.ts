@@ -1552,6 +1552,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "booksInvoiceTermsLine": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
   "lib/books-options.ts",
   "lib/invoices.ts"
  ],
@@ -2794,6 +2795,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-parked.ts"
+ ],
+ "changedTimeTextWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "changedTimeTextWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "changedTimeSubjectWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "changedTimeSubjectWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
  ],
  "tipLineNameDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
@@ -4867,6 +4884,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/calendar-sync/page.tsx",
   "lib/google-calendar.ts"
  ],
+ "calendarDaysAhead": [
+  "lib/google-calendar.ts"
+ ],
  "calendarStaffOn": [
   "app/admin/(app)/calendar-sync/page.tsx",
   "lib/google-calendar.ts"
@@ -5245,6 +5265,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/discounts/actions.ts",
   "app/admin/(app)/discounts/page.tsx",
   "lib/choice-notes.ts",
+  "lib/customer-discounts.ts",
   "lib/ivr/flow.ts"
  ],
  "holidayPerDayChanukah": [
@@ -5463,6 +5484,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "invoiceCancelledBooking": [
   "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/invoices.ts"
  ],
@@ -5505,6 +5527,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/cron-schedule.ts",
+  "lib/sola-listen-key.ts"
+ ],
+ "solaListenKeyGraceHours": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/sola-listen-key.ts"
  ],
  "solaWordsOn": [

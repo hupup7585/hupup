@@ -37,7 +37,7 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Pr
       <h1 className="text-2xl font-black sm:text-3xl">Discounts</h1>
       <p className="mb-5 mt-1 text-muted">
         A discount for one customer, by phone number. It comes off the rentals before sales tax, on every booking until you turn it off (or until the end date). It is never
-        combined with an offer: the one that saves the customer more applies. On the phone, box 156 tells the caller the total, the discount and the new total (the switch below).
+        combined with an offer: the one that saves the customer more applies. On the phone, box 156 tells the customer the discount before payment: the total, the discount and the new total (the switch below). On the website, the discount shows on the order and on the receipt.
       </p>
       {m && <p className="mb-4 rounded-xl bg-bg p-3 text-sm font-semibold" role="status">{m}</p>}
       <section id="phone-says" className="card mb-6 p-5" data-phone-says-discount>
