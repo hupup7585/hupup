@@ -2876,7 +2876,8 @@ async function CancelledInvoice() {
   const me = await currentStaff();
   if (me?.role !== "owner") return null;
   const v = String((await getSettings()).invoiceCancelledBooking ?? "asToday");
-  const { CANCELLED_INVOICE_APPROVED, CANCELLED_BADGE_DRAFT } = await import("@/lib/invoices");
+  const { cancelledWordsApproved, CANCELLED_BADGE_DRAFT } = await import("@/lib/invoices");
+  const CANCELLED_INVOICE_APPROVED = await cancelledWordsApproved();
   return (
     <Card title="A Cancelled Booking's Invoice (Owner)" note="Cancelling a booking does not void its invoice. This sets what the customer's invoice shows after that.">
       <form action={A.saveCancelledInvoiceAction} className="space-y-3" data-cancelled-invoice>
@@ -2885,7 +2886,7 @@ async function CancelledInvoice() {
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="voidCredit" defaultChecked={v === "voidCredit"} /><span><b>Void with a credit note</b>: the invoice reads as void, with a credit note for any amount paid; balance due $0.00.{(v === "voidCredit") && <span className="ml-1 text-xs font-bold text-[#13895C]" data-on-now>(On Now)</span>}</span></label>
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="invoiceCancelledBooking" value="refundDue" defaultChecked={v === "refundDue"} /><span><b>Refund due</b>: the grey badge, and the balance shows the refund due when money was paid.{(v === "refundDue") && <span className="ml-1 text-xs font-bold text-[#13895C]" data-on-now>(On Now)</span>}</span></label>
         <p className="text-xs text-muted">The customer statement follows the same choice.</p>
-        {!CANCELLED_INVOICE_APPROVED && <p className="text-xs text-muted" data-cancelled-invoice-draft>Draft: the badge word is new wording for customers, so this changes nothing until Abraham approves it.</p>}
+        {!CANCELLED_INVOICE_APPROVED && <p className="text-xs text-muted" data-cancelled-invoice-draft>Draft: the badge word is new wording for customers, so this changes nothing until Abraham approves it (Books Options, Document Words Approved: cancelled).</p>}
         <Save />
       </form>
       <form action={A.undoBooksSettingsAction} className="mt-2" data-undo-books="cancelled">

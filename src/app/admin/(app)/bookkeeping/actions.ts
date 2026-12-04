@@ -700,8 +700,8 @@ export async function saveCancelledInvoiceAction(f: FormData) {
     const before = (await getSettings()).invoiceCancelledBooking;
     await saveSetting("invoiceCancelledBooking", v, userId);
     await bookAudit(userId, "cancelled_invoice_saved", "settings", null, { before, after: v });
-    const { CANCELLED_INVOICE_APPROVED } = await import("@/lib/invoices");
-    return CANCELLED_INVOICE_APPROVED ? "Saved." : "Saved as a draft. Nothing changes until Abraham approves it.";
+    const { cancelledWordsApproved } = await import("@/lib/invoices");
+    return (await cancelledWordsApproved()) ? "Saved." : "Saved as a draft. Nothing changes until Abraham approves it.";
   });
 }
 

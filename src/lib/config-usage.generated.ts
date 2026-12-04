@@ -1551,6 +1551,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "booksInvoiceTermsLine": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
   "lib/books-options.ts",
   "lib/invoices.ts"
  ],
@@ -5218,6 +5219,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "invoiceCancelledBooking": [
   "app/admin/(app)/bookkeeping/actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/invoices.ts"
  ],
